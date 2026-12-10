@@ -143,10 +143,10 @@ class EffectsInProcessorTest {
     fun `each setting reaches the engine in the place of its C++ Setting, the others standard`() {
         val effects = SoundEffects(true, 50, ReverbRoom.HALL, 0, 0, 0, 0, 0, 0, mapOf("reverbDecay" to 6.0, "widthMonoBass" to 80.0, "nonsense" to 1.0))
         val values = EffectTargets.of(effects).settings.values
-        assertEquals(21, values.size)
+        assertEquals(38, values.size)
         assertEquals(6f, values[0], 0f)    // kReverbDecay
         assertEquals(80f, values[20], 0f)  // kWidthMonoBass
-        assertEquals(19, values.count { it.isNaN() })
+        assertEquals(36, values.count { it.isNaN() })
         assertEquals(EngineSettings.STANDARD, EffectTargets.of(effects.copy(settings = emptyMap())).settings)
         // The C++ order (effect_settings.h): a new name only ever goes at the end.
         assertEquals(
@@ -154,6 +154,9 @@ class EffectsInProcessorTest {
                 "reverbDecay", "reverbPreDelay", "reverbHighCut", "reverbSize", "delayTime", "delayFeedback", "delayPingPong",
                 "delayTone", "chorusRate", "chorusDepth", "flangerRate", "flangerDepth", "flangerFeedback", "lofiCutoff",
                 "lofiWowFlutter", "lofiDrive", "lofiCrackle", "lofiHiss", "vocalsBand", "vocalsCut", "widthMonoBass",
+                "compressorThreshold", "compressorRatio", "compressorAttack", "compressorRelease", "compressorDetector",
+                "eightDRate", "eightDSync", "eightDBeats", "eightDDepth", "filterType", "filterCutoff", "filterResonance",
+                "phaserRate", "phaserDepth", "phaserFeedback", "phaserStages", "phaserSpread",
             ),
             EngineSetting.entries.map { it.key },
         )
