@@ -385,6 +385,7 @@ class Delay : public Stage {
     static constexpr float kHighCutOctaves = 1.5f;                  // how far Tone moves the high cut; the low cut moves 1
     static constexpr float kTimeFadeSeconds = 0.03f;
     static constexpr float kShortestSeconds = 0.01f;
+    static constexpr float kPowerSeconds = 0.2f;  // how long ping-pong's level follower remembers
     std::vector<float> line_[kChannels];
     int write_ = 0;
     daisysp::OnePole low_[kChannels], high_[kChannels];
@@ -393,6 +394,7 @@ class Delay : public Stage {
     int timeFadeSamples_, timeFadeLeft_ = 0;
     Glide feed_;  // the music fades into an empty line, or its first echo would start with a click
     Glide feedback_, tone_, pingPong_;
+    float follow_, bothPower_ = 0, middlePower_ = 0;  // ping-pong: the power of both sides and of their middle, followed
     float ReadAt(int c, float delaySamples) const {
         const int whole = int(delaySamples), size = int(line_[c].size());
         int at = write_ - whole;
@@ -413,7 +415,8 @@ class Delay : public Stage {
     }
   public:
     explicit Delay(float rate)
-        : Stage(rate, 0), timeFadeSamples_(int(kTimeFadeSeconds * rate)), feed_(rate), feedback_(rate), tone_(rate), pingPong_(rate) {
+        : Stage(rate, 0), timeFadeSamples_(int(kTimeFadeSeconds * rate)), feed_(rate), feedback_(rate), tone_(rate), pingPong_(rate),
+          follow_(1 - expf(-1 / (kPowerSeconds * rate))) {
         for (int c = 0; c < kChannels; c++) {
             line_[c].assign(size_t(kLongestSeconds * rate) + 2, 0.f);
             low_[c] = MakeFilter(kHighPass, kLowCutHz, rate);
@@ -439,6 +442,7 @@ class Delay : public Stage {
         for (int c = 0; c < kChannels; c++) { std::fill(line_[c].begin(), line_[c].end(), 0.f); low_[c].Reset(); high_[c].Reset(); }
         echoSamples_ = wantedEchoSamples_;
         timeFadeLeft_ = 0;
+        bothPower_ = middlePower_ = 0;
         feed_.now = isMidMusic ? 0.f : 1.f;
         feed_.target = 1;
         feedback_.JumpToTarget(); pingPong_.JumpToTarget();
@@ -464,8 +468,13 @@ class Delay : public Stage {
                 for (int c = 0; c < kChannels; c++) line_[c][write_] = x[c][i] * feed + echo[c] * feedback;
             } else {
                 // From ear to ear: the music goes in on the left, and each echo comes back on the other side.
+                // Only the middle goes in, so it is turned up to the power both sides would bring: by sqrt 2 for a sound in
+                // the middle, 2 for one on one side or two unrelated sides (at most 2: opposite sides cancel in the middle).
                 const float p = pingPong_.Next(), middle = (x[0][i] + x[1][i]) * 0.5f;
-                const float crossed[kChannels] = {middle * feed + echo[1] * feedback, echo[0] * feedback};
+                bothPower_ += follow_ * (x[0][i] * x[0][i] + x[1][i] * x[1][i] - bothPower_);
+                middlePower_ += follow_ * (middle * middle - middlePower_);
+                const float up = middlePower_ > 1e-12f ? std::clamp(sqrtf(bothPower_ / middlePower_), float(M_SQRT2), 2.f) : float(M_SQRT2);
+                const float crossed[kChannels] = {up * middle * feed + echo[1] * feedback, echo[0] * feedback};
                 for (int c = 0; c < kChannels; c++) {
                     const float straight = x[c][i] * feed + echo[c] * feedback;
                     line_[c][write_] = straight + p * (crossed[c] - straight);
