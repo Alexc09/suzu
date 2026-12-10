@@ -496,26 +496,28 @@ class RoomReverb : public Stage {
     void FollowHighCut() { for (auto& filter : highCut_) filter.SetFrequency(highCutHz_.now / rate_); }
   public:
     const RoomShape shape;
-    RoomReverb(float rate, const RoomShape& roomShape)
+    RoomReverb(float rate, const RoomShape& roomShape) : RoomReverb(rate, roomShape, RoomBuildAt(roomShape.sizePercent, roomShape.lengthSeconds)) {}
+    // Built as `build` says (measure_decay.cpp measures with it); the level and brightness are the room's.
+    RoomReverb(float rate, const RoomShape& roomShape, const RoomBuild& build)
         : Stage(rate, 0), reverb_(int(rate)), feed_(rate), highCutHz_(rate), shape(roomShape) {
         namespace P = Cloudseed::Parameter;
         const RoomSound& sound = kRooms[shape.room];
-        const RoomShapePoint at = RoomShapeAt(shape.sizePercent);
-        // The decay is the measured one at this size, scaled (README.md, Settings). Longer sounds louder: the level
-        // keeps the reverb's power, so the loudness correction still holds. Shorter is not made up for: the diffusers
-        // ring on, so its power falls less than the decay, and turning it up would make it louder than before.
-        const double lengthShare = double(shape.lengthSeconds) / double(at.lengthSeconds);
-        level_ = sound.level * float(1 / sqrt(std::max(lengthShare, 1.0)));
+        // Longer sounds louder: the level keeps the reverb's power, so the loudness correction still holds. Shorter is
+        // not made up for: the diffusers ring on, so its power falls less than the decay, and turning it up would make
+        // it louder than before. Another size keeps the level (kSizeLouderDb).
+        const double lengthShare = double(shape.lengthSeconds) / double(sound.lengthSeconds);
+        const float sizeDb = SizeLouderDb(shape.sizePercent, shape.lengthSeconds) - SizeLouderDb(sound.sizePercent, shape.lengthSeconds);
+        level_ = sound.level * float(1 / sqrt(std::max(lengthShare, 1.0))) * (sizeDb == 0 ? 1.f : powf(10, -sizeDb / 20));
         highCutHz_.JumpTo(sound.highCutHz);
         for (auto& filter : highCut_) filter = MakeFilter(kLowPass, sound.highCutHz, rate);
         float plate[P::COUNT];
         Cloudseed::LoadDarkPlate(plate);  // the only preset in the library is the base of all three rooms
         for (int p = 0; p < P::COUNT; p++) reverb_.SetParameter(p, plate[p]);
         reverb_.SetParameter(P::DryOut, 0);  // 0 = muted: only the reverb itself
-        reverb_.SetParameter(P::LateLineDecay, SettingFor(P::LateLineDecay, at.lineDecaySeconds * lengthShare));
-        reverb_.SetParameter(P::LateLineSize, SettingFor(P::LateLineSize, at.lineMs));
-        reverb_.SetParameter(P::LateDiffuseDelay, SettingFor(P::LateDiffuseDelay, at.diffuseMs));
-        reverb_.SetParameter(P::LateDiffuseFeedback, at.diffuseFeedback);
+        reverb_.SetParameter(P::LateLineDecay, SettingFor(P::LateLineDecay, build.lineDecaySeconds));
+        reverb_.SetParameter(P::LateLineSize, SettingFor(P::LateLineSize, build.lineMs));
+        reverb_.SetParameter(P::LateDiffuseDelay, SettingFor(P::LateDiffuseDelay, build.diffuseMs));
+        reverb_.SetParameter(P::LateDiffuseFeedback, build.diffuseFeedback);
         reverb_.SetParameter(P::TapPredelay, SettingFor(P::TapPredelay, shape.gapMs));
         const double highestHz = rate * kHighestShareOfRate;
         if (Cloudseed::ScaleParam(plate[P::EqHighFreq], P::EqHighFreq) > highestHz)

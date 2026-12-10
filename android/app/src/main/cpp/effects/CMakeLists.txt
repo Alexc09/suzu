@@ -36,4 +36,6 @@ if (EFFECTS_TESTS)
     add_executable(effects_test test/effects_test.cpp)
     target_link_libraries(effects_test PRIVATE effects_obj)
     target_compile_definitions(effects_test PRIVATE REFERENCE_FILE="${CMAKE_CURRENT_LIST_DIR}/test/reference.f32")
+    add_executable(measure_decay test/measure_decay.cpp)  # the reverb's decay tables in effect_settings.h
+    target_link_libraries(measure_decay PRIVATE effects_obj)
 endif ()
