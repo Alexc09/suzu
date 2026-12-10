@@ -182,6 +182,10 @@ void main() {
           EffectSetting.lofiCrackle: 25.0,
           EffectSetting.lofiHiss: 10.0,
           EffectSetting.lofiDrive: 0.0,
+          EffectSetting.compressorThreshold: -21.0,
+          EffectSetting.compressorRatio: 2.0,
+          EffectSetting.compressorAttack: 30.0,
+          EffectSetting.compressorRelease: 300.0,
         }, reason: 'its own only');
 
         effects(c).setSetting(EffectSetting.lofiHiss, 30);
@@ -196,6 +200,10 @@ void main() {
           EffectSetting.lofiCrackle: 25.0,
           EffectSetting.lofiDrive: 0.0,
           EffectSetting.lofiHiss: 30.0,
+          EffectSetting.compressorThreshold: -21.0,
+          EffectSetting.compressorRatio: 2.0,
+          EffectSetting.compressorAttack: 30.0,
+          EffectSetting.compressorRelease: 300.0,
         });
       },
     );
@@ -651,13 +659,16 @@ void main() {
         return wording.names(c.read(effectsSummaryProvider));
       }
 
-      test('Nightcore: "Sped up", and "Pitch follows speed" when only the switch is left', () async {
-        expect(await lineAfter('nightcore'), 'Sped up, Reverb');
-        expect(await lineAfter('nightcore', speedByHand: 1), 'Pitch follows speed, Reverb');
-      });
+      test(
+        'Nightcore: "Sped up", and "Pitch follows speed" when only the switch is left',
+        () async {
+          expect(await lineAfter('nightcore'), 'Sped up, Reverb');
+          expect(await lineAfter('nightcore', speedByHand: 1), 'Pitch follows speed, Reverb');
+        },
+      );
 
       test('Vaporwave and Slowed + reverb: "Slowed", and "Pitch follows speed"', () async {
-        expect(await lineAfter('slowed'), 'Slowed, Reverb');
+        expect(await lineAfter('slowed'), 'Slowed, Reverb, Filter');
         expect(
           await lineAfter('vaporwave', speedByHand: 1),
           'Pitch follows speed, Reverb, Delay, Chorus, Lo-fi',
@@ -752,7 +763,12 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch, bo
       isOn: true,
       reverb: 40,
       room: ReverbRoom.hall,
-      settings: {EffectSetting.reverbDecay: 3, EffectSetting.reverbHighCut: 3000},
+      filter: 20,
+      settings: {
+        EffectSetting.reverbDecay: 3,
+        EffectSetting.reverbHighCut: 3000,
+        EffectSetting.filterResonance: 0,
+      },
     ),
     speed: 0.85,
     pitch: null,
@@ -795,7 +811,12 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch, bo
         EffectSetting.lofiDrive: 0,
         EffectSetting.lofiCrackle: 25,
         EffectSetting.lofiHiss: 10,
+        EffectSetting.compressorThreshold: -21,
+        EffectSetting.compressorRatio: 2,
+        EffectSetting.compressorAttack: 30,
+        EffectSetting.compressorRelease: 300,
       },
+      compressor: 100,
     ),
     speed: null,
     pitch: null,
@@ -806,11 +827,18 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch, bo
       isOn: true,
       lofi: 70,
       stereoWidth: -100,
+      compressor: 100,
+      filter: 65,
       settings: {
         EffectSetting.lofiCutoff: 60,
         EffectSetting.lofiWowFlutter: 10,
         EffectSetting.lofiDrive: 8,
         EffectSetting.lofiHiss: 30,
+        EffectSetting.compressorThreshold: -27,
+        EffectSetting.compressorRatio: 8,
+        EffectSetting.compressorAttack: 2,
+        EffectSetting.compressorRelease: 100,
+        EffectSetting.filterType: 2,
       },
     ),
     speed: null,
@@ -824,11 +852,15 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch, bo
       room: ReverbRoom.hall,
       chorus: 40,
       delay: 30,
+      phaser: 30,
       settings: {
         EffectSetting.reverbDecay: 5,
         EffectSetting.chorusDepth: 70,
         EffectSetting.delayFeedback: 50,
         EffectSetting.delayPingPong: 1,
+        EffectSetting.phaserRate: 0.1,
+        EffectSetting.phaserFeedback: 20,
+        EffectSetting.phaserStages: 4,
       },
     ),
     speed: null,

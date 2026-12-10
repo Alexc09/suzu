@@ -136,7 +136,13 @@ class EffectsTuning {
       SoundEffects(
         reverb: 40,
         room: ReverbRoom.hall,
-        settings: {EffectSetting.reverbDecay: 3, EffectSetting.reverbHighCut: 3000},
+        // Low-pass at about 8 kHz (FilterCutoff), flat: it hides what slowing brings up top.
+        filter: 20,
+        settings: {
+          EffectSetting.reverbDecay: 3,
+          EffectSetting.reverbHighCut: 3000,
+          EffectSetting.filterResonance: 0,
+        },
       ),
       speed: 0.85,
       pitchFollowsSpeed: true,
@@ -179,7 +185,13 @@ class EffectsTuning {
           EffectSetting.lofiDrive: 0,
           EffectSetting.lofiCrackle: 25,
           EffectSetting.lofiHiss: 10,
+          // Bus "glue": about 3 dB less at -15 dBFS RMS.
+          EffectSetting.compressorThreshold: -21,
+          EffectSetting.compressorRatio: 2,
+          EffectSetting.compressorAttack: 30,
+          EffectSetting.compressorRelease: 300,
         },
+        compressor: 100,
       ),
     ),
     ReadyMadeSound(
@@ -187,12 +199,21 @@ class EffectsTuning {
       SoundEffects(
         lofi: 70,
         stereoWidth: -100,
+        compressor: 100,
+        // Band-pass about 200 Hz to 3.5 kHz (FilterCutoff).
+        filter: 65,
         settings: {
           // About 3.5 kHz at 70% (see Lo-fi).
           EffectSetting.lofiCutoff: 60,
           EffectSetting.lofiWowFlutter: 10,
           EffectSetting.lofiDrive: 8,
           EffectSetting.lofiHiss: 30,
+          // Broadcast limiting: about 10 dB less at -15 dBFS RMS.
+          EffectSetting.compressorThreshold: -27,
+          EffectSetting.compressorRatio: 8,
+          EffectSetting.compressorAttack: 2,
+          EffectSetting.compressorRelease: 100,
+          EffectSetting.filterType: 2,
         },
       ),
     ),
@@ -203,11 +224,16 @@ class EffectsTuning {
         room: ReverbRoom.hall,
         chorus: 40,
         delay: 30,
+        // A slow swirl, one sweep every 10 s; 4 stages, so 2 soft notches.
+        phaser: 30,
         settings: {
           EffectSetting.reverbDecay: 5,
           EffectSetting.chorusDepth: 70,
           EffectSetting.delayFeedback: 50,
           EffectSetting.delayPingPong: 1,
+          EffectSetting.phaserRate: 0.1,
+          EffectSetting.phaserFeedback: 20,
+          EffectSetting.phaserStages: 4,
         },
       ),
     ),
