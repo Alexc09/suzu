@@ -112,15 +112,16 @@ class EffectsTuning {
     SoundEffect.stereoWidth: (min: -100, max: 100, start: 40),
   };
 
-  /// The design's starting points (§1j "Ready-made"), to be set by ear. Settings that equal the
+  /// The design's starting points (§1j "Ready-made"), moved to what producers and tools use
+  /// (research 2026-12-10), to be set by ear. Settings that equal the
   /// room's or the effect's standard are left out, as the controller keeps them.
   static const _defaultReadyMade = [
     ReadyMadeSound(
       'slowed',
       SoundEffects(
-        reverb: 35,
+        reverb: 40,
         room: ReverbRoom.hall,
-        settings: {EffectSetting.reverbDecay: 4, EffectSetting.reverbHighCut: 3000},
+        settings: {EffectSetting.reverbDecay: 3, EffectSetting.reverbHighCut: 3000},
       ),
       speed: 0.85,
       pitchSemitones: -3,
@@ -136,21 +137,33 @@ class EffectsTuning {
       SoundEffects(
         reverb: 40,
         room: ReverbRoom.hall,
+        delay: 25,
         chorus: 40,
         lofi: 30,
         settings: {
           EffectSetting.reverbDecay: 5,
+          EffectSetting.delayFeedback: 45,
+          EffectSetting.delayPingPong: 1,
           EffectSetting.chorusRate: 0.2,
           EffectSetting.lofiWowFlutter: 70,
           EffectSetting.lofiDrive: 0,
         },
       ),
-      speed: 0.8,
-      pitchSemitones: -4,
+      speed: 0.75,
+      pitchSemitones: -5,
     ),
     ReadyMadeSound(
       'lofi',
-      SoundEffects(lofi: 60, settings: {EffectSetting.lofiCrackle: 25, EffectSetting.lofiDrive: 0}),
+      SoundEffects(
+        lofi: 60,
+        settings: {
+          EffectSetting.lofiCutoff: 20,
+          EffectSetting.lofiWowFlutter: 35,
+          EffectSetting.lofiDrive: 0,
+          EffectSetting.lofiCrackle: 25,
+          EffectSetting.lofiHiss: 10,
+        },
+      ),
     ),
     ReadyMadeSound(
       'oldRadio',
@@ -158,7 +171,8 @@ class EffectsTuning {
         lofi: 70,
         stereoWidth: -100,
         settings: {
-          EffectSetting.lofiCutoff: 85,
+          EffectSetting.lofiCutoff: 60,
+          EffectSetting.lofiWowFlutter: 10,
           EffectSetting.lofiDrive: 8,
           EffectSetting.lofiHiss: 30,
         },
@@ -182,16 +196,20 @@ class EffectsTuning {
     ReadyMadeSound(
       'cathedral',
       SoundEffects(
-        reverb: 55,
+        reverb: 65,
         room: ReverbRoom.hall,
         settings: {
           EffectSetting.reverbDecay: 7,
-          EffectSetting.reverbPreDelay: 60,
+          EffectSetting.reverbPreDelay: 35,
+          EffectSetting.reverbHighCut: 3000,
           EffectSetting.reverbSize: 100,
         },
       ),
     ),
-    ReadyMadeSound('singAlong', SoundEffects(lowerVocals: 80)),
+    ReadyMadeSound(
+      'singAlong',
+      SoundEffects(lowerVocals: 80, settings: {EffectSetting.vocalsBand: 2}),
+    ),
   ];
 
   /// The engine's own ranges (effect_settings.h) and its standards; the reverb's per room are measured.

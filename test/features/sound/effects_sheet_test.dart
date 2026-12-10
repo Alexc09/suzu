@@ -222,7 +222,7 @@ void main() {
       );
       await tester.tap(chip('Slowed + reverb'));
       await settle(tester);
-      expect(effects.effects.reverb, 35);
+      expect(effects.effects.reverb, 40);
       expect(effects.effects.room, ReverbRoom.hall);
       expect(plays(sent.last, speed: 0.85, pitch: -3), isTrue);
       await tester.tap(chip('Slowed + reverb'));
@@ -241,7 +241,7 @@ void main() {
       await tester.tap(find.text('Effects'));
       await settle(tester);
       expect(effects.effects.isOn, isFalse);
-      expect(effects.effects.reverb, 35, reason: 'kept for on');
+      expect(effects.effects.reverb, 40, reason: 'kept for on');
       expect(find.text('Off. You hear the original.'), findsOneWidget);
       expect(plays(sent.last, speed: 1, pitch: 0), isTrue);
       await tester.tap(find.text('Effects'));
@@ -333,7 +333,7 @@ void main() {
           tester.element(find.byType(EffectsSheet)),
         ).read(effectsProvider.notifier).pickReadyMade('cathedral');
         await settle(tester);
-        expect(effects.effects.reverb, 55, reason: 'Cathedral picked');
+        expect(effects.effects.reverb, 65, reason: 'Cathedral picked');
         final picked = tester.getRect(
           find.ancestor(of: chip('Cathedral'), matching: find.byType(InkWell)).first,
         );

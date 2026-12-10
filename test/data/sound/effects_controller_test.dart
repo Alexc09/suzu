@@ -173,7 +173,10 @@ void main() {
         effects(c).pickReadyMade('lofi');
         await pumpEventQueue();
         expect(service.effects.settings, {
+          EffectSetting.lofiCutoff: 20.0,
+          EffectSetting.lofiWowFlutter: 35.0,
           EffectSetting.lofiCrackle: 25.0,
+          EffectSetting.lofiHiss: 10.0,
           EffectSetting.lofiDrive: 0.0,
         }, reason: 'its own only');
 
@@ -184,6 +187,8 @@ void main() {
         effects(c).undoClear(cleared);
         await pumpEventQueue();
         expect(service.effects.settings, {
+          EffectSetting.lofiCutoff: 20.0,
+          EffectSetting.lofiWowFlutter: 35.0,
           EffectSetting.lofiCrackle: 25.0,
           EffectSetting.lofiDrive: 0.0,
           EffectSetting.lofiHiss: 30.0,
@@ -211,7 +216,10 @@ void main() {
         await pumpEventQueue();
         c.dispose();
         final again = await start();
-        expect(again.read(effectsProvider).effects.settings, {EffectSetting.delayTone: 80.0});
+        expect(again.read(effectsProvider).effects.settings, {
+          EffectSetting.vocalsBand: 2.0,
+          EffectSetting.delayTone: 80.0,
+        });
         expect(again.read(effectsSummaryProvider).pickedId, 'singAlong');
       },
     );
@@ -441,7 +449,7 @@ void main() {
 
         effects(c).pickReadyMade('vaporwave');
         await pumpEventQueue();
-        expect(plays(c, const SpeedPitch(speed: 0.8, pitchSemitones: -4)), isTrue);
+        expect(plays(c, const SpeedPitch(speed: 0.75, pitchSemitones: -5)), isTrue);
         effects(c).pickReadyMade('cathedral');
         await pumpEventQueue();
         expect(plays(c, own), isTrue, reason: 'another sound');
@@ -470,10 +478,11 @@ void main() {
         effects(c).setSetting(EffectSetting.reverbDecay, 6);
         await pumpEventQueue();
         expect(c.read(effectsSummaryProvider).pickedId, isNull);
-        expect(service.effects.reverb, 55);
+        expect(service.effects.reverb, 65);
         expect(service.effects.settings, {
           EffectSetting.reverbDecay: 6.0,
-          EffectSetting.reverbPreDelay: 60.0,
+          EffectSetting.reverbPreDelay: 35.0,
+          EffectSetting.reverbHighCut: 3000.0,
           EffectSetting.reverbSize: 100.0,
         });
         expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.reverb), isTrue);
@@ -539,7 +548,7 @@ void main() {
 
       test('Vaporwave and Slowed + reverb: "Slowed", and "Lower pitch"', () async {
         expect(await lineAfter('slowed'), 'Slowed, Reverb');
-        expect(await lineAfter('vaporwave', speedByHand: 1), 'Lower pitch, Reverb, Chorus, Lo-fi');
+        expect(await lineAfter('vaporwave', speedByHand: 1), 'Lower pitch, Reverb, Delay, Chorus, Lo-fi');
       });
 
       test('picked, the sound\'s own name', () async {
@@ -614,9 +623,9 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
   'slowed': (
     effects: SoundEffects(
       isOn: true,
-      reverb: 35,
+      reverb: 40,
       room: ReverbRoom.hall,
-      settings: {EffectSetting.reverbDecay: 4, EffectSetting.reverbHighCut: 3000},
+      settings: {EffectSetting.reverbDecay: 3, EffectSetting.reverbHighCut: 3000},
     ),
     speed: 0.85,
     pitch: -3,
@@ -631,23 +640,32 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
       isOn: true,
       reverb: 40,
       room: ReverbRoom.hall,
+      delay: 25,
       chorus: 40,
       lofi: 30,
       settings: {
         EffectSetting.reverbDecay: 5,
+        EffectSetting.delayFeedback: 45,
+        EffectSetting.delayPingPong: 1,
         EffectSetting.chorusRate: 0.2,
         EffectSetting.lofiWowFlutter: 70,
         EffectSetting.lofiDrive: 0,
       },
     ),
-    speed: 0.8,
-    pitch: -4,
+    speed: 0.75,
+    pitch: -5,
   ),
   'lofi': (
     effects: SoundEffects(
       isOn: true,
       lofi: 60,
-      settings: {EffectSetting.lofiCrackle: 25, EffectSetting.lofiDrive: 0},
+      settings: {
+        EffectSetting.lofiCutoff: 20,
+        EffectSetting.lofiWowFlutter: 35,
+        EffectSetting.lofiDrive: 0,
+        EffectSetting.lofiCrackle: 25,
+        EffectSetting.lofiHiss: 10,
+      },
     ),
     speed: null,
     pitch: null,
@@ -658,7 +676,8 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
       lofi: 70,
       stereoWidth: -100,
       settings: {
-        EffectSetting.lofiCutoff: 85,
+        EffectSetting.lofiCutoff: 60,
+        EffectSetting.lofiWowFlutter: 10,
         EffectSetting.lofiDrive: 8,
         EffectSetting.lofiHiss: 30,
       },
@@ -686,18 +705,23 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
   'cathedral': (
     effects: SoundEffects(
       isOn: true,
-      reverb: 55,
+      reverb: 65,
       room: ReverbRoom.hall,
       settings: {
         EffectSetting.reverbDecay: 7,
-        EffectSetting.reverbPreDelay: 60,
+        EffectSetting.reverbPreDelay: 35,
+        EffectSetting.reverbHighCut: 3000,
         EffectSetting.reverbSize: 100,
       },
     ),
     speed: null,
     pitch: null,
   ),
-  'singAlong': (effects: SoundEffects(isOn: true, lowerVocals: 80), speed: null, pitch: null),
+  'singAlong': (
+    effects: SoundEffects(isOn: true, lowerVocals: 80, settings: {EffectSetting.vocalsBand: 2}),
+    speed: null,
+    pitch: null,
+  ),
 };
 
 /// A playback service that never answers: the sheet must not wait for it.
