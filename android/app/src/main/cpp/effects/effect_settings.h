@@ -43,7 +43,7 @@ inline Settings StandardSettings() {
 struct SettingRange { float lowest, highest, standard; };
 constexpr SettingRange kSettingRanges[kSettingCount] = {
     {0.2f, 8.f, NAN}, {0.f, 120.f, NAN}, {2000.f, 16000.f, NAN}, {0.f, 100.f, NAN},  // reverb
-    {0.125f, 2.f, 0.75f}, {4.f, 75.f, 35.f}, {0.f, 1.f, 0.f}, {0.f, 100.f, 50.f},    // delay
+    {0.125f, 2.f, 0.75f}, {4.f, 90.f, 35.f}, {0.f, 1.f, 0.f}, {0.f, 100.f, 50.f},    // delay
     {0.1f, 2.f, 0.4f}, {0.f, 100.f, 50.f},                                            // chorus
     {0.05f, 0.5f, 0.14f}, {0.f, 100.f, 50.f}, {0.f, 80.f, 35.f},                      // flanger
     {0.f, 100.f, 50.f}, {0.f, 100.f, 50.f}, {0.f, 100.f, 50.f}, {0.f, 100.f, 0.f}, {0.f, 100.f, 0.f},  // lo-fi

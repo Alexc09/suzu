@@ -257,7 +257,7 @@ class EffectsTuning {
       byRoom: {ReverbRoom.smallRoom: 20, ReverbRoom.stage: 50, ReverbRoom.hall: 85},
     ),
     EffectSetting.delayTime: SettingTuning(min: 0.25, max: 1, step: 0.25, standard: 0.75),
-    EffectSetting.delayFeedback: SettingTuning(min: 5, max: 75, step: 1, standard: 35),
+    EffectSetting.delayFeedback: SettingTuning(min: 5, max: 90, step: 1, standard: 35),
     EffectSetting.delayPingPong: SettingTuning(min: 0, max: 1, step: 1, standard: 0),
     EffectSetting.delayTone: SettingTuning(min: 0, max: 100, step: 1, standard: 50),
     EffectSetting.chorusRate: SettingTuning(min: 0.1, max: 2, step: 0.05, standard: 0.4),

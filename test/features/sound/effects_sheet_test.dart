@@ -694,7 +694,7 @@ void main() {
       // The engine's ranges where the design's differ.
       await toggle(tester, 'Delay');
       final feedback = tester.widget<ValueSlider>(slider('Feedback'));
-      expect((feedback.min, feedback.max), (5, 75));
+      expect((feedback.min, feedback.max), (5, 90));
       expect(find.text('35%'), findsOneWidget, reason: 'its standard');
       await finish(tester);
     });
