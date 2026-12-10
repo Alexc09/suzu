@@ -173,8 +173,8 @@ class Width : public Stage {
 class OldNoise {
     static constexpr float kHissLowestDb = -56.f, kHissHighestDb = -32.f;  // RMS at 1 % and 100 %
     static constexpr float kPopsLeast = 4.f, kPopsMost = 44.f;              // crackles a second
-    static constexpr float kPopLowestDb = -26.f, kPopHighestDb = -10.f;     // the loudest crackle's peak
-    static constexpr float kPopSeconds = 0.00025f, kPopToneHz = 3500.f;    // a short, soft tick
+    static constexpr float kPopLowestDb = -18.f, kPopHighestDb = -2.f;      // the loudest crackle's peak, before the tick's filter
+    static constexpr float kPopSeconds = 0.0006f, kPopToneHz = 3500.f;     // a short, soft tick
     static constexpr float kUniformRms = 0.57735f;
     uint32_t random_ = 0x2545F491u;
     float pop_[kChannels] = {}, popFade_;
