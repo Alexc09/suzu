@@ -471,6 +471,43 @@ static void AnotherDecayBuildsTheReverbAnew() {
     Check(bytesHeld == before, "reverbs leak");
 }
 
+static void MoreFeedbackGivesMoreEchoesAsLoud() {
+    // A 20 ms tone burst at 1 kHz through the delay at 30 %: each echo's peak against the burst's own.
+    constexpr int kRate = 48000;
+    constexpr float kBeatSeconds = 0.5f;
+    const double echoSeconds = kBeatSeconds * kSettingRanges[kDelayTime].standard;
+    const int frames = 12 * kRate, burstFrames = kRate / 50;
+    Sound burst(size_t(frames) * 2, 0.f);
+    for (int i = 0; i < burstFrames; i++) {
+        const float window = 0.5f - 0.5f * cosf(6.2831853f * float(i) / float(burstFrames));
+        burst[i * 2] = burst[i * 2 + 1] = 0.5f * window * sinf(6.2831853f * 1000 * float(i) / kRate);
+    }
+    struct Echoes { double firstDb; int aboveMinus40; };
+    auto echoesAt = [&](float feedback) {
+        EffectTargets t;
+        t.delay = 0.3f;
+        t.beatSeconds = kBeatSeconds;
+        t.settings[kDelayFeedback] = feedback;
+        const Sound out = Render(t, burst, kRate);
+        auto peak = [&](double from) {
+            float highest = 0;
+            for (int i = int(from * kRate); i < std::min(frames, int((from + 0.15) * kRate)); i++) highest = std::max(highest, fabsf(out[i * 2]));
+            return highest;
+        };
+        const float dry = peak(0);
+        Echoes echoes{Db(peak(echoSeconds - 0.05) / dry), 0};
+        for (int k = 1; (k + 0.5) * echoSeconds < 12; k++) echoes.aboveMinus40 += Db(peak(k * echoSeconds - 0.05) / dry) > -40;
+        printf("  feedback %2.0f%%: first echo %6.2f dB, %2d echoes above -40 dB\n", feedback, echoes.firstDb, echoes.aboveMinus40);
+        return echoes;
+    };
+    printf("Delay at 30%%, a tone burst:\n");
+    const Echoes standard = echoesAt(35), more = echoesAt(75), most = echoesAt(90);
+    echoesAt(5);
+    Check(fabs(more.firstDb - standard.firstDb) < 1, "more feedback changes the first echo");
+    Check(more.aboveMinus40 >= 2 * standard.aboveMinus40, "feedback 75 does not give clearly more echoes than 35");
+    Check(most.aboveMinus40 > more.aboveMinus40 && most.aboveMinus40 < 30, "feedback 90 gives no more echoes, or they do not die out");
+}
+
 static void CrackleAndHissAreSoftAndOnlyWhenAsked() {
     const Sound silence(48000 * 2 * 2, 0.f);
     EffectTargets t;
@@ -568,6 +605,7 @@ int main() {
     EachSettingChangesTheSoundAndStaysInBounds();
     SettingsChangeWithoutClicks();
     AnotherDecayBuildsTheReverbAnew();
+    MoreFeedbackGivesMoreEchoesAsLoud();
     CrackleAndHissAreSoftAndOnlyWhenAsked();
     NonsenseSettingsAreHarmlessToo();
     NoCallHangsWithRandomChanges();
