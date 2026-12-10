@@ -105,9 +105,11 @@ class ShuffleFlow {
   /// comes next, and Shuffle by similarity says what it does.
   Future<void> tapShuffle() async {
     final (:next, :check) = await _round();
+    // The button shows the new kind now; the queue is reordered meanwhile.
+    final reorder = _controller.setShuffle(next);
     // Plain Shuffle's message says whether Shuffle by similarity comes next.
     final tapCheck = next == ShuffleKind.random ? await _playingSimilarityCheck() : check;
-    await _controller.setShuffle(next);
+    await reorder;
     await _announce(next, isButtonTap: true, check: tapCheck);
   }
 
