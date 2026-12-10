@@ -23,6 +23,13 @@ constexpr LoudnessCurve kLofiDriveDb[kMeasuredPoints] = {
     {-3.68f, -1.46f, 0.00f, 0.88f, 1.44f},
     {-4.55f, -1.51f, 0.00f, 0.76f, 1.15f},
     {-5.09f, -1.43f, 0.00f, 0.58f, 0.78f}};
+// The added effects at their standard settings, measured (RMS) on the made-up test song and pink noise at -18 dBFS, the
+// same on both sides and not, and averaged (effects_test added, "without their correction"; the phaser: the song and the
+// two noises' mean, as the song's few tones fall in or out of its notches). The compressor's own make-up gain does most of its correction; the filter's is worked out
+// from its response (Filter::LouderDb).
+constexpr LoudnessCurve kCompressorDb = {0.f, 0.34f, 0.68f, 1.04f, 1.42f};
+constexpr LoudnessCurve kEightDDb = {0.f, 0.34f, 0.75f, 1.23f, 1.42f};
+constexpr LoudnessCurve kPhaserDb = {0.f, 1.04f, 2.64f, 4.33f, 5.91f};
 // One row per vocals point; along a row the width goes from mono over the original (middle) to double.
 constexpr LoudnessCurve kVocalsWidthDb[kMeasuredPoints] = {
     {-0.68f, -0.50f, 0.f, 0.56f, 1.28f},

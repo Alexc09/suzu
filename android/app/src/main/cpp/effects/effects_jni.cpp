@@ -31,8 +31,9 @@ JNIEXPORT void JNICALL NATIVE_EFFECTS(start)(JNIEnv*, jobject, jlong handle, jin
 
 JNIEXPORT void JNICALL NATIVE_EFFECTS(setTargets)(JNIEnv* env, jobject, jlong handle, jfloat vocals, jfloat width, jfloat lofi, jfloat chorus,
                                                   jfloat flanger, jfloat delay, jfloat reverb, jint room, jfloat beatSeconds, jfloat level,
-                                                  jfloatArray settings) {
-    EngineOf(handle).SetTargets({vocals, width, lofi, chorus, flanger, delay, reverb, room, beatSeconds, level, SettingsOf(env, settings)});
+                                                  jfloatArray settings, jfloat compressor, jfloat eightD, jfloat filter, jfloat phaser) {
+    EngineOf(handle).SetTargets({vocals, width, lofi, chorus, flanger, delay, reverb, room, beatSeconds, level, SettingsOf(env, settings),
+                                 compressor, eightD, filter, phaser});
 }
 
 // sound: a direct buffer of interleaved floats, changed in place.

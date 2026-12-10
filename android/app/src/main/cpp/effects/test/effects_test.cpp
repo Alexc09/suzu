@@ -665,7 +665,15 @@ static void NoCallHangsWithRandomChanges() {
     Check(slowestMs < 200, "a call took more than 200 ms with random changes");
 }
 
-int main() {
+#include "new_effects_checks.h"
+
+// `effects_test added` runs only the checks of the four added effects.
+int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "added") {
+        TheAddedEffectsWork();
+        printf(failures == 0 ? "All checks passed\n" : "%d checks failed\n", failures);
+        return failures == 0 ? 0 : 1;
+    }
     NonsenseSettingsAreHarmless();
     SoundsLikeTheOriginalChain();
     OtherRatesSoundTheSame();
@@ -686,6 +694,7 @@ int main() {
     CrackleAndHissAreSoftAndOnlyWhenAsked();
     NonsenseSettingsAreHarmlessToo();
     NoCallHangsWithRandomChanges();
+    TheAddedEffectsWork();
     printf(failures == 0 ? "All checks passed\n" : "%d checks failed\n", failures);
     return failures == 0 ? 0 : 1;
 }
