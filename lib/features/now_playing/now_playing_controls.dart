@@ -314,9 +314,10 @@ class _RepeatButton extends ConsumerWidget {
   }
 }
 
-/// Now playing's shuffle button (design 2026-12-05, `#npShuffle`): a tap turns plain Shuffle
-/// on or off, a long-press opens the Shuffle sheet. Off is a plain icon; on adds a tonal circle;
-/// Shuffle by similarity adds a small `auto_awesome` badge too.
+/// Now playing's shuffle button (user pick 2026-12-10, "Tap goes round"): a tap goes Off →
+/// Shuffle → Shuffle by similarity → Off, a long-press opens the Shuffle sheet. Off is a plain
+/// icon; on adds a tonal circle; Shuffle by similarity adds a small `auto_awesome` sparkle in
+/// the circle's top-right corner, clear of the arrows.
 class _ShuffleButton extends StatelessWidget {
   const _ShuffleButton({required this.kind, required this.onTap, required this.onLongPress});
 
@@ -324,24 +325,35 @@ class _ShuffleButton extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
-  /// The badge sits inside the circle here (CSS `#npShuffle .shf-badge`: right 8, top 8, 14).
-  static const double _badgeInset = 8;
-  static const double _badgeSize = 14;
+  /// The sparkle's box in the 48 circle (design update 45, `#npShuffle .shf-badge`): 6 from the
+  /// top, 7 from the right, 13 big. Every star stays inside the circle.
+  static const double _badgeTop = 6;
+  static const double _badgeRight = 7;
+  static const double _badgeSize = 13;
 
-  /// The glyph makes room for the badge.
-  static const Offset _glyphShift = Offset(-2, 2);
+  static const double _glyphSize = 24;
+
+  /// Beside the sparkle the arrows are smaller and moved down-left, about 4 clear of it.
+  static const double _similarityGlyphSize = 21;
+  static const Offset _similarityGlyphShift = Offset(-3, 3);
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final isOn = kind != ShuffleKind.off;
+    final isSimilarity = kind == ShuffleKind.similarity;
     final iconColor = isOn ? colors.onSecondaryContainer : colors.onSurface;
     return Semantics(
       container: true,
       button: true,
       toggled: isOn,
       label: l10n.shuffleButtonTooltip(shuffleKindName(l10n, kind)),
+      onTapHint: switch (kind) {
+        ShuffleKind.off => l10n.shuffleTapHintTurnOn,
+        ShuffleKind.random => l10n.shuffleTapHintNext,
+        ShuffleKind.similarity => l10n.shuffleTapHintTurnOff,
+      },
       onLongPressHint: l10n.shuffleMoreWays,
       child: Material(
         color: isOn ? _onCircle(context) : Colors.transparent,
@@ -355,15 +367,19 @@ class _ShuffleButton extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // The plain shuffle glyph; the badge below is placed in the circle instead.
+                // The plain shuffle glyph; the sparkle below is placed in the circle instead.
                 Transform.translate(
-                  offset: kind == ShuffleKind.similarity ? _glyphShift : Offset.zero,
-                  child: ShuffleKindIcon(kind: ShuffleKind.random, color: iconColor),
+                  offset: isSimilarity ? _similarityGlyphShift : Offset.zero,
+                  child: ShuffleKindIcon(
+                    kind: ShuffleKind.random,
+                    color: iconColor,
+                    size: isSimilarity ? _similarityGlyphSize : _glyphSize,
+                  ),
                 ),
-                if (kind == ShuffleKind.similarity)
+                if (isSimilarity)
                   Positioned(
-                    right: _badgeInset,
-                    top: _badgeInset,
+                    right: _badgeRight,
+                    top: _badgeTop,
                     child: Icon(AppIcons.autoAwesome, size: _badgeSize, fill: 1, color: iconColor),
                   ),
               ],
