@@ -4,6 +4,9 @@ import 'package:music_player/core/delete/delete_undo_card.dart';
 import 'package:music_player/core/delete/undo_countdown_look.dart';
 import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/glass/glass.dart';
+import 'package:music_player/core/theme/app_colors.dart';
+import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/widgets/floating_message.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 
@@ -63,22 +66,30 @@ void main() {
     await tester.pump(AppMotion.bouncy.settleDuration);
   }
 
-  Finder line() => find.byWidgetPredicate(
-    (widget) => widget is CustomPaint && widget.foregroundPainter is UndoLinePainter,
+  Finder fill() => find.byWidgetPredicate(
+    (widget) => widget is CustomPaint && widget.painter is UndoFillPainter,
   );
 
-  /// The primary line of 2 (the button's fill is primary too, but not a stroke).
-  PaintPattern lineStroke(Color primary) => paints
-    ..something((method, arguments) {
-      if (method != #drawPath) return false;
-      final paint = arguments[1] as Paint;
-      return paint.style == PaintingStyle.stroke &&
-          paint.strokeWidth == UndoLinePainter.strokeWidth &&
-          paint.strokeCap == StrokeCap.round &&
-          paint.color.toARGB32() == primary.toARGB32();
-    });
+  /// The share of the time used so far, 0 → 1.
+  double usedSoFar(WidgetTester tester) =>
+      (tester.widget<CustomPaint>(fill()).painter! as UndoFillPainter).elapsed.value;
 
-  testWidgets('Slim: "Deleted", the quoted title, an Undo labelled for TalkBack, and the line', (
+  /// The wash's rect as drawn now, or null when nothing is filled yet. It is the only drawRect
+  /// in primary at 18% on the card.
+  Rect? drawnFill(WidgetTester tester) {
+    final primary = Theme.of(tester.element(fill())).colorScheme.primary;
+    final wash = primary.withValues(alpha: UndoFillPainter.opacity).toARGB32();
+    final canvas = TestRecordingCanvas();
+    tester.renderObject<RenderBox>(fill()).paint(TestRecordingPaintingContext(canvas), Offset.zero);
+    for (final call in canvas.invocations) {
+      if (call.invocation.memberName != #drawRect) continue;
+      final arguments = call.invocation.positionalArguments;
+      if ((arguments[1] as Paint).color.toARGB32() == wash) return arguments[0] as Rect;
+    }
+    return null;
+  }
+
+  testWidgets('Slim: "Deleted", the quoted title, an Undo labelled for TalkBack, and the fill', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -86,7 +97,7 @@ void main() {
 
     expect(find.textContaining('Deleted “Paper Lanterns”', findRichText: true), findsOneWidget);
     expect(find.bySemanticsLabel('Undo: put back Paper Lanterns'), findsOneWidget);
-    expect(line(), findsOneWidget);
+    expect(fill(), findsOneWidget);
 
     await tester.tap(find.text('Undo'));
     expect(undoTaps, 1);
@@ -95,7 +106,7 @@ void main() {
 
   testWidgets(
     'several songs: "Deleted", "3 songs", "In the trash for 30 days", no ring on the pill; the '
-    'line draws round the card and the card goes after 5 s',
+    'card goes after 5 s',
     (tester) async {
       await show(tester, timer());
 
@@ -104,17 +115,61 @@ void main() {
       expect(find.text('3 songs'), findsOneWidget);
       expect(find.text('In the trash for 30 days'), findsOneWidget);
       expect(find.bySemanticsLabel('Undo: put back 3 songs'), findsOneWidget);
-      expect(line(), findsOneWidget, reason: 'one countdown, round the card');
-      final primary = Theme.of(tester.element(line())).colorScheme.primary;
-      // The line wraps the whole card, not the pill.
-      expect(tester.getSize(line()).width, greaterThan(tester.getSize(find.text('Undo')).width * 4));
-      await tester.pump(AppMotion.deleteUndoCard * 0.5);
-      expect(tester.renderObject(line()), lineStroke(primary), reason: 'half drawn');
-
-      await tester.pump(AppMotion.deleteUndoCard * 0.5);
+      expect(fill(), findsOneWidget, reason: 'one countdown, on the card');
+      await tester.pump(AppMotion.deleteUndoCard);
       expect(timeouts, 1);
     },
   );
+
+  for (final variant in themeVariants.take(2)) {
+    for (final (name, card) in [('Slim', slim), ('Card + timer', timer)]) {
+      testWidgets(
+        '$name, ${variant.name}: the fill grows left to right over the whole card, primary at 18%, '
+        'behind the words and Undo',
+        (tester) async {
+          await show(tester, card(), brightness: variant.brightness);
+          final cardSize = tester.getSize(fill());
+          // The fill wraps the whole card, not the pill.
+          expect(cardSize.width, greaterThan(tester.getSize(find.text('Undo')).width * 4));
+          expect(tester.widget<CustomPaint>(fill()).foregroundPainter, isNull, reason: 'behind');
+
+          final start = usedSoFar(tester);
+          final widths = <double>[];
+          for (var k = 0; k < 4; k++) {
+            await tester.pump(AppMotion.deleteUndoCard * 0.2);
+            final rect = drawnFill(tester)!;
+            expect(rect.left, 0, reason: 'from the left edge');
+            expect(rect.top, 0);
+            expect(rect.height, cardSize.height, reason: 'full height, clipped to the corners');
+            widths.add(rect.width);
+          }
+          // Each fifth of the time fills a fifth of the card (show() used [start] already).
+          for (var k = 0; k < 4; k++) {
+            expect(widths[k] / cardSize.width, closeTo(start + 0.2 * (k + 1), 1e-6), reason: '$k');
+          }
+        },
+      );
+    }
+  }
+
+  testWidgets('the fill is clipped to the card\'s corners, with a straight front edge', (
+    tester,
+  ) async {
+    await show(tester, timer());
+    await tester.pump(AppMotion.deleteUndoCard * 0.5);
+    final size = tester.getSize(fill());
+    expect(
+      tester.renderObject(fill()),
+      paints
+        ..clipRRect(
+          rrect: RRect.fromRectAndRadius(
+            Offset.zero & size,
+            Radius.circular(GlassKind.undoCard.radius),
+          ),
+        )
+        ..something((method, arguments) => method == #drawRect),
+    );
+  });
 
   testWidgets('the time waits while a finger is on the card, and runs on with at least 1.2 s', (
     tester,
@@ -123,37 +178,69 @@ void main() {
     await tester.pump(const Duration(milliseconds: 4500));
 
     final finger = await tester.startGesture(tester.getCenter(find.text('3 songs')));
+    await tester.pump();
+    final heldWidth = drawnFill(tester)!.width;
     await tester.pump(AppMotion.deleteUndoCard * 2);
     expect(timeouts, 0, reason: 'held');
+    expect(drawnFill(tester)!.width, heldWidth, reason: 'the fill waits too');
 
     await finger.up();
     await tester.pump();
+    final cardWidth = tester.getSize(fill()).width;
+    final leftAfterHold = 1 - AppMotion.undoLeftAfterHold.inMilliseconds / 5000;
+    expect(drawnFill(tester)!.width / cardWidth, closeTo(leftAfterHold, 0.01));
     await tester.pump(const Duration(milliseconds: 1100));
     expect(timeouts, 0, reason: 'only 0.5 s was left, it gets 1.2 s');
     await tester.pump(const Duration(milliseconds: 200));
     expect(timeouts, 1);
   });
 
-  test('the line: drawn from the top left where the corner ends, smooth, or in 5 steps', () {
-    double drawn(double used, {required bool isStepped}) =>
-        UndoLinePainter.drawnFraction(used, seconds: 5, isStepped: isStepped);
-
-    expect(drawn(0, isStepped: false), 0);
-    expect(drawn(0.3, isStepped: false), closeTo(0.3, 1e-9));
-    expect(drawn(1, isStepped: false), 1);
-    // 1.5 s of 5 s: one whole second has gone.
-    expect(drawn(0.3, isStepped: true), closeTo(0.2, 1e-9));
-    expect(drawn(0.1, isStepped: true), 0, reason: 'the first second is not over');
-    expect(drawn(1, isStepped: true), 1);
-
-    final path = UndoLinePainter.lineOf(const Size(300, 80), 28);
-    final metric = path.computeMetrics().first;
-    // 1 inside the edge plus half the line: the line's middle is 2 in.
-    expect(metric.getTangentForOffset(0)!.position, const Offset(28, 2));
-    // Clockwise: along the top first.
-    expect(metric.getTangentForOffset(10)!.position.dx, greaterThan(28));
-    expect(metric.getTangentForOffset(10)!.position.dy, closeTo(2, 1e-6));
+  testWidgets('Remove animations: the fill grows in 5 steps, one each second', (tester) async {
+    await show(tester, slim(), disableAnimations: true);
+    final cardWidth = tester.getSize(fill()).width;
+    // From here on, 0.9 s in.
+    await tester.pump(AppMotion.deleteUndoCard * (0.18 - usedSoFar(tester)));
+    expect(drawnFill(tester), isNull, reason: 'the first second is not over');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(drawnFill(tester)!.width / cardWidth, closeTo(0.2, 1e-6));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(drawnFill(tester)!.width / cardWidth, closeTo(0.2, 1e-6), reason: 'no gliding');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(drawnFill(tester)!.width / cardWidth, closeTo(0.4, 1e-6));
   });
+
+  test('the fill: smooth, or in 5 steps', () {
+    double filled(double used, {required bool isStepped}) =>
+        UndoFillPainter.filledFraction(used, seconds: 5, isStepped: isStepped);
+
+    expect(filled(0, isStepped: false), 0);
+    expect(filled(0.3, isStepped: false), closeTo(0.3, 1e-9));
+    expect(filled(1, isStepped: false), 1);
+    // 1.5 s of 5 s: one whole second has gone.
+    expect(filled(0.3, isStepped: true), closeTo(0.2, 1e-9));
+    expect(filled(0.1, isStepped: true), 0, reason: 'the first second is not over');
+    expect(filled(1, isStepped: true), 1);
+  });
+
+  for (final brightness in Brightness.values) {
+    for (final theme in AppThemeChoice.values) {
+      test('the words in onSurface keep 4.5:1 on the filled part: $theme, $brightness', () {
+        final data = buildAppTheme(theme, brightness);
+        final colors = data.colorScheme;
+        final card = GlassKind.undoCard.solidColor(colors, data.extension<AppColors>()!);
+        final filled = Color.alphaBlend(
+          colors.primary.withValues(alpha: UndoFillPainter.opacity),
+          card,
+        );
+        double contrast(Color a, Color b) {
+          final lights = [a.computeLuminance(), b.computeLuminance()]..sort();
+          return (lights.last + 0.05) / (lights.first + 0.05);
+        }
+
+        expect(contrast(colors.onSurface, filled), greaterThan(4.5));
+      });
+    }
+  }
 
   for (final variant in themeVariants) {
     for (final (name, card) in [('Slim', slim), ('Card + timer', timer)]) {
@@ -199,10 +286,7 @@ void main() {
       final shown = tester.getRect(glass);
       final scale = start.width / shown.width;
       expect(scale, moreOrLessEquals(isReduced ? 1 : 0.96, epsilon: 0.005));
-      expect(
-        start.center.dy - shown.center.dy,
-        moreOrLessEquals(isReduced ? 0 : 16, epsilon: 0.5),
-      );
+      expect(start.center.dy - shown.center.dy, moreOrLessEquals(isReduced ? 0 : 16, epsilon: 0.5));
     });
   }
 
@@ -221,4 +305,32 @@ void main() {
       expect(decoration.color!.a, lessThan(0.5));
     }
   });
+
+  // A picture of both cards 60% filled on their glass, to look at the wash, its straight front
+  // edge and the clipped corners. Regenerate with --update-goldens and look at it first.
+  for (final brightness in Brightness.values) {
+    testWidgets('both cards 60% filled · ${brightness.name}', (tester) async {
+      usePhoneWindow(tester, size: const Size(412, 260));
+      await tester.pumpWidget(
+        themedApp(
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (final card in [slim(), timer()])
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: GlassPane(kind: GlassKind.undoCard, child: card),
+                ),
+            ],
+          ),
+          brightness: brightness,
+        ),
+      );
+      await tester.pump(AppMotion.deleteUndoCard * 0.6);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/undo_cards_filling_${brightness.name}.png'),
+      );
+    });
+  }
 }
