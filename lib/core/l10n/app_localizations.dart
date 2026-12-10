@@ -8342,12 +8342,6 @@ abstract class AppLocalizations {
   /// **'Sing along'**
   String get effectsSingAlong;
 
-  /// A ready-made sound.
-  ///
-  /// In en, this message translates to:
-  /// **'Concert hall'**
-  String get effectsConcertHall;
-
   /// A ready-made sound: sped up and higher.
   ///
   /// In en, this message translates to:

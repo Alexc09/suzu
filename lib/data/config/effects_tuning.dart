@@ -98,7 +98,6 @@ class EffectsTuning {
     'lofi',
     'oldRadio',
     'dreamy',
-    'concertHall',
     'cathedral',
     'singAlong',
   ];
@@ -143,12 +142,16 @@ class EffectsTuning {
           EffectSetting.reverbDecay: 5,
           EffectSetting.chorusRate: 0.2,
           EffectSetting.lofiWowFlutter: 70,
+          EffectSetting.lofiDrive: 0,
         },
       ),
       speed: 0.8,
       pitchSemitones: -4,
     ),
-    ReadyMadeSound('lofi', SoundEffects(lofi: 60, settings: {EffectSetting.lofiCrackle: 25})),
+    ReadyMadeSound(
+      'lofi',
+      SoundEffects(lofi: 60, settings: {EffectSetting.lofiCrackle: 25, EffectSetting.lofiDrive: 0}),
+    ),
     ReadyMadeSound(
       'oldRadio',
       SoundEffects(
@@ -156,7 +159,7 @@ class EffectsTuning {
         stereoWidth: -100,
         settings: {
           EffectSetting.lofiCutoff: 85,
-          EffectSetting.lofiDrive: 70,
+          EffectSetting.lofiDrive: 8,
           EffectSetting.lofiHiss: 30,
         },
       ),
@@ -176,7 +179,6 @@ class EffectsTuning {
         },
       ),
     ),
-    ReadyMadeSound('concertHall', SoundEffects(reverb: 30, room: ReverbRoom.hall, stereoWidth: 40)),
     ReadyMadeSound(
       'cathedral',
       SoundEffects(

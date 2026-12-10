@@ -172,7 +172,10 @@ void main() {
         effects(c).setSetting(EffectSetting.vocalsCut, 24);
         effects(c).pickReadyMade('lofi');
         await pumpEventQueue();
-        expect(service.effects.settings, {EffectSetting.lofiCrackle: 25.0}, reason: 'its own only');
+        expect(service.effects.settings, {
+          EffectSetting.lofiCrackle: 25.0,
+          EffectSetting.lofiDrive: 0.0,
+        }, reason: 'its own only');
 
         effects(c).setSetting(EffectSetting.lofiHiss, 30);
         final cleared = effects(c).clear();
@@ -182,6 +185,7 @@ void main() {
         await pumpEventQueue();
         expect(service.effects.settings, {
           EffectSetting.lofiCrackle: 25.0,
+          EffectSetting.lofiDrive: 0.0,
           EffectSetting.lofiHiss: 30.0,
         });
       },
@@ -354,12 +358,12 @@ void main() {
     effects(c).pickReadyMade('singAlong');
     effects(c).setRoom(ReverbRoom.smallRoom);
     expect(c.read(effectsSummaryProvider).pickedId, 'singAlong');
-    effects(c).pickReadyMade('concertHall');
+    effects(c).pickReadyMade('cathedral');
     effects(c).setRoom(ReverbRoom.stage);
     expect(c.read(effectsSummaryProvider).pickedId, isNull);
   });
 
-  group('the nine ready-made sounds', () {
+  group('the eight ready-made sounds', () {
     for (final MapEntry(key: id, value: designed) in _designed.entries) {
       test(
         '$id: its amounts, room and knobs, every other knob standard, and its speed and pitch',
@@ -633,13 +637,18 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
         EffectSetting.reverbDecay: 5,
         EffectSetting.chorusRate: 0.2,
         EffectSetting.lofiWowFlutter: 70,
+        EffectSetting.lofiDrive: 0,
       },
     ),
     speed: 0.8,
     pitch: -4,
   ),
   'lofi': (
-    effects: SoundEffects(isOn: true, lofi: 60, settings: {EffectSetting.lofiCrackle: 25}),
+    effects: SoundEffects(
+      isOn: true,
+      lofi: 60,
+      settings: {EffectSetting.lofiCrackle: 25, EffectSetting.lofiDrive: 0},
+    ),
     speed: null,
     pitch: null,
   ),
@@ -650,7 +659,7 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
       stereoWidth: -100,
       settings: {
         EffectSetting.lofiCutoff: 85,
-        EffectSetting.lofiDrive: 70,
+        EffectSetting.lofiDrive: 8,
         EffectSetting.lofiHiss: 30,
       },
     ),
@@ -671,11 +680,6 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
         EffectSetting.delayPingPong: 1,
       },
     ),
-    speed: null,
-    pitch: null,
-  ),
-  'concertHall': (
-    effects: SoundEffects(isOn: true, reverb: 30, room: ReverbRoom.hall, stereoWidth: 40),
     speed: null,
     pitch: null,
   ),

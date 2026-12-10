@@ -31,7 +31,6 @@ class EffectsWording {
     'lofi' => _l10n.effectsLofi,
     'oldRadio' => _l10n.effectsOldRadio,
     'dreamy' => _l10n.effectsDreamy,
-    'concertHall' => _l10n.effectsConcertHall,
     'cathedral' => _l10n.effectsCathedral,
     'singAlong' => _l10n.effectsSingAlong,
     _ => throw ArgumentError.value(id, 'id', 'a ready-made sound without a name'),

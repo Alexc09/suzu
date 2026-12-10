@@ -31,7 +31,6 @@ class ReadyMadeChips extends ConsumerWidget {
     'lofi' => AppIcons.album,
     'oldRadio' => AppIcons.settingsInputAntenna,
     'dreamy' => AppIcons.cloud,
-    'concertHall' => AppIcons.stadium,
     'cathedral' => AppIcons.church,
     'singAlong' => AppIcons.micExternalOn,
     _ => throw ArgumentError.value(id, 'id', 'a ready-made sound without an icon'),

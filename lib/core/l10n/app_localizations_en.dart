@@ -6147,9 +6147,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectsSingAlong => 'Sing along';
 
   @override
-  String get effectsConcertHall => 'Concert hall';
-
-  @override
   String get effectsNightcore => 'Nightcore';
 
   @override

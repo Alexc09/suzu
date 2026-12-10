@@ -2011,8 +2011,6 @@
   "@effectsSlowedReverb": {"description": "A ready-made sound."},
   "effectsSingAlong": "Sing along",
   "@effectsSingAlong": {"description": "A ready-made sound."},
-  "effectsConcertHall": "Concert hall",
-  "@effectsConcertHall": {"description": "A ready-made sound."},
   "effectsNightcore": "Nightcore",
   "@effectsNightcore": {"description": "A ready-made sound: sped up and higher."},
   "effectsVaporwave": "Vaporwave",

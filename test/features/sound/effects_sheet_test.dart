@@ -281,7 +281,6 @@ void main() {
       'Lo-fi': AppIcons.album,
       'Old radio': AppIcons.settingsInputAntenna,
       'Dreamy': AppIcons.cloud,
-      'Concert hall': AppIcons.stadium,
       'Cathedral': AppIcons.church,
       'Sing along': AppIcons.micExternalOn,
     };
@@ -332,11 +331,11 @@ void main() {
         // Out of sight at the end (as after a restore); picked, it comes in.
         ProviderScope.containerOf(
           tester.element(find.byType(EffectsSheet)),
-        ).read(effectsProvider.notifier).pickReadyMade('concertHall');
+        ).read(effectsProvider.notifier).pickReadyMade('cathedral');
         await settle(tester);
-        expect(effects.effects.reverb, 30, reason: 'Concert hall picked');
+        expect(effects.effects.reverb, 55, reason: 'Cathedral picked');
         final picked = tester.getRect(
-          find.ancestor(of: chip('Concert hall'), matching: find.byType(InkWell)).first,
+          find.ancestor(of: chip('Cathedral'), matching: find.byType(InkWell)).first,
         );
         expect(picked.left, greaterThanOrEqualTo(row.left - 0.01));
         expect(picked.right, lessThanOrEqualTo(row.right + 0.01));
