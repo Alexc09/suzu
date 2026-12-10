@@ -22,6 +22,11 @@ data class StreamSong(val songId: Long, val loudness: SongLoudness, val bpm: Dou
  * preamp and levelling gain → equalizer filters → effects ([EffectsStep]) → peak limiter. Takes 16-bit or float PCM with any
  * rate and channel count and always sends float, so boosts keep their detail until the limiter.
  *
+ * A one-channel file plays with one channel, except while 8D is on: 8D moves the sound between the
+ * ears, so the file's channel then goes to both ears and the steps work on two channels. Media3 fixes
+ * the channel count at configure, so 8D switched on during such a file asks the sink to configure
+ * again ([takeStereoSwitch]); the file stays on two channels until the next configure (the next song).
+ *
  * It is always active, even with nothing to do (a bypass would need a reconfigure, which is a
  * gap in the music). New settings ([setSpec]) may come from any thread; the audio thread picks
  * them up at the next buffer and changes without a click: gains glide over [GAIN_RAMP_SECONDS] and
@@ -59,7 +64,10 @@ class SoundAudioProcessor(
     private var appliedSpec: SoundChainSpec? = null
     private var appliedSong: StreamSong? = null
     private var sampleRateHz = 0
+    /** The channels this step sends (and works on); [inputChannelCount] or 2 for a one-channel file with 8D. */
     private var channelCount = 0
+    private var inputChannelCount = 0
+    private var isStereoSwitchAsked = false
     private var isFloatInput = false
     private var cascade = FilterCascade(emptyList(), 0)
     private var fadingFromCascade: FilterCascade? = null
@@ -149,14 +157,26 @@ class SoundAudioProcessor(
         if (encoding != C.ENCODING_PCM_16BIT && encoding != C.ENCODING_PCM_FLOAT) {
             throw UnhandledAudioFormatException(inputAudioFormat)
         }
-        return AudioFormat(inputAudioFormat.sampleRate, inputAudioFormat.channelCount, C.ENCODING_PCM_FLOAT)
+        val isUpmixed = inputAudioFormat.channelCount == 1 && effects?.isStereoWanted == true
+        val channels = if (isUpmixed) STEREO else inputAudioFormat.channelCount
+        return AudioFormat(inputAudioFormat.sampleRate, channels, C.ENCODING_PCM_FLOAT)
+    }
+
+    /**
+     * True once when 8D is on, the file has one channel and this step still sends one: the sink must
+     * configure again so the sound goes out on two channels. The sink's thread (the playback thread).
+     */
+    fun takeStereoSwitch(): Boolean {
+        if (isStereoSwitchAsked || inputChannelCount != 1 || channelCount != 1 || effects?.isStereoWanted != true) return false
+        isStereoSwitchAsked = true
+        return true
     }
 
     override fun onFlush(streamMetadata: StreamMetadata) {
         isTailPending = false
         // Media3 may flush before the first configure; there is nothing to prepare yet.
         if (inputAudioFormat == AudioFormat.NOT_SET) return
-        prepareFor(inputAudioFormat)
+        prepareFor(inputAudioFormat, outputAudioFormat.channelCount)
         streamSongOf(streamMetadata)?.let { playingSong.set(it) }
         // A flush is a fresh start (seek or new song): no old sound to glide from.
         applyPendingChanges()
@@ -172,6 +192,8 @@ class SoundAudioProcessor(
         isTailPending = false
         sampleRateHz = 0
         channelCount = 0
+        inputChannelCount = 0
+        isStereoSwitchAsked = false
         appliedSpec = null
         appliedSong = null
         fadingFromCascade = null
@@ -201,7 +223,7 @@ class SoundAudioProcessor(
             framesLeft -= frames
         }
         repeat(framesLeft) {
-            for (channel in 0 until channelCount) frame[channel] = readSample(inputBuffer)
+            readFrame(inputBuffer)
             processFrame()
             if (limiter.process(frame, limitedFrame)) writeFrame(output)
         }
@@ -213,7 +235,7 @@ class SoundAudioProcessor(
         val sound = effects.sound
         sound.clear()
         repeat(frames) {
-            for (channel in 0 until channelCount) frame[channel] = readSample(input)
+            readFrame(input)
             processFrame()
             for (channel in 0 until channelCount) sound.putFloat(frame[channel].toFloat())
         }
@@ -230,7 +252,7 @@ class SoundAudioProcessor(
         val songId = playingSong.get()?.songId
         if (songId != null && songId == monoCheckedSongId) return
         monoCheckedSongId = songId
-        monoDetector.startSong(sampleRateHz, channelCount)
+        monoDetector.startSong(sampleRateHz, inputChannelCount)
         onMonoChanged(monoDetector.isMono)
     }
 
@@ -282,6 +304,12 @@ class SoundAudioProcessor(
         limiter.reset()
     }
 
+    /** One frame of the input into [frame]; a one-channel file's sample goes to both channels when upmixed. */
+    private fun readFrame(input: ByteBuffer) {
+        for (channel in 0 until inputChannelCount) frame[channel] = readSample(input)
+        for (channel in inputChannelCount until channelCount) frame[channel] = frame[0]
+    }
+
     private fun readSample(input: ByteBuffer): Double =
         if (isFloatInput) input.float.toDouble() else input.short / PCM_16BIT_FULL_SCALE
 
@@ -308,16 +336,18 @@ class SoundAudioProcessor(
     }
 
     /** New format: design everything for its rate and channels. Same format: empty the memory. */
-    private fun prepareFor(format: AudioFormat) {
+    private fun prepareFor(format: AudioFormat, outputChannelCount: Int) {
         isFloatInput = format.encoding == C.ENCODING_PCM_FLOAT
-        if (format.sampleRate == sampleRateHz && format.channelCount == channelCount) {
+        if (format.channelCount != inputChannelCount || outputChannelCount != channelCount) isStereoSwitchAsked = false
+        inputChannelCount = format.channelCount
+        if (format.sampleRate == sampleRateHz && outputChannelCount == channelCount) {
             fadingFromCascade = null
             cascade.reset()
             limiter?.reset()
             return
         }
         sampleRateHz = format.sampleRate
-        channelCount = format.channelCount
+        channelCount = outputChannelCount
         frame = DoubleArray(channelCount)
         limitedFrame = DoubleArray(channelCount)
         limiter = PeakLimiter(sampleRateHz, channelCount)
@@ -391,6 +421,7 @@ class SoundAudioProcessor(
         const val CURVE_CROSSFADE_SECONDS = 0.02
 
         private const val SECONDS_PER_MINUTE = 60.0
+        private const val STEREO = 2
 
         /** 16-bit samples run from −32768 to 32767. */
         private const val PCM_16BIT_FULL_SCALE = 32768.0

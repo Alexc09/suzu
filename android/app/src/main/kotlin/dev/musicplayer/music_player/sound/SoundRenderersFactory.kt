@@ -1,12 +1,14 @@
 package dev.musicplayer.music_player.sound
 
 import android.content.Context
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import java.nio.ByteBuffer
 
 /**
  * ExoPlayer's renderers with the sound engine in the audio sink: [SoundAudioProcessorChain] puts
@@ -32,7 +34,8 @@ class SoundRenderersFactory(
             .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
             .setAudioProcessorChain(SoundAudioProcessorChain(soundProcessor))
             .build()
-        return TagReadingAudioSink(wrapSink(DropReportingAudioSink(sink, soundProcessor)), tracker)
+        val stereoSwitching = StereoSwitchingAudioSink(sink, soundProcessor)
+        return TagReadingAudioSink(wrapSink(DropReportingAudioSink(stereoSwitching, soundProcessor)), tracker)
     }
 }
 
@@ -46,6 +49,44 @@ private class DropReportingAudioSink(sink: AudioSink, private val soundProcessor
     override fun flush() {
         soundProcessor.onSoundDropped()
         super.flush()
+    }
+}
+
+/**
+ * Passes every call on, and configures the sink again with its last settings when the sound step
+ * asks for it ([SoundAudioProcessor.takeStereoSwitch]: 8D switched on during a one-channel file).
+ * The sink then plays out what it holds and opens a new output with two channels: a short break
+ * in the music, only at that switch.
+ */
+@OptIn(UnstableApi::class)
+internal class StereoSwitchingAudioSink(sink: AudioSink, private val soundProcessor: SoundAudioProcessor) :
+    ForwardingAudioSink(sink) {
+    private var lastConfig: AudioSink.AudioSinkConfig? = null
+
+    override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
+        lastConfig = audioSinkConfig
+        super.configure(audioSinkConfig)
+    }
+
+    override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
+        val config = lastConfig
+        if (config != null && soundProcessor.takeStereoSwitch()) {
+            try {
+                super.configure(config)
+            } catch (e: AudioSink.ConfigurationException) {
+                Log.w(TAG, "Could not switch a one-channel song to two channels", e)
+            }
+        }
+        return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
+    }
+
+    override fun reset() {
+        lastConfig = null
+        super.reset()
+    }
+
+    private companion object {
+        const val TAG = "StereoSwitchingSink"
     }
 }
 

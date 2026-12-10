@@ -1,5 +1,7 @@
 package dev.musicplayer.music_player.sound
 
+import androidx.media3.common.C
+import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import dev.musicplayer.music_player.bridge.ReverbRoom
 import dev.musicplayer.music_player.bridge.SoundEffects
 import org.junit.After
@@ -193,5 +195,56 @@ class EffectsInProcessorTest {
         harness.feed(stereo)
         assertEquals(listOf(false, true, false), monoNews)
         assertEquals(1f, engine.targets.last().width, 0f)
+    }
+
+    private val monoTone = ProcessorHarness.sine(440.0, 0.5, 0.1, channelCount = 1)
+
+    /** Each one-channel sample on both channels, as [scale] of it. */
+    private fun onBothChannels(samples: FloatArray, scale: Float = 1f) = FloatArray(samples.size * 2) { samples[it / 2] * scale }
+
+    @Test
+    fun `a one-channel file stays one channel, bit for bit, while 8D is off`() {
+        val processor = processor(hall)
+        val harness = ProcessorHarness(processor, channelCount = 1)
+        harness.feed(monoTone)
+        assertFalse(processor.takeStereoSwitch())
+        processor.setEffects(EffectTargets.OFF)
+        waitForWorker()
+        harness.feed(monoTone)
+        assertArrayEquals(FloatArray(monoTone.size) { monoTone[it] / 2 } + monoTone, harness.finish(), 0f)
+    }
+
+    @Test
+    fun `a one-channel file goes out on two channels when 8D is on from the start`() {
+        val processor = processor(EffectTargets(eightD = 1f))
+        val harness = ProcessorHarness(processor, channelCount = 1)
+        assertFalse(processor.takeStereoSwitch())
+        harness.feed(monoTone)
+        assertArrayEquals(onBothChannels(monoTone, 0.5f), harness.finish(), 0f)
+    }
+
+    @Test
+    fun `8D switched on during a one-channel file asks the sink once to configure again, then plays on two channels`() {
+        val processor = processor(hall)
+        val harness = ProcessorHarness(processor, channelCount = 1)
+        harness.feed(monoTone)
+        processor.setEffects(EffectTargets(eightD = 1f))
+        waitForWorker()
+        assertTrue(processor.takeStereoSwitch())
+        assertFalse("only once", processor.takeStereoSwitch())
+        // What the sink's drain, configure and flush do.
+        harness.finish()
+        assertEquals(2, processor.configure(AudioFormat(44_100, 1, C.ENCODING_PCM_FLOAT)).channelCount)
+        processor.flush()
+        assertFalse(processor.takeStereoSwitch())
+        harness.feed(monoTone)
+        assertArrayEquals(FloatArray(monoTone.size) { monoTone[it] / 2 } + onBothChannels(monoTone, 0.5f), harness.finish(), 0f)
+    }
+
+    @Test
+    fun `a two-channel file never asks for a switch`() {
+        val processor = processor(EffectTargets(eightD = 1f))
+        ProcessorHarness(processor).feed(tone)
+        assertFalse(processor.takeStereoSwitch())
     }
 }

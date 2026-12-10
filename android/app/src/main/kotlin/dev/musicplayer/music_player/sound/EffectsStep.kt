@@ -52,6 +52,9 @@ class EffectsStep(
         }
     }
 
+    /** 8D is wanted: a one-channel file must then play on two channels. Any thread. */
+    val isStereoWanted: Boolean get() = wanted.eightD > 0f
+
     /** After the player was released. */
     fun release() {
         // A little later: the player waits for its playback thread, but not for ever.
