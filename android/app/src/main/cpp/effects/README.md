@@ -24,8 +24,10 @@ new reverb that crossfades; the rest glide while playing. Measured at 48 kHz:
   below 0.6 s is not reachable above 80% size (the diffusers ring).
 - Reverb size 0 to 100%: straight lines through the rooms (20, 50, 85%) and two ends (`kSizePoints`). CloudSeed's
   delay lines are never shorter than 20 ms. Pre-delay 0 to 120 ms as set. High cut 2 to 16 kHz, live.
-- Delay time 1/8 to 2 beats (standard 3/4). Feedback is the real share that comes back (4 to 75%, standard 35); the
-  echoes are scaled to keep the same power. Ping-pong crossfades. Tone moves the low and high cuts by up to 1 and
+- Delay time 1/8 to 2 beats (standard 3/4). Feedback is the real share that comes back (4 to 90%, standard 35); it
+  only adds repeats: the first echo is as loud at any feedback (at 30% about -12 dB under the song; feedback 35 gives
+  3 echoes above -40 dB, 75 gives 10, 90 gives 23). The loudness correction grows with the repeats' power,
+  1 / (1 - feedback²). The filters in the loop never pass more than all, so 90% still dies out. Ping-pong crossfades. Tone moves the low and high cuts by up to 1 and
   1.5 octaves.
 - Chorus rate in Hz is the middle of its four sweeps (standard 0.4); depth % of its 0.28 share. Flanger rate in Hz
   (standard 0.14); depth above 50 also makes the delay longer; feedback is the real share (standard 35, DaisySP's
