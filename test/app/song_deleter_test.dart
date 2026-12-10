@@ -85,6 +85,33 @@ void main() {
     expect(h.player.state.currentSongId, ids[3], reason: 'playback stays on the song playing now');
   });
 
+  test('the last queued song deleted while playing: the queue goes back to its first song, '
+      'paused; Undo puts it back last', () async {
+    final ids = h.songIds;
+    await h.controller.playSongs(ids, listName: 'Library', startIndex: 5);
+
+    final outcome = await deleter().delete([ids[5]]) as SongsDeleted;
+
+    expect(h.queue, ids.sublist(0, 5));
+    expect(h.player.state.currentSongId, ids[0]);
+    expect(h.player.state.isPlaying, isFalse, reason: 'as when a queue runs out');
+
+    await deleter().undo(outcome.deleted);
+    expect(h.queue, ids);
+    expect(h.player.state.currentSongId, ids[0]);
+  });
+
+  test('the last queued song deleted with Repeat all: the first song plays on', () async {
+    final ids = h.songIds;
+    await h.controller.playSongs(ids, listName: 'Library', startIndex: 5);
+    await h.player.setRepeatMode(RepeatMode.all);
+
+    await deleter().delete([ids[5]]);
+
+    expect(h.player.state.currentSongId, ids[0]);
+    expect(h.player.state.isPlaying, isTrue);
+  });
+
   test('songs before and after the current one: it keeps playing, one change per side', () async {
     final ids = h.songIds;
     await h.controller.playSongs(ids, listName: 'Library', startIndex: 3);

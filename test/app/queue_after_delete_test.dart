@@ -64,14 +64,18 @@ void main() {
   });
 
   test('the last song deleted while paused: wraps to the first, still paused', () {
-    final set = queueEditsForDelete(before([1, 2, 3], 2, {3}, playing: false)).single as QueueSetAll;
+    final set =
+        queueEditsForDelete(before([1, 2, 3], 2, {3}, playing: false)).single as QueueSetAll;
     expect('${(set.songIds, set.startIndex, set.playWhenReady)}', '${([1, 2], 0, false)}');
   });
 
-  test('the last song deleted while playing: back to the first, paused, as when the queue ends', () {
-    final set = queueEditsForDelete(before([1, 2, 3], 2, {3})).single as QueueSetAll;
-    expect('${(set.songIds, set.startIndex, set.playWhenReady)}', '${([1, 2], 0, false)}');
-  });
+  test(
+    'the last song deleted while playing: back to the first, paused, as when the queue ends',
+    () {
+      final set = queueEditsForDelete(before([1, 2, 3], 2, {3})).single as QueueSetAll;
+      expect('${(set.songIds, set.startIndex, set.playWhenReady)}', '${([1, 2], 0, false)}');
+    },
+  );
 
   test('the last song deleted with Repeat all: the first song plays on', () {
     final set =
