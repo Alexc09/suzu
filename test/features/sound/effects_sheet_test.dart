@@ -98,7 +98,7 @@ void main() {
   Finder chip(String name) =>
       find.descendant(of: find.byType(ReadyMadeChips), matching: find.text(name));
   bool plays(SpeedPitch value, {required double speed, required double pitch}) =>
-      value.speed == speed && value.pitchSemitones == pitch;
+      value.speed == speed && value.pitchHeard == pitch;
   Rect sheetRect(WidgetTester tester) => tester.getRect(find.byType(EffectsSheet));
   final sheetList = find.descendant(
     of: find.byType(EffectsSheet),
@@ -714,7 +714,7 @@ void main() {
       await open(tester);
       await toggle(tester, 'Reverb');
       final shown = tester.widget<ValueSlider>(slider('High cut'));
-      shown.onChanged((shown.min + shown.max) / 2);
+      shown.onChanged!((shown.min + shown.max) / 2);
       await settle(tester);
       // Halfway between 2 and 16 kHz by octaves is 5.66 kHz, in 100 Hz steps.
       expect(controllerOf(tester).settingOf(EffectSetting.reverbHighCut), 5700);

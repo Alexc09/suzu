@@ -4,33 +4,44 @@
      Every other on-screen word is in lib/core/l10n/app_en.arb. -->
 <resources>
     <string name="analysis_notification_channel">Song analysis</string>
+    <!-- Only while nothing is counted yet. -->
     <string name="analysis_notification_title">Analysing songs</string>
-    <!-- The title while songs are analysed, with the time left rounded as in the app. The time comes
-         first and has no "About", because Android cuts a long title. -->
-    <string name="analysis_notification_left_under_a_minute">Less than a minute left to analyse songs</string>
-    <string name="analysis_notification_left_minutes">%1$d min left to analyse songs</string>
-    <string name="analysis_notification_left_hours">%1$d h left to analyse songs</string>
-    <string name="analysis_notification_left_hours_minutes">%1$d h %2$d min left to analyse songs</string>
-    <!-- Under the title "Analysing songs", until the phone's speed is known (the first songs). -->
-    <string name="analysis_notification_working_out">Working out the time left. It goes faster while the app is open.</string>
-    <!-- Shown with a progress bar under the time left: songs in the library analysed so far, of all
-         songs in the library (the same numbers as Home's indicator). -->
-    <string name="analysis_notification_song_of">%1$d of %2$d songs analysed. It goes faster while the app is open.</string>
-    <!-- Fill-ins: adding tempo and key, language or loudness to songs that already have tags.
-         Counts only the songs in this update ("1 of 3 songs updated"). -->
-    <string name="analysis_notification_fill_in_of">%1$d of %2$d songs updated</string>
-    <!-- While the chords of a song are worked out, fast or detailed. -->
-    <string name="chords_notification_title">Analysing chords</string>
-    <!-- Under "Analysing chords", with a bar of the same percent: the song's title, the model's name as in
-         Settings › Chords, and the percent. "APRIL · Detailed · 40%". -->
-    <string name="chords_notification_text">%1$s · Detailed · %2$d%%</string>
-    <!-- As chords_notification_text, while other songs wait for chords:
-         "APRIL · Detailed · 40% · 2 more waiting". -->
-    <string name="chords_notification_text_waiting">%1$s · Detailed · %2$d%% · %3$d more waiting</string>
-    <!-- As chords_notification_text, while the fast chords of a song are worked out: "APRIL · Fast · 40%". -->
-    <string name="chords_notification_text_fast">%1$s · Fast · %2$d%%</string>
-    <!-- As chords_notification_text_fast, while other songs wait for chords: "APRIL · Fast · 40% · 2 more waiting". -->
-    <string name="chords_notification_text_fast_waiting">%1$s · Fast · %2$d%% · %3$d more waiting</string>
+    <!-- The title, built alike with the chords notification (design, 2026-12-10): folded, Android shows only the
+         title and the bar, so the numbers are in the title and the words in the text. The count is the songs of this
+         run (after a rescan that found 5 new songs, "1 of 5"); the percent is rounded down like the bar.
+         "20% · 1 of 5 songs". -->
+    <string name="analysis_notification_percent_count">%1$d%% · %2$s</string>
+    <plurals name="analysis_notification_songs">
+        <item quantity="one">%1$d of %2$d song</item>
+        <item quantity="other">%1$d of %2$d songs</item>
+    </plurals>
+    <!-- Once the time left is known, it comes first: "2 min left · 20% · 1 of 5 songs". It has no "About",
+         because "About 1 h 1…" cut by Android would read like another time. -->
+    <string name="analysis_notification_time_and">%1$s · %2$s</string>
+    <string name="analysis_notification_left_under_a_minute">Under 1 min left</string>
+    <string name="analysis_notification_left_minutes">%1$d min left</string>
+    <string name="analysis_notification_left_hours">%1$d h left</string>
+    <string name="analysis_notification_left_hours_minutes">%1$d h %2$d min left</string>
+    <!-- The text while the time left is shown. -->
+    <string name="analysis_notification_running">Analysing songs. It goes faster while the app is open.</string>
+    <!-- The text until the speed in the background is known (the first 3 songs). -->
+    <string name="analysis_notification_working_out">Analysing songs. Working out the time left.</string>
+    <!-- The text of a fill-in run: adding tempo and key, language or loudness to songs that already have tags. It
+         shows no time. -->
+    <string name="analysis_notification_fill_in">Updating songs.</string>
+    <!-- The chords' title, with a bar of the same percent: the percent, then the song's title. Large text cuts the
+         end of the song's name, not the number. "40% · Paper Lanterns". -->
+    <string name="chords_notification_title">%1$d%% · %2$s</string>
+    <!-- The chords' text, with the model's name as in Settings › Chords. -->
+    <string name="chords_notification_text_fast">Analysing chords with Fast.</string>
+    <string name="chords_notification_text_detailed">Analysing chords with Detailed.</string>
+    <!-- As above, while other songs wait for chords: "Analysing chords with Detailed. 2 more songs waiting." -->
+    <string name="chords_notification_text_fast_waiting">Analysing chords with Fast. %1$s</string>
+    <string name="chords_notification_text_detailed_waiting">Analysing chords with Detailed. %1$s</string>
+    <plurals name="chords_notification_waiting">
+        <item quantity="one">%1$d more song waiting.</item>
+        <item quantity="other">%1$d more songs waiting.</item>
+    </plurals>
 
     <!-- Android Auto browse tree (car/CarBrowseTree). -->
     <string name="car_recently_played">Recently played</string>

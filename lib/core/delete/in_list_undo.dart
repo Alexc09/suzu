@@ -147,9 +147,9 @@ class InListUndoStrip extends ConsumerWidget {
                 _stripSpan(l10n.deleteUndoStrip(undo.title), undo.title, colors),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
               ),
             ),
             TextButton(

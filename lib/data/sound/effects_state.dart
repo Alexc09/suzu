@@ -50,20 +50,23 @@ class EffectsSummary {
     required this.pickedId,
     required this.hasSpeed,
     required this.hasPitch,
+    this.hasPitchFollowsSpeed = false,
     this.isSpedUp = false,
     this.isPitchHigher = false,
     required this.effects,
   });
 
-  /// [needsSpeed] and [needsPitch]: what the picked ready-made sound uses.
+  /// [needsSpeed], [needsPitch] and [needsPitchFollowsSpeed]: what the picked ready-made sound uses.
   factory EffectsSummary.of(
     EffectsState state,
     SpeedPitch speedPitch, {
     required bool needsSpeed,
     required bool needsPitch,
+    bool needsPitchFollowsSpeed = false,
   }) {
     final hasSpeed = speedPitch.speedLoan != null;
     final hasPitch = speedPitch.pitchLoan != null;
+    final hasPitchFollowsSpeed = speedPitch.followLoan != null;
     final effects = [
       for (final effect in SoundEffect.values)
         if (state.amountOf(effect) != 0) effect,
@@ -71,9 +74,15 @@ class EffectsSummary {
     return EffectsSummary(
       isOn: state.effects.isOn,
       // Speed or pitch changed by hand: it is no longer the picked sound.
-      pickedId: (needsSpeed && !hasSpeed) || (needsPitch && !hasPitch) ? null : state.pickedId,
+      pickedId:
+          (needsSpeed && !hasSpeed) ||
+              (needsPitch && !hasPitch) ||
+              (needsPitchFollowsSpeed && !hasPitchFollowsSpeed)
+          ? null
+          : state.pickedId,
       hasSpeed: hasSpeed,
       hasPitch: hasPitch,
+      hasPitchFollowsSpeed: hasPitchFollowsSpeed,
       isSpedUp: (speedPitch.speedLoan?.lent ?? 0) > SpeedPitchTuning.normalSpeed,
       isPitchHigher: (speedPitch.pitchLoan?.lent ?? 0) > SpeedPitchTuning.normalPitchSemitones,
       effects: effects,
@@ -86,9 +95,10 @@ class EffectsSummary {
   /// The picked ready-made sound.
   final String? pickedId;
 
-  /// A ready-made sound uses the speed or the pitch.
+  /// A ready-made sound uses the speed, the pitch or the switch Pitch follows speed.
   final bool hasSpeed;
   final bool hasPitch;
+  final bool hasPitchFollowsSpeed;
 
   /// The lent speed is faster than normal ("Sped up", not "Slowed"), the lent pitch higher.
   final bool isSpedUp;
@@ -97,7 +107,7 @@ class EffectsSummary {
   /// The effects that are set, in the order of the tiles.
   final List<SoundEffect> effects;
 
-  bool get isAnySet => effects.isNotEmpty || hasSpeed || hasPitch;
+  bool get isAnySet => effects.isNotEmpty || hasSpeed || hasPitch || hasPitchFollowsSpeed;
 
   /// Set, but switched off to compare.
   bool get isOff => isAnySet && !isOn;
@@ -111,6 +121,7 @@ class EffectsSummary {
       other.pickedId == pickedId &&
       other.hasSpeed == hasSpeed &&
       other.hasPitch == hasPitch &&
+      other.hasPitchFollowsSpeed == hasPitchFollowsSpeed &&
       other.isSpedUp == isSpedUp &&
       other.isPitchHigher == isPitchHigher &&
       listEquals(other.effects, effects);
@@ -121,6 +132,7 @@ class EffectsSummary {
     pickedId,
     hasSpeed,
     hasPitch,
+    hasPitchFollowsSpeed,
     isSpedUp,
     isPitchHigher,
     Object.hashAll(effects),

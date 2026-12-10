@@ -36,7 +36,7 @@ class PlayerBar extends ConsumerWidget {
       onSkipPrevious: viewModel.skipPrevious,
       speedBadge: SpeedPitchFormat(AppLocalizations.of(context)).badge(
         speed: speedPitch.speed,
-        pitchSemitones: speedPitch.pitchSemitones,
+        pitchSemitones: speedPitch.pitchHeard,
         isSpeedNormal: speedPitch.isSpeedNormal,
         isPitchNormal: speedPitch.isPitchNormal,
       ),

@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/speed_pitch/speed_pitch_format.dart';
+import 'package:music_player/core/speed_pitch/value_slider.dart';
+import 'package:music_player/core/glass/glass_switch.dart';
 import 'package:music_player/data/playback/speed_pitch_controller.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
@@ -32,7 +34,7 @@ void main() {
   List<Override> overrides() => [
     sharedSettingsStoreProvider.overrideWithValue(settings),
     sendSpeedPitchProvider.overrideWithValue(
-      (value) => player.setSpeedAndPitch(value.speed, value.pitchSemitones),
+      (value) => player.setSpeedAndPitch(value.speed, value.pitchHeard),
     ),
   ];
 
@@ -121,6 +123,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('−3 st'), findsOneWidget);
+        await container.read(speedPitchProvider.notifier).setPitchFollowsSpeed(isOn: true);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('−5 st'), findsOneWidget);
+        expect(
+          find.text('Like a record: slower sounds lower, faster sounds higher.'),
+          findsOneWidget,
+        );
       });
     }
   });
@@ -158,8 +168,8 @@ void main() {
     });
 
     testWidgets(
-      'a record pitch shows one decimal in the badge and the sheet; a whole one set by hand as '
-      'before',
+      'Pitch follows speed shows the pitch heard rounded to 0.1, without ".0", in the badge, the '
+      'chip and the sheet; the player gets the exact one',
       (tester) async {
         final container = await showSheet(tester);
         final controller = container.read(speedPitchProvider.notifier);
@@ -168,7 +178,17 @@ void main() {
           final v = container.read(speedPitchProvider);
           return format.badge(
             speed: v.speed,
-            pitchSemitones: v.pitchSemitones,
+            pitchSemitones: v.pitchHeard,
+            isSpeedNormal: v.isSpeedNormal,
+            isPitchNormal: v.isPitchNormal,
+          );
+        }
+
+        String? chip() {
+          final v = container.read(speedPitchProvider);
+          return format.chip(
+            speed: v.speed,
+            pitchSemitones: v.pitchHeard,
             isSpeedNormal: v.isSpeedNormal,
             isPitchNormal: v.isPitchNormal,
           );
@@ -177,19 +197,78 @@ void main() {
         await controller.lend(speed: 0.85, pitchFollowsSpeed: true);
         await tester.pumpAndSettle();
         expect(badge(), '0.85× · −2.8 st');
+        expect(chip(), '0.85× · −2.8');
         expect(find.text('−2.8 st'), findsOneWidget, reason: 'the sheet');
         expect(tester.takeException(), isNull, reason: 'the slider between two steps');
-        expect(player.pitchSemitones, closeTo(-2.81, 0.005));
+        expect(player.pitchSemitones, SpeedPitch.recordPitchOf(0.85), reason: 'exact');
 
         await controller.lend(speed: 1.25, pitchFollowsSpeed: true);
         expect(badge(), '1.25× · +3.9 st');
         await controller.lend(speed: 0.75, pitchFollowsSpeed: true);
-        expect(badge(), '0.75× · −5.0 st', reason: '−4.98 is not whole');
+        expect(badge(), '0.75× · −5 st', reason: '−4.98 rounds to a whole number');
+        await controller.lend(speed: 1, pitchFollowsSpeed: true);
+        expect(badge(), isNull, reason: 'at 1× nothing shows');
 
+        await controller.giveBack();
         await controller.setPitch(-3);
         await tester.pumpAndSettle();
-        expect(badge(), '0.75× · −3 st');
+        expect(badge(), '−3 st');
         expect(find.text('−3 st'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'the switch: the whole row flips it, the pitch slider then shows the pitch heard and cannot '
+      'move, Reset off, the number grey; off brings the own pitch back',
+      (tester) async {
+        final container = await showSheet(tester);
+        final controller = container.read(speedPitchProvider.notifier);
+        await controller.setPitch(2);
+        await controller.setSpeed(0.85);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Like a record: slower sounds lower, faster sounds higher.'),
+          findsOneWidget,
+        );
+        // Between the Speed and the Pitch slider.
+        final rowTop = tester.getTopLeft(find.text('Pitch follows speed')).dy;
+        expect(tester.getTopLeft(find.text('Speed')).dy, lessThan(rowTop));
+        expect(tester.getTopLeft(find.text('Pitch')).dy, greaterThan(rowTop));
+
+        await tester.tap(find.text('Like a record: slower sounds lower, faster sounds higher.'));
+        await tester.pumpAndSettle();
+        expect(container.read(speedPitchProvider).pitchFollowsSpeed, isTrue);
+        expect(player.pitchSemitones, SpeedPitch.recordPitchOf(0.85));
+        expect(find.text('−2.8 st'), findsOneWidget);
+        final number = tester.widget<Text>(find.text('−2.8 st'));
+        final colors = Theme.of(tester.element(find.text('−2.8 st'))).colorScheme;
+        expect(number.style?.color, colors.onSurfaceVariant, reason: 'muted, not primary');
+        final pitchSlider = tester.widget<ValueSlider>(find.byType(ValueSlider).last);
+        expect(pitchSlider.onChanged, isNull, reason: 'cannot be moved, read as disabled');
+        expect(pitchSlider.valueText(pitchSlider.value), '−2.8 st', reason: 'TalkBack');
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Reset pitch')).flagsCollection.isEnabled,
+          Tristate.isFalse,
+        );
+        expect(
+          tester.getSemantics(find.byType(GlassSwitch)),
+          isSemantics(
+            label: 'Pitch follows speed\nLike a record: slower sounds lower, faster sounds higher.',
+            hasToggledState: true,
+            isToggled: true,
+          ),
+          reason: 'TalkBack reads the row as one switch',
+        );
+
+        await controller.setSpeed(0.5);
+        await tester.pumpAndSettle();
+        expect(find.text('−12 st'), findsOneWidget, reason: 'the real value beyond the end');
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.text('Pitch follows speed'));
+        await tester.pumpAndSettle();
+        expect(find.text('+2 st'), findsOneWidget, reason: 'the own pitch is kept');
+        expect(player.pitchSemitones, 2);
       },
     );
 

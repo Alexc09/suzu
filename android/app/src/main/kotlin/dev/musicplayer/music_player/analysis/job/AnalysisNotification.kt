@@ -1,7 +1,6 @@
 package dev.musicplayer.music_player.analysis.job
 
 import android.content.Context
-import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import dev.musicplayer.music_player.R
@@ -24,97 +23,76 @@ class AnalysisNotification(private val context: Context) {
     val lastRefusal: String? get() = notification.lastRefusal
 
     private fun fill(builder: NotificationCompat.Builder, content: Content) {
-        builder.setContentTitle(textOf(content.title))
+        builder.setContentTitle(content.title.resolve(context))
         if (content.text != null) {
-            val text = textOf(content.text)
-            builder.setContentText(text).setProgress(content.barMax, content.barDone, content.isBarMoving)
-            // Two sentences: opened, Android then shows all of them, also with large text.
-            if (content.isLongText) builder.setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            val text = content.text.resolve(context)
+            // Opened, Android then shows the whole text, also with large text.
+            builder.setContentText(text).setProgress(content.barMax, content.barDone, false)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
         }
     }
 
-    private fun textOf(words: Words): String = context.getString(words.id, *words.numbers.toTypedArray())
-
     /**
-     * What the notification shows: [done] of [total], with the same words as Home.
+     * What the notification shows: [done] of [total], the songs of this run.
      * [isFillIn]: a fill-in run (adding tempo/key, language or loudness to songs that have tags).
      */
-    data class Progress(val done: Int, val total: Int, val isFillIn: Boolean)
-
-    /** A text from strings.xml with its numbers filled in. */
-    data class Words(@param:StringRes val id: Int, val numbers: List<Int> = emptyList()) {
-        constructor(@StringRes id: Int, vararg numbers: Int) : this(id, numbers.toList())
+    data class Progress(val done: Int, val total: Int, val isFillIn: Boolean) {
+        val percent get() = NotificationWords.percentOf(done, total)
     }
 
     /** The notification's words and bar. [text] null: nothing to count, so no text and no bar. */
     data class Content(
-        val title: Words,
-        val text: Words? = null,
-        val isLongText: Boolean = false,
+        val title: NotificationWords,
+        val text: NotificationWords? = null,
         val barDone: Int = 0,
         val barMax: Int = 0,
-        /** A bar that only moves, with no amount. */
-        val isBarMoving: Boolean = false,
     )
 
     companion object {
         /**
-         * While full analyses run, the time left is in the title, because Android shows only the title
-         * and the bar when the notification is folded. It always uses the speed in the background:
-         * that is where the notification is read. Fill-ins show no time.
+         * Folded, Android shows only the title and the bar, so every number is in the title, time first, then the
+         * percent and the count: "2 min left · 20% · 1 of 5 songs". Large text cuts the end, which the percent and
+         * the bar already say. The words are in the text. The time always uses the speed in the background: that is
+         * where the notification is read. Fill-ins show no time.
          */
         fun contentOf(state: AnalysisJobState, musicLeftMs: () -> Long?): Content {
-            val plainTitle = Words(R.string.analysis_notification_title)
-            val progress = progressOf(state) ?: return Content(plainTitle)
-            if (progress.isFillIn) {
-                val text = Words(R.string.analysis_notification_fill_in_of, progress.done, progress.total)
-                return Content(plainTitle, text, barDone = progress.done, barMax = progress.total)
-            }
-            val minutes = AnalysisTimeLeft.minutesInBackground(state, musicLeftMs)
-            if (minutes == null && progress.done < AnalysisTimeLeft.SONGS_NEEDED) {
-                return Content(plainTitle, Words(R.string.analysis_notification_working_out), isLongText = true, isBarMoving = true)
-            }
-            // No time yet after the first songs: the app stayed open, so the speed in the background is
-            // not known. The songs done still show.
-            return Content(
-                if (minutes == null) plainTitle else timeLeftTitle(minutes),
-                Words(R.string.analysis_notification_song_of, progress.done, progress.total),
-                isLongText = true,
-                barDone = progress.done,
-                barMax = progress.total,
+            val progress = progressOf(state) ?: return Content(NotificationWords.text(R.string.analysis_notification_title))
+            val count = NotificationWords.text(
+                R.string.analysis_notification_percent_count,
+                progress.percent,
+                NotificationWords.plural(R.plurals.analysis_notification_songs, progress.total, progress.done, progress.total),
             )
+            val minutes = if (progress.isFillIn) null else AnalysisTimeLeft.minutesInBackground(state, musicLeftMs)
+            val title = if (minutes == null) count else NotificationWords.text(R.string.analysis_notification_time_and, timeLeft(minutes), count)
+            val text = when {
+                progress.isFillIn -> R.string.analysis_notification_fill_in
+                minutes == null -> R.string.analysis_notification_working_out
+                else -> R.string.analysis_notification_running
+            }
+            return Content(title, NotificationWords.text(text), barDone = progress.done, barMax = progress.total)
         }
 
-        private fun timeLeftTitle(roundedMinutes: Int): Words {
+        private fun timeLeft(roundedMinutes: Int): NotificationWords {
             val hours = roundedMinutes / AnalysisTimeLeft.MINUTES_PER_HOUR
             val minutes = roundedMinutes % AnalysisTimeLeft.MINUTES_PER_HOUR
             return when {
-                roundedMinutes == 0 -> Words(R.string.analysis_notification_left_under_a_minute)
-                hours == 0 -> Words(R.string.analysis_notification_left_minutes, minutes)
-                minutes == 0 -> Words(R.string.analysis_notification_left_hours, hours)
-                else -> Words(R.string.analysis_notification_left_hours_minutes, hours, minutes)
+                roundedMinutes == 0 -> NotificationWords.text(R.string.analysis_notification_left_under_a_minute)
+                hours == 0 -> NotificationWords.text(R.string.analysis_notification_left_minutes, minutes)
+                minutes == 0 -> NotificationWords.text(R.string.analysis_notification_left_hours, hours)
+                else -> NotificationWords.text(R.string.analysis_notification_left_hours_minutes, hours, minutes)
             }
         }
 
         /**
-         * Full analyses use Home's counts (R2-F10): songs in the library not still waiting, of all
-         * songs in the library, "72 of 75 songs analysed" (AnalysisJobController.progressOf in
-         * Flutter). Before Flutter has sent the library count, this run's counts. Fill-ins have
-         * their own run ("1 of 3 songs updated"): Home shows nothing for them, and a library count
-         * would call songs that never needed an update "updated". The fill-in total is never below
-         * what is done plus what still waits (a state saved before the fill-in counts existed has
-         * none). Null when nothing waits.
+         * The songs of this run (design, 2026-12-10): after a rescan that found 5 new songs, "1 of 5", not the
+         * library's "213 of 651". Fill-ins have their own run ("1 of 3"). A total is never below what is done plus
+         * what still waits (a state saved before the fill-in counts existed has none). Null when nothing waits.
          */
         fun progressOf(state: AnalysisJobState): Progress? {
             val next = AnalysisJobPlan.next(state) ?: return null
             if (next in state.fillIn) {
                 val done = state.fillInDoneCount
                 return Progress(done, maxOf(state.fillInTotalCount, done + state.fillIn.size), isFillIn = true)
-            }
-            val library = state.librarySongCount
-            if (library > 0) {
-                val remaining = state.totalCount - state.doneCount
-                return Progress((library - remaining).coerceIn(0, library), library, isFillIn = false)
             }
             val done = state.doneCount
             return Progress(done, maxOf(state.totalCount, done + AnalysisJobPlan.fullCount(state)), isFillIn = false)

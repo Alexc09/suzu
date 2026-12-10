@@ -7388,6 +7388,18 @@ abstract class AppLocalizations {
   /// **'Reset pitch'**
   String get speedPitchResetPitch;
 
+  /// Speed and pitch: the switch between the Speed and Pitch sliders. On, the pitch moves with the speed, as when a record plays slower or faster.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch follows speed'**
+  String get speedPitchFollowsSpeed;
+
+  /// Speed and pitch: the small line under the switch "Pitch follows speed".
+  ///
+  /// In en, this message translates to:
+  /// **'Like a record: slower sounds lower, faster sounds higher.'**
+  String get speedPitchFollowsSpeedHint;
+
   /// No description provided for @speedPitchFooter.
   ///
   /// In en, this message translates to:
@@ -8419,6 +8431,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lower pitch'**
   String get effectsLowerPitch;
+
+  /// In the list of what is on: what is left of "Slowed + reverb", "Nightcore" or "Vaporwave" once its speed is changed by hand and only the switch Pitch follows speed is still lent.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch follows speed'**
+  String get effectsPitchFollowsSpeed;
 
   /// In the list of what is on: what is left of "Nightcore" once it is changed.
   ///
@@ -11768,11 +11786,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 song} other{{count} songs}}'**
   String deleteUndoSongCount(int count);
 
-  /// Undo card with a timer ring round the Undo button: the small third line.
+  /// Undo card after deleting several songs: the small third line. Android keeps deleted files in its trash for 30 days.
   ///
   /// In en, this message translates to:
-  /// **'Until the ring runs out'**
-  String get deleteUndoRingHint;
+  /// **'In the trash for 30 days'**
+  String get deleteUndoInTrash;
 
   /// The strip left in the list where the deleted song's row was.
   ///

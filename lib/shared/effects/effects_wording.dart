@@ -67,7 +67,10 @@ class EffectsWording {
       if (summary.hasSpeed)
         summary.isSpedUp ? _l10n.effectsSpedUp : _l10n.effectsSlowed
       else if (summary.hasPitch)
-        summary.isPitchHigher ? _l10n.effectsHigherPitch : _l10n.effectsLowerPitch,
+        // A pitch lent before Pitch follows speed (saved by an older version).
+        summary.isPitchHigher ? _l10n.effectsHigherPitch : _l10n.effectsLowerPitch
+      else if (summary.hasPitchFollowsSpeed)
+        _l10n.effectsPitchFollowsSpeed,
       for (final effect in summary.effects) nameOf(effect),
     ];
   }

@@ -172,7 +172,7 @@ List<Override> playerOverrides() => [
   sendSpeedPitchProvider.overrideWith(
     (ref) =>
         (value) =>
-            ref.read(playerServiceProvider).setSpeedAndPitch(value.speed, value.pitchSemitones),
+            ref.read(playerServiceProvider).setSpeedAndPitch(value.speed, value.pitchHeard),
   ),
 ];
 

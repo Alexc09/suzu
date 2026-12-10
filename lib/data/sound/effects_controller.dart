@@ -22,7 +22,12 @@ final effectsStoreProvider = Provider<EffectsStore>(
 );
 
 /// What Clear took away.
-typedef ClearedEffects = ({EffectsState state, double? speed, double? pitchSemitones});
+typedef ClearedEffects = ({
+  EffectsState state,
+  double? speed,
+  double? pitchSemitones,
+  bool? pitchFollowsSpeed,
+});
 
 /// The sound effects for every song and output (the sheet "EQ & FX", the player's badge).
 class EffectsController extends Notifier<EffectsState> {
@@ -189,7 +194,7 @@ class EffectsController extends Notifier<EffectsState> {
       _speedPitch.lend(
         speed: sound.speed,
         pitchSemitones: sound.pitchSemitones?.toDouble(),
-        pitchFollowsSpeed: sound.pitchFollowsSpeed,
+        pitchFollowsSpeed: sound.pitchFollowsSpeed ? true : null,
       ),
     );
   }
@@ -201,6 +206,7 @@ class EffectsController extends Notifier<EffectsState> {
       state: state,
       speed: speedPitch.speedLoan?.lent,
       pitchSemitones: speedPitch.pitchLoan?.lent,
+      pitchFollowsSpeed: speedPitch.followLoan?.lent,
     );
     if (!_isLoaded) return cleared;
     _change(EffectsState(effects: SoundEffects(room: _tuning.startRoom)));
@@ -215,6 +221,7 @@ class EffectsController extends Notifier<EffectsState> {
       _speedPitch.lend(
         speed: cleared.speed,
         pitchSemitones: cleared.pitchSemitones,
+        pitchFollowsSpeed: cleared.pitchFollowsSpeed,
         isPlaying: cleared.state.effects.isOn,
       ),
     );
@@ -257,6 +264,7 @@ EffectsSummary _summaryOf(EffectsState state, SpeedPitch speedPitch, EffectsTuni
     state,
     speedPitch,
     needsSpeed: picked?.speed != null,
-    needsPitch: picked?.setsPitch ?? false,
+    needsPitch: picked?.pitchSemitones != null,
+    needsPitchFollowsSpeed: picked?.pitchFollowsSpeed ?? false,
   );
 }

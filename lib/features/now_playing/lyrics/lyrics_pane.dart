@@ -35,7 +35,7 @@ class LyricsPane extends ConsumerWidget {
       timeline: timeline,
       settings: settings,
       // A record pitch (−2.81) is heard as the nearest key.
-      pitchSemitones: ref.watch(speedPitchProvider.select((v) => v.pitchSemitones.round())),
+      pitchSemitones: ref.watch(speedPitchProvider.select((v) => v.pitchHeard.round())),
     );
   }
 

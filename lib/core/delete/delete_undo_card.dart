@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
 
@@ -8,12 +7,13 @@ import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../widgets/song_cover.dart';
 import 'undo_countdown.dart';
+import 'undo_countdown_look.dart';
 
 /// The floating Undo cards after "Delete from phone" (design tonal-select.js `showUndo`,
 /// tonal-select.css `.ut-1`, `.ut-2`). The user's pick: one song whose row is not on screen gets
 /// the [DeleteUndoSlimCard]; several songs get the [DeleteUndoTimerCard]. Both stay
-/// [AppMotion.deleteUndoCard], wait while touched or focused ([UndoCountdown]) and then call
-/// [onTimeout]. The app shows them on
+/// [AppMotion.deleteUndoCard], show the time left with [UndoCountdownLook], wait while touched
+/// or focused ([UndoCountdown]) and then call [onTimeout]. The app shows them on
 /// glass with `showFloatingMessage`, where a sideways swipe closes them.
 
 /// Style 1 "Slim": cover · **Deleted** “Title” · Undo, on one line.
@@ -52,37 +52,41 @@ class DeleteUndoSlimCard extends StatelessWidget {
     return UndoCountdown(
       duration: AppMotion.deleteUndoCard,
       onTimeout: onTimeout,
-      builder: (context, _) => Padding(
-        padding: _padding,
-        child: Row(
-          children: [
-            _CoverStack(covers: covers, box: _coverBox, radius: _coverRadius),
-            const SizedBox(width: _gap),
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: l10n.deleteUndoDeleted, style: textTheme.titleSmall),
-                    const TextSpan(text: ' '),
-                    TextSpan(text: title == null ? what : l10n.deleteUndoQuotedTitle(what)),
-                  ],
+      builder: (context, elapsed) => UndoCountdownLook(
+        elapsed: elapsed,
+        duration: AppMotion.deleteUndoCard,
+        child: Padding(
+          padding: _padding,
+          child: Row(
+            children: [
+              _CoverStack(covers: covers, box: _coverBox, radius: _coverRadius),
+              const SizedBox(width: _gap),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: l10n.deleteUndoDeleted, style: textTheme.titleSmall),
+                      const TextSpan(text: ' '),
+                      TextSpan(text: title == null ? what : l10n.deleteUndoQuotedTitle(what)),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodyMedium?.copyWith(color: colors.onSurface),
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodyMedium?.copyWith(color: colors.onSurface),
               ),
-            ),
-            const SizedBox(width: _gap),
-            _UndoPill(label: l10n.deleteUndoButtonLabel(what), onPressed: onUndo),
-          ],
+              const SizedBox(width: _gap),
+              _UndoPill(label: l10n.deleteUndoButtonLabel(what), onPressed: onUndo),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Style 2 "Card + timer": a cover stack, "Deleted" / the song or "3 songs" / "Until the ring
-/// runs out", and an Undo pill with a ring round it that runs out with the time left.
+/// Style 2 "Card + timer": a cover stack, "Deleted" / the song or "3 songs" / "In the trash for
+/// 30 days", and an Undo pill (its ring went: one countdown on a card, design 2026-12-10).
 class DeleteUndoTimerCard extends StatelessWidget {
   const DeleteUndoTimerCard({
     super.key,
@@ -115,55 +119,46 @@ class DeleteUndoTimerCard extends StatelessWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final what = _what(l10n, title, count);
-    final isReduced = AppMotion.isReduced(context);
     return UndoCountdown(
       duration: AppMotion.deleteUndoCard,
       onTimeout: onTimeout,
-      builder: (context, elapsed) => Padding(
-        padding: _padding,
-        child: Row(
-          children: [
-            _CoverStack(covers: covers, box: _coverBox, radius: _coverRadius),
-            const SizedBox(width: _gap),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    l10n.deleteUndoDeleted,
-                    style: textTheme.titleSmall?.copyWith(color: colors.onSurface),
-                  ),
-                  Text(
-                    what,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyMedium?.copyWith(color: colors.onSurface),
-                  ),
-                  Text(
-                    l10n.deleteUndoRingHint,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ],
+      builder: (context, elapsed) => UndoCountdownLook(
+        elapsed: elapsed,
+        duration: AppMotion.deleteUndoCard,
+        child: Padding(
+          padding: _padding,
+          child: Row(
+            children: [
+              _CoverStack(covers: covers, box: _coverBox, radius: _coverRadius),
+              const SizedBox(width: _gap),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.deleteUndoDeleted,
+                      style: textTheme.titleSmall?.copyWith(color: colors.onSurface),
+                    ),
+                    Text(
+                      what,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyMedium?.copyWith(color: colors.onSurface),
+                    ),
+                    Text(
+                      l10n.deleteUndoInTrash,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: _gap),
-            CustomPaint(
-              foregroundPainter: UndoRingPainter(
-                elapsed: elapsed,
-                duration: AppMotion.deleteUndoCard,
-                isStepped: isReduced,
-                trackColor: colors.outline.withValues(alpha: UndoRingPainter.trackOpacity),
-                color: colors.primary,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(UndoRingPainter.gap),
-                child: _UndoPill(label: l10n.deleteUndoButtonLabel(what), onPressed: onUndo),
-              ),
-            ),
-          ],
+              const SizedBox(width: _gap),
+              _UndoPill(label: l10n.deleteUndoButtonLabel(what), onPressed: onUndo),
+            ],
+          ),
         ),
       ),
     );
@@ -270,67 +265,4 @@ class _UndoPill extends StatelessWidget {
       child: Text(AppLocalizations.of(context).undo, semanticsLabel: label),
     );
   }
-}
-
-/// The timer ring round the Undo pill (design `.ut-ring`): a faint full track and a primary
-/// stroke that shrinks from full to nothing over [duration]. Under reduced motion it moves in
-/// whole-second steps.
-class UndoRingPainter extends CustomPainter {
-  UndoRingPainter({
-    required this.elapsed,
-    required this.duration,
-    required this.isStepped,
-    required this.trackColor,
-    required this.color,
-  }) : super(repaint: elapsed);
-
-  /// 0 → 1 as the time runs out.
-  final Animation<double> elapsed;
-  final Duration duration;
-  final bool isStepped;
-  final Color trackColor;
-  final Color color;
-
-  /// Space between the pill and the outside of the ring.
-  static const double gap = 4;
-  static const double strokeWidth = 3;
-  static const double trackOpacity = 0.55;
-
-  /// The share of the ring still drawn after [elapsedFraction] of [duration]. Stepped: it drops
-  /// at the end of each whole second, like the design's CSS `steps(8, end)`.
-  static double remainingFraction(
-    double elapsedFraction, {
-    required Duration duration,
-    required bool isStepped,
-  }) {
-    final used = elapsedFraction.clamp(0.0, 1.0);
-    if (!isStepped) return 1 - used;
-    final seconds = math.max(1, duration.inSeconds);
-    return 1 - (used * seconds).floor() / seconds;
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final inset = strokeWidth / 2;
-    final rect = (Offset.zero & size).deflate(inset);
-    final ring = Path()
-      ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(rect.shortestSide / 2)));
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(ring, stroke..color = trackColor);
-    final remaining = remainingFraction(elapsed.value, duration: duration, isStepped: isStepped);
-    if (remaining <= 0) return;
-    final PathMetric metric = ring.computeMetrics().first;
-    canvas.drawPath(metric.extractPath(0, metric.length * remaining), stroke..color = color);
-  }
-
-  @override
-  bool shouldRepaint(UndoRingPainter oldDelegate) =>
-      oldDelegate.elapsed != elapsed ||
-      oldDelegate.isStepped != isStepped ||
-      oldDelegate.trackColor != trackColor ||
-      oldDelegate.color != color ||
-      oldDelegate.duration != duration;
 }
