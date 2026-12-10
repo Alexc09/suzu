@@ -6,34 +6,39 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessorChain
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.audio.DefaultAudioSink
-import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 
 /**
- * ExoPlayer's own audio steps (silence skipping, then Sonic for speed and pitch) followed by the
- * sound engine's [SoundAudioProcessor].
+ * Silence skipping, then Sonic for speed and pitch, then the sound engine's [SoundAudioProcessor].
+ * The steps get 16-bit sound, or float for a hi-res song ([HiResAudioSink][androidx.media3.exoplayer.audio.HiResAudioSink]).
  *
- * The sound step must come last: Sonic takes only 16-bit sound, and the sound step sends float.
- * DefaultAudioSink's own "custom processors" slot can't be used, because it puts them before
- * Sonic. Speed, pitch and silence skipping are still handled by Media3's default chain; only
- * the pipeline sees Sonic through [EndOnceSonicAudioProcessor], so a drain always ends.
+ * The sound step must come last: it sends float, and Media3's own speed and silence steps work on
+ * what the file gave. DefaultAudioSink's "custom processors" slot can't be used, because it puts
+ * them before Sonic. Silence skipping is [FloatSilenceSkippingAudioProcessor] (Media3's takes only
+ * 16-bit); the calls below are those of Media3's DefaultAudioProcessorChain. Only the pipeline sees
+ * Sonic through [EndOnceSonicAudioProcessor], so a drain always ends.
  */
 @OptIn(UnstableApi::class)
 class SoundAudioProcessorChain(private val soundProcessor: SoundAudioProcessor) : AudioProcessorChain {
-    private val silenceSkipping = SilenceSkippingAudioProcessor()
+    private val silenceSkipping = FloatSilenceSkippingAudioProcessor()
     private val sonic = SonicAudioProcessor()
-    private val defaultChain = DefaultAudioSink.DefaultAudioProcessorChain(emptyArray(), silenceSkipping, sonic)
     private val audioProcessors = arrayOf(silenceSkipping, EndOnceSonicAudioProcessor(sonic), soundProcessor)
 
     override fun getAudioProcessors(): Array<AudioProcessor> = audioProcessors.copyOf()
 
-    override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters =
-        defaultChain.applyPlaybackParameters(playbackParameters).also { soundProcessor.setSpeed(it.speed) }
+    override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters {
+        sonic.setSpeed(playbackParameters.speed)
+        sonic.setPitch(playbackParameters.pitch)
+        soundProcessor.setSpeed(playbackParameters.speed)
+        return playbackParameters
+    }
 
-    override fun applySkipSilenceEnabled(skipSilenceEnabled: Boolean): Boolean =
-        defaultChain.applySkipSilenceEnabled(skipSilenceEnabled)
+    override fun applySkipSilenceEnabled(skipSilenceEnabled: Boolean): Boolean {
+        silenceSkipping.setEnabled(skipSilenceEnabled)
+        return skipSilenceEnabled
+    }
 
-    override fun getMediaDuration(playoutDuration: Long): Long = defaultChain.getMediaDuration(playoutDuration)
+    override fun getMediaDuration(playoutDuration: Long): Long =
+        if (sonic.isActive) sonic.getMediaDuration(playoutDuration) else playoutDuration
 
-    override fun getSkippedOutputFrameCount(): Long = defaultChain.skippedOutputFrameCount
+    override fun getSkippedOutputFrameCount(): Long = silenceSkipping.skippedFrames
 }
