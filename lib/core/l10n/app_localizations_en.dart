@@ -8493,7 +8493,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get deleteUndoRingHint => 'Until the ring runs out';
+  String get deleteUndoInTrash => 'In the trash for 30 days';
 
   @override
   String deleteUndoStrip(String title) {

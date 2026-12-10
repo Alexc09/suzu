@@ -104,7 +104,13 @@ abstract final class AppMotion {
   /// How long the Undo after "Delete from phone" stays (design `AUTO`): the In-list strip
   /// covers nothing, so it stays longer than the floating cards.
   static const Duration deleteUndoInList = Duration(seconds: 10);
-  static const Duration deleteUndoCard = Duration(seconds: 8);
+
+  /// The floating cards: 5 s (design 2026-12-10, old 8 s), for one song and for several.
+  static const Duration deleteUndoCard = Duration(seconds: 5);
+
+  /// After a touch or focus that held an Undo, at least this much is left, so it does not vanish
+  /// under the finger.
+  static const Duration undoLeftAfterHold = Duration(milliseconds: 1200);
 
   /// Chords: the new chord comes in from the right (tonal-chords.css `chArrive`).
   static const Duration chordChange = Duration(milliseconds: 180);

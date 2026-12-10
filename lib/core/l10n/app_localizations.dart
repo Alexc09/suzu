@@ -11786,11 +11786,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 song} other{{count} songs}}'**
   String deleteUndoSongCount(int count);
 
-  /// Undo card with a timer ring round the Undo button: the small third line.
+  /// Undo card after deleting several songs: the small third line. Android keeps deleted files in its trash for 30 days.
   ///
   /// In en, this message translates to:
-  /// **'Until the ring runs out'**
-  String get deleteUndoRingHint;
+  /// **'In the trash for 30 days'**
+  String get deleteUndoInTrash;
 
   /// The strip left in the list where the deleted song's row was.
   ///

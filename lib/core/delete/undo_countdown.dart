@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_motion.dart';
+
 /// Runs the time an Undo stays up and calls [onTimeout] at the end. It waits while a finger is
 /// on it or keyboard / screen-reader focus is inside it (design tonal-select.js `pause`).
 /// With a screen reader on (`accessibleNavigation`) it does not run out, as Flutter's own
 /// snackbars don't, so TalkBack users can reach the Undo button.
-/// [builder] gets the time used so far, 0 → 1, for a timer ring.
+/// Let go, it goes on from there with at least [AppMotion.undoLeftAfterHold] left.
+/// [builder] gets the time used so far, 0 → 1, for [UndoCountdownLook].
 class UndoCountdown extends StatefulWidget {
   const UndoCountdown({
     super.key,
@@ -28,6 +31,7 @@ class _UndoCountdownState extends State<UndoCountdown> with SingleTickerProvider
   )..addStatusListener(_onStatus);
 
   int _pointersDown = 0;
+  bool _wasHeld = false;
   bool _hasFocus = false;
   bool _isScreenReaderOn = false;
 
@@ -52,9 +56,19 @@ class _UndoCountdownState extends State<UndoCountdown> with SingleTickerProvider
     final isHeld = _pointersDown > 0 || _hasFocus || _isScreenReaderOn;
     if (isHeld) {
       _elapsed.stop();
+      _wasHeld = true;
     } else if (!_elapsed.isCompleted && !_elapsed.isAnimating) {
+      if (_wasHeld) _leaveAtLeastAfterHold();
       _elapsed.forward();
     }
+  }
+
+  void _leaveAtLeastAfterHold() {
+    _wasHeld = false;
+    final totalMs = widget.duration.inMilliseconds;
+    if (totalMs <= 0) return;
+    final latest = 1 - AppMotion.undoLeftAfterHold.inMilliseconds / totalMs;
+    if (_elapsed.value > latest) _elapsed.value = latest.clamp(0.0, 1.0);
   }
 
   void _pointerUp() {
