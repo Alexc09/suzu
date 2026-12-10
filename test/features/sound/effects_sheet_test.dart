@@ -696,6 +696,9 @@ void main() {
       final feedback = tester.widget<ValueSlider>(slider('Feedback'));
       expect((feedback.min, feedback.max), (5, 90));
       expect(find.text('35%'), findsOneWidget, reason: 'its standard');
+      await toggle(tester, 'Flanger');
+      final ring = tester.widget<ValueSlider>(slider('Feedback'));
+      expect((ring.min, ring.max), (0, 95));
       await finish(tester);
     });
 

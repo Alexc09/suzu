@@ -264,7 +264,7 @@ class EffectsTuning {
     EffectSetting.chorusDepth: SettingTuning(min: 0, max: 100, step: 1, standard: 50),
     EffectSetting.flangerRate: SettingTuning(min: 0.05, max: 0.5, step: 0.01, standard: 0.14),
     EffectSetting.flangerDepth: SettingTuning(min: 0, max: 100, step: 1, standard: 50),
-    EffectSetting.flangerFeedback: SettingTuning(min: 0, max: 80, step: 1, standard: 35),
+    EffectSetting.flangerFeedback: SettingTuning(min: 0, max: 95, step: 1, standard: 35),
     EffectSetting.lofiCutoff: SettingTuning(min: 0, max: 100, step: 1, standard: 50),
     EffectSetting.lofiWowFlutter: SettingTuning(min: 0, max: 100, step: 1, standard: 50),
     EffectSetting.lofiDrive: SettingTuning(min: 0, max: 100, step: 1, standard: 50),

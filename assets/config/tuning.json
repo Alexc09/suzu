@@ -181,7 +181,7 @@
       "chorusDepth": { "min": 0, "max": 100, "step": 1, "standard": 50 },
       "flangerRate": { "min": 0.05, "max": 0.5, "step": 0.01, "standard": 0.14 },
       "flangerDepth": { "min": 0, "max": 100, "step": 1, "standard": 50 },
-      "flangerFeedback": { "min": 0, "max": 80, "step": 1, "standard": 35 },
+      "flangerFeedback": { "min": 0, "max": 95, "step": 1, "standard": 35 },
       "lofiCutoff": { "min": 0, "max": 100, "step": 1, "standard": 50 },
       "lofiWowFlutter": { "min": 0, "max": 100, "step": 1, "standard": 50 },
       "lofiDrive": { "min": 0, "max": 100, "step": 1, "standard": 50 },
