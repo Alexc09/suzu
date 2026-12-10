@@ -75,7 +75,7 @@ class ChordsPane extends ConsumerWidget {
                 settings: ref.watch(chordsSettingsProvider),
                 // A record pitch (−2.81) is heard as the nearest key.
                 pitchSemitones: ref.watch(
-                  speedPitchProvider.select((v) => v.pitchSemitones.round()),
+                  speedPitchProvider.select((v) => v.pitchHeard.round()),
                 ),
               ),
               song: song,

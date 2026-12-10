@@ -22,7 +22,7 @@ class NowPlayingSpeedBadge extends ConsumerWidget {
     final value = ref.watch(speedPitchProvider);
     final text = SpeedPitchFormat(AppLocalizations.of(context)).badge(
       speed: value.speed,
-      pitchSemitones: value.pitchSemitones,
+      pitchSemitones: value.pitchHeard,
       isSpeedNormal: value.isSpeedNormal,
       isPitchNormal: value.isPitchNormal,
     );

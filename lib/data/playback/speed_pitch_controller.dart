@@ -59,29 +59,30 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
     save: save,
   );
 
+  /// The switch "Pitch follows speed" in Speed and pitch.
+  Future<void> setPitchFollowsSpeed({required bool isOn}) =>
+      _change(state.withOwnPitchFollowsSpeed(isOn), save: true);
+
   Future<void> resetSpeed() => setSpeed(SpeedPitch.normal.speed);
 
   Future<void> resetPitch() => setPitch(SpeedPitchTuning.normalPitchSemitones);
 
-  /// A ready-made sound plays with its own [speed] and pitch, where not null. The user's own ones
-  /// come back with [giveBack], unless the user sets them by hand meanwhile.
-  /// With [isPlaying] false they wait, as in [playLoans]. [pitchFollowsSpeed] lends the pitch of a
-  /// record at the lent speed ([SpeedPitch.recordPitchOf]) instead of [pitchSemitones].
+  /// A ready-made sound plays with its own [speed], [pitchSemitones] and [pitchFollowsSpeed], where
+  /// not null. The user's own ones come back with [giveBack], unless the user sets them by hand
+  /// meanwhile. With [isPlaying] false they wait, as in [playLoans].
   Future<void> lend({
     double? speed,
     double? pitchSemitones,
-    bool pitchFollowsSpeed = false,
+    bool? pitchFollowsSpeed,
     bool isPlaying = true,
   }) {
-    if (pitchFollowsSpeed && speed != null) {
-      pitchSemitones = SpeedPitch.recordPitchOf(_snapped(speed: speed).speed);
-    }
     final lent = _snapped(speed: speed, pitchSemitones: pitchSemitones);
     return _change(
       state
           .lentTo(
             speed: speed == null ? null : lent.speed,
             pitchSemitones: pitchSemitones == null ? null : lent.pitchSemitones,
+            pitchFollowsSpeed: pitchFollowsSpeed,
           )
           .withLoansPlaying(isPlaying),
       save: true,
@@ -105,7 +106,7 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
     if (next != before) {
       state = next;
       // One call per change: a slider step, never per song.
-      if (next.speed != before.speed || next.pitchSemitones != before.pitchSemitones) {
+      if (next.speed != before.speed || next.pitchHeard != before.pitchHeard) {
         await ref.read(sendSpeedPitchProvider)(next);
       }
     }

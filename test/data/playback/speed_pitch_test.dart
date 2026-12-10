@@ -190,29 +190,73 @@ void main() {
       expect(settings.saved[SpeedPitchStore.pitchSemitonesKey], 0);
     });
 
-    test('a loan that follows the speed sends the record pitch of the snapped speed, keeps it over '
-        'a restart, and gives the own pitch back', () async {
+    test('a ready-made sound lends Pitch follows speed: the record pitch of the snapped speed is '
+        'sent, the own pitch is kept, and both come back over a restart', () async {
       var c = container();
       await pumpEventQueue();
       final controller = c.read(speedPitchProvider.notifier);
       await controller.setPitch(2);
       await controller.lend(speed: 0.86, pitchFollowsSpeed: true);
       final record = SpeedPitch.recordPitchOf(0.85);
-      expect(c.read(speedPitchProvider).speed, 0.85, reason: 'on its step');
-      expect(c.read(speedPitchProvider).pitchSemitones, record);
-      expect(sent.last.pitchSemitones, record);
-      expect(c.read(speedPitchProvider).pitchLoan, (own: 2.0, lent: record));
+      final lent = c.read(speedPitchProvider);
+      expect(lent.speed, 0.85, reason: 'on its step');
+      expect((lent.pitchFollowsSpeed, lent.pitchHeard, lent.pitchSemitones), (true, record, 2));
+      expect(sent.last.pitchHeard, record);
+      expect(lent.followLoan, (own: false, lent: true));
+      expect(lent.pitchLoan, isNull, reason: 'the switch is lent, not a pitch');
+      expect(settings.saved[SpeedPitchStore.lentFollowsKey], isTrue);
 
       c.dispose();
       sent.clear();
       c = container();
       await pumpEventQueue();
-      expect(c.read(speedPitchProvider).pitchSemitones, record);
-      expect(sent.single.pitchSemitones, record, reason: 'sent again at the start');
+      expect(c.read(speedPitchProvider), lent);
+      expect(sent.single.pitchHeard, record, reason: 'sent again at the start');
 
       await c.read(speedPitchProvider.notifier).giveBack();
       expect(c.read(speedPitchProvider), const SpeedPitch(speed: 1, pitchSemitones: 2));
-      expect(sent.last.pitchSemitones, 2);
+      expect(sent.last.pitchHeard, 2);
+    });
+
+    test('the switch by hand: the pitch follows the speed, the own pitch comes back when off, and '
+        'it is saved', () async {
+      final c = container();
+      await pumpEventQueue();
+      final controller = c.read(speedPitchProvider.notifier);
+      await controller.setPitch(-1);
+      await controller.setSpeed(0.75);
+      await controller.setPitchFollowsSpeed(isOn: true);
+      expect(sent.last.pitchHeard, SpeedPitch.recordPitchOf(0.75));
+      expect(settings.saved[SpeedPitchStore.followsKey], isTrue);
+      await controller.setSpeed(1.25);
+      expect(sent.last.pitchHeard, SpeedPitch.recordPitchOf(1.25), reason: 'moves with the speed');
+      await controller.setPitchFollowsSpeed(isOn: false);
+      expect(sent.last.pitchHeard, -1);
+      expect(settings.saved[SpeedPitchStore.followsKey], isFalse);
+    });
+
+    test(
+      'a pitch set by hand while a sound lends the switch gives the switch back, so it is heard',
+      () async {
+        final c = container();
+        await pumpEventQueue();
+        final controller = c.read(speedPitchProvider.notifier);
+        await controller.lend(speed: 0.85, pitchFollowsSpeed: true);
+        await controller.setPitch(3);
+        final value = c.read(speedPitchProvider);
+        expect((value.pitchFollowsSpeed, value.followLoan, value.pitchHeard), (false, null, 3));
+        expect(value.speedLoan, isNotNull, reason: 'the speed stays lent');
+      },
+    );
+
+    test('a value saved before Pitch follows speed reads with the switch off', () async {
+      settings = InMemorySettingsStore({
+        SpeedPitchStore.speedKey: 0.85,
+        SpeedPitchStore.pitchSemitonesKey: -3,
+      });
+      final c = container();
+      await pumpEventQueue();
+      expect(c.read(speedPitchProvider), const SpeedPitch(speed: 0.85, pitchSemitones: -3));
     });
 
     test('a change made before the saved value is read wins', () async {

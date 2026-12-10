@@ -59,8 +59,9 @@ void main() {
     return c;
   }
 
+  /// What is heard: the record pitch of a lent Pitch follows speed is the same as the one set here.
   bool plays(ProviderContainer c, SpeedPitch value) =>
-      speed(c).speed == value.speed && speed(c).pitchSemitones == value.pitchSemitones;
+      speed(c).speed == value.speed && speed(c).pitchHeard == value.pitchHeard;
 
   group('tiles', () {
     test('a tap switches on with the start amount, off, and on with the last amount', () async {
@@ -174,10 +175,9 @@ void main() {
         effects(c).pickReadyMade('lofi');
         await pumpEventQueue();
         expect(service.effects.settings, {
-          EffectSetting.lofiCutoff: 20.0,
-          EffectSetting.lofiWowFlutter: 35.0,
+          EffectSetting.lofiCutoff: 26.0,
+          EffectSetting.lofiWowFlutter: 30.0,
           EffectSetting.lofiCrackle: 25.0,
-          EffectSetting.lofiHiss: 10.0,
           EffectSetting.lofiDrive: 0.0,
         }, reason: 'its own only');
 
@@ -188,8 +188,8 @@ void main() {
         effects(c).undoClear(cleared);
         await pumpEventQueue();
         expect(service.effects.settings, {
-          EffectSetting.lofiCutoff: 20.0,
-          EffectSetting.lofiWowFlutter: 35.0,
+          EffectSetting.lofiCutoff: 26.0,
+          EffectSetting.lofiWowFlutter: 30.0,
           EffectSetting.lofiCrackle: 25.0,
           EffectSetting.lofiDrive: 0.0,
           EffectSetting.lofiHiss: 30.0,
@@ -283,7 +283,7 @@ void main() {
       await pumpEventQueue();
       await c.read(speedPitchProvider.notifier).setSpeed(1.5);
       expect(c.read(effectsSummaryProvider).pickedId, isNull);
-      expect(c.read(effectsSummaryProvider).hasPitch, isTrue);
+      expect(c.read(effectsSummaryProvider).hasPitchFollowsSpeed, isTrue);
 
       effects(c).setOn(isOn: false);
       await pumpEventQueue();
@@ -388,7 +388,8 @@ void main() {
           expect(service.effects, designed.effects);
           expect(c.read(effectsSummaryProvider).pickedId, id);
           expect(speed(c).speed, designed.speed ?? own.speed);
-          expect(speed(c).pitchSemitones, designed.playedPitch ?? own.pitchSemitones);
+          expect(speed(c).pitchHeard, designed.playedPitch ?? own.pitchSemitones);
+          expect(speed(c).pitchSemitones, own.pitchSemitones, reason: 'the own pitch is kept');
           for (final effect in SoundEffect.values) {
             expect(
               c.read(effectsProvider).hasOwnSettings(effect),
@@ -548,16 +549,16 @@ void main() {
         return wording.names(c.read(effectsSummaryProvider));
       }
 
-      test('Nightcore: "Sped up", and "Higher pitch" when only the pitch is left', () async {
+      test('Nightcore: "Sped up", and "Pitch follows speed" when only the switch is left', () async {
         expect(await lineAfter('nightcore'), 'Sped up, Reverb');
-        expect(await lineAfter('nightcore', speedByHand: 1), 'Higher pitch, Reverb');
+        expect(await lineAfter('nightcore', speedByHand: 1), 'Pitch follows speed, Reverb');
       });
 
-      test('Vaporwave and Slowed + reverb: "Slowed", and "Lower pitch"', () async {
+      test('Vaporwave and Slowed + reverb: "Slowed", and "Pitch follows speed"', () async {
         expect(await lineAfter('slowed'), 'Slowed, Reverb');
         expect(
           await lineAfter('vaporwave', speedByHand: 1),
-          'Lower pitch, Reverb, Delay, Chorus, Lo-fi',
+          'Pitch follows speed, Reverb, Delay, Chorus, Lo-fi',
         );
       });
 
@@ -685,13 +686,12 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch, bo
   'lofi': (
     effects: SoundEffects(
       isOn: true,
-      lofi: 60,
+      lofi: 45,
       settings: {
-        EffectSetting.lofiCutoff: 20,
-        EffectSetting.lofiWowFlutter: 35,
+        EffectSetting.lofiCutoff: 26,
+        EffectSetting.lofiWowFlutter: 30,
         EffectSetting.lofiDrive: 0,
         EffectSetting.lofiCrackle: 25,
-        EffectSetting.lofiHiss: 10,
       },
     ),
     speed: null,
@@ -705,7 +705,7 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch, bo
       stereoWidth: -100,
       settings: {
         EffectSetting.lofiCutoff: 60,
-        EffectSetting.lofiWowFlutter: 10,
+        EffectSetting.lofiWowFlutter: 15,
         EffectSetting.lofiDrive: 8,
         EffectSetting.lofiHiss: 30,
       },

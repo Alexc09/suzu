@@ -25,12 +25,9 @@ class ReadyMadeSound {
   final double? speed;
   final int? pitchSemitones;
 
-  /// "Like a record": the pitch moves with [speed] (0.85× is −2.81 semitones) instead of
-  /// [pitchSemitones], so the player resamples and never time-stretches.
+  /// "Like a record": it switches Pitch follows speed on (lent, like [speed]) instead of setting
+  /// [pitchSemitones]; the pitch then moves with [speed] (0.85× is −2.8 st).
   final bool pitchFollowsSpeed;
-
-  /// It sets the pitch, in either way.
-  bool get setsPitch => pitchSemitones != null || pitchFollowsSpeed;
 
   /// It switches [effect] on, so that effect's settings are the ones it set ("Set by …").
   bool uses(SoundEffect effect) => effect.amountIn(effects) != 0;
@@ -169,13 +166,14 @@ class EffectsTuning {
     ReadyMadeSound(
       'lofi',
       SoundEffects(
-        lofi: 60,
+        lofi: 45,
         settings: {
-          EffectSetting.lofiCutoff: 20,
-          EffectSetting.lofiWowFlutter: 35,
+          // About 8.5 kHz: the low-pass goes with the Lo-fi amount, 12 kHz × (2.8 / 12)^(amount ×
+          // Low-pass / 50) (effect_stages.h, Lofi), so 26 at 45%.
+          EffectSetting.lofiCutoff: 26,
+          EffectSetting.lofiWowFlutter: 30,
           EffectSetting.lofiDrive: 0,
           EffectSetting.lofiCrackle: 25,
-          EffectSetting.lofiHiss: 10,
         },
       ),
     ),
@@ -185,8 +183,9 @@ class EffectsTuning {
         lofi: 70,
         stereoWidth: -100,
         settings: {
+          // About 3.5 kHz at 70% (see Lo-fi).
           EffectSetting.lofiCutoff: 60,
-          EffectSetting.lofiWowFlutter: 10,
+          EffectSetting.lofiWowFlutter: 15,
           EffectSetting.lofiDrive: 8,
           EffectSetting.lofiHiss: 30,
         },

@@ -42,7 +42,9 @@ class ValueSlider extends StatelessWidget {
 
   /// The colour of the card the slider lies on.
   final Color surface;
-  final ValueChanged<double> onChanged;
+
+  /// Null: the slider shows [value] and cannot be moved.
+  final ValueChanged<double>? onChanged;
   final ValueChanged<double>? onChangeEnd;
 
   /// The colour of the drop and the filled part. Null uses primary.

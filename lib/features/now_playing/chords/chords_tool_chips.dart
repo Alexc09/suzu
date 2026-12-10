@@ -37,9 +37,9 @@ class ChordsToolChips extends ConsumerWidget {
         ? settings.instrument.label(l10n)
         : l10n.chordsWithCapo(settings.instrument.label(l10n), settings.capo);
     final speed =
-        format.badge(
+        format.chip(
           speed: speedPitch.speed,
-          pitchSemitones: speedPitch.pitchSemitones,
+          pitchSemitones: speedPitch.pitchHeard,
           isSpeedNormal: speedPitch.isSpeedNormal,
           isPitchNormal: speedPitch.isPitchNormal,
         ) ??

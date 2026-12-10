@@ -5552,6 +5552,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speedPitchResetPitch => 'Reset pitch';
 
   @override
+  String get speedPitchFollowsSpeed => 'Pitch follows speed';
+
+  @override
+  String get speedPitchFollowsSpeedHint =>
+      'Like a record: slower sounds lower, faster sounds higher.';
+
+  @override
   String get speedPitchFooter => 'Pitch moves the key up or down without changing the speed.';
 
   @override
@@ -6189,6 +6196,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get effectsLowerPitch => 'Lower pitch';
+
+  @override
+  String get effectsPitchFollowsSpeed => 'Pitch follows speed';
 
   @override
   String get effectsSpedUp => 'Sped up';

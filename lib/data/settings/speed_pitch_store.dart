@@ -14,6 +14,9 @@ class SpeedPitchStore {
   static const String lentSpeedKey = 'speedPitch.lentSpeed';
   static const String ownPitchKey = 'speedPitch.ownPitchSemitones';
   static const String lentPitchKey = 'speedPitch.lentPitchSemitones';
+  static const String followsKey = 'speedPitch.pitchFollowsSpeed';
+  static const String ownFollowsKey = 'speedPitch.ownPitchFollowsSpeed';
+  static const String lentFollowsKey = 'speedPitch.lentPitchFollowsSpeed';
 
   /// The saved value, or null when none is saved or it is damaged.
   Future<SpeedPitch?> read() async {
@@ -25,14 +28,22 @@ class SpeedPitchStore {
     final lentSpeed = await _settings.read(lentSpeedKey);
     final ownPitch = await _settings.read(ownPitchKey);
     final lentPitch = await _settings.read(lentPitchKey);
+    // Missing before Pitch follows speed (and in older backups): off, as it was.
+    final follows = await _settings.read(followsKey);
+    final ownFollows = await _settings.read(ownFollowsKey);
+    final lentFollows = await _settings.read(lentFollowsKey);
     return SpeedPitch(
       speed: speed.toDouble(),
       pitchSemitones: pitchSemitones.toDouble(),
+      pitchFollowsSpeed: follows == true,
       speedLoan: ownSpeed is num && ownSpeed > 0 && lentSpeed is num && lentSpeed > 0
           ? (own: ownSpeed.toDouble(), lent: lentSpeed.toDouble())
           : null,
       pitchLoan: ownPitch is num && lentPitch is num
           ? (own: ownPitch.toDouble(), lent: lentPitch.toDouble())
+          : null,
+      followLoan: ownFollows is bool && lentFollows is bool
+          ? (own: ownFollows, lent: lentFollows)
           : null,
     );
   }
@@ -45,5 +56,8 @@ class SpeedPitchStore {
     lentSpeedKey: value.speedLoan?.lent,
     ownPitchKey: value.pitchLoan?.own,
     lentPitchKey: value.pitchLoan?.lent,
+    followsKey: value.pitchFollowsSpeed,
+    ownFollowsKey: value.followLoan?.own,
+    lentFollowsKey: value.followLoan?.lent,
   });
 }
