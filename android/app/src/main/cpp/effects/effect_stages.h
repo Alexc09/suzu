@@ -343,12 +343,14 @@ class Chorus : public Sweep<daisysp::Chorus, Chorus> {
 class Flanger : public Sweep<daisysp::Flanger, Flanger> {
     static constexpr float kSweepHz[kChannels] = {0.13f, 0.15f};
     static constexpr float kDelayMs = 2.2f, kDepth = 0.9f, kFeedback = 0.35f;
+    static constexpr float kMostDepth = 0.98f, kMostLonger = 0.25f;  // at depth 100 %
     Glide speed_, depth_, ring_;  // shares of the standard
-    // Up to the standard depth the sweep grows; above it the delay grows too, so the sweep reaches lower notes.
+    // Up to the standard depth the sweep grows from nothing. Above it the sweep widens at both ends: the shortest delay
+    // gets shorter (the notches go higher) and the delay a quarter longer (they go lower).
     void Configure(daisysp::Flanger& device, int c) {
-        const float depth = depth_.now;
-        device.SetDelayMs(kDelayMs * std::max(depth, 1.f));
-        device.SetLfoDepth(kDepth * std::min(depth, 1.f));
+        const float depth = depth_.now, above = std::max(depth - 1, 0.f);
+        device.SetDelayMs(kDelayMs * (1 + kMostLonger * above));
+        device.SetLfoDepth(depth <= 1 ? kDepth * depth : kDepth + (kMostDepth - kDepth) * above);
         device.SetLfoFreq(kSweepHz[c] * speed_.now);
         device.SetFeedback(kFeedback * ring_.now);
     }

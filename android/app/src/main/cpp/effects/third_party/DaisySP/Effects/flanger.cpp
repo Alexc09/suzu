@@ -38,7 +38,7 @@ void Flanger::SetFeedback(float feedback)
 
 void Flanger::SetLfoDepth(float depth)
 {
-    depth    = fclamp(depth, 0.f, .93f);
+    depth    = fclamp(depth, 0.f, .98f);
     lfo_amp_ = depth * delay_;
 }
 
