@@ -43,18 +43,16 @@ class Filter : public Stage {
         }
     }
 
-    // How much louder (dB) the filter makes music, from its response over a music-like spectrum: equal power in every
-    // third of an octave from 31.5 Hz up to 250 Hz (pink noise), falling by 1.5 dB an octave above, as songs do on
-    // average, weighed 4 dB up above 2 kHz and down below 60 Hz as the loudness measure (ITU-R BS.1770) does. A song with
-    // more or less bass or highs differs (README.md, Settings).
-    static float LouderDb(float amount, float type, float cutoffHz, float q, float rate) {
-        constexpr int kBands = 28;  // thirds of an octave from 31.5 Hz
+    // How much louder (dB) the filter makes music, from its response over the music-like spectrum (MusicBandWeight). A
+    // song with more or less bass or highs differs (README.md, Settings). mufflingHz: lo-fi's muffling, which comes
+    // before the filter and has already taken some of what the filter takes (0: lo-fi is off).
+    static float LouderDb(float amount, float type, float cutoffHz, float q, float rate, float mufflingHz = 0) {
         const float cutoff = std::min(cutoffHz, rate * kHighestShareOfRate);
         const Type t = TypeOf(type);
         float before = 0, after = 0;
-        for (int b = 0; b < kBands; b++) {
-            const float hz = 31.5f * exp2f(float(b) / 3);
-            const float weight = (hz > 250 ? sqrtf(250 / hz) : 1.f) * (hz > 2000 ? 2.5f : 1.f) * (hz < 60 ? 0.5f : 1.f);
+        for (int b = 0; b < kMusicBands; b++) {
+            const float hz = MusicBandHz(b);
+            const float weight = MusicBandWeight(hz) * (mufflingHz > 0 ? Lofi::PowerAt(hz, mufflingHz) : 1.f);
             const std::complex<float> s(0, hz / cutoff), poles = s * s + s / q + 1.f;
             const std::complex<float> filtered = t == kLow ? 1.f / poles : t == kHigh ? s * s / poles : s / q / poles;
             before += weight;

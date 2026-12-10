@@ -54,6 +54,13 @@ inline daisysp::OnePole MakeFilter(daisysp::OnePole::FilterMode mode, float hz, 
 constexpr auto kLowPass = daisysp::OnePole::FILTER_MODE_LOW_PASS;
 constexpr auto kHighPass = daisysp::OnePole::FILTER_MODE_HIGH_PASS;
 
+// A music-like spectrum, for working out from a response how much louder an effect makes music: equal power in every
+// third of an octave from 31.5 Hz up to 250 Hz (pink noise), falling by 1.5 dB an octave above, as songs do on average,
+// weighed 4 dB up above 2 kHz and down below 60 Hz as the loudness measure (ITU-R BS.1770) does.
+constexpr int kMusicBands = 28;
+inline float MusicBandHz(int band) { return 31.5f * exp2f(float(band) / 3); }
+inline float MusicBandWeight(float hz) { return (hz > 250 ? sqrtf(250 / hz) : 1.f) * (hz > 2000 ? 2.5f : 1.f) * (hz < 60 ? 0.5f : 1.f); }
+
 // A 2-pole filter (12 dB an octave; Zavalishin's state-variable filter, trapezoidal), whose frequency may change every
 // sample. Its low-, band- and high-pass are taken from one Process(); q 0.7071 is a Butterworth.
 class TwoPole {
@@ -277,6 +284,24 @@ class Lofi : public Stage {
     // on the level, so it works at the song's own.
     Glide level;
     Glide muffled, wobble, distortion, crackle, hiss;
+    // The muffling's cutoff at strength x muffled.
+    static float MufflingHz(float strengthMuffled) { return kHighestHz * powf(kLowestHz / kHighestHz, strengthMuffled); }
+    // The share of the power at hz that the muffling (two one-pole low-passes) and the low cut leave.
+    static float PowerAt(float hz, float mufflingHz) {
+        const float high = hz / mufflingHz, low = kLowCutHz / hz;
+        return 1 / ((1 + high * high) * (1 + high * high) * (1 + low * low));
+    }
+    // How much louder (dB) the muffling and the low cut make music (the music-like spectrum).
+    static float MuffledDb(float strengthMuffled) {
+        const float mufflingHz = MufflingHz(strengthMuffled);
+        float before = 0, after = 0;
+        for (int b = 0; b < kMusicBands; b++) {
+            const float hz = MusicBandHz(b), weight = MusicBandWeight(hz);
+            before += weight;
+            after += weight * PowerAt(hz, mufflingHz);
+        }
+        return 10 * log10f(after / before);
+    }
     explicit Lofi(float rate)
         : Stage(rate, kWarmUpSeconds), noise_(rate), strength(rate), level(rate), muffled(rate), wobble(rate), distortion(rate), crackle(rate), hiss(rate) {
         level.JumpTo(1);
@@ -293,7 +318,7 @@ class Lofi : public Stage {
         for (Glide* glide : {&strength, &level, &muffled, &wobble, &distortion, &crackle, &hiss}) glide->JumpToTarget();
     }
     void Process(Block x, int count) {
-        const float cutoff = kHighestHz * powf(kLowestHz / kHighestHz, strength.now * muffled.now) / rate_;
+        const float cutoff = MufflingHz(strength.now * muffled.now) / rate_;
         for (int c = 0; c < kChannels; c++) { high1_[c].SetFrequency(cutoff); high2_[c].SetFrequency(cutoff); }
         const bool isNoisy = !crackle.IsAt(0) || !hiss.IsAt(0);
         if (isNoisy) noise_.Set(crackle.now, hiss.now, rate_);
