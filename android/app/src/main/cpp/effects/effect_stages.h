@@ -293,14 +293,13 @@ class Sweep : public Stage {
   protected:
     Device device_[kChannels];
     float copyLevel_;
-    Sweep(float rate, float warmUpSeconds, float copyLevel) : Stage(rate, warmUpSeconds), copyLevel_(copyLevel), loudness(rate) { loudness.JumpTo(1); }
+    Sweep(float rate, float warmUpSeconds, float copyLevel) : Stage(rate, warmUpSeconds), copyLevel_(copyLevel) {}
   public:
-    Glide loudness;  // keeps the copy as loud as with the standard settings
     void Process(Block x, int count) {
         Self& self = static_cast<Self&>(*this);
         for (int i = 0; i < count; i++) {
             if (self.IsMoving()) self.Follow();
-            const float a = amount.Next() * copyLevel_ * loudness.Next();
+            const float a = amount.Next() * copyLevel_;
             for (int c = 0; c < kChannels; c++) x[c][i] += a * (2.f * device_[c].Process(x[c][i]) - x[c][i]);
         }
     }
@@ -361,10 +360,7 @@ class Flanger : public Sweep<daisysp::Flanger, Flanger> {
     void Set(float rateHz, float depthPercent, float feedbackPercent) {
         speed_.target = rateHz / kSettingRanges[kFlangerRate].standard;  // the two sides sweep a little apart
         depth_.target = depthPercent / kSettingRanges[kFlangerDepth].standard;
-        ring_.target = feedbackPercent / 100 / kFeedback;
-        // Feedback adds the copy to itself: louder by about 1 / (1 - feedback²) in power (DaisySP takes 0.97 of it).
-        const float standard = kFeedback * 0.97f, now = kFeedback * ring_.target * 0.97f;
-        loudness.target = sqrtf((1 - now * now) / (1 - standard * standard));
+        ring_.target = feedbackPercent / 100 / kFeedback;  // the loudness correction follows it (effects_engine.cpp)
     }
     bool IsMoving() const { return speed_.IsMoving() || depth_.IsMoving() || ring_.IsMoving(); }
     void Follow() {
@@ -372,7 +368,7 @@ class Flanger : public Sweep<daisysp::Flanger, Flanger> {
         for (int c = 0; c < kChannels; c++) Configure(device_[c], c);
     }
     void Clear(bool) {
-        speed_.JumpToTarget(); depth_.JumpToTarget(); ring_.JumpToTarget(); loudness.JumpToTarget();
+        speed_.JumpToTarget(); depth_.JumpToTarget(); ring_.JumpToTarget();
         for (int c = 0; c < kChannels; c++) {
             device_[c].Init(rate_);
             Configure(device_[c], c);
