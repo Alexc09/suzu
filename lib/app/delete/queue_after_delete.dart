@@ -32,11 +32,15 @@ class QueueBeforeDelete {
     required this.currentIndex,
     required this.isPlaying,
     required this.deletedSongIds,
+    this.isRepeatAll = false,
   });
 
   final List<int> songIds;
   final int currentIndex;
   final bool isPlaying;
+
+  /// Repeat all was on: a queue that runs out starts again from its first song and plays on.
+  final bool isRepeatAll;
   final Set<int> deletedSongIds;
 
   /// Indexes of the songs that stay, in order.
@@ -51,9 +55,11 @@ class QueueBeforeDelete {
   bool get touchesQueue => songIds.any(deletedSongIds.contains);
 }
 
-/// The commands that drop the deleted songs from the queue. When the current song goes,
-/// playback moves to the next song that stays (wrapping round to the start, as the design
-/// does), keeping play or pause; with no song left the queue is cleared.
+/// The commands that drop the deleted songs from the queue. When the current song goes, what
+/// plays is what would play had it ended (design §2 "Player ⋮"): the next song that stays,
+/// keeping play or pause. With none after it the queue goes back to its first song, paused as
+/// when a queue runs out, or still playing with Repeat all. With no song left the queue is
+/// cleared.
 List<QueueEdit> queueEditsForDelete(QueueBeforeDelete before) {
   if (!before.touchesQueue) return const [];
   final current = before.currentIndex;
@@ -65,11 +71,12 @@ List<QueueEdit> queueEditsForDelete(QueueBeforeDelete before) {
     }
     // The next kept song after the current one, else the first kept song.
     final next = kept.indexWhere((i) => i > current);
+    final ranOut = next < 0;
     return [
       QueueSetAll(
         before.keptSongIds,
-        startIndex: next < 0 ? 0 : next,
-        playWhenReady: before.isPlaying,
+        startIndex: ranOut ? 0 : next,
+        playWhenReady: before.isPlaying && (!ranOut || before.isRepeatAll),
       ),
     ];
   }

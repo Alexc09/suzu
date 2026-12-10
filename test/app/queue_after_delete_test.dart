@@ -2,13 +2,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/delete/queue_after_delete.dart';
 
 void main() {
-  QueueBeforeDelete before(List<int> ids, int current, Set<int> deleted, {bool playing = true}) =>
-      QueueBeforeDelete(
-        songIds: ids,
-        currentIndex: current,
-        isPlaying: playing,
-        deletedSongIds: deleted,
-      );
+  QueueBeforeDelete before(
+    List<int> ids,
+    int current,
+    Set<int> deleted, {
+    bool playing = true,
+    bool repeatAll = false,
+  }) => QueueBeforeDelete(
+    songIds: ids,
+    currentIndex: current,
+    isPlaying: playing,
+    deletedSongIds: deleted,
+    isRepeatAll: repeatAll,
+  );
 
   /// Applies [edits] to [queue] (with [current]) like the player does; returns the new queue
   /// and current index.
@@ -62,6 +68,23 @@ void main() {
     expect('${(set.songIds, set.startIndex, set.playWhenReady)}', '${([1, 2], 0, false)}');
   });
 
+  test('the last song deleted while playing: back to the first, paused, as when the queue ends', () {
+    final set = queueEditsForDelete(before([1, 2, 3], 2, {3})).single as QueueSetAll;
+    expect('${(set.songIds, set.startIndex, set.playWhenReady)}', '${([1, 2], 0, false)}');
+  });
+
+  test('the last song deleted with Repeat all: the first song plays on', () {
+    final set =
+        queueEditsForDelete(before([1, 2, 3], 2, {3}, repeatAll: true)).single as QueueSetAll;
+    expect('${(set.songIds, set.startIndex, set.playWhenReady)}', '${([1, 2], 0, true)}');
+  });
+
+  test('Repeat all does not change a delete that has a next song', () {
+    final set =
+        queueEditsForDelete(before([1, 2, 3], 1, {2}, repeatAll: true)).single as QueueSetAll;
+    expect('${(set.songIds, set.startIndex, set.playWhenReady)}', '${([1, 3], 1, true)}');
+  });
+
   test('every queued song deleted: the queue is cleared', () {
     final set = queueEditsForDelete(before([1, 2], 0, {1, 2})).single as QueueSetAll;
     expect(set.songIds, isEmpty);
@@ -87,6 +110,14 @@ void main() {
       final b = before([1, 2, 3, 4, 5], 0, {2, 4});
       final undo = queueEditsForUndo(b, nowSongIds: [1, 3, 5], nowCurrentIndex: 2);
       expect('${apply([1, 3, 5], 2, undo)}', '${([1, 2, 3, 4, 5], 4)}');
+    });
+
+    test('after the last song was deleted, Undo puts it back last; the first song stays on', () {
+      final b = before([1, 2, 3], 2, {3});
+      final (now, c) = apply(b.songIds, 2, queueEditsForDelete(b));
+      expect('${(now, c)}', '${([1, 2], 0)}');
+      final undo = queueEditsForUndo(b, nowSongIds: now, nowCurrentIndex: c);
+      expect('${apply(now, c, undo)}', '${([1, 2, 3], 0)}');
     });
 
     test('a queue cleared by the delete comes back paused on the old song', () {

@@ -130,6 +130,7 @@ class SongDeleter {
         currentIndex: playerState.currentIndex,
         isPlaying: playerState.isPlaying,
         deletedSongIds: deletedSongIds,
+        isRepeatAll: playerState.repeatMode == RepeatMode.all,
       );
     } on Object catch (error) {
       debugPrint('Delete from phone could not read the queue: $error');
