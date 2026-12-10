@@ -241,7 +241,7 @@ class _ReadyMade extends StatelessWidget {
   );
 }
 
-/// Reverb in a row of its own, the others side by side, the open settings below their tile's row,
+/// Reverb in a row of its own, the others side by side (one left alone fills its row), the open settings below their tile's row,
 /// the line for a mono song, and how long effects stay.
 class _Tiles extends ConsumerStatefulWidget {
   const _Tiles({required this.columns, required this.isMono});
@@ -309,7 +309,8 @@ class _TilesState extends ConsumerState<_Tiles> {
                     key: ValueKey(open),
                     effect: open,
                     column: row.indexOf(open),
-                    columns: open == SoundEffect.reverb ? 1 : columns,
+                    // A tile alone in its row (Reverb; Stereo width in landscape) is as wide as it.
+                    columns: row.length == 1 ? 1 : columns,
                     gap: _Tiles._gap,
                     rowKey: _openRowKey,
                   ),

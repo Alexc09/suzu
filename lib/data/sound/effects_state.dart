@@ -28,7 +28,7 @@ class EffectsState {
 
   /// Some of [effect]'s own settings differ from the standard: the tile shows a mark.
   bool hasOwnSettings(SoundEffect effect) =>
-      effects.settings.keys.any((setting) => setting.effect == effect);
+      effects.settings.keys.any((setting) => setting.effect == effect && !setting.isHidden);
 
   @override
   bool operator ==(Object other) =>

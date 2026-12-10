@@ -25,11 +25,11 @@ class EffectSettingWording {
   final NumberFormat _whole;
 
   static const double _hzPerKilohertz = 1000;
+  static const double _msPerSecond = 1000;
 
   static EffectSettingKind kindOf(EffectSetting setting) => switch (setting) {
     EffectSetting.delayTime ||
     EffectSetting.vocalsBand ||
-    EffectSetting.compressorDetector ||
     EffectSetting.filterType ||
     EffectSetting.phaserStages => EffectSettingKind.choice,
     EffectSetting.delayPingPong || EffectSetting.eightDSync => EffectSettingKind.toggle,
@@ -40,6 +40,9 @@ class EffectSettingWording {
   String? noteOf(SoundEffect effect) => switch (effect) {
     SoundEffect.reverb => _l10n.effectsReverbSettingsNote,
     SoundEffect.lofi => _l10n.effectsLofiSettingsNote,
+    SoundEffect.compressor => _l10n.effectsCompressorSettingsNote,
+    SoundEffect.eightD => _l10n.effectsEightDSettingsNote,
+    SoundEffect.filter => _l10n.effectsFilterSettingsNote,
     _ => null,
   };
 
@@ -60,7 +63,6 @@ class EffectSettingWording {
     EffectSetting.phaserRate => _l10n.effectsRate,
     EffectSetting.chorusDepth ||
     EffectSetting.flangerDepth ||
-    EffectSetting.eightDDepth ||
     EffectSetting.phaserDepth => _l10n.effectsDepth,
     EffectSetting.lofiCutoff => _l10n.effectsLowPass,
     EffectSetting.lofiWowFlutter => _l10n.effectsWowFlutter,
@@ -74,15 +76,20 @@ class EffectSettingWording {
     EffectSetting.compressorRatio => _l10n.effectsRatio,
     EffectSetting.compressorAttack => _l10n.effectsAttack,
     EffectSetting.compressorRelease => _l10n.effectsRelease,
-    EffectSetting.compressorDetector => _l10n.effectsDetector,
     EffectSetting.eightDSync => _l10n.effectsEightDSync,
-    EffectSetting.eightDBeats => _l10n.effectsEightDBeats,
     EffectSetting.filterType => _l10n.effectsFilterType,
-    EffectSetting.filterCutoff => _l10n.effectsCutoff,
     EffectSetting.filterResonance => _l10n.effectsResonance,
     EffectSetting.phaserStages => _l10n.effectsStages,
-    EffectSetting.phaserSpread => _l10n.effectsSpread,
+    EffectSetting.compressorDetector ||
+    EffectSetting.eightDBeats ||
+    EffectSetting.eightDDepth ||
+    EffectSetting.filterCutoff ||
+    EffectSetting.phaserSpread => _notShown(setting),
   };
+
+  /// [EffectSetting.isHidden]: the screens never show it.
+  static Never _notShown(EffectSetting setting) =>
+      throw ArgumentError.value(setting, 'setting', 'has no knob on the screen');
 
   /// The smaller line under the name.
   String hintOf(EffectSetting setting) => switch (setting) {
@@ -111,19 +118,19 @@ class EffectSettingWording {
     EffectSetting.compressorRatio => _l10n.effectsRatioHint,
     EffectSetting.compressorAttack => _l10n.effectsAttackHint,
     EffectSetting.compressorRelease => _l10n.effectsReleaseHint,
-    EffectSetting.compressorDetector => _l10n.effectsDetectorHint,
     EffectSetting.eightDRate => _l10n.effectsEightDRateHint,
     EffectSetting.eightDSync => _l10n.effectsEightDSyncHint,
-    EffectSetting.eightDBeats => _l10n.effectsEightDBeatsHint,
-    EffectSetting.eightDDepth => _l10n.effectsEightDDepthHint,
     EffectSetting.filterType => _l10n.effectsFilterTypeHint,
-    EffectSetting.filterCutoff => _l10n.effectsCutoffHint,
     EffectSetting.filterResonance => _l10n.effectsResonanceHint,
     EffectSetting.phaserRate => _l10n.effectsPhaserRateHint,
     EffectSetting.phaserDepth => _l10n.effectsPhaserDepthHint,
     EffectSetting.phaserFeedback => _l10n.effectsPhaserFeedbackHint,
     EffectSetting.phaserStages => _l10n.effectsStagesHint,
-    EffectSetting.phaserSpread => _l10n.effectsSpreadHint,
+    EffectSetting.compressorDetector ||
+    EffectSetting.eightDBeats ||
+    EffectSetting.eightDDepth ||
+    EffectSetting.filterCutoff ||
+    EffectSetting.phaserSpread => _notShown(setting),
   };
 
   /// The words under a slider's two ends. Where the design names none, the value at that end.
@@ -133,10 +140,18 @@ class EffectSettingWording {
     EffectSetting.reverbSize => (_l10n.effectsEndSmall, _l10n.effectsEndBig),
     EffectSetting.delayFeedback => (_l10n.effectsEndOneEcho, _l10n.effectsEndManyEchoes),
     EffectSetting.chorusRate ||
-    EffectSetting.flangerRate => (_l10n.effectsEndSlow, _l10n.effectsEndFast),
+    EffectSetting.flangerRate ||
+    EffectSetting.eightDRate ||
+    EffectSetting.phaserRate => (_l10n.effectsEndSlow, _l10n.effectsEndFast),
     EffectSetting.chorusDepth ||
-    EffectSetting.flangerDepth => (_l10n.effectsEndLight, _l10n.effectsEndDeep),
+    EffectSetting.flangerDepth ||
+    EffectSetting.phaserDepth => (_l10n.effectsEndLight, _l10n.effectsEndDeep),
     EffectSetting.flangerFeedback => (_l10n.effectsEndSoft, _l10n.effectsEndMetallic),
+    EffectSetting.phaserFeedback => (_l10n.effectsEndSoft, _l10n.effectsEndSharp),
+    EffectSetting.compressorRatio => (_l10n.effectsEndGentle, _l10n.effectsEndHard),
+    EffectSetting.compressorAttack ||
+    EffectSetting.compressorRelease => (_l10n.effectsEndFast, _l10n.effectsEndSlow),
+    EffectSetting.filterResonance => (_l10n.effectsEndSmooth, _l10n.effectsEndRinging),
     // The engine's value is how much it muffles: 0 is clear.
     EffectSetting.lofiCutoff => (_l10n.effectsEndClear, _l10n.effectsEndDull),
     EffectSetting.lofiWowFlutter => (_l10n.effectsEndSteady, _l10n.effectsEndWobbly),
@@ -160,10 +175,6 @@ class EffectSettingWording {
       (1, _l10n.effectsBandNormal),
       (2, _l10n.effectsBandWide),
     ],
-    EffectSetting.compressorDetector => [
-      (0, _l10n.effectsDetectorPeak),
-      (1, _l10n.effectsDetectorAverage),
-    ],
     EffectSetting.filterType => [
       (0, _l10n.effectsLowPass),
       (1, _l10n.effectsHighPass),
@@ -184,17 +195,15 @@ class EffectSettingWording {
     EffectSetting.chorusRate ||
     EffectSetting.flangerRate ||
     EffectSetting.phaserRate => _l10n.soundHertz(_upToTwoDecimals.format(value)),
-    // 0.125 Hz (8 s a turn) needs three decimals.
-    EffectSetting.eightDRate => _l10n.soundHertz(
-      NumberFormat('0.###', _l10n.localeName).format(value),
-    ),
+    EffectSetting.eightDRate => _l10n.soundHertz(_upToTwoDecimals.format(value)),
     EffectSetting.compressorThreshold => _l10n.soundDbValue(_format.signed(value, isWhole: true)),
     EffectSetting.compressorRatio => _l10n.effectsRatioValue(_upToOneDecimal.format(value)),
-    EffectSetting.compressorAttack ||
-    EffectSetting.compressorRelease => _l10n.effectsMilliseconds(_upToOneDecimal.format(value)),
-    EffectSetting.eightDBeats => _l10n.effectsBeats(value.round()),
-    EffectSetting.filterCutoff => _hertz(value),
-    EffectSetting.filterResonance => _upToOneDecimal.format(value),
+    EffectSetting.compressorAttack => _l10n.effectsMilliseconds(_whole.format(value)),
+    // 1000 ms reads "1 s".
+    EffectSetting.compressorRelease =>
+      value >= _msPerSecond
+          ? _l10n.effectsSeconds(_upToOneDecimal.format(value / _msPerSecond))
+          : _l10n.effectsMilliseconds(_whole.format(value)),
     EffectSetting.lofiCrackle ||
     EffectSetting.lofiHiss => value == 0 ? _l10n.effectsNone : _percent(value),
     EffectSetting.vocalsCut => _l10n.soundDbValue(_format.signed(-value, isWhole: true)),
@@ -202,7 +211,6 @@ class EffectSettingWording {
       value == 0 ? _l10n.effectsOff : _l10n.effectsBelow(_hertz(value)),
     EffectSetting.delayTime ||
     EffectSetting.vocalsBand ||
-    EffectSetting.compressorDetector ||
     EffectSetting.filterType ||
     EffectSetting.phaserStages => choicesOf(setting).firstWhere((choice) => choice.$1 == value).$2,
     _ => _percent(value),

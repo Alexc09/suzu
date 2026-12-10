@@ -1,5 +1,8 @@
+import 'package:intl/intl.dart';
+
 import '../../core/l10n/app_localizations.dart';
 import '../../data/sound/effects_controller.dart';
+import '../../data/sound/filter_cutoff.dart';
 
 /// The words for the effects, in the sheet "EQ & FX" and on the player's badge.
 class EffectsWording {
@@ -40,8 +43,10 @@ class EffectsWording {
     _ => throw ArgumentError.value(id, 'id', 'a ready-made sound without a name'),
   };
 
-  /// "35%", "40% wider", "Off", "Original".
-  String amount(SoundEffect effect, int amount) {
+  /// "35%", "40% wider", "Off", "Original"; on Filter where it cuts with [filterType] (one of
+  /// [FilterCutoff]'s types): "Below 2 kHz", "Above 200 Hz", "120 Hz–5.3 kHz".
+  String amount(SoundEffect effect, int amount, {int filterType = FilterCutoff.lowPass}) {
+    if (effect == SoundEffect.filter && amount != 0) return _cutoff(amount, filterType);
     if (effect != SoundEffect.stereoWidth) {
       return amount == 0 ? _l10n.effectsOff : _l10n.effectsPercent(amount);
     }
@@ -50,6 +55,33 @@ class EffectsWording {
       > 0 => _l10n.effectsWider(amount),
       _ => _l10n.effectsNarrower(-amount),
     };
+  }
+
+  String _cutoff(int amount, int filterType) => switch (filterType) {
+    FilterCutoff.highPass => _l10n.effectsAbove(hertz(FilterCutoff.highPassHz(amount))),
+    FilterCutoff.bandPass => _l10n.effectsFrequencyRange(
+      hertz(FilterCutoff.bandHz(amount).$1),
+      hertz(FilterCutoff.bandHz(amount).$2),
+    ),
+    _ => _l10n.effectsBelow(hertz(FilterCutoff.lowPassHz(amount))),
+  };
+
+  static const double _hzPerKilohertz = 1000;
+  static const double _wholeKilohertzFrom = 10000;
+  static const double _hertzStep = 10;
+
+  /// Rounded as the design shows a cutoff: to 10 Hz below 1 kHz ("120 Hz"), to 0.1 kHz up to
+  /// 10 kHz ("5.3 kHz"), to whole kHz above ("16 kHz").
+  String hertz(double hz) {
+    if (hz < _hzPerKilohertz) {
+      final rounded = (hz / _hertzStep).round() * _hertzStep;
+      if (rounded < _hzPerKilohertz) {
+        return _l10n.soundHertz(NumberFormat('0', _l10n.localeName).format(rounded));
+      }
+    }
+    final kilohertz = hz / _hzPerKilohertz;
+    final format = NumberFormat(hz < _wholeKilohertzFrom ? '0.#' : '0', _l10n.localeName);
+    return _l10n.soundKilohertz(format.format(kilohertz));
   }
 
   /// "Reverb, Lo-fi", or the picked ready-made sound.

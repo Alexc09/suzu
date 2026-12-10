@@ -12,6 +12,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../data/config/tuning.dart';
 import '../../../data/providers.dart';
 import '../../../data/sound/effects_controller.dart';
+import '../../../data/sound/filter_cutoff.dart';
 import '../../../platform/models.dart';
 import '../../../shared/effects/effects_wording.dart';
 import 'effect_settings_control.dart';
@@ -42,6 +43,8 @@ class _EffectTileState extends ConsumerState<EffectTile> {
   int _amountBefore = 0;
 
   final _controlKey = GlobalKey();
+
+  int _filterType = FilterCutoff.lowPass;
 
   SoundEffect get _effect => widget.effect;
   EffectsController get _controller => ref.read(effectsProvider.notifier);
@@ -89,6 +92,17 @@ class _EffectTileState extends ConsumerState<EffectTile> {
       effectsProvider.select((state) => state.hasOwnSettings(_effect)),
     );
     final isOpen = ref.watch(openEffectSettingsProvider.select((open) => open == _effect));
+    // The Filter tile shows where it cuts, which its Type changes.
+    _filterType = _effect == SoundEffect.filter
+        ? ref.watch(
+            effectsProvider.select(
+              (state) =>
+                  (state.effects.settings[EffectSetting.filterType] ??
+                          _tuning.settingOf(EffectSetting.filterType).standard)
+                      .round(),
+            ),
+          )
+        : FilterCutoff.lowPass;
     final range = ref.watch(tuningProvider.select((tuning) => tuning.effects.rangeOf(_effect)));
     double shareOf(int amount) => (amount - range.min) / (range.max - range.min);
     final middle = shareOf(0);
@@ -175,7 +189,7 @@ class _EffectTileState extends ConsumerState<EffectTile> {
     _TileFace face(Color color, {required bool isOnFill}) => _TileFace(
       effect: _effect,
       name: wording.nameOf(_effect),
-      amount: wording.amount(_effect, amount),
+      amount: wording.amount(_effect, amount, filterType: _filterType),
       isOn: amount != 0,
       mark: EffectSettingsMark(
         isOpen: isOpen,
@@ -224,7 +238,7 @@ class _EffectTileState extends ConsumerState<EffectTile> {
   }) {
     final l10n = AppLocalizations.of(context);
     String valueOf(int amount) {
-      final value = wording.amount(_effect, amount);
+      final value = wording.amount(_effect, amount, filterType: _filterType);
       return hasOwnSettings ? l10n.effectsOwnSettings(value) : value;
     }
 
@@ -334,11 +348,10 @@ class _TileFace extends StatelessWidget {
     SoundEffect.chorus => AppIcons.groups,
     SoundEffect.flanger => AppIcons.air,
     SoundEffect.lofi => AppIcons.radio,
-    // Stand-ins until the design gives these tiles their icons.
-    SoundEffect.compressor => AppIcons.equalizer,
-    SoundEffect.eightD => AppIcons.spatialAudio,
+    SoundEffect.compressor => AppIcons.compress,
+    SoundEffect.eightD => AppIcons.threeSixty,
     SoundEffect.filter => AppIcons.filterAlt,
-    SoundEffect.phaser => AppIcons.graphicEq,
+    SoundEffect.phaser => AppIcons.waves,
     SoundEffect.lowerVocals => AppIcons.voiceOverOff,
     SoundEffect.stereoWidth => AppIcons.swapHoriz,
   };
@@ -347,9 +360,13 @@ class _TileFace extends StatelessWidget {
   Widget build(BuildContext context) {
     final icon = Icon(_iconOf(effect), size: _iconSize, color: color);
     final nameText = Text(name, style: AppEffectsText.tileName.copyWith(color: color));
+    final isOneLine = effect == SoundEffect.filter;
     final amountText = Text(
       amount,
       textAlign: TextAlign.end,
+      maxLines: isOneLine ? 1 : null,
+      softWrap: !isOneLine,
+      overflow: isOneLine ? TextOverflow.fade : null,
       style: (isOn ? AppEffectsText.tileAmountOn : AppEffectsText.tileAmount).copyWith(
         color: color,
       ),
@@ -380,22 +397,44 @@ class _TileFace extends StatelessWidget {
         ),
       );
     }
+    final isFilter = effect == SoundEffect.filter;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: EffectTile.minHeight),
       child: Padding(
-        padding: _padding,
+        // Filter's top row holds only the icon, so its words may reach under the control's column.
+        padding: isFilter ? _padding.copyWith(end: _padding.start) : _padding,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              spacing: _gap,
-              children: [
-                icon,
-                Expanded(child: amountText),
-              ],
-            ),
-            nameText,
+            // Filter's words ("120 Hz–5.3 kHz") are too long beside the control: they sit at
+            // the end of the name's row, on one line.
+            if (isFilter) ...[
+              Row(children: [icon]),
+              Row(
+                spacing: _gap,
+                children: [
+                  nameText,
+                  // At 360 wide, "240 Hz–3.1 kHz" needs a little less than its full size.
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: amountText,
+                    ),
+                  ),
+                ],
+              ),
+            ] else ...[
+              Row(
+                spacing: _gap,
+                children: [
+                  icon,
+                  Expanded(child: amountText),
+                ],
+              ),
+              nameText,
+            ],
           ],
         ),
       ),

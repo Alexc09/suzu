@@ -15,14 +15,18 @@ enum SoundEffect {
   lowerVocals,
   stereoWidth;
 
-  /// The tiles of the sheet, in their order. [compressor], [eightD], [filter] and [phaser] work
-  /// (ready-made sounds, saving, Clear) but have no tile yet: their screens are still being designed.
+  /// The tiles of the sheet, in their order (design §1j part 9): by family, the sweeps together,
+  /// then movement and tone, and the two a mono song speaks about last.
   static const List<SoundEffect> shownInSheet = [
     reverb,
     delay,
     chorus,
     flanger,
+    phaser,
+    eightD,
+    filter,
     lofi,
+    compressor,
     lowerVocals,
     stereoWidth,
   ];
@@ -98,6 +102,17 @@ extension EffectSettingOf on EffectSetting {
     EffectSetting.phaserSpread => SoundEffect.phaser,
   };
 
+  /// The screens show no knob for it, so it stays at the engine's standard: 8D's depth and the
+  /// filter's cutoff are their tiles' amounts (design §1j part 9).
+  bool get isHidden => switch (this) {
+    EffectSetting.compressorDetector ||
+    EffectSetting.eightDBeats ||
+    EffectSetting.eightDDepth ||
+    EffectSetting.filterCutoff ||
+    EffectSetting.phaserSpread => true,
+    _ => false,
+  };
+
   /// The reverb is built anew for it: a slider sends it when the finger lets go, not during the drag.
   bool get isAppliedOnRelease =>
       this == EffectSetting.reverbDecay ||
@@ -106,9 +121,9 @@ extension EffectSettingOf on EffectSetting {
 }
 
 extension SoundEffectSettings on SoundEffect {
-  /// Its settings, in the order of the knobs.
+  /// Its knobs, in their order.
   List<EffectSetting> get settings => [
     for (final setting in EffectSetting.values)
-      if (setting.effect == this) setting,
+      if (setting.effect == this && !setting.isHidden) setting,
   ];
 }

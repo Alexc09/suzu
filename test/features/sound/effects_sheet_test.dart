@@ -91,6 +91,10 @@ void main() {
     'Lower the vocals': SoundEffect.lowerVocals,
     'Stereo width': SoundEffect.stereoWidth,
     'Lo-fi': SoundEffect.lofi,
+    'Compressor': SoundEffect.compressor,
+    '8D': SoundEffect.eightD,
+    'Filter': SoundEffect.filter,
+    'Phaser': SoundEffect.phaser,
   };
   Finder tile(String name) => find.byWidgetPredicate(
     (widget) => widget is EffectTile && widget.effect == effectNamed[name],
@@ -172,7 +176,8 @@ void main() {
     testWidgets('up or down on a tile with nothing to scroll leaves the sheet open where it is', (
       tester,
     ) async {
-      await open(tester);
+      // Eleven tiles scroll at 360 × 800 (design §1j part 1); a tall screen holds them all.
+      await open(tester, size: const Size(412, 1400));
       expect(
         tester.state<ScrollableState>(sheetList.first).position.maxScrollExtent,
         0,
@@ -1017,5 +1022,372 @@ void main() {
       );
       await finish(tester);
     });
+
+    testWidgets('landscape: Stereo width, alone in the last row, fills it, and its settings '
+        'point at its control', (tester) async {
+      await open(tester, size: const Size(800, 360));
+      final reverb = tester.getRect(tile('Reverb'));
+      final width = tester.getRect(tile('Stereo width'));
+      expect((width.left, width.right), (reverb.left, reverb.right));
+      expect(topOf(tester, 'Compressor'), topOf(tester, 'Lower the vocals'));
+      expect(topOf(tester, 'Stereo width'), greaterThan(topOf(tester, 'Lower the vocals')));
+      final control = find.descendant(
+        of: tile('Stereo width'),
+        matching: find.byType(EffectSettingsButton),
+      );
+      await tester.ensureVisible(control);
+      await tester.pump();
+      await tester.tap(control);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      final panel = tester.widget<EffectSettingsPanel>(find.byType(EffectSettingsPanel));
+      expect((panel.column, panel.columns), (0, 1));
+      await finish(tester);
+    });
+
+    testWidgets('portrait: Lower the vocals and Stereo width share the last row', (tester) async {
+      await open(tester);
+      expect(topOf(tester, 'Lower the vocals'), topOf(tester, 'Stereo width'));
+      await finish(tester);
+    });
+  });
+
+  group('compressor, 8D, filter and phaser (design §1j part 9)', () {
+    EffectsController controllerOf(WidgetTester tester) => ProviderScope.containerOf(
+      tester.element(find.byType(EffectsSheet)),
+    ).read(effectsProvider.notifier);
+    Finder control(String name) =>
+        find.descendant(of: tile(name), matching: find.byType(EffectSettingsButton));
+    Finder dot(String name) => find.descendant(
+      of: tile(name),
+      matching: find.byKey(const ValueKey('effect-settings-dot')),
+    );
+    final panel = find.byType(EffectSettingsPanel);
+    Finder inPanel(String text) => find.descendant(of: panel, matching: find.text(text));
+    Finder slider(String name) => find.descendant(
+      of: panel,
+      matching: find.byWidgetPredicate((widget) => widget is ValueSlider && widget.label == name),
+    );
+    Future<void> toggle(WidgetTester tester, String name) async {
+      await tester.ensureVisible(control(name));
+      await tester.pump();
+      await tester.tap(control(name));
+      await settle(tester);
+    }
+
+    String tileValue(WidgetTester tester, String name) => tester
+        .getSemantics(
+          find.descendant(
+            of: tile(name),
+            matching: find.byWidgetPredicate(
+              (widget) => widget is Semantics && (widget.properties.slider ?? false),
+            ),
+          ),
+        )
+        .getSemanticsData()
+        .value;
+
+    testWidgets('eleven tiles in the design\'s order, two in a row, with the new icons', (
+      tester,
+    ) async {
+      await open(tester);
+      const rows = [
+        ['Delay', 'Chorus'],
+        ['Flanger', 'Phaser'],
+        ['8D', 'Filter'],
+        ['Lo-fi', 'Compressor'],
+        ['Lower the vocals', 'Stereo width'],
+      ];
+      var above = tester.getRect(tile('Reverb')).bottom;
+      for (final [start, end] in rows) {
+        final first = tester.getRect(tile(start)), second = tester.getRect(tile(end));
+        expect(first.top, second.top, reason: '$start and $end share a row');
+        expect(first.left, lessThan(second.left), reason: '$start comes first');
+        expect(first.top, greaterThan(above), reason: '$start is below the row before');
+        above = first.bottom;
+      }
+      for (final (name, icon) in [
+        ('Compressor', AppIcons.compress),
+        ('8D', AppIcons.threeSixty),
+        ('Filter', AppIcons.filterAlt),
+        ('Phaser', AppIcons.waves),
+      ]) {
+        expect(
+          find.descendant(of: tile(name), matching: find.byIcon(icon)),
+          findsWidgets,
+          reason: name,
+        );
+      }
+      await finish(tester);
+    });
+
+    testWidgets('a tap switches each on at its start amount', (tester) async {
+      await open(tester);
+      for (final name in ['Compressor', '8D', 'Filter', 'Phaser']) {
+        await tester.ensureVisible(tile(name));
+        await tester.pump();
+        await tester.tap(tile(name), warnIfMissed: false);
+      }
+      await settle(tester);
+      expect(
+        [effects.effects.compressor, effects.effects.eightD, effects.effects.filter],
+        [50, 70, 50],
+      );
+      expect(effects.effects.phaser, 40);
+      await finish(tester);
+    });
+
+    testWidgets('the Filter tile shows where it cuts, for each type, and reads it out', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester);
+      final controller = controllerOf(tester);
+      Finder words(String text) => find.descendant(of: tile('Filter'), matching: find.text(text));
+      expect(words('Off'), findsWidgets);
+      for (final (type, amount, shown) in [
+        (0, 5, 'Below 16 kHz'),
+        (0, 50, 'Below 2 kHz'),
+        (0, 100, 'Below 200 Hz'),
+        (1, 50, 'Above 200 Hz'),
+        (1, 100, 'Above 2 kHz'),
+        (2, 50, '120 Hz–5.3 kHz'),
+        (2, 70, '240 Hz–3.1 kHz'),
+        (2, 100, '700 Hz–1.4 kHz'),
+      ]) {
+        controller.setAmount(SoundEffect.filter, amount);
+        controller.setSetting(EffectSetting.filterType, type.toDouble());
+        await settle(tester);
+        expect(words(shown), findsWidgets, reason: '$type at $amount%');
+        expect(
+          tileValue(tester, 'Filter'),
+          type == 0 ? shown : '$shown, own settings',
+          reason: 'Type ${type == 0 ? 'is' : 'is not'} standard',
+        );
+      }
+      // The words sit on the name's row, at its end, on one line.
+      final name = tester.getRect(
+        find.descendant(of: tile('Filter'), matching: find.text('Filter')).first,
+      );
+      final value = tester.getRect(words('700 Hz–1.4 kHz').first);
+      expect(value.center.dy, moreOrLessEquals(name.center.dy, epsilon: 2));
+      expect(value.left, greaterThan(name.right));
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+      await finish(tester);
+    });
+
+    testWidgets('the longest Filter words stay on one line at 360 wide, shrunk at most a little', (
+      tester,
+    ) async {
+      effects.effects = const SoundEffects(
+        isOn: true,
+        filter: 70,
+        settings: {EffectSetting.filterType: 2},
+      );
+      await open(tester, size: const Size(360, 800));
+      await tester.ensureVisible(tile('Filter'));
+      await tester.pump();
+      final words = find.descendant(of: tile('Filter'), matching: find.text('240 Hz–3.1 kHz'));
+      final shown = tester.getRect(words.first);
+      final style = tester.widget<Text>(words.first).style!;
+      expect(shown.height, lessThan(style.fontSize! * 2), reason: 'one line');
+      final painter = TextPainter(
+        text: TextSpan(text: '240 Hz–3.1 kHz', style: style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      expect(shown.width / painter.width, greaterThan(0.85), reason: 'shrunk at most 15%');
+      painter.dispose();
+      expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
+
+    testWidgets('each settings panel has the design\'s knobs, words and hints, and none the '
+        'screens leave out', (tester) async {
+      const tuning = EffectsTuning();
+      await open(tester);
+      const panels = {
+        'Compressor': (
+          note:
+              'The amount on the tile mixes it with the original. Make-up gain is automatic, so it '
+              'stays about as loud.',
+          sliders: {
+            'Threshold': (EffectSetting.compressorThreshold, '−24 dB', '−60 dB', '0 dB'),
+            'Ratio': (EffectSetting.compressorRatio, '4:1', 'Gentle', 'Hard'),
+            'Attack': (EffectSetting.compressorAttack, '10 ms', 'Fast', 'Slow'),
+            'Release': (EffectSetting.compressorRelease, '150 ms', 'Fast', 'Slow'),
+          },
+          hints: [
+            'Level above which it turns loud parts down, so a lower threshold evens out more of '
+                'the song.',
+            'How strongly loud parts are turned down. At 4:1, 4 dB over the threshold comes out '
+                'as 1 dB.',
+            'How fast it turns a loud sound down, so a slower attack lets drum hits through.',
+            'How fast it lets go after a loud sound.',
+          ],
+          words: <String>[],
+          absent: ['Listens to', 'Detector'],
+        ),
+        '8D': (
+          note:
+              'The amount on the tile sets how far round your head the sound moves. Best with '
+              'headphones.',
+          sliders: {'Rate': (EffectSetting.eightDRate, '0.15 Hz', 'Slow', 'Fast')},
+          hints: [
+            'Speed of the turn round your head. At 0.1 Hz, one turn takes 10 s.',
+            'Rounds the Rate, so each turn lasts a whole number of bars of the song.',
+          ],
+          words: ['Sync to beat'],
+          absent: ['Depth', 'Beats per turn'],
+        ),
+        'Filter': (
+          note: 'The amount on the tile moves the cutoff: more cuts more away.',
+          sliders: {'Resonance': (EffectSetting.filterResonance, '20%', 'Smooth', 'Ringing')},
+          hints: [
+            'Low-pass cuts the highs, high-pass cuts the lows, band-pass keeps only the middle.',
+            'Boosts the frequencies at the cutoff, so the filter sounds sharper.',
+          ],
+          words: ['Type', 'Low-pass', 'High-pass', 'Band-pass'],
+          absent: ['Cutoff'],
+        ),
+        'Phaser': (
+          note: null,
+          sliders: {
+            'Rate': (EffectSetting.phaserRate, '0.3 Hz', 'Slow', 'Fast'),
+            'Depth': (EffectSetting.phaserDepth, '60%', 'Light', 'Deep'),
+            'Feedback': (EffectSetting.phaserFeedback, '30%', 'Soft', 'Sharp'),
+          },
+          hints: [
+            'Speed of the sweep.',
+            'Range of the sweep.',
+            'Feeds the sweep back in, so the swirl rings more.',
+            'Number of notches in the sweep, so more stages swirl deeper.',
+          ],
+          words: ['Stages', '4', '6', '8'],
+          absent: ['Spread'],
+        ),
+      };
+      for (final MapEntry(key: effect, value: expected) in panels.entries) {
+        await toggle(tester, effect);
+        expect(find.text('$effect settings'), findsOneWidget);
+        if (expected.note case final note?) expect(inPanel(note), findsOneWidget, reason: effect);
+        expect(
+          find.descendant(of: panel, matching: find.byType(ValueSlider)),
+          findsNWidgets(expected.sliders.length),
+          reason: effect,
+        );
+        for (final MapEntry(key: name, value: (setting, standard, low, high))
+            in expected.sliders.entries) {
+          final shown = tester.widget<ValueSlider>(slider(name));
+          final range = tuning.settingOf(setting);
+          expect((shown.min, shown.max), (range.min, range.max), reason: '$effect $name');
+          expect(shown.divisions, ((range.max - range.min) / range.step).round());
+          expect(shown.markLabel(shown.min), low, reason: '$effect $name low end');
+          expect(shown.markLabel(shown.max), high, reason: '$effect $name high end');
+          expect(inPanel(standard), findsWidgets, reason: '$effect $name standard');
+        }
+        for (final hint in expected.hints) {
+          expect(inPanel(hint), findsOneWidget, reason: '$effect: $hint');
+        }
+        for (final word in expected.words) {
+          expect(inPanel(word), findsWidgets, reason: '$effect: $word');
+        }
+        for (final word in expected.absent) {
+          expect(inPanel(word), findsNothing, reason: '$effect has no $word');
+        }
+      }
+      await finish(tester);
+    });
+
+    testWidgets('the ranges the design gives and their values: Ratio 1.5:1, Release 1 s, '
+        '8D Rate 0.05 to 1 Hz', (tester) async {
+      await open(tester);
+      final controller = controllerOf(tester);
+      await toggle(tester, 'Compressor');
+      controller.setSetting(EffectSetting.compressorRatio, 1);
+      controller.setSetting(EffectSetting.compressorRelease, 1000);
+      await settle(tester);
+      expect(inPanel('1.5:1'), findsOneWidget);
+      expect(inPanel('1 s'), findsWidgets);
+      await toggle(tester, '8D');
+      final rate = tester.widget<ValueSlider>(slider('Rate'));
+      expect((rate.min, rate.max), (0.05, 1.0));
+      await finish(tester);
+    });
+
+    testWidgets('choices and the sync switch send at once; with Sync on the Rate still shows Hz', (
+      tester,
+    ) async {
+      await open(tester);
+      await toggle(tester, 'Filter');
+      await tester.tap(inPanel('Band-pass'));
+      await settle(tester);
+      expect(effects.effects.settings[EffectSetting.filterType], 2);
+
+      await toggle(tester, 'Phaser');
+      await tester.tap(inPanel('8'));
+      await settle(tester);
+      expect(effects.effects.settings[EffectSetting.phaserStages], 8);
+
+      await toggle(tester, '8D');
+      await tester.tap(inPanel('Sync to beat'));
+      await settle(tester);
+      expect(effects.effects.settings[EffectSetting.eightDSync], 1);
+      expect(slider('Rate'), findsOneWidget);
+      expect(inPanel('0.15 Hz'), findsWidgets);
+      await finish(tester);
+    });
+
+    testWidgets('a knob the screens leave out, saved by an older version, shows no dot', (
+      tester,
+    ) async {
+      effects.effects = const SoundEffects(
+        isOn: true,
+        eightD: 70,
+        phaser: 40,
+        compressor: 50,
+        filter: 50,
+        settings: {
+          EffectSetting.eightDDepth: 30,
+          EffectSetting.eightDBeats: 8,
+          EffectSetting.phaserSpread: 90,
+          EffectSetting.compressorDetector: 0,
+          EffectSetting.filterCutoff: 300,
+        },
+      );
+      await open(tester);
+      for (final name in ['8D', 'Phaser', 'Compressor', 'Filter']) {
+        expect(dot(name), findsNothing, reason: name);
+      }
+      controllerOf(tester).setSetting(EffectSetting.phaserDepth, 80);
+      await settle(tester);
+      expect(dot('Phaser'), findsWidgets);
+      await toggle(tester, 'Phaser');
+      await tester.tap(inPanel('Standard sound'));
+      await settle(tester);
+      expect(dot('Phaser'), findsNothing);
+      expect(effects.effects.phaser, 40, reason: 'Standard sound keeps the amount');
+      await finish(tester);
+    });
+
+    for (final variant in themeVariants) {
+      testWidgets('${variant.name}: the four new panels open without overflow', (tester) async {
+        effects.effects = const SoundEffects(
+          isOn: true,
+          compressor: 50,
+          eightD: 70,
+          filter: 70,
+          phaser: 40,
+          settings: {EffectSetting.filterType: 2},
+        );
+        await open(tester, brightness: variant.brightness, textScale: variant.textScale);
+        for (final name in ['Compressor', '8D', 'Filter', 'Phaser']) {
+          await toggle(tester, name);
+          expect(find.text('$name settings'), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: name);
+        }
+        await finish(tester);
+      });
+    }
   });
 }

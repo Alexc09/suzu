@@ -8903,7 +8903,7 @@ abstract class AppLocalizations {
   /// Under Threshold.
   ///
   /// In en, this message translates to:
-  /// **'Sound louder than this is turned down.'**
+  /// **'Level above which it turns loud parts down, so a lower threshold evens out more of the song.'**
   String get effectsThresholdHint;
 
   /// Compressor setting (audio term).
@@ -8915,7 +8915,7 @@ abstract class AppLocalizations {
   /// Under Ratio.
   ///
   /// In en, this message translates to:
-  /// **'How much it turns down what is above the threshold.'**
+  /// **'How strongly loud parts are turned down. At 4:1, 4 dB over the threshold comes out as 1 dB.'**
   String get effectsRatioHint;
 
   /// The compressor's ratio, e.g. 4:1.
@@ -8933,7 +8933,7 @@ abstract class AppLocalizations {
   /// Under Attack.
   ///
   /// In en, this message translates to:
-  /// **'How fast it turns a loud sound down.'**
+  /// **'How fast it turns a loud sound down, so a slower attack lets drum hits through.'**
   String get effectsAttackHint;
 
   /// Compressor setting (audio term).
@@ -8945,74 +8945,38 @@ abstract class AppLocalizations {
   /// Under Release.
   ///
   /// In en, this message translates to:
-  /// **'How fast the sound comes back up afterwards.'**
+  /// **'How fast it lets go after a loud sound.'**
   String get effectsReleaseHint;
 
-  /// Compressor setting: peak or average level.
+  /// At the top of the compressor's settings.
   ///
   /// In en, this message translates to:
-  /// **'Listens to'**
-  String get effectsDetector;
-
-  /// Under Listens to.
-  ///
-  /// In en, this message translates to:
-  /// **'Peaks catch every hit; the average level sounds smoother.'**
-  String get effectsDetectorHint;
-
-  /// A choice of Listens to.
-  ///
-  /// In en, this message translates to:
-  /// **'Peaks'**
-  String get effectsDetectorPeak;
-
-  /// A choice of Listens to (RMS level).
-  ///
-  /// In en, this message translates to:
-  /// **'Average'**
-  String get effectsDetectorAverage;
+  /// **'The amount on the tile mixes it with the original. Make-up gain is automatic, so it stays about as loud.'**
+  String get effectsCompressorSettingsNote;
 
   /// Under 8D's Rate.
   ///
   /// In en, this message translates to:
-  /// **'How fast the sound circles around your head.'**
+  /// **'Speed of the turn round your head. At 0.1 Hz, one turn takes 10 s.'**
   String get effectsEightDRateHint;
 
-  /// 8D setting: a turn takes a number of beats.
+  /// 8D setting, a switch: each turn lasts whole bars of the song.
   ///
   /// In en, this message translates to:
-  /// **'Follow the beat'**
+  /// **'Sync to beat'**
   String get effectsEightDSync;
 
-  /// Under Follow the beat.
+  /// Under Sync to beat.
   ///
   /// In en, this message translates to:
-  /// **'Each turn takes a number of beats of the song.'**
+  /// **'Rounds the Rate, so each turn lasts a whole number of bars of the song.'**
   String get effectsEightDSyncHint;
 
-  /// 8D setting, used while Follow the beat is on.
+  /// At the top of 8D's settings.
   ///
   /// In en, this message translates to:
-  /// **'Beats per turn'**
-  String get effectsEightDBeats;
-
-  /// Under Beats per turn.
-  ///
-  /// In en, this message translates to:
-  /// **'Used while Follow the beat is on.'**
-  String get effectsEightDBeatsHint;
-
-  /// 8D's Beats per turn.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 beat} other{{count} beats}}'**
-  String effectsBeats(int count);
-
-  /// Under 8D's Depth.
-  ///
-  /// In en, this message translates to:
-  /// **'How far the sound moves to each ear.'**
-  String get effectsEightDDepthHint;
+  /// **'The amount on the tile sets how far round your head the sound moves. Best with headphones.'**
+  String get effectsEightDSettingsNote;
 
   /// Filter setting.
   ///
@@ -9023,7 +8987,7 @@ abstract class AppLocalizations {
   /// Under the filter's Type.
   ///
   /// In en, this message translates to:
-  /// **'Which part of the sound it keeps.'**
+  /// **'Low-pass cuts the highs, high-pass cuts the lows, band-pass keeps only the middle.'**
   String get effectsFilterTypeHint;
 
   /// A choice of the filter's Type (audio term).
@@ -9041,43 +9005,49 @@ abstract class AppLocalizations {
   /// Filter setting (audio term).
   ///
   /// In en, this message translates to:
-  /// **'Cutoff'**
-  String get effectsCutoff;
-
-  /// Under Cutoff.
-  ///
-  /// In en, this message translates to:
-  /// **'Where the filter starts to cut.'**
-  String get effectsCutoffHint;
-
-  /// Filter setting (audio term).
-  ///
-  /// In en, this message translates to:
   /// **'Resonance'**
   String get effectsResonance;
 
   /// Under Resonance.
   ///
   /// In en, this message translates to:
-  /// **'Higher rings at the cutoff.'**
+  /// **'Boosts the frequencies at the cutoff, so the filter sounds sharper.'**
   String get effectsResonanceHint;
+
+  /// At the top of the filter's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount on the tile moves the cutoff: more cuts more away.'**
+  String get effectsFilterSettingsNote;
+
+  /// The Filter tile's value with High-pass.
+  ///
+  /// In en, this message translates to:
+  /// **'Above {frequency}'**
+  String effectsAbove(String frequency);
+
+  /// The Filter tile's value with Band-pass.
+  ///
+  /// In en, this message translates to:
+  /// **'{low}–{high}'**
+  String effectsFrequencyRange(String low, String high);
 
   /// Under the phaser's Rate.
   ///
   /// In en, this message translates to:
-  /// **'How fast the sweep moves.'**
+  /// **'Speed of the sweep.'**
   String get effectsPhaserRateHint;
 
   /// Under the phaser's Depth.
   ///
   /// In en, this message translates to:
-  /// **'How far the sweep goes.'**
+  /// **'Range of the sweep.'**
   String get effectsPhaserDepthHint;
 
   /// Under the phaser's Feedback.
   ///
   /// In en, this message translates to:
-  /// **'Higher sounds sharper and more hollow.'**
+  /// **'Feeds the sweep back in, so the swirl rings more.'**
   String get effectsPhaserFeedbackHint;
 
   /// Phaser setting (audio term).
@@ -9089,20 +9059,8 @@ abstract class AppLocalizations {
   /// Under Stages.
   ///
   /// In en, this message translates to:
-  /// **'More stages give more notches in the sweep.'**
+  /// **'Number of notches in the sweep, so more stages swirl deeper.'**
   String get effectsStagesHint;
-
-  /// Phaser setting: how far the two ears differ.
-  ///
-  /// In en, this message translates to:
-  /// **'Spread'**
-  String get effectsSpread;
-
-  /// Under Spread.
-  ///
-  /// In en, this message translates to:
-  /// **'How far apart the sweep is in your two ears.'**
-  String get effectsSpreadHint;
 
   /// A choice of Delay's Time.
   ///
@@ -9265,6 +9223,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A lot'**
   String get effectsEndALot;
+
+  /// Low end of the compressor's Ratio.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle'**
+  String get effectsEndGentle;
+
+  /// High end of the compressor's Ratio.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard'**
+  String get effectsEndHard;
+
+  /// Low end of the filter's Resonance.
+  ///
+  /// In en, this message translates to:
+  /// **'Smooth'**
+  String get effectsEndSmooth;
+
+  /// High end of the filter's Resonance.
+  ///
+  /// In en, this message translates to:
+  /// **'Ringing'**
+  String get effectsEndRinging;
+
+  /// High end of the phaser's Feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp'**
+  String get effectsEndSharp;
 
   /// Title of the equalizer page (equalizer, headphone correction, loudness levelling).
   ///
