@@ -1,20 +1,27 @@
 package dev.musicplayer.music_player.sound
 
 import android.content.Context
+import android.os.Handler
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import androidx.media3.exoplayer.audio.HiResAudioSink
+import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import java.nio.ByteBuffer
 
 /**
  * ExoPlayer's renderers with the sound engine in the audio sink: [SoundAudioProcessorChain] puts
  * [soundProcessor] after speed and pitch, and the sink tells [tracker] each stream's tags.
- * Float output stays off (Media3's default), so the steps before the sound step get 16-bit sound,
- * which Sonic (speed and pitch) needs. The sound step turns it into float itself.
+ *
+ * Hi-res: the sink is [HiResAudioSink] with float output on, so a 24-bit, 32-bit or float song
+ * reaches every step as float (16-bit songs stay 16-bit until the sound step, as before), and
+ * [HiResAudioRenderer] asks only trusted decoders for float ([FloatDecoderRule]).
  */
 @OptIn(UnstableApi::class)
 class SoundRenderersFactory(
@@ -24,18 +31,48 @@ class SoundRenderersFactory(
     /** Wraps the audio sink (Settings › Playback › Gapless playback); none by default. */
     private val wrapSink: (AudioSink) -> AudioSink = { it },
 ) : DefaultRenderersFactory(context) {
+    private val floatDecoderRule = FloatDecoderRule(FalseFloatDecoders.of(context))
+
     override fun buildAudioSink(
         context: Context,
         enableFloatOutput: Boolean,
         enableAudioOutputPlaybackParams: Boolean,
     ): AudioSink {
-        val sink = DefaultAudioSink.Builder(context)
-            .setEnableFloatOutput(enableFloatOutput)
+        val sink = HiResAudioSink.Builder(context)
+            .setEnableFloatOutput(true)
             .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
             .setAudioProcessorChain(SoundAudioProcessorChain(soundProcessor))
             .build()
         val stereoSwitching = StereoSwitchingAudioSink(sink, soundProcessor)
         return TagReadingAudioSink(wrapSink(DropReportingAudioSink(stereoSwitching, soundProcessor)), tracker)
+    }
+
+    /** Media3's audio renderers, with its MediaCodec one replaced by [HiResAudioRenderer]. */
+    override fun buildAudioRenderers(
+        context: Context,
+        extensionRendererMode: Int,
+        mediaCodecSelector: MediaCodecSelector,
+        enableDecoderFallback: Boolean,
+        audioSink: AudioSink,
+        eventHandler: Handler,
+        eventListener: AudioRendererEventListener,
+        out: ArrayList<Renderer>,
+    ) {
+        val start = out.size
+        super.buildAudioRenderers(
+            context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback, audioSink, eventHandler, eventListener, out,
+        )
+        val index = (start until out.size).first { out[it] is MediaCodecAudioRenderer }
+        out[index] = HiResAudioRenderer(
+            context,
+            codecAdapterFactory,
+            mediaCodecSelector,
+            enableDecoderFallback,
+            eventHandler,
+            eventListener,
+            audioSink,
+            floatDecoderRule,
+        )
     }
 }
 
