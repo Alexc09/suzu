@@ -150,7 +150,7 @@ class DeleteUndoTimerCard extends StatelessWidget {
                       l10n.deleteUndoInTrash,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                      style: textTheme.bodySmall?.copyWith(color: colors.onSurface),
                     ),
                   ],
                 ),
