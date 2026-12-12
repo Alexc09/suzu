@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'smooth_tempo.dart';
 import 'steady_tempo.dart';
 
 /// Without beats from the analysis: 100 a minute.
@@ -29,7 +30,8 @@ const double _sameTempo = 0.03;
 
 /// [beats] without doubles, slips and holes, and carried on to both ends of the song: the start of
 /// every beat, then the end of the song. A song in one steady tempo gets that tempo ([steadyBeats]),
-/// so every bar of the table takes the same time.
+/// so every bar of the table takes the same time; any other song gets the tempo of the beats around
+/// each beat ([smoothBeats]), so its beats are even too and still follow the music.
 List<Duration> beatGrid(List<Duration> beats, Duration songLength) {
   final sorted = <Duration>[];
   for (final beat in [...beats]..sort()) {
@@ -37,17 +39,21 @@ List<Duration> beatGrid(List<Duration> beats, Duration songLength) {
     if (sorted.isEmpty || beat - sorted.last >= _shortestBeat) sorted.add(beat);
   }
   final found = _mendSlips(sorted);
-  final marks = steadyBeats(found, songLength) ?? found;
+  final marks = steadyBeats(found, songLength) ?? smoothBeats(found);
   final gaps = [
     for (var i = 1; i < marks.length; i++)
-      if (marks[i] - marks[i - 1] <= _longestBeat) marks[i] - marks[i - 1],
-  ]..sort();
-  final period = gaps.isEmpty ? _fallbackBeat : gaps[gaps.length ~/ 2];
+      if (marks[i] - marks[i - 1] <= _longestBeat)
+        (marks[i] - marks[i - 1]).inMicroseconds.toDouble(),
+  ];
   final grid = [Duration.zero];
-  for (final mark in [...marks, songLength]) {
-    // Evenly filled up to the next known time; what is nearer than half a beat is the same beat.
+  final ends = [...marks, songLength];
+  for (var k = 0; k < ends.length; k++) {
+    final mark = ends[k];
+    // Evenly filled up to the next known time, in the tempo there; what is nearer than half a beat
+    // is the same beat.
     final from = grid.last;
-    final steps = ((mark - from).inMicroseconds / period.inMicroseconds).round();
+    final period = _periodNear(gaps, k - 1);
+    final steps = ((mark - from).inMicroseconds / period).round();
     if (steps == 0) {
       if (mark == songLength && grid.length > 1) grid.last = mark;
       if (mark == songLength && grid.length == 1) grid.add(mark);
@@ -58,6 +64,15 @@ List<Duration> beatGrid(List<Duration> beats, Duration songLength) {
     }
   }
   return grid;
+}
+
+/// The beat length around gap [at] of [gaps] (the median of those near it), so that a hole in a
+/// slower part is filled with slower beats.
+double _periodNear(List<double> gaps, int at) {
+  if (gaps.isEmpty) return _fallbackBeat.inMicroseconds.toDouble();
+  final middle = at.clamp(0, gaps.length - 1);
+  final from = max(0, middle - _tempoReach);
+  return _median(gaps.sublist(from, min(gaps.length, from + 2 * _tempoReach + 1)));
 }
 
 /// The beat tracker can lose a beat for a few beats, or find one too many: there the gaps are about

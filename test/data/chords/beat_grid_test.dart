@@ -16,6 +16,18 @@ List<double> gapsOf(List<Duration> grid, double fromMs, double toMs) => [
       (grid[i] - grid[i - 1]).inMicroseconds / 1000,
 ];
 
+/// [grid] has the beats of [heard], each at most [toleranceMs] away.
+void expectNear(List<Duration> grid, List<Duration> heard, double toleranceMs) {
+  expect(grid.length, heard.length);
+  for (final (i, at) in heard.indexed) {
+    expect(
+      (grid[i] - at).inMicroseconds.abs() / 1000,
+      lessThanOrEqualTo(toleranceMs),
+      reason: 'beat $i',
+    );
+  }
+}
+
 void main() {
   const beat = 400.0;
   const songLength = Duration(seconds: 60);
@@ -101,7 +113,7 @@ void main() {
     for (var at = 400.0; at < 120000; at += 500 - 24 * at / 120000) {
       beats.add(ms(at));
     }
-    expect(beatGrid(beats, ms(121000)).sublist(1, beats.length + 1), beats);
+    expectNear(beatGrid(beats, ms(121000)).sublist(1, beats.length + 1), beats, 1);
   });
 
   test('a very short song or one with few beats keeps the beats as heard', () {
@@ -119,11 +131,71 @@ void main() {
       beats.add(ms(at));
       at += i < 40 ? 400 : (i < 46 ? 400 + (i - 39) * 15 : 500);
     }
-    expect(beatGrid(beats, ms(at + 1000)).sublist(1, beats.length + 1), beats);
+    final grid = beatGrid(beats, ms(at + 1000));
+    // Where the tempo bends, a beat moves a little towards the tempo around it.
+    expectNear(grid.sublist(1, beats.length + 1), beats, 15);
+    expect(gapsOf(grid, 0, 14000).skip(1), everyElement(closeTo(400, 1)));
+    expect(gapsOf(grid, 22000, at - 400), everyElement(closeTo(500, 1)));
   });
 
   test('steady beats stay as they are', () {
     final beats = steady(beat);
     expect(beatGrid(beats, songLength).sublist(1, beats.length + 1), beats);
+  });
+
+  /// The share of the gaps of [grid] between [fromMs] and [toMs] that differ from the gap before by
+  /// more than 5 %: a box that goes fast, then slow.
+  double unevenShare(List<Duration> grid, double fromMs, double toMs) {
+    final gaps = gapsOf(grid, fromMs, toMs);
+    var uneven = 0;
+    for (var i = 1; i < gaps.length; i++) {
+      if ((gaps[i] - gaps[i - 1]).abs() > 0.05 * gaps[i]) uneven++;
+    }
+    return uneven / (gaps.length - 1);
+  }
+
+  /// 120 a minute at the start, 126 at the end, each beat up to [jitterMs] early or late.
+  List<Duration> driftingBeats({double jitterMs = 0, int seed = 2}) {
+    final random = Random(seed);
+    return [
+      for (var at = 400.0; at < 120000; at += 500 - 24 * at / 120000)
+        ms(at + random.nextDouble() * 2 * jitterMs - jitterMs),
+    ];
+  }
+
+  test('a drifting song whose beats the tracker placed unevenly steps evenly, on the music', () {
+    final even = driftingBeats();
+    final heard = driftingBeats(jitterMs: 25);
+    expect(unevenShare([Duration.zero, ...heard], 0, 121000), greaterThan(0.3));
+    final grid = beatGrid(heard, ms(121000));
+    expect(unevenShare(grid, 1000, 119000), lessThan(0.02));
+    // It still follows the drift: never further from the real beats than the tracker was.
+    expectNear(grid.sublist(1, even.length + 1), even, 25);
+  });
+
+  test('a tempo change stays sharp, and each side steps evenly', () {
+    // 150 a minute, then at once 100 a minute, each beat up to 15 ms early or late.
+    final random = Random(4);
+    final beats = [
+      for (var i = 0; i < 80; i++)
+        ms(
+          (i < 40 ? 400 + 400 * i : 400 + 400 * 40 + 600 * (i - 40)) +
+              random.nextDouble() * 30 -
+              15,
+        ),
+    ];
+    final grid = beatGrid(beats, ms(41000));
+    expect(gapsOf(grid, 1000, 15000), everyElement(closeTo(400, 12)));
+    expect(gapsOf(grid, 20000, 39000), everyElement(closeTo(600, 12)));
+    expect(grid.length, beats.length + 3);
+  });
+
+  test('in a slower part a lost beat is one beat again, not two short ones', () {
+    // 150 a minute, then 90 a minute (gaps 1.67 times as long); one beat of the slow part was not heard.
+    final beats = [
+      for (var i = 0; i < 120; i++) ms(i < 60 ? 400 + 400 * i : 400 + 400 * 60 + 667 * (i - 60)),
+    ]..removeAt(100);
+    final grid = beatGrid(beats, ms(64600));
+    expect(gapsOf(grid, 26000, 64000), everyElement(closeTo(667, 3)));
   });
 }
