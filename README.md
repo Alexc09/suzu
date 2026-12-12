@@ -20,9 +20,24 @@
 
 Suzu uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB across 12 models) to analyze each song once and note the style, mood, tempo, key, instruments, and whether anyone sings. 
 - OpenAI's [Whisper](https://huggingface.co/openai/whisper-base) (60 MB) detects which language the song is in.
-- "More like this" finds songs that sound close, via cosine similarity from Essentia's [Discogs-EffNet](https://essentia.upf.edu/models.html#discogs-effnet) (18 MB) embeddings.
+- "More like this" finds songs that sound close, via cosine similarity from Essentia's [Discogs-EffNet](https://essentia.upf.edu/models.html#discogs-effnet) (18 MB) embeddings. Each next song is close to both the song you started from and the last one, skips the last 5 songs you played, and never has the same artist or album as the song before it.
 
-Sound mixes group your whole library by similar traits. When a tag is off, tap "Wrong?" and fix it. Turn off AI features with a single switch.
+| Model | What it tells Suzu |
+| --- | --- |
+| [Discogs-EffNet](https://essentia.upf.edu/models.html#discogs-effnet) | A fingerprint of the song's sound. The models below read it, and "More like this" and sound mixes compare it. |
+| [Discogs 400 styles](https://essentia.upf.edu/models.html#genre-discogs400) | Up to three styles out of 400, such as K-pop or Trance. |
+| [Moods](https://essentia.upf.edu/models.html#mood-happy): happy, sad, relaxed, aggressive, party, acoustic | Each mood the song clearly has, and always its strongest of happy, sad, relaxed and aggressive. |
+| [Danceability](https://essentia.upf.edu/models.html#danceability) | With the moods, how calm or energetic the song is. |
+| [Voice or instrumental](https://essentia.upf.edu/models.html#voice-instrumental) | Whether anyone sings. |
+| [Instruments](https://essentia.upf.edu/models.html#mtg-jamendo-instrument) | Up to three of 40 instruments, such as piano, drums or synthesizer. |
+| [Whisper](https://huggingface.co/openai/whisper-base) (base size) | The language, from the middle 30 seconds of songs with singing. It shows only when Whisper is fairly sure. |
+
+A twelfth Essentia model, Electronic, also runs, but its tag is not shown, because the style already says it.
+Tempo and key need no model: Essentia's own code finds the beats (see [Play along with chords](#play-along-with-chords)),
+and it finds the key by comparing the notes it hears with the notes that each key typically uses.
+
+Sound mixes group your whole library by similar traits: songs with close fingerprints go into up to eight groups,
+each named Calm or Energetic, often with a style its songs share. When a tag is off, tap "Wrong?" and fix it. Turn off AI features with a single switch.
 
 <img src="docs/images/ai.webp" alt="Song info with a song's style, voice, language, tempo, key, mood and instruments, each with a Wrong? button. Next to it, More like this with five similar songs, and the page with all sound mixes.">
 
@@ -45,6 +60,19 @@ Already have the lyrics? Suzu also shows lyrics that are saved inside the music 
 
 See the chords as the song plays, with shapes for guitar, ukulele, bass or piano. Pick Shapes in Big chord, Cards or Table style, or Overview for just the chord names. The chords follow your speed and pitch, and with a capo they show the shapes you hold. Your phone works them out with one of two models: Fast uses [ChordMini BTC](https://github.com/ptnghia-j/ChordMini) (MIT) for basic chords in seconds, and Detailed uses [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) (code MIT, weights CC BY-NC 4.0) for more chord types and slash chords in a few minutes. The beats come from Essentia, the models run with [ONNX Runtime](https://onnxruntime.ai), and the chords are saved, so each song is analysed only once.
 
+To find the beats, Essentia's [multi-feature beat tracker](https://essentia.upf.edu/reference/std_BeatTrackerMultiFeature.html)
+listens to the song in five different ways, for example for where the sound gets louder and where new notes start. Each
+way gives its own guess of the beats, and the tracker keeps the guess that the others agree with most. Suzu then tidies
+the beats. A song that keeps one tempo gets one even tempo from start to end, so every bar of the table takes the same
+time. A song that speeds up or slows down keeps following the music: each beat only moves into step with the beats
+around it. The chord box and the karaoke lyrics run on their own steady clock, which the player only nudges, so they
+don't jump.
+
+Fast knows 14 kinds of chord on each of the 12 notes, such as minor, seventh and sus4. It moves each chord change to a
+beat or half beat nearby. Detailed knows 62 kinds, up to chords with added 9ths, 11ths and 13ths, and it hears the bass
+note, so it can show slash chords such as C/E. Its chord changes fall on a beat, a half, third or quarter
+of a beat, or where the model hears a change.
+
 <img src="docs/images/chords.webp" alt="Chords of a song that changes chords often: the Chords view sheet with guitar, piano, bass and ukulele, the big chord Cmaj9 with its guitar shape and the next chord F#m7, and the overview table with a box for each beat, several chord names in every row.">
 
 ## Search for a feeling.
@@ -65,6 +93,9 @@ can also use the artist, album, folder, year, rating or how often you played a s
 **Simple** gives you presets, bass and treble. **Advanced** is a parametric equalizer: add up to ten points that you drag to the
 pitch and strength you want. The phone speaker, wired, USB and each Bluetooth device
 keep their own sound. There are 8,850 headphone corrections from the [AutoEq](https://github.com/jaakkopasanen/AutoEq) project on board. Loudness levelling analyzes the waveform of each song and plays each one at a similar volume.
+It measures how loud each song sounds the way broadcasters do ([EBU R128](https://tech.ebu.ch/docs/r/r128.pdf)), or
+uses the file's ReplayGain tag when it has one. Then it turns the song up or down to your Quiet, Normal or Loud level,
+and a limiter keeps a song that is turned up from clipping.
 
 <img src="docs/images/equalizer.webp" alt="The Sound page twice: Simple with a curve, presets and the bass and treble sliders, and Advanced with the same curve and its five points.">
 
