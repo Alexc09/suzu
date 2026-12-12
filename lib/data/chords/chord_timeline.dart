@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../platform/models.dart' show SongChord, SongChords;
+import 'beat_grid.dart';
 import 'chord_names.dart';
 import 'chord_quality.dart';
 
@@ -53,7 +54,7 @@ class ChordTimeline {
           chord,
     ]..sort((a, b) => a.start.compareTo(b.start));
     if (chords.isEmpty) return null;
-    final beatTimes = _beatGrid(song.beats, songLength);
+    final beatTimes = beatGrid(song.beats, songLength);
     final items = _itemsOf(chords, beatTimes);
     if (items.every((item) => item.isNoChord)) return null;
     return ChordTimeline._(
@@ -95,15 +96,6 @@ class ChordTimeline {
   }
 }
 
-/// Without beats from the analysis: 100 a minute.
-const Duration _fallbackBeat = Duration(milliseconds: 600);
-
-/// Beats closer together than this (300 a minute) are a mistake of the analysis.
-const Duration _shortestBeat = Duration(milliseconds: 200);
-
-/// Beats further apart than this (30 a minute) have others missing between them.
-const Duration _longestBeat = Duration(seconds: 2);
-
 /// The last of [count] sorted times that is at or before [position]; 0 when all are later.
 int _lastAtOrBefore(int count, Duration Function(int index) timeOf, Duration position) {
   var low = 0;
@@ -113,35 +105,6 @@ int _lastAtOrBefore(int count, Duration Function(int index) timeOf, Duration pos
     timeOf(middle) <= position ? low = middle : high = middle - 1;
   }
   return low;
-}
-
-/// [beats] without doubles and holes, and carried on to both ends of the song.
-List<Duration> _beatGrid(List<Duration> beats, Duration songLength) {
-  final found = <Duration>[];
-  for (final beat in [...beats]..sort()) {
-    if (beat < Duration.zero || beat >= songLength) continue;
-    if (found.isEmpty || beat - found.last >= _shortestBeat) found.add(beat);
-  }
-  final gaps = [
-    for (var i = 1; i < found.length; i++)
-      if (found[i] - found[i - 1] <= _longestBeat) found[i] - found[i - 1],
-  ]..sort();
-  final period = gaps.isEmpty ? _fallbackBeat : gaps[gaps.length ~/ 2];
-  final grid = [Duration.zero];
-  for (final mark in [...found, songLength]) {
-    // Evenly filled up to the next known time; what is nearer than half a beat is the same beat.
-    final from = grid.last;
-    final steps = ((mark - from).inMicroseconds / period.inMicroseconds).round();
-    if (steps == 0) {
-      if (mark == songLength && grid.length > 1) grid.last = mark;
-      if (mark == songLength && grid.length == 1) grid.add(mark);
-      continue;
-    }
-    for (var step = 1; step <= steps; step++) {
-      grid.add(from + (mark - from) * (step / steps));
-    }
-  }
-  return grid;
 }
 
 double _beatAt(List<Duration> beatTimes, Duration position) {
