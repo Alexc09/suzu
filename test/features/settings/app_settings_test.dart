@@ -22,6 +22,14 @@ void main() {
     expect(AppSettings.fromJson(settings.toJson()), settings);
   });
 
+  test('every theme is saved and read back by its name, Fox too', () {
+    for (final theme in AppThemeChoice.values) {
+      final saved = const AppSettings().copyWith(theme: theme).toJson();
+      expect(AppSettings.fromJson(saved).theme, theme);
+    }
+    expect(const AppSettings().copyWith(theme: AppThemeChoice.fox).toJson()['themeMode'], 'fox');
+  });
+
   group('a theme and colour theme saved by an older version', () {
     const system = AppThemeChoice.system;
     const light = AppThemeChoice.light;
@@ -54,10 +62,7 @@ void main() {
     };
     for (final MapEntry(key: (theme, colourTheme), value: look) in expected.entries) {
       test('$theme with $colourTheme', () async {
-        final store = InMemorySettingsStore({
-          'themeMode': ?theme,
-          'colorTheme': ?colourTheme,
-        });
+        final store = InMemorySettingsStore({'themeMode': ?theme, 'colorTheme': ?colourTheme});
         final loaded = await loadAppSettings(store);
         expect((loaded.theme, loaded.doColoursFollowSong), look);
 
@@ -116,9 +121,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         sharedSettingsStoreProvider.overrideWithValue(store),
-        initialAppSettingsProvider.overrideWithValue(
-          await loadAppSettings(store),
-        ),
+        initialAppSettingsProvider.overrideWithValue(await loadAppSettings(store)),
       ],
     );
     addTearDown(container.dispose);
@@ -141,13 +144,9 @@ void main() {
       overrides: [sharedSettingsStoreProvider.overrideWithValue(store)],
     );
     addTearDown(container.dispose);
-    await container
-        .read(homeRowsStoreProvider)
-        .setCollapsed('more-like', isCollapsed: true);
+    await container.read(homeRowsStoreProvider).setCollapsed('more-like', isCollapsed: true);
 
-    await container
-        .read(appSettingsProvider.notifier)
-        .setTheme(AppThemeChoice.dark);
+    await container.read(appSettingsProvider.notifier).setTheme(AppThemeChoice.dark);
 
     expect(store.saved[HomeRowsStore.collapsedRowsKey], ['more-like']);
     expect(AppSettings.fromJson(store.saved).theme, AppThemeChoice.dark);
@@ -155,10 +154,7 @@ void main() {
 
   group('JSON file store', () {
     late Directory folder;
-    setUp(
-      () async =>
-          folder = await Directory.systemTemp.createTemp('settings_test'),
-    );
+    setUp(() async => folder = await Directory.systemTemp.createTemp('settings_test'));
     tearDown(() => folder.delete(recursive: true));
 
     test('writes and reads back', () async {
@@ -169,13 +165,8 @@ void main() {
     });
 
     test('a damaged file reads as no settings instead of failing', () async {
-      await File(
-        '${folder.path}/${JsonFileSettingsStore.fileName}',
-      ).writeAsString('{not json');
-      expect(
-        await JsonFileSettingsStore(folder: () async => folder).read(),
-        isEmpty,
-      );
+      await File('${folder.path}/${JsonFileSettingsStore.fileName}').writeAsString('{not json');
+      expect(await JsonFileSettingsStore(folder: () async => folder).read(), isEmpty);
     });
   });
 }

@@ -26,6 +26,7 @@ String themeChoiceName(AppLocalizations l10n, AppThemeChoice choice) => switch (
   AppThemeChoice.candy => l10n.settingsThemeCandy,
   AppThemeChoice.sky => l10n.settingsThemeSky,
   AppThemeChoice.cloud => l10n.settingsThemeCloud,
+  AppThemeChoice.fox => l10n.settingsThemeFox,
 };
 
 /// The row subtitle in Settings › Look: the theme, and for Follow system what it is now.

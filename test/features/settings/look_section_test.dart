@@ -30,10 +30,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(
-        tester.widgetList<OptionRow>(find.byType(OptionRow)).map((row) => row.title),
-        ['Theme', 'Colours follow the song', 'App language'],
-      );
+      expect(tester.widgetList<OptionRow>(find.byType(OptionRow)).map((row) => row.title), [
+        'Theme',
+        'Colours follow the song',
+        'App language',
+      ]);
       final tiles = find.byType(OptionIconTile);
       expect({for (var i = 0; i < 3; i++) tester.getRect(tiles.at(i)).left}, hasLength(1));
       expect(tester.takeException(), isNull);
@@ -54,10 +55,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       final lefts = {
-        for (final name in ['Light', 'Dark', 'AMOLED black', 'Candy', 'Sky', 'Cloud'])
+        for (final name in ['Light', 'Dark', 'AMOLED black', 'Candy', 'Sky', 'Cloud', 'Fox'])
           tester.getCenter(find.text(name)).dx.round(),
       };
       expect(lefts, hasLength(variant.textScale >= 2 ? 1 : 3));
+      // Fox is alone on the last row, under Candy.
+      expect(tester.getCenter(find.text('Fox')).dx, tester.getCenter(find.text('Candy')).dx);
+      expect(
+        tester.getTopLeft(find.text('Fox')).dy,
+        greaterThan(tester.getBottomLeft(find.text('Cloud')).dy),
+      );
       expect(tester.takeException(), isNull);
       await expectAccessibleTapTargets(tester);
     });

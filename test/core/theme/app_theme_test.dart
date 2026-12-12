@@ -6,6 +6,8 @@ import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/theme/app_palette.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_typography.dart';
+import 'package:music_player/core/theme/brand_colors.dart';
+import 'package:music_player/core/theme/pastel_palettes.dart';
 import 'package:music_player/core/theme/oklch.dart';
 
 void main() {
@@ -36,7 +38,12 @@ void main() {
     }
   }
 
-  const pastels = [AppThemeChoice.candy, AppThemeChoice.sky, AppThemeChoice.cloud];
+  const pastels = [
+    AppThemeChoice.candy,
+    AppThemeChoice.sky,
+    AppThemeChoice.cloud,
+    AppThemeChoice.fox,
+  ];
 
   test('without a cover hue every theme has its own colours', () {
     for (final choice in AppThemeChoice.values.where((choice) => !pastels.contains(choice))) {
@@ -45,7 +52,10 @@ void main() {
         AppThemeChoice.light.palette(Brightness.light, coverHue: tonalDefaultHue),
       );
     }
-    expect({for (final pastel in pastels) pastel.palette(Brightness.light).surface}, hasLength(3));
+    expect({
+      for (final pastel in pastels) pastel.palette(Brightness.light).surface,
+    }, hasLength(pastels.length));
+    expect(pastels.every((pastel) => pastel.isPastel), isTrue);
   });
 
   test('every pastel colour is the design\'s (tonal-themes.css)', () {
@@ -72,6 +82,13 @@ void main() {
         Color.fromRGBO(39, 32, 51, 0.36),
         Color.fromRGBO(90, 60, 130, 0.14),
         300,
+      ),
+      AppThemeChoice.fox: (
+        'ffe8d4 ffdbbf ffcca6 983300 ffffff 2b1b14 ff8a47 2a140a 683c26 e39a6a 2b1b14 fff0e4 '
+            'ff8a47 ff6200',
+        Color.fromRGBO(42, 20, 10, 0.4),
+        Color.fromRGBO(150, 60, 10, 0.16),
+        45,
       ),
     };
     for (final MapEntry(key: theme, value: (colours, scrim, shadow, hue)) in design.entries) {
@@ -150,23 +167,28 @@ void main() {
     }
   });
 
-  test('pastel text keeps 4.5:1 on every surface, with its own colours and any cover hue', () {
-    double contrast(Color a, Color b) {
-      final lights = [a.computeLuminance(), b.computeLuminance()]..sort();
-      return (lights.last + 0.05) / (lights.first + 0.05);
-    }
+  double contrast(Color a, Color b) {
+    final lights = [a.computeLuminance(), b.computeLuminance()]..sort();
+    return (lights.last + 0.05) / (lights.first + 0.05);
+  }
 
+  test('pastel text keeps 4.5:1 on every surface, with its own colours and any cover hue', () {
     for (final pastel in pastels) {
       for (final hue in [null, for (var hue = 0.0; hue < 360; hue += 10) hue]) {
         final app = buildAppTheme(pastel, Brightness.light, coverHue: hue);
+        // The mini player's words and buttons are in the words colour (mini_player.dart).
         final mini = app.extension<AppColors>()!.miniPlayer;
-        for (final (colors, surfaces) in [
-          (app.colorScheme, [mini]),
-          (app.extension<NowPlayingTheme>()!.data.colorScheme, <Color>[]),
+        expect(
+          contrast(app.colorScheme.onSurface, mini),
+          greaterThanOrEqualTo(4.5),
+          reason: '${pastel.name}, cover hue $hue: words on the mini player',
+        );
+        for (final colors in [
+          app.colorScheme,
+          app.extension<NowPlayingTheme>()!.data.colorScheme,
         ]) {
           for (final (text, background) in [
             for (final surface in [
-              ...surfaces,
               colors.surface,
               colors.surfaceContainer,
               colors.surfaceContainerHigh,
@@ -190,6 +212,31 @@ void main() {
         }
       }
     }
+  });
+
+  test('Fox has the contrast the design calculated (tonal-themes.css)', () {
+    final colors = buildAppTheme(AppThemeChoice.fox, Brightness.light).colorScheme;
+    final mini = PastelPalettes.fox.miniPlayer;
+    final surfaces = [colors.surface, colors.surfaceContainer, colors.surfaceContainerHigh];
+    double lowest(Color text) =>
+        surfaces.map((surface) => contrast(text, surface)).reduce((a, b) => a < b ? a : b);
+    // Each figure is the design's, rounded to one decimal.
+    for (final (name, measured, design) in [
+      ('words', lowest(colors.onSurface), 12.0),
+      ('muted words', lowest(colors.onSurfaceVariant), 6.4),
+      ('the main colour as text', lowest(colors.primary), 5.1),
+      ('white on a button', contrast(colors.onPrimary, colors.primary), 7.5),
+      (
+        'orange icons on the dark tiles',
+        contrast(colors.onSecondaryContainer, colors.secondaryContainer),
+        7.1,
+      ),
+      ('words on the mini player', contrast(colors.onSurface, mini), 5.8),
+      ('the wordmark on the page', contrast(BrandColors.wordmarkOnLight, colors.surface), 3.3),
+    ]) {
+      expect(measured, greaterThanOrEqualTo(design - 0.05), reason: name);
+    }
+    expect(mini, BrandColors.bell);
   });
 
   test('type scale uses the bundled families and the spec sizes', () {

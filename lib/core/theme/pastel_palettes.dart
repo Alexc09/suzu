@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_palette.dart';
+import 'brand_colors.dart';
 import 'oklch.dart';
 
 /// Every colour of the pastel themes (tonal-themes.css), in this one place. Words and buttons have a
@@ -84,6 +85,33 @@ abstract final class PastelPalettes {
     shadows: lightShadows(
       const Color.fromRGBO(90, 60, 130, 0.14),
       const Color.fromRGBO(90, 60, 130, 0.14),
+    ),
+  );
+
+  /// The colours of a cartoon fox: apricot page and cards, near-black tiles with orange icons, deep
+  /// fox-orange buttons and the mini player in Bright orange, the bell colour.
+  static final fox = AppPalette(
+    brightness: Brightness.light,
+    isPastel: true,
+    hue: 45,
+    surface: const Color(0xFFFFE8D4),
+    surfaceContainer: const Color(0xFFFFDBBF),
+    surfaceContainerHigh: const Color(0xFFFFCCA6),
+    primary: const Color(0xFF983300),
+    onPrimary: const Color(0xFFFFFFFF),
+    secondaryContainer: const Color(0xFF2B1B14),
+    onSecondaryContainer: const Color(0xFFFF8A47),
+    onSurface: const Color(0xFF2A140A),
+    onSurfaceVariant: const Color(0xFF683C26),
+    outlineVariant: const Color(0xFFE39A6A),
+    inverseSurface: const Color(0xFF2B1B14),
+    onInverseSurface: const Color(0xFFFFF0E4),
+    inversePrimary: const Color(0xFFFF8A47),
+    miniPlayer: BrandColors.bell,
+    scrim: const Color.fromRGBO(42, 20, 10, 0.4),
+    shadows: lightShadows(
+      const Color.fromRGBO(150, 60, 10, 0.16),
+      const Color.fromRGBO(150, 60, 10, 0.16),
     ),
   );
 

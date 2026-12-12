@@ -11,21 +11,26 @@ enum AppThemeChoice {
   amoledBlack,
   candy,
   sky,
-  cloud;
+  cloud,
+  fox;
 
-  /// Candy, Sky and Cloud are light also while the phone is dark.
+  /// Candy, Sky, Cloud and Fox are light also while the phone is dark.
   ThemeMode get themeMode => switch (this) {
     system => ThemeMode.system,
     dark || amoledBlack => ThemeMode.dark,
-    light || candy || sky || cloud => ThemeMode.light,
+    light || candy || sky || cloud || fox => ThemeMode.light,
   };
 
   AppPalette? get _pastel => switch (this) {
     candy => PastelPalettes.candy,
     sky => PastelPalettes.sky,
     cloud => PastelPalettes.cloud,
+    fox => PastelPalettes.fox,
     system || light || dark || amoledBlack => null,
   };
+
+  /// Candy, Sky, Cloud or Fox: a theme with its own fixed colours, always light.
+  bool get isPastel => _pastel != null;
 
   /// This theme's colours. [coverHue] is the hue of the playing song's cover; null when the colours
   /// don't follow the song, or its cover has no colour.

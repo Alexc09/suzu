@@ -84,7 +84,7 @@ class AppPalette {
   /// `--mini-bg`: the mini player, as the Theme list shows it.
   final Color miniPlayer;
 
-  /// Candy, Sky or Cloud: the surfaces are clearly tinted.
+  /// Candy, Sky, Cloud or Fox: the surfaces are clearly tinted.
   final bool isPastel;
 
   /// Row dividers: `--outline` mixed 55% with transparent (spec §1.1).

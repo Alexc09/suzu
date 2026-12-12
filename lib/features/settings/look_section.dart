@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
-import 'package:music_player/core/theme/app_theme_choice.dart';
 
 import 'app_language_page.dart';
 import 'app_languages.dart';
@@ -42,9 +41,7 @@ class LookSection extends ConsumerWidget {
           title: l10n.settingsColoursFollowSong,
           subtitle: switch (theme) {
             _ when !doColoursFollowSong => l10n.settingsColoursFollowSongNoteOff,
-            AppThemeChoice.candy ||
-            AppThemeChoice.sky ||
-            AppThemeChoice.cloud => l10n.settingsColoursFollowSongNotePastel,
+            _ when theme.isPastel => l10n.settingsColoursFollowSongNotePastel,
             _ => l10n.settingsColoursFollowSongNote,
           },
           value: doColoursFollowSong,

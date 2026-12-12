@@ -58,9 +58,9 @@ void main() {
         ),
       if (hasSoundPage)
         settingsOpenEffectsProvider.overrideWithValue(
-          (context) => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const Text('EQ & FX stand-in')),
-          ),
+          (context) => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const Text('EQ & FX stand-in'))),
         ),
       appVersionProvider.overrideWithValue('1.1.0'),
       libraryCreditsProvider.overrideWith(
@@ -166,7 +166,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Import saved tags'), findsNothing);
-    expect(find.text('AI features off. Tags, suggestions and sound mixes are hidden.'), findsOneWidget);
+    expect(
+      find.text('AI features off. Tags, suggestions and sound mixes are hidden.'),
+      findsOneWidget,
+    );
     expect(AppSettings.fromJson(store.saved).isAiEnabled, isFalse);
     expect(library.notificationRequestCount, 0);
 
@@ -257,7 +260,16 @@ void main() {
     expect(find.text('Follow system · now dark'), findsOneWidget);
     await tester.tap(find.text('Theme'));
     await tester.pumpAndSettle();
-    const names = ['Follow system', 'Light', 'Dark', 'AMOLED black', 'Candy', 'Sky', 'Cloud'];
+    const names = [
+      'Follow system',
+      'Light',
+      'Dark',
+      'AMOLED black',
+      'Candy',
+      'Sky',
+      'Cloud',
+      'Fox',
+    ];
     final tops = [for (final name in names) tester.getTopLeft(find.text(name)).dy];
     expect(tops, [...tops]..sort(), reason: 'the order of the list');
     expect(find.text('Light or dark, the same as your phone. Now: dark.'), findsOneWidget);
