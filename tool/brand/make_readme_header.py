@@ -52,7 +52,7 @@ html, body { margin: 0; background: transparent; }
 p { margin: 0; max-width: 34em; text-wrap: balance; font: 500 21px/1.35 RobotoFlex, sans-serif; opacity: .75; }
 </style></head><body><div class="banner">
 <svg viewBox="18 18 72 72" role="img" aria-label="Suzu"><defs><clipPath id="m"><path d="%(squircle)s"/></clipPath></defs>
-<g clip-path="url(#m)"><rect width="108" height="108" fill="#ff6200"/><path fill="#fff" fill-rule="evenodd" d="%(bell)s"/></g></svg>
+<g clip-path="url(#m)"><rect width="108" height="108" fill="#fff"/><path fill="#ff6200" fill-rule="evenodd" d="%(bell)s"/></g></svg>
 <div class="t"><div class="wm">Suzu</div><p>%(tagline)s</p></div></div></body></html>''' % {
         'fonts': FONTS, 'background': background, 'outline': outline, 'text': text, 'wordmark': wordmark,
         'squircle': squircle(), 'bell': bell_path, 'tagline': TAGLINE}
