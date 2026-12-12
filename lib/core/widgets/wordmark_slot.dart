@@ -5,7 +5,7 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_theme.dart';
 import 'dashed_border.dart';
 
-/// Placeholder pill where the app's name and logo will go: "Name TBD" in a dashed outline
+/// Placeholder pill where the app's name and logo will go: "Suzu" in a dashed outline
 /// (spec §2 "Wordmark slot"). [isSmall] is the top bar version (32 high).
 class WordmarkSlot extends StatelessWidget {
   const WordmarkSlot({super.key, this.isSmall = false});
