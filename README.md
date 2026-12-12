@@ -40,6 +40,12 @@ Already have the lyrics? &lt;APP&gt; also shows lyrics that are saved inside the
 
 <img src="docs/images/lyrics.webp" alt="Lyrics in two songs: Japanese lines with an English translation under each, and English lines. The words sung so far are highlighted.">
 
+## Play along with chords.
+
+See the chords as the song plays, with shapes for guitar, ukulele, bass or piano. Pick Shapes in Big chord, Cards or Table style, or Overview for just the chord names. The chords follow your speed and pitch, and with a capo they show the shapes you hold. Your phone works them out with one of two models: Fast uses [ChordMini BTC](https://github.com/ptnghia-j/ChordMini) (MIT) for basic chords in seconds, and Detailed uses [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) (code MIT, weights CC BY-NC 4.0) for more chord types and slash chords in a few minutes. The beats come from Essentia, the models run with [ONNX Runtime](https://onnxruntime.ai), and the chords are saved, so each song is analysed only once.
+
+<img src="docs/images/chords.webp" alt="Chords while a song plays: the Chords view sheet with guitar, piano, bass and ukulele and the Big chord, Cards and Table styles, the big chord F with its guitar shape and the next chord C, and a card with the chord C on a piano.">
+
 ## Search for a feeling.
 
 Stack up moods, styles, languages, voices and instruments, joined with "and" or "or" rules.
@@ -60,6 +66,12 @@ pitch and strength you want. The phone speaker, wired, USB and each Bluetooth de
 keep their own sound. There are 8,850 headphone corrections from the [AutoEq](https://github.com/jaakkopasanen/AutoEq) project on board. Loudness levelling analyzes the waveform of each song and plays each one at a similar volume.
 
 <img src="docs/images/equalizer.webp" alt="The Sound page twice: Simple with a curve, presets and the bass and treble sliders, and Advanced with the same curve and its five points.">
+
+## Add effects to any song.
+
+The "EQ & FX" sheet has eleven effects: Reverb (Small room, Stage or Hall), Delay in time with the beat, Chorus, Flanger, Lower the vocals, Stereo width, Lo-fi, Compressor, 8D, Filter and Phaser. Tap a tile to turn it on and drag it sideways for how much; each effect also has its own settings. Ready-made sounds set several at once: Slowed + reverb, Nightcore, Vaporwave, Lo-fi, Old radio, Dreamy, Cathedral and Sing along. The effects run in the app's own sound engine on your phone, built on [DaisySP](https://github.com/electro-smith/DaisySP) and [CloudSeedCore](https://github.com/GhostNoteAudio/CloudSeedCore)'s reverb (both MIT), with no added delay.
+
+<img src="docs/images/effects.webp" alt="EQ & FX sheet with effect tiles and a ready-made sound picked, and one effect's settings with their sliders.">
 
 ## Your own Spotify Wrapped
 
