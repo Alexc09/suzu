@@ -1,5 +1,4 @@
-<!-- "Music Player" is a working title. The name is only in this heading. -->
-<h1 align="center">Music Player</h1>
+<h1 align="center">Suzu</h1>
 
 <h3 align="center">The Music Player that Knows</h3>
 
@@ -12,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.webp" alt="Three screens of &lt;APP&gt;: Home with recently played covers, the Now playing page with a sunset cover, and a playlist called Last train home with four covers across its top.">
+  <img src="docs/images/hero.webp" alt="Three screens of Suzu: Home with recently played covers, the Now playing page with a sunset cover, and a playlist called Last train home with four covers across its top.">
 </p>
 
 ## Smart tagging.
 
-&lt;APP&gt; uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB across 12 models) to analyze each song once and note the style, mood, tempo, key, instruments, and whether anyone sings. 
+Suzu uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB across 12 models) to analyze each song once and note the style, mood, tempo, key, instruments, and whether anyone sings. 
 - OpenAI's [Whisper](https://huggingface.co/openai/whisper-base) (60 MB) detects which language the song is in.
 - "More like this" finds songs that sound close, via cosine similarity from Essentia's [Discogs-EffNet](https://essentia.upf.edu/models.html#discogs-effnet) (18 MB) embeddings.
 
@@ -36,7 +35,7 @@ pure black, pastel Candy, Sky, and Cloud.
 
 Find lyrics for your songs using the "Find lyrics online" feature, which searches [LRCLIB](https://lrclib.net), a free and open lyrics database. Lyrics follow the song line by line, word by word when the lyrics have word timings. A translation sits under each line if there is one. Tap a line to jump to it.
 
-Already have the lyrics? &lt;APP&gt; also shows lyrics that are saved inside the music file, or in an `.lrc` file (a text file with timed lyrics) with the same name in the same folder, such as `My Song.mp3` and `My Song.lrc`.
+Already have the lyrics? Suzu also shows lyrics that are saved inside the music file, or in an `.lrc` file (a text file with timed lyrics) with the same name in the same folder, such as `My Song.mp3` and `My Song.lrc`.
 
 <img src="docs/images/lyrics.webp" alt="Lyrics in two songs: Japanese lines with an English translation under each, and English lines. The words sung so far are highlighted.">
 
@@ -111,7 +110,7 @@ M4A (AAC) files are cut without encoding them again, so the sound stays the same
 | Internet | Used for one thing: finding lyrics on [LRCLIB](https://lrclib.net). It is off until you turn it on, and then runs only when you tap "Find lyrics online". It sends the song's title, artist, album and length. |
 | Song analysis | Runs on the phone, now, only while charging, or not at all. |
 | Ads, accounts, tracking | None. |
-| Phone backup | If Android's own backup to your Google account is on, it can include &lt;APP&gt;'s data, as for most apps. |
+| Phone backup | If Android's own backup to your Google account is on, it can include Suzu's data, as for most apps. |
 | Plays | MP3, M4A (AAC), FLAC, Ogg Vorbis, Opus and WAV files, as far as your Android version can decode them. |
 | Android version | 7.0 or newer. Editing tags and trimming songs need Android 11. |
 | Trim song | MP3, WAV and M4A (AAC). Not FLAC, Ogg or Opus. |
@@ -122,7 +121,7 @@ M4A (AAC) files are cut without encoding them again, so the sound stays the same
 
 # Build it yourself
 
-&lt;APP&gt; is written in [Flutter](https://flutter.dev), with Kotlin and [Media3](https://developer.android.com/media/media3)
+Suzu is written in [Flutter](https://flutter.dev), with Kotlin and [Media3](https://developer.android.com/media/media3)
 for playback and some C++ for the song analysis.
 
 You need:
@@ -143,9 +142,9 @@ The first build needs the internet: it downloads the packages and the source of
 
 ## Add the AI models
 
-The models are not in this repository, because they have their own licence. Without them &lt;APP&gt; builds, and plays
+The models are not in this repository, because they have their own licence. Without them Suzu builds, and plays
 music as usual, but it can't analyse songs. So there are no AI tags, no sound mixes and no "More like this".
-In that case choose "Not now" when &lt;APP&gt; asks about song analysis, or Home keeps saying that it is starting.
+In that case choose "Not now" when Suzu asks about song analysis, or Home keeps saying that it is starting.
 
 To add them, run both steps in the repository's folder, then build again. The first one needs
 [uv](https://docs.astral.sh/uv/).
@@ -181,7 +180,7 @@ mkdir -p android/app/src/main/assets/models
 tool/get_whisper_model.sh
 ```
 
-Tempo and key need no model: that code is part of &lt;APP&gt;.
+Tempo and key need no model: that code is part of Suzu.
 
 ## Look inside
 
@@ -192,7 +191,7 @@ Tempo and key need no model: that code is part of &lt;APP&gt;.
 
 ## Licence
 
-&lt;APP&gt;'s code is under the [GNU General Public License v3](LICENSE).
+Suzu's code is under the [GNU General Public License v3](LICENSE).
 
 Some parts have their own licence:
 
@@ -210,6 +209,6 @@ Some parts have their own licence:
 - **The [CloudSeedCore](https://github.com/GhostNoteAudio/CloudSeedCore) reverb code** in `android/app/src/main/cpp/effects`: MIT.
 - **The [AutoEq](https://github.com/jaakkopasanen/AutoEq) headphone corrections**: MIT.
 
-&lt;APP&gt; lists all its libraries and their licences under Settings › About and credits.
+Suzu lists all its libraries and their licences under Settings › About and credits.
 
 <sub>The songs, artists, covers and lyrics in the pictures are made up.</sub>
