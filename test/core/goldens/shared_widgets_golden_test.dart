@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 
 import '../ui_test_kit.dart';
 import '../widgets/sample_widgets.dart';
@@ -10,8 +11,13 @@ import '../widgets/sample_widgets.dart';
 void main() {
   setUpAll(loadAppFonts);
 
-  for (final brightness in Brightness.values) {
-    testWidgets('shared widgets · ${brightness.name}', (tester) async {
+  for (final (name, brightness, theme) in const [
+    ('light', Brightness.light, AppThemeChoice.system),
+    ('dark', Brightness.dark, AppThemeChoice.system),
+    // Fox is always light: apricot pages, dark tiles and the mini player in Bright orange.
+    ('fox', Brightness.light, AppThemeChoice.fox),
+  ]) {
+    testWidgets('shared widgets · $name', (tester) async {
       usePhoneWindow(tester, size: const Size(412, 1700));
       await tester.pumpWidget(
         themedApp(
@@ -34,14 +40,12 @@ void main() {
             ],
           ),
           brightness: brightness,
+          theme: theme,
           disableAnimations: true,
         ),
       );
       await tester.pump();
-      await expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile('shared_widgets_${brightness.name}.png'),
-      );
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('shared_widgets_$name.png'));
     });
   }
 }

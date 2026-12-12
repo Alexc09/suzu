@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/features/home/home_host.dart';
 import 'package:music_player/features/home/home_library_links.dart';
 import 'package:music_player/features/home/home_page.dart';
@@ -138,6 +139,7 @@ void main() {
   Widget app(
     HomeState state, {
     Brightness brightness = Brightness.light,
+    AppThemeChoice theme = AppThemeChoice.system,
     double textScale = 1,
     bool isAiOn = true,
     bool disableAnimations = false,
@@ -154,6 +156,7 @@ void main() {
     child: themedApp(
       const HomePage(),
       brightness: brightness,
+      theme: theme,
       textScale: textScale,
       disableAnimations: disableAnimations,
     ),
@@ -186,6 +189,25 @@ void main() {
   Future<void> scrollTo(WidgetTester tester, Finder finder) async {
     await tester.scrollUntilVisible(finder, 200, scrollable: pageScroll.first);
     await tester.pumpAndSettle();
+  }
+
+  // Fox is always light, so it has a light and a 200% text picture, no dark one.
+  for (final variant in themeVariants.where((variant) => variant.brightness == Brightness.light)) {
+    testWidgets('Fox: Home in ${variant.name}', (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(
+        app(
+          _full,
+          theme: AppThemeChoice.fox,
+          textScale: variant.textScale,
+          disableAnimations: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Recently played'), findsOneWidget);
+      final file = 'goldens/home_fox_${variant.name.replaceAll(RegExp('[ %]+'), '_')}.png';
+      await expectLater(find.byType(HomePage), matchesGoldenFile(file));
+    });
   }
 
   for (final variant in themeVariants) {

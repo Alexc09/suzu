@@ -5,6 +5,7 @@ import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/features/settings/look_section.dart';
 import 'package:music_player/features/settings/theme_sheet.dart';
@@ -67,6 +68,69 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       await expectAccessibleTapTargets(tester);
+    });
+  }
+
+  // Fox is always light, so it has a light and a 200% text picture, no dark one.
+  for (final variant in themeVariants.where((variant) => variant.brightness == Brightness.light)) {
+    final suffix = variant.name.replaceAll(RegExp('[ %]+'), '_');
+
+    testWidgets('Fox: the Theme list with Fox picked, ${variant.name}', (tester) async {
+      usePhoneWindow(tester, size: const Size(412, 1100));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore()),
+            initialAppSettingsProvider.overrideWithValue(
+              const AppSettings(theme: AppThemeChoice.fox),
+            ),
+          ],
+          child: themedApp(
+            const ThemeSheet(),
+            theme: AppThemeChoice.fox,
+            textScale: variant.textScale,
+            disableAnimations: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final foxName = tester.widget<Text>(find.text('Fox'));
+      expect(foxName.style!.fontWeight, FontWeight.w700, reason: 'Fox is the picked theme');
+      expect(tester.takeException(), isNull);
+      await expectLater(
+        find.byType(ThemeSheet),
+        matchesGoldenFile('goldens/theme_sheet_fox_$suffix.png'),
+      );
+    });
+
+    testWidgets('Fox: Settings › Look, ${variant.name}', (tester) async {
+      usePhoneWindow(tester, size: const Size(412, 500));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore()),
+            initialAppSettingsProvider.overrideWithValue(
+              const AppSettings(theme: AppThemeChoice.fox),
+            ),
+          ],
+          child: themedApp(
+            const SingleChildScrollView(child: LookSection()),
+            theme: AppThemeChoice.fox,
+            textScale: variant.textScale,
+            disableAnimations: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Fox'), findsOneWidget); // the Theme row's subtitle
+      expect(
+        find.text('Buttons and Now playing take their colours from the cover of the song playing.'),
+        findsOneWidget,
+      );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/look_section_fox_$suffix.png'),
+      );
     });
   }
 

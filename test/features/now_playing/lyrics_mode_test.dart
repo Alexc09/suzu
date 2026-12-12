@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/lyrics/lyrics_http.dart';
@@ -50,6 +51,7 @@ void main() {
 
   Widget app({
     Brightness brightness = Brightness.light,
+    AppThemeChoice theme = AppThemeChoice.system,
     double textScale = 1,
     bool startsInLyrics = true,
     bool disableAnimations = true,
@@ -68,6 +70,7 @@ void main() {
     child: themedApp(
       home ?? NowPlayingPage(startsInLyrics: startsInLyrics),
       brightness: brightness,
+      theme: theme,
       textScale: textScale,
       disableAnimations: disableAnimations,
     ),
@@ -125,6 +128,30 @@ void main() {
       await expectAccessibleTapTargets(tester);
       final file =
           'goldens/lyrics_synced_${variant.name.replaceAll(RegExp('[ %]+'), '_')}.png';
+      await expectLater(find.byType(NowPlayingPage), matchesGoldenFile(file));
+      expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
+  }
+
+  // Fox is always light, so it has a light and a 200% text picture, no dark one.
+  for (final variant in themeVariants.where(
+    (variant) => variant.brightness == Brightness.light,
+  )) {
+    testWidgets('Fox: the player in ${variant.name}', (tester) async {
+      usePhoneWindow(tester);
+      await start(tester, positionMs: 64000);
+      await tester.pumpWidget(
+        app(
+          theme: AppThemeChoice.fox,
+          textScale: variant.textScale,
+          startsInLyrics: false,
+        ),
+      );
+      await settle(tester);
+      expect(find.text(madeUpTitles[0]), findsWidgets);
+      final file =
+          'goldens/player_fox_${variant.name.replaceAll(RegExp('[ %]+'), '_')}.png';
       await expectLater(find.byType(NowPlayingPage), matchesGoldenFile(file));
       expect(tester.takeException(), isNull);
       await finish(tester);
