@@ -47,7 +47,7 @@ class StartupValues {
   final AppSettings settings;
   final Tuning tuning;
 
-  /// Such as "1.0.0 (1)"; null when the platform could not say.
+  /// Such as "1.1.0"; null when the platform could not say.
   final String? appVersion;
 
   /// Folder names "Pick music folders" leaves unticked (not_music_folders.json).

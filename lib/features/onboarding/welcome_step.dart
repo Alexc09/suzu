@@ -4,33 +4,42 @@ import 'package:flutter/material.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_colors.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
+import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
-import 'package:music_player/core/widgets/wordmark_slot.dart';
+import 'package:music_player/core/widgets/suzu_icon.dart';
+import 'package:music_player/core/widgets/suzu_wordmark.dart';
 
 import 'onboarding_step_layout.dart';
 
-/// Welcome (design item 14): the wordmark, a fan of 5 covers, the title and "Get started".
+/// Welcome (design item 14): the icon and the wordmark side by side, a fan of 5 covers, the title
+/// and "Get started".
 class WelcomeStep extends StatelessWidget {
   const WelcomeStep({super.key, required this.onStart});
 
   final VoidCallback onStart;
+
+  static const double _iconSize = 56;
+  static const double _iconGap = 12;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return OnboardingStepLayout(
       content: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
             AppSpacing.xl,
             AppSpacing.sm,
             AppSpacing.xl,
             0,
           ),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: WordmarkSlot(),
+          child: Row(
+            children: [
+              const SuzuIcon(size: _iconSize),
+              const SizedBox(width: _iconGap),
+              SuzuWordmark(style: context.appText.wordmarkWelcome),
+            ],
           ),
         ),
         const Padding(

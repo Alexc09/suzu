@@ -1,3 +1,5 @@
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/suzu-header-dark.png"><img src="docs/images/suzu-header-light.png" alt="Suzu"></picture>
+
 <h1 align="center">Suzu</h1>
 
 <h3 align="center">The Music Player that Knows</h3>

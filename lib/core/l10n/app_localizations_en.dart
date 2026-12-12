@@ -12,9 +12,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Suzu';
 
   @override
-  String get wordmarkPlaceholder => 'Suzu';
-
-  @override
   String get navHome => 'Home';
 
   @override

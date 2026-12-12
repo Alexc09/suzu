@@ -2,9 +2,7 @@
   "@@locale": "en",
 
   "appTitle": "Suzu",
-  "@appTitle": { "description": "App name in the Android task switcher. The app name." },
-  "wordmarkPlaceholder": "Suzu",
-  "@wordmarkPlaceholder": { "description": "The app name in the wordmark slot (spec: Wordmark slot)." },
+  "@appTitle": { "description": "The app name: in the Android task switcher, and the wordmark at the top of Home, on Welcome and on About. Not translated." },
 
   "navHome": "Home",
   "navLibrary": "Library",
@@ -486,7 +484,7 @@
   "settingsAboutSubtitle": "What’s new, licences",
   "settingsEssentiaCredit": "Music analysis by Essentia (MTG, Universitat Pompeu Fabra), CC BY-NC-SA 4.0",
   "settingsVersion": "Version {version}",
-  "@settingsVersion": { "placeholders": { "version": { "type": "String", "example": "1.0.0 (1)" } } },
+  "@settingsVersion": { "placeholders": { "version": { "type": "String", "example": "1.1.0" } } },
   "settingsOpenSourceTitle": "Open source (GPL-3.0)",
   "settingsCreditsHeader": "Credits",
   "settingsCreditEssentiaModels": "Essentia models",

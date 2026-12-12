@@ -4,7 +4,8 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
-import 'package:music_player/core/widgets/wordmark_slot.dart';
+import 'package:music_player/core/widgets/suzu_icon.dart';
+import 'package:music_player/core/widgets/suzu_wordmark.dart';
 
 import 'credits.dart';
 import 'developer_options_page.dart';
@@ -26,8 +27,6 @@ class AboutPage extends ConsumerWidget {
   const AboutPage({super.key});
 
   static const double _appIconSize = 72;
-  static const double _appIconRadius = 22;
-  static const double _appGlyphSize = 40;
 
   /// Changes shown under "What's new in 1.0" (design: 4 lines).
   static const int _newsShown = 4;
@@ -53,17 +52,9 @@ class AboutPage extends ConsumerWidget {
             ),
             child: Column(
               children: [
-                Container(
-                  width: _appIconSize,
-                  height: _appIconSize,
-                  decoration: BoxDecoration(
-                    color: colors.primary,
-                    borderRadius: BorderRadius.circular(_appIconRadius),
-                  ),
-                  child: Icon(AppIcons.graphicEq, size: _appGlyphSize, color: colors.onPrimary),
-                ),
+                const SuzuIcon(size: _appIconSize),
                 const SizedBox(height: AppSpacing.md),
-                const WordmarkSlot(),
+                SuzuWordmark(style: context.appText.wordmarkAbout),
                 if (version != null) ...[
                   const SizedBox(height: AppSpacing.xs),
                   Text(

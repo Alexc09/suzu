@@ -62,7 +62,7 @@ void main() {
             MaterialPageRoute<void>(builder: (_) => const Text('EQ & FX stand-in')),
           ),
         ),
-      appVersionProvider.overrideWithValue('1.0.0 (1)'),
+      appVersionProvider.overrideWithValue('1.1.0'),
       libraryCreditsProvider.overrideWith(
         (ref) => Credits.parse(File(Credits.assetPath).readAsStringSync()).libraries,
       ),
@@ -93,7 +93,7 @@ void main() {
         app(const AboutPage(), brightness: variant.brightness, textScale: variant.textScale),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Version 1.0.0 (1)'), findsOneWidget);
+      expect(find.text('Version 1.1.0'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
       await tester.scrollUntilVisible(find.text('ONNX Runtime'), 300);
       expect(find.text('MIT License'), findsWidgets);

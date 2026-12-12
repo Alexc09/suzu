@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/rendering.dart';
 
-/// Paints a dashed rounded-rectangle border (unsure tag chips, the wordmark slot).
+/// Paints a dashed rounded-rectangle border (unsure tag chips).
 class DashedBorderPainter extends CustomPainter {
   const DashedBorderPainter({
     required this.color,
