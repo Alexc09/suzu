@@ -23,8 +23,8 @@ import 'lyrics_position.dart';
 /// height, karaoke word fill, instrumental gaps, tap a line to seek. Following the song pauses
 /// for a while after the user scrolls.
 ///
-/// The position moves on every frame between the player's 500 ms updates ([FollowedPosition]: small
-/// corrections are smoothed), with a ticker that runs only while the song plays (and, through
+/// The position moves on every frame between the player's 500 ms updates ([FollowedPosition]: a
+/// steady clock that the updates only nudge), with a ticker that runs only while the song plays (and, through
 /// [TickerMode], only while the page shows).
 /// Give it a key per lyrics, so new lyrics start a fresh view.
 class SyncedLyricsView extends ConsumerStatefulWidget {

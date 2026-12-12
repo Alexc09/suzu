@@ -51,7 +51,7 @@ void main() {
     expect(_steps(shown), everyElement(16));
   });
 
-  test('a small correction is closed over a few frames, without a jump', () {
+  test('right after play, a small correction is closed over a few frames, without a jump', () {
     // The player is 60 ms further on than the view started from.
     final shown = _follow(
       FollowedPosition(),
@@ -62,8 +62,8 @@ void main() {
     expect(shown.last, closeTo(10060 + 2000, 2));
   });
 
-  test('while playing it never moves backwards, even when the player is behind', () {
-    // 300 ms behind: under the jump limit, so the view slows down until it is back with the player.
+  test('right after play it never moves backwards, even when the player is behind', () {
+    // 300 ms behind: the view slows down until it is back with the player.
     final shown = _follow(
       FollowedPosition(),
       until: const Duration(seconds: 3),
@@ -83,6 +83,56 @@ void main() {
     expect(shown[29], closeTo(10408, 1)); // 480 ms × 0.85 on, before the first update
     expect(_steps(shown), everyElement(inInclusiveRange(7, 14))); // 13.6 ms a frame, at least half
     expect(shown.last, closeTo(9970 + 1700, 2));
+  });
+
+  group('after play has settled, the player\'s report wanders and the view keeps an even pace', () {
+    /// The frame index at [at].
+    int frameAt(Duration at) => at.inMicroseconds ~/ _frame.inMicroseconds - 1;
+
+    test('a jump ahead of 60 ms is spread over seconds', () {
+      final shown = _follow(
+        FollowedPosition(),
+        until: const Duration(seconds: 40),
+        truthMs: (at) => 10000 + _ms(at) + (at >= const Duration(seconds: 5) ? 60 : 0),
+      );
+      expect(_steps(shown), everyElement(inInclusiveRange(15, 17))); // 16 ms ± 1.5%
+      expect(shown[frameAt(const Duration(seconds: 6))], closeTo(10000 + 6000, 10));
+      expect(shown.last, closeTo(10060 + 40000, 5));
+    });
+
+    test('a fall back of 230 ms is spread over seconds, never backwards', () {
+      final shown = _follow(
+        FollowedPosition(),
+        until: const Duration(seconds: 60),
+        truthMs: (at) => 10000 + _ms(at) - (at >= const Duration(seconds: 5) ? 230 : 0),
+      );
+      expect(_steps(shown), everyElement(inInclusiveRange(15, 17)));
+      // A second on it has closed at most 1.5% of a second of the 230 ms.
+      expect(shown[frameAt(const Duration(seconds: 6))], closeTo(10000 + 6000, 16));
+      expect(shown.last, closeTo(9770 + 60000, 5));
+    });
+
+    test('a difference over the limit jumps at once', () {
+      final shown = _follow(
+        FollowedPosition(),
+        until: const Duration(seconds: 6),
+        truthMs: (at) => 10000 + _ms(at) + (at >= const Duration(seconds: 5) ? 400 : 0),
+      );
+      // The report at 5 s is taken on the frame at 5008 ms.
+      expect(shown[frameAt(const Duration(milliseconds: 5008))], 10400 + 5008);
+    });
+
+    test('a speed change jumps to the last report at the new speed', () {
+      final followed = FollowedPosition();
+      _follow(
+        followed,
+        until: const Duration(milliseconds: 5008),
+        truthMs: (at) => 10000 + _ms(at),
+      );
+      // The last report said 15000 at 5000 ms; at 1.5× from the next frame on.
+      expect(followed.positionAt(const Duration(milliseconds: 5024), speed: 1.5), 15036);
+      expect(followed.positionAt(const Duration(milliseconds: 5040), speed: 1.5), 15060);
+    });
   });
 
   /// Plays from 10 s at time 0, shown up to 480 ms.
