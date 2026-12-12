@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  Android 7.0 or newer · Open source (GPL-3.0) · <a href="https://github.com/Alexc09/music-player/releases/latest">Download the APK</a> or <a href="#build-it-yourself">build it yourself</a>
+  Android 7.0 or newer · Open source (GPL-3.0) · <a href="https://github.com/Alexc09/suzu/releases/latest">Download the APK</a> or <a href="#build-it-yourself">build it yourself</a>
 </p>
 
 <p align="center">
@@ -115,7 +115,7 @@ M4A (AAC) files are cut without encoding them again, so the sound stays the same
 | Android version | 7.0 or newer. Editing tags and trimming songs need Android 11. |
 | Trim song | MP3, WAV and M4A (AAC). Not FLAC, Ogg or Opus. |
 | App language | English. |
-| Download | An [APK](https://github.com/Alexc09/music-player/releases/latest) of about 240 MB for 64-bit ARM phones, with the AI models in it. For non-commercial use only, because of [their licence](#licence). |
+| Download | An [APK](https://github.com/Alexc09/suzu/releases/latest) of about 240 MB for 64-bit ARM phones, with the AI models in it. For non-commercial use only, because of [their licence](#licence). |
 
 ---
 
