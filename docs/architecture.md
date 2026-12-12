@@ -109,7 +109,8 @@ Other bridge calls (all in `pigeons/bridge.dart`; Dart wrappers in `lib/platform
 - When other chords of the same song come in, `SongFollowerScope` stays and the style starts anew at the same moment. A style that looks ahead hands its place over (`lookedAt`, `takeLookedAtBefore`).
 - A slash chord's bass note is in the shape (`isBassInShape`), otherwise `ShapeLine` names it. In small places `chordNames` gives shorter names.
 - `LookAhead` is the one rule for looking ahead by hand (back after 3 s while playing, paused it stays). The strip, the cards and the table use it.
-- A chord changes at its real start time. Only the table uses `firstBox` and `boxCount`, the beat's box nearest to it.
+- A chord changes at its real start time. The table's boxes (`firstBox`, `boxCount`: the beats nearest to its start and end), the count of beats left (`NextChordCount`) and the words "4 beats" are whole beats, so the table's ring and the count move on every beat, also where a chord starts between two beats.
+- `beatGrid` (`lib/data/chords/beat_grid.dart`) turns the analysis' beats into one beat after the other from the start to the end of the song: doubles go, holes are filled, and a stretch where the beat tracker lost a beat or found one too many (gaps about 1/n off the tempo around them, the beats after in step with the ones before) gets even beats again.
 - `ChordsRoom` picks the layout: normal, low phone, large text, landscape. In landscape `ChordsLandscapeLayout` replaces `PaneModeLayout`, for chords only.
 - Screen reader: `spokenChord` turns a name into words; `PausedChordSpeech` says the chord only while the song is paused.
 - Lyrics › With chords: `lyrics/lyric_chords.dart` puts each chord above the word sung at its start. Without word times in the file, the time of a word is estimated from the number of letters.

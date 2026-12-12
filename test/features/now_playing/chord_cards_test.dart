@@ -29,7 +29,8 @@ void main() {
     expect(place(tester, 'B flat major seven').width, moreOrLessEquals(width * 0.55));
     expect(place(tester, 'G minor seven').left, moreOrLessEquals(16 + width * 0.55 + 10));
     expect(place(tester, 'G minor seven').width, moreOrLessEquals(width * 0.55 * 0.58));
-    expect(find.text('Next in 4 beats'), findsOneWidget);
+    // B♭maj7 lasts until beat 11.5: its boxes are 8 to 10.
+    expect(find.text('Next in 3 beats'), findsOneWidget);
     await kit.close();
   });
 

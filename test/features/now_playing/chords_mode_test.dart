@@ -114,17 +114,26 @@ void main() {
     await kit.close();
   });
 
-  testWidgets('now and next change on the half beat, and the count follows', (tester) async {
+  testWidgets('now and next change on the half beat; the count changes on the beat', (
+    tester,
+  ) async {
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);
+    // B♭maj7 plays from beat 8 to 11.5: three beats in the table, boxes 8 to 10.
     await kit.open(chords: usualChords, positionMs: 4100);
     expect(name('B flat major seven'), findsOneWidget);
     expect(nextTile('G minor seven'), findsOneWidget);
-    expect(find.text('in 4 beats'), findsOneWidget);
-    await kit.player.seekTo(5749);
-    await kit.settle();
-    expect(name('B flat major seven'), findsOneWidget);
-    expect(find.text('in 1 beat'), findsOneWidget);
+    expect(find.text('in 3 beats'), findsOneWidget);
+    for (final (positionMs, words) in [
+      (4999, 'in 2 beats'),
+      (5000, 'in 1 beat'),
+      (5749, 'in 1 beat'),
+    ]) {
+      await kit.player.seekTo(positionMs);
+      await kit.settle();
+      expect(name('B flat major seven'), findsOneWidget);
+      expect(find.text(words), findsOneWidget, reason: '$positionMs ms');
+    }
     await kit.player.seekTo(5750);
     await kit.settle();
     expect(name('G minor seven'), findsOneWidget);
