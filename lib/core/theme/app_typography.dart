@@ -19,7 +19,14 @@ abstract final class AppFonts {
 /// Weights the design uses between Flutter's named ones (variable fonts take any weight).
 abstract final class AppFontWeights {
   static const FontWeight semiBoldPlus = FontWeight(650);
+
+  /// The wordmark "Suzu".
+  static const FontWeight wordmark = FontWeight(750);
 }
+
+/// The wordmark "Suzu": Figtree 750, −0.02 em, one line as high as the letters (the brand design).
+TextStyle _wordmark(double size) =>
+    _display(size, size, AppFontWeights.wordmark, letterSpacing: -0.02 * size);
 
 TextStyle _display(double size, double lineHeight, FontWeight weight, {double letterSpacing = 0}) =>
     TextStyle(
@@ -89,8 +96,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     required this.groupLabel,
     required this.note,
     required this.emptyStateTitle,
-    required this.wordmark,
-    required this.wordmarkSmall,
+    required this.wordmarkTopBar,
+    required this.wordmarkWelcome,
+    required this.wordmarkAbout,
     required this.statsSection,
     required this.statsCardTitle,
     required this.statsBigNumber,
@@ -118,8 +126,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     groupLabel: _body(13, 18, AppFontWeights.semiBoldPlus, letterSpacing: 0.26),
     note: _body(13, 18, FontWeight.w400),
     emptyStateTitle: _display(18, 23, AppFontWeights.semiBoldPlus),
-    wordmark: _display(18, 18, AppFontWeights.semiBoldPlus, letterSpacing: 0.36),
-    wordmarkSmall: _display(14, 14, AppFontWeights.semiBoldPlus),
+    wordmarkTopBar: _wordmark(24),
+    wordmarkWelcome: _wordmark(34),
+    wordmarkAbout: _wordmark(32),
     statsSection: _display(20, 25, FontWeight.w700),
     statsCardTitle: _display(16, 22, AppFontWeights.semiBoldPlus),
     statsBigNumber: _display(34, 37.4, FontWeight.w700),
@@ -169,8 +178,11 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   final TextStyle note;
 
   final TextStyle emptyStateTitle;
-  final TextStyle wordmark;
-  final TextStyle wordmarkSmall;
+
+  /// The wordmark "Suzu" at the top of Home (24), on Welcome (34) and on About (32).
+  final TextStyle wordmarkTopBar;
+  final TextStyle wordmarkWelcome;
+  final TextStyle wordmarkAbout;
 
   /// Stats section heading ("Listening"): Figtree 700, 20 / 25.
   final TextStyle statsSection;

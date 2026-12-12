@@ -11,8 +11,8 @@ import '../theme/dark_theme_of.dart';
 import 'app_menu.dart';
 import 'glass_top_buttons.dart';
 import 'overhang.dart';
+import 'suzu_wordmark.dart';
 import 'top_bar_done.dart';
-import 'wordmark_slot.dart';
 
 /// What the shell does for the top bars of the pages inside it.
 class AppTopBarHost extends InheritedWidget {
@@ -247,9 +247,9 @@ class AppTopBar extends StatelessWidget {
   Widget _title(BuildContext context) {
     final isReduced = AppMotion.isReduced(context);
     final Widget title = showsWordmark
-        ? const Align(
+        ? Align(
             alignment: AlignmentDirectional.centerStart,
-            child: WordmarkSlot(isSmall: true),
+            child: SuzuWordmark(style: context.appText.wordmarkTopBar),
           )
         : Text(
             this.title ?? '',

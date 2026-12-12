@@ -5,7 +5,7 @@ import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/widgets/app_top_bar.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
-import 'package:music_player/core/widgets/wordmark_slot.dart';
+import 'package:music_player/core/widgets/suzu_wordmark.dart';
 import 'package:music_player/data/clock.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
@@ -107,8 +107,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(WordmarkSlot), findsOneWidget, reason: 'the body has no wordmark');
-      expect(_inTopBar(find.byType(WordmarkSlot)), findsOneWidget);
+      expect(find.byType(SuzuWordmark), findsOneWidget, reason: 'the body has no wordmark');
+      expect(_inTopBar(find.byType(SuzuWordmark)), findsOneWidget);
       expect(
         tester.getSemantics(_inTopBar(find.text('Suzu'))),
         isSemantics(label: 'Suzu', isHeader: true),

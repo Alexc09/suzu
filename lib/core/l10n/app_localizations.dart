@@ -92,17 +92,11 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
 
-  /// App name in the Android task switcher. The app name.
+  /// The app name: in the Android task switcher, and the wordmark at the top of Home, on Welcome and on About. Not translated.
   ///
   /// In en, this message translates to:
   /// **'Suzu'**
   String get appTitle;
-
-  /// The app name in the wordmark slot (spec: Wordmark slot).
-  ///
-  /// In en, this message translates to:
-  /// **'Suzu'**
-  String get wordmarkPlaceholder;
 
   /// No description provided for @navHome.
   ///
