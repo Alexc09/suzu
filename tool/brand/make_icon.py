@@ -13,7 +13,8 @@ import skia
 
 REPO, OUT = sys.argv[1], sys.argv[2]
 RES = os.path.join(REPO, 'android/app/src/main/res')
-BELL = 0xFFFF6200
+BELL = 0xFFFF6200  # Bright orange: the bell and cord
+TILE = 0xFFFFFFFF  # white: the background, seen through the band and slit
 
 
 def f(v):  # the design rounds every number to 2 decimals
@@ -115,7 +116,7 @@ NOTIF_SCALE, NOTIF_DX, NOTIF_DY = 0.38, -8.52, -8.9  # small(): matrix(.38 0 0 .
 
 # ---- Android vector drawables ----
 HEADER = '<?xml version="1.0" encoding="utf-8"?>\n'
-FG_NOTE = ('<!-- Suzu\'s icon, "Bell on a cord": a white bell with its band and slit cut out, on the 108 dp\n'
+FG_NOTE = ('<!-- Suzu\'s icon, "Bell on a cord": a Bright orange bell with its band and slit cut out, on the 108 dp\n'
            '     adaptive-icon grid. All of the bell is inside the 66 dp safe circle; only the cord runs\n'
            '     past it to the top edge, so the launcher\'s mask cuts it. -->\n')
 
@@ -137,7 +138,7 @@ def write(rel, text):
 
 
 data108 = svg_data(SHAPE)
-write('drawable/ic_launcher_foreground.xml', vector(108, 108, data108, '#FFFFFFFF', FG_NOTE))
+write('drawable/ic_launcher_foreground.xml', vector(108, 108, data108, '#FFFF6200', FG_NOTE))
 write('drawable/ic_launcher_monochrome.xml', vector(108, 108, data108, '#FFFFFFFF',
       '<!-- The themed icon (Android 13+): the same bell in one colour, band and slit cut out.\n'
       '     Android colours it from the wallpaper. -->\n'))
@@ -145,8 +146,8 @@ write('drawable/ic_notification.xml', vector(24, 24, svg_data(SHAPE, NOTIF_SCALE
       '<!-- The notification icon: Suzu\'s bell in white at 0.38 scale on the 24 dp grid; the cord\n'
       '     runs off the top. Used by the music, analysis and chords notifications. -->\n'))
 write('values/ic_launcher_colors.xml', HEADER +
-      '<resources>\n    <!-- The icon\'s background: Bright orange, the bell colour. -->\n'
-      '    <color name="ic_launcher_background">#FF6200</color>\n</resources>\n')
+      '<resources>\n    <!-- The icon\'s background: white, under the Bright orange bell. -->\n'
+      '    <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n')
 write('mipmap-anydpi-v26/ic_launcher.xml', HEADER +
       '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
       '    <background android:drawable="@color/ic_launcher_background" />\n'
@@ -202,7 +203,7 @@ def fill(color):
     return skia.Paint(Color=color, AntiAlias=True)
 
 
-def icon(canvas, px, mask, fg=0xFFFFFFFF, bgc=BELL, seen=True):
+def icon(canvas, px, mask, fg=BELL, bgc=TILE, seen=True):
     """The whole icon through a launcher mask: the 72 dp seen part (18–90) fills px."""
     canvas.save()
     if seen:
@@ -250,16 +251,16 @@ def layer(draw_body, bg):
     return render(P, d, bg)
 
 
-save(layer(lambda c: c.drawRect(skia.Rect.MakeWH(108, 108), fill(BELL)), 0xFFFFFFFF), os.path.join(OUT, 'layer-background.png'))
-save(layer(lambda c: c.drawPath(SHAPE, fill(0xFFFFFFFF)), 0xFF3A3A3A), os.path.join(OUT, 'layer-foreground.png'))
-save(layer(lambda c: (c.drawRect(skia.Rect.MakeWH(108, 108), fill(BELL)), c.drawPath(SHAPE, fill(0xFFFFFFFF))), 0xFFFFFFFF),
+save(layer(lambda c: c.drawRect(skia.Rect.MakeWH(108, 108), fill(TILE)), 0xFF3A3A3A), os.path.join(OUT, 'layer-background.png'))
+save(layer(lambda c: c.drawPath(SHAPE, fill(BELL)), 0xFF3A3A3A), os.path.join(OUT, 'layer-foreground.png'))
+save(layer(lambda c: (c.drawRect(skia.Rect.MakeWH(108, 108), fill(TILE)), c.drawPath(SHAPE, fill(BELL))), 0xFF3A3A3A),
      os.path.join(OUT, 'layer-together.png'))
 save(layer(lambda c: c.drawPath(SHAPE, fill(0xFF2E3440)), 0xFFFFFFFF), os.path.join(OUT, 'layer-monochrome.png'))
 for name, mask in MASKS.items():
-    save(render(P, lambda c, m=mask: icon(c, P, m), 0xFFFFFFFF), os.path.join(OUT, 'mask-%s.png' % name))
+    save(render(P, lambda c, m=mask: icon(c, P, m)), os.path.join(OUT, 'mask-%s.png' % name))
 # themed icon (Android 13+): the system tints the one-colour layer; example colours as in the design
 for tone, bgc, fgc in (('light', 0xFFDCE8F5, 0xFF1F4F7A), ('dark', 0xFF2B2F45, 0xFFD3DBFF)):
-    save(render(P, lambda c, b=bgc, g=fgc: icon(c, P, MASKS['circle'], fg=g, bgc=b), 0xFFFFFFFF),
+    save(render(P, lambda c, b=bgc, g=fgc: icon(c, P, MASKS['circle'], fg=g, bgc=b)),
          os.path.join(OUT, 'themed-%s.png' % tone))
 
 

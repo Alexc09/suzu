@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The icon's background: Bright orange, the bell colour. -->
-    <color name="ic_launcher_background">#FF6200</color>
+    <!-- The icon's background: white, under the Bright orange bell. -->
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>
