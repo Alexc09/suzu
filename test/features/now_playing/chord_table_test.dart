@@ -23,21 +23,27 @@ void main() {
   double rowTop(WidgetTester tester, int beat) =>
       tester.getTopLeft(box(beat)).dy - tester.getTopLeft(find.byType(ChordTable)).dy;
 
-  testWidgets('a chord on a half beat is in the nearest box and plays from its real start', (
+  testWidgets('a chord on a half beat is in the nearest box; the ring moves on every beat', (
     tester,
   ) async {
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);
-    await kit.open(chords: usualChords, positionMs: 5749, saved: table);
+    await kit.open(chords: usualChords, positionMs: 5499, saved: table);
     // G m7 starts at beat 11.5, half-way through box 11, which is its first one.
     expect(boxOf(tester, 11).chordIndex, 3);
     expect(boxOf(tester, 10).isNow, isTrue);
-    expect(boxOf(tester, 11).isNow, isFalse);
-    await kit.player.seekTo(5750);
+    // Beat 11 starts: the ring goes on, also while B♭maj7 still plays for half a beat.
+    await kit.player.seekTo(5500);
     await kit.settle();
     expect(boxOf(tester, 11).isNow, isTrue);
     expect(boxOf(tester, 12).isChordNow, isTrue);
     expect(boxOf(tester, 10).isChordNow, isFalse);
+    await kit.player.seekTo(5999);
+    await kit.settle();
+    expect(boxOf(tester, 11).isNow, isTrue);
+    await kit.player.seekTo(6000);
+    await kit.settle();
+    expect(boxOf(tester, 12).isNow, isTrue);
     await kit.close();
   });
 

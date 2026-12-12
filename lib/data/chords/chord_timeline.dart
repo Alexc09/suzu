@@ -28,8 +28,9 @@ class TimelineChord {
 
   double get beats => endBeat - startBeat;
 
-  /// For words such as "4 beats"; a short chord still has one.
-  int get wholeBeats => max(1, beats.round());
+  /// For words such as "4 beats": its boxes in the table, as the count of beats left; a short chord
+  /// still has one.
+  int get wholeBeats => max(1, boxCount);
   int get endBox => firstBox + boxCount;
   bool get isNoChord => chord.rootPitchClass == null;
 }

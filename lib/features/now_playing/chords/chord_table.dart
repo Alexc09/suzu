@@ -112,15 +112,9 @@ class _ChordTableState extends State<ChordTable> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// A chord that starts between two beats is in the box of the nearest one, so the box follows the
-  /// chord that plays, not only the beat.
-  int _boxNow() {
-    final position = _song.position.value;
-    final beat = _timeline.beatAt(position).floor();
-    final item = _timeline.items[_timeline.indexAt(position)];
-    final box = item.boxCount == 0 ? beat : beat.clamp(item.firstBox, item.endBox - 1);
-    return box.clamp(0, _chordOfBox.length - 1);
-  }
+  /// The box of the beat playing now. It moves on every beat, also where a chord starts between two
+  /// beats: that chord is in the box of the nearest one.
+  int _boxNow() => _timeline.beatAt(_song.position.value).floor().clamp(0, _chordOfBox.length - 1);
 
   double _topRowOf(int box) => max(0, box ~/ widget.sizes.columns - 1).toDouble();
 

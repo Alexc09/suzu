@@ -40,9 +40,6 @@ class NextChordCount extends StatelessWidget {
   static const double _dotSize = 7;
   static const double _dotGap = 4;
 
-  /// A beat that has just begun still counts whole.
-  static const double _beatTolerance = 0.01;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -73,7 +70,7 @@ class NextChordCount extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     spacing: _dotGap,
                     children: [
-                      for (var dot = 0; dot < min(_mostDots, max(1, item.beats.ceil())); dot++)
+                      for (var dot = 0; dot < min(_mostDots, max(1, item.boxCount)); dot++)
                         _Dot(isLeft: dot < left.beats, color: colors.accent),
                     ],
                   ),
@@ -100,9 +97,13 @@ class NextChordCount extends StatelessWidget {
     return saysNext ? l10n.chordsNextInTime(time) : l10n.chordsInTime(time);
   }
 
-  /// Seconds stay 0 while beats are shown, so that nothing is built for them.
+  /// Whole beats, so that the count changes on the beat: a chord that starts or ends between two beats
+  /// counts from and to the beat nearest to it, as its boxes in the table. Seconds stay 0 while beats
+  /// are shown, so that nothing is built for them.
   ({int beats, int seconds}) _leftAt(TimelineChord item, Duration position) {
-    final beats = max(1, (item.endBeat - timeline.beatAt(position) - _beatTolerance).ceil());
+    final beat = timeline.beatAt(position).floor();
+    final from = position >= item.chord.start ? max(beat, item.firstBox) : beat;
+    final beats = max(1, item.endBox - from);
     if (beats <= _mostDots) return (beats: beats, seconds: 0);
     final left = item.chord.end - position;
     return (
