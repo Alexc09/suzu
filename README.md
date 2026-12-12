@@ -43,7 +43,7 @@ Already have the lyrics? Suzu also shows lyrics that are saved inside the music 
 
 See the chords as the song plays, with shapes for guitar, ukulele, bass or piano. Pick Shapes in Big chord, Cards or Table style, or Overview for just the chord names. The chords follow your speed and pitch, and with a capo they show the shapes you hold. Your phone works them out with one of two models: Fast uses [ChordMini BTC](https://github.com/ptnghia-j/ChordMini) (MIT) for basic chords in seconds, and Detailed uses [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) (code MIT, weights CC BY-NC 4.0) for more chord types and slash chords in a few minutes. The beats come from Essentia, the models run with [ONNX Runtime](https://onnxruntime.ai), and the chords are saved, so each song is analysed only once.
 
-<img src="docs/images/chords.webp" alt="Chords while a song plays: the Chords view sheet with guitar, piano, bass and ukulele, the big chord F with its guitar shape and the next chord C, and the overview table with a box for each beat.">
+<img src="docs/images/chords.webp" alt="Chords of the song Good Luck Charm: the Chords view sheet with guitar, piano, bass and ukulele, the big chord D7 with its guitar shape and the next chord Gmaj7, and the overview table with a box for each beat, showing B7b13, Cmaj7 and Cm.">
 
 ## Search for a feeling.
 
