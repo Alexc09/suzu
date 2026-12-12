@@ -56,7 +56,7 @@ final settingsSoundPageProvider = Provider<SettingsSoundPageBuilder?>((ref) => n
 /// Opens the sheet "EQ & FX" (sound's `showEffectsSheet`).
 final settingsOpenEffectsProvider = Provider<Future<void> Function(BuildContext)?>((ref) => null);
 
-/// The app version, such as "1.0.0 (1)", read at start by lib/app. Null when the platform
+/// The app version, such as "1.1.0", read at start by lib/app. Null when the platform
 /// could not say; About then leaves the line out.
 final appVersionProvider = Provider<String?>((ref) => null);
 

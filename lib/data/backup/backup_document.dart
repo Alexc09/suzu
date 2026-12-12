@@ -32,7 +32,7 @@ class BackupDocument {
 
   final DateTime createdAt;
 
-  /// Such as "1.0.0 (1)"; null when the app could not say.
+  /// Such as "1.1.0" (backups made before 1.1.0: "1.0.0 (1)"); null when the app could not say.
   final String? appVersion;
   final List<BackupSongKey> songs;
   final List<BackupPlaylist>? playlists;

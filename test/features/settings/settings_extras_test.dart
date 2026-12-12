@@ -174,7 +174,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            appVersionProvider.overrideWithValue('1.0.0 (1)'),
+            appVersionProvider.overrideWithValue('1.1.0'),
             libraryCreditsProvider.overrideWith(
               (ref) => Credits.parse(File(Credits.assetPath).readAsStringSync()).libraries,
             ),

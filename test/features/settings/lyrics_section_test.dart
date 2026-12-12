@@ -29,7 +29,7 @@ void main() {
     overrides: [
       sharedSettingsStoreProvider.overrideWithValue(store),
       settingsLyricsFilesProvider.overrideWithValue(files),
-      appVersionProvider.overrideWithValue('1.0.0 (1)'),
+      appVersionProvider.overrideWithValue('1.1.0'),
     ],
     child: themedApp(page, brightness: brightness, textScale: textScale),
   );
