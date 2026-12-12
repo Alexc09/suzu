@@ -48,7 +48,7 @@ class WorkNotification(private val context: Context, private val notificationId:
     private fun info(open: String?, fill: (NotificationCompat.Builder) -> Unit): ForegroundInfo {
         createChannel()
         val notification: Notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_analysis_notification)
+            .setSmallIcon(R.drawable.ic_notification)
             .also(fill)
             .setContentIntent(openApp(open))
             .setOngoing(true)
