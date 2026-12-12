@@ -115,7 +115,7 @@ M4A (AAC) files are cut without encoding them again, so the sound stays the same
 | Android version | 7.0 or newer. Editing tags and trimming songs need Android 11. |
 | Trim song | MP3, WAV and M4A (AAC). Not FLAC, Ogg or Opus. |
 | App language | English. |
-| Download | An [APK](https://github.com/Alexc09/music-player/releases/latest) of about 160 MB for 64-bit ARM phones, with the AI models in it. For non-commercial use only, because of [their licence](#licence). |
+| Download | An [APK](https://github.com/Alexc09/music-player/releases/latest) of about 240 MB for 64-bit ARM phones, with the AI models in it. For non-commercial use only, because of [their licence](#licence). |
 
 ---
 
