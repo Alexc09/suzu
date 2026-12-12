@@ -7,6 +7,7 @@ import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/features/settings/about_page.dart';
 import 'package:music_player/features/settings/app_settings.dart';
+import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/features/settings/credits.dart';
 import 'package:music_player/features/settings/settings_page.dart';
 import 'package:music_player/features/settings/settings_ports.dart';
@@ -252,6 +253,10 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await tester.pumpWidget(app(const SettingsPage()));
+    // A new install starts on Light: pick Follow system, the theme this test is about.
+    ProviderScope.containerOf(
+      tester.element(find.byType(SettingsPage)),
+    ).read(appSettingsProvider.notifier).setTheme(AppThemeChoice.system);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Theme'), 300);
     // The Backup group above Look leaves Theme at the bottom edge: bring it fully on screen.

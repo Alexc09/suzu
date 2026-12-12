@@ -128,7 +128,7 @@ void main() {
         container.listen(appSettingsProvider, (_, _) {});
         container.listen(lyricsSettingsProvider, (_, _) {});
         await pumpEventQueue();
-        expect(container.read(appSettingsProvider).theme, AppThemeChoice.system);
+        expect(container.read(appSettingsProvider).theme, AppThemeChoice.light);
         expect(container.read(lyricsSettingsProvider).isOnlineLookupOn, isFalse);
 
         final actions = container.read(restoreActionsProvider);
@@ -145,7 +145,7 @@ void main() {
 
         await actions.undo(outcome);
         await pumpEventQueue();
-        expect(container.read(appSettingsProvider).theme, AppThemeChoice.system);
+        expect(container.read(appSettingsProvider).theme, AppThemeChoice.light);
         expect(container.read(lyricsSettingsProvider).isOnlineLookupOn, isFalse);
       },
     );

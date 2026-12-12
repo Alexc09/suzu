@@ -190,7 +190,7 @@ void main() {
     expect(sent.light, hasLength(8));
     expect(sent.dark, hasLength(8));
     expect(sent.light, isNot(sent.dark));
-    expect(sent.themeMode, 'SYSTEM');
+    expect(sent.themeMode, 'LIGHT');
   });
 
   test('widget colours follow the theme, and the song only while the switch is on', () async {

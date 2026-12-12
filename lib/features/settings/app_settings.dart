@@ -10,7 +10,7 @@ enum AnalysisStart { now, onlyWhileCharging, notNow }
 @immutable
 class AppSettings {
   const AppSettings({
-    this.theme = AppThemeChoice.system,
+    this.theme = AppThemeChoice.light,
     this.doColoursFollowSong = true,
     this.isAiEnabled = true,
     this.isOnboardingFinished = false,

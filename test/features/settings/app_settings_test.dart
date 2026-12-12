@@ -82,6 +82,18 @@ void main() {
     }
   });
 
+  test('a new install starts on Light; a saved theme, Follow system too, stays', () async {
+    expect((await loadAppSettings(InMemorySettingsStore())).theme, AppThemeChoice.light);
+    expect(
+      (await loadAppSettings(InMemorySettingsStore({'aiEnabled': false}))).theme,
+      AppThemeChoice.light,
+    );
+    for (final theme in AppThemeChoice.values) {
+      final loaded = await loadAppSettings(InMemorySettingsStore({'themeMode': theme.name}));
+      expect(loaded.theme, theme);
+    }
+  });
+
   test('following the phone language removes the saved key', () async {
     final store = InMemorySettingsStore();
     final container = ProviderContainer(
@@ -127,11 +139,11 @@ void main() {
     addTearDown(container.dispose);
     final settings = container.read(appSettingsProvider.notifier);
 
-    settings.setTheme(AppThemeChoice.light);
+    settings.setTheme(AppThemeChoice.dark);
     await settings.setAiEnabled(false);
 
     expect(store.writeCount, 2);
-    expect(AppSettings.fromJson(store.saved).theme, AppThemeChoice.light);
+    expect(AppSettings.fromJson(store.saved).theme, AppThemeChoice.dark);
     expect(AppSettings.fromJson(store.saved).isAiEnabled, isFalse);
 
     await settings.finishOnboarding(AnalysisStart.now);

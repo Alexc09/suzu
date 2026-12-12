@@ -7,7 +7,7 @@ import '../features/settings/app_settings_view_model.dart';
 /// The theme the user picked and the hue it takes from the playing song's cover.
 @immutable
 class ThemeSettings {
-  const ThemeSettings({this.theme = AppThemeChoice.system, this.coverHue});
+  const ThemeSettings({this.theme = AppThemeChoice.light, this.coverHue});
 
   final AppThemeChoice theme;
 
