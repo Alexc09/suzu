@@ -2,10 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/brand_colors.dart';
 
-/// Suzu's app icon, "Bell on a cord", as the launcher shows it: a white bell on Bright orange in a
-/// squircle. Used beside the wordmark on Welcome and About. Drawn from the same numbers as the
+/// Suzu's app icon, "Bell on a cord", as the launcher shows it: a Bright orange bell on white in a
+/// squircle, edged with the theme's outline colour so the white tile shows on a light page. Used beside the wordmark on Welcome and About. Drawn from the same numbers as the
 /// Android icon (tool/brand/make_icon.py): the 108 grid of an adaptive icon, of which the middle 72
 /// shows. It is a picture only; the wordmark next to it says "Suzu".
 class SuzuIcon extends StatelessWidget {
@@ -16,13 +17,22 @@ class SuzuIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
-      child: CustomPaint(size: Size.square(size), painter: const _SuzuIconPainter()),
+      child: CustomPaint(
+        size: Size.square(size),
+        painter: _SuzuIconPainter(edge: context.colors.outlineVariant),
+      ),
     );
   }
 }
 
 class _SuzuIconPainter extends CustomPainter {
-  const _SuzuIconPainter();
+  const _SuzuIconPainter({required this.edge});
+
+  /// The hairline round the tile: the app's standard border colour.
+  final Color edge;
+
+  // The edge's width on screen, in logical pixels, like the app's other borders.
+  static const double _edgeWidth = 1;
 
   // The adaptive icon's grid, and the part of it a launcher shows: 18 to 90.
   static const double _grid = 108;
@@ -57,18 +67,19 @@ class _SuzuIconPainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / _seenSize, size.height / _seenSize);
     canvas.translate(-_seenStart, -_seenStart);
-    canvas.clipPath(_squircle());
-    canvas.drawRect(_gridRect, Paint()..color = BrandColors.bell);
+    final squircle = _squircle();
+    canvas.clipPath(squircle);
+    canvas.drawRect(_gridRect, Paint()..color = BrandColors.iconBackground);
 
-    // The white bell on its own layer, so the band and slit can be cut out of it.
+    // The orange bell on its own layer, so the band and slit can be cut out of it.
     canvas.saveLayer(_gridRect, Paint());
-    final white = Paint()
-      ..color = BrandColors.onBell
+    final bell = Paint()
+      ..color = BrandColors.bell
       ..isAntiAlias = true;
     canvas.drawLine(
       const Offset(_cx, _cordStart),
       const Offset(_cx, _loopTop + _cordOverlap),
-      Paint.from(white)
+      Paint.from(bell)
         ..style = PaintingStyle.stroke
         ..strokeWidth = _cordWidth
         ..strokeCap = StrokeCap.round,
@@ -76,11 +87,11 @@ class _SuzuIconPainter extends CustomPainter {
     canvas.drawCircle(
       const Offset(_cx, _loopCy),
       _loopRadius,
-      Paint.from(white)
+      Paint.from(bell)
         ..style = PaintingStyle.stroke
         ..strokeWidth = _loopWidth,
     );
-    canvas.drawCircle(const Offset(_cx, _cy), _r, white);
+    canvas.drawCircle(const Offset(_cx, _cy), _r, bell);
 
     final hole = Paint()
       ..blendMode = BlendMode.clear
@@ -104,6 +115,16 @@ class _SuzuIconPainter extends CustomPainter {
     canvas.drawCircle(const Offset(_cx - _slitHalf, _slitY), _slitHoleRadius, hole);
     canvas.drawCircle(const Offset(_cx + _slitHalf, _slitY), _slitHoleRadius, hole);
     canvas.restore();
+
+    // The edge: a stroke twice as wide, centred on the mask, of which the inner half shows.
+    canvas.drawPath(
+      squircle,
+      Paint()
+        ..color = edge
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2 * _edgeWidth * _seenSize / size.width
+        ..isAntiAlias = true,
+    );
     canvas.restore();
   }
 
@@ -125,5 +146,5 @@ class _SuzuIconPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SuzuIconPainter oldDelegate) => false;
+  bool shouldRepaint(_SuzuIconPainter oldDelegate) => oldDelegate.edge != edge;
 }
