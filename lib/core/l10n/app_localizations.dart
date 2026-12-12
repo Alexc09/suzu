@@ -92,13 +92,13 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
 
-  /// App name in the Android task switcher. The app has no final name yet.
+  /// App name in the Android task switcher. The app name.
   ///
   /// In en, this message translates to:
   /// **'Suzu'**
   String get appTitle;
 
-  /// Placeholder pill where the app's name and logo will go (spec: Wordmark slot).
+  /// The app name in the wordmark slot (spec: Wordmark slot).
   ///
   /// In en, this message translates to:
   /// **'Suzu'**
