@@ -95,13 +95,13 @@ abstract class AppLocalizations {
   /// App name in the Android task switcher. The app has no final name yet.
   ///
   /// In en, this message translates to:
-  /// **'Music player'**
+  /// **'Suzu'**
   String get appTitle;
 
   /// Placeholder pill where the app's name and logo will go (spec: Wordmark slot).
   ///
   /// In en, this message translates to:
-  /// **'Name TBD'**
+  /// **'Suzu'**
   String get wordmarkPlaceholder;
 
   /// No description provided for @navHome.

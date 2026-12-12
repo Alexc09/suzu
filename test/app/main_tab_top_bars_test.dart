@@ -110,8 +110,8 @@ void main() {
       expect(find.byType(WordmarkSlot), findsOneWidget, reason: 'the body has no wordmark');
       expect(_inTopBar(find.byType(WordmarkSlot)), findsOneWidget);
       expect(
-        tester.getSemantics(_inTopBar(find.text('Name TBD'))),
-        isSemantics(label: 'Name TBD', isHeader: true),
+        tester.getSemantics(_inTopBar(find.text('Suzu'))),
+        isSemantics(label: 'Suzu', isHeader: true),
       );
       expect(find.byType(LargePageTitle), findsNothing);
       final firstSection = tester.getTopLeft(find.text('Recently played')).dy;

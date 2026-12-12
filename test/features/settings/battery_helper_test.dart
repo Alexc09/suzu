@@ -141,7 +141,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Choose “Unrestricted”.'), findsOneWidget);
       expect(find.text('Turn on “Autostart”.'), findsNothing);
-      expect(find.textContaining('Music player'), findsWidgets);
+      expect(find.textContaining('Suzu'), findsWidgets);
     });
 
     testWidgets('the button opens the settings, and the card follows on return', (tester) async {
