@@ -9,10 +9,10 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Music player';
+  String get appTitle => 'Suzu';
 
   @override
-  String get wordmarkPlaceholder => 'Name TBD';
+  String get wordmarkPlaceholder => 'Suzu';
 
   @override
   String get navHome => 'Home';

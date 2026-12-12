@@ -88,7 +88,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Name TBD'), findsOneWidget);
+      expect(find.text('Suzu'), findsOneWidget);
       expect(stepLabel('Step 1 of 4'), findsOneWidget);
       expect(find.byTooltip('Back'), findsNothing);
       await expectAccessibleTapTargets(tester);
