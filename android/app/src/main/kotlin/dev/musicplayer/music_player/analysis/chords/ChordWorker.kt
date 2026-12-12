@@ -39,16 +39,16 @@ class ChordWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     }
 
     /**
-     * Shows each new [ChordJobs.status] in the notification, at most once a second: the status changes for each
-     * percent, and a StateFlow keeps only the newest while this waits. One notification for all songs and models, so
-     * Fast then Detailed only changes its words.
+     * Shows each new [ChordJobs.status] in the notification ([ChordNotification.lookOf]), at most once a second: the
+     * status changes for each percent, and a StateFlow keeps only the newest while this waits. One notification for
+     * all songs and models, so Fast then Detailed only changes its words.
      */
     private suspend fun notify(jobs: ChordJobs) {
         val notification = ChordNotification(applicationContext)
         var wasPromoted: Boolean? = null
         jobs.status.collect { status ->
-            if (status == null) return@collect
-            val isPromoted = notification.tryPromote(this, status)
+            val look = ChordNotification.lookOf(status) ?: return@collect
+            val isPromoted = notification.tryPromote(this, look)
             if (isPromoted != wasPromoted) {
                 Log.i(TAG, if (isPromoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
                 wasPromoted = isPromoted

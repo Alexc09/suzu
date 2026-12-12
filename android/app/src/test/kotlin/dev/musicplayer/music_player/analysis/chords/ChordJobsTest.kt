@@ -165,17 +165,20 @@ class ChordJobsTest {
         )
     }
 
+    private fun status(id: Long, title: String, model: ChordModel, state: ChordJobState, percent: Int = 0) =
+        ChordJobStatus(id, title, model, state, percent)
+
     @Test
     fun fastChordsHaveAStatusToo() {
         jobs.add(ChordRequest(1, "content://song/1", ChordModel.FAST, "Paper Lanterns"))
-        assertEquals(ChordStatus(1, "Paper Lanterns", ChordModel.FAST, percent = 0, othersWaiting = 0), jobs.status.value)
+        assertEquals(listOf(status(1, "Paper Lanterns", ChordModel.FAST, ChordJobState.WAITING)), jobs.status.value)
         jobs.cancel(1)
-        assertNull(jobs.status.value)
+        assertEquals(emptyList<ChordJobStatus>(), jobs.status.value)
     }
 
     @Test
-    fun fastThenDetailedOfTheSameSongKeepsOneStatusThatSwitchesModel() {
-        val seen = ArrayList<ChordStatus?>()
+    fun fastThenDetailedOfTheSameSongKeepsAStatusThatSwitchesModel() {
+        val seen = ArrayList<List<ChordJobStatus>>()
         work = { _, onProgress, _ ->
             onProgress(0.4)
             seen.add(jobs.status.value)
@@ -183,26 +186,29 @@ class ChordJobsTest {
         }
         jobs.add(ChordRequest(1, "content://song/1", ChordModel.DETAILED, "Paper Lanterns"))
         jobs.add(ChordRequest(1, "content://song/1", ChordModel.FAST, "Paper Lanterns"))
-        val statuses = ArrayList<ChordStatus?>()
+        val statuses = ArrayList<List<ChordJobStatus>>()
         events.clear()
         jobs.listener = { event -> statuses.add(jobs.status.value); events.add(event) }
         jobs.runAll { false }
         assertEquals(
             listOf(
-                ChordStatus(1, "Paper Lanterns", ChordModel.FAST, 40, othersWaiting = 0),
-                ChordStatus(1, "Paper Lanterns", ChordModel.DETAILED, 40, othersWaiting = 0),
+                listOf(
+                    status(1, "Paper Lanterns", ChordModel.FAST, ChordJobState.RUNNING, 40),
+                    status(1, "Paper Lanterns", ChordModel.DETAILED, ChordJobState.WAITING),
+                ),
+                listOf(status(1, "Paper Lanterns", ChordModel.DETAILED, ChordJobState.RUNNING, 40)),
             ),
             seen,
         )
-        // Between the two models (when Fast's chords are sent) the status is already Detailed's, never null.
+        // Between the two models (when Fast's chords are sent) Detailed is already there, never nothing.
         val fastFinished = events.indexOfFirst { it is ChordEvent.Finished && it.request.model == ChordModel.FAST }
-        assertEquals(ChordStatus(1, "Paper Lanterns", ChordModel.DETAILED, 0, othersWaiting = 0), statuses[fastFinished])
-        assertNull(jobs.status.value)
+        assertEquals(listOf(status(1, "Paper Lanterns", ChordModel.DETAILED, ChordJobState.WAITING)), statuses[fastFinished])
+        assertEquals(emptyList<ChordJobStatus>(), jobs.status.value)
     }
 
     @Test
-    fun theStatusFollowsTheSongAtWorkAndCountsTheOtherSongs() {
-        val seen = ArrayList<ChordStatus?>()
+    fun theStatusHasEverySongInTheOrderTheyRun() {
+        val seen = ArrayList<List<ChordJobStatus>>()
         work = { _, onProgress, _ ->
             onProgress(0.4)
             seen.add(jobs.status.value)
@@ -214,22 +220,56 @@ class ChordJobsTest {
         jobs.add(ChordRequest(2, "content://song/2", ChordModel.DETAILED, "Night Ferry"))
         jobs.add(ChordRequest(3, "content://song/3", ChordModel.FAST, "Glass River"))
         jobs.add(ChordRequest(2, "content://song/2", ChordModel.FAST, "Night Ferry"))
-        // Fast songs go first; song 2 waits for both models but is one song.
-        assertEquals(ChordStatus(3, "Glass River", ChordModel.FAST, 0, othersWaiting = 2), jobs.status.value)
+        val lanterns = status(1, "Paper Lanterns", ChordModel.DETAILED, ChordJobState.WAITING)
+        val ferry = status(2, "Night Ferry", ChordModel.DETAILED, ChordJobState.WAITING)
+        val ferryFast = status(2, "Night Ferry", ChordModel.FAST, ChordJobState.WAITING)
+        val river = status(3, "Glass River", ChordModel.FAST, ChordJobState.WAITING)
+        // Fast songs go first.
+        assertEquals(listOf(river, ferryFast, lanterns, ferry), jobs.status.value)
         jobs.runAll { false }
+        fun running(job: ChordJobStatus) = job.copy(state = ChordJobState.RUNNING, percent = 40)
         assertEquals(
             listOf(
-                ChordStatus(3, "Glass River", ChordModel.FAST, 40, othersWaiting = 2),
-                ChordStatus(3, "Glass River", ChordModel.FAST, 40, othersWaiting = 2),
-                ChordStatus(2, "Night Ferry", ChordModel.FAST, 40, othersWaiting = 1),
-                ChordStatus(2, "Night Ferry", ChordModel.FAST, 40, othersWaiting = 1),
-                ChordStatus(1, "Paper Lanterns", ChordModel.DETAILED, 40, othersWaiting = 1),
-                ChordStatus(1, "Paper Lanterns", ChordModel.DETAILED, 40, othersWaiting = 1),
-                ChordStatus(2, "Night Ferry", ChordModel.DETAILED, 40, othersWaiting = 0),
-                ChordStatus(2, "Night Ferry", ChordModel.DETAILED, 40, othersWaiting = 0),
+                listOf(running(river), ferryFast, lanterns, ferry),
+                listOf(running(river), ferryFast, lanterns, ferry),
+                listOf(running(ferryFast), lanterns, ferry),
+                listOf(running(ferryFast), lanterns, ferry),
+                listOf(running(lanterns), ferry),
+                listOf(running(lanterns), ferry),
+                listOf(running(ferry)),
+                listOf(running(ferry)),
             ),
             seen,
         )
-        assertNull(jobs.status.value)
+        assertEquals(emptyList<ChordJobStatus>(), jobs.status.value)
+    }
+
+    @Test
+    fun detailedPausedByFastOfAnotherSongStaysInTheStatusWithItsPercent() {
+        val seen = ArrayList<List<ChordJobStatus>>()
+        var isFirstRun = true
+        work = { request, onProgress, isCancelled ->
+            if (request.model == ChordModel.DETAILED && isFirstRun) {
+                isFirstRun = false
+                onProgress(0.4)
+                jobs.add(ChordRequest(2, "content://song/2", ChordModel.FAST, "Night Ferry"))
+                if (isCancelled()) throw CancellationException()
+            }
+            onProgress(0.5)
+            seen.add(jobs.status.value)
+            none
+        }
+        jobs.add(ChordRequest(1, "content://song/1", ChordModel.DETAILED, "Paper Lanterns"))
+        jobs.runAll { false }
+        assertEquals(
+            listOf(
+                listOf(
+                    status(2, "Night Ferry", ChordModel.FAST, ChordJobState.RUNNING, 50),
+                    status(1, "Paper Lanterns", ChordModel.DETAILED, ChordJobState.PAUSED, 40),
+                ),
+                listOf(status(1, "Paper Lanterns", ChordModel.DETAILED, ChordJobState.RUNNING, 50)),
+            ),
+            seen,
+        )
     }
 }

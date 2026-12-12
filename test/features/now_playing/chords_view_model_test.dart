@@ -198,6 +198,21 @@ void main() {
     expect(choice().detailed.stage, ChordWorkStage.waiting);
   });
 
+  test('Detailed of one song, then Fast of another: Detailed waits with its progress, then goes on', () async {
+    final other = (await db.select(db.songs).get()).map((song) => song.id).last;
+    container.listen(songChordChoiceProvider(other), (_, _) {});
+    await actions().pick(songId, ChordModel.detailed);
+    service.sendProgress(songId, 0.4, model: ChordModel.detailed);
+    await actions().pick(other, ChordModel.fast);
+    expect(choice(other).fast.stage, ChordWorkStage.running);
+    expect(choice().detailed, (stage: ChordWorkStage.waiting, progress: 0.4));
+
+    service.finish(other, _chords());
+    await settle();
+    expect(choice().detailed, (stage: ChordWorkStage.running, progress: 0.4));
+    expect(service.cancelled, isEmpty);
+  });
+
   test('opening the chords brings Detailed when it is wanted and only Fast is there', () async {
     await actions().open(songId);
     await finish(ChordModel.fast);

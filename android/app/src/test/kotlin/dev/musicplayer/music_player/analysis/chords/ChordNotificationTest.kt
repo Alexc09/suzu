@@ -3,27 +3,52 @@ package dev.musicplayer.music_player.analysis.chords
 import dev.musicplayer.music_player.analysis.job.StringsXml.textOf
 import dev.musicplayer.music_player.extras.OpenRequests
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ChordNotificationTest {
-    private val detailed = ChordStatus(7, "Paper Lanterns", ChordModel.DETAILED, percent = 40, othersWaiting = 0)
+    private val lanterns = ChordJobStatus(7, "Paper Lanterns", ChordModel.DETAILED, ChordJobState.RUNNING, percent = 40)
+    private val ferry = ChordJobStatus(8, "Night Ferry", ChordModel.FAST, ChordJobState.WAITING, percent = 0)
+    private val river = ChordJobStatus(9, "Glass River", ChordModel.DETAILED, ChordJobState.WAITING, percent = 0)
+
+    private fun title(vararg jobs: ChordJobStatus) = textOf(ChordNotification.lookOf(jobs.toList())!!.title)
+    private fun text(vararg jobs: ChordJobStatus) = textOf(ChordNotification.lookOf(jobs.toList())!!.text)
 
     @Test
     fun `the title has the percent, then the song, so folded Android still shows both`() {
-        assertEquals("40% · Paper Lanterns", textOf(ChordNotification.titleOf(detailed)))
-        assertEquals("40% · Paper Lanterns", textOf(ChordNotification.titleOf(detailed.copy(model = ChordModel.FAST))))
+        assertEquals("40% · Paper Lanterns", title(lanterns))
+        assertEquals("40% · Paper Lanterns", title(lanterns.copy(model = ChordModel.FAST)))
     }
 
     @Test
     fun `the text names the model`() {
-        assertEquals("Analysing chords with Detailed.", textOf(ChordNotification.textOf(detailed)))
-        assertEquals("Analysing chords with Fast.", textOf(ChordNotification.textOf(detailed.copy(model = ChordModel.FAST))))
+        assertEquals("Analysing chords with Detailed.", text(lanterns))
+        assertEquals("Analysing chords with Fast.", text(lanterns.copy(model = ChordModel.FAST)))
     }
 
     @Test
     fun `songs that wait are counted after the model, one song or several`() {
-        assertEquals("Analysing chords with Detailed. 2 more songs waiting.", textOf(ChordNotification.textOf(detailed.copy(othersWaiting = 2))))
-        assertEquals("Analysing chords with Fast. 1 more song waiting.", textOf(ChordNotification.textOf(detailed.copy(model = ChordModel.FAST, othersWaiting = 1))))
+        assertEquals("Analysing chords with Detailed. 2 more songs waiting.", text(lanterns, ferry, river))
+        assertEquals("Analysing chords with Fast. 1 more song waiting.", text(lanterns.copy(model = ChordModel.FAST), river))
+    }
+
+    @Test
+    fun `Detailed paused by Fast of another song is still counted, and the running song is shown`() {
+        val paused = lanterns.copy(state = ChordJobState.PAUSED)
+        val running = ferry.copy(state = ChordJobState.RUNNING, percent = 30)
+        val look = ChordNotification.lookOf(listOf(running, paused, river))!!
+        assertEquals(8L, look.songId)
+        assertEquals("30% · Night Ferry", textOf(look.title))
+        assertEquals("Analysing chords with Fast. 2 more songs waiting.", textOf(look.text))
+        assertEquals(30, look.percent)
+    }
+
+    @Test
+    fun `both models of one song count it once, and without a running song the first in line shows`() {
+        val look = ChordNotification.lookOf(listOf(ferry, lanterns.copy(state = ChordJobState.PAUSED), ferry.copy(model = ChordModel.DETAILED)))!!
+        assertEquals("0% · Night Ferry", textOf(look.title))
+        assertEquals("Analysing chords with Fast. 1 more song waiting.", textOf(look.text))
+        assertNull(ChordNotification.lookOf(emptyList()))
     }
 
     @Test

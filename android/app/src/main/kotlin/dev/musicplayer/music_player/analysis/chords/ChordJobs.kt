@@ -10,12 +10,20 @@ import kotlinx.coroutines.flow.asStateFlow
 /** [title] names the song in the notification. */
 data class ChordRequest(val songId: Long, val uri: String, val model: ChordModel, val title: String = "")
 
-/**
- * What the notification shows while chords are waiting or at work: the song at work (otherwise the first in line), its
- * [model], its [percent] (0..100), and how many other songs wait for chords.
- */
-data class ChordStatus(val songId: Long, val title: String, val model: ChordModel, val percent: Int, val othersWaiting: Int)
+/** Where one song's chords with one model stand. */
+enum class ChordJobState {
+    /** Worked on now. */
+    RUNNING,
 
+    /** Begun, then set aside (a Fast song went first, or Android stopped the work): goes on from [ChordJobStatus.percent]. */
+    PAUSED,
+
+    /** Not begun yet. */
+    WAITING,
+}
+
+/** One song and model that the user asked chords for: [percent] is 0..100, rounded down. */
+data class ChordJobStatus(val songId: Long, val title: String, val model: ChordModel, val state: ChordJobState, val percent: Int)
 /** Why a song has no chords. */
 enum class ChordFailure { MODEL_MISSING, UNREADABLE_SONG, NOT_ENOUGH_MEMORY, OTHER }
 
@@ -44,6 +52,9 @@ class ChordJobs(
         @Volatile var isCancelled = false
         @Volatile var lastPercent = -1
 
+        /** Taken from the line at least once: if it waits again, it is paused. */
+        @Volatile var hasRun = false
+
         /** Goes away with the job, so a cancelled or finished song keeps no memory. */
         val unfinished = UnfinishedSong()
     }
@@ -60,13 +71,14 @@ class ChordJobs(
     /** A song is waiting or running: the library analysis waits before its next song. */
     val isBusy: StateFlow<Boolean> = mutableIsBusy.asStateFlow()
 
-    private val mutableStatus = MutableStateFlow<ChordStatus?>(null)
+    private val mutableStatus = MutableStateFlow<List<ChordJobStatus>>(emptyList())
 
     /**
-     * Not null while chords are waiting or running, Fast or Detailed: the user sees them in a notification. It goes
-     * straight from one song or model to the next, so the notification stays. Changes at most once for each percent.
+     * Every song and model asked for and not yet done, in the order they run: the one at work first, then the paused
+     * and waiting ones in line. The notification shows it. Empty only when there is nothing left, so going from one
+     * song or model to the next keeps the notification. Changes at most once for each percent.
      */
-    val status: StateFlow<ChordStatus?> = mutableStatus.asStateFlow()
+    val status: StateFlow<List<ChordJobStatus>> = mutableStatus.asStateFlow()
 
     /** Gets every event, on the thread that works. Returns false when Flutter can't be told. */
     @Volatile var listener: ((ChordEvent) -> Boolean)? = null
@@ -99,7 +111,7 @@ class ChordJobs(
         while (!isStopped()) {
             val job = synchronized(lock) {
                 if (running != null) return
-                waiting.removeFirstOrNull()?.also { running = it; updateBusy() }
+                waiting.removeFirstOrNull()?.also { it.hasRun = true; running = it; updateBusy() }
             } ?: return
             val result = run(job, isStopped)
             synchronized(lock) {
@@ -164,20 +176,19 @@ class ChordJobs(
         updateStatus()
     }
 
-    /**
-     * The song at work, otherwise the first that waits. Other songs are counted once each, so the Detailed chords of
-     * the song whose Fast chords run are not "1 more waiting". Called with [lock].
-     */
+    /** Called with [lock]. */
     private fun updateStatus() {
-        val wanted = allJobs().filter { !it.isCancelled }
-        val first = wanted.firstOrNull { it === running } ?: wanted.firstOrNull()
-        mutableStatus.value = first?.let { job ->
-            ChordStatus(
+        mutableStatus.value = (listOfNotNull(running) + waiting).filter { !it.isCancelled }.map { job ->
+            ChordJobStatus(
                 songId = job.request.songId,
                 title = job.request.title,
                 model = job.request.model,
+                state = when {
+                    job === running -> ChordJobState.RUNNING
+                    job.hasRun -> ChordJobState.PAUSED
+                    else -> ChordJobState.WAITING
+                },
                 percent = job.lastPercent.coerceIn(0, 100),
-                othersWaiting = wanted.map { it.request.songId }.filter { it != job.request.songId }.distinct().size,
             )
         }
     }
