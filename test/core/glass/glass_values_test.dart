@@ -68,6 +68,40 @@ void main() {
     }
   }
 
+  for (final theme in AppThemeChoice.values) {
+    for (final brightness in Brightness.values) {
+      testWidgets('the words on a solid drop keep 4.5:1: $theme, $brightness', (tester) async {
+        late GlassControlColors controls;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildAppTheme(theme, brightness),
+            home: Builder(
+              builder: (context) {
+                controls = GlassControlColors.of(context);
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+        double contrast(Color a, Color b) {
+          final lights = [a.computeLuminance(), b.computeLuminance()]..sort();
+          return (lights.last + 0.05) / (lights.first + 0.05);
+        }
+
+        final colors = controls.colors;
+        // The bar's and the tabs' picked word is in the text colour; a choice's in the icon colour.
+        for (final (kind, word) in [
+          (GlassDropKind.bottomBar, colors.onSurface),
+          (GlassDropKind.libraryTabs, colors.onSurface),
+          (GlassDropKind.choice, colors.onSecondaryContainer),
+        ]) {
+          final drop = kind.look(controls, isGlass: false).top;
+          expect(contrast(word, drop), greaterThanOrEqualTo(4.5), reason: '$kind');
+        }
+      });
+    }
+  }
+
   test('the shader gets one number per uniform, for every kind and theme', () {
     const floatUniforms = 40;
     for (final kind in GlassKind.values) {

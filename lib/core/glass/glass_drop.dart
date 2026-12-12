@@ -37,7 +37,8 @@ enum GlassDropKind {
     final scheme = colors.colors;
     final secondary = scheme.secondaryContainer;
     if (!isGlass) {
-      return GlassDropLook.solid(secondary, ring: this == choice ? colors.choiceRingSolid : null);
+      if (this == choice) return GlassDropLook.solid(secondary, ring: colors.choiceRingSolid);
+      return GlassDropLook.solid(_solidTabFill(scheme));
     }
     final tone = colors.tone;
     if (this == choice) {
@@ -62,6 +63,24 @@ enum GlassDropKind {
       hairline: tone.hairline(scheme),
     );
   }
+}
+
+/// The solid drop of the bottom bar and the Library tabs. Its word keeps the text colour, so where
+/// the tile colour is too dark for it (Fox's near-black tiles), the drop is the glass drop's colour
+/// instead: the main colour at 13% over the page. (A choice's picked word is in the tile's icon
+/// colour, so its drop keeps the tile colour.)
+Color _solidTabFill(ColorScheme scheme) {
+  final secondary = scheme.secondaryContainer;
+  if (_contrast(scheme.onSurface, secondary) >= _minWordContrast) return secondary;
+  return Color.alphaBlend(scheme.primary.withValues(alpha: _pageDropShare), scheme.surface);
+}
+
+const double _minWordContrast = 4.5;
+const double _pageDropShare = 0.13;
+
+double _contrast(Color a, Color b) {
+  final lights = [a.computeLuminance(), b.computeLuminance()]..sort();
+  return (lights.last + 0.05) / (lights.first + 0.05);
 }
 
 /// Paints the drop behind the picked [GlassDropTarget] inside [child], and moves it there when
