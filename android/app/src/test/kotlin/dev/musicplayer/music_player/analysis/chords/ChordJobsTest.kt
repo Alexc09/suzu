@@ -171,9 +171,9 @@ class ChordJobsTest {
     @Test
     fun fastChordsHaveAStatusToo() {
         jobs.add(ChordRequest(1, "content://song/1", ChordModel.FAST, "Paper Lanterns"))
-        assertEquals(listOf(status(1, "Paper Lanterns", ChordModel.FAST, ChordJobState.WAITING)), jobs.status.value)
+        assertEquals(listOf(status(1, "Paper Lanterns", ChordModel.FAST, ChordJobState.WAITING)), jobs.status.value.jobs)
         jobs.cancel(1)
-        assertEquals(emptyList<ChordJobStatus>(), jobs.status.value)
+        assertEquals(emptyList<ChordJobStatus>(), jobs.status.value.jobs)
     }
 
     @Test
@@ -181,14 +181,14 @@ class ChordJobsTest {
         val seen = ArrayList<List<ChordJobStatus>>()
         work = { _, onProgress, _ ->
             onProgress(0.4)
-            seen.add(jobs.status.value)
+            seen.add(jobs.status.value.jobs)
             none
         }
         jobs.add(ChordRequest(1, "content://song/1", ChordModel.DETAILED, "Paper Lanterns"))
         jobs.add(ChordRequest(1, "content://song/1", ChordModel.FAST, "Paper Lanterns"))
         val statuses = ArrayList<List<ChordJobStatus>>()
         events.clear()
-        jobs.listener = { event -> statuses.add(jobs.status.value); events.add(event) }
+        jobs.listener = { event -> statuses.add(jobs.status.value.jobs); events.add(event) }
         jobs.runAll { false }
         assertEquals(
             listOf(
@@ -203,7 +203,7 @@ class ChordJobsTest {
         // Between the two models (when Fast's chords are sent) Detailed is already there, never nothing.
         val fastFinished = events.indexOfFirst { it is ChordEvent.Finished && it.request.model == ChordModel.FAST }
         assertEquals(listOf(status(1, "Paper Lanterns", ChordModel.DETAILED, ChordJobState.WAITING)), statuses[fastFinished])
-        assertEquals(emptyList<ChordJobStatus>(), jobs.status.value)
+        assertEquals(emptyList<ChordJobStatus>(), jobs.status.value.jobs)
     }
 
     @Test
@@ -211,9 +211,9 @@ class ChordJobsTest {
         val seen = ArrayList<List<ChordJobStatus>>()
         work = { _, onProgress, _ ->
             onProgress(0.4)
-            seen.add(jobs.status.value)
+            seen.add(jobs.status.value.jobs)
             onProgress(0.405)
-            seen.add(jobs.status.value)
+            seen.add(jobs.status.value.jobs)
             none
         }
         jobs.add(ChordRequest(1, "content://song/1", ChordModel.DETAILED, "Paper Lanterns"))
@@ -225,7 +225,7 @@ class ChordJobsTest {
         val ferryFast = status(2, "Night Ferry", ChordModel.FAST, ChordJobState.WAITING)
         val river = status(3, "Glass River", ChordModel.FAST, ChordJobState.WAITING)
         // Fast songs go first.
-        assertEquals(listOf(river, ferryFast, lanterns, ferry), jobs.status.value)
+        assertEquals(listOf(river, ferryFast, lanterns, ferry), jobs.status.value.jobs)
         jobs.runAll { false }
         fun running(job: ChordJobStatus) = job.copy(state = ChordJobState.RUNNING, percent = 40)
         assertEquals(
@@ -241,7 +241,7 @@ class ChordJobsTest {
             ),
             seen,
         )
-        assertEquals(emptyList<ChordJobStatus>(), jobs.status.value)
+        assertEquals(emptyList<ChordJobStatus>(), jobs.status.value.jobs)
     }
 
     @Test
@@ -256,7 +256,7 @@ class ChordJobsTest {
                 if (isCancelled()) throw CancellationException()
             }
             onProgress(0.5)
-            seen.add(jobs.status.value)
+            seen.add(jobs.status.value.jobs)
             none
         }
         jobs.add(ChordRequest(1, "content://song/1", ChordModel.DETAILED, "Paper Lanterns"))
@@ -271,5 +271,24 @@ class ChordJobsTest {
             ),
             seen,
         )
+    }
+
+    @Test
+    fun aRunCountsItsDoneSongsUntilNothingIsLeft() {
+        val done = ArrayList<Int>()
+        work = { request, _, _ ->
+            done.add(jobs.status.value.done)
+            if (request.songId == 2L) throw ModelsMissingException("no file")
+            none
+        }
+        jobs.add(song(1))
+        jobs.add(song(2))
+        jobs.add(song(3))
+        jobs.runAll { false }
+        // A failed song counts as done too.
+        assertEquals(listOf(0, 1, 2), done)
+        assertEquals(ChordRun.NONE, jobs.status.value)
+        jobs.add(song(4))
+        assertEquals(0, jobs.status.value.done)
     }
 }

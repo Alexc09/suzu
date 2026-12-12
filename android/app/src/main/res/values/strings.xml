@@ -35,12 +35,22 @@
     <!-- The chords' text, with the model's name as in Settings › Chords. -->
     <string name="chords_notification_text_fast">Analysing chords with Fast.</string>
     <string name="chords_notification_text_detailed">Analysing chords with Detailed.</string>
-    <!-- As above, while other songs wait for chords: "Analysing chords with Detailed. 2 more songs waiting." -->
-    <string name="chords_notification_text_fast_waiting">Analysing chords with Fast. %1$s</string>
-    <string name="chords_notification_text_detailed_waiting">Analysing chords with Detailed. %1$s</string>
-    <plurals name="chords_notification_waiting">
-        <item quantity="one">%1$d more song waiting.</item>
-        <item quantity="other">%1$d more songs waiting.</item>
+    <!-- Chords of several songs. Title: the bar's percent, then songs done of all songs in this run: "28% · 0 of 4 songs". -->
+    <plurals name="chords_notification_run_title">
+        <item quantity="one">%1$d%% · %2$d of %3$d song</item>
+        <item quantity="other">%1$d%% · %2$d of %3$d songs</item>
+    </plurals>
+    <!-- One line per song, opened: the song's name before the model, so a long line loses the model. "40% · APRIL (The Blue Bird) · Detailed" -->
+    <string name="chords_notification_line_working">%1$d%% · %2$s · %3$s</string>
+    <!-- "Waiting · Song C · Detailed" -->
+    <string name="chords_notification_line_waiting">Waiting · %1$s · %2$s</string>
+    <!-- The models' names, as in Settings › Chords. -->
+    <string name="chords_model_fast">Fast</string>
+    <string name="chords_model_detailed">Detailed</string>
+    <!-- After 5 lines: "and 3 more waiting" -->
+    <plurals name="chords_notification_more_waiting">
+        <item quantity="one">and %1$d more waiting</item>
+        <item quantity="other">and %1$d more waiting</item>
     </plurals>
 
     <!-- Android Auto browse tree (car/CarBrowseTree). -->

@@ -24,6 +24,16 @@ enum class ChordJobState {
 
 /** One song and model that the user asked chords for: [percent] is 0..100, rounded down. */
 data class ChordJobStatus(val songId: Long, val title: String, val model: ChordModel, val state: ChordJobState, val percent: Int)
+
+/**
+ * The chords at work: [jobs] not yet done, in the order they run (the one at work first), and how many of this run
+ * are [done] (finished or failed). A run lasts while [jobs] is not empty; then [done] starts again at 0.
+ */
+data class ChordRun(val jobs: List<ChordJobStatus>, val done: Int) {
+    companion object {
+        val NONE = ChordRun(emptyList(), 0)
+    }
+}
 /** Why a song has no chords. */
 enum class ChordFailure { MODEL_MISSING, UNREADABLE_SONG, NOT_ENOUGH_MEMORY, OTHER }
 
@@ -71,14 +81,17 @@ class ChordJobs(
     /** A song is waiting or running: the library analysis waits before its next song. */
     val isBusy: StateFlow<Boolean> = mutableIsBusy.asStateFlow()
 
-    private val mutableStatus = MutableStateFlow<List<ChordJobStatus>>(emptyList())
+    private val mutableStatus = MutableStateFlow(ChordRun.NONE)
+
+    /** Finished or failed since the run began. Changed with [lock]. */
+    private var doneInRun = 0
 
     /**
      * Every song and model asked for and not yet done, in the order they run: the one at work first, then the paused
-     * and waiting ones in line. The notification shows it. Empty only when there is nothing left, so going from one
-     * song or model to the next keeps the notification. Changes at most once for each percent.
+     * and waiting ones in line; and how many are done. The notification shows it. No jobs only when there is nothing
+     * left, so going from one song or model to the next keeps the notification. Changes at most once for each percent.
      */
-    val status: StateFlow<List<ChordJobStatus>> = mutableStatus.asStateFlow()
+    val status: StateFlow<ChordRun> = mutableStatus.asStateFlow()
 
     /** Gets every event, on the thread that works. Returns false when Flutter can't be told. */
     @Volatile var listener: ((ChordEvent) -> Boolean)? = null
@@ -116,6 +129,7 @@ class ChordJobs(
             val result = run(job, isStopped)
             synchronized(lock) {
                 running = null
+                if (result != null && !job.isCancelled) doneInRun++
                 if (result == null && !job.isCancelled) waiting.add(if (job.request.model == ChordModel.FAST) 0 else waitingFast(), job)
                 updateBusy()
             }
@@ -178,7 +192,7 @@ class ChordJobs(
 
     /** Called with [lock]. */
     private fun updateStatus() {
-        mutableStatus.value = (listOfNotNull(running) + waiting).filter { !it.isCancelled }.map { job ->
+        val jobs = (listOfNotNull(running) + waiting).filter { !it.isCancelled }.map { job ->
             ChordJobStatus(
                 songId = job.request.songId,
                 title = job.request.title,
@@ -191,5 +205,7 @@ class ChordJobs(
                 percent = job.lastPercent.coerceIn(0, 100),
             )
         }
+        if (jobs.isEmpty()) doneInRun = 0
+        mutableStatus.value = ChordRun(jobs, doneInRun)
     }
 }

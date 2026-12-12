@@ -20,44 +20,65 @@ class ChordNotificationTest {
     private val ferry = ChordJobStatus(8, "Night Ferry", ChordModel.FAST, ChordJobState.WAITING, percent = 0)
     private val river = ChordJobStatus(9, "Glass River", ChordModel.DETAILED, ChordJobState.WAITING, percent = 0)
 
-    private fun title(vararg jobs: ChordJobStatus) = textOf(ChordNotification.lookOf(jobs.toList())!!.title)
-    private fun text(vararg jobs: ChordJobStatus) = textOf(ChordNotification.lookOf(jobs.toList())!!.text)
+    private fun look(vararg jobs: ChordJobStatus, done: Int = 0) = ChordNotification.lookOf(ChordRun(jobs.toList(), done))!!
+    private fun title(vararg jobs: ChordJobStatus, done: Int = 0) = textOf(look(*jobs, done = done).title)
+    private fun lines(vararg jobs: ChordJobStatus, done: Int = 0) = look(*jobs, done = done).lines.map { textOf(it) }
 
     @Test
-    fun `the title has the percent, then the song, so folded Android still shows both`() {
+    fun `one song, the title has the percent, then the song, so folded Android still shows both`() {
         assertEquals("40% · Paper Lanterns", title(lanterns))
         assertEquals("40% · Paper Lanterns", title(lanterns.copy(model = ChordModel.FAST)))
+        assertEquals(emptyList<String>(), lines(lanterns))
     }
 
     @Test
-    fun `the text names the model`() {
-        assertEquals("Analysing chords with Detailed.", text(lanterns))
-        assertEquals("Analysing chords with Fast.", text(lanterns.copy(model = ChordModel.FAST)))
+    fun `one song, the text names the model`() {
+        assertEquals("Analysing chords with Detailed.", textOf(look(lanterns).text))
+        assertEquals("Analysing chords with Fast.", textOf(look(lanterns.copy(model = ChordModel.FAST)).text))
     }
 
     @Test
-    fun `songs that wait are counted after the model, one song or several`() {
-        assertEquals("Analysing chords with Detailed. 2 more songs waiting.", text(lanterns, ferry, river))
-        assertEquals("Analysing chords with Fast. 1 more song waiting.", text(lanterns.copy(model = ChordModel.FAST), river))
+    fun `one song left after others are done goes back to the one-song form`() {
+        val left = river.copy(state = ChordJobState.RUNNING, percent = 62)
+        assertEquals("62% · Glass River", title(left, done = 3))
+        assertEquals(62, look(left, done = 3).percent)
     }
 
     @Test
-    fun `Detailed paused by Fast of another song is still counted, and the running song is shown`() {
+    fun `several songs, the bar is the mean of all, the title counts done of all, a line per song`() {
+        val ferryRunning = ferry.copy(state = ChordJobState.RUNNING, percent = 70)
+        val tide = ChordJobStatus(10, "Low Tide", ChordModel.FAST, ChordJobState.WAITING, percent = 0)
+        // (40 + 70 + 0 + 0) / 4 = 27.5, rounded down.
+        val several = look(lanterns, ferryRunning, river, tide)
+        assertEquals("27% · 0 of 4 songs", textOf(several.title))
+        assertEquals(27, several.percent)
+        assertEquals(
+            listOf("40% · Paper Lanterns · Detailed", "70% · Night Ferry · Fast", "Waiting · Glass River · Detailed", "Waiting · Low Tide · Fast"),
+            several.lines.map { textOf(it) },
+        )
+        assertEquals("40% · Paper Lanterns · Detailed", textOf(several.text))
+        // One done counts 100%: (100 + 40 + 0) / 3 = 46.
+        assertEquals("46% · 1 of 3 songs", title(lanterns, river, done = 1))
+    }
+
+    @Test
+    fun `Detailed paused by Fast of another song keeps its line, as waiting, and its percent in the bar`() {
         val paused = lanterns.copy(state = ChordJobState.PAUSED)
         val running = ferry.copy(state = ChordJobState.RUNNING, percent = 30)
-        val look = ChordNotification.lookOf(listOf(running, paused, river))!!
-        assertEquals(8L, look.songId)
-        assertEquals("30% · Night Ferry", textOf(look.title))
-        assertEquals("Analysing chords with Fast. 2 more songs waiting.", textOf(look.text))
-        assertEquals(30, look.percent)
+        val several = look(running, paused)
+        assertEquals(8L, several.songId)
+        assertEquals("35% · 0 of 2 songs", textOf(several.title))
+        assertEquals(listOf("30% · Night Ferry · Fast", "Waiting · Paper Lanterns · Detailed"), several.lines.map { textOf(it) })
     }
 
     @Test
-    fun `both models of one song count it once, and without a running song the first in line shows`() {
-        val look = ChordNotification.lookOf(listOf(ferry, lanterns.copy(state = ChordJobState.PAUSED), ferry.copy(model = ChordModel.DETAILED)))!!
-        assertEquals("0% · Night Ferry", textOf(look.title))
-        assertEquals("Analysing chords with Fast. 1 more song waiting.", textOf(look.text))
-        assertNull(ChordNotification.lookOf(emptyList()))
+    fun `at most five song lines, then how many more wait`() {
+        val queue = listOf(lanterns) + (1..7).map { ChordJobStatus(20L + it, "Song $it", ChordModel.FAST, ChordJobState.WAITING, 0) }
+        val shown = lines(*queue.toTypedArray())
+        assertEquals(6, shown.size)
+        assertEquals("Waiting · Song 4 · Fast", shown[4])
+        assertEquals("and 3 more waiting", shown[5])
+        assertNull(ChordNotification.lookOf(ChordRun.NONE))
     }
 
     @Test
@@ -69,6 +90,15 @@ class ChordNotificationTest {
         assertTrue(showsAtOnce)
         assertEquals("40% · Paper Lanterns", notification.extras.getString(Notification.EXTRA_TITLE))
         assertEquals(40, notification.extras.getInt(Notification.EXTRA_PROGRESS))
+    }
+
+    @Test
+    fun `several songs, the lines are the opened text, and the bar stays`() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val lines = listOf("40% · Paper Lanterns · Detailed", "Waiting · Glass River · Detailed")
+        val notification = ChordNotification.fill(NotificationCompat.Builder(context, "test"), "20% · 0 of 2 songs", lines[0], 20, lines).build()
+        assertEquals(lines.joinToString("\n"), notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
+        assertEquals(20, notification.extras.getInt(Notification.EXTRA_PROGRESS))
     }
 
     @Test
