@@ -84,6 +84,31 @@ void main() {
     expectWhole(song, 10000);
   });
 
+  test(
+    'in a steady song every bar of the table takes the same time, though the beats were heard unevenly',
+    () {
+      // Beats every half second from 2 s, each 0 to 30 ms late; chords every 2 s.
+      final song = timeline(
+        [for (var at = 0; at < 60000; at += 2000) chord(at, at + 2000, at ~/ 2000 % 12)],
+        lengthMs: 60000,
+        beats: [for (var i = 0; i < 116; i++) ms(2000 + 500 * i + (i * 7) % 31)],
+      )!;
+      final bars = [
+        for (var beat = 4; beat + 4 < song.beatCount; beat += 4)
+          (song.timeOfBeat(beat + 4) - song.timeOfBeat(beat)).inMicroseconds,
+      ];
+      expect(
+        bars.reduce((a, b) => a > b ? a : b) - bars.reduce((a, b) => a < b ? a : b),
+        lessThan(10),
+      );
+      expect(
+        song.timeOfBeat(1),
+        lessThan(ms(750)),
+        reason: 'the tempo goes on before the first heard beat',
+      );
+    },
+  );
+
   test('the same chord twice in a row is one', () {
     expect(laid(timeline([chord(0, 5000, 2), chord(5000, 10000, 2)])!), [(2, 0, 20)]);
   });

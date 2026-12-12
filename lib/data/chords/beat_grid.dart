@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'steady_tempo.dart';
+
 /// Without beats from the analysis: 100 a minute.
 const Duration _fallbackBeat = Duration(milliseconds: 600);
 
@@ -26,7 +28,8 @@ const int _steadyGaps = 8;
 const double _sameTempo = 0.03;
 
 /// [beats] without doubles, slips and holes, and carried on to both ends of the song: the start of
-/// every beat, then the end of the song.
+/// every beat, then the end of the song. A song in one steady tempo gets that tempo ([steadyBeats]),
+/// so every bar of the table takes the same time.
 List<Duration> beatGrid(List<Duration> beats, Duration songLength) {
   final sorted = <Duration>[];
   for (final beat in [...beats]..sort()) {
@@ -34,13 +37,14 @@ List<Duration> beatGrid(List<Duration> beats, Duration songLength) {
     if (sorted.isEmpty || beat - sorted.last >= _shortestBeat) sorted.add(beat);
   }
   final found = _mendSlips(sorted);
+  final marks = steadyBeats(found, songLength) ?? found;
   final gaps = [
-    for (var i = 1; i < found.length; i++)
-      if (found[i] - found[i - 1] <= _longestBeat) found[i] - found[i - 1],
+    for (var i = 1; i < marks.length; i++)
+      if (marks[i] - marks[i - 1] <= _longestBeat) marks[i] - marks[i - 1],
   ]..sort();
   final period = gaps.isEmpty ? _fallbackBeat : gaps[gaps.length ~/ 2];
   final grid = [Duration.zero];
-  for (final mark in [...found, songLength]) {
+  for (final mark in [...marks, songLength]) {
     // Evenly filled up to the next known time; what is nearer than half a beat is the same beat.
     final from = grid.last;
     final steps = ((mark - from).inMicroseconds / period.inMicroseconds).round();
