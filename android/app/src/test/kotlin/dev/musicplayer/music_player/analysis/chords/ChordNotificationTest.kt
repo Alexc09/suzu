@@ -1,11 +1,20 @@
 package dev.musicplayer.music_player.analysis.chords
 
+import android.app.Notification
+import androidx.core.app.NotificationCompat
+import androidx.test.core.app.ApplicationProvider
 import dev.musicplayer.music_player.analysis.job.StringsXml.textOf
 import dev.musicplayer.music_player.extras.OpenRequests
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class ChordNotificationTest {
     private val lanterns = ChordJobStatus(7, "Paper Lanterns", ChordModel.DETAILED, ChordJobState.RUNNING, percent = 40)
     private val ferry = ChordJobStatus(8, "Night Ferry", ChordModel.FAST, ChordJobState.WAITING, percent = 0)
@@ -49,6 +58,17 @@ class ChordNotificationTest {
         assertEquals("0% · Night Ferry", textOf(look.title))
         assertEquals("Analysing chords with Fast. 1 more song waiting.", textOf(look.text))
         assertNull(ChordNotification.lookOf(emptyList()))
+    }
+
+    @Test
+    fun `the notification shows at once, as Fast is done before Android would show a held-back one`() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val notification = ChordNotification.fill(NotificationCompat.Builder(context, "test"), "40% · Paper Lanterns", "Analysing chords with Fast.", 40).build()
+        // Android's own check (hidden from apps) that decides whether a foreground service's notification is held back.
+        val showsAtOnce = Notification::class.java.getMethod("shouldShowForegroundImmediately").invoke(notification) as Boolean
+        assertTrue(showsAtOnce)
+        assertEquals("40% · Paper Lanterns", notification.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals(40, notification.extras.getInt(Notification.EXTRA_PROGRESS))
     }
 
     @Test

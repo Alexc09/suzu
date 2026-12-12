@@ -48,12 +48,16 @@ class ChordNotification(private val context: Context) {
             )
         }
 
-        /** The words and the bar. */
+        /**
+         * Shown at once: Android 12+ otherwise holds back a foreground service's notification for about 10 seconds,
+         * longer than Fast chords take, so Fast never showed.
+         */
         fun fill(builder: NotificationCompat.Builder, title: String, text: String, percent: Int): NotificationCompat.Builder =
             builder
                 .setContentTitle(title)
                 .setContentText(text)
                 .setProgress(BAR_MAX, percent, false)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
 
         private fun textOf(model: ChordModel, othersWaiting: Int): NotificationWords {
             val isFast = model == ChordModel.FAST
