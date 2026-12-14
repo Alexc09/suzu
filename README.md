@@ -86,7 +86,7 @@ Stack up moods, styles, languages, voices and instruments, joined with "and" or 
 Set rules once, such as relaxed, calm and under 100 beats per minute. New songs that fit join by themselves. Rules
 can also use the artist, album, folder, year, rating or how often you played a song.
 
-<img src="docs/images/smart-playlists.webp" alt="A smart playlist called Quiet evening with its rules above the songs, and the page where its three rules are edited.">
+<img src="docs/images/smart-playlists.webp" alt="A smart playlist called Quiet evening with its rules above the songs, the page where its three rules are edited, and the Add a rule list: style, mood, energy, instrument, tempo, key, vocals and language from the AI tags, then your files and listening.">
 
 ## Advanced Eq
 
