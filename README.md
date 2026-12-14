@@ -60,13 +60,8 @@ Already have the lyrics? Suzu also shows lyrics that are saved inside the music 
 
 See the chords as the song plays, with shapes for guitar, ukulele, bass or piano. Pick Shapes in Big chord, Cards or Table style, or Overview for just the chord names. The chords follow your speed and pitch, and with a capo they show the shapes you hold. Your phone works them out with one of two models: Fast uses [ChordMini BTC](https://github.com/ptnghia-j/ChordMini) (MIT) for basic chords in seconds, and Detailed uses [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) (code MIT, weights CC BY-NC 4.0) for more chord types and slash chords in a few minutes. The beats come from Essentia, the models run with [ONNX Runtime](https://onnxruntime.ai), and the chords are saved, so each song is analysed only once.
 
-To find the beats, Essentia's [multi-feature beat tracker](https://essentia.upf.edu/reference/std_BeatTrackerMultiFeature.html)
-listens to the song in five different ways, for example for where the sound gets louder and where new notes start. Each
-way gives its own guess of the beats, and the tracker keeps the guess that the others agree with most. Suzu then tidies
-the beats. A song that keeps one tempo gets one even tempo from start to end, so every bar of the table takes the same
-time. A song that speeds up or slows down keeps following the music: each beat only moves into step with the beats
-around it. The chord box and the karaoke lyrics run on their own steady clock, which the player only nudges, so they
-don't jump.
+Suzu tidies the beats so a song that keeps one tempo gets one even tempo, and the chord box and the karaoke lyrics run on
+their own steady clock that the player only nudges, so they don't jump.
 
 Fast knows 14 kinds of chord on each of the 12 notes, such as minor, seventh and sus4. It moves each chord change to a
 beat or half beat nearby. Detailed knows 62 kinds, up to chords with added 9ths, 11ths and 13ths, and it hears the bass
@@ -219,6 +214,7 @@ Tempo and key need no model: that code is part of Suzu.
 
 - [docs/architecture.md](docs/architecture.md): how it is built
 - [docs/backup-format.md](docs/backup-format.md): what is in a backup file
+- [DETAILS.md](DETAILS.md): how it works in detail
 
 `flutter test` runs the tests and `flutter analyze` checks the code.
 

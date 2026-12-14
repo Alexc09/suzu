@@ -1,0 +1,582 @@
+# How Suzu works
+
+This page is the technical side of the [README](README.md). It says how each part of Suzu works and where the code is.
+Every number here is a constant in the code or in `assets/config/tuning.json`.
+
+Paths that start with `K/` are under `android/app/src/main/kotlin/dev/musicplayer/music_player/`.
+Paths that start with `lib/` are Dart (Flutter). Paths that start with `cpp/` are under `android/app/src/main/cpp/`.
+
+Contents:
+
+1. [How the app is split](#how-the-app-is-split)
+2. [Song analysis (the AI tags)](#song-analysis-the-ai-tags)
+3. [From model scores to the tags you see](#from-model-scores-to-the-tags-you-see)
+4. [Beats, tempo and key](#beats-tempo-and-key)
+5. [Chords: Fast and Detailed](#chords-fast-and-detailed)
+6. [How chords and lyrics follow the playing position](#how-chords-and-lyrics-follow-the-playing-position)
+7. [Music similarity](#music-similarity)
+8. [Search and smart playlist rules](#search-and-smart-playlist-rules)
+9. [Loudness levelling](#loudness-levelling)
+10. [The equalizer](#the-equalizer)
+11. [The effects chain](#the-effects-chain)
+12. [Hi-res audio](#hi-res-audio)
+13. [Long mixes](#long-mixes)
+14. [Backups and what is stored where](#backups-and-what-is-stored-where)
+
+## How the app is split
+
+The screens are Flutter (Dart). Playback, the music library, the song analysis and the sound engine are Kotlin and C++.
+Playback is a Media3 `MediaLibraryService` with ExoPlayer, so music keeps playing when the Flutter screen is closed.
+Flutter and Kotlin talk through generated Pigeon bridges (`K/bridge/`, `lib/platform/`).
+The database is SQLite through [drift](https://drift.simonbinder.eu) (`lib/data/database/`).
+The AI models run on the phone with [ONNX Runtime](https://onnxruntime.ai) (CPU only). Whisper runs through
+[whisper.cpp](https://github.com/ggml-org/whisper.cpp). The beat and key code is a small build of Essentia.
+For the layers and the contracts between them, see [docs/architecture.md](docs/architecture.md).
+
+## Song analysis (the AI tags)
+
+Where in the code: `K/analysis/SongAnalyser.kt`, `PatchTagger.kt`, `MelSpectrogram.kt`, `LinearResampler.kt`,
+`EssentiaModels.kt`, `HeadLabels.kt`, `LanguageDetector.kt`, `AudioDecoder.kt`; the job in `K/analysis/job/`.
+
+### The steps for one song
+
+1. **Decode.** MP3 files are decoded in the app's own process by `libmp3decoder.so` (dr_mp3; `cpp/mp3decoder/`).
+   The notes in that folder say a 4-minute song took about 8 s with Android's MediaCodec and about 0.23 s with this
+   library, on a Galaxy S23. Every other format, and any MP3 the library cannot open, goes to MediaCodec.
+   The audio is float and stays at the file's own sample rate.
+2. **Mix to mono.** The channels are averaged, (L+R)/2.
+3. **Resample to 16 kHz.** `LinearResampler` copies Essentia's `MonoLoader` resampler (libsamplerate "linear"):
+   straight-line interpolation with no low-pass filter. This is on purpose. The models were trained on audio made
+   this way, and a filtered resampler would give different tags. The ratio is kept as a float32, as Essentia does.
+4. **Log-mel spectrogram.** This follows Essentia's `TensorflowInputMusiCNN` front end: frames of 512 samples, hop 256,
+   a symmetric Hann window, the power spectrum (257 bins), 96 Slaney-mel triangles from 0 to 8000 Hz, and
+   `log10(1 + 10000 · energy)`. Frame k is centred on sample 256·k, with zero padding at both ends.
+5. **Cut into patches.** EffNet reads patches of 128 frames, one patch every 62 frames (`MelPatches`). The last
+   incomplete patch is dropped. A song shorter than one patch (about 2 s) fails with "too short".
+6. **Run EffNet in batches of 16 patches.** Each patch gives an embedding of 1,280 numbers.
+7. **Run the 11 heads on each batch's embeddings.** Each head is a small model on top of the embedding
+   (`Head` in `EssentiaModels.kt`): the 400 Discogs styles, voice or instrumental, danceability, the moods
+   happy, sad, relaxed, aggressive, party, acoustic and electronic, and the 40 MTG-Jamendo instruments.
+8. **Average over all patches.** The song's embedding is the mean of its patch embeddings, and each head's output is
+   the mean of its outputs. `PatchTagger` keeps only running sums, so memory does not depend on the song's length.
+   It holds at most 10 minutes of log-mel (37,500 frames) and drops the frames no later patch needs. The comments in
+   the code give the reason: a 103-minute song once held 149 MB of log-mel and ran out of the phone's heap.
+
+The 12 models in the README are EffNet and these 11 heads. Electronic runs but is not shown.
+
+### The other parts of the same pass
+
+| Part | What it does | Detail |
+| --- | --- | --- |
+| Language | Whisper "base" (`ggml-base-q5_1.bin`) through whisper.cpp. It only detects the language; it does not transcribe. | It hears the middle 30 s of the 16 kHz audio (15 s on each side of the middle). It runs only for songs whose voice head says "voice". |
+| Tempo and key | Essentia, see [Beats, tempo and key](#beats-tempo-and-key). | Starts as soon as its audio window is ready, on its own thread, so it runs beside EffNet and Whisper. |
+| Loudness | EBU R128, see [Loudness levelling](#loudness-levelling). | Measured while the song is decoded, so it costs no second decode. |
+
+Each part has a version number (`SongPart`, `AnalysisPartVersions.kt`). A song is analysed again for one part when the
+app has a newer version of that part. For example a better language detector only redoes the language. A part that
+fails or comes back empty keeps version 0 and the other parts are still saved.
+If a file declares a wrong length, the song is decoded a second time with the real length to cut the right middle.
+
+### The background job
+
+`K/analysis/job/`. The job runs in WorkManager, now or only while charging, as the user chooses
+(`AnalysisJobScheduler.kt`). It runs one song at a time. The model runs use 2 threads (`JOB_INTRA_OP_THREADS`),
+Whisper uses 2 threads (`JOB_WHISPER_THREADS`), and tempo and key run on a third thread, so playback keeps room.
+On battery the threads run at background priority. Results are saved 20 songs at a time (`analysis.saveBatchSongCount`),
+so the labels, mixes and Home update in steps. The job's state is kept in a private `SharedPreferences` file.
+
+ONNX Runtime telemetry is switched off (`OrtTelemetryOff.kt`).
+
+## From model scores to the tags you see
+
+Where in the code: `lib/data/logic/labels.dart`, `mood_instrument_tags.dart`, `song_facts.dart`;
+the numbers are in `assets/config/tuning.json` under `labels`.
+
+- **Style.** The 3 best of the 400 styles are saved (`STYLE_COUNT` in `SongAnalyser.kt`). A song counts under a style
+  when the style is among its 3 best and its score is at least 0.1.
+- **Voice.** The song "has vocals" when the voice head's best class is `voice`.
+- **Moods.** The six moods each show when the score is at least 0.7. The strongest of relaxed, happy, sad and
+  aggressive always shows, even under 0.7.
+- **Instruments.** A tag shows when it is among the 3 highest of the 40 scores and the score is at least 0.3.
+  The four guitar kinds all count as Guitar.
+- **Language.** Shows only for songs with singing, and only when Whisper's probability is at least 0.7.
+- **Energy.** `(danceability + happy + aggressive) / 3 − relaxed / 3`. Song info says "Calm" below 0.0 and
+  "Energetic" above 0.25. BPM is not part of it.
+- **Tempo words.** "slow" below 90 BPM, "medium" below 130, "fast" from 130.
+- **Fixes.** When the user taps "Wrong?", the fix is saved on its own (tables `LabelFixes` and `TagFamilyFixes`).
+  The raw model scores stay in the database. Every screen reads the tags after the fixes.
+
+## Beats, tempo and key
+
+Where in the code: `cpp/tempokey/` (the native library), `K/analysis/EssentiaTempoKeyDetector.kt`,
+`K/analysis/chords/EssentiaBeatFinder.kt`, `K/analysis/chords/SongBeats.kt`,
+`lib/data/chords/beat_grid.dart`, `steady_tempo.dart`, `smooth_tempo.dart`.
+
+### Where the beats come from
+
+`libtempokey.so` is a small build of Essentia 2.1b6 (AGPL-3.0) with KissFFT. Only the 32 algorithms it needs are
+compiled (`cpp/tempokey/README.md`). It does three things with a mono signal:
+
+1. Resample to 44.1 kHz with Essentia's `Resample` (libsamplerate, sinc medium quality), as `MonoLoader` does.
+2. For BPM and key only: keep the middle 600 s when the song is longer than 600 s (`TempoKeyDetector.MAX_SECONDS`).
+3. `RhythmExtractor2013` with `method="multifeature"` gives the beats ("ticks"), the BPM and a confidence.
+   `KeyExtractor` with `profileType="edma"` gives the key and its strength.
+
+Essentia's [multi-feature beat tracker](https://essentia.upf.edu/reference/std_BeatTrackerMultiFeature.html) listens to the song in several ways, for example for where the sound gets louder and
+where new notes start. Each way gives its own guess of the beats. The tracker keeps the guess that the others agree
+with most.
+
+Songs longer than 600 s are cut for the chord beats in pieces (`SongBeats.kt`): pieces of 600 s that overlap by 10 s.
+Two pieces meet in the middle of their overlap. The song's key is the key that most pieces found.
+
+### Tidying the beats for the chord views
+
+The tracker's beats are not perfectly even. `beatGrid` in `lib/data/chords/beat_grid.dart` makes a grid of beats for the
+chord boxes and the position bar:
+
+1. Drop beats before 0 or after the song's end. Drop a beat that is less than 200 ms after the one before
+   (more than 300 beats a minute is a mistake).
+2. **Mend slips.** The tracker can lose a beat for a few beats or find one too many. There the gaps are about 1/n
+   longer or shorter than the tempo around them (more than 10% off the median gap of the 16 beats on each side).
+   If the stretch is a whole number of beats within 10%, the tempo before and after it is the same within 3%
+   (median of 8 gaps on each side), the stretch is filled with that many even beats. A real change of tempo stays.
+3. **Steady or drifting?** The grid tries `steadyBeats` first and falls back to `smoothBeats`.
+4. Fill any hole with even beats in the tempo near it (holes longer than 2 s between beats are not used to work out
+   the tempo; with no usable gap the beat is 600 ms).
+
+**A song that keeps one tempo** (`steady_tempo.dart`). The beats are numbered from the first one (a hole of two beats
+skips a number). A straight line `time = start + number × period` is fitted: first the median tempo between beats
+half the song apart, then three rounds of a least-squares fit on the beats within 40 ms of the line. The song is
+steady when all of these hold:
+
+- at least 16 beats were heard;
+- the beats near the line, from the first to the last of them, are at least half of all the beats;
+- no more than 2% of the beats inside that stretch are off the line by more than 40 ms.
+
+Then every beat inside the steady stretch is put exactly on the line, so every bar takes the same time. The line is
+carried on to the start and the end of the song when the beats there are near it too. A free start or end (the
+tracker finding its way in, a slower ending) keeps the beats as they were heard.
+
+**A song that speeds up, slows down or drifts** (`smooth_tempo.dart`). Each beat is moved onto the steady tempo of the
+beats around it: a window of 8 beats on each side (17 beats), the nearest weighing most (tricube weights), fitted
+three times with weights that drop to 0 for a beat 60 ms or more from the fitted line (bisquare weights). The shift is
+scaled by how many beats of the window follow one tempo ("support"): with less than 0.4 of the weight the music is
+moving freely (rubato) and the heard beat stays; from 0.8 the beat is fully on the tempo; in between it is part of
+the way, so the two meet smoothly. A beat never moves out of order. Slow drift and sudden changes of tempo stay.
+
+## Chords: Fast and Detailed
+
+Where in the code: `K/analysis/chords/` (`ChordAnalyser.kt`, `FastChords.kt`, `ChordMiniNetwork.kt`, `DetailedChords.kt`,
+`TsumugiNetwork.kt`, `TsumugiDecoder.kt`, `ChordGrid.kt`, `ChordSearch.kt`, `RepeatedBars.kt`, `ChordTiming.kt`,
+`ChordJobs.kt`), `lib/data/chords/`. How the two model files are made: `tool/chords/`.
+
+Both models run under ONNX Runtime. The user picks Fast or Detailed in the app, per song or as the default
+(table `SongChordPicks`). Chord jobs run one at a time, in the order asked, but a Fast job goes before a Detailed one:
+a running Detailed song pauses for it and goes on after. If Android stops the work, a Detailed song goes on from its
+finished windows. Results are saved per song and model (table `SongChordResults`), together with the model's version
+and the song's length. A trimmed song has another length, so its chords are made again.
+
+Both start the same way: decode, find the beats and the key with Essentia (see above), and resample with a clean
+Kaiser-windowed sinc resampler (`SincResampler.kt`, about 100 dB). This is not the unfiltered resampler of the song
+analysis: the chord models were trained on well-filtered audio.
+
+### Fast: ChordMini BTC
+
+- Sound: mono at 22,050 Hz. A stereo song is averaged and then multiplied by √2, because the model was checked with
+  (L+R)/√2 and the decoder's mono is (L+R)/2.
+- Features: a constant-Q transform (the same maths as librosa's `cqt`, from C1) with 6 octaves of 24 bins = 144 bins,
+  hop 2,048 samples, then `ln(value + 1e-6)`, then scaled with the model's training mean (−2.3697538) and spread
+  (1.9627079).
+- The network takes 108 frames at a time and gives a score for each of 170 classes in every frame. Classes 0 to 167 are
+  12 roots × 14 kinds (`m`, major, `dim`, `aug`, `m6`, `6`, `m7`, `mM7`, `M7`, `7`, `dim7`, `m7-5`, `sus2`, `sus4`).
+  168 is "unknown chord" and 169 is "no chord". Both look the same on screen.
+- Windows overlap by half (stride 54 frames). Each window's scores are smoothed in time with a Gaussian over 9 frames,
+  the second half is added to the next window's first half, and each frame takes its best class.
+- Equal neighbours are joined into segments. A frame is centred on its time, so a segment starts half a frame earlier.
+  Chords shorter than 0.5 s are dropped, and their time goes to the chord after them.
+- **Snapping to the beat** (`ChordTiming.snap`). The places where a chord may change are the beats and the middle of
+  each beat. Each change moves to the place within 0.3 s that has the best score: the amount the notes change there
+  (from a chroma table, `NoteTable.kt`: how different the notes are just before and after) times
+  `exp(−(distance / 0.2 s)²)`, so a nearer place wins over a farther one. Chords that are shorter than 50 ms after the
+  move are removed.
+- The ONNX session uses 2 threads, so the music keeps playing. Its memory arena is off, so memory goes back after each run.
+- A song takes seconds. The code shares the progress 90% to listening and beats and 10% to the network (`FAST_LISTEN_PART`).
+
+### Detailed: Tsumugi Chords
+
+- Sound: stereo at 25,600 Hz (left and right resampled on their own), in frames of 1,024 samples = 25 frames a second.
+  A mono song uses the same sound for both sides.
+- The network takes a window of 250 frames (10 s). Only the middle 168 frames (6.7 s) are used, because the network
+  knows least about a window's edges: 41 frames on each side are left out.
+- Besides the sound it is told about the beats and the key, for every frame: 11 numbers for the beats and 25 for the key.
+  The beat numbers are a 1 on the frames of a beat and of a bar's first beat, the phase between two beats (sine and
+  cosine), and how long ago the last beat was and how long until the next one (on a log scale up to 8 s). The key numbers
+  are a 1 for the key (12 major, then 12 minor) and one for "known".
+- **First beats of bars are guessed.** Essentia gives no downbeats, so every 4th beat is taken, starting with the one of
+  the first four beats where the notes change the most on average (`SongRhythm.guessDownbeats`).
+- The network gives three outputs per frame: `detail` (62 qualities × 12 roots + "no chord"), `bass` (12 notes + none)
+  and `boundary` (how likely a change is).
+- **Bars that repeat share what was heard** (`RepeatedBars.kt`). Two bars match when they sound alike and the two bars
+  on each side of them do too, also in another key. Each bar is mixed with the bars that repeat it.
+- **Where a chord may change** (`ChordGrid.kt`). The candidates are every beat, every beat cut in halves, thirds and
+  quarters, and every frame where the network's `boundary` is a local peak above 0.2. Each candidate also gets a place
+  in the bar (4 beats × 7 places in a beat, or "off the grid").
+- **Searching the best row of chords** (`ChordSearch.kt`, a semi-Markov search). A chord runs from one candidate to
+  another. Its score is what the network heard in its frames, how common its length is (in 12 length steps) and its
+  place in the bar, how well it follows the chord before it (a table from the model), and how well the bass fits.
+  Bass notes that are not in the chord cost extra. The search uses Tsumugi's own settings.
+- A chord is spelled with one of the 62 qualities (such as `m7(9)`, `7(b9)` or `M7(9,#11)`). Qualities that have the
+  same notes share a family; the root and quality that the frames favour are picked inside the family.
+  For `aug` and `dim7` the roots that give the same notes (Caug = Eaug = G#aug) are compared.
+- **Cleaning up.** A chord that opens with another bass for less than 1.25 beats and then moves to its root is joined
+  into the plain chord. Two chords in a row over the same bass, with different roots, where one has all the notes of
+  the other, are joined into the one that the frames favour.
+- When the bass differs from the root it is a slash chord, such as C/E.
+- A song up to 10 minutes (15,000 frames) is decoded in one piece. Longer songs are cut into pieces of 10 minutes that
+  overlap by 30 s (750 frames), and two pieces meet in the middle of the overlap. Memory stays the same.
+- The ONNX session uses 4 threads, and its arena and memory pattern optimisation are off: with them on, one window
+  takes 1.4 GB instead of 0.8 GB (the comment in `TsumugiNetwork.kt`). The network file is read straight from the APK
+  (kept uncompressed there) so it is not copied into the heap.
+- The Detailed decode needs the beats at each window, so the song is decoded twice: once for the beats and the key,
+  and once for the network. A song takes a few minutes. The progress is shared 10% for the first decode and 90% for the rest.
+
+### From chords to the boxes on screen
+
+`lib/data/chords/chord_timeline.dart` makes a `ChordTimeline` from the saved chords and the beat grid: no holes, no
+overlaps, from the start to the end, and never the same chord twice in a row. A chord or a hole shorter than a quarter
+of a beat (0.25) goes to the chord before it. Each chord keeps its real start and end in beats (2.5 is half way through
+the third beat). For the Table style, a chord takes the boxes from the beat nearest to its start; half way between two
+beats goes to the earlier box.
+
+Shapes for guitar, ukulele, bass and piano come from tables (`lib/data/chords/chord_shape_tables.dart`,
+`chord_shapes.dart`). The chords move with the Pitch setting: with Pitch at +2 semitones, a C is shown as a D. A capo
+then takes its frets off what the hand holds (`shown_chords.dart`, `chords_settings.dart`).
+
+## How chords and lyrics follow the playing position
+
+Where in the code: `lib/features/now_playing/lyrics/lyrics_position.dart` (`FollowedPosition`),
+`lib/features/now_playing/chords/song_follower.dart`, `lib/features/now_playing/lyrics/synced_lyrics_view.dart`.
+
+The player sends its position on every change and every 500 ms while playing. The chord box and the lyrics need it on
+every frame. Following each report would make beats and words go fast, slow, fast. The code comments say why: the
+position comes through a `MediaController`, which only hears the real position every 3 s and guesses in between.
+It jumps about 30 to 75 ms ahead every 3 s and falls back about 200 to 240 ms every 15 s or so.
+
+So the view runs its own steady clock at the playback speed, and each report only nudges it:
+
+- **Between reports** the view moves on at the playback speed, but never further than 750 ms past the last report
+  (`maxPositionLead`), so a late report cannot let the lyrics run ahead.
+- **Nudging.** Each report moves the clock's "idea" of the song position by the share of the difference that the time
+  since the last report is of 6 s (`reportTrustTime`). So one noisy report moves it very little.
+- **Catching up.** The shown position closes the gap to that idea at the pace of one frame's share of 2 s
+  (`catchUpTime`), and never runs more than 1.5% faster or slower than the song (`maxCatchUpRate`, under 8 ms on a beat
+  of half a second), and never backwards.
+- **Jumps.** Play, pause, another song, a seek, a speed change and a difference bigger than 300 ms
+  (`maxEasedCorrection`) jump at once.
+- **Settling.** For 1.5 s after a jump (`settleTime`) the reports are trusted more and closed quickly (within 500 ms,
+  at one frame's share of 250 ms, up to 50% faster or slower), because the first report after play can be 300 ms off.
+- **Clocks.** The time of a report is put on the animation ticker's clock by their monotonic time stamps. If the two
+  differ by more than 2 s, the report counts as read at the last frame.
+
+The same `FollowedPosition` is used by the chord views and the lyrics view, with the playback speed from the speed and
+pitch setting.
+
+The lyrics view finds the current line as the last line that starts at or before the position, plus a small tolerance
+(`lyrics_timing.dart`). A word fills from 0 to 1 as `(now − start) / (end − start)`. A tap on a line seeks a little
+before its start so the first word is heard from the beginning.
+
+### Where lyrics come from
+
+`lib/data/lyrics/`, `K/lyrics/`. Lyrics can come from the file's own tags (for MP3, the ID3 frames USLT for plain lyrics
+and SYLT for timed ones), from an `.lrc` file with the same name in the same folder, or from the online lookup the
+user starts with "Find lyrics online". The online lookup is [LRCLIB](https://lrclib.net): first an exact lookup by title, artist, album and length, then a search.
+It sends at most 4 requests per lookup, waits at least 500 ms between requests, and honours `Retry-After`. A result
+whose length differs by more than 3 s from the song's is not used (for video titles, up to 90 s). Word times are read
+under a 3 s deadline. They are not used when more than 20% of their lines start more than 500 ms away from the nearest
+line of the same record's line-timed lyrics; the line times are used then. The numbers are in `assets/config/lyrics.json`.
+
+## Music similarity
+
+Where in the code: `lib/data/logic/embedding_codec.dart`, `similarity.dart`, `more_like_this.dart`, `sound_mixes.dart`,
+`kmeans.dart`, `shuffle_orders.dart`, `mix_guesses.dart`, `home_mix_pick.dart`; numbers in `tuning.json`
+(`moreLikeThis`, `mixes`, `queue`).
+
+### Embeddings
+
+The embedding is the mean of EffNet's patch embeddings, 1,280 numbers per song. It is saved as little-endian float32
+(5,120 bytes) in the database. It is named `discogs-effnet-bsdynamic-1`, and backups carry that name: results of two
+models cannot be compared.
+
+All embeddings are loaded into one flat block (`EmbeddingMatrix`). Each row is scaled to length 1, so the dot product of
+two rows is their cosine similarity. One pass over the block gives a song's similarity to every other song. Heavy work
+runs in a background isolate, so the screen stays smooth.
+
+### More like this
+
+`buildMoreLikeThisQueue`. Each next song gets the score
+
+`0.5 × similarity to the song you started from + 0.5 × similarity to the last song in the queue + a random amount up to 0.02`
+
+and the best score wins (`seedWeight`, `lastSongWeight`, `randomness`). Songs among the last 5 played are skipped
+(`recentlyPlayedSongCount`). The next song never shares an artist or an album with the last one, unless no other song
+is left. The "More like this" sheet shows 5 songs (`sheetSongCount`). The empty queue's "Play more like this" adds 20.
+The words next to a song in the sheet come from the similarity: "Very close match" from 0.85, "Close match" from 0.70,
+"Loosely similar" below.
+
+### Sound mixes
+
+`buildSoundMixes`. Spherical k-means on the unit-length embeddings, with 8 groups (`mixCount`) and 50 rounds (`iterations`):
+
+1. Pick 8 start centres. The first is a random song, and each next one is picked with a chance proportional to its
+   squared distance from the nearest centre so far (k-means++). A fixed random seed (`randomSeed`, 0) keeps the mixes the
+   same between runs.
+2. Put each song in the group of its most similar centre.
+3. Move each centre to the normalised mean of its songs. A group that ends up empty keeps its old centre.
+
+Each mix is then described: its songs are sorted by closeness to the centre, its energy is the mean energy of its songs,
+and it is "Calm" when that is below 0.0, otherwise "Energetic". Up to 3 example songs are taken from the most central
+ones. An example is skipped when it is longer than 600 s, when its file name has a medley word ("medley"), or when it is
+0.97 or more similar to an example already taken. A mix with fewer than 3 songs is shown nowhere. A style or language is
+named on a mix only when at least 5 of its songs have it.
+
+Home picks mixes by how close each is to the mean of the last 5 songs played, with a bonus for calm mixes late at night
+(22:00 to 06:00: +0.1 for calm, −0.1 for energetic) and a penalty of 0.15 for a mix Home showed yesterday.
+
+### Shuffle by similarity
+
+`similarityOrder`. The order starts at the song you name (or a song similar to the one playing now, or a random song with
+tags). Each next song is picked at random among the 3 remaining songs most similar to the one before
+(`similarityShuffleTopCount`; 1 would always take the most similar). Ties go to the earlier song in the list, so one
+random seed always gives one order. Songs without AI tags go at the end in random order. Plain shuffle is a random order
+with each song once.
+
+## Search and smart playlist rules
+
+### Search
+
+Where in the code: `lib/data/logic/fuzzy_search.dart`, `search.dart`, `search_fold.dart`, `romaji_kana.dart`,
+`typo_distance.dart`; numbers under `search` in `tuning.json`.
+
+- Every typed word must match a word of some field (title, artist, album, folder, playlist or label name, lyric line).
+- Text is folded first: accents and case are ignored.
+- Per typed word, the best match counts: a word start (the start of the whole field scores 4, a word inside the field
+  scores 3), then a match inside a word (2), then a word one typo away (1; at the start of a word 0.8).
+  The typo rule only applies to typed words of 4 or more letters and allows 1 edit: a wrong, missing, extra or
+  swapped-neighbour letter. A typo match on the start of a longer word covers at least 3 letters.
+- A match in the main field (title, name, lyric line) gets +0.5. A match in a song's folder name counts for half
+  (`folderWeight`).
+- Romaji also matches kana ("hotaru" finds ほたる). Korean initial consonants match whole syllables ("ㅅㄹ" finds 사랑),
+  and a Korean last syllable that is still being typed matches too.
+- Results are ordered: all words at a word start first, then inside a word, then typo matches, and then by count, score
+  and text.
+- It is fast because each distinct word of the library is folded once and kept with where it occurs. A query checks
+  every distinct word once, not every song. Typo checks run only after a cheap check of the letters.
+- Lyrics are searched 600 ms after the last key press, and show at most 200 lines.
+
+### Smart playlist rules
+
+Where in the code: `lib/data/logic/smart_rules.dart`, `smart_rule_matching.dart`.
+
+- A smart playlist is a list of rules. A song must match every finished rule. An unfinished rule is ignored. With no
+  finished rule every song matches.
+- There are 15 rule fields: the AI tags first (style, mood, energy, instrument, tempo, key, vocals, language), then the
+  user's files and listening (artist, album, folder, year, rating, favourite, plays).
+- Inside one rule, any of its values is enough, unless the rule asks for all of them. "is not", "has no" and "is not in"
+  match the songs that have none of the values.
+- A rule on AI tags only matches analysed songs, and it uses the tags after the user's fixes. A song with no value for
+  a number rule (no BPM, no year) never matches it.
+- The rules are saved as JSON in the `smart_playlists.rules_json` column: `{"version":1,"rules":[…]}`.
+  A rule never names a song by its id: styles are full labels or a whole family, languages are codes, folders are the
+  song's `relativePath`. So rules survive rescans and backups. A rule this app cannot read (a newer field) is dropped.
+- The matching code is pure, so it can run in a background isolate. The matches keep title order.
+
+## Loudness levelling
+
+Where in the code: `K/analysis/R128Loudness.kt` (the measurement), `K/sound/SongLevelling.kt`,
+`K/sound/ReplayGainTags.kt`, `K/sound/SongLoudnessLookup.kt` (the gain).
+
+**Measuring.** While a song is analysed, `R128Loudness` computes its integrated loudness in LUFS (ITU-R BS.1770-4 /
+EBU R128). It is plain Kotlin, not libebur128. It follows libebur128 and pyloudnorm:
+
+- K-weighting: a high shelf (1681.97 Hz, +4.0 dB) and a high-pass (38.1 Hz), designed for the song's own sample rate.
+- Blocks of 400 ms every 100 ms. Only one number per 100 ms is kept, so the song is never held in memory.
+- Channel weights: 1.0 for left, right and centre, 1.41 for surround channels, and the LFE channel is left out.
+- An absolute gate at −70 LUFS, and a relative gate 10 LU below the mean of the blocks above the absolute gate.
+- A silent song, one shorter than a block, or one with NaN samples gives no loudness.
+
+**Levelling during playback.** For each song the player takes the first value that exists:
+
+1. the ReplayGain track gain from the file's tags (ID3 TXXX, a Vorbis comment, or an iTunes atom), as
+   `−18 LUFS − track gain`;
+2. the loudness the phone measured;
+3. an assumed −14 LUFS, so an unknown song changes little.
+
+The gain is `target − song loudness`, limited to between −20 dB and +10 dB. The targets are Quiet −18, Normal −14 and
+Loud −11 LUFS (`sound.loudnessTargetsLufs`). Each output has its own setting. A gain change glides over 30 ms, so it
+never clicks. The peak limiter catches the peaks of any boost (see below).
+
+## The equalizer
+
+Where in the code: `K/sound/` (`SoundAudioProcessor.kt`, `EqCurve.kt`, `Biquad.kt`, `FilterCascade.kt`,
+`PeakLimiter.kt`, `SoundAudioProcessorChain.kt`, `OutputRules.kt`), `lib/data/sound/`
+(`eq_math.dart`, `autoeq_index.dart`, `sound_edits.dart`).
+
+### The audio chain
+
+The sound step is the last step of ExoPlayer's audio chain: silence skipping, then Sonic (speed and pitch), then the
+sound engine. For each frame it does:
+
+preamp and levelling gain → equalizer filters → effects → peak limiter
+
+It reads 16-bit or float audio at any rate and any number of channels, and it always sends float, so boosts keep
+their detail until the limiter. It is always on, even when it has nothing to do, because switching it off would need a
+reconfigure and that is a gap in the music. New settings come from any thread and are picked up at the next buffer.
+Gains glide over 30 ms, and a new curve crossfades from the old one over 20 ms.
+
+### The curve
+
+The filters run in this order (`EqCurve.filtersOf`): the AutoEq headphone correction, the Bass shelf, the Treble shelf,
+then the user's points.
+
+- **Bass** is a low shelf at 105 Hz and **Treble** is a high shelf at 8 kHz. Both have Q 0.7.
+  Each goes from −12 to +12 dB in steps of 0.5 dB (`gainLimitDb`, `gainStepDb`).
+- **Advanced** points are peaking filters, up to 10 (`maxPoints`), with a Q from 0.3 to 10. A new point starts at Q 1.4.
+- A filter within 0.001 dB of 0 changes nothing, so it is left out.
+- Filters are biquads from Robert Bristow-Johnson's "Audio EQ Cookbook". They run in transposed direct form II with
+  double-precision state, because float state hisses and drifts on low shelves at 44.1 kHz.
+- **Auto preamp.** The curve is measured at 181 log-spaced points from 20 Hz to 20 kHz at 48 kHz, whatever the song's
+  rate. The preamp is minus the curve's peak, rounded up to 0.5 dB, so the loudest frequency stays at 0 dB. A peak under
+  0.05 dB needs none. The user can set it by hand (−15 to +6 dB). The same maths gives the "may clip" warning on the page.
+- The presets (Flat, Bass boost, Vocal, Treble boost, Classical, Late night) are lists of points in `tuning.json`.
+
+### Per output
+
+The settings belong to the output the music plays on (`OutputRules.kt`): the phone speaker, wired headphones, USB,
+and each Bluetooth device by its name (so two pairs of headphones are tuned apart), plus any other kind of output.
+Switching output switches the settings.
+
+### AutoEq headphone corrections
+
+`assets/autoeq/autoeq.json` holds 8,850 headphone models from the [AutoEq](https://github.com/jaakkopasanen/AutoEq)
+project (MIT), built by `tool/autoeq/build_autoeq_asset.py` from one commit of AutoEq. Each model has a name, a maker or
+source, a kind (over-ear, in-ear or earbud), a preamp and a list of filters (`PK` peak, `LSC` low shelf, `HSC` high
+shelf). The file is read only when "Find your headphones" opens, in a background isolate. The search shows at most 50
+results. The chosen model's filters run first in the curve.
+
+### The peak limiter
+
+`PeakLimiter.kt` is a look-ahead limiter that never lets a sample past full scale. Each frame gets the gain it needs on
+its own (ceiling divided by its peak). The smallest of those over the next 2 ms is held, may only rise slowly (release
+100 ms), drops at once, and is averaged over the 2 ms. The output is the input delayed by 2 ms times that average.
+Every value in the average was at most the delayed frame's own needed gain, so the output stays at or under the ceiling.
+
+### Speed and pitch
+
+Speed goes from 0.5 to 2.0, and pitch from −6 to +6 semitones in whole semitones (`speedPitch`). Pitch never changes
+the speed. They run in Sonic, before the sound engine.
+
+## The effects chain
+
+Where in the code: `cpp/effects/` (read `cpp/effects/README.md`), `K/sound/EffectsStep.kt`, `EffectsEngine.kt`,
+`TileMeanings.kt`, `lib/data/sound/effects_*.dart`; numbers under `effects` in `tuning.json`.
+
+The effects are native code in `libeffects.so`. They run between the equalizer and the limiter. The order is:
+
+compressor → lower the vocals → stereo width → lo-fi → chorus → flanger → phaser → 8D → delay → reverb → filter →
+loudness correction
+
+The reasons for the order (from the folder's notes): the compressor comes first so it evens the song itself and not the
+echoes the others add; 8D comes before the echoes and the reverb, so the sound moves inside the room instead of the room
+moving; the filter comes last, on the whole sound with its echoes and reverb, like a DJ's filter. An effect that is off
+does not run, so the sound is bit for bit as it was.
+
+- **Libraries.** [DaisySP](https://github.com/electro-smith/DaisySP) (MIT) gives the chorus, the flanger, the one-pole
+  filter and the delay line. [CloudSeedCore](https://github.com/GhostNoteAudio/CloudSeedCore) (MIT) gives the reverb.
+  Both are changed a little (the notes list how, for example buffers sized by the settings and no use of `rand()`).
+  The compressor, 8D, filter, phaser and the rest are the app's own code.
+- **Any sample rate.** Every effect is tuned in seconds and Hz, for any rate from 8 to 384 kHz.
+- **Reverb.** Three rooms (small room, stage, hall) with standard decays of 0.2, 1.2 and 3.1 s. The decay can go from 0.2
+  to 8 s. A new decay, pre-delay or size builds a new reverb that crossfades in; the other settings glide while playing.
+- **Delay in time with the beat.** The delay time is counted in beats (1/4 to 1 beat in the screens), so it uses the
+  song's BPM from the analysis (`SongTempoStore`). 8D can also be rounded to whole bars of the song, at least one bar
+  (4 beats) a circle. The notes say that a tempo that is no number, or outside 20 to 400 BPM at half to twice the
+  speed, is played as 120 BPM.
+- **Loudness correction.** Each effect makes the song a bit louder or quieter, so a table or a measured formula
+  (`loudness_correction.h`) takes that back. The notes say that at the end of every setting the level stays within
+  1.5 dB of the plain sound on a test song and on pink noise.
+- **Ready-made sounds** (Slowed + reverb, Nightcore, Vaporwave, Lo-fi, Old radio, Dreamy, Cathedral, Sing along) are
+  lists of effect amounts, knob values and a speed in `tuning.json`. Slowed + reverb and Nightcore change speed with
+  "Pitch follows speed" on: like a record, the pitch moves with the speed, so the player resamples and never
+  time-stretches.
+- **8D** in a mono file: a file with one channel plays with one channel, except while 8D is on. Then the channel goes to
+  both ears and the steps work on two channels. Because Media3 fixes the channel count when it is set up, switching 8D
+  on during a mono file asks the output to configure again, which makes a short break in the music, only at that switch
+  (`StereoSwitchingSink` in `SoundRenderersFactory.kt`). A song counts as mono when it has one channel, or two that
+  stay the same for 3 s (`MonoDetector.kt`).
+
+## Hi-res audio
+
+Where in the code: `K/sound/HiResAudioRenderer.kt`, `FloatDecoderRule.kt`, `SoundRenderersFactory.kt`.
+
+- The audio sink takes float, so a 24-bit, 32-bit or float song reaches every step as float. A 16-bit song stays
+  16-bit until the sound step.
+- Float is asked from a decoder only for FLAC files with more than 16 bits per sample, and only from Android's own
+  software FLAC decoders (`c2.android.flac.decoder`, `OMX.google.flac.decoder`). The comment in the code gives the
+  reason: some other decoders claim float but still send 16-bit (seen on a Galaxy S23 with Android 16:
+  `c2.sec.flac.decoder`), and that played as float is loud noise.
+- If a decoder sends sound that no FLAC decoder can make, the song fails before it is heard, the decoder is remembered
+  (it survives restarts) and gets 16-bit from then on, and playback goes on.
+- MP3, AAC and 16-bit FLAC have nothing above 16 bits to keep, so they play bit for bit as before. WAV and AIFF need no
+  decoder: the sink gets the file's own samples.
+
+## Long mixes
+
+Where in the code: `lib/data/logic/long_mix.dart`; the numbers under `longMixes` in `tuning.json`.
+
+A file that holds many songs (an hour-long mix) cannot be given one tempo, key or style. A file is a **mix** when it is
+longer than 20 minutes (`minMinutes`) and its title or file name also has a mix word ("mix", "medley", "playlist", "bgm",
+"album", "collection", and about two dozen more, in English, Japanese, Korean and Chinese). A word covers its longer
+forms ("mix" covers "mixes"). The word "ost" counts only as a whole word, because it hides in "most" and "ghost".
+The user's answer to "Mix or one piece?" in "Wrong tag?" always wins over the rule.
+
+For a mix, Tempo and Key show "Mix". Tempo and key filters and smart rules skip it, and Home rows never use it.
+
+The analysis keeps memory flat for long files: tags use the streaming patch tagger, tempo and key use only the middle
+600 s, the language uses the middle 30 s, and loudness streams.
+
+## Backups and what is stored where
+
+Where in the code: `lib/data/backup/`, `lib/data/database/tables.dart`. The file format is in
+[docs/backup-format.md](docs/backup-format.md).
+
+### What is stored where
+
+| What | Where |
+| --- | --- |
+| Songs, folders, playlists, favourites, ratings, plays, smart playlists, label fixes, pinned labels | SQLite database (drift), `lib/data/database/tables.dart` |
+| AI tags, scores and the 1,280-number embedding | table `SongAnalysis` (the embedding is a blob). It also holds the version of each part, the BPM and key, and the measured loudness. |
+| Chords | table `SongChordResults` (one row per song and model, as JSON), and `SongChordPicks` for the songs where the user chose a model |
+| Sound settings: equalizer and levelling per output, and one set of effects for all outputs | one JSON file written by the Kotlin side (`K/sound/SoundSettingsStore.kt`), because the playback service applies them |
+| Each song's BPM for the delay effect | `SharedPreferences` (`K/sound/SongTempoStore.kt`), so the delay keeps the beat also while Flutter is not running |
+| The analysis job's state | a private `SharedPreferences` file (`K/analysis/job/PrefsAnalysisJobStorage.kt`) |
+| Lyrics found online | a `lyrics/` folder in the app's support folder, not shown to the user |
+| Tuning numbers | the files in `assets/config/`, read once at start; a missing or wrong value falls back to the built-in default |
+
+### The backup file
+
+A backup is a zip named `backup-YYYY-MM-DD-HHMM.zip` in a folder the user picks, made daily or weekly in the background
+(a periodic WorkManager task, `K/backup/`) or on request. It holds `backup.json` (playlists, favourites, ratings, plays, fixes, smart
+playlists, settings and sound settings), and when songs are analysed also `analysis.json` and `embeddings.bin` (the AI
+results), and `chords.json`. The music files are not in it. A song is named by its path and file details, never by a
+database id, because ids differ per phone.
+
+- The folder keeps the newest 10 backups (`backup.keepCount`). The app deletes only files named like its own backups.
+- A backup that unpacks to more than 64 MB (`backup.json`), 128 MB (the AI results) or 64 MB (the chords) is refused
+  as damaged, so a broken file cannot fill the phone's memory. The AI results are about 7 KB a song, and the chords
+  about 12 KB a song with Fast and Detailed.
+- **Restore on another phone** matches each song by its path, then by its folder and file name, and then by title and
+  artist when exactly one such song has a length within 2 s (`backup.restoreDurationToleranceSeconds`).
+- A backup names the embedding model that made the AI results (`discogs-effnet-bsdynamic-1`), because results of two
+  models cannot be compared. The README says that with the saved results a new phone does not have to listen to
+  everything again.
+- A copy is saved just before a restore, and that copy deletes no older backups.
