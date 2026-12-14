@@ -374,6 +374,11 @@ abstract class SystemHostApi {
   /// Opens the system share sheet with the files attached.
   @async
   void shareTextFiles(List<TextFile> files);
+
+  /// The theme picked in Settings › Look › Theme (an `AppThemeChoice` name, such as `light` or
+  /// `amoledBlack`). Android 13+ shows the start screen in that theme's page colour from the next
+  /// time the app starts; older Android follows the phone's light or dark look and ignores it.
+  void setStartScreenTheme(String appTheme);
 }
 
 /// One style guess: a Discogs-400 label (`Group---Style`) and its score 0–1.

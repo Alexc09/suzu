@@ -35,6 +35,7 @@ import 'wiring/interrupted_zip_message.dart';
 import 'wiring/rescan_on_resume.dart';
 import 'wiring/song_tempo_sync.dart';
 import 'wiring/start_page.dart';
+import 'wiring/start_screen_theme.dart';
 
 /// What a widget's cover or title tap asks for (Kotlin extras/OpenRequests.NOW_PLAYING).
 const String openNowPlayingRequest = 'now_playing';
@@ -137,6 +138,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(coverHueSyncProvider);
     // The delay effect keeps the beat: the playback service needs each song's BPM.
     ref.read(songTempoSyncProvider);
+    // Android's start screen takes the colour of the theme picked in Settings › Look.
+    ref.read(startScreenThemeSyncProvider);
     // Export: says so when the app's end cut off a .zip, and deletes its half file.
     ref.read(interruptedZipMessageProvider);
     // Songs the app's end broke while they were trimmed or their tags saved: asks to put them back.

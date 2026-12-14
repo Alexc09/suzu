@@ -3,6 +3,7 @@ package dev.musicplayer.music_player.bridge
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import dev.musicplayer.music_player.system.ExportFileNames
 import dev.musicplayer.music_player.system.ExportFolderPicker
@@ -12,11 +13,12 @@ import dev.musicplayer.music_player.system.ExportWriteFailedException
 import dev.musicplayer.music_player.system.InvalidFileNameException
 import dev.musicplayer.music_player.system.NamedText
 import dev.musicplayer.music_player.system.PickerBusyException
+import dev.musicplayer.music_player.system.StartScreenStyles
 import dev.musicplayer.music_player.system.TextFileSharer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Flutter's system calls: app settings, export folder, saving and sharing files. */
+/** Flutter's system calls: app settings, export folder, saving and sharing files, start screen. */
 class SystemBridge(
     private val activity: Activity,
     private val picker: ExportFolderPicker,
@@ -60,6 +62,13 @@ class SystemBridge(
         if (namedFiles.isEmpty()) throw BridgeError(INVALID_FILE_NAME_CODE, "There are no files to share", null)
         val fileUris = asBridgeErrors { withContext(Dispatchers.IO) { sharer.writeToShareFolder(namedFiles) } }
         sharer.openShareSheet(fileUris)
+    }
+
+    override fun setStartScreenTheme(appTheme: String) {
+        val style = StartScreenStyles.forAppTheme(appTheme)
+        // Android 12 has no way to choose; it keeps the manifest's LaunchTheme (values-v31).
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        activity.splashScreen.setSplashScreenTheme(style)
     }
 
     private fun sanitised(files: List<TextFile>): List<NamedText> {

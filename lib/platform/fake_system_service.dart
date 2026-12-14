@@ -1,3 +1,4 @@
+import '../core/theme/app_theme_choice.dart';
 import 'models.dart';
 import 'system_service.dart';
 
@@ -27,8 +28,15 @@ class FakeSystemService implements SystemService {
   /// The files of each [shareTextFiles] call, in order.
   final List<List<TextFile>> shares = [];
 
+  /// The theme of each [setStartScreenTheme] call, in order.
+  final List<AppThemeChoice> startScreenThemes = [];
+
   @override
   Future<void> openAppSettings() async => appSettingsOpenCount++;
+
+  @override
+  Future<void> setStartScreenTheme(AppThemeChoice theme) async =>
+      startScreenThemes.add(theme);
 
   @override
   Future<ExportFolder?> pickExportFolder({String? initialRelativePath}) async {

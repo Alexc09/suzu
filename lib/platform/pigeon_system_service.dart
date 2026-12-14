@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import '../core/theme/app_theme_choice.dart';
 import 'bridge/bridge.g.dart' as pg;
 import 'bridge/bridge_converters.dart';
 import 'models.dart';
@@ -49,6 +50,10 @@ class PigeonSystemService implements SystemService {
   Future<void> shareTextFiles(List<TextFile> files) => _asExportErrors(
     () => _hostApi.shareTextFiles(files.map(textFileToBridge).toList()),
   );
+
+  @override
+  Future<void> setStartScreenTheme(AppThemeChoice theme) =>
+      _hostApi.setStartScreenTheme(theme.name);
 
   Future<T> _asExportErrors<T>(Future<T> Function() call) async {
     try {

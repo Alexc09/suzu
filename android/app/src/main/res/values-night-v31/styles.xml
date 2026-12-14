@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: Android's start screen shows the page colour and an empty icon, so the app
+         seems to open straight onto its first page. The phone is in dark mode here. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/start_screen_phone</item>
+        <item name="android:windowSplashScreenBackground">@color/start_screen_phone</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/start_screen_no_icon</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/start_screen_phone</item>
+    </style>
+</resources>

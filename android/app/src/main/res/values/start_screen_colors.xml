@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The page colour of each app theme (Settings › Look › Theme) at its own hue, so the screen
+     Android shows while the app starts is the colour of the app's first page.
+     test/android/start_screen_colors_test.dart checks them against lib/core/theme. -->
+<resources>
+    <color name="start_screen_light">#F6FBFF</color>
+    <color name="start_screen_dark">#0B1015</color>
+    <color name="start_screen_black">#000000</color>
+    <color name="start_screen_candy">#FCDCDF</color>
+    <color name="start_screen_sky">#D1EBF6</color>
+    <color name="start_screen_cloud">#F1E4FD</color>
+    <color name="start_screen_fox">#FFE8D4</color>
+    <!-- Before the app knows the theme: the phone's light or dark look (values-night). -->
+    <color name="start_screen_phone">@color/start_screen_light</color>
+</resources>

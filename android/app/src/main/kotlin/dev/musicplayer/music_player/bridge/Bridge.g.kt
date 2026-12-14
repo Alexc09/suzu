@@ -4299,6 +4299,12 @@ interface SystemHostApi {
   suspend fun saveTextFiles(treeUri: String, files: List<TextFile>): SaveTextFilesResult
   /** Opens the system share sheet with the files attached. */
   suspend fun shareTextFiles(files: List<TextFile>)
+  /**
+   * The theme picked in Settings › Look › Theme (an `AppThemeChoice` name, such as `light` or
+   * `amoledBlack`). Android 13+ shows the start screen in that theme's page colour from the next
+   * time the app starts; older Android follows the phone's light or dark look and ignores it.
+   */
+  fun setStartScreenTheme(appTheme: String)
 
   companion object {
     /** The codec used by SystemHostApi. */
@@ -4381,6 +4387,24 @@ interface SystemHostApi {
               }
               reply.reply(wrapped)
             }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SystemHostApi.setStartScreenTheme$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val appThemeArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              api.setStartScreenTheme(appThemeArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              BridgePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)

@@ -1,7 +1,9 @@
+import '../core/theme/app_theme_choice.dart';
 import 'models.dart';
 
 /// Android screens and files outside the app: the app's settings page, the
-/// export folder, and the share sheet.
+/// export folder, the share sheet, and the screen Android shows while the app
+/// starts.
 abstract interface class SystemService {
   /// Opens this app's page in the system Settings app (for example to turn a
   /// denied permission back on).
@@ -22,4 +24,8 @@ abstract interface class SystemService {
   /// Opens the system share sheet with [files] attached. Throws
   /// [FileExportException], also when [files] is empty.
   Future<void> shareTextFiles(List<TextFile> files);
+
+  /// Android 13+ shows the start screen in [theme]'s page colour from the next
+  /// time the app starts. Older Android follows the phone's light or dark look.
+  Future<void> setStartScreenTheme(AppThemeChoice theme);
 }

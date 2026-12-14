@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: Android's start screen shows the page colour and an empty icon, so the app
+         seems to open straight onto its first page. Android 13+ uses the StartScreen style of the
+         theme the user picked instead (SystemBridge.setStartScreenTheme). -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@color/start_screen_phone</item>
+        <item name="android:windowSplashScreenBackground">@color/start_screen_phone</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/start_screen_no_icon</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@color/start_screen_phone</item>
+    </style>
+
+    <!-- One start screen per app theme (Settings › Look › Theme), for Android 13+. Android saves
+         the style's name, so these names must never change. -->
+    <style name="StartScreen.Light" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/start_screen_light</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/start_screen_no_icon</item>
+    </style>
+    <style name="StartScreen.Dark" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/start_screen_dark</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/start_screen_no_icon</item>
+    </style>
+    <style name="StartScreen.Black" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/start_screen_black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/start_screen_no_icon</item>
+    </style>
+    <style name="StartScreen.Candy" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/start_screen_candy</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/start_screen_no_icon</item>
+    </style>
+    <style name="StartScreen.Sky" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/start_screen_sky</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/start_screen_no_icon</item>
+    </style>
+    <style name="StartScreen.Cloud" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/start_screen_cloud</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/start_screen_no_icon</item>
+    </style>
+    <style name="StartScreen.Fox" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/start_screen_fox</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/start_screen_no_icon</item>
+    </style>
+</resources>
