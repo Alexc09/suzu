@@ -160,9 +160,9 @@ void main() {
         SmartValueCount(name, count),
     ];
 
-    test('picked first, then most songs, then by name; search ranks word starts first', () {
-      final all = smartListRows(values: values, picked: ['Kim'], query: '', labelOf: (v) => v);
-      expect([for (final r in all.rows) r.value], ['Kim', 'Bo', 'Sato', 'Joakim', 'Ana Kimura']);
+    test('most songs, then by name; search ranks word starts first', () {
+      final all = smartListRows(values: values, picked: [], query: '', labelOf: (v) => v);
+      expect([for (final r in all.rows) r.value], ['Bo', 'Sato', 'Kim', 'Joakim', 'Ana Kimura']);
       expect(all.hiddenCount, 0);
 
       final found = smartListRows(values: values, picked: [], query: 'KIM', labelOf: (v) => v);
@@ -175,10 +175,31 @@ void main() {
 
     test('at most the limit, then how many more', () {
       final many = [for (var i = 0; i < 45; i++) SmartValueCount('Artist $i', 1)];
-      final rows = smartListRows(values: many, picked: ['Artist 44'], query: '', labelOf: (v) => v);
+      final rows = smartListRows(values: many, picked: ['Artist 9'], query: '', labelOf: (v) => v);
       expect(rows.rows, hasLength(smartListMaxShown + 1));
-      expect(rows.rows.first.value, 'Artist 44');
+      // "Artist 9" sorts last by name, past the limit: still shown so it can be unpicked.
+      expect(rows.rows.last.value, 'Artist 9');
       expect(rows.hiddenCount, 4);
+    });
+
+    test('picking a value never moves any row', () {
+      List<String> order(List<String> picked) => [
+        for (final r in smartListRows(
+          values: values,
+          picked: picked,
+          query: '',
+          labelOf: (v) => v,
+        ).rows)
+          r.value,
+      ];
+      final before = order([]);
+      expect(order(['Kim']), before);
+      expect(order(['Kim', 'Ana Kimura']), before);
+    });
+
+    test('a picked value the search leaves out stays, at the end', () {
+      final found = smartListRows(values: values, picked: ['Bo'], query: 'kim', labelOf: (v) => v);
+      expect([for (final r in found.rows) r.value], ['Kim', 'Ana Kimura', 'Joakim', 'Bo']);
     });
   });
 

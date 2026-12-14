@@ -92,9 +92,11 @@ int? liveMatchCount(SmartRuleDraft draft, List<SmartRule> others, SmartLibrary l
   return songIdsMatchingSmartRules([...others, draft.rule], library).length;
 }
 
-/// The rows a list field shows (design `listRows`): the picked values first, then the others
-/// that match [query] (best match first, then most songs, then by name), at most [maxShown] of
-/// them; [hiddenCount] says how many more there are.
+/// The rows a list field shows (design `listRows`): the values that match [query] (best match
+/// first, then most songs, then by name). Picking a value never moves it (the user, 2026-12-14:
+/// "the list items should remain in place"); a picked value is always shown, at the end while a
+/// search leaves it out. At most [maxShown] values that are not picked; [hiddenCount] says how
+/// many more there are.
 @immutable
 class SmartListRows {
   const SmartListRows({required this.rows, required this.hiddenCount});
@@ -114,12 +116,17 @@ SmartListRows smartListRows({
   int maxShown = smartListMaxShown,
 }) {
   final folded = foldForMatching(query).text;
+  // A picked value the search leaves out ranks after every match, so it can still be unpicked.
+  const pickedOutsideSearch = 2;
   final ranked = <(int, SmartValueCount, String)>[];
   for (final value in values) {
-    if (picked.contains(value.value)) continue;
     final label = labelOf(value.value);
     final rank = folded.isEmpty ? 0 : _matchRank(label, folded);
-    if (rank >= 0) ranked.add((rank, value, label));
+    if (rank >= 0) {
+      ranked.add((rank, value, label));
+    } else if (picked.contains(value.value)) {
+      ranked.add((pickedOutsideSearch, value, label));
+    }
   }
   ranked.sort((a, b) {
     final byRank = a.$1.compareTo(b.$1);
@@ -127,14 +134,20 @@ SmartListRows smartListRows({
     final byCount = b.$2.songCount.compareTo(a.$2.songCount);
     return byCount != 0 ? byCount : a.$3.toLowerCase().compareTo(b.$3.toLowerCase());
   });
-  return SmartListRows(
-    rows: [
-      for (final value in values)
-        if (picked.contains(value.value)) value,
-      for (final (_, value, _) in ranked.take(maxShown)) value,
-    ],
-    hiddenCount: ranked.length > maxShown ? ranked.length - maxShown : 0,
-  );
+  final rows = <SmartValueCount>[];
+  var hiddenCount = 0;
+  var unpickedShown = 0;
+  for (final (_, value, _) in ranked) {
+    if (picked.contains(value.value)) {
+      rows.add(value);
+    } else if (unpickedShown < maxShown) {
+      rows.add(value);
+      unpickedShown++;
+    } else {
+      hiddenCount++;
+    }
+  }
+  return SmartListRows(rows: rows, hiddenCount: hiddenCount);
 }
 
 /// 0 when a word of [label] starts with [foldedQuery], 1 when it is inside a word, -1 when not
