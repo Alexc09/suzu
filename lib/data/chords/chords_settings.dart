@@ -19,7 +19,6 @@ const int maxCapoFret = 7;
 @immutable
 class ChordsSettings {
   const ChordsSettings({
-    this.isOn = false,
     this.isOverview = false,
     this.instrument = ChordInstrument.guitar,
     this.style = ChordStyle.bigChord,
@@ -30,9 +29,6 @@ class ChordsSettings {
     this.isWithLyrics = false,
     this.model = ChordModel.fast,
   });
-
-  /// Settings › About › Developer options › Chords.
-  final bool isOn;
 
   /// Overview instead of Shapes. [instrument] stays, so Shapes goes back to it.
   final bool isOverview;
@@ -68,7 +64,6 @@ class ChordsSettings {
   }
 
   ChordsSettings copyWith({
-    bool? isOn,
     bool? isOverview,
     ChordInstrument? instrument,
     ChordStyle? style,
@@ -79,7 +74,6 @@ class ChordsSettings {
     bool? isWithLyrics,
     ChordModel? model,
   }) => ChordsSettings(
-    isOn: isOn ?? this.isOn,
     isOverview: isOverview ?? this.isOverview,
     instrument: instrument ?? this.instrument,
     style: style ?? this.style,
@@ -92,7 +86,6 @@ class ChordsSettings {
   );
 
   Map<String, Object> _toEntries() => {
-    'chords.isOn': isOn,
     'chords.isOverview': isOverview,
     'chords.instrument': instrument.name,
     'chords.style': style.name,
@@ -131,7 +124,6 @@ class ChordsSettingsStore {
     T? choice<T extends Enum>(String key, List<T> values) =>
         values.where((value) => value.name == saved[key]).firstOrNull;
     return const ChordsSettings().copyWith(
-      isOn: flag('chords.isOn'),
       isOverview: flag('chords.isOverview'),
       instrument: choice('chords.instrument', ChordInstrument.values),
       style: choice('chords.style', ChordStyle.values),

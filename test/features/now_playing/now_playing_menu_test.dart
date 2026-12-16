@@ -96,7 +96,8 @@ void main() {
   }
 
   testWidgets(
-    'the ⋮ menu has Show lyrics, Sleep timer, Song info, Edit tags, Trim song, Delete from phone',
+    'the ⋮ menu has Show lyrics, Speed and pitch, Sleep timer, Song info, Edit tags, Trim song, '
+    'Delete from phone',
     (tester) async {
       usePhoneWindow(tester);
       await start(tester);
@@ -106,6 +107,7 @@ void main() {
       await settle(tester);
       expect(openMenuLabels(), [
         'Show lyrics',
+        'Speed and pitch',
         'Sleep timer',
         'Song info',
         'Edit tags',

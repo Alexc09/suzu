@@ -165,9 +165,8 @@ final chordsViewProvider = Provider.autoDispose.family<ChordsViewState?, int>((r
   };
 });
 
-/// The chords for "With chords" in the lyrics; null while the song has none or chords are off.
+/// The chords for "With chords" in the lyrics; null while the song has none.
 final lyricsChordsProvider = Provider.autoDispose.family<ChordTimeline?, int>((ref, songId) {
-  if (!ref.watch(chordsSettingsProvider.select((settings) => settings.isOn))) return null;
   return switch (ref.watch(chordsViewProvider(songId))) {
     ChordsReady(:final timeline) => timeline,
     _ => null,

@@ -8,17 +8,14 @@ import '../../core/widgets/settings_group.dart';
 import '../../data/chords/chords_settings.dart';
 import '../../platform/models.dart' show ChordModel;
 
-/// Settings › Chords: Fast or Detailed for every song without a pick of its own. Only while Chords is
-/// on (Developer options). A change starts no analysis.
+/// Settings › Chords: Fast or Detailed for every song without a pick of its own. A change starts no
+/// analysis.
 class ChordsSection extends ConsumerWidget {
   const ChordsSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (isOn, model) = ref.watch(
-      chordsSettingsProvider.select((settings) => (settings.isOn, settings.model)),
-    );
-    if (!isOn) return const SizedBox.shrink();
+    final model = ref.watch(chordsSettingsProvider.select((settings) => settings.model));
     final l10n = AppLocalizations.of(context);
     return SettingsGroup(
       label: l10n.chordsTitle,

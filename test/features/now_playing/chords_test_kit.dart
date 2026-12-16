@@ -60,7 +60,7 @@ const String madeUpLrc = '''
 [00:40.00]Last line after a gap
 ''';
 
-/// Now playing with the chords switched on, on a made-up song.
+/// Now playing with a made-up song that can have chords.
 class ChordsKit {
   ChordsKit(this.tester);
 
@@ -81,7 +81,6 @@ class ChordsKit {
     SongChords? chords,
     int positionMs = 0,
     bool isPlaying = false,
-    bool isOn = true,
     Map<String, Object> saved = const {},
     Brightness brightness = Brightness.light,
     double textScale = 1,
@@ -89,7 +88,7 @@ class ChordsKit {
     bool opensChords = true,
     String? lrc,
   }) async {
-    await _lyrics.settings.write({...await _lyrics.settings.read(), ...saved, 'chords.isOn': isOn});
+    await _lyrics.settings.write({...await _lyrics.settings.read(), ...saved});
     await tester.runAsync(() async {
       final (database, songIds) = await nowPlayingDatabase(analysed: const []);
       db = database;

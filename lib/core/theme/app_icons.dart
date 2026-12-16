@@ -186,7 +186,6 @@ abstract final class AppIcons {
   static const IconData rule = IconData(0xf1c2, fontFamily: fontFamily); // rule
   static const IconData save = IconData(0xe161, fontFamily: fontFamily); // save
   static const IconData schedule = IconData(0xefd6, fontFamily: fontFamily); // schedule
-  static const IconData science = IconData(0xea4b, fontFamily: fontFamily); // science
   static const IconData sdCard = IconData(0xe623, fontFamily: fontFamily); // sd_card
   static const IconData search = IconData(0xef7a, fontFamily: fontFamily); // search
   static const IconData sdCardAlert = IconData(0xf057, fontFamily: fontFamily); // sd_card_alert

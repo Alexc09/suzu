@@ -7,16 +7,13 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/chords_icon.dart';
-import '../../data/chords/chords_settings.dart';
-import '../../data/playback/speed_pitch_controller.dart';
 import '../../data/sound/effects_controller.dart';
 import 'now_playing_menu_seams.dart';
 import 'now_playing_host.dart';
 import 'now_playing_mode.dart';
-import 'speed_pitch_sheet.dart';
 
-/// The quick actions (design `.np-quick`): Add, Queue, EQ & FX (highlighted while effects play), Speed (or Chords, when it is on
-/// in Developer options), Lyrics, spread over the width, 4 inside the page padding.
+/// The quick actions (design `.np-quick`): Add, Queue, EQ & FX (highlighted while effects play),
+/// Chords, Lyrics, spread over the width, 4 inside the page padding.
 class NowPlayingQuickActions extends ConsumerWidget {
   const NowPlayingQuickActions({
     super.key,
@@ -60,15 +57,12 @@ class NowPlayingQuickActions extends ConsumerWidget {
               isHighlighted: ref.watch(effectsSummaryProvider.select((s) => s.isPlaying)),
               onTap: () => host.openEffects(context),
             ),
-            if (ref.watch(chordsSettingsProvider.select((settings) => settings.isOn)))
-              _QuickAction(
-                icon: const ChordsIcon(),
-                label: l10n.chordsTitle,
-                isSelected: mode == NowPlayingMode.chords,
-                onTap: () => onToggle(NowPlayingMode.chords),
-              )
-            else
-              const _SpeedQuickAction(),
+            _QuickAction(
+              icon: const ChordsIcon(),
+              label: l10n.chordsTitle,
+              isSelected: mode == NowPlayingMode.chords,
+              onTap: () => onToggle(NowPlayingMode.chords),
+            ),
             _QuickAction(
               icon: const Icon(AppIcons.lyrics),
               label: l10n.nowPlayingLyrics,
@@ -81,20 +75,6 @@ class NowPlayingQuickActions extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Speed: opens Speed and pitch; highlighted while either is changed (spec §4.10 item 8).
-class _SpeedQuickAction extends ConsumerWidget {
-  const _SpeedQuickAction();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => _QuickAction(
-    icon: const Icon(AppIcons.speed),
-    label: AppLocalizations.of(context).nowPlayingSpeed,
-    semanticLabel: AppLocalizations.of(context).speedPitchTitle,
-    isHighlighted: !ref.watch(speedPitchProvider.select((v) => v.isNormal)),
-    onTap: () => showSpeedPitchSheet(context),
-  );
 }
 
 /// A Now playing quick action (spec §4.10 item 8, `.q-btn`): icon 22 over an 11 dp label, 2
@@ -123,11 +103,10 @@ class _QuickAction extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  /// What the screen reader says, when it differs from [label] ("Speed and pitch").
+  /// What the screen reader says, when it differs from [label] ("Add to playlist").
   final String? semanticLabel;
 
-  /// A filled `primary` icon and a bold label (Speed while speed or pitch is changed, EQ & FX while
-  /// effects play).
+  /// A filled `primary` icon and a bold label (EQ & FX while effects play).
   final bool isHighlighted;
 
   /// For on/off actions (Lyrics, Chords): on gets a `secondaryContainer` background. Null for plain

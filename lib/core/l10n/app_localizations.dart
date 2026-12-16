@@ -7429,12 +7429,6 @@ abstract class AppLocalizations {
   /// **'Speed and pitch changed: {value}. Open speed and pitch'**
   String speedPitchBadgeLabel(String value);
 
-  /// Now playing quick action that opens Speed and pitch.
-  ///
-  /// In en, this message translates to:
-  /// **'Speed'**
-  String get nowPlayingSpeed;
-
   /// No description provided for @settingsGroupPlayback.
   ///
   /// In en, this message translates to:
@@ -12283,35 +12277,17 @@ abstract class AppLocalizations {
   /// **'Unsure'**
   String get nowPlayingStyleUnsure;
 
-  /// Settings › About: the row and its page.
-  ///
-  /// In en, this message translates to:
-  /// **'Developer options'**
-  String get developerOptionsTitle;
-
-  /// Above the switches of Developer options, and under its row in About.
-  ///
-  /// In en, this message translates to:
-  /// **'Features still being tested.'**
-  String get developerOptionsIntro;
-
   /// Chip above the lyrics, beside Karaoke and Translation: shows the chords' names above the words.
   ///
   /// In en, this message translates to:
   /// **'With chords'**
   String get lyricsWithChords;
 
-  /// The switch in Developer options, Now playing's button, and the name of the chords view.
+  /// The group in Settings, Now playing's button, and the name of the chords view.
   ///
   /// In en, this message translates to:
   /// **'Chords'**
   String get chordsTitle;
-
-  /// Developer options: under the switch Chords.
-  ///
-  /// In en, this message translates to:
-  /// **'Shows a song’s chords while it plays, so you can play along. Your phone works them out, so some can be wrong.'**
-  String get chordsSwitchText;
 
   /// Chords view while the song is analysed with the model Fast.
   ///

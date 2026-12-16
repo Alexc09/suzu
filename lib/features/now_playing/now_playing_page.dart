@@ -9,7 +9,6 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/song_cover.dart';
-import '../../data/chords/chords_settings.dart';
 import 'chords/chords_view_model.dart';
 import 'now_playing_background.dart';
 import 'now_playing_body.dart';
@@ -44,21 +43,15 @@ class NowPlayingPage extends ConsumerStatefulWidget {
 
 class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   /// What the quick actions Lyrics and Chords picked.
-  late NowPlayingMode _pickedMode = widget.startsInLyrics
+  late NowPlayingMode _mode = widget.startsInLyrics
       ? NowPlayingMode.lyrics
       : widget.startsInChords
       ? NowPlayingMode.chords
       : NowPlayingMode.cover;
 
-  /// The chords can be switched off while the page is open behind Settings.
-  NowPlayingMode get _mode =>
-      _pickedMode == NowPlayingMode.chords && !ref.read(chordsSettingsProvider).isOn
-      ? NowPlayingMode.cover
-      : _pickedMode;
-
   void _onToggle(int songId, NowPlayingMode mode) {
-    setState(() => _pickedMode = _mode.toggled(mode));
-    if (_pickedMode == NowPlayingMode.chords) {
+    setState(() => _mode = _mode.toggled(mode));
+    if (_mode == NowPlayingMode.chords) {
       ref.read(songChordActionsProvider).open(songId);
     }
   }
@@ -147,14 +140,13 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   @override
   Widget build(BuildContext context) {
     final songId = ref.watch(nowPlayingSongIdProvider);
-    ref.watch(chordsSettingsProvider.select((settings) => settings.isOn));
     final hasCoverBehind = songId != null && ref.watch(coloursFollowSongProvider);
     // Back from the lyrics or the chords goes back to the cover first, as Queue and Sound go back to Now playing
     // (review R2-E02).
     return PopScope(
       canPop: _mode == NowPlayingMode.cover,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _pickedMode = NowPlayingMode.cover);
+        if (!didPop) setState(() => _mode = NowPlayingMode.cover);
       },
       child: Theme(
         data: _themeWithSnackBarPlace(context, _withDarkerGrey(Theme.of(context))),

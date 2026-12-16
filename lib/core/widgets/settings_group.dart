@@ -55,7 +55,6 @@ class SettingsSwitchRow extends StatelessWidget {
   const SettingsSwitchRow({
     super.key,
     this.icon,
-    this.tileChild,
     required this.title,
     required this.value,
     required this.onChanged,
@@ -64,9 +63,6 @@ class SettingsSwitchRow extends StatelessWidget {
   });
 
   final IconData? icon;
-
-  /// See [OptionRow.tileChild].
-  final Widget? tileChild;
   final String title;
   final String? subtitle;
   final bool value;
@@ -90,7 +86,6 @@ class SettingsSwitchRow extends StatelessWidget {
     return MergeSemantics(
       child: OptionRow(
         icon: icon,
-        tileChild: tileChild,
         title: title,
         subtitle: subtitle,
         isTopAligned: isTopAligned,

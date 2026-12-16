@@ -14,8 +14,8 @@ import '../../data/config/tuning.dart';
 import '../../data/playback/speed_pitch_controller.dart';
 import '../../data/providers.dart';
 
-/// Opens Speed and pitch (spec §4.15). From Now playing's Speed button and badge, and (through
-/// the app) the mini player's badge.
+/// Opens Speed and pitch (spec §4.15). From Now playing's ⋮ menu and speed badge, the
+/// chords' chips, and (through the app) the mini player's badge.
 Future<void> showSpeedPitchSheet(BuildContext context) =>
     showAppBottomSheet<void>(context: context, builder: (_) => const SpeedPitchSheet());
 

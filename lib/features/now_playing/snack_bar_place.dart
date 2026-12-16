@@ -7,7 +7,7 @@ import 'package:flutter/scheduler.dart';
 import '../../core/theme/app_dimensions.dart';
 
 /// Where Now playing's snackbars float (review R2-E03: at the bottom they hid the Queue, Sound,
-/// Speed and Lyrics buttons for 4 s): their bottom edge sits just inside the bottom of [art] (the
+/// Chords and Lyrics buttons for 4 s): their bottom edge sits just inside the bottom of [art] (the
 /// cover, or the lyrics), so they cover no button. In landscape they also keep to the art's
 /// column. [art] and [page] (the page's Scaffold, which places the snackbar) are on-screen rects;
 /// the margin counts from [page], because in landscape the page already starts right of the

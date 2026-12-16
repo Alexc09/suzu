@@ -248,7 +248,7 @@ void main() {
     find.text('Song info'),
     find.text('Queue'),
     find.text('EQ & FX'),
-    find.text('Speed'),
+    find.text('Chords'),
     find.text('Lyrics'),
   ];
 
@@ -332,11 +332,11 @@ void main() {
     await start(tester);
     await tester.pumpWidget(app(textScale: largeTextScale));
     await settle(tester);
-    for (final label in ['More like this', 'Song info']) {
+    for (final label in ['More like this', 'Song info', 'Chords']) {
       expectTextWhole(tester, find.text(label));
     }
     final words = [
-      for (final label in ['Add', 'Queue', 'EQ & FX', 'Speed', 'Lyrics'])
+      for (final label in ['Add', 'Queue', 'EQ & FX', 'Chords', 'Lyrics'])
         tester.getRect(find.text(label)),
     ];
     for (var i = 1; i < words.length; i++) {

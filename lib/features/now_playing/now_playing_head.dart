@@ -9,7 +9,6 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_menu.dart';
-import '../../data/chords/chords_settings.dart';
 import 'now_playing_menu_seams.dart';
 import 'now_playing_host.dart';
 import 'now_playing_mode.dart';
@@ -23,9 +22,9 @@ import '../../data/sound/effects_controller.dart';
 import '../../shared/effects/effects_wording.dart';
 import 'speed_pitch_sheet.dart';
 
-/// The ⋮ menu in the head (design `#npMenu`): Show lyrics or Show cover, Speed and pitch when
-/// Chords has its place in the bottom row, Sleep timer, Song info, Edit tags and Trim song when the
-/// app wires them, and last Delete from phone, as in every song's ⋮ (design §2 "Player ⋮").
+/// The ⋮ menu in the head (design `#npMenu`): Show lyrics or Show cover, Speed and pitch,
+/// Sleep timer, Song info, Edit tags and Trim song when the app wires them, and last Delete from
+/// phone, as in every song's ⋮ (design §2 "Player ⋮").
 class NowPlayingMenuButton extends ConsumerWidget {
   const NowPlayingMenuButton({
     super.key,
@@ -58,12 +57,11 @@ class NowPlayingMenuButton extends ConsumerWidget {
             label: isLyricsMode ? l10n.nowPlayingShowCover : l10n.nowPlayingShowLyrics,
             onSelected: () => onToggle(NowPlayingMode.lyrics),
           ),
-          if (ref.read(chordsSettingsProvider).isOn)
-            AppMenuItem(
-              icon: AppIcons.speed,
-              label: l10n.speedPitchTitle,
-              onSelected: () => showSpeedPitchSheet(context),
-            ),
+          AppMenuItem(
+            icon: AppIcons.speed,
+            label: l10n.speedPitchTitle,
+            onSelected: () => showSpeedPitchSheet(context),
+          ),
           AppMenuItem(
             icon: AppIcons.bedtime,
             label: isTimerOn ? l10n.sleepTimerMenuOn : l10n.sleepTimerTitle,

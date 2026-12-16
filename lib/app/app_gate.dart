@@ -46,15 +46,11 @@ const String openChordsRequestPrefix = 'chords:';
 
 /// Where a tap from outside the app opens Now playing, and in which mode; null: the app stays where
 /// it was. The chords open only for the song playing (design §1i, the notification).
-NowPlayingMode? nowPlayingModeOf(
-  String? request, {
-  required int? playingSongId,
-  required bool isChordsOn,
-}) {
+NowPlayingMode? nowPlayingModeOf(String? request, {required int? playingSongId}) {
   if (request == openNowPlayingRequest) return NowPlayingMode.cover;
   if (request == null || !request.startsWith(openChordsRequestPrefix)) return null;
   final songId = int.tryParse(request.substring(openChordsRequestPrefix.length));
-  return isChordsOn && songId != null && songId == playingSongId ? NowPlayingMode.chords : null;
+  return songId != null && songId == playingSongId ? NowPlayingMode.chords : null;
 }
 
 AnalysisStart _analysisStart(OnboardingAnalysisChoice choice) => switch (choice) {
@@ -152,6 +148,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     // "Open the app on › Last page".
     ref.read(playbackSettingsProvider);
     ref.read(lastTabRecorderProvider);
+    // Read before the first press on Chords, so a saved Detailed does not start Fast chords.
+    ref.read(chordsSettingsProvider);
   }
 
   @override
@@ -163,11 +161,7 @@ class _MainShellState extends ConsumerState<_MainShell> {
   Future<void> _openRequested() async {
     final request = await ref.read(playerServiceProvider).takeOpenRequest();
     if (!mounted) return;
-    final mode = nowPlayingModeOf(
-      request,
-      playingSongId: ref.read(nowPlayingSongIdProvider),
-      isChordsOn: ref.read(chordsSettingsProvider).isOn,
-    );
+    final mode = nowPlayingModeOf(request, playingSongId: ref.read(nowPlayingSongIdProvider));
     if (mode == null) return;
     unawaited(
       Navigator.of(

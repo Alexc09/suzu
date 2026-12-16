@@ -312,11 +312,10 @@ void main() {
           ProviderContainer(overrides: [sharedSettingsStoreProvider.overrideWithValue(store)]);
       final first = open();
       expect(first.read(chordsSettingsProvider), const ChordsSettings());
-      expect(first.read(chordsSettingsProvider).isOn, isFalse);
       final controller = first.read(chordsSettingsProvider.notifier);
       await controller.change((s) => s.withCapo(2));
       await controller.change((s) => s.copyWith(instrument: ChordInstrument.ukulele).withCapo(99));
-      await controller.change((s) => s.copyWith(style: ChordStyle.cards, isOn: true));
+      await controller.change((s) => s.copyWith(style: ChordStyle.cards));
       final saved = first.read(chordsSettingsProvider);
       expect((saved.guitarCapo, saved.ukuleleCapo, saved.capo), (2, maxCapoFret, maxCapoFret));
       expect(saved.copyWith(isOverview: true).capo, 0);

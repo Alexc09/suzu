@@ -5663,9 +5663,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get nowPlayingSpeed => 'Speed';
-
-  @override
   String get settingsGroupPlayback => 'Playback';
 
   @override
@@ -9010,20 +9007,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nowPlayingStyleUnsure => 'Unsure';
 
   @override
-  String get developerOptionsTitle => 'Developer options';
-
-  @override
-  String get developerOptionsIntro => 'Features still being tested.';
-
-  @override
   String get lyricsWithChords => 'With chords';
 
   @override
   String get chordsTitle => 'Chords';
-
-  @override
-  String get chordsSwitchText =>
-      'Shows a song’s chords while it plays, so you can play along. Your phone works them out, so some can be wrong.';
 
   @override
   String get chordsAnalysingFast => 'Analysing the song with Fast chords…';

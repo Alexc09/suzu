@@ -92,7 +92,12 @@ class _Phone {
 /// dark theme.
 Future<Uint8List> _otherPhoneBackup([List<String> goneTitles = const ['Gone song']]) async {
   final other = _Phone(
-    settings: {'themeMode': 'dark', 'lyrics.onlineLookup': true, 'chords.model': 'detailed'},
+    settings: {
+      'themeMode': 'dark',
+      'lyrics.onlineLookup': true,
+      'chords.style': 'table',
+      'chords.model': 'detailed',
+    },
   );
   final container = ProviderContainer(overrides: other.overrides);
   final ids = await seedSongs(other.db, [
@@ -151,12 +156,13 @@ void main() {
     );
 
     test('so do the chord settings, with no default in between', () async {
-      phone.store.saved.addAll({'chords.isOn': true, 'chords.model': 'detailed'});
+      // Both phones have Detailed; only the style differs.
+      phone.store.saved.addAll({'chords.style': 'cards', 'chords.model': 'detailed'});
       final container = ProviderContainer(overrides: phone.overrides);
       addTearDown(container.dispose);
       await container.read(chordsSettingsProvider.notifier).reloadSaved();
-      final seen = <(bool, ChordModel)>[];
-      container.listen(chordsSettingsProvider, (_, now) => seen.add((now.isOn, now.model)));
+      final seen = <(ChordStyle, ChordModel)>[];
+      container.listen(chordsSettingsProvider, (_, now) => seen.add((now.style, now.model)));
 
       final actions = container.read(restoreActionsProvider);
       phone.picker.picks.add((name: 'backup-2026-12-01-0300.zip', bytes: backupBytes));
@@ -165,7 +171,10 @@ void main() {
       await actions.undo(outcome);
 
       // "Fast" in between would stop a running detailed analysis.
-      expect(seen, [(false, ChordModel.detailed), (true, ChordModel.detailed)]);
+      expect(seen, [
+        (ChordStyle.table, ChordModel.detailed),
+        (ChordStyle.cards, ChordModel.detailed),
+      ]);
     });
   });
 
@@ -566,11 +575,11 @@ void main() {
       );
       Finder done(String value) =>
           find.descendant(of: find.byType(RestoreDoneSheet), matching: row(value));
-      // This phone has the Chords feature on and only the first song.
+      // This phone has only the first song.
       await phone.db.close();
-      phone = _Phone(settings: {..._Phone.withFolder, 'chords.isOn': true});
+      phone = _Phone(settings: _Phone.withFolder);
       await seedSongs(phone.db, [scannedSong(1, title: 'First song')]);
-      final other = _Phone(settings: {..._Phone.withFolder, 'chords.isOn': true});
+      final other = _Phone(settings: _Phone.withFolder);
       addTearDown(other.db.close);
       final bytes = (await tester.runAsync(() async {
         final ids = await seedSongs(other.db, [scannedSong(1, title: 'First song'), scannedSong(2)]);
@@ -649,14 +658,6 @@ void main() {
       expect(find.textContaining('already have chords'), findsNothing);
       await undo();
       expect(find.text('Back to how things were. The chords stay.'), findsOneWidget);
-    });
-
-    testWidgets('Backup page: no Chords row while the feature is off and no song has chords', (
-      tester,
-    ) async {
-      await show(tester, const BackupPage());
-      expect(find.text('Song analysis'), findsOneWidget);
-      expect(find.text('Chords'), findsNothing);
     });
 
     for (final (textScale, isBelow) in [(1.0, false), (2.0, true)]) {

@@ -105,21 +105,14 @@ void main() {
     await kit.close();
   });
 
-  testWidgets('no chip before the analysis, for lyrics without times, or with chords off', (
-    tester,
-  ) async {
+  testWidgets('no chip before the analysis or for lyrics without times', (tester) async {
     usePhoneWindow(tester);
-    for (final (chords, lrc, isOn) in [
-      (null, madeUpLrc, true),
-      (usualChords, 'Words without any times', true),
-      (usualChords, madeUpLrc, false),
-    ]) {
+    for (final (chords, lrc) in [(null, madeUpLrc), (usualChords, 'Words without any times')]) {
       final kit = ChordsKit(tester);
       await kit.open(
         chords: chords,
         opensChords: false,
         lrc: lrc,
-        isOn: isOn,
         saved: {'chords.isWithLyrics': true},
       );
       await openLyrics(tester, kit);

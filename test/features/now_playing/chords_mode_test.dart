@@ -21,19 +21,15 @@ void main() {
   Finder nextTile(String text) => find.bySemanticsLabel(RegExp('^Next: $text, at '));
   Finder block(String text, String time) => find.bySemanticsLabel('$text, at $time. Jump there');
 
-  testWidgets('switched off, the player has Speed in its row and no Chords', (tester) async {
+  testWidgets('an old saved "off" is ignored: the player has Chords', (tester) async {
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);
-    await kit.open(isOn: false, opensChords: false);
-    expect(find.text('Speed'), findsOneWidget);
-    expect(find.text('Chords'), findsNothing);
-    await tester.tap(find.byTooltip('More options').hitTestable().first);
-    await kit.settle();
-    expect(find.text('Speed and pitch'), findsNothing);
+    await kit.open(saved: {'chords.isOn': false}, opensChords: false);
+    expect(find.text('Chords'), findsOneWidget);
     await kit.close();
   });
 
-  testWidgets('switched on, Speed and pitch is in the menu', (tester) async {
+  testWidgets('Chords is in the bottom row, Speed and pitch in the menu', (tester) async {
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);
     await kit.open(opensChords: false);

@@ -102,18 +102,9 @@ void main() {
     });
   }
 
-  testWidgets('without the Chords switch there is no group Chords', (tester) async {
-    usePhoneWindow(tester);
-    await tester.pumpWidget(app(const SettingsPage()));
-    await tester.pumpAndSettle();
-    expect(find.text('Chord detail', skipOffstage: false), findsNothing);
-    expect(find.text('Chords', skipOffstage: false), findsNothing);
-  });
-
   for (final variant in themeVariants) {
     testWidgets('Settings › Chords in ${variant.name}', (tester) async {
       usePhoneWindow(tester);
-      await store.write({'chords.isOn': true});
       await tester.pumpWidget(
         app(
           Consumer(
@@ -122,7 +113,7 @@ void main() {
                 MaterialPageRoute<void>(builder: (_) => const SettingsPage(startsAtChords: true)),
               ),
               // As in the app, the setting is read before Settings opens.
-              child: Text('Open, chords on: ${ref.watch(chordsSettingsProvider).isOn}'),
+              child: Text('Open, chord detail: ${ref.watch(chordsSettingsProvider).model.name}'),
             ),
           ),
           brightness: variant.brightness,
@@ -130,7 +121,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Open, chords on: true'));
+      await tester.tap(find.text('Open, chord detail: fast'));
       await tester.pumpAndSettle();
       final heading = tester.getTopLeft(find.text('Chords')).dy;
       expect(heading, inInclusiveRange(40, 200), reason: 'just below the top bar');
