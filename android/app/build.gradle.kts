@@ -24,8 +24,17 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "dev.musicplayer.music_player"
+        // The ID on Google Play, which can never change. The code's own package keeps its older name.
+        applicationId = "com.suzu.app"
+        // Some libraries also bring 32-bit ARM and x86 code. Flutter keeps it, and Google Play would
+        // then offer the app to phones that Suzu's own code is not built for. A build that is split
+        // by phone type picks its type itself, and Gradle refuses both.
+        if (findProperty("split-per-abi") != "true") {
+            ndk {
+                abiFilters.clear()
+                abiFilters += "arm64-v8a"
+            }
+        }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

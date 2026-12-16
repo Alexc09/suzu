@@ -2,7 +2,7 @@
 //   flutter build apk --release -t lib/dev_smoke/analysis_main.dart
 // Push a list of songs to analyse, one per line as `relativePath + fileName`
 // the way MediaStore reports them (e.g. `Music/K-Pop/Example.mp3`), to
-//   /sdcard/Android/data/dev.musicplayer.music_player/files/analyse-list.txt
+//   /sdcard/Android/data/com.suzu.app/files/analyse-list.txt
 // then open the app. Each result is appended as one JSON line to
 // analysis-results.jsonl in the same folder (pull it with adb, then delete
 // it). Not part of the app.
