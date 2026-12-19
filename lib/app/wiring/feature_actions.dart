@@ -21,9 +21,8 @@ import '../../features/now_playing/now_playing_menu_seams.dart';
 import '../../features/now_playing/song_info_seams.dart';
 import '../../features/player_bar/player_bar.dart';
 import '../../features/playlists/add_to_playlist_sheet.dart';
-import '../../features/playlists/favourites_page.dart';
+import '../../features/playlists/playlist_routes.dart';
 import '../../features/playlists/playlists_actions.dart';
-import '../../features/playlists/playlists_page.dart';
 import '../../features/playlists/smart/smart_navigation.dart';
 import '../../features/search/search_actions.dart';
 import '../../features/tag_fixes/tag_fix_flow.dart';
@@ -49,20 +48,26 @@ import '../../core/shuffle/list_source.dart';
 
 /// Plays [songIds] as a list named by the page's own list name ("Playing from" an album, a
 /// playlist or a label page), else by [defaultName] (the screen's name: Library, Search).
-void Function(List<int> songIds, {int startIndex, String? listName, ListSource? source}) _playAs(
-  Ref ref,
-  String Function(AppLocalizations l10n) defaultName,
-) => (songIds, {startIndex = 0, listName, source}) {
-  final l10n = appL10nOf(ref.read(rootNavigatorKeyProvider));
-  ref
-      .read(playerControllerProvider.notifier)
-      .playSongs(
-        songIds,
-        listName: listName ?? defaultName(l10n),
-        startIndex: startIndex,
-        source: source ?? ListSource.other,
-      );
-};
+void Function(
+  List<int> songIds, {
+  int startIndex,
+  String? listName,
+  ListSource? source,
+  int? listId,
+})
+_playAs(Ref ref, String Function(AppLocalizations l10n) defaultName) =>
+    (songIds, {startIndex = 0, listName, source, listId}) {
+      final l10n = appL10nOf(ref.read(rootNavigatorKeyProvider));
+      ref
+          .read(playerControllerProvider.notifier)
+          .playSongs(
+            songIds,
+            listName: listName ?? defaultName(l10n),
+            startIndex: startIndex,
+            source: source ?? ListSource.other,
+            listId: listId,
+          );
+    };
 
 /// A page's Shuffle button for [songIds]: named by the page's own list name, else by
 /// [defaultName] (the screen's name), or "Whole library" when the list holds every song.
@@ -74,6 +79,7 @@ ShuffleSongsCallback _shuffleAs(Ref ref, String Function(AppLocalizations l10n) 
       bool isWholeLibrary = false,
       bool withOptions = false,
       ListSource? source,
+      int? listId,
     }) {
       final l10n = AppLocalizations.of(context);
       return ref
@@ -87,6 +93,7 @@ ShuffleSongsCallback _shuffleAs(Ref ref, String Function(AppLocalizations l10n) 
             isWholeLibrary: isWholeLibrary,
             withOptions: withOptions,
             source: source ?? ListSource.other,
+            listId: listId,
           );
     };
 
@@ -222,9 +229,7 @@ List<Override> featureActionOverrides() => [
       isUnknownAlbum: isUnknownAlbum,
       isUnknownArtist: isUnknownArtist,
       onOpenPlaylist: (context, playlistId) => openPlaylistPage(context, playlistId),
-      onOpenFavourites: (context) => Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => const FavouritesPage())),
+      onOpenFavourites: openFavouritesPage,
       onOpenLabel: (context, kind, label) => openLabelPage(context, LabelKey(kind, label)),
       loadSoundMixes: () async {
         final l10n = appL10nOf(ref.read(rootNavigatorKeyProvider));
@@ -281,8 +286,7 @@ class _AppHomeLibraryLinks implements HomeLibraryLinks {
   final Ref _ref;
 
   @override
-  void openFavourites(BuildContext context) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FavouritesPage()));
+  void openFavourites(BuildContext context) => openFavouritesPage(context);
 
   @override
   void openFolders(BuildContext context) {

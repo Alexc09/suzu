@@ -59,6 +59,7 @@ class PlayerController extends Notifier<PlaybackSession> {
             addedByYouSongIds: next.addedByYouSongIds.toList(),
             addedToEndSongIds: next.addedToEndSongIds.toList(),
             source: next.source,
+            listId: next.listId,
           ),
         )
         .catchError((Object error) => debugPrint('Could not save the playback session: $error'));
@@ -86,7 +87,15 @@ class PlayerController extends Notifier<PlaybackSession> {
       addedByYouSongIds: saved.addedByYouSongIds.toSet(),
       addedToEndSongIds: saved.addedToEndSongIds.toSet(),
       source: saved.source,
+      listId: saved.listId,
     );
+  }
+
+  /// The playlist the session plays from is [listId] and is called [listName] now: it was renamed,
+  /// or the session was saved before ids were kept. Does nothing when another list plays by now.
+  void followPlaylist(ListSource source, {required int listId, required String listName}) {
+    if (state.source != source || (state.listId ?? listId) != listId) return;
+    state = state.copyWith(listId: listId, listName: listName);
   }
 
   /// A song that starts playing is no longer "added by you": it left the group.
@@ -110,6 +119,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     int startIndex = 0,
     int startPositionMs = 0,
     ListSource source = ListSource.other,
+    int? listId,
   }) async {
     if (songIds.isEmpty) throw ArgumentError('There are no songs to play.');
     RangeError.checkValidIndex(startIndex, songIds, 'startIndex');
@@ -120,7 +130,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       startIndex: max(0, order.indexOf(songIds[startIndex])),
       startPositionMs: startPositionMs,
     );
-    state = PlaybackSession(listName: listName, listSongIds: order, source: source);
+    state = PlaybackSession(listName: listName, listSongIds: order, source: source, listId: listId);
   }
 
   /// Replaces the queue with [songIds] in a [kind] shuffled order and plays from its first song
@@ -132,6 +142,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     required ShuffleKind kind,
     bool isWholeLibrary = false,
     ListSource source = ListSource.other,
+    int? listId,
   }) async {
     final songs = await _songsToPlay(songIds);
     final listIds = [for (final song in songs) song.id];
@@ -143,6 +154,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       isWholeLibrary: isWholeLibrary,
       listSongIds: listIds,
       source: isWholeLibrary ? ListSource.library : source,
+      listId: isWholeLibrary ? null : listId,
     );
   }
 

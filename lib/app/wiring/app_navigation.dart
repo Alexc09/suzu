@@ -16,6 +16,13 @@ final currentTabProvider = NotifierProvider<CurrentTab, MainTab>(
   CurrentTab.new,
 );
 
+/// The navigator of each main tab, which holds the pages opened in it.
+final tabNavigatorKeysProvider = Provider<Map<MainTab, GlobalKey<NavigatorState>>>(
+  (ref) => {
+    for (final tab in MainTab.values) tab: GlobalKey<NavigatorState>(debugLabel: 'tab ${tab.name}'),
+  },
+);
+
 /// The tab shown at start (Settings › Playback › "Open the app on"); main.dart reads it.
 final initialTabProvider = Provider<MainTab>((ref) => MainTab.home);
 

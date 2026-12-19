@@ -71,7 +71,7 @@ void main() {
           isAnalysisRunningProvider.overrideWithValue(false),
           playlistsActionsProvider.overrideWithValue(
             PlaylistsActions(
-              onPlaySongs: (songIds, {startIndex = 0, shuffle = false, listName, source}) =>
+              onPlaySongs: (songIds, {startIndex = 0, shuffle = false, listName, source, listId}) =>
                   played.add(songIds),
             ),
           ),

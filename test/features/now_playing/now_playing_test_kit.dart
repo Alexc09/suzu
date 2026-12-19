@@ -104,6 +104,11 @@ class RecordingNowPlayingHost implements NowPlayingHost {
   @override
   void openQueue(BuildContext context) => openQueueCount++;
 
+  int openPlayingListCount = 0;
+
+  @override
+  void openPlayingList(BuildContext context) => openPlayingListCount++;
+
   @override
   void openEffects(BuildContext context) => openEffectsCount++;
 

@@ -53,9 +53,9 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderStateMixin {
   MainTab get _currentTab => ref.read(currentTabProvider);
 
-  final Map<MainTab, GlobalKey<NavigatorState>> _navigatorKeys = {
-    for (final tab in MainTab.values) tab: GlobalKey<NavigatorState>(debugLabel: 'tab ${tab.name}'),
-  };
+  late final Map<MainTab, GlobalKey<NavigatorState>> _navigatorKeys = ref.read(
+    tabNavigatorKeysProvider,
+  );
   final Map<MainTab, ScrollController> _rootScrollControllers = {
     for (final tab in MainTab.values) tab: ScrollController(),
   };

@@ -90,6 +90,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               songIds,
               listName: state.name,
               source: ListSource.playlist,
+              listId: widget.playlistId,
               withOptions: withOptions,
             )!();
           };
@@ -152,6 +153,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         startIndex: startIndex,
         listName: ref.read(_provider).name,
         source: ListSource.playlist,
+        listId: widget.playlistId,
       );
 
   /// Songs move only in the user's own order, with every song on the page.

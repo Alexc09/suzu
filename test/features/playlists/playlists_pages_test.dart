@@ -190,7 +190,15 @@ void main() {
             PlaylistsActions(
               onExportPlaylist: (_, _) {},
               onShuffleSongs:
-                  (_, _, {listName, isWholeLibrary = false, withOptions = false, source}) async {},
+                  (
+                    _,
+                    _, {
+                    listName,
+                    isWholeLibrary = false,
+                    withOptions = false,
+                    source,
+                    listId,
+                  }) async {},
             ),
           ),
         ],

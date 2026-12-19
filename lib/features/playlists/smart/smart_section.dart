@@ -138,6 +138,7 @@ class SmartPlaylistCard extends ConsumerWidget {
             playlist.songIds,
             name: playlist.playlist.name,
             source: ListSource.smartPlaylist,
+            listId: playlist.playlist.id,
           ),
         ),
         child: Material(

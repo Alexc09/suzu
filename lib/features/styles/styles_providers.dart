@@ -72,6 +72,7 @@ Future<void> _ignoreShuffle(
   bool isWholeLibrary = false,
   bool withOptions = false,
   ListSource? source,
+  int? listId,
 }) async {
   // No player wired in (tests, previews): shuffling does nothing.
 }

@@ -10,6 +10,7 @@ import '../../core/shuffle/shuffle_kind_name.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/focus_only_overlay.dart';
 import '../../core/widgets/pressable.dart';
 import '../../platform/models.dart';
 import 'now_playing_host.dart';
@@ -220,16 +221,6 @@ class NowPlayingControls extends ConsumerWidget {
 Color _modeIconColor(BuildContext context, {required bool isOn}) =>
     isOn ? context.colors.primary : context.colors.onSurface;
 
-/// Nothing on a press; only a keyboard's focus still shows.
-WidgetStateProperty<Color?> _modeOverlay(BuildContext context) {
-  final focusColor = Theme.of(context).focusColor;
-  return WidgetStateProperty.resolveWith(
-    (states) => states.contains(WidgetState.focused) && !states.contains(WidgetState.pressed)
-        ? focusColor
-        : Colors.transparent,
-  );
-}
-
 /// Play or Pause (design `.lq .play-btn`): solid primary, wider and flatter while held.
 class _PlayButton extends ConsumerWidget {
   const _PlayButton({required this.size, required this.onTap});
@@ -313,7 +304,7 @@ class _RepeatButton extends ConsumerWidget {
         RepeatMode.all => l10n.nowPlayingRepeatAll,
         RepeatMode.one => l10n.nowPlayingRepeatOne,
       },
-      style: ButtonStyle(overlayColor: _modeOverlay(context)),
+      style: ButtonStyle(overlayColor: focusOnlyOverlay(context)),
       icon: Icon(
         mode == RepeatMode.one ? AppIcons.repeatOne : AppIcons.repeat,
         color: _modeIconColor(context, isOn: mode != RepeatMode.off),
@@ -366,7 +357,7 @@ class _ShuffleButton extends StatelessWidget {
         type: MaterialType.transparency,
         child: InkWell(
           customBorder: const CircleBorder(),
-          overlayColor: _modeOverlay(context),
+          overlayColor: focusOnlyOverlay(context),
           onTap: onTap,
           onLongPress: onLongPress,
           child: SizedBox.square(

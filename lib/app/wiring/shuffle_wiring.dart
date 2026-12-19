@@ -38,6 +38,7 @@ class ShuffleFlow {
     bool isWholeLibrary = false,
     bool withOptions = false,
     ListSource source = ListSource.other,
+    int? listId,
   }) async {
     if (songIds.isEmpty) return;
     var kind = ShuffleKind.random;
@@ -60,6 +61,7 @@ class ShuffleFlow {
       kind: kind,
       isWholeLibrary: isWholeLibrary,
       source: source,
+      listId: listId,
     );
     await _announce(kind);
   }

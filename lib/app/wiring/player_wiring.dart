@@ -24,6 +24,7 @@ import '../../features/tag_fixes/family_fix_flow.dart' as tag_fixes;
 import '../../features/tag_fixes/tag_fix_flow.dart' as tag_fixes;
 import '../../platform/providers.dart';
 import 'app_navigation.dart';
+import 'playing_playlist.dart';
 import 'shuffle_wiring.dart';
 import '../../core/shuffle/list_source.dart';
 
@@ -105,6 +106,9 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
   void openQueue(BuildContext context) => Navigator.of(context).push(QueuePage.route());
 
   @override
+  void openPlayingList(BuildContext context) => openPlayingPlaylist(_ref, context);
+
+  @override
   void openEffects(BuildContext context) => showEffectsSheet(context);
 
   @override
@@ -157,7 +161,11 @@ List<Override> playerOverrides() => [
   queueHostProvider.overrideWith((ref) => ref.watch(playerHostsProvider)),
   nowPlayingSessionProvider.overrideWith((ref) {
     final session = ref.watch(playerControllerProvider);
-    return NowPlayingSession(listName: session.listName, shuffleKind: session.shuffleKind);
+    return NowPlayingSession(
+      listName: session.listName,
+      canOpenList: ref.watch(playingPlaylistProvider) != null,
+      shuffleKind: session.shuffleKind,
+    );
   }),
   queueSessionProvider.overrideWith((ref) {
     final session = ref.watch(playerControllerProvider);

@@ -52,8 +52,9 @@ void main() {
         overrides: [
           playlistsActionsProvider.overrideWithValue(
             PlaylistsActions(
-              onPlaySongs: (ids, {int startIndex = 0, String? listName, ListSource? source}) =>
-                  played.add((songIds: ids, listName: listName)),
+              onPlaySongs:
+                  (ids, {int startIndex = 0, String? listName, ListSource? source, int? listId}) =>
+                      played.add((songIds: ids, listName: listName)),
               onExportPlaylist: (_, playlistId) => exported.add('playlist $playlistId'),
               onExportFavourites: (_) => exported.add('favourites'),
             ),

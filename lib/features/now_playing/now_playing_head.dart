@@ -9,6 +9,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_menu.dart';
+import '../../core/widgets/focus_only_overlay.dart';
 import 'now_playing_menu_seams.dart';
 import 'now_playing_host.dart';
 import 'now_playing_mode.dart';
@@ -116,6 +117,7 @@ class NowPlayingHead extends ConsumerWidget {
     // Always shown; "Library" when the queue came from no named list (design default).
     final listName =
         ref.watch(nowPlayingSessionProvider.select((s) => s.listName)) ?? l10n.navLibrary;
+    final canOpenList = ref.watch(nowPlayingSessionProvider.select((s) => s.canOpenList));
     final shuffleKind = ref.watch(nowPlayingSessionProvider.select((s) => s.shuffleKind));
     final hasEffects = ref.watch(effectsSummaryProvider.select((summary) => summary.isPlaying));
     final isLargeText = MediaQuery.textScalerOf(context).scale(1) > _largestBesideScale;
@@ -132,21 +134,24 @@ class NowPlayingHead extends ConsumerWidget {
           Expanded(
             child: Visibility.maintain(
               visible: !isFromHidden,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    l10n.nowPlayingPlayingFrom,
-                    style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                  Text(
-                    listName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: NowPlayingText.listName.copyWith(color: colors.onSurface),
-                  ),
-                  if (shuffleKind != ShuffleKind.off) _ShuffleLine(kind: shuffleKind),
-                ],
+              child: _OpensPlayingList(
+                isEnabled: canOpenList && !isFromHidden,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      l10n.nowPlayingPlayingFrom,
+                      style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                    Text(
+                      listName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: NowPlayingText.listName.copyWith(color: colors.onSurface),
+                    ),
+                    if (shuffleKind != ShuffleKind.off) _ShuffleLine(kind: shuffleKind),
+                  ],
+                ),
               ),
             ),
           ),
@@ -157,6 +162,33 @@ class NowPlayingHead extends ConsumerWidget {
           if (hasEffects) const _EffectsBadge(),
           menuButton ?? const SizedBox(width: AppSizes.iconButton),
         ],
+      ),
+    );
+  }
+}
+
+/// Makes "Playing from" and the list name a button that opens the playlist. It looks the same
+/// either way.
+class _OpensPlayingList extends ConsumerWidget {
+  const _OpensPlayingList({required this.isEnabled, required this.child});
+
+  final bool isEnabled;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!isEnabled) return child;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: () => ref.read(nowPlayingHostProvider).openPlayingList(context),
+          overlayColor: focusOnlyOverlay(context),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.iconButton),
+            child: child,
+          ),
+        ),
       ),
     );
   }
