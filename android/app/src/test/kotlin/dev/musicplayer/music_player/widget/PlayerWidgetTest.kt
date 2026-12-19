@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.widget
 
 import android.content.Context
 import android.content.Intent
+import android.widget.RemoteViews
 import androidx.test.core.app.ApplicationProvider
 import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.car.CarLibraryStore
@@ -117,6 +118,25 @@ class PlayerWidgetTest {
         assertFalse(content.showsNext)
         assertEquals(WidgetTap.ShuffleAll, content.playTap)
     }
+
+    /** Android draws a widget only from classes marked [RemoteViews.RemoteView]; a plain View is not. */
+    @Test
+    fun theWidgetLayoutsHoldOnlyViewsAWidgetMayHold() {
+        for (layout in listOf("widget_player_small", "widget_player_large")) {
+            // The Gradle test's working folder is the app module.
+            val tags = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(java.io.File("src/main/res/layout/$layout.xml"))
+                .getElementsByTagName("*")
+            val notAllowed = (0 until tags.length).map { tags.item(it).nodeName }.distinct().filterNot(::isWidgetView)
+            assertEquals("$layout.xml", emptyList<String>(), notAllowed)
+        }
+        assertFalse(isWidgetView("View"))
+    }
+
+    /** Finds the class of a layout tag as Android's LayoutInflater does. */
+    private fun isWidgetView(tag: String): Boolean = listOf("android.widget.", "android.webkit.", "android.app.", "android.view.")
+        .firstNotNullOfOrNull { runCatching { Class.forName(it + tag) }.getOrNull() }
+        ?.isAnnotationPresent(RemoteViews.RemoteView::class.java) == true
 
     @Test
     fun theHeartOpensTheAppWhileTheAppIsNotRunning() {
