@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Bitmap
-import android.os.Build
 import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import dev.musicplayer.music_player.MainActivity
@@ -50,11 +49,35 @@ class WidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_LIKE -> onLike(intent.getLongExtra(EXTRA_SONG_ID, 0L))
-            ACTION_SHUFFLE_ALL -> {
-                val start = Intent(context, PlaybackService::class.java)
-                    .setAction(ACTION_SHUFFLE_ALL)
-                    .putExtra(EXTRA_TOKEN, ShuffleAllToken.issue())
-                ContextCompat.startForegroundService(context, start)
+            ACTION_SHUFFLE_ALL -> startShuffleAll(context)
+            ACTION_PLAY -> onPlay(context)
+        }
+    }
+
+    private fun startShuffleAll(context: Context) {
+        val start = Intent(context, PlaybackService::class.java)
+            .setAction(ACTION_SHUFFLE_ALL)
+            .putExtra(EXTRA_TOKEN, ShuffleAllToken.issue())
+        ContextCompat.startForegroundService(context, start)
+    }
+
+    /**
+     * When Android ended the app, the widget still shows the last song, but the queue is gone. Play
+     * then does what the widget offers without a queue, Shuffle all; a play key would only start an
+     * empty player. With no songs to shuffle, the redraw makes the next tap open the app.
+     */
+    private fun onPlay(context: Context) {
+        val widgets = PlayerWidgetUpdater.inThisProcess(context)
+        if (widgets.hasSong) {
+            ContextCompat.startForegroundService(context, PlayerWidgetIntents.playPauseKey(context))
+            return
+        }
+        val pending = goAsync()
+        widgets.redraw {
+            try {
+                if (widgets.canShuffleAll()) startShuffleAll(context)
+            } finally {
+                pending.finish()
             }
         }
     }
@@ -69,6 +92,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_LIKE = "dev.musicplayer.music_player.widget.LIKE"
         const val ACTION_SHUFFLE_ALL = "dev.musicplayer.music_player.widget.SHUFFLE_ALL"
+        const val ACTION_PLAY = "dev.musicplayer.music_player.widget.PLAY"
         const val EXTRA_SONG_ID = "songId"
         const val EXTRA_TOKEN = "shuffleAllToken"
     }
@@ -94,24 +118,26 @@ class PlayerWidgetIntents(private val context: Context) : PlayerWidgetTaps {
         PendingIntent.getActivity(context, REQUEST_OPEN, openAppIntent(context), FLAGS)
 
     /**
-     * Media3's own media-button intents to [PlaybackService] (the same the notification's
-     * buttons send), so the service handles them like a headset key.
+     * Pause, next and previous are Media3's own media-button intents to [PlaybackService] (the same
+     * the notification's buttons send), so the service handles them like a headset key. Play goes
+     * to [WidgetActionReceiver], which knows whether there is still a queue to play.
      */
-    override fun playPause(isPlaying: Boolean): PendingIntent {
-        val intent = mediaButton(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-        // Starting playback may start the service in the foreground (Media3 does the same).
-        return if (!isPlaying && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            PendingIntent.getForegroundService(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, intent, FLAGS)
-        } else {
-            PendingIntent.getService(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, intent, FLAGS)
-        }
+    override fun playPause(isPlaying: Boolean): PendingIntent = if (isPlaying) {
+        PendingIntent.getService(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, playPauseKey(context), FLAGS)
+    } else {
+        PendingIntent.getBroadcast(
+            context,
+            REQUEST_PLAY,
+            Intent(context, WidgetActionReceiver::class.java).setAction(WidgetActionReceiver.ACTION_PLAY),
+            FLAGS,
+        )
     }
 
     override fun previous(): PendingIntent =
-        PendingIntent.getService(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS, mediaButton(KeyEvent.KEYCODE_MEDIA_PREVIOUS), FLAGS)
+        PendingIntent.getService(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS, mediaButton(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS), FLAGS)
 
     override fun next(): PendingIntent =
-        PendingIntent.getService(context, KeyEvent.KEYCODE_MEDIA_NEXT, mediaButton(KeyEvent.KEYCODE_MEDIA_NEXT), FLAGS)
+        PendingIntent.getService(context, KeyEvent.KEYCODE_MEDIA_NEXT, mediaButton(context, KeyEvent.KEYCODE_MEDIA_NEXT), FLAGS)
 
     override fun like(songId: Long): PendingIntent = PendingIntent.getBroadcast(
         context,
@@ -130,10 +156,6 @@ class PlayerWidgetIntents(private val context: Context) : PlayerWidgetTaps {
         FLAGS,
     )
 
-    private fun mediaButton(keyCode: Int): Intent = Intent(Intent.ACTION_MEDIA_BUTTON)
-        .setComponent(ComponentName(context, PlaybackService::class.java))
-        .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-
     companion object {
         /** Asks the app to open Now playing (the cover or title was tapped). */
         const val EXTRA_OPEN = OpenRequests.EXTRA_OPEN
@@ -142,10 +164,17 @@ class PlayerWidgetIntents(private val context: Context) : PlayerWidgetTaps {
         private const val REQUEST_OPEN = 1
         private const val REQUEST_LIKE = 2
         private const val REQUEST_SHUFFLE_ALL = 3
+        private const val REQUEST_PLAY = 4
         private const val FLAGS = PendingIntent.FLAG_IMMUTABLE
 
         fun openAppIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
             .putExtra(EXTRA_OPEN, OPEN_NOW_PLAYING)
+
+        fun playPauseKey(context: Context): Intent = mediaButton(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+
+        private fun mediaButton(context: Context, keyCode: Int): Intent = Intent(Intent.ACTION_MEDIA_BUTTON)
+            .setComponent(ComponentName(context, PlaybackService::class.java))
+            .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
     }
 }
 
@@ -164,6 +193,12 @@ class PlayerWidgetUpdater(
 
     @Volatile
     private var player: PlayerSnapshot? = null
+
+    /** The playback service runs and has a song in its queue. */
+    val hasSong: Boolean get() = player != null
+
+    /** Reads a file: not on the main thread. */
+    fun canShuffleAll(): Boolean = songCount() > 0
 
     /** The service's player now; null when the service stops (the widgets offer Shuffle all). */
     fun push(snapshot: PlayerSnapshot?) {

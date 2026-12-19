@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import dev.musicplayer.music_player.R
+import dev.musicplayer.music_player.car.CarLibraryStore
+import dev.musicplayer.music_player.car.CarTestKit
 import dev.musicplayer.music_player.extras.ExtrasFromApp
 import dev.musicplayer.music_player.extras.ExtrasTap
 import dev.musicplayer.music_player.extras.NowPlayingExtras
@@ -188,6 +190,42 @@ class PlayerWidgetTest {
         assertFalse("a token works once", ShuffleAllToken.consume(token))
         assertFalse("another app has no token", ShuffleAllToken.consume(null))
         assertFalse(ShuffleAllToken.consume("guess"))
+    }
+
+    @Test
+    fun playWithTheAppGoneStartsShuffleAllAndWithAQueuePlaysIt() {
+        val app = context as android.app.Application
+        val play = shadowOf(PlayerWidgetIntents(context).playPause(isPlaying = false)).savedIntent
+        assertEquals(WidgetActionReceiver::class.java.name, play.component?.className)
+        val widgets = PlayerWidgetUpdater.inThisProcess(context)
+        // These tests run without the app's manifest.
+        androidx.core.content.ContextCompat.registerReceiver(
+            app,
+            WidgetActionReceiver(),
+            android.content.IntentFilter(play.action),
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED,
+        )
+
+        fun tapPlay(): Intent? {
+            context.sendBroadcast(Intent(play.action))
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            // The widgets are drawn one after another on their own thread.
+            java.util.concurrent.CountDownLatch(1).also { drawn -> widgets.redraw { drawn.countDown() } }
+                .await(5, java.util.concurrent.TimeUnit.SECONDS)
+            return shadowOf(app).nextStartedService
+        }
+
+        assertEquals("no songs to shuffle", null, tapPlay())
+
+        CarLibraryStore.inThisProcess(context).save(CarTestKit.snapshotJson)
+        assertEquals(WidgetActionReceiver.ACTION_SHUFFLE_ALL, tapPlay()?.action)
+
+        widgets.push(PlayerSnapshot(7, 42, "Paper Lanterns", "Made-Up Band", isPlaying = false, positionMs = 0, durationMs = 1))
+        try {
+            assertEquals(Intent.ACTION_MEDIA_BUTTON, tapPlay()?.action)
+        } finally {
+            widgets.push(null)
+        }
     }
 
     @Test
