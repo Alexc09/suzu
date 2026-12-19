@@ -12,6 +12,7 @@ import '../../../core/widgets/fading_scroll_edges.dart';
 import '../../../core/widgets/settings_group.dart';
 import '../../../core/widgets/sheet_layout.dart';
 import '../../../core/widgets/sheet_message.dart';
+import '../../../data/providers.dart';
 import '../../../data/sound/effects_controller.dart';
 import '../../../platform/models.dart';
 import '../../../platform/providers.dart';
@@ -23,6 +24,7 @@ import 'effect_tile.dart';
 import 'effects_bar.dart';
 import 'open_effect_settings.dart';
 import 'ready_made_chips.dart';
+import 'tile_room.dart';
 
 /// Opens "EQ & FX" over the player or Settings. "Equalizer" closes it, so Back from that page
 /// returns to [context]'s page. Whether the song is mono is read once here, so the mono line is
@@ -71,7 +73,10 @@ class EffectsSheet extends ConsumerWidget {
       onCleared: (cleared) => _sayCleared(context, ref, cleared),
     );
     final readyMade = _ReadyMade(isWrapped: isLandscape);
-    final tiles = _Tiles(columns: (isLandscape ? 3 : 2) - (isLargeText ? 1 : 0), isMono: isMono);
+    final tiles = _Tiles(
+      mostColumns: (isLandscape ? 3 : 2) - (isLargeText ? 1 : 0),
+      isMono: isMono,
+    );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: Column(
@@ -244,9 +249,10 @@ class _ReadyMade extends StatelessWidget {
 /// Reverb in a row of its own, the others side by side (one left alone fills its row), the open settings below their tile's row,
 /// the line for a mono song, and how long effects stay.
 class _Tiles extends ConsumerStatefulWidget {
-  const _Tiles({required this.columns, required this.isMono});
+  const _Tiles({required this.mostColumns, required this.isMono});
 
-  final int columns;
+  /// Fewer when the tiles' words need the room ([TileRoom]).
+  final int mostColumns;
   final bool isMono;
 
   static const double _gap = 8;
@@ -261,14 +267,12 @@ class _TilesState extends ConsumerState<_Tiles> {
 
   @override
   Widget build(BuildContext context) {
-    final columns = widget.columns;
     final open = ref.watch(openEffectSettingsProvider);
-    final small = SoundEffect.shownInSheet.where((effect) => effect != SoundEffect.reverb).toList();
-    final rows = [
-      [SoundEffect.reverb],
-      for (var first = 0; first < small.length; first += columns)
-        small.skip(first).take(columns).toList(),
-    ];
+    final tuning = ref.watch(tuningProvider.select((tuning) => tuning.effects));
+    final filterType = ref.watch(
+      effectsProvider.select((state) => filterTypeOf(state.effects, tuning)),
+    );
+    final room = TileRoom(context, tuning);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -279,43 +283,9 @@ class _TilesState extends ConsumerState<_Tiles> {
             AppSpacing.listSide,
             AppSpacing.md,
           ),
-          child: Column(
-            spacing: _Tiles._gap,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final row in rows) ...[
-                // Not the settings: they can be changed while the effects are off.
-                _Dimmed(
-                  child: KeyedSubtree(
-                    key: row.contains(open) ? _openRowKey : null,
-                    child: row.first == SoundEffect.reverb
-                        ? const EffectTile(effect: SoundEffect.reverb)
-                        : IntrinsicHeight(
-                            child: Row(
-                              spacing: _Tiles._gap,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                for (final effect in row)
-                                  Expanded(
-                                    child: EffectTile(key: ValueKey(effect), effect: effect),
-                                  ),
-                              ],
-                            ),
-                          ),
-                  ),
-                ),
-                if (open != null && row.contains(open))
-                  EffectSettingsPanel(
-                    key: ValueKey(open),
-                    effect: open,
-                    column: row.indexOf(open),
-                    // A tile alone in its row (Reverb; Stereo width in landscape) is as wide as it.
-                    columns: row.length == 1 ? 1 : columns,
-                    gap: _Tiles._gap,
-                    rowKey: _openRowKey,
-                  ),
-              ],
-            ],
+          child: LayoutBuilder(
+            builder: (_, constraints) =>
+                _rows(room, width: constraints.maxWidth, open: open, filterType: filterType),
           ),
         ),
         if (widget.isMono) const _MonoLine(),
@@ -327,6 +297,70 @@ class _TilesState extends ConsumerState<_Tiles> {
             style: AppEffectsText.lastLine.copyWith(color: context.colors.onSurfaceVariant),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _rows(
+    TileRoom room, {
+    required double width,
+    required SoundEffect? open,
+    required int filterType,
+  }) {
+    final small = SoundEffect.shownInSheet.where((effect) => effect != SoundEffect.reverb).toList();
+    final (:columns, :clearance) = room.planFor(
+      small,
+      width: width,
+      tileGap: _Tiles._gap,
+      most: widget.mostColumns,
+    );
+    final rows = [
+      [SoundEffect.reverb],
+      for (var first = 0; first < small.length; first += columns)
+        small.skip(first).take(columns).toList(),
+    ];
+    Widget tile(SoundEffect effect, List<SoundEffect> row) => EffectTile(
+      key: ValueKey(effect),
+      effect: effect,
+      clearance: clearance,
+      hasAmountBelowName:
+          effect == SoundEffect.filter &&
+          !room.isFilterOnOneLine(
+            (width - (row.length - 1) * _Tiles._gap) / row.length,
+            filterType,
+          ),
+    );
+    return Column(
+      spacing: _Tiles._gap,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final row in rows) ...[
+          // Not the settings: they can be changed while the effects are off.
+          _Dimmed(
+            child: KeyedSubtree(
+              key: row.contains(open) ? _openRowKey : null,
+              child: row.first == SoundEffect.reverb
+                  ? const EffectTile(effect: SoundEffect.reverb)
+                  : IntrinsicHeight(
+                      child: Row(
+                        spacing: _Tiles._gap,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [for (final effect in row) Expanded(child: tile(effect, row))],
+                      ),
+                    ),
+            ),
+          ),
+          if (open != null && row.contains(open))
+            EffectSettingsPanel(
+              key: ValueKey(open),
+              effect: open,
+              column: row.indexOf(open),
+              // A tile alone in its row (Reverb; Stereo width in landscape) is as wide as it.
+              columns: row.length == 1 ? 1 : columns,
+              gap: _Tiles._gap,
+              rowKey: _openRowKey,
+            ),
+        ],
       ],
     );
   }

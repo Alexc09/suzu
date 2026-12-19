@@ -19,8 +19,12 @@ abstract final class EffectSettingsControl {
   /// How far the tile's words keep from the icon. At 7 the amount ("70%") read as running into it.
   static const double clearance = 12;
 
+  /// In narrow tiles, where the longest amount ("100%") needs it.
+  static const double leastClearance = 10;
+
   /// The room the tile's words leave free at the end side, for the control.
   static const double faceEnd = middleFromEnd + _iconSize / 2 + clearance;
+  static double faceEndWith(double clearance) => middleFromEnd + _iconSize / 2 + clearance;
 
   /// The icon's middle from the tile's top.
   static const double _middleFromTop = 24;
