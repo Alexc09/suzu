@@ -13,7 +13,8 @@ class TrimFileInfo {
   /// The file's extension in lower case (`mp3`, `wav`, `m4a`, `flac`…).
   final String fileType;
 
-  /// Whether the app can cut this file without changing its type (MP3, WAV, AAC in M4A/MP4).
+  /// Whether the app can cut this file without changing its type (MP3, WAV, AAC in
+  /// M4A/MP4, most FLAC and Ogg files).
   final bool isSupported;
   final int durationMs;
 

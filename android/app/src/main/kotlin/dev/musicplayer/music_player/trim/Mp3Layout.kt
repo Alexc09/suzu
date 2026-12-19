@@ -76,7 +76,8 @@ class Mp3Layout(
             return text.indices.all { bytes.get(at + it).toInt() == text[it].code }
         }
 
-        private fun leadingTagsEnd(bytes: ByteBuffer): Int {
+        /** Where the ID3v2 tags at the start end (0 without one). */
+        fun leadingTagsEnd(bytes: ByteBuffer): Int {
             var position = 0
             // Some files carry more than one ID3v2 tag in a row.
             while (ascii(bytes, position, "ID3") && position + 10 <= bytes.limit()) {
@@ -89,7 +90,8 @@ class Mp3Layout(
             return position.coerceAtMost(bytes.limit())
         }
 
-        private fun trailingTagsStart(bytes: ByteBuffer, floor: Int): Int {
+        /** Where the ID3v1, APEv2 and Lyrics3 tags at the end start, not before [floor]. */
+        fun trailingTagsStart(bytes: ByteBuffer, floor: Int): Int {
             var end = bytes.limit()
             if (end - floor >= 128 && ascii(bytes, end - 128, "TAG")) end -= 128
             while (true) {

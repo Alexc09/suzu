@@ -11608,7 +11608,7 @@ abstract class AppLocalizations {
   /// Design wording (tonal-trim.js). Under “Trimming isn’t available for FLAC files yet.”
   ///
   /// In en, this message translates to:
-  /// **'MP3, WAV and M4A songs can be trimmed.'**
+  /// **'Most MP3, WAV, M4A, FLAC, OGG and Opus songs can be trimmed.'**
   String get trimSongUnsupportedBody;
 
   /// Design wording (tonal-trim.js). Instead of the waveform on Android 10 and older.

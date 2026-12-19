@@ -11,6 +11,7 @@ import dev.musicplayer.music_player.tageditor.MediaRescan
 import dev.musicplayer.music_player.tageditor.MediaStoreSongFileStore
 import dev.musicplayer.music_player.tageditor.TagFileRules
 import dev.musicplayer.music_player.tageditor.TagWriteAccess
+import dev.musicplayer.music_player.trim.CheckingSongCutter
 import dev.musicplayer.music_player.trim.DecoderTrimAudio
 import dev.musicplayer.music_player.trim.Mp4AudioCutter
 import dev.musicplayer.music_player.trim.SafeTrim
@@ -24,6 +25,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.FileInputStream
 
 /** Flutter's trim page: file facts, the waveform, the preview player and the safe cut. Main thread. */
 class TrimBridge(
@@ -63,7 +65,7 @@ class TrimBridge(
         val extension = TrimFileTypes.extensionOf(facts.displayName)
         TrimSongInfo(
             extension,
-            TrimFileTypes.isSupported(extension) { isAacOnly(mediaStoreId) },
+            TrimFileTypes.isSupported(extension, { isAacOnly(mediaStoreId) }, { isCuttable(mediaStoreId, it) }),
             facts.durationMs,
             canChangeFiles = canChangeFiles,
             androidVersion = Build.VERSION.RELEASE,
@@ -160,6 +162,14 @@ class TrimBridge(
         } finally {
             extractor.release()
         }
+    }
+
+    private fun isCuttable(mediaStoreId: Long, cutter: CheckingSongCutter): Boolean = try {
+        resolver.openFileDescriptor(MediaStoreSongFileStore.uriOf(mediaStoreId), "r")?.use {
+            cutter.canCut(FileInputStream(it.fileDescriptor).channel)
+        } ?: false
+    } catch (e: java.io.IOException) {
+        false
     }
 
     private companion object {

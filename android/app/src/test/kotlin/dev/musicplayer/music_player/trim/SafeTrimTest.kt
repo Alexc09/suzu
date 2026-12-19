@@ -102,7 +102,7 @@ class SafeTrimTest {
 
     @Test
     fun refusalsBeforeAnyCopy() {
-        store.displayName = "song.flac"
+        store.displayName = "song.wma"
         assertEquals(TrimProblem.UNSUPPORTED_FILE_TYPE, trim().problem)
         store.displayName = "song.mp3"
         assertEquals(TrimProblem.BAD_RANGE, trim(2000, 2500).problem)
@@ -125,6 +125,24 @@ class SafeTrimTest {
         store.bytes = ByteArray(10_000)
         assertEquals(TrimProblem.CUT_FAILED, trim().problem)
         assertEquals(0, store.overwriteCount)
+    }
+
+    @Test
+    fun aDamagedFlacOrOggIsLeftAsItWas() {
+        val flac = TestFlac.file(TestFlac.Format(), List(200) { 400 })
+        val opus = TestOgg.join(TestOgg.opusPages(500))
+        for ((name, song) in mapOf("song.flac" to flac, "song.opus" to opus)) {
+            val damaged = song.copyOf(song.size - 100)
+            store.displayName = name
+            store.bytes = damaged
+            val procedure = SafeTrim(
+                store, { TrimFileTypes.cutterFor(it, Mp3Cutter()) }, { error("nothing to decode") }, songWrite, workDir,
+            ) { freeBytes }
+            assertEquals(TrimProblem.CUT_FAILED, procedure.trim(ID, TrimRange(2000, 8000)).problem)
+            assertArrayEquals(damaged, store.bytes)
+        }
+        assertEquals(0, store.overwriteCount)
+        assertTrue(workDir.listFiles().isNullOrEmpty())
     }
 
     private companion object {

@@ -501,10 +501,13 @@ void main() {
   });
 
   testWidgets('a file type the app can not cut says so, with Save off', (tester) async {
-    files.files[1] = const TrimFileInfo(fileType: 'flac', isSupported: false, durationMs: 200000);
+    files.files[1] = const TrimFileInfo(fileType: 'wma', isSupported: false, durationMs: 200000);
     await openPage(tester);
-    expect(find.text('Trimming isn’t available for FLAC files yet.'), findsOneWidget);
-    expect(find.text('MP3, WAV and M4A songs can be trimmed.'), findsOneWidget);
+    expect(find.text('Trimming isn’t available for WMA files yet.'), findsOneWidget);
+    expect(
+      find.text('Most MP3, WAV, M4A, FLAC, OGG and Opus songs can be trimmed.'),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('trim-start-handle')), findsNothing);
     expect(isSaveEnabled(tester), isFalse);
   });

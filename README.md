@@ -108,8 +108,9 @@ Your stats show the last four weeks: how long you listened, when, and to whom. T
 
 ## Skip the quiet and the noise.
 
-Trim songs with a built-in waveform editor that directly edits your files. MP3, WAV and
-M4A (AAC) files are cut without encoding them again, so the sound stays the same.
+Trim songs with a built-in waveform editor that directly edits your files. MP3, WAV,
+M4A (AAC), FLAC, Ogg Vorbis and Opus files are cut without encoding them again, so the sound
+stays the same.
 
 <img src="docs/images/trim.webp" alt="Trim song with a waveform, a handle at each end of the part to keep, the new length of the song, and buttons to fine-tune both ends.">
 
@@ -141,7 +142,7 @@ M4A (AAC) files are cut without encoding them again, so the sound stays the same
 | Phone backup | If Android's own backup to your Google account is on, it can include Suzu's data, as for most apps. |
 | Plays | MP3, M4A (AAC), FLAC, Ogg Vorbis, Opus and WAV files, as far as your Android version can decode them. |
 | Android version | 7.0 or newer. Editing tags and trimming songs need Android 11. |
-| Trim song | MP3, WAV and M4A (AAC). Not FLAC, Ogg or Opus. |
+| Trim song | MP3, WAV, M4A (AAC), FLAC, Ogg Vorbis and Opus. |
 | App language | English. |
 | Download | An [APK](https://github.com/Alexc09/suzu/releases/latest) of about 240 MB for 64-bit ARM phones, with the AI models in it. For non-commercial use only, because of [their licence](#licence). |
 

@@ -8441,7 +8441,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trimSongUnsupportedBody =>
-      'MP3, WAV and M4A songs can be trimmed.';
+      'Most MP3, WAV, M4A, FLAC, OGG and Opus songs can be trimmed.';
 
   @override
   String get trimSongAndroidTooOld =>
