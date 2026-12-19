@@ -123,8 +123,8 @@ class FlacLayout private constructor(
         fun read(bytes: ByteBuffer): FlacLayout {
             val metadata = FlacMetadata.read(bytes)
             val end = Mp3Layout.trailingTagsStart(bytes, metadata.audioStart)
-            val frameEdges = ArrayList<Int>()
-            val sampleEdges = ArrayList<Long>()
+            val frameEdges = IntList()
+            val sampleEdges = LongList()
             val first = FlacFrameHeader.parse(bytes, metadata.audioStart, end)
                 ?: throw TrimCutException("No FLAC frames")
             var header = first
@@ -137,8 +137,8 @@ class FlacLayout private constructor(
                 ) {
                     throw TrimCutException("Frame ${frameEdges.size} does not follow on")
                 }
-                frameEdges += position
-                sampleEdges += samples
+                frameEdges.add(position)
+                sampleEdges.add(samples)
                 samples += header.blockSize
                 position = frameEnd(bytes, position, header, metadata.bitsPerSample, end)
                 if (position == end) break
@@ -155,9 +155,9 @@ class FlacLayout private constructor(
                     "The file has $samples samples, not ${metadata.declaredSamples}",
                 )
             }
-            return FlacLayout(
-                metadata, (frameEdges + end).toIntArray(), (sampleEdges + samples).toLongArray(),
-            )
+            frameEdges.add(end)
+            sampleEdges.add(samples)
+            return FlacLayout(metadata, frameEdges.toArray(), sampleEdges.toArray())
         }
 
         /**

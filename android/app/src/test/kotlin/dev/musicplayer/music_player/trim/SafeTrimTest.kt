@@ -164,6 +164,15 @@ class SafeTrimTest {
     }
 
     @Test
+    fun aFileThatNeedsTooMuchMemoryIsACutFailure() {
+        val cutter = SongCutter { _, _, _ -> throw OutOfMemoryError("made up") }
+        val procedure = SafeTrim(store, { cutter }, { null }, songWrite, workDir) { freeBytes }
+        assertEquals(TrimProblem.CUT_FAILED, procedure.trim(ID, TrimRange(2000, 8000)).problem)
+        assertEquals(0, store.overwriteCount)
+        assertUntouchedAndClean()
+    }
+
+    @Test
     fun aDamagedFlacOrOggIsLeftAsItWas() {
         val flac = TestFlac.file(TestFlac.Format(), List(200) { 400 })
         val opus = TestOgg.join(TestOgg.opusPages(500))

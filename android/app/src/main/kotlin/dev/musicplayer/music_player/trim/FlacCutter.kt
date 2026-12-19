@@ -75,15 +75,22 @@ class FlacCutter : CheckingSongCutter {
         out: OutputStream,
     ) {
         val metadata = layout.metadata
-        val headers = frames.map { index ->
+        // Made again for each use: a file can have millions of frames, too many to keep them all.
+        fun newHeader(index: Int): NewHeader {
             val old = FlacFrameHeader.parse(bytes, layout.frameEdges[index], bytes.limit())!!
             val firstNumber =
                 if (old.isVariable) layout.sampleEdges[frames.first] else frames.first.toLong()
-            NewHeader(old.bytes.size, old.withNumber(old.number - firstNumber))
+            return NewHeader(old.bytes.size, old.withNumber(old.number - firstNumber))
         }
-        fun frameBytes(index: Int) = layout.frameEdges[index + 1] - layout.frameEdges[index] +
-            headers[index - frames.first].let { it.bytes.size - it.oldSize }
-        val sizes = frames.map(::frameBytes)
+        var smallestFrame = Int.MAX_VALUE
+        var largestFrame = 0
+        for (index in frames) {
+            val header = newHeader(index)
+            val size = layout.frameEdges[index + 1] - layout.frameEdges[index] +
+                header.bytes.size - header.oldSize
+            smallestFrame = minOf(smallestFrame, size)
+            largestFrame = maxOf(largestFrame, size)
+        }
 
         out.write(bytes.copyOf(0, metadata.leadingTagsEnd + FLAC_MARK_BYTES))
         val keptBlocks = metadata.blocks.filter { it.type != FlacBlock.SEEKTABLE }
@@ -94,12 +101,12 @@ class FlacCutter : CheckingSongCutter {
             out.write(header.array())
             val content = bytes.copyOf(block.offset, block.offset + block.size)
             if (block.type == FlacBlock.STREAMINFO) {
-                updateStreamInfo(content, keptSamples, sizes.min(), sizes.max())
+                updateStreamInfo(content, keptSamples, smallestFrame, largestFrame)
             }
             out.write(content)
         }
         for (index in frames) {
-            val header = headers[index - frames.first]
+            val header = newHeader(index)
             val body = bytes.copyOf(
                 layout.frameEdges[index] + header.oldSize, layout.frameEdges[index + 1] - CRC_BYTES,
             )

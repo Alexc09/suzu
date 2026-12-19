@@ -75,6 +75,9 @@ class SafeTrim(
             return Cut(problem = TrimProblem.CUT_FAILED)
         } catch (e: IOException) {
             return Cut(problem = TrimProblem.CUT_FAILED)
+        } catch (e: OutOfMemoryError) {
+            // A file with millions of tiny frames: its tables don't fit, and the song is untouched.
+            return Cut(problem = TrimProblem.CUT_FAILED)
         }
         val decodedMs = decodedLength.durationMsOf(work)
         val isWhole = decodedMs != null &&

@@ -225,17 +225,3 @@ internal class OggLayout private constructor(
         }
     }
 }
-
-/** A growing list of plain ints: a song of hours has hundreds of thousands of packets. */
-private class IntList {
-    private var values = IntArray(1024)
-    var size = 0
-        private set
-
-    fun add(value: Int) {
-        if (size == values.size) values = values.copyOf(size * 2)
-        values[size++] = value
-    }
-
-    operator fun get(index: Int): Int = values[index]
-}
