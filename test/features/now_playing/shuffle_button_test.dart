@@ -87,7 +87,7 @@ void main() {
   });
 
   testWidgets('Shuffle by similarity: smaller arrows down-left, the sparkle in the top-right '
-      'corner, clear of the arrows and inside the circle', (tester) async {
+      'corner, clear of the arrows', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(controls(ShuffleKind.similarity));
     final circle = boxOf(tester, button(ShuffleKind.similarity));
@@ -129,6 +129,35 @@ void main() {
     }
   });
 
+  testWidgets('on changes only the icon: it takes the primary colour', (tester) async {
+    usePhoneWindow(tester);
+    for (final kind in ShuffleKind.values) {
+      await tester.pumpWidget(controls(kind));
+      final arrows = find.descendant(of: button(kind), matching: find.byIcon(AppIcons.shuffle));
+      final colors = Theme.of(tester.element(arrows)).colorScheme;
+      expect(
+        tester.widget<Icon>(arrows).color,
+        kind == ShuffleKind.off ? colors.onSurface : colors.primary,
+      );
+    }
+  });
+
+  testWidgets('no circle shows while Shuffle or Repeat is pressed or held', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(controls(ShuffleKind.random));
+    await tester.pump();
+    final shot = find.byKey(_shotKey);
+    final untouched = await _pixelsOf(tester, shot);
+    for (final pressed in [button(ShuffleKind.random), find.byTooltip('Repeat off')]) {
+      final press = await tester.startGesture(tester.getCenter(pressed));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(await _pixelsOf(tester, shot), untouched, reason: '$pressed');
+      await press.cancel();
+      await tester.pumpAndSettle();
+    }
+  });
+
   for (final variant in themeVariants) {
     for (final kind in ShuffleKind.values) {
       testWidgets('${kind.name} in ${variant.name}', (tester) async {
@@ -148,6 +177,17 @@ void main() {
       });
     }
   }
+}
+
+Future<List<int>> _pixelsOf(WidgetTester tester, Finder finder) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(finder);
+  final bytes = await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final data = await image.toByteData();
+    image.dispose();
+    return data!.buffer.asUint8List();
+  });
+  return bytes!;
 }
 
 const _shotKey = ValueKey('shuffle-shot');
