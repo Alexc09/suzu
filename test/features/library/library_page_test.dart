@@ -370,6 +370,7 @@ void main() {
             bool isWholeLibrary = false,
             bool withOptions = false,
             ListSource? source,
+            int? listId,
           }) async => shuffled.add('$ids $listName whole:$isWholeLibrary options:$withOptions'),
       playSongs: (ids, {startIndex = 0, listName, source}) =>
           shuffled.add('play $ids from $startIndex in $listName'),

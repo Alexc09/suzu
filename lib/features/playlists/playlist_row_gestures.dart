@@ -75,13 +75,14 @@ void playWholePlaylist(
   List<int> songIds, {
   required String name,
   required ListSource source,
+  required int listId,
 }) {
   final l10n = AppLocalizations.of(context);
   if (songIds.isEmpty) {
     showAppSnackBar(context, message: l10n.playlistsNoSongsIn(name));
     return;
   }
-  play(songIds, listName: name, source: source);
+  play(songIds, listName: name, source: source, listId: listId);
   showAppSnackBar(context, message: l10n.playlistsPlaying(name));
 }
 

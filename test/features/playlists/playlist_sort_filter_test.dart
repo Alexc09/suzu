@@ -62,7 +62,7 @@ void main() {
           playlistsActionsProvider.overrideWithValue(
             PlaylistsActions(
               onExportPlaylist: (_, _) {},
-              onPlaySongs: (songIds, {startIndex = 0, shuffle = false, listName, source}) =>
+              onPlaySongs: (songIds, {startIndex = 0, shuffle = false, listName, source, listId}) =>
                   played.add((songIds: songIds, startIndex: startIndex)),
               onShuffleSongs:
                   (
@@ -72,6 +72,7 @@ void main() {
                     isWholeLibrary = false,
                     withOptions = false,
                     source,
+                    listId,
                   }) async => shuffled.add(songIds),
             ),
           ),

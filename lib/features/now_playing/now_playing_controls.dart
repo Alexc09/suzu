@@ -10,6 +10,7 @@ import '../../core/shuffle/shuffle_kind_name.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/focus_only_overlay.dart';
 import '../../core/widgets/pressable.dart';
 import '../../platform/models.dart';
 import 'now_playing_host.dart';
@@ -215,8 +216,10 @@ class NowPlayingControls extends ConsumerWidget {
   }
 }
 
-/// The circle behind Shuffle and Repeat while they are on (design `#npRepeat.on`).
-Color _onCircle(BuildContext context) => context.colors.primary.withValues(alpha: 0.2);
+/// Shuffle and Repeat change only their icon (user, 2026-12-19): no circle while they are on and
+/// none while pressed. On is the primary colour.
+Color _modeIconColor(BuildContext context, {required bool isOn}) =>
+    isOn ? context.colors.primary : context.colors.onSurface;
 
 /// Play or Pause (design `.lq .play-btn`): solid primary, wider and flatter while held.
 class _PlayButton extends ConsumerWidget {
@@ -301,14 +304,10 @@ class _RepeatButton extends ConsumerWidget {
         RepeatMode.all => l10n.nowPlayingRepeatAll,
         RepeatMode.one => l10n.nowPlayingRepeatOne,
       },
-      style: IconButton.styleFrom(
-        backgroundColor: mode == RepeatMode.off ? null : _onCircle(context),
-      ),
+      style: ButtonStyle(overlayColor: focusOnlyOverlay(context)),
       icon: Icon(
         mode == RepeatMode.one ? AppIcons.repeatOne : AppIcons.repeat,
-        color: mode == RepeatMode.off
-            ? context.colors.onSurface
-            : context.colors.onSecondaryContainer,
+        color: _modeIconColor(context, isOn: mode != RepeatMode.off),
       ),
     );
   }
@@ -316,8 +315,8 @@ class _RepeatButton extends ConsumerWidget {
 
 /// Now playing's shuffle button (user pick 2026-12-10, "Tap goes round"): a tap goes Off →
 /// Shuffle → Shuffle by similarity → Off, a long-press opens the Shuffle sheet. Off is a plain
-/// icon; on adds a tonal circle; Shuffle by similarity adds a small `auto_awesome` sparkle in
-/// the circle's top-right corner, clear of the arrows.
+/// icon; on is the same icon in the primary colour; Shuffle by similarity adds a small
+/// `auto_awesome` sparkle at the top right, clear of the arrows.
 class _ShuffleButton extends StatelessWidget {
   const _ShuffleButton({required this.kind, required this.onTap, required this.onLongPress});
 
@@ -325,8 +324,8 @@ class _ShuffleButton extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
-  /// The sparkle's box in the 48 circle (design update 45, `#npShuffle .shf-badge`): 6 from the
-  /// top, 7 from the right, 13 big. Every star stays inside the circle.
+  /// The sparkle's box in the 48 button (design update 45, `#npShuffle .shf-badge`): 6 from the
+  /// top, 7 from the right, 13 big.
   static const double _badgeTop = 6;
   static const double _badgeRight = 7;
   static const double _badgeSize = 13;
@@ -340,10 +339,9 @@ class _ShuffleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
     final isOn = kind != ShuffleKind.off;
     final isSimilarity = kind == ShuffleKind.similarity;
-    final iconColor = isOn ? colors.onSecondaryContainer : colors.onSurface;
+    final iconColor = _modeIconColor(context, isOn: isOn);
     return Semantics(
       container: true,
       button: true,
@@ -356,10 +354,10 @@ class _ShuffleButton extends StatelessWidget {
       },
       onLongPressHint: l10n.shuffleMoreWays,
       child: Material(
-        color: isOn ? _onCircle(context) : Colors.transparent,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
+        type: MaterialType.transparency,
         child: InkWell(
+          customBorder: const CircleBorder(),
+          overlayColor: focusOnlyOverlay(context),
           onTap: onTap,
           onLongPress: onLongPress,
           child: SizedBox.square(
@@ -367,7 +365,7 @@ class _ShuffleButton extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // The plain shuffle glyph; the sparkle below is placed in the circle instead.
+                // The plain shuffle glyph; the sparkle below has its own place.
                 Transform.translate(
                   offset: isSimilarity ? _similarityGlyphShift : Offset.zero,
                   child: ShuffleKindIcon(

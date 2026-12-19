@@ -103,6 +103,7 @@ VoidCallback? shuffleAction(
   List<int> songIds, {
   required String listName,
   required ListSource source,
+  required int listId,
   bool withOptions = false,
 }) => shuffleSongs == null || songIds.isEmpty
     ? null
@@ -112,6 +113,7 @@ VoidCallback? shuffleAction(
         listName: listName,
         withOptions: withOptions,
         source: source,
+        listId: listId,
       );
 
 class _Picture extends StatelessWidget {

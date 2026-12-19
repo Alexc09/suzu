@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/shuffle/list_source.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/providers.dart';
 import '../../../data/smart_playlist_providers.dart';
+import '../playlist_routes.dart';
 import 'smart_builder_page.dart';
-import 'smart_playlist_page.dart';
 
 /// Pushes a smart playlist's song page in the current tab.
 void openSmartPlaylistPage(BuildContext context, int playlistId) =>
     _pushSmartPlaylistPage(Navigator.of(context), playlistId);
 
-void _pushSmartPlaylistPage(NavigatorState navigator, int playlistId) => navigator.push(
-  MaterialPageRoute<void>(builder: (_) => SmartPlaylistPage(playlistId: playlistId)),
-);
+void _pushSmartPlaylistPage(NavigatorState navigator, int playlistId) =>
+    navigator.push(playlistRoute((source: ListSource.smartPlaylist, id: playlistId)));
 
 /// How the rule builder page closed.
 sealed class SmartBuilderOutcome {

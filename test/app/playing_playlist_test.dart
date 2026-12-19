@@ -1,0 +1,310 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/app/shell/app_shell.dart';
+import 'package:music_player/app/shell/main_tab.dart';
+import 'package:music_player/app/wiring/app_navigation.dart';
+import 'package:music_player/app/wiring/feature_actions.dart';
+import 'package:music_player/app/wiring/player_wiring.dart' as wiring;
+import 'package:music_player/app/wiring/playing_playlist.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
+import 'package:music_player/core/shuffle/shuffle_choice.dart';
+import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
+import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/settings/key_value_settings.dart';
+import 'package:music_player/data/settings/playback_session_store.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/features/now_playing/now_playing_host.dart';
+import 'package:music_player/features/now_playing/opening/now_playing_route.dart';
+import 'package:music_player/features/player_bar/player_controller.dart';
+import 'package:music_player/features/playlists/favourites_page.dart';
+import 'package:music_player/features/playlists/playlist_page.dart';
+import 'package:music_player/features/playlists/playlist_routes.dart';
+import 'package:music_player/features/playlists/smart/smart_playlist_page.dart';
+import 'package:music_player/features/queue/queue_host.dart';
+
+import '../core/ui_test_kit.dart';
+import '../features/player_bar/player_test_kit.dart';
+
+/// "Playing from" in Now playing opens the playlist (user, 2026-12-19).
+void main() {
+  setUpAll(loadAppFonts);
+
+  late PlayerHarness h;
+  late InMemorySettingsStore settings;
+
+  Future<void> startHarness({bool isAiOn = true}) async {
+    settings = InMemorySettingsStore();
+    h = await PlayerHarness.start(
+      overrides: [
+        ...wiring.playerOverrides(),
+        ...featureActionOverrides(),
+        aiEnabledProvider.overrideWithValue(isAiOn),
+        sharedSettingsStoreProvider.overrideWithValue(settings),
+      ],
+    );
+  }
+
+  Future<int> newPlaylist(String name) =>
+      h.container.read(playlistRepositoryProvider).createWithSongs(name, h.songIds.sublist(0, 3));
+
+  Future<void> play(String name, ListSource source, {int? id}) =>
+      h.controller.playSongs(h.songIds.sublist(0, 3), listName: name, source: source, listId: id);
+
+  group('which playlist plays', () {
+    /// Keeps the providers alive, as the main shell and an open Now playing do.
+    Future<void> follow({bool isAiOn = true}) async {
+      await startHarness(isAiOn: isAiOn);
+      addTearDown(h.dispose);
+      h.container
+        ..listen(playingPlaylistNameSyncProvider, (_, _) {})
+        ..listen(nowPlayingSessionProvider, (_, _) {});
+    }
+
+    NowPlayingSession shown() => h.container.read(nowPlayingSessionProvider);
+
+    test('a renamed playlist still opens, and its new name shows', () async {
+      await follow();
+      final id = await newPlaylist('Road trip');
+      await play('Road trip', ListSource.playlist, id: id);
+      await pumpEventQueue();
+      expect(shown().canOpenList, isTrue);
+
+      await h.container.read(playlistRepositoryProvider).rename(id, 'Long drive');
+      await pumpEventQueue();
+
+      expect(shown().listName, 'Long drive');
+      expect(h.container.read(queueSessionProvider).listName, 'Long drive');
+      expect(h.container.read(playingPlaylistProvider)?.place, (
+        source: ListSource.playlist,
+        id: id,
+      ));
+    });
+
+    test('a deleted playlist does not open; after Undo it does again', () async {
+      await follow();
+      final playlists = h.container.read(playlistRepositoryProvider);
+      final id = await newPlaylist('Road trip');
+      await play('Road trip', ListSource.playlist, id: id);
+      final deleted = await playlists.delete(id);
+      // Another playlist with the old name is not the one that plays.
+      final other = await newPlaylist('Road trip');
+      await pumpEventQueue();
+      expect(shown().canOpenList, isFalse);
+      expect(shown().listName, 'Road trip');
+
+      await playlists.delete(other);
+      await playlists.restore(deleted!);
+      await pumpEventQueue();
+      expect(shown().canOpenList, isTrue);
+    });
+
+    test('a smart playlist opens, also shuffled, but not while the AI features are off', () async {
+      for (final isAiOn in [true, false]) {
+        await follow(isAiOn: isAiOn);
+        final id = await h.container
+            .read(smartPlaylistRepositoryProvider)
+            .create('Quiet focus', const []);
+        await h.controller.playShuffled(
+          h.songIds,
+          listName: 'Quiet focus',
+          kind: ShuffleKind.random,
+          source: ListSource.smartPlaylist,
+          listId: id,
+        );
+        await pumpEventQueue();
+        expect(shown().canOpenList, isAiOn);
+      }
+    });
+
+    test('Favourites opens; an album or a search with a playlist’s name does not', () async {
+      await follow();
+      await newPlaylist('Road trip');
+      await play('Favourites', ListSource.favourites);
+      await pumpEventQueue();
+      expect(shown().canOpenList, isTrue);
+      for (final source in [ListSource.album, ListSource.search, ListSource.other]) {
+        await play('Road trip', source);
+        await pumpEventQueue();
+        expect(shown().canOpenList, isFalse, reason: '$source');
+      }
+    });
+
+    /// The session a fresh app puts back from the settings file.
+    Future<ProviderContainer> restart() async {
+      final restarted = ProviderContainer(
+        overrides: [
+          ...playerOverrides(h.db, h.player),
+          ...wiring.playerOverrides(),
+          aiEnabledProvider.overrideWithValue(true),
+          sharedSettingsStoreProvider.overrideWithValue(settings),
+        ],
+      );
+      addTearDown(restarted.dispose);
+      restarted
+        ..listen(playingPlaylistNameSyncProvider, (_, _) {})
+        ..listen(nowPlayingSessionProvider, (_, _) {});
+      await pumpEventQueue();
+      return restarted;
+    }
+
+    test('the playlist is known after a restart, also when it was renamed meanwhile', () async {
+      await startHarness();
+      addTearDown(h.dispose);
+      final id = await newPlaylist('Road trip');
+      await play('Road trip', ListSource.playlist, id: id);
+      await h.container.read(playlistRepositoryProvider).rename(id, 'Long drive');
+      await pumpEventQueue();
+
+      final session = (await restart()).read(nowPlayingSessionProvider);
+      expect(session.canOpenList, isTrue);
+      expect(session.listName, 'Long drive');
+    });
+
+    test('a session saved before ids were kept finds its playlist by name', () async {
+      await startHarness();
+      addTearDown(h.dispose);
+      final id = await newPlaylist('Road trip');
+      await play('Road trip', ListSource.playlist);
+      await pumpEventQueue();
+      final saved = await KeyValueSettings(settings).read(PlaybackSessionStore.sessionKey);
+      expect((saved! as Map).containsKey('listId'), isFalse);
+
+      final restarted = await restart();
+      expect(restarted.read(nowPlayingSessionProvider).canOpenList, isTrue);
+      // From here on the id is known, so a rename does not lose it.
+      expect(restarted.read(playerControllerProvider).listId, id);
+    });
+  });
+
+  group('a tap on the name', () {
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    NavigatorState root() => h.container.read(rootNavigatorKeyProvider).currentState!;
+    NavigatorState tab(MainTab tab) =>
+        h.container.read(tabNavigatorKeysProvider)[tab]!.currentState!;
+
+    Future<void> openApp(WidgetTester tester) async {
+      usePhoneWindow(tester);
+      await tester.runAsync(startHarness);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: h.container,
+          child: MaterialApp(
+            navigatorKey: h.container.read(rootNavigatorKeyProvider),
+            theme: buildAppTheme(AppThemeChoice.system, Brightness.light),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: AppShell(
+              tabRouteBuilder: (settings, {required tab, required rootScrollController}) =>
+                  MaterialPageRoute<void>(
+                    settings: settings,
+                    builder: (_) => Scaffold(body: Center(child: Text('root of ${tab.name}'))),
+                  ),
+            ),
+          ),
+        ),
+      );
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.runAsync(h.dispose);
+      });
+    }
+
+    Future<void> openPlayerAndTap(WidgetTester tester) async {
+      root().push(
+        NowPlayingRoute(
+          builder: (_) => Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) => TextButton(
+                onPressed: ref.watch(nowPlayingSessionProvider).canOpenList
+                    ? () => ref.read(nowPlayingHostProvider).openPlayingList(context)
+                    : null,
+                child: const Text('the playlist name'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.text('the playlist name'));
+      await settle(tester);
+      expect(find.text('the playlist name'), findsNothing, reason: 'the player closed');
+    }
+
+    testWidgets('opens the playlist in the Playlists tab; Back goes to Playlists', (tester) async {
+      await openApp(tester);
+      final id = (await tester.runAsync(() => newPlaylist('Road trip')))!;
+      await tester.runAsync(() => play('Road trip', ListSource.playlist, id: id));
+      await openPlayerAndTap(tester);
+
+      expect(find.byType(PlaylistPage).hitTestable(), findsOneWidget);
+      expect(h.container.read(currentTabProvider), MainTab.playlists);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.byType(PlaylistPage), findsNothing);
+      expect(find.text('root of playlists').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('only closes the player when that page is already under it', (tester) async {
+      await openApp(tester);
+      final id = (await tester.runAsync(() => newPlaylist('Road trip')))!;
+      await tester.runAsync(() => play('Road trip', ListSource.playlist, id: id));
+      // Opened from Home, as from Search there.
+      openPlaylistPage(tester.element(find.text('root of home')), id);
+      await settle(tester);
+      await openPlayerAndTap(tester);
+
+      expect(find.byType(PlaylistPage, skipOffstage: false), findsOneWidget);
+      expect(h.container.read(currentTabProvider), MainTab.home);
+      expect(tab(MainTab.playlists).canPop(), isFalse);
+    });
+
+    testWidgets('another playlist’s page makes room for it', (tester) async {
+      await openApp(tester);
+      final other = (await tester.runAsync(() => newPlaylist('Long drive')))!;
+      h.container.read(currentTabProvider.notifier).select(MainTab.playlists);
+      await settle(tester);
+      openPlaylistPage(tester.element(find.text('root of playlists')), other);
+      await tester.runAsync(() => play('Favourites', ListSource.favourites));
+      await settle(tester);
+      await openPlayerAndTap(tester);
+
+      expect(find.byType(FavouritesPage).hitTestable(), findsOneWidget);
+      expect(find.byType(PlaylistPage, skipOffstage: false), findsNothing);
+    });
+
+    testWidgets('a page the player was opened over closes too, but not one with unsaved changes', (
+      tester,
+    ) async {
+      await openApp(tester);
+      final id = (await tester.runAsync(
+        () => h.container.read(smartPlaylistRepositoryProvider).create('Quiet focus', const []),
+      ))!;
+      await tester.runAsync(() => play('Quiet focus', ListSource.smartPlaylist, id: id));
+
+      for (final hasChanges in [false, true]) {
+        root().push(
+          MaterialPageRoute<void>(
+            builder: (_) => PopScope(
+              canPop: !hasChanges,
+              child: const Scaffold(body: Text('an editor')),
+            ),
+          ),
+        );
+        await settle(tester);
+        await openPlayerAndTap(tester);
+        expect(find.text('an editor'), hasChanges ? findsOneWidget : findsNothing);
+        expect(find.byType(SmartPlaylistPage, skipOffstage: false), findsOneWidget);
+      }
+    });
+  });
+}

@@ -33,6 +33,7 @@ import 'wiring/service_queue_wiring.dart';
 import 'wiring/opened_files.dart';
 import 'wiring/play_recorder.dart';
 import 'wiring/player_failure_messages.dart';
+import 'wiring/playing_playlist.dart';
 import 'wiring/interrupted_zip_message.dart';
 import 'wiring/rescan_on_resume.dart';
 import 'wiring/song_tempo_sync.dart';
@@ -189,6 +190,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(nowPlayingExtrasSyncProvider);
     // The widget's or Android Auto's Shuffle all replaces the queue inside the service: follow it.
     ref.read(serviceQueueSyncProvider);
+    // A playlist renamed while it plays: "Playing from" shows the new name.
+    ref.read(playingPlaylistNameSyncProvider);
     // The theme's colours follow the playing song's cover.
     ref.read(coverHueSyncProvider);
     // The delay effect keeps the beat: the playback service needs each song's BPM.

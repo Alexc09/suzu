@@ -15,14 +15,13 @@ import '../../core/widgets/undo_snackbar.dart';
 import '../../data/providers.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../data/smart_playlist_providers.dart';
-import 'favourites_page.dart';
 import 'import/playlist_import_flow.dart';
 import 'import/playlist_import_view_model.dart';
 import 'playlist_length.dart';
 import 'playlist_menu.dart';
 import 'playlist_name_sheet.dart';
 import 'playlist_names.dart';
-import 'playlist_page.dart';
+import 'playlist_routes.dart';
 import 'playlist_row_gestures.dart';
 import 'playlist_widgets.dart';
 import 'playlists_actions.dart';
@@ -91,9 +90,7 @@ class PlaylistsPage extends ConsumerWidget {
                   ? l10n.playlistsFavouritesHint
                   : l10n.playlistsRowSongs(state.favouriteCount),
               trailing: const Icon(AppIcons.chevronRight),
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => const FavouritesPage())),
+              onTap: () => openFavouritesPage(context),
             ),
           ),
         ),
@@ -166,11 +163,6 @@ class PlaylistsPage extends ConsumerWidget {
   }
 }
 
-/// Pushes a user playlist page in the current tab.
-void openPlaylistPage(BuildContext context, int playlistId) => Navigator.of(
-  context,
-).push(MaterialPageRoute<void>(builder: (_) => PlaylistPage(playlistId: playlistId)));
-
 /// One of the user's playlists: hold it for its menu, tap its cover to play it, tap the rest to
 /// open it.
 class _PlaylistRow extends ConsumerWidget {
@@ -225,7 +217,14 @@ class _PlaylistRow extends ConsumerWidget {
     final play = ref.read(playlistsActionsProvider).onPlaySongs;
     final songIds = await ref.read(playlistRepositoryProvider).presentSongIds(playlist.id);
     if (!context.mounted) return;
-    playWholePlaylist(context, play, songIds, name: playlist.name, source: ListSource.playlist);
+    playWholePlaylist(
+      context,
+      play,
+      songIds,
+      name: playlist.name,
+      source: ListSource.playlist,
+      listId: playlist.id,
+    );
   }
 }
 

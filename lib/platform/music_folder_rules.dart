@@ -26,7 +26,8 @@ String _trimTrailingSeparators(String path) {
   return trimmed;
 }
 
-/// The places the app always looks for music: Music and Download (user decision, 2026-12-06).
+/// The places the app looks for music from the start: Music and Download (user decision,
+/// 2026-12-06). The user can remove them, so what to look in now is `MusicPlaces.all`.
 /// Each is a MediaStore relative path with a trailing slash.
 const List<String> defaultMusicPlaces = ['Music/', 'Download/'];
 
@@ -46,6 +47,10 @@ bool isInMusicPlaces(String folderRelativePath, Iterable<String> places) {
     return prefix.isNotEmpty && folder.startsWith(prefix);
   });
 }
+
+/// True when [a] and [b] are the same place, whatever their case and trailing slashes.
+bool isSamePlace(String a, String b) =>
+    normalisePlacePath(a).toLowerCase() == normalisePlacePath(b).toLowerCase();
 
 /// The first folder of [relativePath] with a trailing slash (`Podcasts/Old/` gives `Podcasts/`),
 /// or null for a file at the storage root.

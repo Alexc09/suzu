@@ -58,10 +58,18 @@ class OrderPage {
           databaseProvider.overrideWithValue(db),
           playlistsActionsProvider.overrideWithValue(
             PlaylistsActions(
-              onPlaySongs: (ids, {startIndex = 0, listName, source}) => page!.played.add(ids),
+              onPlaySongs: (ids, {startIndex = 0, listName, source, listId}) =>
+                  page!.played.add(ids),
               onShuffleSongs:
-                  (_, ids, {listName, isWholeLibrary = false, withOptions = false, source}) async =>
-                      page!.played.add(ids),
+                  (
+                    _,
+                    ids, {
+                    listName,
+                    isWholeLibrary = false,
+                    withOptions = false,
+                    source,
+                    listId,
+                  }) async => page!.played.add(ids),
             ),
           ),
         ],

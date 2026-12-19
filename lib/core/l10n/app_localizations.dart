@@ -1660,7 +1660,7 @@ abstract class AppLocalizations {
   /// **'No songs found yet'**
   String get musicPlacesNoneYet;
 
-  /// Screen-reader label of the × on an added folder.
+  /// Screen-reader label of the × on a folder.
   ///
   /// In en, this message translates to:
   /// **'Stop looking in {name}'**
@@ -1678,6 +1678,24 @@ abstract class AppLocalizations {
   /// **'Like a folder on an SD card'**
   String get musicPlacesAddHint;
 
+  /// Row that adds the removed Music or Download folder again (Settings › Music folders).
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name} back'**
+  String musicPlacesAddBack(String name);
+
+  /// Subtitle of the Add Music back and Add Download back rows.
+  ///
+  /// In en, this message translates to:
+  /// **'The app doesn’t look there now'**
+  String get musicPlacesAddBackHint;
+
+  /// Home and Settings › Music folders with no songs, after Music or Download was removed from the places.
+  ///
+  /// In en, this message translates to:
+  /// **'The app found no songs in the places where it looks. Add the folder where your music is.'**
+  String get musicPlacesNoSongs;
+
   /// Snackbar after a folder was added in Settings.
   ///
   /// In en, this message translates to:
@@ -1690,7 +1708,7 @@ abstract class AppLocalizations {
   /// **'Now also looking in {name}. {count, plural, =0{No songs found there.} =1{1 song found there.} other{{count} songs found there.}}'**
   String musicPlacesAddedSnackFirstStart(String name, int count);
 
-  /// Snackbar after the × on an added folder; has Undo.
+  /// Snackbar after the × on a folder; has Undo.
   ///
   /// In en, this message translates to:
   /// **'Stopped looking in {name}'**

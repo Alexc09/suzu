@@ -69,6 +69,7 @@ class SmartPlaylistPage extends ConsumerWidget {
       songIds,
       listName: name,
       source: ListSource.smartPlaylist,
+      listId: playlistId,
       withOptions: withOptions,
     );
     return TabPageScaffold(
@@ -167,6 +168,7 @@ class SmartPlaylistPage extends ConsumerWidget {
         startIndex: startIndex,
         listName: name,
         source: ListSource.smartPlaylist,
+        listId: playlistId,
       );
 }
 

@@ -154,6 +154,31 @@ void main() {
     });
   }
 
+  testWidgets('"Playing from" and a playlist\'s name are one button that opens it', (tester) async {
+    usePhoneWindow(tester);
+    final semantics = tester.ensureSemantics();
+    await start(tester);
+    await tester.pumpWidget(
+      app(session: const NowPlayingSession(listName: 'Road Trip', canOpenList: true)),
+    );
+    await settle(tester);
+    final button = find.bySemanticsLabel('Playing from\nRoad Trip');
+    expect(tester.getSemantics(button), isSemantics(isButton: true, hasTapAction: true));
+    expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+    await expectAccessibleTapTargets(tester);
+    await tester.tap(find.text('Playing from'));
+    await tester.tap(find.text('Road Trip'));
+    expect(host.openPlayingListCount, 2);
+
+    // Any other list: plain text.
+    await tester.pumpWidget(app(session: const NowPlayingSession(listName: 'Made-Up Album 1')));
+    await settle(tester);
+    await tester.tap(find.text('Made-Up Album 1'), warnIfMissed: false);
+    expect(host.openPlayingListCount, 2);
+    semantics.dispose();
+    await finish(tester);
+  });
+
   testWidgets('the head says which list is playing', (tester) async {
     usePhoneWindow(tester);
     await start(tester);

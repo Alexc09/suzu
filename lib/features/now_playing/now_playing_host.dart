@@ -8,17 +8,28 @@ import '../../data/database/enums.dart';
 /// the shuffle kind. The app fills it from the player bar's `PlaybackSession`.
 @immutable
 class NowPlayingSession {
-  const NowPlayingSession({this.listName, this.shuffleKind = ShuffleKind.off});
+  const NowPlayingSession({
+    this.listName,
+    this.canOpenList = false,
+    this.shuffleKind = ShuffleKind.off,
+  });
 
   final String? listName;
+
+  /// The list is a playlist, a smart playlist or Favourites, and still there: a tap on its name
+  /// opens it ([NowPlayingHost.openPlayingList]).
+  final bool canOpenList;
   final ShuffleKind shuffleKind;
 
   @override
   bool operator ==(Object other) =>
-      other is NowPlayingSession && other.listName == listName && other.shuffleKind == shuffleKind;
+      other is NowPlayingSession &&
+      other.listName == listName &&
+      other.canOpenList == canOpenList &&
+      other.shuffleKind == shuffleKind;
 
   @override
-  int get hashCode => Object.hash(listName, shuffleKind);
+  int get hashCode => Object.hash(listName, canOpenList, shuffleKind);
 }
 
 /// What Now playing needs from other features, filled in by the app (an adapter over the player
@@ -36,6 +47,9 @@ abstract interface class NowPlayingHost {
   Future<void> playAllNext(List<int> songIds);
 
   void openQueue(BuildContext context);
+
+  /// Closes Now playing ([context]'s page) and shows the page of the playlist it plays from.
+  void openPlayingList(BuildContext context);
 
   /// Opens the sheet "EQ & FX" (the equalizer page is one tap further).
   void openEffects(BuildContext context);
@@ -86,6 +100,9 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
 
   @override
   void openQueue(BuildContext context) => _unwired();
+
+  @override
+  void openPlayingList(BuildContext context) => _unwired();
 
   @override
   void openEffects(BuildContext context) => _unwired();

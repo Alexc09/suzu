@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/features/home/home_host.dart';
 import 'package:music_player/features/home/home_library_links.dart';
 import 'package:music_player/features/home/home_page.dart';
@@ -144,8 +145,10 @@ void main() {
     bool isAiOn = true,
     bool disableAnimations = false,
     List<int>? failures,
+    bool looksInMusicAndDownload = true,
   }) => ProviderScope(
     overrides: [
+      looksInMusicAndDownloadProvider.overrideWith((ref) async => looksInMusicAndDownload),
       homeViewModelProvider.overrideWith(() => _FixedHomeViewModel(state, failures ?? [0])),
       homeHostProvider.overrideWithValue(host),
       homeLibraryLinksProvider.overrideWithValue(links),
@@ -372,6 +375,16 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(viewModel.hiddenMix, isNull);
+  });
+
+  testWidgets('no songs after Music was removed from the places: the text names no folder', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(_noSongs, looksInMusicAndDownload: false));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('looked in Music and Download'), findsNothing);
+    expect(find.textContaining('The app found no songs in the places'), findsOneWidget);
   });
 
   testWidgets('the chevron collapses and expands an AI row', (tester) async {

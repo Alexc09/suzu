@@ -35,6 +35,7 @@ class MusicFolderPickerViewModel extends Notifier<MusicFolderPickerState> {
         await ref.read(libraryServiceProvider).listMusicFolders(),
       );
       final addedPlaces = await places.added();
+      final removedDefaults = await places.removedDefaults();
       final chosen = await ref.read(musicFolderChoicesProvider).tickedPaths(folders);
       final isFirstStart = chosen == null;
       final saved = chosen ?? const <String>{};
@@ -52,6 +53,7 @@ class MusicFolderPickerViewModel extends Notifier<MusicFolderPickerState> {
         savedPaths: saved,
         notMusicKinds: notMusicKinds,
         addedPlaces: addedPlaces,
+        removedDefaults: removedDefaults,
       );
     } on AudioPermissionDeniedException {
       if (ref.mounted) state = const MusicFolderPickerAccessLost();
@@ -72,12 +74,13 @@ class MusicFolderPickerViewModel extends Notifier<MusicFolderPickerState> {
     state = current.copyWith(tickedPaths: {for (final f in current.folders) f.path});
   }
 
-  /// The places changed ([folders] and [addedPlaces] as they are now). The ticks the user set
+  /// The places changed (all the lists are as they are now). The ticks the user set
   /// stay; a folder that is new starts ticked. With [isRescanned] the new folders also count as
   /// saved (the scan that follows takes them), so the page shows no change waiting for a rescan.
   void showPlaces({
     required List<MusicFolder> folders,
     required List<String> addedPlaces,
+    required List<String> removedDefaults,
     required bool isRescanned,
   }) {
     final current = state;
@@ -93,6 +96,7 @@ class MusicFolderPickerViewModel extends Notifier<MusicFolderPickerState> {
       tickedPaths: {...current.tickedPaths.intersection(listed), ...fresh},
       savedPaths: {...current.savedPaths.intersection(listed), if (isRescanned) ...fresh},
       addedPlaces: addedPlaces,
+      removedDefaults: removedDefaults,
     );
   }
 
