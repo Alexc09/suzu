@@ -95,7 +95,15 @@ List<Override> appOverrides(StartupValues startup) => [
   settingsScanStatusProvider.overrideWith((ref) => _scanStatus(ref.watch(libraryScanProvider))),
   settingsRescanProvider.overrideWith(
     (ref) =>
-        () => ref.read(libraryScanProvider.notifier).scan(),
+        () async {
+          final library = ref.read(libraryScanProvider.notifier);
+          // "Music access is off. Tap to turn it back on."
+          if (ref.read(libraryScanProvider) is LibraryScanAccessLost) {
+            await library.turnAccessBackOn();
+          } else {
+            await library.scan();
+          }
+        },
   ),
   // A restore wrote the settings file: Library's saved sort and Settings › Playback (sent to the
   // player again) are read again.

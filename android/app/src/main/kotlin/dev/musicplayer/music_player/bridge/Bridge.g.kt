@@ -3509,6 +3509,8 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
 interface LibraryHostApi {
   fun hasAudioPermission(): Boolean
   suspend fun requestAudioPermission(): Boolean
+  /** Android refused music access for good: a request shows no dialog any more. */
+  fun isAudioPermissionBlocked(): Boolean
   /** Android 13+'s notification permission, asked when song analysis is turned on (true below 13). */
   suspend fun requestNotificationPermission(): Boolean
   suspend fun listMusicFolders(): List<MusicFolder>
@@ -3559,6 +3561,21 @@ interface LibraryHostApi {
               }
               reply.reply(wrapped)
             }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.LibraryHostApi.isAudioPermissionBlocked$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.isAudioPermissionBlocked())
+            } catch (exception: Throwable) {
+              BridgePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)

@@ -16,13 +16,41 @@ import kotlin.coroutines.resume
  * (review R2-E05). The activity forwards onRequestPermissionsResult to [onRequestPermissionsResult].
  */
 class AudioPermission(private val activity: Activity) {
+    private val refusals by lazy { activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private var pendingRequest: CancellableContinuation<Boolean>? = null
     private var pendingPermission: String? = null
 
     fun isGranted(): Boolean = isGranted(activity)
 
     /** Returns whether the audio permission is granted after the system dialog. */
-    suspend fun request(): Boolean = requestOne(audioPermission())
+    suspend fun request(): Boolean {
+        val couldExplain = canExplain()
+        val isGranted = requestOne(audioPermission())
+        noteAnswer(isGranted, couldExplain)
+        return isGranted
+    }
+
+    /**
+     * Android refused for good: a request shows no dialog any more, and only the app's page in
+     * Android's settings can turn music access on.
+     */
+    fun isBlocked(): Boolean = !isGranted() && !canExplain() && refusals.getBoolean(KEY_BLOCKED, false)
+
+    /** True after a first "Don't allow": Android asks once more. */
+    private fun canExplain() = activity.shouldShowRequestPermissionRationale(audioPermission())
+
+    /**
+     * Android does not say "for good" itself. [canExplain] is false then, but also when the user
+     * closed the very first dialog without an answer, so only a second refusal like that counts.
+     */
+    private fun noteAnswer(isGranted: Boolean, couldExplain: Boolean) {
+        if (isGranted) {
+            refusals.edit().clear().apply()
+            return
+        }
+        val isBlocked = !canExplain() && (couldExplain || refusals.getBoolean(KEY_REFUSED, false))
+        refusals.edit().putBoolean(KEY_REFUSED, true).putBoolean(KEY_BLOCKED, isBlocked).apply()
+    }
 
     /** Returns whether notifications may be shown after the system dialog (always below 13). */
     suspend fun requestNotifications(): Boolean =
@@ -74,5 +102,8 @@ class AudioPermission(private val activity: Activity) {
             }
 
         private const val REQUEST_CODE = 4101
+        private const val PREFS = "audio_permission"
+        private const val KEY_REFUSED = "refused"
+        private const val KEY_BLOCKED = "blocked"
     }
 }

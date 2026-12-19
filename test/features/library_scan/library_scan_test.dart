@@ -11,6 +11,7 @@ import 'package:music_player/features/library_scan/library_scan_state.dart';
 import 'package:music_player/features/library_scan/library_scan_view_model.dart';
 import 'package:music_player/features/library_scan/music_folder_label.dart';
 import 'package:music_player/platform/fake_library_service.dart';
+import 'package:music_player/platform/fake_system_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/music_folder_rules.dart';
 import 'package:music_player/platform/providers.dart';
@@ -123,6 +124,24 @@ void main() {
 
     expect(isOn, isFalse);
     expect(container.read(libraryScanProvider), isA<LibraryScanAccessLost>());
+  });
+
+  test('where Android asks no more, "Turn it back on" opens its settings', () async {
+    final system = FakeSystemService();
+    final blocked = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        libraryServiceProvider.overrideWithValue(library),
+        systemServiceProvider.overrideWithValue(system),
+      ],
+    );
+    addTearDown(blocked.dispose);
+    library
+      ..isPermissionGranted = false
+      ..isPermissionBlocked = true;
+
+    expect(await blocked.read(libraryScanProvider.notifier).turnAccessBackOn(), isFalse);
+    expect(system.appSettingsOpenCount, 1);
   });
 
   test('the idle state reads the library size', () async {

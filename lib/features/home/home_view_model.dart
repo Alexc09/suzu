@@ -21,6 +21,7 @@ import '../../data/logic/sound_mixes.dart';
 import '../../data/providers.dart' hide clockProvider;
 import '../../data/settings/hidden_mixes_store.dart';
 import '../../data/settings/settings_providers.dart';
+import '../../platform/music_access.dart';
 import '../../platform/providers.dart';
 import 'home_host.dart';
 import 'home_state.dart';
@@ -228,8 +229,8 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
 
   /// Gives music access back (the banner's "Turn it back on"), then reloads.
   Future<void> requestMusicAccess() async {
-    await ref.read(libraryServiceProvider).requestAudioPermission();
-    ref.invalidateSelf();
+    await turnOnMusicAccess(ref);
+    if (ref.mounted) ref.invalidateSelf();
   }
 
   Future<void> play(

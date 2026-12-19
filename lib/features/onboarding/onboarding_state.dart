@@ -23,7 +23,6 @@ class OnboardingState {
   const OnboardingState({
     this.step = OnboardingStep.welcome,
     this.musicAccess = MusicAccessState.ask,
-    this.denialCount = 0,
     this.isAskingPermission = false,
     this.analysisChoice = OnboardingAnalysisChoice.onlyWhileCharging,
     this.hasReachedFolders = false,
@@ -32,8 +31,6 @@ class OnboardingState {
   final OnboardingStep step;
   final MusicAccessState musicAccess;
 
-  /// How many times the user said no to music access during this onboarding.
-  final int denialCount;
   final bool isAskingPermission;
   final OnboardingAnalysisChoice analysisChoice;
 
@@ -44,13 +41,11 @@ class OnboardingState {
   OnboardingState copyWith({
     OnboardingStep? step,
     MusicAccessState? musicAccess,
-    int? denialCount,
     bool? isAskingPermission,
     OnboardingAnalysisChoice? analysisChoice,
   }) => OnboardingState(
     step: step ?? this.step,
     musicAccess: musicAccess ?? this.musicAccess,
-    denialCount: denialCount ?? this.denialCount,
     isAskingPermission: isAskingPermission ?? this.isAskingPermission,
     analysisChoice: analysisChoice ?? this.analysisChoice,
     hasReachedFolders: hasReachedFolders || (step ?? this.step) == OnboardingStep.folders,
@@ -61,7 +56,6 @@ class OnboardingState {
       other is OnboardingState &&
       other.step == step &&
       other.musicAccess == musicAccess &&
-      other.denialCount == denialCount &&
       other.isAskingPermission == isAskingPermission &&
       other.analysisChoice == analysisChoice &&
       other.hasReachedFolders == hasReachedFolders;
@@ -70,7 +64,6 @@ class OnboardingState {
   int get hashCode => Object.hash(
     step,
     musicAccess,
-    denialCount,
     isAskingPermission,
     analysisChoice,
     hasReachedFolders,

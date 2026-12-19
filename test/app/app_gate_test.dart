@@ -191,6 +191,27 @@ void main() {
     });
   });
 
+  testWidgets('music access turned on in the settings takes the note on Home away', (tester) async {
+    final app = _App(isOnboardingFinished: true);
+    app.library
+      ..isPermissionGranted = false
+      ..isPermissionBlocked = true;
+    await app.pump(tester);
+    expect(find.text('Music access was turned off'), findsOneWidget);
+
+    app.library.isPermissionGranted = true;
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await app.settle(tester);
+    expect(find.text('Music access was turned off'), findsNothing);
+  });
+
   group('a widget tap on the cover or title', () {
     testWidgets('opens Now playing when the app was started by it', (tester) async {
       final app = _App(isOnboardingFinished: true);

@@ -21,11 +21,6 @@ final onboardingProvider =
       OnboardingViewModel.new,
     );
 
-/// Android (11 and later) shows its permission dialog at most this many times; after that a
-/// request returns "no" without asking. The bridge can't tell the two apart yet, so the denials
-/// are counted here.
-const int androidPermissionAskLimit = 2;
-
 /// The steps shown, in order: no analysis step with the AI features off (design item 17).
 List<OnboardingStep> onboardingSteps({required bool isAiEnabled}) => [
   for (final step in OnboardingStep.values)
@@ -47,8 +42,8 @@ class OnboardingViewModel extends Notifier<OnboardingState> {
     );
   }
 
-  /// Shows Android's permission dialog. A "no" shows the denied state the first time and the
-  /// blocked state after Android's last ask.
+  /// Shows Android's permission dialog. A "no" shows the denied state while Android would ask
+  /// again, and the blocked state once it won't (also when that was before this start).
   Future<void> askPermission() async {
     if (state.isAskingPermission) return;
     state = state.copyWith(isAskingPermission: true);
@@ -64,13 +59,11 @@ class OnboardingViewModel extends Notifier<OnboardingState> {
       );
       return;
     }
-    final denialCount = state.denialCount + 1;
+    final isBlocked = await ref.read(libraryServiceProvider).isAudioPermissionBlocked();
+    if (!ref.mounted) return;
     state = state.copyWith(
       isAskingPermission: false,
-      denialCount: denialCount,
-      musicAccess: denialCount >= androidPermissionAskLimit
-          ? MusicAccessState.blocked
-          : MusicAccessState.denied,
+      musicAccess: isBlocked ? MusicAccessState.blocked : MusicAccessState.denied,
     );
   }
 
