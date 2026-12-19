@@ -7721,6 +7721,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupDone => 'Done';
 
   @override
+  String get backupUndoFailedSnack => 'Couldn’t undo the restore';
+
+  @override
   String get backupUndoneSnack => 'Back to how things were before the restore';
 
   @override

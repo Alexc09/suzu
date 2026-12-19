@@ -10687,6 +10687,12 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get backupDone;
 
+  /// Snackbar when Undo restore failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo the restore'**
+  String get backupUndoFailedSnack;
+
   /// Snackbar after Undo restore.
   ///
   /// In en, this message translates to:
