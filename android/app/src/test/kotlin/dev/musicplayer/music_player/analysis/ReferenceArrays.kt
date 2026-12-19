@@ -2,8 +2,8 @@ package dev.musicplayer.music_player.analysis
 
 /**
  * Reads the reference arrays in src/test/resources/analysis/. They were made from synthetic signals
- * (sines and a chirp, no real music) by music-lora's research/on-phone-tagging/frontend.py, the
- * front-end that matches Essentia; one row per line, values separated by spaces.
+ * (sines and a chirp, no real music) by the private research's front-end,
+ * which matches Essentia; one row per line, values separated by spaces.
  */
 object ReferenceArrays {
     fun rows(name: String): List<FloatArray> {

@@ -6,7 +6,7 @@ import kotlin.math.floor
  * Essentia's `MonoLoader(resampleQuality=4)` resampler (libsamplerate SRC_LINEAR): straight-line
  * interpolation with no low-pass filter. The models were trained on, and the computer's tags were
  * made with, this aliased audio; a filtered resampler changed the top-3 styles on 11 of 20 songs
- * (music-lora research/on-phone-tagging/README.md).
+ * in the private research.
  *
  * Two quirks are copied exactly: output sample n reads input position n·step − 1 (the converter
  * lags one input sample, positions below 0 read sample 0), and the ratio is kept as float32

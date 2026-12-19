@@ -1,6 +1,6 @@
 package dev.musicplayer.music_player.analysis
 
-/** A song's tempo and key, as the computer's tagger saves them (tagger/tag.py, Essentia). */
+/** A song's tempo and key, as the computer's tagger saves them (Essentia). */
 data class TempoKey(
     val bpm: Double,
     val bpmConfidence: Double,

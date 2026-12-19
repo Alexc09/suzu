@@ -1,6 +1,6 @@
 package dev.musicplayer.music_player.analysis
 
-/** Reads the averaged head outputs by class name, with the computer tagger's rules (tagger/tag.py). */
+/** Reads the averaged head outputs by class name, with the computer tagger's rules. */
 class HeadLabels(
     private val classes: Map<Head, List<String>>,
     private val scores: Map<Head, DoubleArray>,

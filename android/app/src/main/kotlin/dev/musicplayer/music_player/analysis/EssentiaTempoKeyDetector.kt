@@ -5,7 +5,7 @@ import android.util.Log
 /**
  * [TempoKeyDetector] backed by libtempokey.so: Essentia 2.1b6 RhythmExtractor2013(method="multifeature") and
  * KeyExtractor(profileType="edma"), after Essentia's 44.1 kHz resampling and the "middle 600 s" rule of the Mac
- * tagger, so results match the computer tagger's (tagger/tag.py).
+ * tagger, so results match the computer tagger's.
  *
  * Thread-safe (each call has its own native state). Slow: about 3 s of CPU per 4-minute 44.1 kHz song on a
  * Galaxy S23 big core, so call it off the main thread. Native memory peaks at roughly 8 bytes per input sample
