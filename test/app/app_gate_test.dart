@@ -236,6 +236,64 @@ void main() {
       expect(find.text('Second Note'), findsWidgets);
     });
 
+    testWidgets('closes what covers Now playing, which stays the only one', (tester) async {
+      final app = _App(isOnboardingFinished: true);
+      app.player.openedFiles[-1] = outside;
+      app.player.requestOpen('file:-1');
+      await app.pump(tester);
+      final navigator = Navigator.of(tester.element(find.byType(NowPlayingPage)));
+      final covers = <String, void Function()>{
+        'a sheet': () => showModalBottomSheet<void>(
+          context: navigator.context,
+          builder: (_) => const Text('the cover'),
+        ).ignore(),
+        'a page with a menu on it': () {
+          navigator.push(MaterialPageRoute<void>(builder: (_) => const Text('a page'))).ignore();
+          showDialog<void>(
+            context: navigator.context,
+            builder: (_) => const Text('the cover'),
+          ).ignore();
+        },
+      };
+      var fileId = -1;
+      for (final MapEntry(key: name, value: open) in covers.entries) {
+        open();
+        await app.settle(tester);
+        expect(find.text('the cover'), findsOneWidget);
+        fileId--;
+        app.player.openedFiles[fileId] = OpenedFile(songId: fileId, title: 'Note $fileId');
+        app.player.requestOpen('file:$fileId');
+        await app.settle(tester);
+
+        expect(find.text('the cover'), findsNothing, reason: name);
+        expect(find.text('a page', skipOffstage: false), findsNothing, reason: name);
+        expect(find.byType(NowPlayingPage, skipOffstage: false), findsOneWidget, reason: name);
+        expect(find.text('Note $fileId'), findsWidgets, reason: name);
+      }
+    });
+
+    testWidgets('leaves a page with unsaved changes in front of Now playing', (tester) async {
+      final app = _App(isOnboardingFinished: true);
+      app.player.openedFiles[-1] = outside;
+      app.player.openedFiles[-2] = const OpenedFile(songId: -2, title: 'Second Note');
+      app.player.requestOpen('file:-1');
+      await app.pump(tester);
+      Navigator.of(tester.element(find.byType(NowPlayingPage)))
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => const PopScope(canPop: false, child: Text('an editor')),
+            ),
+          )
+          .ignore();
+      await app.settle(tester);
+      app.player.requestOpen('file:-2');
+      await app.settle(tester);
+
+      expect(app.player.state.queueSongIds, [-2]);
+      expect(find.text('an editor'), findsOneWidget);
+      expect(find.byType(NowPlayingPage, skipOffstage: false), findsOneWidget);
+    });
+
     testWidgets('that is in the library plays as that song', (tester) async {
       final app = _App(isOnboardingFinished: true);
       await tester.runAsync(

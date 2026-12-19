@@ -12,7 +12,6 @@ import '../features/library_scan/music_folder_picker_view_model.dart';
 import '../features/now_playing/now_playing_mode.dart';
 import '../features/now_playing/now_playing_page.dart';
 import '../features/now_playing/now_playing_view_model.dart';
-import '../features/now_playing/opening/now_playing_route.dart';
 import '../features/now_playing/speed_pitch_sheet.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import '../features/onboarding/onboarding_state.dart';
@@ -29,6 +28,7 @@ import 'shell/app_shell.dart';
 import 'wiring/auto_backup.dart';
 import 'wiring/cover_hue_sync.dart';
 import 'wiring/now_playing_extras_sync.dart';
+import 'wiring/now_playing_front.dart';
 import 'wiring/service_queue_wiring.dart';
 import 'wiring/opened_files.dart';
 import 'wiring/play_recorder.dart';
@@ -126,7 +126,9 @@ class _OpenRequestsState extends ConsumerState<_OpenRequests> {
     if (!mounted) return;
     final fileId = openedFileIdOf(request);
     if (fileId != null) {
-      if (await ref.read(openedFilesProvider).play(fileId) && mounted) _showNowPlaying();
+      if (await ref.read(openedFilesProvider).play(fileId) && mounted) {
+        showNowPlaying(Navigator.of(context), isOpen: ref.read(nowPlayingObserverProvider).isOpen);
+      }
       return;
     }
     if (!ref.read(appSettingsProvider).isOnboardingFinished) return;
@@ -137,17 +139,6 @@ class _OpenRequestsState extends ConsumerState<_OpenRequests> {
         context,
       ).push(NowPlayingPage.route(startsInChords: mode == NowPlayingMode.chords)),
     );
-  }
-
-  /// Unless it is in front already: then it goes on to the new file itself.
-  void _showNowPlaying() {
-    final navigator = Navigator.of(context);
-    var isInFront = false;
-    navigator.popUntil((route) {
-      isInFront = route is NowPlayingRoute;
-      return true; // Only looks at the page in front.
-    });
-    if (!isInFront) unawaited(navigator.push(NowPlayingPage.route()));
   }
 
   @override

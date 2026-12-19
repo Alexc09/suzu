@@ -13,6 +13,7 @@ import '../platform/providers.dart';
 import 'app_gate.dart';
 import 'theme_settings.dart';
 import 'wiring/app_navigation.dart';
+import 'wiring/now_playing_front.dart';
 import 'wiring/shuffle_wiring.dart';
 
 /// The app root: themes from [themeSettingsProvider], the app language, and onboarding or the
@@ -30,6 +31,7 @@ class MusicPlayerApp extends ConsumerWidget {
     });
     return MaterialApp(
       navigatorKey: ref.watch(rootNavigatorKeyProvider),
+      navigatorObservers: [ref.watch(nowPlayingObserverProvider)],
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(settings.theme, Brightness.light, coverHue: settings.coverHue),

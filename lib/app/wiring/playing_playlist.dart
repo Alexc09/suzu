@@ -6,12 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../data/smart_playlist_providers.dart';
-import '../../features/now_playing/opening/now_playing_route.dart';
 import '../../features/player_bar/player_bar.dart';
 import '../../features/playlists/playlist_name_sheet.dart' show playlistNamesProvider;
 import '../../features/playlists/playlist_routes.dart';
 import '../shell/main_tab.dart';
 import 'app_navigation.dart';
+import 'now_playing_front.dart';
 
 /// The playlist, smart playlist or Favourites that the player plays from, with its name now. Null
 /// for any other list, and for a playlist that was deleted. Smart playlists are hidden while the
@@ -70,13 +70,8 @@ void openPlayingPlaylist(Ref ref, BuildContext context) {
     ..pop()
     // Pages the player was opened over (from its notification) would hide the playlist. One that
     // asks before it closes, like the tag editor with changes, stays.
-    ..popUntil((route) => route.isFirst || _asksBeforeClosing(route));
+    ..popUntil((route) => route.isFirst || asksBeforeClosing(route));
 }
-
-/// A second Now playing (opened by the notification over the first) with its lyrics open also
-/// takes Back for itself, but has nothing to ask.
-bool _asksBeforeClosing(Route<void> route) =>
-    route is! NowPlayingRoute && route.popDisposition == RoutePopDisposition.doNotPop;
 
 void _showInTabs(Ref ref, PlaylistPlace place) {
   final navigators = ref.read(tabNavigatorKeysProvider);
