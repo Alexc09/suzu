@@ -28,8 +28,9 @@ const Set<String> _perPhoneKeys = {
   // The music folders the user unticked; folder paths and the folder list differ per phone, and
   // the ticked ones (the music_folders table) are not in a backup either.
   UntickedFoldersStore.untickedKey,
-  // The folders added to "Places to look for music": paths differ per phone.
+  // The folders added to and removed from "Places to look for music": paths differ per phone.
   MusicPlacesStore.addedKey,
+  MusicPlacesStore.removedKey,
   // The main tab the user was on last ("Open the app on › Last page").
   data.lastTabKey,
 };

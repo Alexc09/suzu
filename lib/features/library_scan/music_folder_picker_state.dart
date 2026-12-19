@@ -31,6 +31,7 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
     required this.savedPaths,
     this.notMusicKinds = const {},
     this.addedPlaces = const [],
+    this.removedDefaults = const [],
   });
 
   /// Every folder that directly holds songs, sorted by path.
@@ -47,8 +48,11 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
   final Map<String, String> notMusicKinds;
 
   /// The folders the user added to "Places to look for music" (`Podcasts/`). Music and Download
-  /// are always places and are not in this list.
+  /// are places from the start and are not in this list.
   final List<String> addedPlaces;
+
+  /// Those of Music and Download that the user removed from the places.
+  final List<String> removedDefaults;
 
   /// Songs in [place] and the folders inside it (the folder list holds only places' folders).
   int songsInPlace(String place) => folders
@@ -80,12 +84,14 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
     Set<String>? tickedPaths,
     Set<String>? savedPaths,
     List<String>? addedPlaces,
+    List<String>? removedDefaults,
   }) => MusicFolderPickerLoaded(
     folders: folders ?? this.folders,
     tickedPaths: tickedPaths ?? this.tickedPaths,
     savedPaths: savedPaths ?? this.savedPaths,
     notMusicKinds: notMusicKinds,
     addedPlaces: addedPlaces ?? this.addedPlaces,
+    removedDefaults: removedDefaults ?? this.removedDefaults,
   );
 
   @override
@@ -95,7 +101,8 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
       const SetEquality<String>().equals(other.tickedPaths, tickedPaths) &&
       const SetEquality<String>().equals(other.savedPaths, savedPaths) &&
       const MapEquality<String, String>().equals(other.notMusicKinds, notMusicKinds) &&
-      const ListEquality<String>().equals(other.addedPlaces, addedPlaces);
+      const ListEquality<String>().equals(other.addedPlaces, addedPlaces) &&
+      const ListEquality<String>().equals(other.removedDefaults, removedDefaults);
 
   @override
   int get hashCode => Object.hash(
@@ -104,5 +111,6 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
     const SetEquality<String>().hash(savedPaths),
     const MapEquality<String, String>().hash(notMusicKinds),
     const ListEquality<String>().hash(addedPlaces),
+    const ListEquality<String>().hash(removedDefaults),
   );
 }

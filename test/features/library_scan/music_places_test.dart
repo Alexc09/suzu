@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -93,18 +94,89 @@ void main() {
       );
     });
 
-    test(
-      'a folder already inside a place is not added again, and Music cannot be removed',
-      () async {
-        final container = ProviderContainer(overrides: overrides());
-        addTearDown(container.dispose);
-        final places = container.read(musicPlacesProvider);
-        expect(await places.add('Music/Pop/'), isFalse);
-        expect(await places.add('MUSIC/'), isFalse);
-        await places.remove('Music/');
-        expect(await places.all(), defaultMusicPlaces);
-      },
-    );
+    test('a folder already inside a place is not added again', () async {
+      final container = ProviderContainer(overrides: overrides());
+      addTearDown(container.dispose);
+      final places = container.read(musicPlacesProvider);
+      expect(await places.add('Music/Pop/'), isFalse);
+      expect(await places.add('MUSIC/'), isFalse);
+      expect(await places.all(), defaultMusicPlaces);
+    });
+
+    test('Music and Download can be removed and come back', () async {
+      final container = ProviderContainer(overrides: overrides());
+      addTearDown(container.dispose);
+      final places = container.read(musicPlacesProvider);
+      await places.remove('Music/');
+      expect(await places.all(), ['Download/']);
+      await places.remove('Download/');
+      expect(await places.all(), isEmpty);
+      expect(await places.filter(await library.listMusicFolders()), isEmpty);
+
+      // A folder inside a removed place is a place of its own.
+      expect(await places.add('Music/Pop/'), isTrue);
+      final listed = await places.filter(await library.listMusicFolders());
+      expect([for (final folder in listed) folder.relativePath], ['Music/Pop/']);
+
+      // The folder picker may write it in another case.
+      expect(await places.add('music/'), isTrue);
+      expect(await places.add('Download/'), isTrue);
+      expect(await places.all(), ['Music/', 'Download/', 'Music/Pop/']);
+    });
+
+    test('playlists, hearts, ratings and plays of Music’s songs survive remove and Undo', () async {
+      final container = ProviderContainer(overrides: overrides());
+      addTearDown(container.dispose);
+      final listed = await container
+          .read(musicPlacesProvider)
+          .filter(await library.listMusicFolders());
+      await container.read(musicFolderChoicesProvider).save(listed, {
+        for (final folder in listed) folder.path,
+      });
+      final scans = container.read(libraryScanProvider.notifier);
+      await scans.scan();
+      final song = (await db.select(db.songs).get()).firstWhere((s) => s.title == 'Made-up song 2');
+      final playlists = container.read(playlistRepositoryProvider);
+      final playlistId = await playlists.createWithSongs('Road trip', [song.id]);
+      await db
+          .into(db.favourites)
+          .insert(FavouritesCompanion.insert(songId: Value(song.id), addedAt: DateTime(2026)));
+      await db
+          .into(db.ratings)
+          .insert(
+            RatingsCompanion.insert(songId: Value(song.id), stars: 4, ratedAt: DateTime(2026)),
+          );
+      await db
+          .into(db.playEvents)
+          .insert(
+            PlayEventsCompanion.insert(
+              songId: song.id,
+              startedAt: DateTime(2026),
+              playedMs: 1000,
+              outcome: PlayOutcome.completed,
+            ),
+          );
+      Future<List<Object>> kept() async => [
+        await db.select(db.playlistSongs).get(),
+        await db.select(db.favourites).get(),
+        await db.select(db.ratings).get(),
+        await db.select(db.playEvents).get(),
+      ];
+      final before = await kept();
+
+      final changes = container.read(musicPlaceChangesProvider);
+      await changes.remove('Music/');
+      await scans.scanAfterChange();
+      expect(await libraryTitles(), {'Made-up song 3'});
+      expect(await playlists.presentSongIds(playlistId), isEmpty, reason: 'hidden meanwhile');
+      expect(await kept(), before);
+
+      await changes.add('Music/');
+      await scans.scanAfterChange();
+      expect(await libraryTitles(), {'Made-up song 1', 'Made-up song 2', 'Made-up song 3'});
+      expect(await playlists.presentSongIds(playlistId), [song.id]);
+      expect(await kept(), before);
+    });
 
     test('removing a place takes its songs out of the next scan', () async {
       final container = ProviderContainer(overrides: overrides());
@@ -182,8 +254,9 @@ void main() {
     });
   });
 
-  test('the added places are per phone: a backup never holds them', () {
+  test('the places are per phone: a backup never holds them', () {
     expect(isPerPhoneSetting(MusicPlacesStore.addedKey), isTrue);
+    expect(isPerPhoneSetting(MusicPlacesStore.removedKey), isTrue);
   });
 
   group('Settings › Music folders', () {
@@ -264,6 +337,65 @@ void main() {
       expect(find.text('Podcasts'), findsOneWidget);
       expect(await tester.runAsync(libraryTitles), contains('Made-up song 4'));
     });
+
+    testWidgets('× removes Music, Undo brings it back, and so does its own row', (tester) async {
+      await openPage(tester);
+      await tester.tap(find.byTooltip('Stop looking in Music'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Stopped looking in Music'), findsOneWidget);
+      expect(find.byTooltip('Stop looking in Music'), findsNothing);
+      expect(await tester.runAsync(libraryTitles), {'Made-up song 3'});
+      expect(
+        await tester.runAsync(() => settings.read()),
+        containsPair(MusicPlacesStore.removedKey, ['Music/']),
+      );
+
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Stop looking in Music'), findsOneWidget);
+      expect(find.text('Add Music back'), findsNothing);
+      expect(await tester.runAsync(libraryTitles), contains('Made-up song 2'));
+
+      await tester.tap(find.byTooltip('Stop looking in Download'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(await tester.runAsync(libraryTitles), isNot(contains('Made-up song 3')));
+      await tester.tap(find.text('Add Download back'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Now also looking in Download. 1 song found.'), findsOneWidget);
+      expect(await tester.runAsync(libraryTitles), contains('Made-up song 3'));
+    });
+
+    for (final variant in themeVariants) {
+      testWidgets('with every place removed the page is empty, in ${variant.name}', (tester) async {
+        await tester.runAsync(
+          () => settings.write({
+            MusicPlacesStore.removedKey: ['Music/', 'Download/'],
+          }),
+        );
+        await openPage(tester, brightness: variant.brightness, textScale: variant.textScale);
+        expect(find.text('Add Music back'), findsOneWidget);
+        expect(find.text('Add Download back'), findsOneWidget);
+        await expectAccessibleTapTargets(tester);
+        await tester.scrollUntilVisible(
+          find.textContaining('The app found no songs in the places where it looks.'),
+          200,
+        );
+        expect(tester.takeException(), isNull);
+
+        // Picking Music in Android's folder picker brings it back.
+        library.pickedPlaces.add('Music/');
+        await tester.scrollUntilVisible(find.text('Add a folder'), -200);
+        await tester.tap(find.text('Add a folder'));
+        await settle(tester);
+        await tester.pumpAndSettle();
+        expect(find.text('Add Music back'), findsNothing);
+        expect(find.byTooltip('Stop looking in Music'), findsOneWidget);
+      });
+    }
 
     Future<void> leavePage(WidgetTester tester) async {
       unawaited(

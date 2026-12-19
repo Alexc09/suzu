@@ -74,11 +74,13 @@ class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
           ],
         ),
       ),
-      MusicFolderPickerLoaded(folders: []) => box(
+      final MusicFolderPickerLoaded loaded when loaded.folders.isEmpty => box(
         EmptyState(
           icon: AppIcons.libraryMusic,
           title: l10n.libraryScanNoFoldersTitle,
-          message: l10n.libraryScanNoFoldersMessage,
+          message: loaded.removedDefaults.isEmpty
+              ? l10n.libraryScanNoFoldersMessage
+              : l10n.musicPlacesNoSongs,
           actions: [
             PillButton(
               label: l10n.libraryScanTryAgain,

@@ -1184,6 +1184,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get musicPlacesAddHint => 'Like a folder on an SD card';
 
   @override
+  String musicPlacesAddBack(String name) {
+    return 'Add $name back';
+  }
+
+  @override
+  String get musicPlacesAddBackHint => 'The app doesn’t look there now';
+
+  @override
+  String get musicPlacesNoSongs =>
+      'The app found no songs in the places where it looks. Add the folder where your music is.';
+
+  @override
   String musicPlacesAddedSnack(String name, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

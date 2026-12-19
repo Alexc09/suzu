@@ -12,7 +12,7 @@ final musicPlacesProvider = Provider<MusicPlaces>(
 
 /// "Places to look for music" (user decision, 2026-12-06): the app looks for songs only in Music,
 /// Download and the folders the user added. Songs elsewhere are not shown until their folder is
-/// added.
+/// added. Music and Download can be removed too (user, 2026-12-19).
 class MusicPlaces {
   MusicPlaces(this._repository, this._store);
 
@@ -38,8 +38,24 @@ class MusicPlaces {
     return migrated;
   }
 
-  /// Music, Download and the added folders.
-  Future<List<String>> all() async => [...defaultMusicPlaces, ...await added()];
+  /// Those of Music and Download that the user removed.
+  Future<List<String>> removedDefaults() async {
+    final removed = await _store.readRemoved();
+    return [
+      for (final place in defaultMusicPlaces)
+        if (removed.any((entry) => isSamePlace(entry, place))) place,
+    ];
+  }
+
+  /// Music and Download, unless removed, and the added folders.
+  Future<List<String>> all() async {
+    final removed = await removedDefaults();
+    return [
+      for (final place in defaultMusicPlaces)
+        if (!removed.contains(place)) place,
+      ...await added(),
+    ];
+  }
 
   /// The [listed] folders that are in a place.
   Future<List<MusicFolder>> filter(List<MusicFolder> listed) async {
@@ -50,24 +66,39 @@ class MusicPlaces {
     ];
   }
 
-  /// Adds [place] (`Podcasts/`). Returns false when it was already a place or inside one.
+  /// Adds [place] (`Podcasts/`), or brings back a removed Music or Download. Returns false when it
+  /// was already a place or inside one.
   Future<bool> add(String place) async {
     final normalised = normalisePlacePath(place);
-    final current = await added();
-    if (normalised.isEmpty || isInMusicPlaces(normalised, [...defaultMusicPlaces, ...current])) {
-      return false;
+    if (normalised.isEmpty || isInMusicPlaces(normalised, await all())) return false;
+    if (_isDefault(normalised)) {
+      await _store.writeRemoved([
+        for (final removed in await removedDefaults())
+          if (!isSamePlace(removed, normalised)) removed,
+      ]);
+    } else {
+      await _store.write([...await added(), normalised]);
     }
-    await _store.write([...current, normalised]);
     return true;
   }
 
-  /// Stops looking in [place]. Music and Download can't be removed.
+  /// Stops looking in [place].
   Future<void> remove(String place) async {
+    if (_isDefault(place)) {
+      final removed = {...await removedDefaults()};
+      await _store.writeRemoved([
+        for (final entry in defaultMusicPlaces)
+          if (removed.contains(entry) || isSamePlace(entry, place)) entry,
+      ]);
+      return;
+    }
     final current = await added();
     await _store.write([
       for (final entry in current)
-        if (normalisePlacePath(entry).toLowerCase() != normalisePlacePath(place).toLowerCase())
-          entry,
+        if (!isSamePlace(entry, place)) entry,
     ]);
   }
+
+  static bool _isDefault(String place) =>
+      defaultMusicPlaces.any((entry) => isSamePlace(entry, place));
 }

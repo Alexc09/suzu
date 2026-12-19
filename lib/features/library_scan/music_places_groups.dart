@@ -16,9 +16,10 @@ String musicPlaceName(AppLocalizations l10n, String place) {
   return [label.topFolder, ...label.subFolders].join(l10n.libraryScanFolderSeparator);
 }
 
-/// Settings › Music folders › "Places to look for music" (design M8): Music, Download, every
-/// added folder with a × and Undo, and "Add a folder" (Android's folder picker). A place change
-/// scans the library again at once.
+/// Settings › Music folders › "Places to look for music" (design M8): Music, Download and every
+/// added folder, each with a × and Undo, and "Add a folder" (Android's folder picker). A removed
+/// Music or Download gets its own row to add it back, because Android's picker refuses the
+/// Download folder (Android 11 and later). A place change scans the library again at once.
 class MusicPlacesGroup extends StatelessWidget {
   const MusicPlacesGroup({super.key, required this.loaded});
 
@@ -36,16 +37,14 @@ class MusicPlacesGroup extends StatelessWidget {
     return SettingsGroup(
       label: l10n.musicPlacesHeader,
       children: [
-        OptionRow(
-          icon: AppIcons.folder,
-          title: musicPlaceName(l10n, defaultMusicPlaces[0]),
-          subtitle: songs(defaultMusicPlaces[0]),
-        ),
-        OptionRow(
-          icon: AppIcons.download,
-          title: musicPlaceName(l10n, defaultMusicPlaces[1]),
-          subtitle: songs(defaultMusicPlaces[1]),
-        ),
+        for (final place in defaultMusicPlaces)
+          if (!loaded.removedDefaults.contains(place))
+            OptionRow(
+              icon: _defaultPlaceIcon(place),
+              title: musicPlaceName(l10n, place),
+              subtitle: songs(place),
+              trailing: _RemoveButton(place: place, onRemove: () => actions.remove(place)),
+            ),
         for (final place in loaded.addedPlaces)
           _AddedPlaceRow(
             place: place,
@@ -60,9 +59,20 @@ class MusicPlacesGroup extends StatelessWidget {
           isAction: true,
           onTap: actions.add,
         ),
+        for (final place in loaded.removedDefaults)
+          OptionRow(
+            icon: _defaultPlaceIcon(place),
+            title: l10n.musicPlacesAddBack(musicPlaceName(l10n, place)),
+            subtitle: l10n.musicPlacesAddBackHint,
+            isAction: true,
+            onTap: () => actions.addBack(place),
+          ),
       ],
     );
   }
+
+  static IconData _defaultPlaceIcon(String place) =>
+      place == defaultMusicPlaces.first ? AppIcons.folder : AppIcons.download;
 }
 
 /// First start › Pick music folders › "Other places" (design M9): the folders the user added,
@@ -114,16 +124,29 @@ class _AddedPlaceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final name = musicPlaceName(l10n, place);
     return OptionRow(
       icon: icon,
-      title: name,
+      title: musicPlaceName(l10n, place),
       subtitle: songCount == 0 ? l10n.musicPlacesNoneYet : l10n.libraryScanFolderSongs(songCount),
-      trailing: IconButton(
-        icon: const Icon(AppIcons.close),
-        tooltip: l10n.musicPlacesStop(name),
-        onPressed: onRemove,
-      ),
+      trailing: _RemoveButton(place: place, onRemove: onRemove),
+    );
+  }
+}
+
+/// The × of a place.
+class _RemoveButton extends StatelessWidget {
+  const _RemoveButton({required this.place, required this.onRemove});
+
+  final String place;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return IconButton(
+      icon: const Icon(AppIcons.close),
+      tooltip: l10n.musicPlacesStop(musicPlaceName(l10n, place)),
+      onPressed: onRemove,
     );
   }
 }
@@ -142,8 +165,11 @@ class _PlaceActions {
   /// At the first start the message says only what was found in the folder.
   final bool isFirstStart;
 
-  Future<void> add() async {
-    final pick = await _changes.pick();
+  Future<void> add() async => _say(await _changes.pick());
+
+  Future<void> addBack(String place) async => _say(await _changes.add(place));
+
+  void _say(PlacePick pick) {
     if (!_hostContext.mounted) return;
     final l10n = AppLocalizations.of(_hostContext);
     switch (pick.outcome) {
