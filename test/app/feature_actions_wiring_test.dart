@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,19 +70,26 @@ void main() {
       createdAt: now,
       updatedAt: now,
     );
+    var loads = 0;
     final container = ProviderContainer(
       overrides: [
         ...featureActionOverrides(),
-        smartPlaylistSongsProvider.overrideWith(
-          (ref) async => [
+        smartPlaylistSongsProvider.overrideWith((ref) async {
+          // The songs change during the first load, so it starts again.
+          if (loads++ == 0) Timer(const Duration(milliseconds: 5), ref.invalidateSelf);
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          return [
             SmartPlaylistSongs(playlist: playlist, songIds: const [1, 2, 3], isSoFar: false),
-          ],
-        ),
+          ];
+        }),
       ],
     );
     addTearDown(container.dispose);
 
-    final entries = await container.read(searchActionsProvider).loadSmartPlaylists!();
+    final entries = await container
+        .read(searchActionsProvider)
+        .loadSmartPlaylists!()
+        .timeout(const Duration(seconds: 5));
 
     expect(entries, [const SearchListEntry(id: '4', name: 'Quiet focus', songCount: 3)]);
   });
