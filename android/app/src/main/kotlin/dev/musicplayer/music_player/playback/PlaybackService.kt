@@ -1,6 +1,8 @@
 package dev.musicplayer.music_player.playback
 
+import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.ContentUris
 import android.content.Intent
 import android.provider.MediaStore
@@ -83,6 +85,8 @@ class PlaybackService : MediaLibraryService() {
     private var fileHold: PlayingFileHold? = null
     private var failuresInARow = 0
     private var watchdog: PlaybackWatchdog? = null
+    private var freshOutput: FreshAudioOutput? = null
+    private var pausedControls: PausedControls? = null
 
     /** A second freeze in the same play of a song skips it like a failed song. */
     private val secondFreezeRule = SecondFreezeRule()
@@ -197,6 +201,9 @@ class PlaybackService : MediaLibraryService() {
             player.addListener(it)
             PlayingFileHoldLink.inThisProcess.link(it)
         }
+        freshOutput = FreshAudioOutput(player, mainHandler, SystemClock::elapsedRealtime) {
+            "Output: ${soundEngine.activeOutputId}"
+        }.also(player::addListener)
         songLeveller = PlayingSongLeveller(player, processor, loudnessLookup, bpmOf).also(player::addListener)
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         artworkExecutor = executor
@@ -331,15 +338,44 @@ class PlaybackService : MediaLibraryService() {
     private fun startPlaybackExtras(player: ExoPlayer, choices: PlaybackChoicesStore): Player {
         val dismissed = DismissedNotification(::setShowNotificationForIdlePlayer)
         player.addListener(dismissed)
+        val paused = startPausedControls(player)
         val extras = PlaybackExtras(
             player,
             choices,
             getSystemService(AudioManager::class.java),
-            onStoppedByController = dismissed::onStoppedByController,
+            onStoppedByController = {
+                dismissed.onStoppedByController()
+                paused.onStoppedByController()
+            },
         )
         extras.start()
         playbackExtras = extras
         return extras.sessionPlayer
+    }
+
+    /** The controls of paused music stay on the lock screen and in the notifications: [PausedControls]. */
+    private fun startPausedControls(player: Player): PausedControls = PausedControls(
+        player,
+        AndroidShowAgainAlarm(this),
+        SelfBoundService(applicationContext, ComponentName(this, PlaybackService::class.java)),
+        SystemClock::elapsedRealtime,
+        showAgain = ::showNotificationAgain,
+    ).also {
+        player.addListener(it)
+        pausedControls = it
+        PausedControlsReceiver.running = it
+    }
+
+    /** Android hides the card of a notification it knows for good; only a new one shows again. */
+    @OptIn(UnstableApi::class) // DEFAULT_NOTIFICATION_ID
+    private fun showNotificationAgain() {
+        getSystemService(NotificationManager::class.java).cancel(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID)
+        triggerNotificationUpdate()
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        pausedControls?.onAppClosed()
+        super.onTaskRemoved(rootIntent)
     }
 
     private fun stopPlaybackExtras() {
@@ -385,6 +421,11 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         watchdog?.stop()
         watchdog = null
+        freshOutput?.release()
+        freshOutput = null
+        PausedControlsReceiver.running = null
+        pausedControls?.end()
+        pausedControls = null
         session?.player?.let(::stopNowPlayingExtras)
         fileHold?.let(PlayingFileHoldLink.inThisProcess::unlink)
         fileHold = null

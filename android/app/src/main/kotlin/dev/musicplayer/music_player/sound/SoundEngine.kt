@@ -24,8 +24,10 @@ class SoundEngine private constructor(
     private val store: SoundSettingsStore,
     audioManager: AudioManager,
 ) {
+    /** The output music plays on now ([OutputRules]). */
     @Volatile
-    private var activeOutputId: String = OutputRules.PHONE_ID
+    var activeOutputId: String = OutputRules.PHONE_ID
+        private set
 
     private val processors = CopyOnWriteArrayList<SoundAudioProcessor>()
     private val stateListeners = CopyOnWriteArrayList<(SoundState) -> Unit>()

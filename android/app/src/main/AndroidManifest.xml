@@ -104,6 +104,11 @@
         <receiver
             android:name=".widget.WidgetActionReceiver"
             android:exported="false" />
+        <!-- Shows the paused music's controls again (PausedControls). NOT exported: only the app's own
+             alarm reaches it. -->
+        <receiver
+            android:name=".playback.PausedControlsReceiver"
+            android:exported="false" />
         <!-- WorkManager's own service, given the analysis worker's foreground service types. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
