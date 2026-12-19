@@ -51,11 +51,13 @@ class PigeonPlayerService implements PlayerService {
     int startIndex = 0,
     int startPositionMs = 0,
     bool playWhenReady = true,
+    int? openedFileId,
   }) => _hostApi.setQueue(
     items.map(queueItemToBridge).toList(),
     startIndex,
     startPositionMs,
     playWhenReady,
+    openedFileId,
   );
 
   @override

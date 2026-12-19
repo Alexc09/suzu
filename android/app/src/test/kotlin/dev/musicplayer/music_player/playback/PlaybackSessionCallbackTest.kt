@@ -8,13 +8,18 @@ import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.extractor.metadata.id3.ApicFrame
+import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.test.core.app.ApplicationProvider
+import com.google.common.collect.ImmutableList
 import dev.musicplayer.music_player.car.CarMediaId
 import dev.musicplayer.music_player.car.CarTestKit
 import org.junit.After
@@ -133,6 +138,42 @@ class PlaybackSessionCallbackTest {
         assertEquals(MimeTypes.AUDIO_UNKNOWN, added.localConfiguration!!.mimeType)
     }
 
+    /** Any app can read the session's details with the token Media3 gives to every controller. */
+    @Test
+    fun aHiddenSongNamesNothingAlsoNotFromTheTagsInItsFile() {
+        rememberSong(songId = KNOWN_SONG_ID, mediaStoreId = KNOWN_MEDIA_STORE_ID)
+        val details = MediaMetadata.Builder().setTitle("Paper Lanterns").setArtist("Made-Up Band").setAlbumTitle("Dusk")
+            .setExtras(Bundle().apply { putLong("mediaStoreId", KNOWN_MEDIA_STORE_ID) }).build()
+        fun queued() = callback.onAddMediaItems(
+            session,
+            controller(isTrusted = true),
+            mutableListOf(MediaItem.Builder().setMediaId("$KNOWN_SONG_ID").setMediaMetadata(details).build()),
+        ).get().single()
+
+        assertEquals("before", "Paper Lanterns", queued().mediaMetadata.title)
+        hiddenSongIds += KNOWN_SONG_ID
+        val hidden = queued()
+        hiddenSongIds.clear()
+        assertEquals("after", "Paper Lanterns", queued().mediaMetadata.title)
+
+        assertEquals("the app's widgets", OwnSongDetails("Paper Lanterns", "Made-Up Band"), hidden.localConfiguration!!.tag)
+        // As ExoPlayer does: the file's tags first, then what the item says.
+        val tags = Metadata(
+            listOf("TIT2", "TPE1", "TPE2", "TALB", "TCOM", "TEXT", "TPE3", "TCON").map {
+                TextInformationFrame(it, null, ImmutableList.of("from the tags"))
+            } + listOf("TRCK" to "3/12", "TDRC" to "2001-02-03", "TDRL" to "2001-02-03").map { (id, value) ->
+                TextInformationFrame(id, null, ImmutableList.of(value))
+            } + ApicFrame("image/png", null, 3, byteArrayOf(1, 2, 3)),
+        )
+        val shown = MediaMetadata.Builder().populateFromMetadata(tags).populate(hidden.mediaMetadata).build()
+        assertEquals(hidden.mediaMetadata, shown)
+        assertEquals(HIDDEN_TITLE, shown.title)
+        assertEquals(listOf("", "", "", ""), listOf(shown.artist, shown.albumTitle, shown.albumArtist, shown.genre))
+        assertNull(shown.artworkData)
+        assertEquals(Uri.EMPTY, shown.artworkUri)
+        assertNull(shown.extras)
+    }
+
     @Test
     fun itemsThatAreNotKnownSongsAreDropped() {
         rememberSong(songId = KNOWN_SONG_ID, mediaStoreId = KNOWN_MEDIA_STORE_ID)
@@ -215,12 +256,14 @@ class PlaybackSessionCallbackTest {
             onAutoPlay = {},
         )
         val store = CarTestKit.store(knownSongs).also { it.save(CarTestKit.snapshotJson) }
-        return PlaybackSessionCallback(guard, knownSongs::mediaStoreIdOf, CarTestKit.session(store), openedFileUriOf = openedFiles::get) {
+        return PlaybackSessionCallback(guard, knownSongs::mediaStoreIdOf, CarTestKit.session(store), openedFileUriOf = openedFiles::get, hiddenTitleOf = { songId -> HIDDEN_TITLE.takeIf { songId in hiddenSongIds } }) {
             carGrants += it
         }
     }
 
     private val openedFiles = mutableMapOf<Long, Uri>()
+
+    private val hiddenSongIds = mutableSetOf<Long>()
 
     private val carGrants = mutableListOf<String>()
 
@@ -311,6 +354,7 @@ class PlaybackSessionCallbackTest {
         const val KNOWN_SONG_ID = 7L
         const val KNOWN_MEDIA_STORE_ID = 42L
         const val UNKNOWN_SONG_ID = 999L
+        const val HIDDEN_TITLE = "Opened file"
         val CALLER_URIS = listOf(
             "file:///data/data/dev.musicplayer.music_player/shared_prefs/secrets.xml",
             "https://example.com/track.mp3",

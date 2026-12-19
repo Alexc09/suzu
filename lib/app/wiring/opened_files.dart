@@ -87,9 +87,13 @@ class OpenedFiles {
       }
       final song = await _ref.read(libraryRepositoryProvider).presentSongOfFile(file);
       if (latest != _latest) return false;
-      await _ref.read(playerControllerProvider.notifier).playSongs([
-        song?.id ?? id,
-      ], listName: appL10nOf(_key).openedFileListName);
+      await _ref
+          .read(playerControllerProvider.notifier)
+          .playSongs(
+            [song?.id ?? id],
+            listName: appL10nOf(_key).openedFileListName,
+            openedFileId: id,
+          );
       return true;
     } on Object catch (error) {
       debugPrint('Could not play an opened file: $error');

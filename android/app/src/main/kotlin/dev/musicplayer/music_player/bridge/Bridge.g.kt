@@ -3659,7 +3659,11 @@ interface LibraryHostApi {
 }
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface PlayerHostApi {
-  suspend fun setQueue(items: List<QueueItem>, startIndex: Long, startPositionMs: Long, playWhenReady: Boolean)
+  /**
+   * [openedFileId]: the queue plays this file that another app opened (its id, below zero), also
+   * when [items] holds the library song it is.
+   */
+  suspend fun setQueue(items: List<QueueItem>, startIndex: Long, startPositionMs: Long, playWhenReady: Boolean, openedFileId: Long?)
   suspend fun play()
   suspend fun pause()
   suspend fun seekTo(positionMs: Long)
@@ -3755,9 +3759,10 @@ interface PlayerHostApi {
             val startIndexArg = args[1] as Long
             val startPositionMsArg = args[2] as Long
             val playWhenReadyArg = args[3] as Boolean
+            val openedFileIdArg = args[4] as Long?
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                api.setQueue(itemsArg, startIndexArg, startPositionMsArg, playWhenReadyArg)
+                api.setQueue(itemsArg, startIndexArg, startPositionMsArg, playWhenReadyArg, openedFileIdArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)

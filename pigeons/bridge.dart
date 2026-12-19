@@ -199,7 +199,15 @@ abstract class LibraryHostApi {
 @HostApi()
 abstract class PlayerHostApi {
   @async
-  void setQueue(List<QueueItem> items, int startIndex, int startPositionMs, bool playWhenReady);
+  /// [openedFileId]: the queue plays this file that another app opened (its id, below zero), also
+  /// when [items] holds the library song it is.
+  void setQueue(
+    List<QueueItem> items,
+    int startIndex,
+    int startPositionMs,
+    bool playWhenReady,
+    int? openedFileId,
+  );
 
   @async
   void play();

@@ -120,6 +120,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     int startPositionMs = 0,
     ListSource source = ListSource.other,
     int? listId,
+    int? openedFileId,
   }) async {
     if (songIds.isEmpty) throw ArgumentError('There are no songs to play.');
     RangeError.checkValidIndex(startIndex, songIds, 'startIndex');
@@ -129,6 +130,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       [for (final song in songs) queueItemForSong(song)],
       startIndex: max(0, order.indexOf(songIds[startIndex])),
       startPositionMs: startPositionMs,
+      openedFileId: openedFileId,
     );
     state = PlaybackSession(listName: listName, listSongIds: order, source: source, listId: listId);
   }

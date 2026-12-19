@@ -311,6 +311,7 @@ void main() {
       app.player.requestOpen('file:-1');
       await app.settle(tester);
       expect(app.player.state.queueSongIds, [song.id]);
+      expect(app.player.openedFileId, -1, reason: 'the service may have to hide its details');
       expect(find.byType(NowPlayingPage), findsOneWidget);
     });
 

@@ -20,8 +20,10 @@ class OpenFileActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val uri = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data
-        if (uri != null && mayOpen(uri, packageName)) {
-            val songId = OpenedFiles.inThisProcess(this).add(uri)
+        val openedFiles = OpenedFiles.inThisProcess(this)
+        val access = uri?.takeIf { mayOpen(it, packageName) }?.let { OpenedFileSender.accessOf(this, it, openedFiles) }
+        if (uri != null && access != null && access != SenderAccess.REFUSED) {
+            val songId = openedFiles.add(uri, hidesDetails = access == SenderAccess.UNKNOWN)
             OpenRequests.inThisProcess.request(OpenRequests.fileOf(songId))
             startActivity(
                 Intent(this, MainActivity::class.java).addFlags(

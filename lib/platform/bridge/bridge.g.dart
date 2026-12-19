@@ -3633,14 +3633,16 @@ class PlayerHostApi {
   final String pigeonVar_messageChannelSuffix;
 
 
-  Future<void> setQueue(List<QueueItem> items, int startIndex, int startPositionMs, bool playWhenReady) async {
+  /// [openedFileId]: the queue plays this file that another app opened (its id, below zero), also
+  /// when [items] holds the library song it is.
+  Future<void> setQueue(List<QueueItem> items, int startIndex, int startPositionMs, bool playWhenReady, int? openedFileId) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.setQueue$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[items, startIndex, startPositionMs, playWhenReady]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[items, startIndex, startPositionMs, playWhenReady, openedFileId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
         pigeonVar_replyList,

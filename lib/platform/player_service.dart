@@ -34,12 +34,14 @@ abstract interface class PlayerService {
   /// at start-up.
   Future<ServiceQueueChange?> takeQueueChange();
 
-  /// Replaces the queue. An empty [items] list clears it and stops.
+  /// Replaces the queue. An empty [items] list clears it and stops. [openedFileId] is set when it
+  /// plays a file that another app opened, also as the library song it is.
   Future<void> setQueue(
     List<QueueItem> items, {
     int startIndex = 0,
     int startPositionMs = 0,
     bool playWhenReady = true,
+    int? openedFileId,
   });
 
   Future<void> play();

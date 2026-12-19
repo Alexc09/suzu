@@ -46,17 +46,21 @@ class OwnFileAccess(private val context: Context) : FileAccess {
  * choosing (as with KnownSongs). In memory only: the queue does not outlive the process either.
  */
 class OpenedFiles(private val access: FileAccess) {
-    private class Entry(val uri: Uri, val isQueued: Boolean)
+    private class Entry(val uri: Uri, val hidesDetails: Boolean, val isQueued: Boolean)
 
     private val entries = HashMap<Long, Entry>()
     private var lastId = 0L
+    private var hiddenSongIds = emptySet<Long>()
 
-    /** Returns the file's song id. An earlier file that was never queued is forgotten. */
+    /**
+     * Returns the file's song id. An earlier file that was never queued is forgotten.
+     * [hidesDetails]: the media session must not name it ([SenderAccess.UNKNOWN]).
+     */
     @Synchronized
-    fun add(uri: Uri): Long {
+    fun add(uri: Uri, hidesDetails: Boolean): Long {
         access.keep(uri)
         val id = --lastId
-        entries[id] = Entry(uri, isQueued = false)
+        entries[id] = Entry(uri, hidesDetails, isQueued = false)
         forget { songId, entry -> songId != id && !entry.isQueued }
         return id
     }
@@ -64,10 +68,28 @@ class OpenedFiles(private val access: FileAccess) {
     @Synchronized
     fun uriOf(songId: Long): Uri? = entries[songId]?.uri
 
+    @Synchronized
+    fun isOpen(uri: Uri): Boolean = entries.values.any { it.uri == uri }
+
+    /**
+     * [songIds] are about to become the queue: because file [openedFileId] was opened (it may be a
+     * library song), or null for any other reason.
+     */
+    @Synchronized
+    fun onQueueStarts(songIds: Collection<Long>, openedFileId: Long?) {
+        // A file that is already forgotten: nobody knows any more, so it is hidden.
+        val isHidden = openedFileId != null && entries[openedFileId]?.hidesDetails != false
+        hiddenSongIds = if (isHidden) songIds.toSet() else emptySet()
+    }
+
+    /** True for the queue of an opened file that the media session, which any app can read, must not name. */
+    @Synchronized
+    fun hidesDetailsOf(songId: Long): Boolean = songId in hiddenSongIds
+
     /** The queue was replaced by [songIds]: files that left it are forgotten. */
     @Synchronized
     fun onQueueSet(songIds: Collection<Long>) {
-        for (songId in songIds) entries.computeIfPresent(songId) { _, entry -> Entry(entry.uri, isQueued = true) }
+        for (songId in songIds) entries.computeIfPresent(songId) { _, entry -> Entry(entry.uri, entry.hidesDetails, isQueued = true) }
         forget { songId, entry -> entry.isQueued && songId !in songIds }
     }
 

@@ -114,4 +114,6 @@
 
     <!-- A short message over the other app, when its "Open with" gave the app something it does not open. -->
     <string name="open_file_not_possible">Suzu can’t open this file.</string>
+    <!-- Title on the notification and lock screen, instead of the song's, for a file another app opened when Android can't say if that app may read it. -->
+    <string name="opened_file_hidden_title">Opened file</string>
 </resources>

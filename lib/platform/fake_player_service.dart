@@ -123,8 +123,10 @@ class FakePlayerService implements PlayerService {
     int startIndex = 0,
     int startPositionMs = 0,
     bool playWhenReady = true,
+    int? openedFileId,
   }) async {
     _commandCount++;
+    this.openedFileId = openedFileId;
     if (items.isNotEmpty) RangeError.checkValidIndex(startIndex, items);
     _reportCurrentSongLeftQueue();
     _queue
@@ -377,6 +379,9 @@ class FakePlayerService implements PlayerService {
 
   /// Test helper: the files other apps opened, by id.
   final Map<int, OpenedFile> openedFiles = {};
+
+  /// The opened file that the queue was made for, as [setQueue] got it.
+  int? openedFileId;
 
   @override
   Future<OpenedFile?> readOpenedFile(int songId) async => openedFiles[songId];

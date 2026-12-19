@@ -17,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class OpenFileActivityTest {
@@ -44,6 +45,20 @@ class OpenFileActivityTest {
 
         val songId = OpenRequests.inThisProcess.take()!!.removePrefix("file:").toLong()
         assertEquals(Uri.parse("content://com.example.files/song.mp3"), OpenedFiles.inThisProcess(context).uriOf(songId))
+    }
+
+    @Test
+    @Config(sdk = [34])
+    fun beforeAndroid15ASongOfThePhonePlaysWithItsDetailsHidden() {
+        val files = OpenedFiles.inThisProcess(context)
+        fun openAndQueue(uri: String): Long {
+            open(uri)
+            val songId = OpenRequests.inThisProcess.take()!!.removePrefix("file:").toLong()
+            files.onQueueStarts(listOf(songId), openedFileId = songId)
+            return songId
+        }
+        assertTrue(files.hidesDetailsOf(openAndQueue("content://media/external/audio/media/42")))
+        assertFalse(files.hidesDetailsOf(openAndQueue("content://com.example.files/song.mp3")))
     }
 
     @Test

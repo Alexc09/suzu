@@ -1,7 +1,9 @@
 package dev.musicplayer.music_player.openfile
 
+import android.content.pm.PackageManager
 import android.net.Uri
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,16 +30,16 @@ class OpenedFilesTest {
 
     @Test
     fun aFileNeverHasTheIdOfALibrarySong() {
-        val ids = listOf(files.add(first), files.add(second))
+        val ids = listOf(files.add(first, hidesDetails = false), files.add(second, hidesDetails = false))
         assertTrue(ids.all(OpenedFiles::isOpenedFile))
         assertEquals(2, ids.toSet().size)
     }
 
     @Test
     fun theFilePlayingStaysReadableUntilAnotherQueueReplacesIt() {
-        val playing = files.add(first)
+        val playing = files.add(first, hidesDetails = false)
         files.onQueueSet(listOf(playing))
-        val next = files.add(second)
+        val next = files.add(second, hidesDetails = false)
         assertEquals("the first still plays until the queue changes", setOf(first, second), readable)
 
         files.onQueueSet(listOf(next))
@@ -50,8 +52,8 @@ class OpenedFilesTest {
 
     @Test
     fun theSameFileOpenedAgainStaysReadable() {
-        files.onQueueSet(listOf(files.add(first)))
-        val again = files.add(first)
+        files.onQueueSet(listOf(files.add(first, hidesDetails = false)))
+        val again = files.add(first, hidesDetails = false)
         files.onQueueSet(listOf(again))
         assertEquals(setOf(first), readable)
         assertEquals(first, files.uriOf(again))
@@ -59,10 +61,52 @@ class OpenedFilesTest {
 
     @Test
     fun aFileThatTurnedOutToBeALibrarySongIsForgottenWithTheNextOne() {
-        files.add(first)
+        files.add(first, hidesDetails = false)
         files.onQueueSet(listOf(7L))
-        files.add(second)
+        files.add(second, hidesDetails = false)
         assertEquals(setOf(second), readable)
+    }
+
+    @Test
+    fun detailsAreHiddenOnlyForTheQueueOfAnUncheckedFile() {
+        val librarySong = 7L
+        val unchecked = files.add(first, hidesDetails = true)
+        files.onQueueStarts(listOf(librarySong), openedFileId = null)
+        assertFalse("before: a queue of the app's own", files.hidesDetailsOf(librarySong))
+
+        files.onQueueStarts(listOf(librarySong), openedFileId = unchecked)
+        files.onQueueSet(listOf(librarySong))
+        assertTrue("during: it was matched to a library song", files.hidesDetailsOf(librarySong))
+        assertFalse("a song added to that queue", files.hidesDetailsOf(8L))
+
+        files.onQueueStarts(listOf(librarySong, 8L), openedFileId = null)
+        assertFalse("after: the user plays it from the library", files.hidesDetailsOf(librarySong))
+
+        val checked = files.add(second, hidesDetails = false)
+        files.onQueueStarts(listOf(checked), openedFileId = checked)
+        assertFalse(files.hidesDetailsOf(checked))
+        files.onQueueStarts(listOf(librarySong), openedFileId = unchecked)
+        assertTrue("a file already forgotten is not known to be checked", files.hidesDetailsOf(librarySong))
+    }
+
+    @Test
+    fun onlyAddressesThisAppReadsByItselfNeedTheSenderChecked() {
+        val picked = listOf(Uri.parse("content://com.example.docs/tree/primary%3AMusic"))
+        fun needsCheck(uri: String) = OpenedFileSender.canReadWithoutSender(Uri.parse(uri), picked)
+        assertTrue(needsCheck("content://media/external/audio/media/42"))
+        assertTrue(needsCheck("content://10@media/external/audio/media/42"))
+        assertTrue(needsCheck("content://com.example.docs/tree/primary%3AMusic/document/primary%3AMusic%2Fa.mp3"))
+        assertFalse(needsCheck("content://com.example.docs/document/primary%3AMusic%2Fa.mp3"))
+        assertFalse(needsCheck("content://com.example.docs/tree/primary%3AMusic2/document/primary%3AMusic2%2Fa.mp3"))
+        assertFalse(needsCheck("content://com.example.chat/voice/1"))
+    }
+
+    @Test
+    fun androidsAnswerAboutTheSender() {
+        assertEquals(SenderAccess.ALLOWED, OpenedFileSender.answerOf { PackageManager.PERMISSION_GRANTED })
+        assertEquals(SenderAccess.REFUSED, OpenedFileSender.answerOf { PackageManager.PERMISSION_DENIED })
+        assertEquals(SenderAccess.UNKNOWN, OpenedFileSender.answerOf { throw IllegalArgumentException() })
+        assertEquals(SenderAccess.UNKNOWN, OpenedFileSender.answerOf { throw SecurityException() })
     }
 
     @Test

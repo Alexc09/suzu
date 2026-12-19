@@ -209,11 +209,16 @@ class PlaybackService : MediaLibraryService() {
         songLeveller = PlayingSongLeveller(player, processor, loudnessLookup, bpmOf).also(player::addListener)
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         artworkExecutor = executor
+        val openedFiles = OpenedFiles.inThisProcess(this)
         val callback = PlaybackSessionCallback(
             guard,
             KnownSongs.inThisProcess::mediaStoreIdOf,
             carLibrarySession(),
-            openedFileUriOf = OpenedFiles.inThisProcess(this)::uriOf,
+            openedFileUriOf = openedFiles::uriOf,
+            hiddenTitleOf = { songId ->
+                if (openedFiles.hidesDetailsOf(songId)) getString(R.string.opened_file_hidden_title) else null
+            },
+            onCarQueue = { openedFiles.onQueueStarts(emptyList(), openedFileId = null) },
             onCarConnected = { packageName -> CarArtwork.grantTo(this, packageName) },
         )
         useBellNotificationIcon()
@@ -280,11 +285,13 @@ class PlaybackService : MediaLibraryService() {
     private fun widgetSnapshotOf(player: Player): PlayerSnapshot? {
         val item = player.currentMediaItem ?: return null
         val songId = songIdOf(item) ?: return null
+        // The widgets are the app's own: they name the song also when the session does not.
+        val ownDetails = item.localConfiguration?.tag as? OwnSongDetails
         return PlayerSnapshot(
             songId = songId,
             mediaStoreId = songId.takeIf(OpenedFiles::isOpenedFile) ?: KnownSongs.inThisProcess.mediaStoreIdOf(songId),
-            title = item.mediaMetadata.title?.toString().orEmpty(),
-            artist = item.mediaMetadata.artist?.toString().orEmpty(),
+            title = ownDetails?.title ?: item.mediaMetadata.title?.toString().orEmpty(),
+            artist = ownDetails?.artist ?: item.mediaMetadata.artist?.toString().orEmpty(),
             isPlaying = player.isPlaying,
             positionMs = player.currentPosition,
             durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L,
@@ -313,6 +320,7 @@ class PlaybackService : MediaLibraryService() {
             ContextCompat.getMainExecutor(this).execute {
                 val player = session?.player ?: return@execute
                 WidgetShuffleAll.start(songs, replaceQueue = { shuffled ->
+                    OpenedFiles.inThisProcess(this).onQueueStarts(emptyList(), openedFileId = null)
                     player.setMediaItems(shuffled.map(::shuffleAllItemOf), 0, 0L)
                     player.prepare()
                     player.play()

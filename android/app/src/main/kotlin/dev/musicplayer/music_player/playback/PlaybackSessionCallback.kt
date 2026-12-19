@@ -53,6 +53,10 @@ class PlaybackSessionCallback(
     private val extras: NowPlayingExtras = NowPlayingExtras.inThisProcess,
     /** The address of a file opened from another app (openfile/OpenedFiles). */
     private val openedFileUriOf: (songId: Long) -> Uri? = { null },
+    /** The title to show instead of a song's details that no other app may read; null for other songs. */
+    private val hiddenTitleOf: (songId: Long) -> String? = { null },
+    /** The car replaces the queue itself. */
+    private val onCarQueue: () -> Unit = {},
     /** Lets a car's own app read the cover URIs of the browse rows. */
     private val onCarConnected: (packageName: String) -> Unit,
 ) : MediaLibrarySession.Callback {
@@ -156,6 +160,7 @@ class PlaybackSessionCallback(
         val carQueue = if (mayQueue) carLibrary.queueFor(mediaItems) else null
         if (carQueue != null) {
             return Futures.transform(carQueue, { queue ->
+                onCarQueue()
                 MediaItemsWithStartPosition(queue.mediaItems.map { requireNotNull(toPlayableSong(it)) }, queue.startIndex, queue.startPositionMs)
             }, MoreExecutors.directExecutor())
         }
@@ -226,11 +231,19 @@ class PlaybackSessionCallback(
         val songId = item.mediaId.toLongOrNull() ?: return null
         val openedFile = openedFileUriOf(songId)
         val artworkId = if (openedFile != null) songId else mediaStoreIdOf(songId) ?: return null
-        val metadata = item.mediaMetadata.buildUpon()
-            .setArtworkUri(SongArtwork.uriOf(artworkId))
-            .setArtworkData(null, null)
-            .build()
+        val hiddenTitle = hiddenTitleOf(songId)
+        val metadata = if (hiddenTitle != null) {
+            HiddenSongDetails.metadata(hiddenTitle)
+        } else {
+            item.mediaMetadata.buildUpon().setArtworkUri(SongArtwork.uriOf(artworkId)).setArtworkData(null, null).build()
+        }
         val playable = MediaItem.Builder().setMediaId(item.mediaId).setMediaMetadata(metadata)
+        if (hiddenTitle != null) {
+            // Never sent to a controller.
+            playable.setTag(
+                OwnSongDetails(item.mediaMetadata.title?.toString().orEmpty(), item.mediaMetadata.artist?.toString().orEmpty()),
+            )
+        }
         if (openedFile != null) {
             // A stated type keeps Media3 from taking an address that ends in .m3u8 or .mpd for a stream.
             playable.setUri(openedFile).setMimeType(MimeTypes.AUDIO_UNKNOWN)
