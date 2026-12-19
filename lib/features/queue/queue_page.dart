@@ -18,6 +18,7 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/settings_group.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/providers.dart';
+import '../../platform/models.dart';
 import 'queue_group_heading.dart';
 import 'queue_history.dart';
 import 'queue_host.dart';
@@ -98,6 +99,7 @@ class QueuePage extends ConsumerWidget {
                 if (state.isEmpty)
                   SliverToBoxAdapter(
                     child: _EmptyQueue(
+                      hasMoreLikeThis: !isOpenedFile(state.current?.id ?? 0),
                       onShuffle: () => viewModel.shuffleWholeLibrary(context),
                       onMoreLikeThis: viewModel.playMoreLikeThis,
                     ),
@@ -257,18 +259,24 @@ class _Group extends ConsumerWidget {
 }
 
 class _EmptyQueue extends ConsumerWidget {
-  const _EmptyQueue({required this.onShuffle, required this.onMoreLikeThis});
+  const _EmptyQueue({
+    required this.hasMoreLikeThis,
+    required this.onShuffle,
+    required this.onMoreLikeThis,
+  });
 
   /// Design `.q-empty { padding: 32px 24px 24px }`.
   static const EdgeInsets _padding = EdgeInsets.fromLTRB(24, 32, 24, 24);
 
+  /// False for a file opened from another app: it is never analysed.
+  final bool hasMoreLikeThis;
   final VoidCallback onShuffle;
   final VoidCallback onMoreLikeThis;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final isAiOn = ref.watch(aiEnabledProvider);
+    final isMoreLikeThisShown = hasMoreLikeThis && ref.watch(aiEnabledProvider);
     final songCount = ref.watch(queueLibrarySongCountProvider).value;
     return EmptyState(
       padding: _padding,
@@ -283,7 +291,7 @@ class _EmptyQueue extends ConsumerWidget {
           style: PillButtonStyle.tonal,
           onPressed: onShuffle,
         ),
-        if (isAiOn)
+        if (isMoreLikeThisShown)
           PillButton(
             label: l10n.queuePlayMoreLikeThis,
             icon: AppIcons.autoAwesome,
@@ -293,7 +301,7 @@ class _EmptyQueue extends ConsumerWidget {
         Text(
           [
             if (songCount != null) l10n.shuffleEmptyQueueHint(songCount),
-            if (isAiOn) l10n.shuffleEmptyQueueMoreLikeThisHint,
+            if (isMoreLikeThisShown) l10n.shuffleEmptyQueueMoreLikeThisHint,
           ].join(' '),
           textAlign: TextAlign.center,
           style: context.appText.caption.copyWith(color: context.colors.onSurfaceVariant),

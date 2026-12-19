@@ -12,6 +12,7 @@ import '../features/library_scan/music_folder_picker_view_model.dart';
 import '../features/now_playing/now_playing_mode.dart';
 import '../features/now_playing/now_playing_page.dart';
 import '../features/now_playing/now_playing_view_model.dart';
+import '../features/now_playing/opening/now_playing_route.dart';
 import '../features/now_playing/speed_pitch_sheet.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import '../features/onboarding/onboarding_state.dart';
@@ -29,6 +30,7 @@ import 'wiring/auto_backup.dart';
 import 'wiring/cover_hue_sync.dart';
 import 'wiring/now_playing_extras_sync.dart';
 import 'wiring/service_queue_wiring.dart';
+import 'wiring/opened_files.dart';
 import 'wiring/play_recorder.dart';
 import 'wiring/player_failure_messages.dart';
 import 'wiring/interrupted_zip_message.dart';
@@ -64,7 +66,9 @@ class AppGate extends ConsumerWidget {
   const AppGate({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => _OpenRequests(child: _page(ref));
+
+  Widget _page(WidgetRef ref) {
     final isOnboardingFinished = ref.watch(
       appSettingsProvider.select((settings) => settings.isOnboardingFinished),
     );
@@ -86,6 +90,69 @@ class AppGate extends ConsumerWidget {
   }
 }
 
+/// Opens what was asked for from outside the app, when the app starts with it and while it runs: a
+/// tap on a widget or a notification, and a file that another app opens with this one. A file plays
+/// during onboarding too.
+class _OpenRequests extends ConsumerStatefulWidget {
+  const _OpenRequests({required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<_OpenRequests> createState() => _OpenRequestsState();
+}
+
+class _OpenRequestsState extends ConsumerState<_OpenRequests> {
+  StreamSubscription<void>? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = ref.read(playerServiceProvider).openRequests.listen((_) => _openRequested());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openRequested());
+    // A song that can't be played: says so in a snackbar (the service skips it).
+    ref.read(playerFailureMessagesProvider);
+  }
+
+  @override
+  void dispose() {
+    unawaited(_subscription?.cancel());
+    super.dispose();
+  }
+
+  Future<void> _openRequested() async {
+    final request = await ref.read(playerServiceProvider).takeOpenRequest();
+    if (!mounted) return;
+    final fileId = openedFileIdOf(request);
+    if (fileId != null) {
+      if (await ref.read(openedFilesProvider).play(fileId) && mounted) _showNowPlaying();
+      return;
+    }
+    if (!ref.read(appSettingsProvider).isOnboardingFinished) return;
+    final mode = nowPlayingModeOf(request, playingSongId: ref.read(nowPlayingSongIdProvider));
+    if (mode == null) return;
+    unawaited(
+      Navigator.of(
+        context,
+      ).push(NowPlayingPage.route(startsInChords: mode == NowPlayingMode.chords)),
+    );
+  }
+
+  /// Unless it is in front already: then it goes on to the new file itself.
+  void _showNowPlaying() {
+    final navigator = Navigator.of(context);
+    var isInFront = false;
+    navigator.popUntil((route) {
+      isInFront = route is NowPlayingRoute;
+      return true; // Only looks at the page in front.
+    });
+    if (!isInFront) unawaited(navigator.push(NowPlayingPage.route()));
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// The shell with the mini player; checks the music folders for changes at app start and each
 /// time the app comes back to the front.
 class _MainShell extends ConsumerStatefulWidget {
@@ -96,15 +163,9 @@ class _MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<_MainShell> {
-  StreamSubscription<void>? _openRequests;
-
   @override
   void initState() {
     super.initState();
-    // A tap on a widget's cover or title opens Now playing: when the app starts with it, and
-    // while it runs.
-    _openRequests = ref.read(playerServiceProvider).openRequests.listen((_) => _openRequested());
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openRequested());
     // Joins the onboarding scan when one still runs (wiring note 6). Started after the first
     // frame: a provider may not change while the tree builds, and the error was lost in the
     // unawaited future, so the start-up rescan quietly never ran in debug builds.
@@ -120,8 +181,6 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(effectsProvider);
     // Play stats: saves the songs the playback service recorded, also while the app was closed.
     ref.read(playRecorderRunnerProvider);
-    // A song that can't be played: says so in a snackbar (the service skips it).
-    ref.read(playerFailureMessagesProvider);
     // Automatic backup when one is due (Settings › Backup), now and when the app comes back.
     ref.read(autoBackupRunnerProvider);
     // Android Auto: keeps the car's browse tree up to date (the car reads it without Flutter).
@@ -150,24 +209,6 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(lastTabRecorderProvider);
     // Read before the first press on Chords, so a saved Detailed does not start Fast chords.
     ref.read(chordsSettingsProvider);
-  }
-
-  @override
-  void dispose() {
-    unawaited(_openRequests?.cancel());
-    super.dispose();
-  }
-
-  Future<void> _openRequested() async {
-    final request = await ref.read(playerServiceProvider).takeOpenRequest();
-    if (!mounted) return;
-    final mode = nowPlayingModeOf(request, playingSongId: ref.read(nowPlayingSongIdProvider));
-    if (mode == null) return;
-    unawaited(
-      Navigator.of(
-        context,
-      ).push(NowPlayingPage.route(startsInChords: mode == NowPlayingMode.chords)),
-    );
   }
 
   @override

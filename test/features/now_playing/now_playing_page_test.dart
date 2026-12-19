@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/app/wiring/opened_files.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/ai_tag_chip.dart';
 import 'package:music_player/core/widgets/sheet_message.dart';
 import 'package:music_player/core/glass/glass.dart';
@@ -23,6 +25,7 @@ import 'package:music_player/features/now_playing/now_playing_background.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -1020,6 +1023,40 @@ void main() {
     await settle(tester);
     await tapText(tester, 'More like this');
     expect(find.text('Close match'), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('a file opened from another app shows only what works without the library', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    final file = songOfOpenedFile(const OpenedFile(songId: -1, title: 'Voice Note'));
+    final overrides = [
+      openedFileSongProvider.overrideWithValue((id) async => id == -1 ? file : null),
+    ];
+    // Opened while the chords of a library song show: they go with that song.
+    await tester.pumpWidget(
+      app(overrides: overrides, home: const NowPlayingPage(startsInChords: true)),
+    );
+    await settle(tester);
+    await player.setQueue([queueItem(-1, title: 'Voice Note')]);
+    await settle(tester);
+
+    expect(find.text('Voice Note'), findsWidgets);
+    expect(find.text('Queue'), findsOneWidget);
+    expect(find.text('EQ & FX'), findsOneWidget);
+    for (final gone in ['Add', 'Chords', 'Lyrics', 'Song info', 'More like this']) {
+      expect(find.text(gone), findsNothing, reason: gone);
+    }
+    expect(find.byTooltip('Add to Favourites'), findsNothing);
+
+    await tester.tap(find.byIcon(AppIcons.moreVert));
+    await settle(tester);
+    expect(find.text('Sleep timer'), findsOneWidget);
+    for (final gone in ['Show lyrics', 'Song info', 'Delete from phone']) {
+      expect(find.text(gone), findsNothing, reason: gone);
+    }
     await finish(tester);
   });
 

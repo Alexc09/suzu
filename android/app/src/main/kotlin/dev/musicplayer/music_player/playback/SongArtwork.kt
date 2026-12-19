@@ -15,7 +15,7 @@ import dev.musicplayer.music_player.library.ArtworkLoader
 /**
  * The artwork URI of a song is its own MediaStore audio URI. Media3 hands it to the session's
  * [SongArtworkBitmapLoader], which reads the cover from the file (or its album) the same way the
- * app's own screens do.
+ * app's own screens do. A file opened from another app has its song id (below zero) in that place.
  */
 object SongArtwork {
     private val songsUri: Uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
@@ -25,7 +25,7 @@ object SongArtwork {
     /** The MediaStore id in a URI made by [uriOf], or null for any other URI. */
     fun mediaStoreIdOf(artworkUri: Uri): Long? {
         val id = artworkUri.lastPathSegment?.toLongOrNull() ?: return null
-        return id.takeIf { it > 0 && uriOf(it) == artworkUri }
+        return id.takeIf { it != 0L && uriOf(it) == artworkUri }
     }
 }
 

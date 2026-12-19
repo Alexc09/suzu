@@ -6,15 +6,18 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
+import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.util.Size
+import dev.musicplayer.music_player.openfile.OpenedFiles
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 
 /**
  * Loads a song's cover: the picture embedded in the file first, then the album art MediaStore
- * knows. Scaled so the longer side is at most sizePx, returned as JPEG bytes. Blocking.
+ * knows. Scaled so the longer side is at most sizePx, returned as JPEG bytes. Blocking. A file opened
+ * from another app has no MediaStore id: its song id (below zero, OpenedFiles) stands in for one.
  */
 class ArtworkLoader(private val context: Context) {
 
@@ -23,17 +26,20 @@ class ArtworkLoader(private val context: Context) {
     /** The same cover as [load], as a bitmap (for the media notification). */
     fun loadBitmap(mediaStoreId: Long, sizePx: Int): Bitmap? {
         require(sizePx > 0) { "Artwork size must be positive, got $sizePx" }
-        return embeddedPicture(mediaStoreId, sizePx) ?: albumArt(mediaStoreId, sizePx)
+        if (OpenedFiles.isOpenedFile(mediaStoreId)) {
+            return OpenedFiles.inThisProcess(context).uriOf(mediaStoreId)?.let { embeddedPicture(it, sizePx) }
+        }
+        val songUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
+        return embeddedPicture(songUri, sizePx) ?: albumArt(mediaStoreId, sizePx)
     }
 
-    private fun embeddedPicture(mediaStoreId: Long, sizePx: Int): Bitmap? {
-        val songUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
+    private fun embeddedPicture(songUri: Uri, sizePx: Int): Bitmap? {
         val retriever = MediaMetadataRetriever()
         val pictureBytes = try {
             retriever.setDataSource(context, songUri)
             retriever.embeddedPicture
-        } catch (e: IllegalArgumentException) {
-            // The file is gone or unreadable: treat it as having no embedded picture.
+        } catch (e: RuntimeException) {
+            // The file is gone, unreadable or no sound file at all: it has no embedded picture.
             null
         } finally {
             retriever.release()

@@ -9,6 +9,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/song_cover.dart';
+import '../../platform/models.dart';
 import 'chords/chords_view_model.dart';
 import 'now_playing_background.dart';
 import 'now_playing_body.dart';
@@ -181,7 +182,8 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
 
   Widget _body(int songId) => NowPlayingBody(
     songId: songId,
-    mode: _mode,
+    // Lyrics and chords belong to library songs.
+    mode: isOpenedFile(songId) ? NowPlayingMode.cover : _mode,
     onToggle: (mode) => _onToggle(songId, mode),
     onCoverRect: _onCoverRect,
     onPaneRect: _onPaneRect,

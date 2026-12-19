@@ -1,6 +1,7 @@
 package dev.musicplayer.music_player.widget
 
 import dev.musicplayer.music_player.extras.ExtrasFromApp
+import dev.musicplayer.music_player.openfile.OpenedFiles
 
 /** The player as the playback service sees it, for the widgets. */
 data class PlayerSnapshot(
@@ -57,7 +58,8 @@ sealed interface PlayerWidgetState {
                 isPlaying = player.isPlaying,
                 progress = progress,
                 isFavourite = fromApp?.takeIf { it.songId == songId }?.isFavourite == true,
-                canLike = isAppConnected,
+                // A file opened from another app can't be a Favourite.
+                canLike = isAppConnected && !OpenedFiles.isOpenedFile(songId),
             )
         }
     }

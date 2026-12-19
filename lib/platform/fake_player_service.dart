@@ -375,6 +375,12 @@ class FakePlayerService implements PlayerService {
     return request;
   }
 
+  /// Test helper: the files other apps opened, by id.
+  final Map<int, OpenedFile> openedFiles = {};
+
+  @override
+  Future<OpenedFile?> readOpenedFile(int songId) async => openedFiles[songId];
+
   @override
   Future<PlayerState> getState() async {
     _commandCount++;

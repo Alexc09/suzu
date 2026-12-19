@@ -111,4 +111,7 @@
         <item quantity="one">%d song</item>
         <item quantity="other">%d songs</item>
     </plurals>
+
+    <!-- A short message over the other app, when its "Open with" gave the app something it does not open. -->
+    <string name="open_file_not_possible">Suzu can’t open this file.</string>
 </resources>

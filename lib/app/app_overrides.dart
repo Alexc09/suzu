@@ -29,6 +29,7 @@ import 'theme_settings.dart';
 import 'wiring/app_navigation.dart';
 import 'wiring/feature_actions.dart';
 import 'wiring/lyrics_wiring.dart';
+import 'wiring/opened_files.dart';
 import 'wiring/player_wiring.dart';
 
 /// What `main` loads before `runApp`: the settings file, the saved settings, tuning.json, the
@@ -80,6 +81,7 @@ List<Override> appOverrides(StartupValues startup) => [
   initialTabProvider.overrideWithValue(startup.startTab),
   data.tuningProvider.overrideWithValue(startup.tuning),
   appVersionProvider.overrideWithValue(startup.appVersion),
+  data.openedFileSongProvider.overrideWith((ref) => ref.watch(openedFileFactsProvider).songOf),
   notMusicFolderHintsProvider.overrideWith((ref) async => startup.notMusicFolderHints),
   aiEnabledProvider.overrideWith(
     (ref) => ref.watch(appSettingsProvider.select((settings) => settings.isAiEnabled)),

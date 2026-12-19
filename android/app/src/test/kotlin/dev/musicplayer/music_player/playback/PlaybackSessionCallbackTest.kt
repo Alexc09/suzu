@@ -8,6 +8,7 @@ import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -119,6 +120,20 @@ class PlaybackSessionCallbackTest {
     }
 
     @Test
+    fun aFileOpenedFromAnotherAppPlaysFromItsOwnAddressNeverAsAStream() {
+        openedFiles[-1L] = Uri.parse("content://com.example.files/list.m3u8")
+        val added = callback.onAddMediaItems(
+            session,
+            controller(isTrusted = true),
+            mutableListOf(item("-1", "https://example.com/track.mp3")),
+        ).get().single()
+
+        assertEquals("content://com.example.files/list.m3u8", added.localConfiguration!!.uri.toString())
+        // Without a type, Media3 looks for its HLS module, which the app does not have, and crashes.
+        assertEquals(MimeTypes.AUDIO_UNKNOWN, added.localConfiguration!!.mimeType)
+    }
+
+    @Test
     fun itemsThatAreNotKnownSongsAreDropped() {
         rememberSong(songId = KNOWN_SONG_ID, mediaStoreId = KNOWN_MEDIA_STORE_ID)
         val requested = CALLER_URIS.flatMap { callerUri ->
@@ -200,8 +215,12 @@ class PlaybackSessionCallbackTest {
             onAutoPlay = {},
         )
         val store = CarTestKit.store(knownSongs).also { it.save(CarTestKit.snapshotJson) }
-        return PlaybackSessionCallback(guard, knownSongs::mediaStoreIdOf, CarTestKit.session(store)) { carGrants += it }
+        return PlaybackSessionCallback(guard, knownSongs::mediaStoreIdOf, CarTestKit.session(store), openedFileUriOf = openedFiles::get) {
+            carGrants += it
+        }
     }
+
+    private val openedFiles = mutableMapOf<Long, Uri>()
 
     private val carGrants = mutableListOf<String>()
 

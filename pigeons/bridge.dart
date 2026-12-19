@@ -279,10 +279,16 @@ abstract class PlayerHostApi {
   /// They are kept, so the widgets keep them after the app closes.
   void setWidgetColours(List<int> light, List<int> dark, String themeMode);
 
-  /// What a tap on a widget's cover or title asked the app to open (`now_playing`), or null.
+  /// What a tap on a widget's cover or title asked the app to open (`now_playing`), or null. A file
+  /// opened from another app asks with `file:<id>` (see [readOpenedFile]).
   /// Asking clears it, so the app opens it once. The app asks at start-up and when
   /// [PlayerEvents.onOpenRequested] arrives.
   String? takeOpenRequest();
+
+  /// What is known about a file that another app opened with this one, from the id in the open
+  /// request `file:<id>` (always below zero). Null when that file is no longer open.
+  @async
+  OpenedFile? readOpenedFile(int songId);
 
   /// The queue the playback service set up by itself and the app has not heard about: the
   /// widget's "Shuffle all" or Android Auto's Library › Shuffle all pressed while the app was not
@@ -298,6 +304,36 @@ abstract class PlayerHostApi {
   /// Forgets these plays: Flutter has saved them.
   @async
   void confirmFinishedPlays(List<String> playKeys);
+}
+
+/// A file that another app opened with this one. Texts are empty and numbers 0 when not known.
+class OpenedFile {
+  OpenedFile({
+    required this.songId,
+    required this.canOpen,
+    this.mediaStoreId,
+    required this.fileName,
+    required this.sizeBytes,
+    required this.title,
+    required this.artist,
+    required this.album,
+    required this.durationMs,
+  });
+
+  /// Below zero: the player's id for a file that is not a library song.
+  int songId;
+
+  /// False: the file is gone, or the app may not read it.
+  bool canOpen;
+
+  /// When the file's address is one of MediaStore's.
+  int? mediaStoreId;
+  String fileName;
+  int sizeBytes;
+  String title;
+  String artist;
+  String album;
+  int durationMs;
 }
 
 /// A song that finished or was skipped, recorded by the playback service for play stats.

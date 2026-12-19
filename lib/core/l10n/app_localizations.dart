@@ -12271,6 +12271,24 @@ abstract class AppLocalizations {
   /// **'Couldn’t play this song.'**
   String get playerSongFailedNoTitle;
 
+  /// Under "Playing from" in Now playing and the queue, while a file plays that another app (a file manager, a chat app) opened with Suzu.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened file'**
+  String get openedFileListName;
+
+  /// Snackbar when a file that another app opened with Suzu is gone or can't be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open “{name}”.'**
+  String openedFileFailed(String name);
+
+  /// The same when the file has no known name.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open this file.'**
+  String get openedFileFailedNoName;
+
   /// Song info › Style row when the AI is too unsure to name a style (the row label already says Style).
   ///
   /// In en, this message translates to:

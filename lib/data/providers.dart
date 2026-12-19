@@ -36,7 +36,16 @@ final clockProvider =
 final tuningProvider = Provider<Tuning>((ref) => const Tuning());
 
 final libraryRepositoryProvider = Provider<LibraryRepository>((ref) =>
-    LibraryRepository(ref.watch(databaseProvider), ref.watch(clockProvider)));
+    LibraryRepository(
+      ref.watch(databaseProvider),
+      ref.watch(clockProvider),
+      openedFileSong: ref.watch(openedFileSongProvider),
+    ));
+
+/// The song row of a file that another app opened with this one, which is not in the database. The
+/// app fills it (lib/app/wiring/opened_files.dart); without it there are none.
+final openedFileSongProvider =
+    Provider<Future<Song?> Function(int songId)>((ref) => (_) async => null);
 
 final playlistRepositoryProvider = Provider<PlaylistRepository>((ref) =>
     PlaylistRepository(ref.watch(databaseProvider), ref.watch(clockProvider)));

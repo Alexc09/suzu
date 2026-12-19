@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.playback
 
 import android.content.ContentUris
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
@@ -10,6 +11,7 @@ import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
@@ -35,7 +37,8 @@ import dev.musicplayer.music_player.extras.SessionButtons
  *
  * The service is exported (Android Auto, the system media controls and other apps find it), so
  * any app can connect. Only trusted controllers may change the queue, and even then the player
- * only plays songs this app queued itself ([mediaStoreIdOf]), from a MediaStore URI built here.
+ * only plays songs this app queued itself ([mediaStoreIdOf]), from a MediaStore URI built here, and
+ * files the user opened with this app from another one ([openedFileUriOf]).
  * A URI sent by a controller is never played, so another app can't use this app to open files,
  * web addresses or other apps' content.
  *
@@ -48,6 +51,8 @@ class PlaybackSessionCallback(
     private val carLibrary: CarLibrarySession,
     /** Like and Shuffle on the notification and lock screen, carried out by the app (extras/). */
     private val extras: NowPlayingExtras = NowPlayingExtras.inThisProcess,
+    /** The address of a file opened from another app (openfile/OpenedFiles). */
+    private val openedFileUriOf: (songId: Long) -> Uri? = { null },
     /** Lets a car's own app read the cover URIs of the browse rows. */
     private val onCarConnected: (packageName: String) -> Unit,
 ) : MediaLibrarySession.Callback {
@@ -218,16 +223,21 @@ class PlaybackSessionCallback(
      * The artwork URI is rebuilt here from the song, for [SongArtworkBitmapLoader].
      */
     private fun toPlayableSong(item: MediaItem): MediaItem? {
-        val mediaStoreId = item.mediaId.toLongOrNull()?.let(mediaStoreIdOf) ?: return null
+        val songId = item.mediaId.toLongOrNull() ?: return null
+        val openedFile = openedFileUriOf(songId)
+        val artworkId = if (openedFile != null) songId else mediaStoreIdOf(songId) ?: return null
         val metadata = item.mediaMetadata.buildUpon()
-            .setArtworkUri(SongArtwork.uriOf(mediaStoreId))
+            .setArtworkUri(SongArtwork.uriOf(artworkId))
             .setArtworkData(null, null)
             .build()
-        return MediaItem.Builder()
-            .setMediaId(item.mediaId)
-            .setUri(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId))
-            .setMediaMetadata(metadata)
-            .build()
+        val playable = MediaItem.Builder().setMediaId(item.mediaId).setMediaMetadata(metadata)
+        if (openedFile != null) {
+            // A stated type keeps Media3 from taking an address that ends in .m3u8 or .mpd for a stream.
+            playable.setUri(openedFile).setMimeType(MimeTypes.AUDIO_UNKNOWN)
+        } else {
+            playable.setUri(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, artworkId))
+        }
+        return playable.build()
     }
 
     @OptIn(UnstableApi::class) // ControllerInfo.isTrusted

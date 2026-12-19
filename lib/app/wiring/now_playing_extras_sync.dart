@@ -9,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/providers.dart';
 import '../../features/now_playing/now_playing_view_model.dart';
 import '../../features/player_bar/player_bar.dart';
+import '../../platform/models.dart';
 import '../../platform/now_playing_extras_service.dart';
 import '../../platform/providers.dart';
 import '../theme_settings.dart';
@@ -33,6 +34,8 @@ class NowPlayingExtrasSync {
 
   Future<void> onTap(NowPlayingExtrasTap tap) async {
     switch (tap) {
+      case LikeTapped(:final songId) when isOpenedFile(songId):
+        break; // A file opened from another app can't be a Favourite.
       case LikeTapped(:final songId):
         await _ref.read(nowPlayingActionsProvider).toggleFavourite(songId);
       case ShuffleTapped():

@@ -139,6 +139,12 @@ class PigeonPlayerService implements PlayerService {
   Future<String?> takeOpenRequest() => _hostApi.takeOpenRequest();
 
   @override
+  Future<OpenedFile?> readOpenedFile(int songId) async {
+    final file = await _hostApi.readOpenedFile(songId);
+    return file == null ? null : openedFileFromBridge(file);
+  }
+
+  @override
   Future<ServiceQueueChange?> takeQueueChange() async {
     final change = await _hostApi.takeQueueReplacement();
     return change == null ? null : _queueChangeOf(change.songIds, change.source);

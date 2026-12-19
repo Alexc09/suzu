@@ -35,6 +35,7 @@ import dev.musicplayer.music_player.car.CarSong
 import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.ResourceSessionButtonWords
 import dev.musicplayer.music_player.extras.SessionButtons
+import dev.musicplayer.music_player.openfile.OpenedFiles
 import dev.musicplayer.music_player.widget.PlayerSnapshot
 import dev.musicplayer.music_player.widget.PlayerWidgetUpdater
 import dev.musicplayer.music_player.widget.ShuffleAllToken
@@ -211,6 +212,7 @@ class PlaybackService : MediaLibraryService() {
             guard,
             KnownSongs.inThisProcess::mediaStoreIdOf,
             carLibrarySession(),
+            openedFileUriOf = OpenedFiles.inThisProcess(this)::uriOf,
             onCarConnected = { packageName -> CarArtwork.grantTo(this, packageName) },
         )
         useBellNotificationIcon()
@@ -278,7 +280,7 @@ class PlaybackService : MediaLibraryService() {
         val songId = songIdOf(item) ?: return null
         return PlayerSnapshot(
             songId = songId,
-            mediaStoreId = KnownSongs.inThisProcess.mediaStoreIdOf(songId),
+            mediaStoreId = songId.takeIf(OpenedFiles::isOpenedFile) ?: KnownSongs.inThisProcess.mediaStoreIdOf(songId),
             title = item.mediaMetadata.title?.toString().orEmpty(),
             artist = item.mediaMetadata.artist?.toString().orEmpty(),
             isPlaying = player.isPlaying,
@@ -472,6 +474,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun recordPlay(inbox: PlayHistoryInbox, song: FinishedSong) {
+        // The history holds library songs only.
+        if (OpenedFiles.isOpenedFile(song.songId)) return
         try {
             inbox.add(song)
         } catch (e: IOException) {

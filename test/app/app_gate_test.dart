@@ -20,6 +20,7 @@ import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/lyrics/lyrics_providers.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/home/home_page.dart';
 import 'package:music_player/features/library/library_page.dart';
@@ -209,6 +210,77 @@ void main() {
       app.player.requestOpen('now_playing');
       await app.settle(tester);
       expect(find.byType(NowPlayingPage), findsOneWidget);
+    });
+  });
+
+  group('a file opened from another app', () {
+    const outside = OpenedFile(songId: -1, fileName: 'voice_note.mp3', artist: 'Made-Up Friend');
+
+    testWidgets('that is not in the library plays, with Now playing open once', (tester) async {
+      final app = _App(isOnboardingFinished: true);
+      app.player.openedFiles[-1] = outside;
+      app.player.openedFiles[-2] = const OpenedFile(songId: -2, title: 'Second Note');
+      app.player.requestOpen('file:-1');
+      await app.pump(tester);
+
+      expect(app.player.state.queueSongIds, [-1]);
+      expect(app.player.state.isPlaying, isTrue);
+      expect(find.byType(NowPlayingPage), findsOneWidget);
+      expect(find.text('voice_note'), findsWidgets);
+      expect(find.text('Opened file'), findsOneWidget);
+
+      app.player.requestOpen('file:-2');
+      await app.settle(tester);
+      expect(app.player.state.queueSongIds, [-2]);
+      expect(find.byType(NowPlayingPage, skipOffstage: false), findsOneWidget);
+      expect(find.text('Second Note'), findsWidgets);
+    });
+
+    testWidgets('that is in the library plays as that song', (tester) async {
+      final app = _App(isOnboardingFinished: true);
+      await tester.runAsync(
+        () => LibraryRepository(app.db, DateTime.now).setPickedFolders([
+          const PickedFolder(path: musicRoot, relativePath: 'Music/'),
+        ]),
+      );
+      await app.pump(tester); // Scans the fake phone's two songs.
+      final song = (await tester.runAsync(app.db.songQueries.allSongs))!.first;
+      app.player.openedFiles[-1] = OpenedFile(
+        songId: -1,
+        fileName: song.fileName,
+        sizeBytes: song.sizeBytes,
+      );
+      app.player.requestOpen('file:-1');
+      await app.settle(tester);
+      expect(app.player.state.queueSongIds, [song.id]);
+      expect(find.byType(NowPlayingPage), findsOneWidget);
+    });
+
+    testWidgets('that cannot be opened says so, and the queue stays', (tester) async {
+      final app = _App(isOnboardingFinished: true);
+      app.player.openedFiles[-1] = const OpenedFile(
+        songId: -1,
+        canOpen: false,
+        fileName: 'gone.mp3',
+      );
+      app.player.requestOpen('file:-1');
+      await app.pump(tester);
+      expect(find.text('Couldn’t open “gone”.'), findsOneWidget);
+      expect(find.byType(NowPlayingPage), findsNothing);
+      expect(app.player.state.hasQueue, isFalse);
+    });
+
+    testWidgets('plays before onboarding is finished; closing it goes back there', (tester) async {
+      final app = _App(isOnboardingFinished: false);
+      app.player.openedFiles[-1] = outside;
+      app.player.requestOpen('file:-1');
+      await app.pump(tester);
+      expect(app.player.state.queueSongIds, [-1]);
+      expect(find.byType(NowPlayingPage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await app.settle(tester);
+      expect(_onboarding, findsOneWidget);
+      expect(app.player.state.isPlaying, isTrue);
     });
   });
 

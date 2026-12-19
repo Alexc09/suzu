@@ -11,6 +11,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionCommands
 import androidx.media3.session.SessionResult
 import dev.musicplayer.music_player.R
+import dev.musicplayer.music_player.openfile.OpenedFiles
 
 /** The words TalkBack reads for the two buttons (res/values/strings.xml). */
 interface SessionButtonWords {
@@ -69,7 +70,8 @@ object SessionButtons {
             )
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
-        return listOf(like, shuffle)
+        // A file opened from another app can't be a Favourite.
+        return if (OpenedFiles.isOpenedFile(currentSongId)) listOf(shuffle) else listOf(like, shuffle)
     }
 
     /** The icon says which shuffle is on. Similarity has the app's own (lib/core/shuffle/shuffle_kind_icon.dart). */
@@ -104,7 +106,10 @@ object SessionButtons {
      */
     fun onCustomCommand(extras: NowPlayingExtras, command: SessionCommand, currentSongId: Long?): SessionResult? {
         val tap = when (command.customAction) {
-            ACTION_LIKE -> ExtrasTap.Like(currentSongId ?: return SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE))
+            ACTION_LIKE -> ExtrasTap.Like(
+                currentSongId?.takeUnless(OpenedFiles::isOpenedFile)
+                    ?: return SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE),
+            )
             ACTION_SHUFFLE -> ExtrasTap.Shuffle
             else -> return null
         }

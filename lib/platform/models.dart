@@ -10,6 +10,7 @@ export 'models/battery_helper_info.dart';
 export 'models/export_folder.dart';
 export 'models/finished_play.dart';
 export 'models/music_folder.dart';
+export 'models/opened_file.dart';
 export 'models/player_state.dart';
 export 'models/queue_item.dart';
 export 'models/service_queue_change.dart';

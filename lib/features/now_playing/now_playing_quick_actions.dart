@@ -8,12 +8,14 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/chords_icon.dart';
 import '../../data/sound/effects_controller.dart';
+import '../../platform/models.dart';
 import 'now_playing_menu_seams.dart';
 import 'now_playing_host.dart';
 import 'now_playing_mode.dart';
 
 /// The quick actions (design `.np-quick`): Add, Queue, EQ & FX (highlighted while effects play),
-/// Chords, Lyrics, spread over the width, 4 inside the page padding.
+/// Chords, Lyrics, spread over the width, 4 inside the page padding. A file opened from another app
+/// has only Queue and EQ & FX: the others keep their work by library song.
 class NowPlayingQuickActions extends ConsumerWidget {
   const NowPlayingQuickActions({
     super.key,
@@ -32,6 +34,7 @@ class NowPlayingQuickActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final host = ref.read(nowPlayingHostProvider);
+    final isLibrarySong = !isOpenedFile(songId);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       child: Row(
@@ -39,13 +42,14 @@ class NowPlayingQuickActions extends ConsumerWidget {
         // A narrow column takes a few dp off each.
         children: [
           for (final action in [
-            _QuickAction(
-              icon: const Icon(AppIcons.playlistAdd),
-              label: l10n.nowPlayingAdd,
-              semanticLabel: l10n.nowPlayingAddLabel,
-              onTap: () =>
-                  ref.read(nowPlayingMenuSeamsProvider).openAddToPlaylist?.call(context, songId),
-            ),
+            if (isLibrarySong)
+              _QuickAction(
+                icon: const Icon(AppIcons.playlistAdd),
+                label: l10n.nowPlayingAdd,
+                semanticLabel: l10n.nowPlayingAddLabel,
+                onTap: () =>
+                    ref.read(nowPlayingMenuSeamsProvider).openAddToPlaylist?.call(context, songId),
+              ),
             _QuickAction(
               icon: const Icon(AppIcons.queueMusic),
               label: l10n.nowPlayingQueue,
@@ -57,18 +61,20 @@ class NowPlayingQuickActions extends ConsumerWidget {
               isHighlighted: ref.watch(effectsSummaryProvider.select((s) => s.isPlaying)),
               onTap: () => host.openEffects(context),
             ),
-            _QuickAction(
-              icon: const ChordsIcon(),
-              label: l10n.chordsTitle,
-              isSelected: mode == NowPlayingMode.chords,
-              onTap: () => onToggle(NowPlayingMode.chords),
-            ),
-            _QuickAction(
-              icon: const Icon(AppIcons.lyrics),
-              label: l10n.nowPlayingLyrics,
-              isSelected: mode == NowPlayingMode.lyrics,
-              onTap: () => onToggle(NowPlayingMode.lyrics),
-            ),
+            if (isLibrarySong) ...[
+              _QuickAction(
+                icon: const ChordsIcon(),
+                label: l10n.chordsTitle,
+                isSelected: mode == NowPlayingMode.chords,
+                onTap: () => onToggle(NowPlayingMode.chords),
+              ),
+              _QuickAction(
+                icon: const Icon(AppIcons.lyrics),
+                label: l10n.nowPlayingLyrics,
+                isSelected: mode == NowPlayingMode.lyrics,
+                onTap: () => onToggle(NowPlayingMode.lyrics),
+              ),
+            ],
           ])
             Flexible(child: action),
         ],

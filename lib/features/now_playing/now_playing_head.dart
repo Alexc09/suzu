@@ -19,6 +19,7 @@ import 'speed_pitch_badge.dart';
 import '../../core/speed_pitch/speed_badge.dart';
 import '../../data/playback/speed_pitch_controller.dart';
 import '../../data/sound/effects_controller.dart';
+import '../../platform/models.dart';
 import '../../shared/effects/effects_wording.dart';
 import 'speed_pitch_sheet.dart';
 
@@ -51,12 +52,15 @@ class NowPlayingMenuButton extends ConsumerWidget {
         final seams = ref.read(nowPlayingMenuSeamsProvider);
         final openTagEditor = seams.openTagEditor;
         final openTrimSong = seams.openTrimSong;
+        // What only a library song has is left out for a file opened from another app.
+        final isLibrarySong = !isOpenedFile(songId);
         showAppMenu(context, [
-          AppMenuItem(
-            icon: isLyricsMode ? AppIcons.image : AppIcons.lyrics,
-            label: isLyricsMode ? l10n.nowPlayingShowCover : l10n.nowPlayingShowLyrics,
-            onSelected: () => onToggle(NowPlayingMode.lyrics),
-          ),
+          if (isLibrarySong)
+            AppMenuItem(
+              icon: isLyricsMode ? AppIcons.image : AppIcons.lyrics,
+              label: isLyricsMode ? l10n.nowPlayingShowCover : l10n.nowPlayingShowLyrics,
+              onSelected: () => onToggle(NowPlayingMode.lyrics),
+            ),
           AppMenuItem(
             icon: AppIcons.speed,
             label: l10n.speedPitchTitle,
@@ -67,28 +71,30 @@ class NowPlayingMenuButton extends ConsumerWidget {
             label: isTimerOn ? l10n.sleepTimerMenuOn : l10n.sleepTimerTitle,
             onSelected: () => showSleepTimerSheet(context),
           ),
-          AppMenuItem(
-            icon: AppIcons.info,
-            label: l10n.nowPlayingSongInfo,
-            onSelected: () => showSongInfoSheet(context, songId),
-          ),
-          if (openTagEditor != null)
+          if (isLibrarySong)
+            AppMenuItem(
+              icon: AppIcons.info,
+              label: l10n.nowPlayingSongInfo,
+              onSelected: () => showSongInfoSheet(context, songId),
+            ),
+          if (isLibrarySong && openTagEditor != null)
             AppMenuItem(
               icon: AppIcons.edit,
               label: l10n.tagEditorMenuItem,
               onSelected: () => openTagEditor(context, songId),
             ),
-          if (openTrimSong != null)
+          if (isLibrarySong && openTrimSong != null)
             AppMenuItem(
               icon: AppIcons.contentCut,
               label: l10n.trimSongMenu,
               onSelected: () => openTrimSong(context, songId),
             ),
-          AppMenuItem(
-            icon: AppIcons.delete,
-            label: l10n.deleteFromPhone,
-            onSelected: () => ref.read(deleteSongsProvider)(context, [songId]),
-          ),
+          if (isLibrarySong)
+            AppMenuItem(
+              icon: AppIcons.delete,
+              label: l10n.deleteFromPhone,
+              onSelected: () => ref.read(deleteSongsProvider)(context, [songId]),
+            ),
         ]);
       },
     );

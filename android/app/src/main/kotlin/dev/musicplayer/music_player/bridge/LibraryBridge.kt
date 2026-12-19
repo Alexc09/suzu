@@ -4,6 +4,7 @@ import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.library.MediaStoreScanner
 import dev.musicplayer.music_player.library.MusicPlacePath
+import dev.musicplayer.music_player.openfile.OpenedFiles
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.PickerBusyException
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +46,8 @@ class LibraryBridge(
     }
 
     override suspend fun loadArtwork(mediaStoreId: Long, sizePx: Long): ByteArray? {
-        requirePermission()
+        // A file opened from another app is readable without it.
+        if (!OpenedFiles.isOpenedFile(mediaStoreId)) requirePermission()
         return withContext(Dispatchers.IO) { artworkLoader.load(mediaStoreId, sizePx.toInt()) }
     }
 

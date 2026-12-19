@@ -9004,6 +9004,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerSongFailedNoTitle => 'Couldn’t play this song.';
 
   @override
+  String get openedFileListName => 'Opened file';
+
+  @override
+  String openedFileFailed(String name) {
+    return 'Couldn’t open “$name”.';
+  }
+
+  @override
+  String get openedFileFailedNoName => 'Couldn’t open this file.';
+
+  @override
   String get nowPlayingStyleUnsure => 'Unsure';
 
   @override

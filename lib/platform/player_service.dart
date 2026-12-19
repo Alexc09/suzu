@@ -105,8 +105,13 @@ abstract interface class PlayerService {
     required String themeMode,
   });
 
-  /// What a widget tap asked the app to open (`now_playing`), or null. Asking clears it.
+  /// What a widget tap or another app asked this app to open (`now_playing`, `file:<id>`), or null.
+  /// Asking clears it.
   Future<String?> takeOpenRequest();
+
+  /// What is known about a file that another app opened with this one (the open request
+  /// `file:<id>`); null when it is no longer open.
+  Future<OpenedFile?> readOpenedFile(int songId);
 
   /// Asks the player for its state now (also updates [state]).
   Future<PlayerState> getState();

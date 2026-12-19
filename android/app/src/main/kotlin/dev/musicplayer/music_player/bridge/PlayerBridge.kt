@@ -16,6 +16,8 @@ import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.OpenRequests
 import dev.musicplayer.music_player.extras.QueueReplacements
 import dev.musicplayer.music_player.extras.ShuffleState
+import dev.musicplayer.music_player.openfile.OpenedFileReader
+import dev.musicplayer.music_player.openfile.OpenedFiles
 import dev.musicplayer.music_player.playback.KnownSongs
 import dev.musicplayer.music_player.playback.PlaybackFailures
 import dev.musicplayer.music_player.playback.PlayHistoryInbox
@@ -55,6 +57,8 @@ class PlayerBridge(
     ).buildAsync()
     private var positionTicks: Job? = null
     private val unknownArtist = context.getString(R.string.unknown_artist)
+    private val openedFiles = OpenedFiles.inThisProcess(context)
+    private val openedFileReader = OpenedFileReader(context)
     private val playInbox = PlayHistoryInbox.inThisProcess(context)
 
     /** The service records plays; this only tells Flutter that one is waiting. */
@@ -118,6 +122,7 @@ class PlayerBridge(
             "startIndex $startIndex is outside the queue of ${items.size} songs"
         }
         player.setMediaItems(toKnownMediaItems(items), startIndex.toInt(), startPositionMs)
+        openedFiles.onQueueSet(items.map { it.songId })
         player.playWhenReady = playWhenReady
         player.prepare()
     }
@@ -234,6 +239,22 @@ class PlayerBridge(
 
     override fun takeOpenRequest(): String? = openRequests.take()
 
+    override suspend fun readOpenedFile(songId: Long): OpenedFile? {
+        val uri = openedFiles.uriOf(songId) ?: return null
+        val facts = openedFileReader.read(uri)
+        return OpenedFile(
+            songId = songId,
+            canOpen = facts.canOpen,
+            mediaStoreId = facts.mediaStoreId,
+            fileName = facts.fileName,
+            sizeBytes = facts.sizeBytes,
+            title = facts.title,
+            artist = facts.artist,
+            album = facts.album,
+            durationMs = facts.durationMs,
+        )
+    }
+
     override fun takeQueueReplacement(): ServiceQueueReplacement? =
         queueReplacements.take()?.let { ServiceQueueReplacement(it.songIds, it.source) }
 
@@ -306,7 +327,11 @@ class PlayerBridge(
     /** The session plays only songs it knows (see [KnownSongs]), so register each one first. */
     private fun toKnownMediaItems(items: List<QueueItem>): List<MediaItem> =
         items.map { item ->
-            KnownSongs.inThisProcess.remember(item.songId, item.mediaStoreId)
+            if (OpenedFiles.isOpenedFile(item.songId)) {
+                requireNotNull(openedFiles.uriOf(item.songId)) { "File ${item.songId} is no longer open" }
+            } else {
+                KnownSongs.inThisProcess.remember(item.songId, item.mediaStoreId)
+            }
             QueueItemMapping.toMediaItem(item, unknownArtist)
         }
 

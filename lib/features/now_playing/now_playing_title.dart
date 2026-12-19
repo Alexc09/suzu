@@ -8,6 +8,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/undo_snackbar.dart';
+import '../../platform/models.dart';
 import 'now_playing_view_model.dart';
 
 /// The title, the artist and the heart.
@@ -87,28 +88,31 @@ class NowPlayingTitle extends ConsumerWidget {
                   ],
                 ),
         ),
-        const SizedBox(width: _heartGap),
-        IconButton(
-          onPressed: () async {
-            final isNowFavourite = await ref
-                .read(nowPlayingActionsProvider)
-                .toggleFavourite(songId);
-            if (!context.mounted) return;
-            // No action on this pop-up (design `toggleLike`).
-            showAppSnackBar(
-              context,
-              message: isNowFavourite
-                  ? l10n.nowPlayingAddedToFavourites
-                  : l10n.nowPlayingRemovedFromFavourites,
-            );
-          },
-          tooltip: isFavourite ? l10n.nowPlayingRemoveFavourite : l10n.nowPlayingAddFavourite,
-          icon: Icon(
-            AppIcons.favorite,
-            fill: isFavourite ? 1 : 0,
-            color: isFavourite ? colors.primary : colors.onSurface,
+        // A file opened from another app can't be a Favourite.
+        if (!isOpenedFile(songId)) ...[
+          const SizedBox(width: _heartGap),
+          IconButton(
+            onPressed: () async {
+              final isNowFavourite = await ref
+                  .read(nowPlayingActionsProvider)
+                  .toggleFavourite(songId);
+              if (!context.mounted) return;
+              // No action on this pop-up (design `toggleLike`).
+              showAppSnackBar(
+                context,
+                message: isNowFavourite
+                    ? l10n.nowPlayingAddedToFavourites
+                    : l10n.nowPlayingRemovedFromFavourites,
+              );
+            },
+            tooltip: isFavourite ? l10n.nowPlayingRemoveFavourite : l10n.nowPlayingAddFavourite,
+            icon: Icon(
+              AppIcons.favorite,
+              fill: isFavourite ? 1 : 0,
+              color: isFavourite ? colors.primary : colors.onSurface,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

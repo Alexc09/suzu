@@ -8,6 +8,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/widgets/ai_tag_chip.dart';
 import '../../core/widgets/even_button_row.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../platform/models.dart';
 import 'clearer_borders.dart';
 import 'cover_fit_layout.dart';
 import 'cover_swap.dart';
@@ -196,14 +197,15 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
           style: PillButtonStyle.tonal,
           onPressed: () => showMoreLikeThisSheet(this.context, songId),
         ),
-      ClearerBorders(
-        child: PillButton(
-          label: l10n.nowPlayingSongInfo,
-          icon: AppIcons.info,
-          style: PillButtonStyle.outline,
-          onPressed: () => showSongInfoSheet(this.context, songId),
+      if (!isOpenedFile(songId))
+        ClearerBorders(
+          child: PillButton(
+            label: l10n.nowPlayingSongInfo,
+            icon: AppIcons.info,
+            style: PillButtonStyle.outline,
+            onPressed: () => showSongInfoSheet(this.context, songId),
+          ),
         ),
-      ),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -273,8 +275,10 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
         ),
         const SizedBox(height: NowPlayingGaps.controls),
         _controls,
-        const SizedBox(height: NowPlayingGaps.pills),
-        _part(OpeningPart.pills, EvenButtonRow(gap: AppSpacing.sm, children: pills)),
+        if (pills.isNotEmpty) ...[
+          const SizedBox(height: NowPlayingGaps.pills),
+          _part(OpeningPart.pills, EvenButtonRow(gap: AppSpacing.sm, children: pills)),
+        ],
         const SizedBox(height: NowPlayingGaps.quick),
         quickActions,
         const SizedBox(height: NowPlayingGaps.bottom),

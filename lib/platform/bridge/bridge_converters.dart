@@ -62,6 +62,18 @@ FinishedPlay finishedPlayFromBridge(pg.FinishedPlay play) => FinishedPlay(
       : SongPlayOutcome.skipped,
 );
 
+OpenedFile openedFileFromBridge(pg.OpenedFile file) => OpenedFile(
+  songId: file.songId,
+  canOpen: file.canOpen,
+  mediaStoreId: file.mediaStoreId,
+  fileName: file.fileName,
+  sizeBytes: file.sizeBytes,
+  title: file.title,
+  artist: file.artist,
+  album: file.album,
+  durationMs: file.durationMs,
+);
+
 RepeatMode repeatModeFromBridge(pg.RepeatMode mode) => switch (mode) {
   pg.RepeatMode.off => RepeatMode.off,
   pg.RepeatMode.all => RepeatMode.all,

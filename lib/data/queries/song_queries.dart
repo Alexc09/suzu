@@ -85,6 +85,25 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
   Future<List<Song>> songsByIds(Iterable<int> songIds) =>
       (select(songs)..where((s) => s.id.isIn(songIds))).get();
 
+  /// The present song with [mediaStoreId], else one with this name and size (0: size not known).
+  Future<Song?> presentSongOfFile({
+    required int? mediaStoreId,
+    required String fileName,
+    required int sizeBytes,
+  }) async {
+    Future<Song?> first(Expression<bool> Function(Songs s) isFile) =>
+        (select(songs)
+              ..where((s) => isFile(s) & s.isMissing.equals(false))
+              ..limit(1))
+            .getSingleOrNull();
+    if (mediaStoreId != null) {
+      final song = await first((s) => s.mediaStoreId.equals(mediaStoreId));
+      if (song != null) return song;
+    }
+    if (fileName.isEmpty || sizeBytes <= 0) return null;
+    return first((s) => s.fileName.equals(fileName) & s.sizeBytes.equals(sizeBytes));
+  }
+
   /// Present songs longer than [minDurationMs] (the long files that can be mixes).
   Future<List<Song>> presentSongsLongerThan(int minDurationMs) => (select(
     songs,

@@ -1,3 +1,4 @@
+import '../../platform/models.dart' show OpenedFile, isOpenedFile;
 import 'dart:isolate';
 
 import 'package:drift/drift.dart';
@@ -42,10 +43,13 @@ class PickedFolder {
 
 /// The songs table and the picked folders.
 class LibraryRepository {
-  LibraryRepository(this._db, this._clock);
+  LibraryRepository(this._db, this._clock, {this._openedFileSong = _noOpenedFile});
+
+  static Future<Song?> _noOpenedFile(int songId) async => null;
 
   final AppDatabase _db;
   final Clock _clock;
+  final Future<Song?> Function(int songId) _openedFileSong;
 
   /// The end of the last job started with [oneAtATime].
   Future<void> _lastJob = Future.value();
@@ -90,7 +94,21 @@ class LibraryRepository {
   Future<List<LibrarySong>> librarySongsByIds(List<int> songIds) =>
       _db.songQueries.librarySongsByIds(songIds);
 
-  Future<List<Song>> songsByIds(Iterable<int> songIds) => _db.songQueries.songsByIds(songIds);
+  /// The rows of [songIds]. A file opened from another app ([isOpenedFile]) has one too, made from
+  /// the file itself, so the player and its screens show it like any song.
+  Future<List<Song>> songsByIds(Iterable<int> songIds) async => [
+    ...await _db.songQueries.songsByIds(songIds),
+    for (final id in songIds.toSet())
+      if (isOpenedFile(id)) ?await _openedFileSong(id),
+  ];
+
+  /// The library song that [file] is: the same MediaStore id, else the same name and size (most
+  /// file managers and chat apps give an address of their own). Null when it is not in the library.
+  Future<Song?> presentSongOfFile(OpenedFile file) => _db.songQueries.presentSongOfFile(
+    mediaStoreId: file.mediaStoreId,
+    fileName: file.fileName,
+    sizeBytes: file.sizeBytes,
+  );
 
   /// The rows of [songIds] that lists may show (missing and deleted songs left out).
   Future<List<Song>> presentSongsByIds(Iterable<int> songIds) =>
