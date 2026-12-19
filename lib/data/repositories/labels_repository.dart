@@ -123,6 +123,16 @@ class LabelsRepository {
     });
   }
 
+  /// Puts back a label that was pinned at place [index] (no-op if it is pinned again already).
+  Future<void> pinAt(LabelKind kind, String label, int index) {
+    return _db.transaction(() async {
+      final pinned = await _db.labelQueries.pinnedLabelsInOrder();
+      if (pinned.any((p) => p.kind == kind && p.label == label)) return;
+      await pin(kind, label);
+      if (index < pinned.length) await movePinned(pinned.length, index);
+    });
+  }
+
   Future<void> unpin(LabelKind kind, String label) {
     return _db.transaction(() async {
       await _db.labelQueries.deletePinned(kind, label);
