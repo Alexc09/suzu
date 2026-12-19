@@ -931,9 +931,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixesAddToEnd => 'Add to end of queue';
 
   @override
-  String get mixesPlaysNext => 'Plays next';
-
-  @override
   String get mixesAddedToEnd => 'Added to the end of the queue';
 
   @override
@@ -6870,6 +6867,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundPresetCustom => 'Custom';
 
   @override
+  String soundPresetReplacedCustom(String preset) {
+    return '$preset replaced your Custom points.';
+  }
+
+  @override
   String get soundSourceResponse => 'Response';
 
   @override
@@ -7722,6 +7724,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupDone => 'Done';
+
+  @override
+  String get backupUndoFailedSnack => 'Couldn’t undo the restore';
 
   @override
   String get backupUndoneSnack => 'Back to how things were before the restore';

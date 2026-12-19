@@ -13,6 +13,7 @@ import 'package:music_player/features/sound/sound_level_slider.dart';
 import 'package:music_player/features/sound/sound_page.dart';
 import 'package:music_player/features/sound/sound_pills.dart';
 import 'package:music_player/features/sound/sound_styles.dart';
+import 'package:music_player/features/sound/sound_view_model.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
@@ -40,6 +41,7 @@ void main() {
     List<SoundOutput>? outputs,
     bool showLevelling = false,
     bool disableAnimations = true,
+    bool isPushed = false,
   }) {
     engine = FakeSoundService(outputs: outputs);
     return ProviderScope(
@@ -51,7 +53,14 @@ void main() {
         ),
       ],
       child: themedApp(
-        SoundPage(showLevelling: showLevelling),
+        isPushed
+            ? Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => Navigator.of(context).push(SoundPage.route()),
+                  child: const Text('open'),
+                ),
+              )
+            : SoundPage(showLevelling: showLevelling),
         brightness: brightness,
         textScale: textScale,
         disableAnimations: disableAnimations,
@@ -193,6 +202,154 @@ void main() {
       await finish(tester);
     });
   }
+
+  group('a ready-made preset in place of Custom', () {
+    const message = 'Bass boost replaced your Custom points.';
+    Finder chip(String name) => find.widgetWithText(SoundPresetChip, name);
+    OutputSound soundOf(String outputId) => engine.state.outputById(outputId)!.sound;
+    String activeId() => engine.activeOutputId;
+
+    Future<void> tapChip(WidgetTester tester, String name) async {
+      await Scrollable.ensureVisible(tester.element(chip(name)), alignment: 0.5);
+      await tester.pump();
+      await tester.tap(chip(name));
+      await settle(tester);
+    }
+
+    Future<void> dragBass(WidgetTester tester) async {
+      final bass = find.widgetWithText(SoundSlider, 'Bass');
+      await Scrollable.ensureVisible(tester.element(bass), alignment: 0.5);
+      await tester.pump();
+      await tester.drag(
+        find.descendant(of: bass, matching: find.byType(GlassSlider)),
+        const Offset(60, 0),
+      );
+      await settle(tester);
+    }
+
+    testWidgets('from the sliders: the message, and Undo brings back the levels, the points and '
+        'the chip', (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(app());
+      await settle(tester);
+      await dragBass(tester);
+      final own = soundOf(activeId());
+      expect(own.preset, OutputSound.customPreset);
+      expect(own.bassDb, isNot(0));
+
+      await tapChip(tester, 'Bass boost');
+      expect(soundOf(activeId()).preset, 'bass');
+      expect(find.text(message), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(soundOf(activeId()), own);
+      expect(chip('Custom').hitTestable(), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 400)); // It leaves.
+      expect(find.text(message), findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('from Advanced points, with another output left alone', (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(app());
+      await settle(tester);
+      final container = ProviderScope.containerOf(tester.element(find.byType(SoundPage)));
+      container.read(soundViewModelProvider.notifier).addPoint(1000, 4);
+      await settle(tester);
+      final own = soundOf(activeId());
+      final others = [...engine.state.outputs.where((output) => output.id != activeId())];
+      expect(own.preset, OutputSound.customPreset);
+
+      await tapChip(tester, 'Bass boost');
+      expect(soundOf(activeId()).points, isNot(own.points));
+      // A second preset loses nothing of the user's: no new message, and Undo still goes back.
+      await tapChip(tester, 'Vocal');
+      expect(find.text('Vocal replaced your Custom points.'), findsNothing);
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(soundOf(activeId()), own);
+      expect([...engine.state.outputs.where((output) => output.id != activeId())], others);
+      await finish(tester);
+    });
+
+    testWidgets('from one ready-made preset to another: no message', (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(app());
+      await settle(tester);
+      await tapChip(tester, 'Bass boost');
+      await tapChip(tester, 'Classical');
+      expect(find.textContaining('replaced your Custom'), findsNothing);
+      expect(find.text('Undo'), findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('it stays 5 s and waits while touched', (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(app());
+      await settle(tester);
+      await dragBass(tester);
+      await tapChip(tester, 'Bass boost'); // Settling took 0.4 s.
+      await tester.pump(const Duration(milliseconds: 4200));
+      expect(find.text(message), findsOneWidget);
+      final finger = await tester.startGesture(tester.getCenter(find.text(message)));
+      await tester.pump(const Duration(seconds: 8));
+      expect(find.text(message), findsOneWidget, reason: 'held');
+      await finger.up();
+      await tester.pump(); // The time goes on from here.
+      await tester.pump(const Duration(milliseconds: 1000));
+      expect(find.text(message), findsOneWidget, reason: 'a moment is left after a touch');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(); // It starts to leave.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      expect(find.text(message), findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('Undo still works after the page has closed', (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(app(isPushed: true));
+      await tester.tap(find.text('open'));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await dragBass(tester);
+      final own = soundOf(activeId());
+      await tapChip(tester, 'Bass boost');
+      Navigator.of(tester.element(find.byType(SoundPage))).pop();
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(SoundPage), findsNothing);
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(soundOf(activeId()), own);
+      await finish(tester);
+    });
+
+    for (final (size, textScale) in const [
+      (Size(360, 640), largeTextScale),
+      (Size(800, 360), 1.0),
+      (Size(800, 360), largeTextScale),
+    ]) {
+      testWidgets('the message is whole on ${size.width.round()} × ${size.height.round()} at '
+          '${(textScale * 100).round()}% text', (tester) async {
+        usePhoneWindow(tester, size: size);
+        await tester.pumpWidget(app(textScale: textScale));
+        await settle(tester);
+        ProviderScope.containerOf(
+          tester.element(find.byType(SoundPage)),
+        ).read(soundViewModelProvider.notifier).setBass(6);
+        await settle(tester);
+        await tapChip(tester, 'Bass boost');
+        final screen = Offset.zero & size;
+        for (final text in [message, 'Undo']) {
+          final rect = tester.getRect(find.text(text));
+          expect(screen.contains(rect.topLeft) && screen.contains(rect.bottomRight), isTrue);
+        }
+        expect(tester.takeException(), isNull);
+        await finish(tester);
+      });
+    }
+  });
 
   testWidgets('the hint about forgetting shows only with a Bluetooth device', (tester) async {
     const hint = 'Press and hold a Bluetooth device to forget it.';

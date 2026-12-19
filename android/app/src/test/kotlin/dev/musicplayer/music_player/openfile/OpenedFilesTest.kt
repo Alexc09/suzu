@@ -79,6 +79,13 @@ class OpenedFilesTest {
         assertTrue("during: it was matched to a library song", files.hidesDetailsOf(librarySong))
         assertFalse("a song added to that queue", files.hidesDetailsOf(8L))
 
+        val queue = listOf(librarySong)
+        files.onQueueReplaced(queue, queue, openedFileId = null, isPlayed = false)
+        assertTrue("the song was trimmed: the same queue, set again", files.hidesDetailsOf(librarySong))
+        files.onQueueReplaced(queue, queue, openedFileId = null, isPlayed = true)
+        assertFalse("the user plays that song from the library", files.hidesDetailsOf(librarySong))
+
+        files.onQueueStarts(listOf(librarySong), openedFileId = unchecked)
         files.onQueueStarts(listOf(librarySong, 8L), openedFileId = null)
         assertFalse("after: the user plays it from the library", files.hidesDetailsOf(librarySong))
 

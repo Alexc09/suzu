@@ -251,7 +251,15 @@ List<Override> featureActionOverrides() => [
         ).push(MaterialPageRoute<void>(builder: (_) => SoundMixPage(mixIndex: index)));
       },
       loadSmartPlaylists: () async {
-        final smart = await ref.read(smartPlaylistSongsProvider.future);
+        // Listened to while it loads: a provider nobody listens to pauses, so if the songs changed
+        // during the load a plain read's future would never complete.
+        final whileLoading = ref.listen(smartPlaylistSongsProvider.future, (_, _) {});
+        final List<SmartPlaylistSongs> smart;
+        try {
+          smart = await whileLoading.read();
+        } finally {
+          whileLoading.close();
+        }
         return [
           for (final s in smart)
             SearchListEntry(id: '${s.playlist.id}', name: s.playlist.name, songCount: s.songCount),

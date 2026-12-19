@@ -82,6 +82,16 @@ class OpenedFiles(private val access: FileAccess) {
         hiddenSongIds = if (isHidden) songIds.toSet() else emptySet()
     }
 
+    /**
+     * As [onQueueStarts], for a queue that takes the place of [before]. The same songs set again
+     * without playing (a song in it was trimmed, so its file is read anew) are still the same queue:
+     * what was hidden stays hidden.
+     */
+    fun onQueueReplaced(before: List<Long?>, songIds: List<Long>, openedFileId: Long?, isPlayed: Boolean) {
+        if (openedFileId == null && !isPlayed && songIds == before) return
+        onQueueStarts(songIds, openedFileId)
+    }
+
     /** True for the queue of an opened file that the media session, which any app can read, must not name. */
     @Synchronized
     fun hidesDetailsOf(songId: Long): Boolean = songId in hiddenSongIds

@@ -1396,12 +1396,6 @@ abstract class AppLocalizations {
   /// **'Add to end of queue'**
   String get mixesAddToEnd;
 
-  /// No description provided for @mixesPlaysNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Plays next'**
-  String get mixesPlaysNext;
-
   /// No description provided for @mixesAddedToEnd.
   ///
   /// In en, this message translates to:
@@ -9439,6 +9433,12 @@ abstract class AppLocalizations {
   /// **'Custom'**
   String get soundPresetCustom;
 
+  /// Message with Undo. Custom is the name of the equalizer's chip for the user's own settings.
+  ///
+  /// In en, this message translates to:
+  /// **'{preset} replaced your Custom points.'**
+  String soundPresetReplacedCustom(String preset);
+
   /// Small label above the equalizer graph in the Simple view.
   ///
   /// In en, this message translates to:
@@ -10692,6 +10692,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get backupDone;
+
+  /// Snackbar when Undo restore failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo the restore'**
+  String get backupUndoFailedSnack;
 
   /// Snackbar after Undo restore.
   ///

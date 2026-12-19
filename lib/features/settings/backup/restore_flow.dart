@@ -63,7 +63,7 @@ Future<void> runRestoreFlow(
               RestoreDoneSheet(outcome: outcome, fileName: fileName, madeAt: madeAt, clock: clock),
         );
         if (done == RestoreDoneAction.undo) {
-          await actions.undo(outcome);
+          final isUndone = await _tryUndo(actions, outcome);
           if (navigator.mounted) {
             showAppSnackBar(
               navigator.context,
@@ -71,6 +71,7 @@ Future<void> runRestoreFlow(
                 outcome.addedAnalysisMediaStoreIds.isNotEmpty,
                 outcome.addedChordSongs > 0,
               )) {
+                _ when !isUndone => l10n.backupUndoFailedSnack,
                 (true, true) => l10n.backupUndoneAnalysisAndChordsStaySnack,
                 (true, false) => l10n.backupUndoneAnalysisStaysSnack,
                 (false, true) => l10n.backupUndoneChordsStaySnack,
@@ -90,5 +91,15 @@ Future<RestoreOutcome?> _restoreOrNull(RestoreActions actions, BackupDocument do
     return await actions.restore(document);
   } on Exception {
     return null;
+  }
+}
+
+Future<bool> _tryUndo(RestoreActions actions, RestoreOutcome outcome) async {
+  try {
+    await actions.undo(outcome);
+    return true;
+  } on Exception catch (error) {
+    debugPrint('Undo restore failed: $error');
+    return false;
   }
 }

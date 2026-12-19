@@ -15,7 +15,8 @@ import 'now_playing_mode.dart';
 
 /// The quick actions (design `.np-quick`): Add, Queue, EQ & FX (highlighted while effects play),
 /// Chords, Lyrics, spread over the width, 4 inside the page padding. A file opened from another app
-/// has only Queue and EQ & FX: the others keep their work by library song.
+/// has only Queue and EQ & FX (the others keep their work by library song): so few stand together
+/// in the middle.
 class NowPlayingQuickActions extends ConsumerWidget {
   const NowPlayingQuickActions({
     super.key,
@@ -30,54 +31,58 @@ class NowPlayingQuickActions extends ConsumerWidget {
   /// The button of a view was pressed.
   final ValueChanged<NowPlayingMode> onToggle;
 
+  /// Up to this many are centred, [_centredGap] apart. More are spread over the width.
+  static const int _mostCentred = 3;
+  static const double _centredGap = 32;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final host = ref.read(nowPlayingHostProvider);
     final isLibrarySong = !isOpenedFile(songId);
+    final actions = [
+      if (isLibrarySong)
+        _QuickAction(
+          icon: const Icon(AppIcons.playlistAdd),
+          label: l10n.nowPlayingAdd,
+          semanticLabel: l10n.nowPlayingAddLabel,
+          onTap: () =>
+              ref.read(nowPlayingMenuSeamsProvider).openAddToPlaylist?.call(context, songId),
+        ),
+      _QuickAction(
+        icon: const Icon(AppIcons.queueMusic),
+        label: l10n.nowPlayingQueue,
+        onTap: () => host.openQueue(context),
+      ),
+      _QuickAction(
+        icon: const Icon(AppIcons.equalizer),
+        label: l10n.effectsTitle,
+        isHighlighted: ref.watch(effectsSummaryProvider.select((s) => s.isPlaying)),
+        onTap: () => host.openEffects(context),
+      ),
+      if (isLibrarySong) ...[
+        _QuickAction(
+          icon: const ChordsIcon(),
+          label: l10n.chordsTitle,
+          isSelected: mode == NowPlayingMode.chords,
+          onTap: () => onToggle(NowPlayingMode.chords),
+        ),
+        _QuickAction(
+          icon: const Icon(AppIcons.lyrics),
+          label: l10n.nowPlayingLyrics,
+          isSelected: mode == NowPlayingMode.lyrics,
+          onTap: () => onToggle(NowPlayingMode.lyrics),
+        ),
+      ],
+    ];
+    final isCentred = actions.length <= _mostCentred;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisAlignment: isCentred ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
+        spacing: isCentred ? _centredGap : 0,
         // A narrow column takes a few dp off each.
-        children: [
-          for (final action in [
-            if (isLibrarySong)
-              _QuickAction(
-                icon: const Icon(AppIcons.playlistAdd),
-                label: l10n.nowPlayingAdd,
-                semanticLabel: l10n.nowPlayingAddLabel,
-                onTap: () =>
-                    ref.read(nowPlayingMenuSeamsProvider).openAddToPlaylist?.call(context, songId),
-              ),
-            _QuickAction(
-              icon: const Icon(AppIcons.queueMusic),
-              label: l10n.nowPlayingQueue,
-              onTap: () => host.openQueue(context),
-            ),
-            _QuickAction(
-              icon: const Icon(AppIcons.equalizer),
-              label: l10n.effectsTitle,
-              isHighlighted: ref.watch(effectsSummaryProvider.select((s) => s.isPlaying)),
-              onTap: () => host.openEffects(context),
-            ),
-            if (isLibrarySong) ...[
-              _QuickAction(
-                icon: const ChordsIcon(),
-                label: l10n.chordsTitle,
-                isSelected: mode == NowPlayingMode.chords,
-                onTap: () => onToggle(NowPlayingMode.chords),
-              ),
-              _QuickAction(
-                icon: const Icon(AppIcons.lyrics),
-                label: l10n.nowPlayingLyrics,
-                isSelected: mode == NowPlayingMode.lyrics,
-                onTap: () => onToggle(NowPlayingMode.lyrics),
-              ),
-            ],
-          ])
-            Flexible(child: action),
-        ],
+        children: [for (final action in actions) Flexible(child: action)],
       ),
     );
   }

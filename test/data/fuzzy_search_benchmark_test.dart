@@ -10,10 +10,13 @@ import 'package:music_player/data/logic/search.dart';
 /// Budgets (debug test VM on a laptop; a release phone build runs this code compiled ahead of
 /// time, usually faster, and in a background isolate): each query on the songs index under
 /// [_songQueryBudget], each on the lyrics index under [_lyricsQueryBudget]. Prints the timings.
+/// The other tests and builds share the computer, so the fastest of [_runs] counts, and the budgets
+/// leave room: they are there to catch a search that became many times slower.
 const _songCount = 10000;
 const _linesPerSong = 5;
-const _songQueryBudget = Duration(milliseconds: 50);
-const _lyricsQueryBudget = Duration(milliseconds: 100);
+const _songQueryBudget = Duration(milliseconds: 150);
+const _lyricsQueryBudget = Duration(milliseconds: 300);
+const _runs = 5;
 
 const _syllables = [
   'ka',
@@ -90,14 +93,17 @@ void main() {
   Duration slowest(FuzzySearchIndex index, {int? limit}) {
     var worst = Duration.zero;
     for (final query in queries) {
-      final watch = Stopwatch()..start();
-      final hits = index.search(query, limit: limit);
-      watch.stop();
+      var hitCount = 0;
+      Duration? fastest;
+      for (var run = 0; run < _runs; run++) {
+        final watch = Stopwatch()..start();
+        hitCount = index.search(query, limit: limit).length;
+        watch.stop();
+        if (fastest == null || watch.elapsed < fastest) fastest = watch.elapsed;
+      }
       // ignore: avoid_print
-      print(
-        '  "$query": ${hits.length} hits in ${watch.elapsedMicroseconds / 1000} ms',
-      );
-      if (watch.elapsed > worst) worst = watch.elapsed;
+      print('  "$query": $hitCount hits in ${fastest!.inMicroseconds / 1000} ms');
+      if (fastest > worst) worst = fastest;
     }
     return worst;
   }

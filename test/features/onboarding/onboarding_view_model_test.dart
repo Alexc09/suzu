@@ -58,6 +58,14 @@ void main() {
     },
   );
 
+  test('a no for good from before this start shows the blocked state at once', () async {
+    library.isPermissionBlocked = true;
+    await onboarding().start();
+    await onboarding().askPermission();
+    expect(state().musicAccess, MusicAccessState.blocked);
+    expect(library.permissionRequestCount, 0, reason: 'Android shows no dialog');
+  });
+
   test('saying yes after one no moves on to the folders', () async {
     library.grantsPermissionOnRequest = false;
     await onboarding().start();

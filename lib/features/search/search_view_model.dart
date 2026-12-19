@@ -411,12 +411,12 @@ class SearchViewModel extends Notifier<SearchState> {
 
   /// "Hold a language to hide it" (design tonal-styles.js): the same as the label page's "Hide
   /// this label", which also unpins it. Returns the undo, which shows it again and pins it back
-  /// (at the end).
+  /// where it was.
   Future<Future<void> Function()> hideLanguage(String code) async {
     final labels = ref.read(labelsRepositoryProvider);
     final pinned = await labels.watchPinnedLabels().first;
-    final wasPinned = pinned.any((p) => p.kind == LabelKind.language && p.label == code);
-    if (wasPinned) await labels.unpin(LabelKind.language, code);
+    final pinIndex = pinned.indexWhere((p) => p.kind == LabelKind.language && p.label == code);
+    if (pinIndex >= 0) await labels.unpin(LabelKind.language, code);
     final fixId = await labels.addFix(
       UserLabelFix(
         songId: null,
@@ -428,7 +428,7 @@ class SearchViewModel extends Notifier<SearchState> {
     if (ref.mounted) unawaited(_rebuild(reloadLabels: true));
     return () async {
       await labels.removeFix(fixId);
-      if (wasPinned) await labels.pin(LabelKind.language, code);
+      if (pinIndex >= 0) await labels.pinAt(LabelKind.language, code, pinIndex);
       if (ref.mounted) unawaited(_rebuild(reloadLabels: true));
     };
   }

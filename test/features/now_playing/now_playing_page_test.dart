@@ -23,6 +23,7 @@ import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/song_info_seams.dart';
 import 'package:music_player/features/now_playing/now_playing_background.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
+import 'package:music_player/features/now_playing/now_playing_quick_actions.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/models.dart';
@@ -1048,6 +1049,64 @@ void main() {
     await settle(tester);
     await tapText(tester, 'More like this');
     expect(find.text('Close match'), findsOneWidget);
+    await finish(tester);
+  });
+
+  for (final (name, size, textScale) in const [
+    ('portrait', phoneSize, 1.0),
+    ('a small phone', Size(360, 640), 1.0),
+    ('landscape', Size(800, 360), 1.0),
+    ('portrait at 200% text', phoneSize, largeTextScale),
+    ('a small phone at 200% text', Size(360, 640), largeTextScale),
+    ('landscape at 200% text', Size(800, 360), largeTextScale),
+  ]) {
+    testWidgets('an opened file in $name: Queue and EQ & FX centred, 32 apart, with no empty band '
+        'above', (tester) async {
+      usePhoneWindow(tester, size: size);
+      await start(tester);
+      final file = songOfOpenedFile(const OpenedFile(songId: -1, title: 'Voice Note'));
+      await player.setQueue([queueItem(-1, title: 'Voice Note')]);
+      await tester.pumpWidget(
+        app(
+          textScale: textScale,
+          overrides: [
+            openedFileSongProvider.overrideWithValue((id) async => id == -1 ? file : null),
+          ],
+        ),
+      );
+      await settle(tester);
+      await tester.ensureVisible(find.text('EQ & FX'));
+      await tester.pump();
+      Rect button(String label) =>
+          tester.getRect(find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first);
+      final row = tester.getRect(find.byType(NowPlayingQuickActions));
+      final queue = button('Queue');
+      final effects = button('EQ & FX');
+      expect(effects.left - queue.right, moreOrLessEquals(32));
+      expect((queue.left + effects.right) / 2, moreOrLessEquals(row.center.dx));
+      for (final rect in [queue, effects]) {
+        expect(rect.width, greaterThanOrEqualTo(60));
+        expect(rect.height, greaterThanOrEqualTo(52));
+      }
+      // In landscape the row stands under the cover, beside the controls.
+      final isLandscape = size.width > size.height;
+      final above = isLandscape ? find.byType(NowPlayingBigCover) : find.byType(NowPlayingControls);
+      expect(row.top - tester.getRect(above).bottom, inInclusiveRange(0, 12));
+      expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
+  }
+
+  testWidgets('a library song keeps its five buttons spread over the width', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    final row = tester.getRect(find.byType(NowPlayingQuickActions));
+    Rect button(String label) =>
+        tester.getRect(find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first);
+    expect(button('Add').left, moreOrLessEquals(row.left + 4));
+    expect(button('Lyrics').right, moreOrLessEquals(row.right - 4));
     await finish(tester);
   });
 

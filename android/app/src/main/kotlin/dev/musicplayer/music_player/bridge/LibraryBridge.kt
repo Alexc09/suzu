@@ -22,6 +22,8 @@ class LibraryBridge(
 
     override suspend fun requestAudioPermission(): Boolean = permission.request()
 
+    override fun isAudioPermissionBlocked(): Boolean = permission.isBlocked()
+
     override suspend fun requestNotificationPermission(): Boolean =
         permission.requestNotifications()
 

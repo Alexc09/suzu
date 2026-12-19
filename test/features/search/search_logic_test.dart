@@ -324,14 +324,23 @@ void main() {
         final viewModel = container.read(provider.notifier);
         expect(sub.read().labelSets!.offers.map((o) => o.key), contains(korean));
 
+        final labels = container.read(labelsRepositoryProvider);
+        await labels.pin(LabelKind.language, 'ko');
+        await labels.pin(LabelKind.style, 'Made-up style');
+        Future<List<String>> pins() async => [
+          for (final pin in await labels.watchPinnedLabels().first) pin.label,
+        ];
+
         final undo = await viewModel.hideLanguage('ko');
         await _settle();
+        expect(await pins(), ['Made-up style']);
         expect(sub.read().labelSets!.offers.map((o) => o.key), isNot(contains(korean)));
         expect(sub.read().labelSets!.idsOf(korean), hasLength(2), reason: 'its songs stay');
 
         await undo();
         await _settle();
         expect(sub.read().labelSets!.offers.map((o) => o.key), contains(korean));
+        expect(await pins(), ['ko', 'Made-up style'], reason: 'the pin is back where it was');
       },
     );
 

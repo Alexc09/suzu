@@ -13,6 +13,10 @@ abstract interface class LibraryService {
   /// is granted. Asks only for music, as onboarding's page says.
   Future<bool> requestAudioPermission();
 
+  /// Android refused music access for good: [requestAudioPermission] shows no dialog any more, and
+  /// only the app's page in Android's settings can turn it on.
+  Future<bool> isAudioPermissionBlocked();
+
   /// Android 13+'s "send you notifications" dialog, asked when song analysis
   /// is turned on (its progress shows as a notification). True below 13.
   Future<bool> requestNotificationPermission();

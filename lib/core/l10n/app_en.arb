@@ -310,7 +310,6 @@
   "mixesPlay": "Play",
   "mixesPlayNext": "Play next",
   "mixesAddToEnd": "Add to end of queue",
-  "mixesPlaysNext": "Plays next",
   "mixesAddedToEnd": "Added to the end of the queue",
   "mixesSongIsPlaying": "This song is playing now",
   "mixesEmptyTitle": "No sound mixes yet",
@@ -2365,6 +2364,11 @@
   "@soundPresetNight": {"description": "Equalizer preset."},
   "soundPresetCustom": "Custom",
   "@soundPresetCustom": {"description": "Shown once the user changed a preset by hand."},
+  "soundPresetReplacedCustom": "{preset} replaced your Custom points.",
+  "@soundPresetReplacedCustom": {
+    "description": "Message with Undo. Custom is the name of the equalizer's chip for the user's own settings.",
+    "placeholders": {"preset": {"type": "String", "example": "Bass boost"}}
+  },
   "soundSourceResponse": "Response",
   "@soundSourceResponse": {"description": "Small label above the equalizer graph in the Simple view."},
   "soundSourceParametric": "Parametric · {count} of {max} points",
@@ -2778,6 +2782,8 @@
   "@backupUndoRestore": {"description": "Button."},
   "backupDone": "Done",
   "@backupDone": {"description": "Button."},
+  "backupUndoFailedSnack": "Couldn’t undo the restore",
+  "@backupUndoFailedSnack": {"description": "Snackbar when Undo restore failed."},
   "backupUndoneSnack": "Back to how things were before the restore",
   "@backupUndoneSnack": {"description": "Snackbar after Undo restore."},
   "backupUndoneAnalysisStaysSnack": "Back to how things were. The song analysis stays.",

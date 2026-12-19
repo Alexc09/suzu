@@ -24,8 +24,10 @@ import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/home/home_page.dart';
 import 'package:music_player/features/library/library_page.dart';
+import 'package:music_player/features/now_playing/chords/chords_pane.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
 import 'package:music_player/features/onboarding/onboarding_flow.dart';
+import 'package:music_player/features/player_bar/song_queue_items.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/search/search_page.dart';
 import 'package:music_player/features/settings/app_settings.dart';
@@ -189,6 +191,27 @@ void main() {
     });
   });
 
+  testWidgets('music access turned on in the settings takes the note on Home away', (tester) async {
+    final app = _App(isOnboardingFinished: true);
+    app.library
+      ..isPermissionGranted = false
+      ..isPermissionBlocked = true;
+    await app.pump(tester);
+    expect(find.text('Music access was turned off'), findsOneWidget);
+
+    app.library.isPermissionGranted = true;
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await app.settle(tester);
+    expect(find.text('Music access was turned off'), findsNothing);
+  });
+
   group('a widget tap on the cover or title', () {
     testWidgets('opens Now playing when the app was started by it', (tester) async {
       final app = _App(isOnboardingFinished: true);
@@ -210,7 +233,45 @@ void main() {
       app.player.requestOpen('now_playing');
       await app.settle(tester);
       expect(find.byType(NowPlayingPage), findsOneWidget);
+
+      // Again, with a sheet over it: the sheet closes, and there is still only one.
+      showModalBottomSheet<void>(
+        context: tester.element(find.byType(NowPlayingPage)),
+        builder: (_) => const Text('the cover'),
+      ).ignore();
+      await app.settle(tester);
+      app.player.requestOpen('now_playing');
+      await app.settle(tester);
+      expect(find.text('the cover'), findsNothing);
+      expect(find.byType(NowPlayingPage, skipOffstage: false), findsOneWidget);
     });
+  });
+
+  testWidgets('the chords notification shows the chords in the Now playing that is open', (
+    tester,
+  ) async {
+    final app = _App(isOnboardingFinished: true);
+    await tester.runAsync(
+      () => LibraryRepository(app.db, DateTime.now).setPickedFolders([
+        const PickedFolder(path: musicRoot, relativePath: 'Music/'),
+      ]),
+    );
+    await app.pump(tester); // Scans the fake phone's two songs.
+    final song = (await tester.runAsync(app.db.songQueries.allSongs))!.first;
+    await app.player.setQueue([queueItemForSong(song)]);
+    app.player.requestOpen('now_playing');
+    await app.settle(tester);
+    expect(find.byType(ChordsPane), findsNothing);
+    Navigator.of(
+      tester.element(find.byType(NowPlayingPage)),
+    ).push(MaterialPageRoute<void>(builder: (_) => const Text('a page'))).ignore();
+    await app.settle(tester);
+
+    app.player.requestOpen('chords:${song.id}');
+    await app.settle(tester);
+    expect(find.text('a page', skipOffstage: false), findsNothing);
+    expect(find.byType(NowPlayingPage, skipOffstage: false), findsOneWidget);
+    expect(find.byType(ChordsPane), findsOneWidget);
   });
 
   group('a file opened from another app', () {

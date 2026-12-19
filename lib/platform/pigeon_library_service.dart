@@ -19,6 +19,9 @@ class PigeonLibraryService implements LibraryService {
   Future<bool> requestAudioPermission() => _hostApi.requestAudioPermission();
 
   @override
+  Future<bool> isAudioPermissionBlocked() => _hostApi.isAudioPermissionBlocked();
+
+  @override
   Future<bool> requestNotificationPermission() => _hostApi.requestNotificationPermission();
 
   @override

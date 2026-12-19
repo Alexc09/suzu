@@ -54,7 +54,15 @@ void main() {
   });
 
   ChordsViewState? view() => container.read(chordsViewProvider(songId));
-  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 50));
+  /// Waits for the work itself, not for a time, so a busy computer can't make it fail: the database
+  /// answers in order, and each round lets what waited for an answer take its next step.
+  Future<void> settle() async {
+    for (var round = 0; round < 30; round++) {
+      await db.customSelect('SELECT 1').get();
+      await Future<void>.delayed(Duration.zero);
+    }
+  }
+
   Future<void> analyse([ChordModel model = ChordModel.fast]) =>
       container.read(chordAnalysisProvider.notifier).analyse(songId, model);
 

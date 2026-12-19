@@ -79,4 +79,4 @@ One UTF-8 JSON object:
 Within version 1, new keys are optional only: a missing key means the old behaviour, and the app ignores keys it does not know. A change that old apps cannot read bumps `version`.
 
 ## Making a file
-In the private music-lora project: `uv run --with numpy python tagger/export_app_tags.py` builds `results/full/app-tags.json` from `results/full/tags.csv`, `embeddings.npy` and `embeddings_index.csv`.
+A script in the private research builds the file from the computer tagger's results: a table of tags and the array of embeddings.

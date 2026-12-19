@@ -18,15 +18,27 @@ import '../../../shared/effects/effects_wording.dart';
 import 'effect_settings_control.dart';
 import 'open_effect_settings.dart';
 import 'tile_gesture.dart';
+import 'tile_room.dart';
 
 /// One effect: a tap switches it on or off, a sideways drag sets how much, and the tile fills in
 /// `primary`. Stereo width fills from its middle, the original. For the screen reader it is a slider.
 /// A control at its top end opens its settings below its row. It rebuilds only for its own amount,
 /// its settings and whether they are open.
 class EffectTile extends ConsumerStatefulWidget {
-  const EffectTile({super.key, required this.effect});
+  const EffectTile({
+    super.key,
+    required this.effect,
+    this.clearance = EffectSettingsControl.clearance,
+    this.hasAmountBelowName = false,
+  });
 
   final SoundEffect effect;
+
+  /// How far the amount keeps from the settings icon.
+  final double clearance;
+
+  /// Filter's words don't fit beside its name.
+  final bool hasAmountBelowName;
 
   static const double minHeight = 76;
   static const double radius = 20;
@@ -94,14 +106,7 @@ class _EffectTileState extends ConsumerState<EffectTile> {
     final isOpen = ref.watch(openEffectSettingsProvider.select((open) => open == _effect));
     // The Filter tile shows where it cuts, which its Type changes.
     _filterType = _effect == SoundEffect.filter
-        ? ref.watch(
-            effectsProvider.select(
-              (state) =>
-                  (state.effects.settings[EffectSetting.filterType] ??
-                          _tuning.settingOf(EffectSetting.filterType).standard)
-                      .round(),
-            ),
-          )
+        ? ref.watch(effectsProvider.select((state) => filterTypeOf(state.effects, _tuning)))
         : FilterCutoff.lowPass;
     final range = ref.watch(tuningProvider.select((tuning) => tuning.effects.rangeOf(_effect)));
     double shareOf(int amount) => (amount - range.min) / (range.max - range.min);
@@ -191,6 +196,8 @@ class _EffectTileState extends ConsumerState<EffectTile> {
       name: wording.nameOf(_effect),
       amount: wording.amount(_effect, amount, filterType: _filterType),
       isOn: amount != 0,
+      clearance: widget.clearance,
+      hasAmountBelowName: widget.hasAmountBelowName,
       mark: EffectSettingsMark(
         isOpen: isOpen,
         isChanged: hasOwnSettings,
@@ -314,6 +321,8 @@ class _TileFace extends StatelessWidget {
     required this.name,
     required this.amount,
     required this.isOn,
+    required this.clearance,
+    required this.hasAmountBelowName,
     required this.mark,
     required this.color,
   });
@@ -322,14 +331,16 @@ class _TileFace extends StatelessWidget {
   final String name;
   final String amount;
   final bool isOn;
+  final double clearance;
+  final bool hasAmountBelowName;
 
   /// The settings control's look, at the top end.
   final Widget mark;
   final Color color;
 
-  static const double _iconSize = 22;
-  static const double _gap = 8;
-  static const double _sidePadding = 14;
+  static const double _iconSize = TileRoom.iconSize;
+  static const double _gap = TileRoom.gap;
+  static const double _sidePadding = TileRoom.sidePadding;
   static const double _topPadding = 12;
   static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(
     _sidePadding,
@@ -341,7 +352,7 @@ class _TileFace extends StatelessWidget {
   /// Filter's words reach under the control's column, so their row starts this far below its icon;
   /// with the line's own leading they stay clear of it at any text size, and the tile keeps its
   /// height at 100% text.
-  static const double _belowControl = 5;
+  static const double _belowControl = 7;
   static const double _filterRowsGap =
       EffectSettingsControl.bottomFromTop - _topPadding - _iconSize + _belowControl;
   static const EdgeInsetsDirectional _widePadding = EdgeInsetsDirectional.fromSTEB(
@@ -369,13 +380,9 @@ class _TileFace extends StatelessWidget {
   Widget build(BuildContext context) {
     final icon = Icon(_iconOf(effect), size: _iconSize, color: color);
     final nameText = Text(name, style: AppEffectsText.tileName.copyWith(color: color));
-    final isOneLine = effect == SoundEffect.filter;
     final amountText = Text(
       amount,
       textAlign: TextAlign.end,
-      maxLines: isOneLine ? 1 : null,
-      softWrap: !isOneLine,
-      overflow: isOneLine ? TextOverflow.fade : null,
       style: (isOn ? AppEffectsText.tileAmountOn : AppEffectsText.tileAmount).copyWith(
         color: color,
       ),
@@ -419,27 +426,26 @@ class _TileFace extends StatelessWidget {
           spacing: isFilter ? _filterRowsGap : 0,
           children: [
             // Filter's words ("120 Hz–5.3 kHz") are too long beside the control: they sit at
-            // the end of the name's row, on one line.
+            // the end of the name's row, or below the name in a narrow tile.
             if (isFilter) ...[
               Row(children: [icon]),
-              Row(
-                spacing: _gap,
-                children: [
-                  nameText,
-                  // At 360 wide, "240 Hz–3.1 kHz" needs a little less than its full size.
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: amountText,
-                    ),
-                  ),
-                ],
-              ),
+              if (hasAmountBelowName)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [nameText, amountText],
+                )
+              else
+                Row(
+                  spacing: TileRoom.leastFilterGap,
+                  children: [
+                    nameText,
+                    Expanded(child: amountText),
+                  ],
+                ),
             ] else ...[
               Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  end: EffectSettingsControl.faceEnd - _sidePadding,
+                padding: EdgeInsetsDirectional.only(
+                  end: EffectSettingsControl.faceEndWith(clearance) - _sidePadding,
                 ),
                 child: Row(
                   spacing: _gap,

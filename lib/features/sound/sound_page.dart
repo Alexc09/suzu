@@ -179,7 +179,7 @@ class _SoundBody extends ConsumerWidget {
             key: const ValueKey(SoundView.simple),
             sound: settings,
             tuning: tuning,
-            onPreset: viewModel.choosePreset,
+            onPreset: actions.choosePreset,
             onBass: (db) {
               SoundActions.tickIfZero(settings.bassDb, edits.snapSliderDb(db));
               viewModel.setBass(db);

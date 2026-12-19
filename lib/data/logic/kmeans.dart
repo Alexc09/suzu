@@ -15,7 +15,7 @@ class KMeansResult {
 }
 
 /// Spherical k-means on normalised rows, as in the Python reference
-/// (music-lora `tagger/mixes.py`): repeat [iterations] times: put each row
+/// (the private research): repeat [iterations] times: put each row
 /// in the group of its most similar centre, and move each centre to the
 /// normalised mean of its rows. A group that ends up empty keeps its old
 /// centre.

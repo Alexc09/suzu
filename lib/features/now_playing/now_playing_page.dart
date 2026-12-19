@@ -141,6 +141,7 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   @override
   Widget build(BuildContext context) {
     final songId = ref.watch(nowPlayingSongIdProvider);
+    ref.listen(chordsAskedProvider, (_, _) => setState(() => _mode = NowPlayingMode.chords));
     final hasCoverBehind = songId != null && ref.watch(coloursFollowSongProvider);
     // Back from the lyrics or the chords goes back to the cover first, as Queue and Sound go back to Now playing
     // (review R2-E02).

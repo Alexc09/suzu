@@ -54,6 +54,9 @@ class SoundTuning {
   /// The preset ids the app has names for, in the order the chips show.
   static const List<String> presetIds = ['flat', 'bass', 'vocal', 'treble', 'classical', 'night'];
 
+  /// Set by hand: the chip "Custom" shows.
+  static bool isCustom(String preset) => !presetIds.contains(preset);
+
   static const _defaultPopularIds = [
     'oratory1990-sennheiser-hd-600',
     'oratory1990-sennheiser-hd-650',

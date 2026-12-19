@@ -2,8 +2,11 @@ package dev.musicplayer.music_player.widget
 
 import android.content.Context
 import android.content.Intent
+import android.widget.RemoteViews
 import androidx.test.core.app.ApplicationProvider
 import dev.musicplayer.music_player.R
+import dev.musicplayer.music_player.car.CarLibraryStore
+import dev.musicplayer.music_player.car.CarTestKit
 import dev.musicplayer.music_player.extras.ExtrasFromApp
 import dev.musicplayer.music_player.extras.ExtrasTap
 import dev.musicplayer.music_player.extras.NowPlayingExtras
@@ -116,6 +119,38 @@ class PlayerWidgetTest {
         assertEquals(WidgetTap.ShuffleAll, content.playTap)
     }
 
+    /** Android draws a widget only from classes marked [RemoteViews.RemoteView]; a plain View is not. */
+    @Test
+    fun theWidgetLayoutsHoldOnlyViewsAWidgetMayHold() {
+        for (layout in listOf("widget_player_small", "widget_player_large")) {
+            // The Gradle test's working folder is the app module.
+            val tags = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(java.io.File("src/main/res/layout/$layout.xml"))
+                .getElementsByTagName("*")
+            val notAllowed = (0 until tags.length).map { tags.item(it).nodeName }.distinct().filterNot(::isWidgetView)
+            assertEquals("$layout.xml", emptyList<String>(), notAllowed)
+        }
+        assertFalse(isWidgetView("View"))
+    }
+
+    /** A widget of n cells may ask for at most 70 × n − 30 dp, or launchers give it another size. */
+    @Test
+    fun theMinimumSizesFitTheCellsTheWidgetsAreMadeFor() {
+        for (info in listOf("widget_player_small_info", "widget_player_large_info")) {
+            val widget = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(java.io.File("src/main/res/xml/$info.xml")).documentElement
+            for ((minimum, cells) in listOf("minWidth" to "targetCellWidth", "minHeight" to "targetCellHeight")) {
+                val minimumDp = widget.getAttribute("android:$minimum").removeSuffix("dp").toInt()
+                assertEquals("$info $minimum", 70 * widget.getAttribute("android:$cells").toInt() - 30, minimumDp)
+            }
+        }
+    }
+
+    /** Finds the class of a layout tag as Android's LayoutInflater does. */
+    private fun isWidgetView(tag: String): Boolean = listOf("android.widget.", "android.webkit.", "android.app.", "android.view.")
+        .firstNotNullOfOrNull { runCatching { Class.forName(it + tag) }.getOrNull() }
+        ?.isAnnotationPresent(RemoteViews.RemoteView::class.java) == true
+
     @Test
     fun theHeartOpensTheAppWhileTheAppIsNotRunning() {
         assertEquals(WidgetTap.OpenApp, content(PlayerWidgetSize.LARGE, song(canLike = false)).likeTap)
@@ -188,6 +223,42 @@ class PlayerWidgetTest {
         assertFalse("a token works once", ShuffleAllToken.consume(token))
         assertFalse("another app has no token", ShuffleAllToken.consume(null))
         assertFalse(ShuffleAllToken.consume("guess"))
+    }
+
+    @Test
+    fun playWithTheAppGoneStartsShuffleAllAndWithAQueuePlaysIt() {
+        val app = context as android.app.Application
+        val play = shadowOf(PlayerWidgetIntents(context).playPause(isPlaying = false)).savedIntent
+        assertEquals(WidgetActionReceiver::class.java.name, play.component?.className)
+        val widgets = PlayerWidgetUpdater.inThisProcess(context)
+        // These tests run without the app's manifest.
+        androidx.core.content.ContextCompat.registerReceiver(
+            app,
+            WidgetActionReceiver(),
+            android.content.IntentFilter(play.action),
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED,
+        )
+
+        fun tapPlay(): Intent? {
+            context.sendBroadcast(Intent(play.action))
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            // The widgets are drawn one after another on their own thread.
+            java.util.concurrent.CountDownLatch(1).also { drawn -> widgets.redraw { drawn.countDown() } }
+                .await(5, java.util.concurrent.TimeUnit.SECONDS)
+            return shadowOf(app).nextStartedService
+        }
+
+        assertEquals("no songs to shuffle", null, tapPlay())
+
+        CarLibraryStore.inThisProcess(context).save(CarTestKit.snapshotJson)
+        assertEquals(WidgetActionReceiver.ACTION_SHUFFLE_ALL, tapPlay()?.action)
+
+        widgets.push(PlayerSnapshot(7, 42, "Paper Lanterns", "Made-Up Band", isPlaying = false, positionMs = 0, durationMs = 1))
+        try {
+            assertEquals(Intent.ACTION_MEDIA_BUTTON, tapPlay()?.action)
+        } finally {
+            widgets.push(null)
+        }
     }
 
     @Test

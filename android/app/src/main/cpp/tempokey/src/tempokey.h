@@ -1,4 +1,4 @@
-/* tempokey: BPM and musical key with Essentia 2.1b6 (same settings as the computer tagger, tagger/tag.py).
+/* tempokey: BPM and musical key with Essentia 2.1b6 (same settings as the computer tagger).
  *
  * Input: mono float samples (channel average) at the file's own sample rate.
  * The library resamples to 44.1 kHz with Essentia's Resample (libsamplerate, quality 1 like MonoLoader),

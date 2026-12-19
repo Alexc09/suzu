@@ -26,6 +26,10 @@ class FakeLibraryService implements LibraryService {
   /// What the user picks in the permission dialog.
   bool grantsPermissionOnRequest;
 
+  /// Android shows its dialog at most twice; a "no" to the second one is for good.
+  static const int maxPermissionDialogs = 2;
+  bool isPermissionBlocked = false;
+
   /// How many times the permission dialog was shown.
   int permissionRequestCount = 0;
 
@@ -40,12 +44,16 @@ class FakeLibraryService implements LibraryService {
 
   @override
   Future<bool> requestAudioPermission() async {
-    if (!isPermissionGranted) {
+    if (!isPermissionGranted && !isPermissionBlocked) {
       permissionRequestCount++;
       isPermissionGranted = grantsPermissionOnRequest;
+      isPermissionBlocked = !isPermissionGranted && permissionRequestCount >= maxPermissionDialogs;
     }
     return isPermissionGranted;
   }
+
+  @override
+  Future<bool> isAudioPermissionBlocked() async => isPermissionBlocked && !isPermissionGranted;
 
   @override
   Future<bool> requestNotificationPermission() async {

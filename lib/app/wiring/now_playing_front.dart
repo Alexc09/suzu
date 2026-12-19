@@ -28,11 +28,16 @@ final nowPlayingObserverProvider = Provider<NowPlayingObserver>((ref) => NowPlay
 
 /// Brings Now playing to the front. When it is open already, what covers it (the Queue, a sheet, a
 /// menu) closes, so there is never a second one. A page that asks before it closes stays in front.
-void showNowPlaying(NavigatorState navigator, {required bool isOpen}) {
+/// [startsInChords] counts only when it opens here; [chordsAskedProvider] is for the open one.
+void showNowPlaying(
+  NavigatorState navigator, {
+  required bool isOpen,
+  bool startsInChords = false,
+}) {
   if (isOpen) {
     navigator.popUntil((route) => route is NowPlayingRoute || asksBeforeClosing(route));
   } else {
-    unawaited(navigator.push(NowPlayingPage.route()));
+    unawaited(navigator.push(NowPlayingPage.route(startsInChords: startsInChords)));
   }
 }
 

@@ -1,5 +1,5 @@
 // Spoken-language guess for a sung clip with whisper.cpp (MIT): language detection only, no
-// transcription. Shared by the Android JNI library and the Mac parity tool (music-lora research).
+// transcription. Shared by the Android JNI library and the Mac parity tool (private research).
 #pragma once
 
 #include <string>

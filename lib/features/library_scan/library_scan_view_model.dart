@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/clock.dart';
 import 'package:music_player/data/providers.dart' hide clockProvider;
 import 'package:music_player/platform/models.dart';
+import 'package:music_player/platform/music_access.dart';
 import 'package:music_player/platform/providers.dart';
 
 import 'library_scan_service.dart';
@@ -96,10 +97,10 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
     }
   }
 
-  /// "Turn it back on": asks Android for music access again and rescans when it is granted.
+  /// "Turn it back on" ([turnOnMusicAccess]); rescans when access is on.
   /// Returns whether access is on now.
   Future<bool> turnAccessBackOn() async {
-    final isGranted = await ref.read(libraryServiceProvider).requestAudioPermission();
+    final isGranted = await turnOnMusicAccess(ref);
     if (isGranted) await scan();
     return isGranted;
   }

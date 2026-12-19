@@ -58,8 +58,8 @@ class SongAnalysis(
 
 /**
  * Turns one song into its AI tags: platform decode → mono → Essentia's linear resample to 16 kHz →
- * log-mel → EffNet per patch → heads averaged over patches (the reference is music-lora
- * research/on-phone-tagging/run_effnet.py, which matched the computer's tags on 20 of 20 songs).
+ * log-mel → EffNet per patch → heads averaged over patches (the reference is
+ * the private research's version, which matched the computer's tags on 20 of 20 songs).
  * The log-mel streams into [PatchTagger], which holds at most 10 minutes of it, so memory does not
  * grow with the song's length.
  * Then, as tag.py does, the sung language (Whisper on the middle 30 s, only for songs the voice head

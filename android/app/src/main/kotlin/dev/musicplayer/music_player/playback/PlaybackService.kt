@@ -88,6 +88,7 @@ class PlaybackService : MediaLibraryService() {
     private var watchdog: PlaybackWatchdog? = null
     private var freshOutput: FreshAudioOutput? = null
     private var pausedControls: PausedControls? = null
+    private val foregroundPromise = ForegroundPromise(this)
     private var notificationId = NOTIFICATION_IDS.first()
 
     /** A second freeze in the same play of a song skips it like a failed song. */
@@ -239,6 +240,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        foregroundPromise.onStart()
         if (startWidgetShuffleAll(intent)) return START_NOT_STICKY
         if (BuildConfig.IS_FREEZE_SWITCH_ON && intent?.action == ACTION_FREEZE_FOR_TEST) {
             Log.w(TAG, "Freeze test switch: the playback thread spins in the sound step now")
@@ -314,6 +316,9 @@ class PlaybackService : MediaLibraryService() {
         // The service is exported: only the widget receiver's one-time token counts.
         if (!ShuffleAllToken.consume(intent.getStringExtra(WidgetActionReceiver.EXTRA_TOKEN))) return true
         val executor = carExecutor ?: return true
+        // Media3 shows the notification, and keeps the service in the foreground, only for a session
+        // it knows. It learns of one when a controller connects, and here none has to.
+        session?.let(::addSession)
         val store = CarLibraryStore.inThisProcess(this)
         executor.execute {
             val songs = store.current().songs
@@ -394,6 +399,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         pausedControls?.onAppClosed()
+        foregroundPromise.keepNow()
         super.onTaskRemoved(rootIntent)
     }
 
@@ -438,6 +444,7 @@ class PlaybackService : MediaLibraryService() {
         session
 
     override fun onDestroy() {
+        foregroundPromise.onDestroy()
         watchdog?.stop()
         watchdog = null
         freshOutput?.release()

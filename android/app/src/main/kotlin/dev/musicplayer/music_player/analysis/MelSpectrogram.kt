@@ -10,7 +10,7 @@ import kotlin.math.min
 
 /**
  * Essentia's `TensorflowInputMusiCNN` log-mel front-end for Discogs-EffNet, on 16 kHz mono audio.
- * Every constant follows music-lora research/on-phone-tagging/frontend.py, which matches Essentia
+ * Every constant follows the private research's front-end, which matches Essentia
  * 2.1b6 to max 6.1e-05:
  * - frames of 512 samples, hop 256, frame k centred on sample 256·k with zero padding at both ends;
  * - symmetric Hann window, power spectrum (257 bins);

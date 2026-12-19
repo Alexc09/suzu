@@ -483,6 +483,24 @@ void main() {
       expect(await phone.db.select(phone.db.playlists).get(), isEmpty);
     });
 
+    testWidgets('an Undo restore that fails says so', (tester) async {
+      phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
+      await show(tester, const RestorePage());
+      await tester.tap(find.text('Yesterday, 3:00 AM'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Restore'));
+      await tester.pumpAndSettle();
+      await phone.db.customStatement(
+        "CREATE TRIGGER broken BEFORE DELETE ON playlists BEGIN SELECT RAISE(ABORT, 'broken'); END",
+      );
+
+      await tester.tap(find.text('Undo restore'));
+      await tester.pumpAndSettle();
+      expect(find.text('Couldn’t undo the restore'), findsOneWidget);
+      expect(find.textContaining('Back to how things were'), findsNothing);
+      expect(await phone.db.select(phone.db.playlists).get(), hasLength(1));
+    });
+
     testWidgets('Song analysis: on the Backup page, the restore sheet and What came back', (
       tester,
     ) async {

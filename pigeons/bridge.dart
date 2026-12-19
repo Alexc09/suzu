@@ -172,6 +172,9 @@ abstract class LibraryHostApi {
   @async
   bool requestAudioPermission();
 
+  /// Android refused music access for good: a request shows no dialog any more.
+  bool isAudioPermissionBlocked();
+
   /// Android 13+'s notification permission, asked when song analysis is turned on (true below 13).
   @async
   bool requestNotificationPermission();

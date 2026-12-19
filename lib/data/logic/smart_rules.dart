@@ -147,6 +147,9 @@ enum SmartField {
   /// The rule may ask for "All of these" ([SmartRule.needsAll]).
   bool get canNeedAll => this == mood;
 
+  /// What the user did with the song in the app, not a fact from its file.
+  bool get isFromUser => this == plays || this == liked || this == rating;
+
   /// The stored values of a [SmartValueKind.choice] field, in the design's order; null for the
   /// other kinds (their values come from the library).
   List<String>? get choices => switch (this) {

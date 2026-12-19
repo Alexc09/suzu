@@ -8,6 +8,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,11 +25,19 @@ class AudioPermissionTest {
     private val permission = AudioPermission(activity)
 
     /** Starts [ask], answers Android's dialog with [grant], and returns what was asked and the result. */
-    private fun answer(ask: suspend () -> Boolean, grant: Boolean): Pair<Array<String>, Boolean> =
+    private fun answer(
+        ask: suspend () -> Boolean,
+        grant: Boolean,
+        canExplainAfter: Boolean = false,
+    ): Pair<Array<String>, Boolean> =
         runBlocking {
             val result = async(start = CoroutineStart.UNDISPATCHED) { ask() }
             val asked = shadowOf(activity).lastRequestedPermission
             if (grant) shadowOf(activity).grantPermissions(*asked.requestedPermissions)
+            shadowOf(activity.packageManager).setShouldShowRequestPermissionRationale(
+                Manifest.permission.READ_MEDIA_AUDIO,
+                canExplainAfter,
+            )
             permission.onRequestPermissionsResult(asked.requestCode)
             asked.requestedPermissions to result.await()
         }
@@ -39,6 +48,34 @@ class AudioPermissionTest {
 
         assertArrayEquals(arrayOf(Manifest.permission.READ_MEDIA_AUDIO), asked)
         assertTrue(granted)
+    }
+
+    private fun refuse(canExplainAfter: Boolean) {
+        answer({ permission.request() }, grant = false, canExplainAfter = canExplainAfter)
+    }
+
+    @Test
+    fun theSecondNoIsForGoodAlsoAfterARestart() {
+        refuse(canExplainAfter = true)
+        assertFalse("Android asks once more", permission.isBlocked())
+        refuse(canExplainAfter = false)
+        assertTrue(permission.isBlocked())
+        assertTrue("the app was started again", AudioPermission(activity).isBlocked())
+    }
+
+    @Test
+    fun aFirstDialogClosedWithoutAnAnswerIsNotForGood() {
+        refuse(canExplainAfter = false)
+        assertFalse(permission.isBlocked())
+    }
+
+    @Test
+    fun accessThatWasOnAgainStartsAnew() {
+        refuse(canExplainAfter = true)
+        answer({ permission.request() }, grant = true)
+        shadowOf(activity).denyPermissions(Manifest.permission.READ_MEDIA_AUDIO)
+        refuse(canExplainAfter = false)
+        assertFalse(permission.isBlocked())
     }
 
     @Test

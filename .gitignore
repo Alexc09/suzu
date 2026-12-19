@@ -45,7 +45,7 @@ app.*.map.json
 /android/app/release
 
 # Essentia models (CC BY-NC-SA 4.0, non-commercial): copied in for local builds only, never committed.
-# Copy them from the music-lora research (research/on-phone-tagging/get_models.sh).
+# They come from the private research.
 # The Whisper language model (MIT) also lives there: tool/get_whisper_model.sh downloads it.
 /android/app/src/main/assets/models/
 

@@ -239,12 +239,7 @@ class StylesActions {
     final fixId = await _addFix(key, LabelFixAction.hide, null);
     return () async {
       await _removeFix(key, fixId);
-      if (pinIndex < 0) return;
-      await _labels.pin(key.kind, key.label);
-      final pinnedCount = (await _labels.watchPinnedLabels().first).length;
-      if (pinIndex < pinnedCount - 1) {
-        await _labels.movePinned(pinnedCount - 1, pinIndex);
-      }
+      if (pinIndex >= 0) await _labels.pinAt(key.kind, key.label, pinIndex);
     };
   }
 

@@ -82,6 +82,9 @@ abstract final class AppMotion {
 
   static const Duration snackbarVisible = Duration(seconds: 4);
 
+  /// A message whose Undo waits while it is touched.
+  static const Duration undoSnackbarVisible = Duration(seconds: 5);
+
   /// Selection mode (design tonal-select.js): a long-press this long without moving starts it.
   static const Duration selectionLongPress = Duration(milliseconds: 450);
 
