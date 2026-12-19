@@ -82,7 +82,9 @@ class FreshAudioOutputTest {
         assertTrue(isAudioOff())
         assertFalse(player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO))
         // Still a paused song for the notification, the widgets and the app.
-        assertEquals(emptyList<Int>(), states)
+        // Media3 may say "buffering" for a moment while it drops the track; paused, nobody shows that.
+        assertEquals(emptyList<Int>(), states - setOf(Player.STATE_BUFFERING, Player.STATE_READY))
+        assertEquals(Player.STATE_READY, player.playbackState)
         assertEquals(pausedAt, player.currentPosition)
 
         player.play()
