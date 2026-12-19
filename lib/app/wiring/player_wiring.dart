@@ -211,7 +211,7 @@ Future<void> queueSongsWithSnackBar(Ref ref, List<int> songIds, {required bool i
     message = l10n.mixesAddedToEnd;
   } else if (queuedIds.length == 1) {
     final songs = await ref.read(libraryRepositoryProvider).songsByIds(queuedIds);
-    message = songs.isEmpty ? l10n.mixesPlaysNext : l10n.queuePlaysNext(songs.single.title);
+    message = songs.isEmpty ? l10n.queuePlaysNextCount(1) : l10n.queuePlaysNext(songs.single.title);
   } else {
     message = l10n.queuePlaysNextCount(queuedIds.length);
   }

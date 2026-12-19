@@ -1396,12 +1396,6 @@ abstract class AppLocalizations {
   /// **'Add to end of queue'**
   String get mixesAddToEnd;
 
-  /// No description provided for @mixesPlaysNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Plays next'**
-  String get mixesPlaysNext;
-
   /// No description provided for @mixesAddedToEnd.
   ///
   /// In en, this message translates to:

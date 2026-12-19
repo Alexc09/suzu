@@ -931,9 +931,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixesAddToEnd => 'Add to end of queue';
 
   @override
-  String get mixesPlaysNext => 'Plays next';
-
-  @override
   String get mixesAddedToEnd => 'Added to the end of the queue';
 
   @override
