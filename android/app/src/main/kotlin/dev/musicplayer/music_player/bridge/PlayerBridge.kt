@@ -122,7 +122,8 @@ class PlayerBridge(
         require(startIndex in items.indices.first.toLong()..items.indices.last.toLong()) {
             "startIndex $startIndex is outside the queue of ${items.size} songs"
         }
-        openedFiles.onQueueStarts(items.map { it.songId }, openedFileId)
+        val before = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId.toLongOrNull() }
+        openedFiles.onQueueReplaced(before, items.map { it.songId }, openedFileId, isPlayed = playWhenReady)
         player.setMediaItems(toKnownMediaItems(items), startIndex.toInt(), startPositionMs)
         openedFiles.onQueueSet(items.map { it.songId })
         player.playWhenReady = playWhenReady
