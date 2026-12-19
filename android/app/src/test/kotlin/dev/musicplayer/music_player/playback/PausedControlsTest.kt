@@ -83,6 +83,14 @@ class PausedControlsTest {
     }
 
     @Test
+    fun theLatestAlarmStillComesBeforeAndroidHidesTheCard() {
+        setPlaying(true)
+        setPlaying(false)
+        val latestMs = requireNotNull(alarm.delayMs) * (1 + ALARM_DELAY_AT_MOST)
+        assertTrue(latestMs < CARD_HIDDEN_AFTER_MS)
+    }
+
+    @Test
     fun itStopsShowingAfterTwelveHours() {
         setPlaying(true)
         setPlaying(false)
@@ -121,5 +129,13 @@ class PausedControlsTest {
         controls.onTimelineChanged(Timeline.EMPTY, Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED)
         assertFalse(stay.isOn)
         assertNull(alarm.delayMs)
+    }
+
+    private companion object {
+        /** AlarmManager.set: its window is three quarters of the time until the alarm. */
+        const val ALARM_DELAY_AT_MOST = 0.75
+
+        /** Android's media card goes this long after the pause, or after it was posted anew. */
+        const val CARD_HIDDEN_AFTER_MS = 10 * 60_000L
     }
 }

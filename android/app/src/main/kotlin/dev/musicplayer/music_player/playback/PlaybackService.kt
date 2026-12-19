@@ -88,6 +88,7 @@ class PlaybackService : MediaLibraryService() {
     private var watchdog: PlaybackWatchdog? = null
     private var freshOutput: FreshAudioOutput? = null
     private var pausedControls: PausedControls? = null
+    private var notificationId = NOTIFICATION_IDS.first()
 
     /** A second freeze in the same play of a song skips it like a failed song. */
     private val secondFreezeRule = SecondFreezeRule()
@@ -227,7 +228,8 @@ class PlaybackService : MediaLibraryService() {
     @OptIn(UnstableApi::class) // DefaultMediaNotificationProvider.setSmallIcon
     private fun useBellNotificationIcon() {
         setMediaNotificationProvider(
-            DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) },
+            DefaultMediaNotificationProvider.Builder(this).setNotificationIdProvider { notificationId }.build()
+                .apply { setSmallIcon(R.drawable.ic_notification) },
         )
     }
 
@@ -368,11 +370,18 @@ class PlaybackService : MediaLibraryService() {
         PausedControlsReceiver.running = it
     }
 
-    /** Android hides the card of a notification it knows for good; only a new one shows again. */
-    @OptIn(UnstableApi::class) // DEFAULT_NOTIFICATION_ID
+    /**
+     * Android hides the card of a notification it knows for good; only a new one shows again. So the
+     * notification changes its id. That also works in the first minutes after a pause, while the
+     * service is in the foreground and its notification can't be cancelled: Android takes the old one
+     * away itself when the new one replaces it. Later, the cancel does.
+     */
+    @OptIn(UnstableApi::class) // triggerNotificationUpdate
     private fun showNotificationAgain() {
-        getSystemService(NotificationManager::class.java).cancel(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID)
+        val oldId = notificationId
+        notificationId = NOTIFICATION_IDS.first { it != oldId }
         triggerNotificationUpdate()
+        getSystemService(NotificationManager::class.java).cancel(oldId)
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -579,6 +588,10 @@ class PlaybackService : MediaLibraryService() {
 
     private companion object {
         const val TAG = "PlaybackService"
+
+        /** The music notification has one of these at a time ([showNotificationAgain]). */
+        @OptIn(UnstableApi::class) // DEFAULT_NOTIFICATION_ID
+        val NOTIFICATION_IDS = listOf(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, 1002)
 
         /** Freezes the playback thread on purpose; only in builds made with the freezeSwitch Gradle property. */
         const val ACTION_FREEZE_FOR_TEST = "dev.musicplayer.music_player.FREEZE_FOR_TEST"

@@ -14,14 +14,16 @@ import androidx.media3.common.Timeline
 
 /**
  * Keeps the notification and lock screen controls of paused music. Two things take them away:
- * - Android hides a media card about 10 minutes after the pause, though its notification is still
- *   there. [showAgain] posts it anew every [SHOW_AGAIN_EVERY_MS], by an alarm that does not wake
- *   the phone: one that is due while it sleeps runs when the user wakes it.
+ * - Android hides a media card 10 minutes after the pause, though its notification is still there.
+ *   [showAgain] posts it anew before that, every [SHOW_AGAIN_EVERY_MS], by an alarm that does not
+ *   wake the phone: one that is due while it sleeps runs when the user wakes it.
  * - Android stops a service that has left the foreground about a minute later, which happens
  *   10 minutes after a pause. [stay] keeps it as long as music is loaded.
  *
- * Both end when the user swipes the card away ([onStoppedByController]), closes the app, or the
- * queue is emptied. Runs on the main thread.
+ * Both end when the user dismisses the card ([onStoppedByController]), closes the app, or the queue
+ * is emptied. Android's own card, unlike Samsung's, tells nobody when it is swiped away (only when
+ * it is held and then dismissed), so a swiped one comes back with the next [showAgain]. Runs on the
+ * main thread.
  */
 class PausedControls(
     private val player: Player,
@@ -68,8 +70,11 @@ class PausedControls(
     }
 
     companion object {
-        /** Just after Media3 leaves the foreground and Android hides the card (both 10 minutes). */
-        const val SHOW_AGAIN_EVERY_MS = 11 * 60_000L
+        /**
+         * Android delivers such an alarm up to three quarters of its time late, so this one comes
+         * after 5 to 9 minutes: always before the card is hidden.
+         */
+        const val SHOW_AGAIN_EVERY_MS = 5 * 60_000L
 
         /** Music paused yesterday is not pushed back onto the lock screen. */
         const val SHOW_FOR_AT_MOST_MS = 12 * 60 * 60_000L
