@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit
  */
 class Mp4AudioCutter(private val context: Context, private val tags: TagWriter) : SongCutter {
 
-    override fun cut(source: File, target: File, range: TrimRange): Long {
+    override fun cut(source: File, target: File, range: TrimRange): CutLength {
         val sourceMs = durationMsOf(source) ?: throw TrimCutException("No AAC track")
         val endMs = (range.endMs ?: sourceMs).coerceAtMost(sourceMs)
         if (endMs - range.startMs < TrimRange.MIN_KEPT_MS) throw TrimTooShortException()
@@ -42,7 +42,7 @@ class Mp4AudioCutter(private val context: Context, private val tags: TagWriter) 
             Log.w(TAG, "Couldn't copy the tags back")
             throw TrimCutException("Can't copy the tags back")
         }
-        return endMs - range.startMs
+        return CutLength(endMs - range.startMs, PRECISION_MS)
     }
 
     private fun export(item: EditedMediaItem, target: File) {
@@ -80,6 +80,9 @@ class Mp4AudioCutter(private val context: Context, private val tags: TagWriter) 
         private const val TAG = "Mp4AudioCutter"
         private const val AAC_MIME = "audio/mp4a-latm"
         private const val EXPORT_TIMEOUT_MINUTES = 10L
+
+        /** One AAC frame at each end: the longest usual ones (HE-AAC, 2048 samples) last 46 ms. */
+        private const val PRECISION_MS = 100L
 
         /** Whether [extractor]'s file holds exactly one track, AAC audio. */
         fun isAacOnly(extractor: MediaExtractor): Boolean =

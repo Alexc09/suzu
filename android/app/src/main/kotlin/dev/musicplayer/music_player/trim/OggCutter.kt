@@ -36,7 +36,7 @@ class OggCutter : CheckingSongCutter {
     override fun canCut(channel: FileChannel): Boolean =
         isReadable { OggLayout.read(channel.mapWhole()) }
 
-    override fun cut(source: File, target: File, range: TrimRange): Long {
+    override fun cut(source: File, target: File, range: TrimRange): CutLength {
         val bytes = source.mapWhole()
         val layout = OggLayout.read(bytes)
         val plan = plan(layout, range)
@@ -48,7 +48,11 @@ class OggCutter : CheckingSongCutter {
             file.fd.sync()
         }
         check(layout, plan, OggLayout.read(target.mapWhole()))
-        return plan.playedSamples * MS_PER_SECOND / layout.codec.sampleRate
+        val sampleRate = layout.codec.sampleRate
+        return CutLength(
+            plan.playedSamples * MS_PER_SECOND / sampleRate,
+            precisionMs = layout.codec.startPrecision * MS_PER_SECOND / sampleRate,
+        )
     }
 
     private fun plan(layout: OggLayout, range: TrimRange): Plan {

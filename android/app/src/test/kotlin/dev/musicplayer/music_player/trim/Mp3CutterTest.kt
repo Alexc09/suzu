@@ -25,7 +25,7 @@ class Mp3CutterTest {
     private fun cut(bytes: ByteArray, startMs: Long, endMs: Long?): Pair<ByteArray, Long> {
         val source = temp.newFile("in.mp3").apply { writeBytes(bytes) }
         val target = File(temp.root, "out.mp3")
-        val durationMs = Mp3Cutter().cut(source, target, TrimRange(startMs, endMs))
+        val durationMs = Mp3Cutter().cut(source, target, TrimRange(startMs, endMs)).durationMs
         return target.readBytes() to durationMs
     }
 
@@ -125,6 +125,29 @@ class Mp3CutterTest {
     @Test
     fun refusesToKeepLessThanOneSecond() {
         assertThrows(TrimTooShortException::class.java) { cut(song(), 2000, 2900) }
+    }
+
+    @Test
+    fun refusesAFileThatChangesItsSampleRate() {
+        val song = TestMp3.frames(200)
+        val other = TestMp3.framesAt48Khz(200)
+        val joined = mapOf(
+            "the second half" to song + other,
+            "the middle" to song + other + song,
+            "after a tag of its own" to song + TestMp3.id3v2("TIT2 the second song") + other,
+            "one frame" to song + TestMp3.framesAt48Khz(1) + song,
+            "the last frame" to song + TestMp3.framesAt48Khz(1),
+        )
+        for ((what, bytes) in joined) {
+            temp.root.listFiles()!!.forEach { it.delete() }
+            assertThrows(what, TrimCutException::class.java) { cut(bytes, 1000, 4000) }
+        }
+    }
+
+    @Test
+    fun aCutOffLastFrameIsNoOtherStream() {
+        val (_, durationMs) = cut(TestMp3.frames(frameCount) + TestMp3.frame(1).copyOf(200), 0, null)
+        assertEquals(frameCount * 1152L * 1000 / 44100, durationMs)
     }
 
     @Test

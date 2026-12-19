@@ -27,7 +27,7 @@ class FlacCutter : CheckingSongCutter {
             ?: throw TrimCutException("No FLAC frames")
     }
 
-    override fun cut(source: File, target: File, range: TrimRange): Long {
+    override fun cut(source: File, target: File, range: TrimRange): CutLength {
         val bytes = source.mapWhole()
         val layout = FlacLayout.read(bytes)
         val frames = keptFrames(layout, range)
@@ -39,7 +39,10 @@ class FlacCutter : CheckingSongCutter {
             file.fd.sync()
         }
         check(bytes, layout, target.mapWhole(), keptSamples)
-        return keptSamples * MS_PER_SECOND / layout.metadata.sampleRate
+        val sampleRate = layout.metadata.sampleRate
+        // At most half a frame at each end, or one frame more than asked (see keptFrames).
+        val precisionMs = layout.metadata.largestBlockSize * MS_PER_SECOND / sampleRate + 1
+        return CutLength(keptSamples * MS_PER_SECOND / sampleRate, precisionMs)
     }
 
     private fun keptFrames(layout: FlacLayout, range: TrimRange): IntRange {

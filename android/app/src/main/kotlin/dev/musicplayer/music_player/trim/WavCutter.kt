@@ -17,7 +17,7 @@ class WavCutter : SongCutter {
 
     private class Chunk(val id: String, val headerOffset: Long, val dataOffset: Long, val size: Long)
 
-    override fun cut(source: File, target: File, range: TrimRange): Long {
+    override fun cut(source: File, target: File, range: TrimRange): CutLength {
         RandomAccessFile(source, "r").use { file ->
             val channel = file.channel
             val chunks = readChunks(channel)
@@ -71,7 +71,7 @@ class WavCutter : SongCutter {
                 out.flush()
                 out.fd.sync()
             }
-            return durationMs
+            return CutLength(durationMs, precisionMs = 0)
         }
     }
 

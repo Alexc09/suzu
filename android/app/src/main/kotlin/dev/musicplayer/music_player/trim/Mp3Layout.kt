@@ -64,11 +64,34 @@ class Mp3Layout(
                     continue
                 }
                 // Junk between frames (or a cut-off last frame): find the next real frame.
-                position = findFrame(bytes, position + 1, trailingStart, first) ?: break
+                val next = findFrame(bytes, position + 1, trailingStart, first)
+                if (hasOtherStream(bytes, position, next ?: trailingStart, trailingStart, first)) {
+                    throw TrimCutException("The sample rate or MPEG version changes inside the file")
+                }
+                position = next ?: break
             }
             if (offsets.isEmpty()) throw TrimCutException("No MPEG audio frames after the header frame")
             if (headerFrame != null && headerFrame.offset + headerFrame.frameBytes > offsets[0]) headerFrame = null
             return Mp3Layout(leadingEnd, headerFrame, offsets.toIntArray(), ends.toIntArray(), trailingStart, first)
+        }
+
+        /**
+         * Whether frames of another stream than [first] stand from [from] to [to] (such as two
+         * songs of other sample rates joined). Skipping them as junk would lose their sound. One
+         * frame is enough right at [from]; after that two in a row, as junk can look like one.
+         */
+        private fun hasOtherStream(bytes: ByteBuffer, from: Int, to: Int, end: Int, first: Mp3FrameHeader): Boolean {
+            val header = Mp3FrameHeader.parse(bytes, from)
+            if (header != null && !header.isSameStreamAs(first)) {
+                val next = from + header.frameBytes
+                if (next == end || Mp3FrameHeader.parse(bytes, next) != null) return true
+            }
+            return (from + 1 until to).any { position ->
+                val other = Mp3FrameHeader.parse(bytes, position)
+                other != null && !other.isSameStreamAs(first) &&
+                    position + other.frameBytes < end &&
+                    Mp3FrameHeader.parse(bytes, position + other.frameBytes)?.isSameStreamAs(other) == true
+            }
         }
 
         private fun ascii(bytes: ByteBuffer, at: Int, text: String): Boolean {

@@ -21,7 +21,7 @@ import java.nio.channels.FileChannel
  */
 class Mp3Cutter : SongCutter {
 
-    override fun cut(source: File, target: File, range: TrimRange): Long {
+    override fun cut(source: File, target: File, range: TrimRange): CutLength {
         RandomAccessFile(source, "r").use { file ->
             val channel = file.channel
             val bytes = channel.map(FileChannel.MapMode.READ_ONLY, 0, channel.size())
@@ -49,7 +49,8 @@ class Mp3Cutter : SongCutter {
                 out.flush()
                 out.fd.sync()
             }
-            return durationMs
+            // Each end lands on the nearest frame edge: at most half a frame away.
+            return CutLength(durationMs, precisionMs = layout.durationMsOf(1) + 1)
         }
     }
 

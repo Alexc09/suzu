@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrimFileTypesTest {
-    private val mp4 = SongCutter { _, _, _ -> 0 }
+    private val mp4 = SongCutter { _, _, _ -> CutLength(0, 0) }
 
     @Test
     fun flacAndOggDependOnTheFile() {

@@ -72,6 +72,42 @@ class SafeTrimTest {
         assertUntouchedAndClean()
     }
 
+    /**
+     * Trims a song that decodes to [songMs] with a cutter that says it wrote [cutMs], and a file
+     * that decodes to just that.
+     */
+    private fun trimTo(cutMs: Long, songMs: Long?, range: TrimRange, precisionMs: Long = 0): TrimProblem? {
+        val cutter = SongCutter { source, target, _ ->
+            source.copyTo(target, overwrite = true)
+            CutLength(cutMs, precisionMs)
+        }
+        val decoder = DecodedLength { file -> if (file.parentFile == workDir) cutMs else songMs }
+        return SafeTrim(store, { cutter }, decoder, songWrite, workDir) { freeBytes }.trim(ID, range).problem
+    }
+
+    @Test
+    fun aCutterThatLosesSoundIsCaughtThoughItsOwnLengthFits() {
+        // 30 s at one sample rate joined to 30 s at another, which the cutter skipped.
+        assertEquals(TrimProblem.VERIFY_FAILED, trimTo(25_000, 60_000, TrimRange(5000, 50_000)))
+        assertEquals(TrimProblem.VERIFY_FAILED, trimTo(25_000, 60_000, TrimRange(5000, null)))
+        assertEquals(TrimProblem.VERIFY_FAILED, trimTo(5800, 10_000, TrimRange(2000, 8000), precisionMs = 99))
+        assertEquals(TrimProblem.VERIFY_FAILED, trimTo(6200, 10_000, TrimRange(2000, 8000), precisionMs = 99))
+        assertEquals(TrimProblem.VERIFY_FAILED, trimTo(8000, null, TrimRange(2000, null)))
+        assertUntouchedAndClean()
+    }
+
+    @Test
+    fun aGoodCutIsNotTakenForLostSound() {
+        // As exact as the format can be cut.
+        assertNull(trimTo(5800, 10_000, TrimRange(2000, 8000), precisionMs = 100))
+        assertNull(trimTo(1200, 10_000, TrimRange(2000, 3000), precisionMs = 100))
+        // The phone took the song for longer than it is, so the end is past its real end.
+        assertNull(trimTo(8000, 10_000, TrimRange(2000, 15_000)))
+        assertNull(trimTo(8000, 10_000, TrimRange(2000, null)))
+        // A header with too low a count stops the decoder early in the old song only.
+        assertNull(trimTo(8000, 5000, TrimRange(2000, null)))
+    }
+
     @Test
     fun aCutCopyThatDoesNotDecodeLeavesTheSong() {
         val procedure = SafeTrim(store, { Mp3Cutter() }, { null }, songWrite, workDir) { freeBytes }

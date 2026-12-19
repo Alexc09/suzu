@@ -35,7 +35,7 @@ class OggCutterTest {
 
     private fun cut(bytes: ByteArray, startMs: Long, endMs: Long?): Pair<List<TestOgg.Page>, Long> {
         val target = File(temp.root, "out.ogg")
-        val durationMs = OggCutter().cut(source(bytes), target, TrimRange(startMs, endMs))
+        val durationMs = OggCutter().cut(source(bytes), target, TrimRange(startMs, endMs)).durationMs
         return TestOgg.pagesOf(target.readBytes()) to durationMs
     }
 

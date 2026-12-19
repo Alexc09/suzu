@@ -11,13 +11,19 @@ data class TrimRange(val startMs: Long, val endMs: Long?) {
     }
 }
 
+/**
+ * What a cutter wrote. [durationMs] is the length the cut file should decode to. [precisionMs] is
+ * how far that may be from the asked range, as a cut lands on whole frames of the format.
+ */
+data class CutLength(val durationMs: Long, val precisionMs: Long)
+
 /** Cuts one file type without changing the type. */
 fun interface SongCutter {
     /**
-     * Writes the kept part of [source] to [target] and returns the length the cut file should
-     * decode to, in ms. Throws [TrimCutException] when the file can't be cut.
+     * Writes the kept part of [source] to [target] and returns its length. Throws
+     * [TrimCutException] when the file can't be cut.
      */
-    fun cut(source: File, target: File, range: TrimRange): Long
+    fun cut(source: File, target: File, range: TrimRange): CutLength
 }
 
 /** A cutter for a type that also has files it can't cut safely: it looks at the file first. */

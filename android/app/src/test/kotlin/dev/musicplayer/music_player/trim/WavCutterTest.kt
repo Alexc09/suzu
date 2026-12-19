@@ -47,7 +47,7 @@ class WavCutterTest {
     private fun cut(bytes: ByteArray, startMs: Long, endMs: Long?): Pair<ByteBuffer, Long> {
         val source = temp.newFile("in.wav").apply { writeBytes(bytes) }
         val target = File(temp.root, "out.wav")
-        val durationMs = WavCutter().cut(source, target, TrimRange(startMs, endMs))
+        val durationMs = WavCutter().cut(source, target, TrimRange(startMs, endMs)).durationMs
         return ByteBuffer.wrap(target.readBytes()).order(ByteOrder.LITTLE_ENDIAN) to durationMs
     }
 

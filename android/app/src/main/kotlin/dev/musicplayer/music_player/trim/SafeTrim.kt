@@ -16,7 +16,7 @@ fun interface DecodedLength {
 /**
  * Cuts one song so the file is either fully cut or left as it was (the user keeps no copy, by
  * their choice, so the procedure must never lose the song): cut a copy into a work file, decode the
- * work file and check its length (within [LENGTH_TOLERANCE_MS] of what the cutter expects), then
+ * work file and check its length against what the cutter expects and against the asked range, then
  * [SafeSongWrite] writes it over the song.
  */
 class SafeTrim(
@@ -67,7 +67,7 @@ class SafeTrim(
     }
 
     private fun cutInto(work: File, original: File, cutter: SongCutter, range: TrimRange): Cut {
-        val expectedMs = try {
+        val expected = try {
             cutter.cut(original, work, range)
         } catch (e: TrimTooShortException) {
             return Cut(problem = TrimProblem.BAD_RANGE)
@@ -77,12 +77,32 @@ class SafeTrim(
             return Cut(problem = TrimProblem.CUT_FAILED)
         }
         val decodedMs = decodedLength.durationMsOf(work)
-        val isAsExpected = decodedMs != null && abs(decodedMs - expectedMs) <= LENGTH_TOLERANCE_MS
-        return if (isAsExpected) Cut(decodedMs) else Cut(problem = TrimProblem.VERIFY_FAILED)
+        val isWhole = decodedMs != null &&
+            abs(decodedMs - expected.durationMs) <= LENGTH_TOLERANCE_MS &&
+            fillsRange(decodedMs, original, range, LENGTH_TOLERANCE_MS + expected.precisionMs)
+        return if (isWhole) Cut(decodedMs) else Cut(problem = TrimProblem.VERIFY_FAILED)
+    }
+
+    /**
+     * Whether [decodedMs] is as long as [range], so that a cutter that skips sound is caught: its
+     * own expected length misses the same sound. Where the range may go past the song's end, the
+     * decoded length of [original] tells where that is, as a file's own header can be wrong.
+     */
+    private fun fillsRange(decodedMs: Long, original: File, range: TrimRange, toleranceMs: Long): Boolean {
+        if (range.endMs != null) {
+            val askedMs = range.endMs - range.startMs
+            if (decodedMs > askedMs + toleranceMs) return false
+            if (decodedMs >= askedMs - toleranceMs) return true
+        }
+        val songMs = decodedLength.durationMsOf(original) ?: return false
+        val endMs = minOf(range.endMs ?: songMs, songMs)
+        // Longer is fine here: a header with too low a frame count makes the decoder stop early in
+        // the old song, and the cut file has the right count.
+        return decodedMs >= endMs - range.startMs - toleranceMs
     }
 
     companion object {
-        /** How far the cut file's decoded length may be from the expected one. */
+        /** How far a decoded length may be off: decoders drop or add some samples at the ends. */
         const val LENGTH_TOLERANCE_MS = 100L
     }
 }

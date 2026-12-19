@@ -29,7 +29,7 @@ class FlacCutterTest {
 
     private fun cut(bytes: ByteArray, startMs: Long, endMs: Long?): Pair<ByteArray, Long> {
         val target = File(temp.root, "out.flac")
-        val durationMs = FlacCutter().cut(source(bytes), target, TrimRange(startMs, endMs))
+        val durationMs = FlacCutter().cut(source(bytes), target, TrimRange(startMs, endMs)).durationMs
         return target.readBytes() to durationMs
     }
 

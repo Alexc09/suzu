@@ -18,6 +18,9 @@ internal sealed class OggCodec {
     /** How far the first page's time may be before the samples in it (they are then not played). */
     abstract val longestNegativeStart: Int
 
+    /** How many samples before the chosen time a cut may start. */
+    abstract val startPrecision: Int
+
     /**
      * How many samples a decoder gives for a packet, from its first two bytes and those of the
      * packet before it (null for the first). Throws [TrimCutException] for a packet it can't read.
@@ -52,6 +55,7 @@ internal class OpusCodec(idPacket: ByteArray) : OggCodec() {
     override val sampleRate = 48_000
     override val preSkip: Int
     override val longestNegativeStart = 0
+    override val startPrecision = 0
 
     init {
         // A higher major version (the upper four bits) may have another layout.
@@ -108,6 +112,7 @@ internal class VorbisCodec private constructor(
 ) : OggCodec() {
     override val preSkip = 0
     override val longestNegativeStart = longBlock
+    override val startPrecision = longBlock / 2
 
     /** Two blocks overlap: the first gives no sound, each next one a quarter of both sizes. */
     override fun samplesOf(packetStart: PacketStart, before: PacketStart?): Int {

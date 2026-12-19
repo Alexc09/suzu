@@ -23,6 +23,13 @@ object TestMp3 {
         it.fill((number % 200 + 1).toByte(), 4, FRAME_BYTES)
     }
 
+    /** [count] frames at 48 kHz (384 bytes each), as when another song was joined on. */
+    fun framesAt48Khz(count: Int): ByteArray = file(
+        *Array(count) {
+            ByteArray(384) { 1 }.also { byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x94.toByte(), 0x00).copyInto(it) }
+        },
+    )
+
     fun id3v2(text: String): ByteArray {
         val body = text.toByteArray(Charsets.US_ASCII)
         val size = body.size
