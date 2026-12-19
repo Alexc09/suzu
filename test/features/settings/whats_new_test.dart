@@ -20,6 +20,23 @@ void main() {
       final versions = result.releases.map((release) => release.version).toList();
       expect(versions.toSet(), hasLength(versions.length));
     });
+
+    test('lists the version of the app, newest version first', () {
+      // "1.2.3" as 1002003.
+      final versions = [
+        for (final release in result.releases)
+          '${release.version}.0'
+              .split('.')
+              .take(3)
+              .fold(0, (number, part) => number * 1000 + int.parse(part)),
+      ];
+      expect(versions, [...versions]..sort((a, b) => b.compareTo(a)));
+      final appVersion = RegExp(
+        r'^version: ([\d.]+)',
+        multiLine: true,
+      ).firstMatch(File('pubspec.yaml').readAsStringSync())!.group(1)!;
+      expect(result.releases.map((release) => release.version), contains(appVersion));
+    });
   });
 
   group('WhatsNew.parse', () {
