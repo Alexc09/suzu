@@ -3967,14 +3967,14 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'History · $count songs played',
-      one: 'History · 1 song played',
+      other: '$count songs before this one',
+      one: '1 song before this one',
     );
     return '$_temp0';
   }
 
   @override
-  String get queueNoHistory => 'No history yet';
+  String get queueNoHistory => 'No songs before this one';
 
   @override
   String queueHistoryShowingLast(int shown, int total) {

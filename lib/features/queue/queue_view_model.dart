@@ -55,10 +55,10 @@ class QueueViewState {
   final Song? current;
   final bool isPlaying;
 
-  /// The last songs played before the current one (at most a page), oldest first.
+  /// The songs just before the current one in the queue (at most a page), in queue order.
   final List<QueueEntry> history;
 
-  /// All songs played before the current one in this queue.
+  /// All songs before the current one in this queue.
   final int historyCount;
 
   /// The History list is open (it starts closed each time the page opens).

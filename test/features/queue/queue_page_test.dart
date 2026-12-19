@@ -247,7 +247,7 @@ void main() {
       tester,
       play: (h) => h.controller.playSongs(h.songIds, listName: 'Rainy Day Mix', startIndex: 2),
     );
-    final history = find.text('History · 2 songs played');
+    final history = find.text('2 songs before this one');
     expect(history, findsOneWidget);
     expect(find.text('Paper Lanterns'), findsNothing, reason: 'History starts closed');
     final card = find.byType(QueueNowPlayingCard);
@@ -268,18 +268,18 @@ void main() {
     await tester.tap(find.text('Blue Static'));
     await settle(tester);
     expect(h.player.state.currentSongId, h.songIds[1]);
-    expect(find.text('History · 1 song played'), findsOneWidget);
+    expect(find.text('1 song before this one'), findsOneWidget);
   });
 
-  testWidgets('the first song shows a greyed "No history yet"', (tester) async {
+  testWidgets('the first song shows a greyed "No songs before this one"', (tester) async {
     await showQueue(
       tester,
       play: (h) => h.controller.playSongs(h.songIds, listName: 'Rainy Day Mix'),
     );
-    expect(find.text('No history yet'), findsOneWidget);
-    await tester.tap(find.text('No history yet'));
+    expect(find.text('No songs before this one'), findsOneWidget);
+    await tester.tap(find.text('No songs before this one'));
     await settle(tester);
-    expect(find.text('No history yet'), findsOneWidget);
+    expect(find.text('No songs before this one'), findsOneWidget);
   });
 
   testWidgets('Clear empties "Added by you"; Undo puts the songs back', (tester) async {
