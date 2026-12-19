@@ -117,10 +117,11 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     final library = ref.watch(smartLibraryProvider).value ?? SmartLibrary.empty;
     final hint = wording.hint(_field, library, tempoWords: ref.watch(tuningProvider).songTags);
     final isRunning = ref.watch(isAnalysisRunningProvider);
+    final source = _field.isFromUser ? null : l10n.smartFromFiles;
 
     return BottomSheetFrame(
       title: wording.fieldName(_field),
-      subtitle: _field.ai ? null : (hint.isEmpty ? l10n.smartFromFiles : hint),
+      subtitle: _field.ai ? null : (hint.isEmpty ? source : hint),
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
