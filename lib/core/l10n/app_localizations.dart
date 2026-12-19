@@ -5194,19 +5194,19 @@ abstract class AppLocalizations {
   /// **'Play more like this'**
   String get queuePlayMoreLikeThis;
 
-  /// Button above Now playing on the Queue page that shows or hides the songs played before this one.
+  /// Button above Now playing on the Queue page that shows or hides the songs before this one in the queue. They may never have played: the user can start in the middle of a list.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{History · 1 song played} other{History · {count} songs played}}'**
+  /// **'{count, plural, =1{1 song before this one} other{{count} songs before this one}}'**
   String queueHistory(int count);
 
-  /// The History button, greyed out, when no song played before this one.
+  /// The same button, greyed out, when the first song of the queue plays.
   ///
   /// In en, this message translates to:
-  /// **'No history yet'**
+  /// **'No songs before this one'**
   String get queueNoHistory;
 
-  /// Under the History list when more songs played than it shows.
+  /// Under the list of songs before this one when there are more than it shows.
   ///
   /// In en, this message translates to:
   /// **'Showing the last {shown} of {total}'**

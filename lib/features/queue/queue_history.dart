@@ -11,8 +11,8 @@ import 'queue_row.dart';
 import 'queue_view_model.dart';
 
 /// The History button above Now playing (design `tonal-queue.js` render(), `.q-hist-btn`):
-/// "History · 12 songs played" with a chevron that turns over while the list is open, or a
-/// greyed "No history yet".
+/// "12 songs before this one" with a chevron that turns over while the list is open, or a greyed
+/// "No songs before this one". Not "played": the user can start in the middle of a list.
 class QueueHistoryButton extends StatelessWidget {
   const QueueHistoryButton({
     super.key,

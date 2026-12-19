@@ -136,7 +136,7 @@ void main() {
     expect(songIdsOf(state().addedByYou), [ids[3], ids[6], ids[7]]);
   });
 
-  test('History holds the songs played before this one, oldest first, and starts closed', () async {
+  test('History holds the songs before this one, in queue order, and starts closed', () async {
     await start();
     await h.controller.playSongs(ids, listName: 'Rainy Day Mix', startIndex: 4);
     await pumpEventQueue();
