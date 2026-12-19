@@ -133,6 +133,19 @@ class PlayerWidgetTest {
         assertFalse(isWidgetView("View"))
     }
 
+    /** A widget of n cells may ask for at most 70 × n − 30 dp, or launchers give it another size. */
+    @Test
+    fun theMinimumSizesFitTheCellsTheWidgetsAreMadeFor() {
+        for (info in listOf("widget_player_small_info", "widget_player_large_info")) {
+            val widget = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(java.io.File("src/main/res/xml/$info.xml")).documentElement
+            for ((minimum, cells) in listOf("minWidth" to "targetCellWidth", "minHeight" to "targetCellHeight")) {
+                val minimumDp = widget.getAttribute("android:$minimum").removeSuffix("dp").toInt()
+                assertEquals("$info $minimum", 70 * widget.getAttribute("android:$cells").toInt() - 30, minimumDp)
+            }
+        }
+    }
+
     /** Finds the class of a layout tag as Android's LayoutInflater does. */
     private fun isWidgetView(tag: String): Boolean = listOf("android.widget.", "android.webkit.", "android.app.", "android.view.")
         .firstNotNullOfOrNull { runCatching { Class.forName(it + tag) }.getOrNull() }
