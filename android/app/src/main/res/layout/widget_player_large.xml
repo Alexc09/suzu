@@ -2,7 +2,8 @@
 <!-- Home-screen widget 4x2 (design tonal-android-extras.html › .ax-w42): the cover, then title
      (2 lines), artist, progress bar and Like, Previous, Play or Pause, Next. Before the first song:
      "Shuffle all" and the song count, with only the play button (it starts the shuffle). Colours
-     are set in code (widget/PlayerWidgetViews). -->
+     are set in code (widget/PlayerWidgetViews). The spacers are FrameLayouts: a widget may not hold
+     a plain View. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -110,7 +111,7 @@
                     android:padding="@dimen/widget_icon_button_padding"
                     android:src="@drawable/widget_ic_favourite" />
 
-                <View
+                <FrameLayout
                     android:id="@+id/widget_space_1"
                     android:layout_width="0dp"
                     android:layout_height="1dp"
@@ -124,7 +125,7 @@
                     android:padding="@dimen/widget_icon_button_padding"
                     android:src="@drawable/widget_ic_previous" />
 
-                <View
+                <FrameLayout
                     android:id="@+id/widget_space_2"
                     android:layout_width="0dp"
                     android:layout_height="1dp"
@@ -152,7 +153,7 @@
                         android:src="@drawable/widget_ic_play" />
                 </FrameLayout>
 
-                <View
+                <FrameLayout
                     android:id="@+id/widget_space_3"
                     android:layout_width="0dp"
                     android:layout_height="1dp"

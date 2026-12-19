@@ -592,6 +592,7 @@ void main() {
       await openField(tester, 'Favourite');
       expect(find.text('Liked'), findsOneWidget);
       expect(find.text('Not liked'), findsOneWidget);
+      expect(find.text('From your music files.'), findsNothing, reason: 'the user set it');
       expect(find.byIcon(AppIcons.checkBoxOutlineBlank), findsNothing);
       await tester.tap(find.text('Add rule'));
       await tester.pump();

@@ -118,6 +118,19 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('the last line scrolls clear of the gesture bar', (tester) async {
+      const gestureBar = 24.0;
+      tester.view.padding = const FakeViewPadding(bottom: gestureBar * 2);
+      await showPage(tester);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      final lastLine = find.textContaining('Steps follow dontkillmyapp.com');
+      expect(
+        tester.getRect(lastLine).bottom,
+        lessThan(tester.getRect(find.byType(BatteryHelperPage)).bottom - gestureBar),
+      );
+    });
+
     testWidgets('shows each battery state in plain words', (tester) async {
       final expected = {
         BatteryUse.optimised: 'Battery use: Optimised',
