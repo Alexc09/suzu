@@ -59,7 +59,10 @@ class WavCutter : SongCutter {
                             output.write(fact)
                             if (chunk.size % 2 == 1L) output.write(ByteBuffer.allocate(1))
                         }
-                        else -> copy(channel, chunk.headerOffset, 8 + chunk.size + chunk.size % 2, output)
+                        else -> {
+                            copy(channel, chunk.headerOffset, 8 + chunk.size, output)
+                            if (chunk.size % 2 == 1L) output.write(ByteBuffer.allocate(1))
+                        }
                     }
                 }
                 val riffSize = output.position() - 8
@@ -93,9 +96,24 @@ class WavCutter : SongCutter {
                 size = fileSize - position - 8
             }
             chunks += Chunk(id, position, position + 8, size)
-            position += 8 + size + size % 2
+            position += 8 + size
+            if (size % 2 == 1L && !isPadMissing(channel, position)) position++
         }
         return chunks
+    }
+
+    /**
+     * Some programs leave out the pad byte after a chunk of an odd size. Then a whole chunk starts
+     * right at [at], and none starts one byte later, where it should.
+     */
+    private fun isPadMissing(channel: FileChannel, at: Long): Boolean =
+        isChunkAt(channel, at) && !isChunkAt(channel, at + 1)
+
+    /** Whether a chunk that fits in the file seems to start at [at]: its name is plain text. */
+    private fun isChunkAt(channel: FileChannel, at: Long): Boolean {
+        val header = read(channel, at, 8)
+        return header.limit() == 8 && (0 until 4).all { header.get(it) in ' '.code..'~'.code } &&
+            at + 8 + (header.getInt(4).toLong() and UINT_MAX) <= channel.size()
     }
 
     private fun chunkHeader(id: String, size: Long): ByteBuffer {

@@ -77,6 +77,26 @@ class WavCutterTest {
     }
 
     @Test
+    fun keepsTheTagsAfterSoundOfAnOddSize() {
+        // 8-bit mono: one byte per sample, so an odd number of them needs a pad byte.
+        val format = fmt().also { it[2] = 1; it[12] = 1; it[14] = 8 }
+        val sound = ByteArray(rate * 10 + 1) { 100 }
+        val data = chunk("data", sound)
+        for (dataChunk in listOf(data, data.copyOf(data.size - 1))) {
+            temp.root.listFiles()!!.forEach { it.delete() }
+            val chunks = chunk("fmt ", format) + dataChunk + list
+            val riff = ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN)
+                .put("RIFF".toByteArray()).putInt(chunks.size + 4).put("WAVE".toByteArray()).array()
+            val (out, durationMs) = cut(riff + chunks, 1000, null)
+            assertEquals(9000L, durationMs)
+            assertEquals(out.limit() - 8, out.getInt(4))
+            // With the pad byte in its place, whether the old file had it or not.
+            assertEquals(12 + 24 + 8 + rate * 9 + 2 + list.size, out.limit())
+            assertArrayEquals(list, out.array().copyOfRange(out.limit() - list.size, out.limit()))
+        }
+    }
+
+    @Test
     fun refusesCompressedWavAndTooShortRanges() {
         assertThrows(TrimCutException::class.java) { cut(wav(formatTag = 2), 0, 5000) }
         temp.root.listFiles()!!.forEach { it.delete() }
