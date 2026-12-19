@@ -98,7 +98,7 @@ class SoundViewModel extends Notifier<SoundPageState> {
 
   void setEqOn(bool isOn) => _edit((s) => edits.setEqOn(s, isOn));
 
-  void choosePreset(String presetId) => _edit((s) => edits.choosePreset(s, presetId));
+  SoundUndo? choosePreset(String presetId) => _edit((s) => edits.choosePreset(s, presetId));
 
   void setBass(double db) => _edit((s) => edits.setBass(s, db));
 

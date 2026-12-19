@@ -37,7 +37,7 @@ class SoundPresetChips extends StatelessWidget {
                 onTap: () => onPreset(id),
               ),
             _PopIn(
-              isShown: !SoundTuning.presetIds.contains(preset),
+              isShown: SoundTuning.isCustom(preset),
               child: SoundPresetChip(label: l10n.soundPresetCustom, isSelected: true, onTap: () {}),
             ),
           ],

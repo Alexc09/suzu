@@ -8,6 +8,7 @@ import '../../core/widgets/app_menu.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/undo_snackbar.dart';
+import '../../data/config/tuning.dart';
 import '../../data/providers.dart';
 import '../../data/sound/eq_math.dart';
 import '../../platform/models.dart';
@@ -51,6 +52,20 @@ class SoundActions {
   void setEqOn(bool isOn) {
     HapticFeedback.selectionClick();
     _viewModel.setEqOn(isOn);
+  }
+
+  /// The points and slider levels the user set by hand can come back; a ready-made preset is only
+  /// a tap away.
+  void choosePreset(String presetId) {
+    final before = _state.selectedOutput?.sound.preset;
+    final viewModel = _viewModel;
+    final undo = viewModel.choosePreset(presetId);
+    if (undo == null || before == null || !SoundTuning.isCustom(before)) return;
+    showWaitingUndoSnackBar(
+      context,
+      message: _l10n.soundPresetReplacedCustom(_format.presetName(presetId)),
+      onUndo: () => viewModel.undo(undo),
+    );
   }
 
   void addPoint(double hz, double db) {

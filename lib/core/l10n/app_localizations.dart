@@ -9433,6 +9433,12 @@ abstract class AppLocalizations {
   /// **'Custom'**
   String get soundPresetCustom;
 
+  /// Message with Undo. Custom is the name of the equalizer's chip for the user's own settings.
+  ///
+  /// In en, this message translates to:
+  /// **'{preset} replaced your Custom points.'**
+  String soundPresetReplacedCustom(String preset);
+
   /// Small label above the equalizer graph in the Simple view.
   ///
   /// In en, this message translates to:

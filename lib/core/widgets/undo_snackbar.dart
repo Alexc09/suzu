@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../delete/undo_countdown.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_motion.dart';
@@ -37,6 +38,32 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBarOn(
   duration: AppMotion.snackbarVisible,
   persist: action != null && MediaQuery.accessibleNavigationOf(messenger.context),
 );
+
+/// The app's snackbar with "Undo" for something of the user's that would be lost: it stays
+/// [AppMotion.undoSnackbarVisible] and waits while it is touched, as the Undo after a delete does.
+void showWaitingUndoSnackBar(
+  BuildContext context, {
+  required String message,
+  required VoidCallback onUndo,
+}) {
+  late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason> shown;
+  final content = _SnackBarContent(
+    message: message,
+    action: (label: AppLocalizations.of(context).undo, onPressed: onUndo),
+  );
+  shown = showFloatingMessage(
+    ScaffoldMessenger.of(context),
+    kind: FloatingMessageKind.snackbar,
+    content: UndoCountdown(
+      duration: AppMotion.undoSnackbarVisible,
+      onTimeout: () => shown.close(),
+      builder: (_, _) => content,
+    ),
+    duration: AppMotion.undoSnackbarVisible,
+    // The countdown closes it.
+    persist: true,
+  );
+}
 
 class _SnackBarContent extends StatelessWidget {
   const _SnackBarContent({required this.message, required this.action});

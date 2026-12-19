@@ -2364,6 +2364,11 @@
   "@soundPresetNight": {"description": "Equalizer preset."},
   "soundPresetCustom": "Custom",
   "@soundPresetCustom": {"description": "Shown once the user changed a preset by hand."},
+  "soundPresetReplacedCustom": "{preset} replaced your Custom points.",
+  "@soundPresetReplacedCustom": {
+    "description": "Message with Undo. Custom is the name of the equalizer's chip for the user's own settings.",
+    "placeholders": {"preset": {"type": "String", "example": "Bass boost"}}
+  },
   "soundSourceResponse": "Response",
   "@soundSourceResponse": {"description": "Small label above the equalizer graph in the Simple view."},
   "soundSourceParametric": "Parametric · {count} of {max} points",

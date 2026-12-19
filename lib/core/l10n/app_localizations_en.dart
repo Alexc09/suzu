@@ -6867,6 +6867,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundPresetCustom => 'Custom';
 
   @override
+  String soundPresetReplacedCustom(String preset) {
+    return '$preset replaced your Custom points.';
+  }
+
+  @override
   String get soundSourceResponse => 'Response';
 
   @override
