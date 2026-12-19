@@ -127,18 +127,22 @@ class _OpenRequestsState extends ConsumerState<_OpenRequests> {
     final fileId = openedFileIdOf(request);
     if (fileId != null) {
       if (await ref.read(openedFilesProvider).play(fileId) && mounted) {
-        showNowPlaying(Navigator.of(context), isOpen: ref.read(nowPlayingObserverProvider).isOpen);
+        _showNowPlaying(NowPlayingMode.cover);
       }
       return;
     }
     if (!ref.read(appSettingsProvider).isOnboardingFinished) return;
     final mode = nowPlayingModeOf(request, playingSongId: ref.read(nowPlayingSongIdProvider));
     if (mode == null) return;
-    unawaited(
-      Navigator.of(
-        context,
-      ).push(NowPlayingPage.route(startsInChords: mode == NowPlayingMode.chords)),
-    );
+    _showNowPlaying(mode);
+  }
+
+  /// [NowPlayingMode.cover] leaves a Now playing that is open already in the mode it is in.
+  void _showNowPlaying(NowPlayingMode mode) {
+    final isOpen = ref.read(nowPlayingObserverProvider).isOpen;
+    final isForChords = mode == NowPlayingMode.chords;
+    showNowPlaying(Navigator.of(context), isOpen: isOpen, startsInChords: isForChords);
+    if (isOpen && isForChords) ref.read(chordsAskedProvider.notifier).ask();
   }
 
   @override
