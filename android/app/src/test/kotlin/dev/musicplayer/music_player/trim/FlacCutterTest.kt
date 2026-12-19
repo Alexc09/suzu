@@ -11,6 +11,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.RandomAccessFile
+import java.nio.ByteBuffer
 import kotlin.math.abs
 
 class FlacCutterTest {
@@ -124,11 +125,45 @@ class FlacCutterTest {
             "the last byte is missing" to song.copyOf(song.size - 1),
             "the last frame is missing" to withoutLastFrame,
             // Zeros keep a right CRC right, so only looking for one is not enough.
+            "one zero after the end" to song + ByteArray(1),
+            "one zero between frames" to withZeroAfterFrame(song, stereo16, 100),
+            // A cut that took the zero for sound: the CRC fits, but the frame is too long.
+            "a zero inside a frame" to withZeroInLastFrame(song),
             "zeros after the end" to song + ByteArray(50),
             "bytes after the end" to song + "not a tag".toByteArray(),
         )
         for ((what, bytes) in broken) {
             assertThrows(what, TrimCutException::class.java) { cut(bytes, 1000, 3000) }
+        }
+    }
+
+    private fun withZeroAfterFrame(song: ByteArray, format: TestFlac.Format, frames: Int): ByteArray {
+        val end = TestFlac.file(format, List(frames) { 200 }).size
+        return song.copyOf(end) + 0 + song.copyOfRange(end, song.size)
+    }
+
+    /** The last frame with one more zero at its end, which its new CRC covers. */
+    private fun withZeroInLastFrame(song: ByteArray): ByteArray {
+        val lastFrame = TestFlac.file(stereo16, List(200) { 200 }).size
+        val frame = song.copyOfRange(lastFrame, song.size - 2) + 0
+        val crc = HighBitFirstCrc.FLAC_FRAME.of(frame)
+        return song.copyOf(lastFrame) + frame + (crc shr 8).toByte() + crc.toByte()
+    }
+
+    /**
+     * 3 s of two made-up tones with noise at 8 kHz, packed by the reference encoder (frames of 1152
+     * samples): fixed and linear prediction, left/side, right/side and mid/side, 24 bits, 16 bits
+     * of which the lowest 4 are always 0, and silence at the end.
+     */
+    @Test
+    fun readsEveryKindOfPackedSound() {
+        for (name in listOf("fast", "best", "24-bit", "12-in-16-bit")) {
+            val song = javaClass.getResourceAsStream("/trim/tones-$name.flac")!!.readBytes()
+            val bytes = ByteBuffer.wrap(song)
+            assertEquals(name, 24_000L, FlacLayout.read(bytes).sampleCount)
+            val (out, durationMs) = cut(song, 1000, 2500)
+            assertTrue(name, durationMs in 1350L..1650L)
+            assertEquals(name, durationMs, FlacLayout.read(ByteBuffer.wrap(out)).sampleCount / 8)
         }
     }
 

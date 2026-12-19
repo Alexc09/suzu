@@ -14,6 +14,28 @@ class FlacFrameHeader private constructor(
     /** The whole header with its CRC-8. */
     val bytes: ByteArray,
 ) {
+    private val channelCode get() = (bytes[CHANNELS_OFFSET].toInt() and 0xFF) shr 4
+
+    val channelCount: Int get() = if (channelCode < LEFT_AND_SIDE) channelCode + 1 else 2
+
+    /** The channel that holds the difference of two, with one bit more per sample; null without. */
+    val sideChannel: Int? get() = when {
+        channelCode < LEFT_AND_SIDE -> null
+        channelCode == SIDE_AND_RIGHT -> 0
+        else -> 1
+    }
+
+    /** Null when the frame leaves it to STREAMINFO. */
+    val bitsPerSample: Int? get() = when ((bytes[CHANNELS_OFFSET].toInt() shr 1) and 7) {
+        1 -> 8
+        2 -> 12
+        4 -> 16
+        5 -> 20
+        6 -> 24
+        7 -> 32
+        else -> null
+    }
+
     /** The same header with another frame or sample number, and its CRC-8 worked out again. */
     fun withNumber(newNumber: Long): ByteArray {
         val out = ByteArrayOutputStream(bytes.size + MAX_NUMBER_BYTES)
@@ -26,11 +48,14 @@ class FlacFrameHeader private constructor(
     }
 
     companion object {
+        private const val CHANNELS_OFFSET = 3
         private const val NUMBER_OFFSET = 4
         private const val MAX_NUMBER_BYTES = 7
         private const val CRC_BYTES = 1
         private const val SYNC_FIXED = 0xFFF8
         private const val SYNC_VARIABLE = 0xFFF9
+        private const val LEFT_AND_SIDE = 8
+        private const val SIDE_AND_RIGHT = 9
         private const val MAX_CHANNEL_CODE = 10
         private const val INVALID_RATE_CODE = 15
         private const val RESERVED_SAMPLE_SIZE_CODE = 3

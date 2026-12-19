@@ -21,6 +21,7 @@ class FlacMetadata private constructor(
     val audioStart: Int,
     val sampleRate: Int,
     val largestBlockSize: Int,
+    val bitsPerSample: Int,
     /** Samples per channel the file says it has; 0 when it does not say. */
     val declaredSamples: Long,
 ) {
@@ -84,6 +85,7 @@ class FlacMetadata private constructor(
                 position,
                 sampleRate,
                 largestBlockSize,
+                bitsPerSample = ((rateToSamples ushr 36) and 0x1F).toInt() + 1,
                 declaredSamples = rateToSamples and FlacStreamInfo.SAMPLES_MASK,
             )
         }
@@ -138,13 +140,15 @@ class FlacLayout private constructor(
                 frameEdges += position
                 sampleEdges += samples
                 samples += header.blockSize
-                position = frameEnd(bytes, position, header, end)
+                position = frameEnd(bytes, position, header, metadata.bitsPerSample, end)
                 if (position == end) break
                 val isShort = header.blockSize != first.blockSize
                 if (isShort && !first.isVariable) {
                     throw TrimCutException("A short frame before the end")
                 }
-                header = FlacFrameHeader.parse(bytes, position, end)!!
+                header = FlacFrameHeader.parse(bytes, position, end)
+                    ?.takeIf { it.isVariable == first.isVariable }
+                    ?: throw TrimCutException("Something else than a frame after a frame")
             }
             if (metadata.declaredSamples != 0L && metadata.declaredSamples != samples) {
                 throw TrimCutException(
@@ -157,46 +161,22 @@ class FlacLayout private constructor(
         }
 
         /**
-         * How long a CRC may have been 0 already where a frame ends. Inside a file a frame can end
-         * in some zeros of its own (a silent channel), and with thousands of frames one of them
-         * has a CRC of 0 before those. At the one end of the file that is too rare to allow for.
-         */
-        private const val CRC_ZEROS_INSIDE = 64
-        private const val CRC_ZEROS_AT_END = 1
-
-        /**
-         * Frames don't say how long they are. A frame ends where its CRC-16 is right (the CRC over
-         * a frame and its own CRC is 0) and another frame of the same kind, or the end, follows.
-         * Zeros after a frame keep the CRC at 0: such a file is refused, as it is not clear where
-         * the frame ends.
+         * Where the frame at [start] ends. Its CRC-16 must be right (the CRC over a frame and its
+         * own CRC is 0). What follows must be another frame of the same kind, or the end: the
+         * caller refuses a file with anything else there, also zeros.
          */
         private fun frameEnd(
             bytes: ByteBuffer,
             start: Int,
             header: FlacFrameHeader,
+            bitsPerSample: Int,
             end: Int,
         ): Int {
-            val crc16 = HighBitFirstCrc.FLAC_FRAME
-            var crc = crc16.of(header.bytes)
-            var lastNonZeroCrc = start
-            for (position in start + header.bytes.size until end) {
-                if (crc != 0) {
-                    lastNonZeroCrc = position
-                } else if (
-                    FlacFrameHeader.parse(bytes, position, end)?.isVariable == header.isVariable
-                ) {
-                    if (position - lastNonZeroCrc - 1 > CRC_ZEROS_INSIDE) {
-                        throw TrimCutException("Zeros between frames")
-                    }
-                    return position
-                }
-                crc = crc16.add(crc, bytes.get(position))
-            }
-            if (crc != 0) throw TrimCutException("A damaged or cut-off frame")
-            if (end - lastNonZeroCrc - 1 > CRC_ZEROS_AT_END) {
-                throw TrimCutException("Zeros after the last frame")
-            }
-            return end
+            val frameEnd = FlacFrameLength(bytes, start, header, bitsPerSample, end).frameEnd()
+            var crc = 0
+            for (at in start until frameEnd) crc = HighBitFirstCrc.FLAC_FRAME.add(crc, bytes.get(at))
+            if (crc != 0) throw TrimCutException("A damaged frame")
+            return frameEnd
         }
     }
 }
