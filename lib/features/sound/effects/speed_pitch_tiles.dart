@@ -198,9 +198,23 @@ class _PitchFollowsSpeed extends StatelessWidget {
                           l10n.speedPitchFollowsSpeed,
                           style: AppEffectsText.tileName.copyWith(color: colors.onSurface),
                         ),
-                        Text(
-                          hint,
-                          style: AppEffectsText.barLine.copyWith(color: colors.onSurfaceVariant),
+                        // As high with either line: the tiles below must not move when a speed is set.
+                        Stack(
+                          children: [
+                            for (final line in [
+                              l10n.effectsSetSpeedFirst,
+                              l10n.speedPitchFollowsSpeedHint,
+                            ])
+                              Visibility.maintain(
+                                visible: line == hint,
+                                child: Text(
+                                  line,
+                                  style: AppEffectsText.barLine.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ],
                     ),

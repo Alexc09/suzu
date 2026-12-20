@@ -145,12 +145,16 @@ void main() {
     controller().setOwnSpeed(0.8);
     await settle(tester);
     expect(inTile('Speed', '0.8×, your own'), findsWidgets);
-    expect(find.text('Set a speed first.'), findsOneWidget);
+    final hint = find.descendant(
+      of: find.byWidgetPredicate((widget) => widget is Visibility && widget.visible),
+      matching: find.text('Set a speed first.'),
+    );
+    expect(hint, findsOneWidget);
     await tester.ensureVisible(tile('Speed'));
     await tester.tap(tile('Speed'));
     await settle(tester);
     expect(inTile('Speed', '0.8×'), findsWidgets);
-    expect(find.text('Set a speed first.'), findsNothing);
+    expect(hint, findsNothing);
     expect(inSound().speed, 0.8);
   });
 

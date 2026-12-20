@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,13 +21,17 @@ import '../sound_format.dart';
 import '../sound_page.dart';
 import 'effect_settings_panel.dart';
 import 'clip_under_pinned.dart';
+import 'dimmed_while_off.dart';
 import 'effect_tile.dart';
 import 'effects_bar.dart';
+import 'effects_heading.dart';
 import 'open_effect_settings.dart';
+import 'own_sounds_view.dart';
 import 'ready_made_chips.dart';
+import 'save_step.dart';
 import 'speed_pitch_tiles.dart';
-import 'tile_ground.dart';
 import 'tile_room.dart';
+import 'your_sounds.dart';
 
 /// Opens "EQ & FX" over the player or Settings. "Equalizer" closes it, so Back from that page
 /// returns to [context]'s page. Whether the song is mono is read once here, so the mono line is
@@ -45,25 +51,82 @@ Future<void> showEffectsSheet(BuildContext context) async {
 }
 
 /// The equalizer's row, the bar, the ready-made sounds, Speed and pitch, and a tile for each effect.
-class EffectsSheet extends ConsumerWidget {
+class EffectsSheet extends ConsumerStatefulWidget {
   const EffectsSheet({super.key, required this.message, required this.isMono});
 
-  /// "Effects cleared", with Undo.
+  /// "Effects cleared", with Undo, and the messages of Your sounds.
   final SheetMessage message;
 
   /// The song was mono when the sheet opened: one line below the tiles says what that means.
   final bool isMono;
 
-  /// Above this, one tile in a row, and Clear under the words of the bar.
+  /// Above this, one tile in a row, and Save and Clear under the words of the bar.
   static const double _largeTextFrom = 1.3;
 
   static const int _leftShare = 100;
   static const int _rightShare = 115;
 
+  /// Below this (the keyboard is open), the title scrolls away too and the bar no longer stays, so
+  /// that there is room for the name field.
+  static const double _lowHeight = 400;
+  static const double _lowHeightInLandscape = 240;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EffectsSheet> createState() => _EffectsSheetState();
+}
+
+class _EffectsSheetState extends ConsumerState<EffectsSheet> {
+  /// Of what holds the bar: the whole sheet, or its left half.
+  final _scroll = ScrollController();
+  final _saveButton = FocusNode();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _saveButton.dispose();
+    super.dispose();
+  }
+
+  static const _saveStepKey = GlobalObjectKey(SaveStep);
+
+  /// The save step opens under the bar, at the top of the sheet. Where large text pushes it down out
+  /// of sight, the sheet starts with the step instead.
+  void _showSaveStep() {
+    if (!_scroll.hasClients) return;
+    _scroll.jumpTo(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final step = _saveStepKey.currentContext;
+      final view = step == null ? null : Scrollable.maybeOf(step)?.context.findRenderObject();
+      if (step == null || view is! RenderBox) return;
+      final top = (step.findRenderObject()! as RenderBox).localToGlobal(
+        Offset.zero,
+        ancestor: view,
+      );
+      if (top.dy > view.size.height / 2) unawaited(Scrollable.ensureVisible(step));
+    });
+  }
+
+  /// Back and Escape close the open form first.
+  void _closeForm() {
+    final view = ref.read(ownSoundsViewProvider.notifier);
+    if (ref.read(ownSoundsViewProvider).renamingId != null) {
+      view.stopRenaming();
+    } else {
+      view.close();
+      _saveButton.requestFocus();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(ownSoundsViewProvider.select((view) => view.isSaving), (_, isSaving) {
+      if (isSaving) _showSaveStep();
+    });
+    final (isSaving, isFormOpen) = ref.watch(
+      ownSoundsViewProvider.select((view) => (view.isSaving, view.isSaving || view.isRenaming)),
+    );
     final l10n = AppLocalizations.of(context);
-    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > _largeTextFrom;
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > EffectsSheet._largeTextFrom;
     final screen = MediaQuery.sizeOf(context);
     final isLandscape = screen.width > screen.height;
     final head = SheetHead(title: l10n.effectsTitle);
@@ -71,43 +134,77 @@ class EffectsSheet extends ConsumerWidget {
     final bar = EffectsBar(
       key: const GlobalObjectKey(EffectsBar),
       isLargeText: isLargeText,
-      onCleared: (cleared) => _sayCleared(context, ref, cleared),
+      saveFocus: _saveButton,
+      onCleared: _sayCleared,
     );
-    final readyMade = _ReadyMade(isWrapped: isLandscape);
+    final sounds = [
+      // A typed name outlives a change of the layout.
+      if (isSaving)
+        SaveStep(key: _saveStepKey, isLargeText: isLargeText, onClosed: _saveButton.requestFocus),
+      YourSounds(
+        key: const GlobalObjectKey(YourSounds),
+        isWrapped: isLandscape,
+        isLargeText: isLargeText,
+      ),
+      _ReadyMade(isWrapped: isLandscape),
+    ];
     final tiles = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Heading(l10n.speedPitchTitle, bottom: AppSpacing.sm),
+        EffectsHeading(l10n.speedPitchTitle, bottom: AppSpacing.sm),
         SpeedPitchTiles(isOneColumn: isLargeText && !isLandscape),
-        _Heading(l10n.effectsBarTitle, bottom: AppSpacing.sm),
-        _Tiles(mostColumns: (isLandscape ? 3 : 2) - (isLargeText ? 1 : 0), isMono: isMono),
+        EffectsHeading(l10n.effectsBarTitle, bottom: AppSpacing.sm),
+        _Tiles(mostColumns: (isLandscape ? 3 : 2) - (isLargeText ? 1 : 0), isMono: widget.isMono),
       ],
     );
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (!isLargeText) head,
-          Flexible(
-            child: isLandscape
-                ? _Columns(left: [if (isLargeText) head, equalizer, bar, readyMade], right: tiles)
-                : _OneColumn(
-                    top: [if (isLargeText) head, equalizer],
-                    bar: bar,
-                    below: [readyMade, tiles],
+    return PopScope(
+      canPop: !isFormOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _closeForm();
+      },
+      child: SheetMessageScope(
+        message: widget.message,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isLow =
+                  constraints.maxHeight <
+                  (isLandscape ? EffectsSheet._lowHeightInLandscape : EffectsSheet._lowHeight);
+              final isHeadScrolled = isLargeText || isLow;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!isHeadScrolled) head,
+                  Flexible(
+                    child: isLandscape
+                        ? _Columns(
+                            scroll: _scroll,
+                            left: [if (isHeadScrolled) head, equalizer, bar, ...sounds],
+                            right: tiles,
+                          )
+                        : _OneColumn(
+                            scroll: _scroll,
+                            top: [if (isHeadScrolled) head, equalizer],
+                            bar: bar,
+                            isBarPinned: !isLow,
+                            below: [...sounds, tiles],
+                          ),
                   ),
+                ],
+              );
+            },
           ),
-        ],
+        ),
       ),
     );
   }
 
-  void _sayCleared(BuildContext context, WidgetRef ref, EffectsSnapshot cleared) {
+  void _sayCleared(EffectsSnapshot cleared) {
     final l10n = AppLocalizations.of(context);
     final effects = ref.read(effectsProvider.notifier);
-    message.show(
+    widget.message.show(
       context,
       message: l10n.effectsCleared,
       actionLabel: l10n.undo,
@@ -119,25 +216,42 @@ class EffectsSheet extends ConsumerWidget {
 
 /// Upright. While something is set, the bar stays at the top as the rest scrolls.
 class _OneColumn extends ConsumerWidget {
-  const _OneColumn({required this.top, required this.bar, required this.below});
+  const _OneColumn({
+    required this.scroll,
+    required this.top,
+    required this.bar,
+    required this.isBarPinned,
+    required this.below,
+  });
 
+  final ScrollController scroll;
   final List<Widget> top;
   final Widget bar;
+
+  /// Once something is set.
+  final bool isBarPinned;
   final List<Widget> below;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isSet = ref.watch(effectsSummaryProvider.select((summary) => summary.isAnySet));
+    final isPinned = isSet && isBarPinned;
     return FadingScrollEdges(
       // The fade would lie over the bar.
-      hasTop: !isSet,
+      hasTop: !isPinned,
       hasBottom: false,
       child: CustomScrollView(
+        controller: scroll,
         shrinkWrap: true,
         slivers: [
           SliverList.list(children: top),
-          if (isSet) PinnedHeaderSliver(child: bar) else SliverToBoxAdapter(child: bar),
-          ClipUnderPinned(sliver: SliverList.list(children: below)),
+          if (isPinned) PinnedHeaderSliver(child: bar) else SliverToBoxAdapter(child: bar),
+          // Not a lazy list: what is typed into a name field must outlive scrolling away.
+          ClipUnderPinned(
+            sliver: SliverToBoxAdapter(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: below),
+            ),
+          ),
           const SliverToBoxAdapter(child: SizedBox(height: SheetLayout.bodyBottom)),
         ],
       ),
@@ -147,8 +261,9 @@ class _OneColumn extends ConsumerWidget {
 
 /// Landscape: each half scrolls by itself.
 class _Columns extends StatelessWidget {
-  const _Columns({required this.left, required this.right});
+  const _Columns({required this.scroll, required this.left, required this.right});
 
+  final ScrollController scroll;
   final List<Widget> left;
   final Widget right;
 
@@ -159,6 +274,7 @@ class _Columns extends StatelessWidget {
       Expanded(
         flex: EffectsSheet._leftShare,
         child: SingleChildScrollView(
+          controller: scroll,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: left),
         ),
       ),
@@ -204,53 +320,27 @@ class _EqualizerRow extends ConsumerWidget {
   }
 }
 
-/// Chips and tiles turn pale while the effects are off, as the equalizer does.
-class _Dimmed extends ConsumerWidget {
-  const _Dimmed({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isOff = ref.watch(effectsSummaryProvider.select((summary) => summary.isOff));
-    return Dimming(isDimmed: isOff, child: child);
-  }
-}
-
-/// "Ready-made", "Speed and pitch", "Effects".
-class _Heading extends StatelessWidget {
-  const _Heading(this.text, {required this.bottom});
-
-  final String text;
-  final double bottom;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(AppSpacing.textSide, AppSpacing.md, AppSpacing.textSide, bottom),
-    child: Semantics(
-      header: true,
-      child: Text(
-        text,
-        style: context.appText.groupLabel.copyWith(color: context.colors.primary, height: 1),
-      ),
-    ),
-  );
-}
-
-class _ReadyMade extends StatelessWidget {
+class _ReadyMade extends ConsumerWidget {
   const _ReadyMade({required this.isWrapped});
 
   final bool isWrapped;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      // The chips' touch targets reach up into the space below it.
-      _Heading(AppLocalizations.of(context).effectsReadyMade, bottom: 0),
-      _Dimmed(child: ReadyMadeChips(isWrapped: isWrapped)),
-    ],
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasOwnAbove = ref.watch(ownSoundsProvider.select((sounds) => sounds.all.isNotEmpty));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The chips' touch targets reach up into the space below it.
+        EffectsHeading(
+          AppLocalizations.of(context).effectsReadyMade,
+          top: hasOwnAbove ? AppSpacing.sm : AppSpacing.md,
+          bottom: 0,
+        ),
+        DimmedWhileOff(child: ReadyMadeChips(isWrapped: isWrapped)),
+      ],
+    );
+  }
 }
 
 /// Reverb in a row of its own, the others side by side (one left alone fills its row), the open settings below their tile's row,
@@ -343,7 +433,7 @@ class _TilesState extends ConsumerState<_Tiles> {
       children: [
         for (final row in rows) ...[
           // Not the settings: they can be changed while the effects are off.
-          _Dimmed(
+          DimmedWhileOff(
             child: KeyedSubtree(
               key: row.contains(open) ? _openRowKey : null,
               child: row.first == SoundEffect.reverb

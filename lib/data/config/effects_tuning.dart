@@ -29,9 +29,6 @@ class ReadyMadeSound {
   /// [pitchSemitones]; the pitch then moves with [speed] (0.85× is −2.8 st).
   final bool pitchFollowsSpeed;
 
-  /// It switches [effect] on, so that effect's settings are the ones it set ("Set by …").
-  bool uses(SoundEffect effect) => effect.amountIn(effects) != 0;
-
   @override
   bool operator ==(Object other) =>
       other is ReadyMadeSound &&
