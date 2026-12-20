@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,8 +25,9 @@ import 'quiet_button.dart';
 import 'sound_content_wording.dart';
 import 'sound_name_field.dart';
 
-/// Saves what is set as one of Your sounds, in place under the bar: a copy of a ready-made sound, a
-/// new sound, or the changes to an own one.
+/// Saves what is set as one of Your sounds, in place under the bar: a copy of a sound, a new sound, or
+/// the changes to an own one. Opened by "Add your own sound" it can start with nothing set, and fills
+/// in as the user sets the tiles below.
 class SaveStep extends ConsumerStatefulWidget {
   const SaveStep({super.key, required this.isLargeText, required this.onClosed});
 
@@ -34,12 +37,15 @@ class SaveStep extends ConsumerStatefulWidget {
   final VoidCallback onClosed;
 
   @override
-  ConsumerState<SaveStep> createState() => _SaveStepState();
+  ConsumerState<SaveStep> createState() => SaveStepState();
 }
 
-typedef _Source = ({SaveMode mode, String? id});
+/// What the step saves.
+enum _Kind { nothingYet, copy, newSound, changesOfOwn }
 
-class _SaveStepState extends ConsumerState<SaveStep> {
+typedef _Source = ({_Kind? kind, String? id});
+
+class SaveStepState extends ConsumerState<SaveStep> {
   final _name = TextEditingController();
   final _field = GlobalKey<SoundNameFieldState>();
 
@@ -47,16 +53,47 @@ class _SaveStepState extends ConsumerState<SaveStep> {
   String _firstName = '';
   bool _isIntoOwn = true;
 
+  /// Nothing was set at some time: the title then stays "Make your own sound" while the user sets it.
+  bool _wasEmpty = false;
+
+  /// Save was pressed with nothing set.
+  bool _isSettingMissed = false;
+  final _nothingYet = GlobalKey();
+
   static const EdgeInsets _margin = EdgeInsets.fromLTRB(16, 0, 16, 12);
   static const EdgeInsets _padding = EdgeInsets.fromLTRB(16, 4, 16, 12);
 
-  static _Source _sourceOf(EffectsSummary summary) =>
-      (mode: summary.saveMode, id: summary.sourceId);
+  _Source _sourceOf(EffectsSummary summary) =>
+      (kind: _kindOf(summary, isAdding: _isAdding), id: summary.sourceId);
+
+  bool get _isAdding => ref.read(ownSoundsViewProvider).isAdding;
+
+  /// Null: there is nothing to save, and the step closes.
+  static _Kind? _kindOf(EffectsSummary summary, {required bool isAdding}) =>
+      switch (summary.saveMode) {
+        SaveMode.copy => _Kind.copy,
+        SaveMode.saveNew => _Kind.newSound,
+        SaveMode.saveChanges => isAdding ? _Kind.newSound : _Kind.changesOfOwn,
+        SaveMode.nothingNew when !isAdding => null,
+        // One of Your sounds as it is.
+        SaveMode.nothingNew => summary.isAnySet ? _Kind.copy : _Kind.nothingYet,
+      };
+
+  /// Puts the cursor in the name, whole if the user did not type one.
+  void focusName() {
+    if (_name.text == _firstName) _selectName();
+    _field.currentState?.focus();
+  }
+
+  void _selectName() =>
+      _name.selection = TextSelection(baseOffset: 0, extentOffset: _name.text.length);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_firstName.isEmpty) _startName();
+    if (_firstName.isNotEmpty) return;
+    _startName();
+    _wasEmpty = !ref.read(effectsSummaryProvider).isAnySet;
   }
 
   @override
@@ -69,23 +106,24 @@ class _SaveStepState extends ConsumerState<SaveStep> {
     final l10n = AppLocalizations.of(context);
     final summary = ref.read(effectsSummaryProvider);
     final sound = EffectsWording(l10n).sourceName(summary);
-    final base = switch (summary.saveMode) {
-      _ when sound == null => l10n.effectsMySound,
-      SaveMode.saveChanges => sound,
+    final base = switch (sound) {
+      null => l10n.effectsMySound,
+      _ when summary.ownName != null => sound,
       _ => l10n.effectsMyCopy(sound),
     };
     _firstName = soundNameRules(ref, l10n).firstFree(base, l10n.effectsNumberedName);
-    _name.value = TextEditingValue(
-      text: _firstName,
-      selection: TextSelection(baseOffset: 0, extentOffset: _firstName.length),
-    );
+    if (_firstName == _name.text) return;
+    _name.text = _firstName;
+    _selectName();
   }
 
   /// A change while the step is open can make it another kind of saving. A typed name stays.
   void _follow(_Source source) {
-    if (source.mode == SaveMode.nothingNew) return;
+    if (source.kind == null) return;
     setState(() {
       _isIntoOwn = true;
+      _isSettingMissed = false;
+      _wasEmpty = _wasEmpty || source.kind == _Kind.nothingYet;
       if (_name.text == _firstName) _startName();
     });
   }
@@ -93,13 +131,18 @@ class _SaveStepState extends ConsumerState<SaveStep> {
   void _save() {
     final l10n = AppLocalizations.of(context);
     final summary = ref.read(effectsSummaryProvider);
+    final kind = _kindOf(summary, isAdding: _isAdding);
     final view = ref.read(ownSoundsViewProvider.notifier);
     // A second tap before the step is gone.
     if (!ref.read(ownSoundsViewProvider).isSaving) return;
+    if (kind == _Kind.nothingYet) {
+      _sayNothingIsSet();
+      return;
+    }
     final actions = ref.read(ownSoundActionsProvider);
     final String message;
     final UndoChange undo;
-    if (summary.saveMode == SaveMode.saveChanges && _isIntoOwn) {
+    if (kind == _Kind.changesOfOwn && _isIntoOwn) {
       final id = summary.sourceId!;
       message = l10n.effectsChangesSaved(summary.ownName!);
       undo = actions.saveInto(id);
@@ -115,6 +158,21 @@ class _SaveStepState extends ConsumerState<SaveStep> {
     widget.onClosed();
   }
 
+  /// The line can be behind the keyboard, as Enter saves too.
+  void _sayNothingIsSet() {
+    setState(() => _isSettingMissed = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final line = _nothingYet.currentContext;
+      if (line == null) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          line,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ),
+      );
+    });
+  }
+
   void _cancel() {
     ref.read(ownSoundsViewProvider.notifier).close();
     widget.onClosed();
@@ -122,21 +180,40 @@ class _SaveStepState extends ConsumerState<SaveStep> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(effectsSummaryProvider.select(_sourceOf), (_, source) => _follow(source));
+    ref
+      ..listen(effectsSummaryProvider.select(_sourceOf), (_, source) => _follow(source))
+      // "Add your own sound" while the step of Save is open.
+      ..listen(
+        ownSoundsViewProvider.select((view) => view.isAdding),
+        (_, _) => _follow(_sourceOf(ref.read(effectsSummaryProvider))),
+      );
+    final isAdding = ref.watch(ownSoundsViewProvider.select((view) => view.isAdding));
     final l10n = AppLocalizations.of(context);
-    final (mode, sound) = ref.watch(
+    final (kind, sound, isOwnSound) = ref.watch(
       effectsSummaryProvider.select(
-        (summary) => (summary.saveMode, EffectsWording(l10n).sourceName(summary)),
+        (summary) => (
+          _kindOf(summary, isAdding: isAdding),
+          EffectsWording(l10n).sourceName(summary),
+          summary.ownName != null,
+        ),
       ),
     );
     // The step closes.
-    if (mode == SaveMode.nothingNew) return const SizedBox.shrink();
-    final isCopy = mode == SaveMode.copy;
-    final isOfOwn = mode == SaveMode.saveChanges;
-    final note = switch (mode) {
-      _ when sound == null => null,
-      SaveMode.copy => l10n.effectsCopyNote(sound),
-      SaveMode.saveNew => l10n.effectsSaveNewNote(sound),
+    if (kind == null) return const SizedBox.shrink();
+    final isCopy = kind == _Kind.copy;
+    final isOfOwn = kind == _Kind.changesOfOwn;
+    final title = switch (kind) {
+      _Kind.nothingYet => l10n.effectsMakeSoundTitle,
+      _Kind.copy => l10n.effectsCopyTitle(sound!),
+      _Kind.changesOfOwn => l10n.effectsSaveChangesTitle,
+      _Kind.newSound when isOwnSound => l10n.effectsSaveAsNew,
+      _Kind.newSound when sound == null && _wasEmpty => l10n.effectsMakeSoundTitle,
+      _Kind.newSound => l10n.effectsSaveNewTitle,
+    };
+    final note = switch (kind) {
+      _Kind.nothingYet => l10n.effectsMakeSoundNote,
+      _Kind.copy => l10n.effectsCopyNote(sound!),
+      _Kind.newSound when sound != null => l10n.effectsSaveNewNote(sound),
       _ => null,
     };
     final noteStyle = AppEffectsText.settingsNote.copyWith(color: context.colors.onSurfaceVariant);
@@ -153,13 +230,7 @@ class _SaveStepState extends ConsumerState<SaveStep> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Title(
-                  isCopy
-                      ? l10n.effectsCopyTitle(sound!)
-                      : isOfOwn
-                      ? l10n.effectsSaveChangesTitle
-                      : l10n.effectsSaveNewTitle,
-                ),
+                _Title(title),
                 if (note != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.xs),
@@ -184,7 +255,7 @@ class _SaveStepState extends ConsumerState<SaveStep> {
                     padding: const EdgeInsets.only(top: AppSpacing.md),
                     child: SoundNameField(key: _field, controller: _name, onSubmitted: _save),
                   ),
-                const _InThisSound(),
+                _InThisSound(nothingYetKey: _nothingYet, isSettingMissed: _isSettingMissed),
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.md),
                   child: Text(l10n.effectsEqualizerNotSaved, style: noteStyle),
@@ -296,7 +367,13 @@ class _Choice extends StatelessWidget {
 
 /// What will be saved. It follows the tiles while the step is open.
 class _InThisSound extends ConsumerWidget {
-  const _InThisSound();
+  const _InThisSound({required this.nothingYetKey, required this.isSettingMissed});
+
+  /// Of the line that stands here while nothing is set.
+  final Key nothingYetKey;
+
+  /// That line says in red what is missing.
+  final bool isSettingMissed;
 
   static const double _linePadding = 6;
 
@@ -324,6 +401,20 @@ class _InThisSound extends ConsumerWidget {
             ),
           ),
         ),
+        if (lines.isEmpty)
+          Padding(
+            key: nothingYetKey,
+            padding: const EdgeInsets.symmetric(vertical: _linePadding),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                isSettingMissed ? l10n.effectsNothingSet : l10n.effectsNothingYet,
+                style: isSettingMissed
+                    ? AppEffectsText.settingsNote.copyWith(color: context.colors.error)
+                    : AppEffectsText.contentLine.copyWith(color: context.colors.onSurfaceVariant),
+              ),
+            ),
+          ),
         for (final (index, line) in lines.indexed) ...[
           if (index > 0) Divider(height: 1, thickness: 1, color: FormBox.lineOf(context)),
           Padding(

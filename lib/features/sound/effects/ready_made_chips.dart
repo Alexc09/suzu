@@ -11,9 +11,12 @@ export 'sound_chips.dart' show ChipRowFade, ChipRowFadeState;
 
 /// The ready-made sounds, each with its icon.
 class ReadyMadeChips extends ConsumerWidget {
-  const ReadyMadeChips({super.key, required this.isWrapped});
+  const ReadyMadeChips({super.key, required this.isWrapped, this.onAdd});
 
   final bool isWrapped;
+
+  /// See [SoundChips.onAdd].
+  final VoidCallback? onAdd;
 
   /// The mood of each sound (design §1j, the user's pick "Own icons"). No two share one, and none is
   /// a tile's.
@@ -36,6 +39,7 @@ class ReadyMadeChips extends ConsumerWidget {
     return SoundChips(
       label: l10n.effectsReadyMade,
       isWrapped: isWrapped,
+      onAdd: onAdd,
       sounds: [
         for (final sound in ref.watch(tuningProvider).effects.readyMade)
           (id: sound.id, name: wording.readyMadeName(sound.id), icon: _iconOf(sound.id)),

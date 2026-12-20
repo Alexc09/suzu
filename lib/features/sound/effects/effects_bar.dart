@@ -20,6 +20,7 @@ class EffectsBar extends ConsumerStatefulWidget {
     super.key,
     required this.isLargeText,
     required this.saveFocus,
+    required this.onSave,
     required this.onCleared,
   });
 
@@ -28,6 +29,7 @@ class EffectsBar extends ConsumerStatefulWidget {
 
   /// The Save button's.
   final FocusNode saveFocus;
+  final VoidCallback onSave;
   final ValueChanged<EffectsSnapshot> onCleared;
 
   @override
@@ -80,7 +82,12 @@ class _EffectsBarState extends ConsumerState<EffectsBar> {
                 HapticFeedback.selectionClick();
                 ref.read(effectsProvider.notifier).setOn(isOn: isOn);
               },
-              save: _SaveButton(mode: _saveMode, soundName: _soundName, focus: widget.saveFocus),
+              save: _SaveButton(
+                mode: _saveMode,
+                soundName: _soundName,
+                focus: widget.saveFocus,
+                onTap: widget.onSave,
+              ),
               onClear: () => widget.onCleared(ref.read(effectsProvider.notifier).clear()),
             ),
           ),
@@ -119,7 +126,7 @@ class _Bar extends StatelessWidget {
 
   static const double _minHeight = 72;
   static const double _elevation = 1;
-  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(24, 6, 0, 6);
+  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(24, 6, 8, 6);
   static const EdgeInsetsDirectional _largePadding = EdgeInsetsDirectional.fromSTEB(24, 6, 20, 6);
   static const EdgeInsetsDirectional _buttonsMargin = EdgeInsetsDirectional.only(end: 8);
   static const EdgeInsetsDirectional _largeButtonsMargin = EdgeInsetsDirectional.fromSTEB(
@@ -144,7 +151,9 @@ class _Bar extends StatelessWidget {
           child: Padding(
             padding: isLargeText ? _largePadding : _padding,
             child: Row(
-              spacing: AppSpacing.md,
+              // On a screen 360 wide "Slowed + reverb, changed" then just fits on two lines, so that the
+              // bar stays as high as it is.
+              spacing: AppSpacing.xs,
               children: [
                 Expanded(
                   child: Column(
@@ -199,13 +208,19 @@ class _Bar extends StatelessWidget {
 
 /// "Save", or "Copy" for a ready-made sound as it is. It opens the save step and closes it again.
 class _SaveButton extends ConsumerWidget {
-  const _SaveButton({required this.mode, required this.soundName, required this.focus});
+  const _SaveButton({
+    required this.mode,
+    required this.soundName,
+    required this.focus,
+    required this.onTap,
+  });
 
   final SaveMode mode;
 
   /// The sound that is picked or was changed; null when it was set by hand.
   final String? soundName;
   final FocusNode focus;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -221,7 +236,7 @@ class _SaveButton extends ConsumerWidget {
       isEnabled: mode != SaveMode.nothingNew,
       isOpen: ref.watch(ownSoundsViewProvider.select((view) => view.isSaving)),
       focusNode: focus,
-      onTap: ref.read(ownSoundsViewProvider.notifier).toggleSaving,
+      onTap: onTap,
     );
   }
 }

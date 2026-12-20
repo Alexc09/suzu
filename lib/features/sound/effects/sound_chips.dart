@@ -9,11 +9,11 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/focus_only_overlay.dart';
-import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/sheet_message.dart';
 import '../../../data/sound/effects_controller.dart';
 import '../../../shared/effects/effects_wording.dart';
+import 'add_sound_chip.dart';
+import 'chip_face.dart';
 
 typedef SoundChoice = ({String id, String name, IconData icon});
 
@@ -21,12 +21,21 @@ typedef SoundChoice = ({String id, String name, IconData icon});
 /// it; in landscape more lines, without the fade. A tap on the picked one switches it off. One that
 /// replaces changes nobody saved says so, with Undo.
 class SoundChips extends ConsumerWidget {
-  const SoundChips({super.key, required this.label, required this.sounds, required this.isWrapped});
+  const SoundChips({
+    super.key,
+    required this.label,
+    required this.sounds,
+    required this.isWrapped,
+    this.onAdd,
+  });
 
   /// The row's name for the screen reader.
   final String label;
   final List<SoundChoice> sounds;
   final bool isWrapped;
+
+  /// For "Add your own sound" at the end; null leaves it out.
+  final VoidCallback? onAdd;
 
   static const double _gap = 8;
 
@@ -61,6 +70,7 @@ class SoundChips extends ConsumerWidget {
           isChanged: id == startedFromId,
           onTap: () => _pick(context, ref, id),
         ),
+      if (onAdd case final onAdd?) AddSoundChip(onTap: onAdd),
     ];
     const side = EdgeInsets.symmetric(horizontal: AppSpacing.listSide);
     return Semantics(
@@ -173,10 +183,6 @@ class _SoundChip extends StatefulWidget {
 }
 
 class _SoundChipState extends State<_SoundChip> {
-  /// The icon is 1.3 times the text: 18 at the normal size, and it grows with large text.
-  static const double _iconToText = 1.3;
-  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.only(start: 10, end: 14);
-
   @override
   void didUpdateWidget(_SoundChip old) {
     super.didUpdateWidget(old);
@@ -217,9 +223,6 @@ class _SoundChipState extends State<_SoundChip> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final ink = widget.isPicked ? colors.onSecondaryContainer : colors.onSurface;
-    final textStyle = context.appText.filterChip.copyWith(color: ink);
-    final iconSize = MediaQuery.textScalerOf(context).scale(textStyle.fontSize!) * _iconToText;
     return Semantics(
       button: true,
       selected: widget.isPicked,
@@ -228,56 +231,24 @@ class _SoundChipState extends State<_SoundChip> {
           : widget.name,
       onTap: widget.onTap,
       excludeSemantics: true,
-      child: Pressable(
-        onTap: widget.onTap,
-        borderRadius: AppRadii.chipRadius,
-        overlay: focusOnlyOverlay(context),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
-          // Room for the dot, also around a chip that large text makes as high as the target.
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: _ChangedDot.outside),
-            child: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    constraints: const BoxConstraints(minHeight: AppSizes.chipHeight),
-                    padding: _padding,
-                    decoration: BoxDecoration(
-                      color: widget.isPicked ? colors.secondaryContainer : null,
-                      borderRadius: AppRadii.chipRadius,
-                      border: Border.all(
-                        color: widget.isPicked
-                            ? colors.secondaryContainer
-                            : widget.isChanged
-                            ? colors.primary
-                            : colors.outline,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // The check takes the icon's place at the same size, so a pick moves nothing.
-                        Icon(
-                          widget.isPicked ? AppIcons.check : widget.icon,
-                          size: iconSize,
-                          color: ink,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        // Large text can be wider than the column in landscape: the words then wrap.
-                        Flexible(child: Text(widget.name, style: textStyle)),
-                      ],
-                    ),
-                  ),
-                  if (widget.isChanged) const _ChangedDot(),
-                ],
-              ),
-            ),
+      child: ChipFace(
+        // The check takes the icon's place at the same size, so a pick moves nothing.
+        icon: widget.isPicked ? AppIcons.check : widget.icon,
+        words: widget.name,
+        ink: widget.isPicked ? colors.onSecondaryContainer : colors.onSurface,
+        decoration: BoxDecoration(
+          color: widget.isPicked ? colors.secondaryContainer : null,
+          borderRadius: AppRadii.chipRadius,
+          border: Border.all(
+            color: widget.isPicked
+                ? colors.secondaryContainer
+                : widget.isChanged
+                ? colors.primary
+                : colors.outline,
           ),
         ),
+        onTap: widget.onTap,
+        badge: widget.isChanged ? const _ChangedDot() : null,
       ),
     );
   }
@@ -290,13 +261,10 @@ class _ChangedDot extends StatelessWidget {
   static const double _size = 10;
   static const double _ring = 2;
 
-  /// How far it reaches out of the chip, with its ring.
-  static const double outside = 4 + _ring;
-
   @override
   Widget build(BuildContext context) => PositionedDirectional(
-    top: -outside,
-    end: -outside,
+    top: -ChipFace.badgeRoom,
+    end: -ChipFace.badgeRoom,
     child: Container(
       width: _size + 2 * _ring,
       height: _size + 2 * _ring,

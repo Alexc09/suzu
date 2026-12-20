@@ -6351,6 +6351,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get effectsAddSound => 'Add your own sound';
+
+  @override
+  String get effectsMakeSoundTitle => 'Make your own sound';
+
+  @override
+  String get effectsMakeSoundNote =>
+      'Set a speed, a pitch or an effect below. What you set shows here, ready to save.';
+
+  @override
+  String get effectsNothingYet => 'Nothing yet';
+
+  @override
+  String get effectsNothingSet => 'Set a speed, a pitch or an effect first.';
+
+  @override
   String effectsSaveInto(String sound) {
     return 'Save into “$sound”';
   }

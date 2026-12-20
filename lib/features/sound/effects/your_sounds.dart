@@ -15,11 +15,19 @@ import 'sound_chips.dart';
 /// "Your sounds" with Edit: chips as the ready-made ones have, or the list to rename and delete them.
 /// Nothing until there is a sound.
 class YourSounds extends ConsumerWidget {
-  const YourSounds({super.key, required this.isWrapped, required this.isLargeText});
+  const YourSounds({
+    super.key,
+    required this.isWrapped,
+    required this.isLargeText,
+    required this.onAdd,
+  });
 
   /// See [SoundChips.isWrapped].
   final bool isWrapped;
   final bool isLargeText;
+
+  /// See [SoundChips.onAdd].
+  final VoidCallback onAdd;
 
   static const double _headingSpace = 4;
 
@@ -58,6 +66,7 @@ class YourSounds extends ConsumerWidget {
             child: SoundChips(
               label: l10n.effectsYourSounds,
               isWrapped: isWrapped,
+              onAdd: onAdd,
               sounds: [
                 for (final sound in sounds)
                   (id: sound.id, name: sound.name, icon: AppIcons.bookmark),

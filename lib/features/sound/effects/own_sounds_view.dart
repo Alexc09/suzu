@@ -16,11 +16,20 @@ enum OwnSoundsStep {
 
 @immutable
 class OwnSoundsView {
-  const OwnSoundsView({required this.order, this.step = OwnSoundsStep.none, this.renamingId});
+  const OwnSoundsView({
+    required this.order,
+    this.step = OwnSoundsStep.none,
+    this.isAdding = false,
+    this.renamingId,
+  });
 
   /// The ids of Your sounds as they stand in the sheet. A deleted one keeps its place for Undo.
   final List<String> order;
   final OwnSoundsStep step;
+
+  /// The save step was opened by "Add your own sound": it always makes a new sound, and stays open
+  /// with nothing to save.
+  final bool isAdding;
 
   /// The sound in the list whose row is a name field.
   final String? renamingId;
@@ -40,7 +49,7 @@ class OwnSoundsViewModel extends Notifier<OwnSoundsView> {
     ref
       ..listen(ownSoundsProvider, (_, sounds) => _follow(sounds))
       ..listen(effectsSummaryProvider.select((summary) => summary.saveMode), (_, mode) {
-        if (mode == SaveMode.nothingNew && state.isSaving) close();
+        if (mode == SaveMode.nothingNew && state.isSaving && !state.isAdding) close();
       });
     return OwnSoundsView(order: _idsOf(ref.read(ownSoundsProvider)));
   }
@@ -53,6 +62,7 @@ class OwnSoundsViewModel extends Notifier<OwnSoundsView> {
     state = OwnSoundsView(
       order: [...added, ...state.order],
       step: isListGone ? OwnSoundsStep.none : state.step,
+      isAdding: state.isAdding,
       renamingId: sounds.byId(state.renamingId)?.id,
     );
   }
@@ -61,6 +71,9 @@ class OwnSoundsViewModel extends Notifier<OwnSoundsView> {
       state = OwnSoundsView(order: state.order, step: step, renamingId: renamingId);
 
   void toggleSaving() => _show(state.isSaving ? OwnSoundsStep.none : OwnSoundsStep.saving);
+
+  void startAdding() =>
+      state = OwnSoundsView(order: state.order, step: OwnSoundsStep.saving, isAdding: true);
 
   void toggleEditing() => _show(state.isEditing ? OwnSoundsStep.none : OwnSoundsStep.editing);
 

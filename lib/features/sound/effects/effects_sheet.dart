@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +31,7 @@ import 'own_sounds_view.dart';
 import 'ready_made_chips.dart';
 import 'save_step.dart';
 import 'speed_pitch_tiles.dart';
+import 'steady_below_sliver.dart';
 import 'tile_room.dart';
 import 'your_sounds.dart';
 
@@ -87,7 +89,8 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
     super.dispose();
   }
 
-  static const _saveStepKey = GlobalObjectKey(SaveStep);
+  static const _saveStepKey = GlobalObjectKey<SaveStepState>(SaveStep);
+  static const _barKey = GlobalObjectKey(EffectsBar);
 
   /// The save step opens under the bar, at the top of the sheet. Where large text pushes it down out
   /// of sight, the sheet starts with the step instead.
@@ -104,6 +107,40 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
       );
       if (top.dy > view.size.height / 2) unawaited(Scrollable.ensureVisible(step));
     });
+  }
+
+  /// Any of the step shows between the bar and the end of the sheet.
+  bool get _isSaveStepInSight {
+    final step = _saveStepKey.currentContext?.findRenderObject();
+    final bar = _barKey.currentContext?.findRenderObject();
+    final view = _scroll.hasClients
+        ? _scroll.position.context.storageContext.findRenderObject()
+        : null;
+    if (step is! RenderBox || bar is! RenderBox || view is! RenderBox) return false;
+    Rect placeOf(RenderBox box) => box.localToGlobal(Offset.zero, ancestor: view) & box.size;
+    final place = placeOf(step);
+    return place.bottom > math.max(0, placeOf(bar).bottom) && place.top < view.size.height;
+  }
+
+  /// Save in the bar closes the step it opened. From far down the sheet it goes back to it instead.
+  void _onSave() {
+    if (ref.read(ownSoundsViewProvider).isSaving && !_isSaveStepInSight) {
+      _goToSaveStep();
+    } else {
+      ref.read(ownSoundsViewProvider.notifier).toggleSaving();
+    }
+  }
+
+  void _onAdd() {
+    final wasOpen = ref.read(ownSoundsViewProvider).isSaving;
+    ref.read(ownSoundsViewProvider.notifier).startAdding();
+    // Opening it shows it.
+    if (wasOpen) _goToSaveStep();
+  }
+
+  void _goToSaveStep() {
+    _showSaveStep();
+    _saveStepKey.currentState?.focusName();
   }
 
   /// Back and Escape close the open form first.
@@ -132,21 +169,24 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
     final head = SheetHead(title: l10n.effectsTitle);
     const equalizer = _EqualizerRow();
     final bar = EffectsBar(
-      key: const GlobalObjectKey(EffectsBar),
+      key: _barKey,
       isLargeText: isLargeText,
       saveFocus: _saveButton,
+      onSave: _onSave,
       onCleared: _sayCleared,
     );
+    // A typed name outlives a change of the layout.
+    final saveStep = isSaving
+        ? SaveStep(key: _saveStepKey, isLargeText: isLargeText, onClosed: _saveButton.requestFocus)
+        : const SizedBox.shrink();
     final sounds = [
-      // A typed name outlives a change of the layout.
-      if (isSaving)
-        SaveStep(key: _saveStepKey, isLargeText: isLargeText, onClosed: _saveButton.requestFocus),
       YourSounds(
         key: const GlobalObjectKey(YourSounds),
         isWrapped: isLandscape,
         isLargeText: isLargeText,
+        onAdd: _onAdd,
       ),
-      _ReadyMade(isWrapped: isLandscape),
+      _ReadyMade(isWrapped: isLandscape, onAdd: _onAdd),
     ];
     final tiles = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -181,7 +221,7 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
                     child: isLandscape
                         ? _Columns(
                             scroll: _scroll,
-                            left: [if (isHeadScrolled) head, equalizer, bar, ...sounds],
+                            left: [if (isHeadScrolled) head, equalizer, bar, saveStep, ...sounds],
                             right: tiles,
                           )
                         : _OneColumn(
@@ -189,6 +229,7 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
                             top: [if (isHeadScrolled) head, equalizer],
                             bar: bar,
                             isBarPinned: !isLow,
+                            saveStep: saveStep,
                             below: [...sounds, tiles],
                           ),
                   ),
@@ -221,6 +262,7 @@ class _OneColumn extends ConsumerWidget {
     required this.top,
     required this.bar,
     required this.isBarPinned,
+    required this.saveStep,
     required this.below,
   });
 
@@ -230,6 +272,7 @@ class _OneColumn extends ConsumerWidget {
 
   /// Once something is set.
   final bool isBarPinned;
+  final Widget saveStep;
   final List<Widget> below;
 
   @override
@@ -246,6 +289,7 @@ class _OneColumn extends ConsumerWidget {
         slivers: [
           SliverList.list(children: top),
           if (isPinned) PinnedHeaderSliver(child: bar) else SliverToBoxAdapter(child: bar),
+          ClipUnderPinned(sliver: SteadyBelowSliver(child: saveStep)),
           // Not a lazy list: what is typed into a name field must outlive scrolling away.
           ClipUnderPinned(
             sliver: SliverToBoxAdapter(
@@ -321,9 +365,12 @@ class _EqualizerRow extends ConsumerWidget {
 }
 
 class _ReadyMade extends ConsumerWidget {
-  const _ReadyMade({required this.isWrapped});
+  const _ReadyMade({required this.isWrapped, required this.onAdd});
 
   final bool isWrapped;
+
+  /// "Add your own sound" is here until there is one, and then at the end of Your sounds.
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -337,7 +384,9 @@ class _ReadyMade extends ConsumerWidget {
           top: hasOwnAbove ? AppSpacing.sm : AppSpacing.md,
           bottom: 0,
         ),
-        DimmedWhileOff(child: ReadyMadeChips(isWrapped: isWrapped)),
+        DimmedWhileOff(
+          child: ReadyMadeChips(isWrapped: isWrapped, onAdd: hasOwnAbove ? null : onAdd),
+        ),
       ],
     );
   }

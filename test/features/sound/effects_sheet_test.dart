@@ -649,7 +649,7 @@ void main() {
                 name,
           ];
           expect(scrolledUnder, isNotEmpty, reason: 'some tile lies under the bar');
-          final clip = tester.renderObject<RenderSliver>(find.byType(ClipUnderPinned));
+          final clip = tester.renderObject<RenderSliver>(find.byType(ClipUnderPinned).last);
           final overlap = clip.constraints.overlap;
           expect(overlap, greaterThan(0));
           final clips = tester.layers.whereType<ClipRectLayer>().map(

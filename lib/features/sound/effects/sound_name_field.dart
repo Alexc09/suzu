@@ -77,6 +77,8 @@ class SoundNameFieldState extends ConsumerState<SoundNameField> {
     super.dispose();
   }
 
+  void focus() => _focus.requestFocus();
+
   SoundNameProblem? get _problem => soundNameRules(
     ref,
     AppLocalizations.of(context),

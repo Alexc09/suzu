@@ -7,9 +7,13 @@ import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/data/sound/effects_controller.dart';
 import 'package:music_player/data/sound/own_sounds.dart';
+import 'package:music_player/core/glass/glass_switch.dart';
+import 'package:music_player/features/sound/effects/add_sound_chip.dart';
 import 'package:music_player/features/sound/effects/effects_bar.dart';
 import 'package:music_player/features/sound/effects/effects_sheet.dart';
+import 'package:music_player/features/sound/effects/effect_tile.dart';
 import 'package:music_player/features/sound/effects/middle_tile.dart';
+import 'package:music_player/features/sound/effects/quiet_button.dart';
 import 'package:music_player/features/sound/effects/ready_made_chips.dart';
 import 'package:music_player/features/sound/effects/save_step.dart';
 import 'package:music_player/features/sound/effects/speed_pitch_tiles.dart';
@@ -204,6 +208,12 @@ void main() {
       effects().setAmount(SoundEffect.delay, 30);
       await settle(tester);
       expect(tester.getRect(inBar('Clear')), clear);
+      final button = find.ancestor(of: inBar('Save'), matching: find.byType(QuietButton));
+      final onOff = find.descendant(
+        of: find.byType(EffectsBar),
+        matching: find.byType(GlassSwitch),
+      );
+      expect(tester.getRect(button).left - tester.getRect(onOff).right, 8);
       expect(tester.getSize(find.byType(EffectsBar)).height, 72 + 8);
       await finish(tester);
     });
@@ -500,6 +510,375 @@ void main() {
       expect(find.byType(EffectsSheet), findsNothing);
       await finish(tester);
     });
+  });
+
+  group('Add your own sound', () {
+    final addChip = find.byType(AddSoundChip);
+    Finder addIn(Type row) => find.descendant(of: find.byType(row), matching: addChip);
+    final pitch = find.byWidgetPredicate(
+      (widget) => widget is MiddleTile && widget.name == 'Pitch',
+    );
+    Finder effect(SoundEffect effect) =>
+        find.byWidgetPredicate((widget) => widget is EffectTile && widget.effect == effect);
+    bool hasFocus(WidgetTester tester) => tester.widget<TextField>(field).focusNode!.hasFocus;
+    ScrollPosition scrollOf(WidgetTester tester) =>
+        tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!.position;
+    const note = 'Set a speed, a pitch or an effect below. What you set shows here, ready to save.';
+    const missing = 'Set a speed, a pitch or an effect first.';
+
+    testWidgets('ends Ready-made until there is a sound, and then Your sounds; never two, and none '
+        'while Edit is open', (tester) async {
+      await open(tester, hasSounds: false);
+      void expectIn(Type row) {
+        expect(addChip, findsOneWidget);
+        expect(addIn(row), findsOneWidget);
+      }
+
+      expect(find.text('Your sounds'), findsNothing);
+      expectIn(ReadyMadeChips);
+      expect(
+        tester.getTopLeft(addChip).dx,
+        greaterThan(tester.getTopRight(readyMade('Sing along')).dx),
+      );
+      await tap(tester, addChip);
+      effects().setAmount(SoundEffect.reverb, 30);
+      await settle(tester);
+      await tap(tester, inStep('Save'));
+      expect(find.text('Your sounds'), findsOneWidget);
+      expectIn(YourSounds);
+      expect(
+        tester.getTopLeft(addChip).dx,
+        greaterThan(tester.getTopRight(ownChip('My sound')).dx),
+      );
+      await tap(tester, find.text('Undo'));
+      expect(find.text('Your sounds'), findsNothing);
+      expectIn(ReadyMadeChips);
+
+      saveSounds();
+      await settle(tester);
+      await tap(tester, find.text('Edit'));
+      expect(addChip, findsNothing);
+      await tap(tester, find.text('Done'));
+      expectIn(YourSounds);
+      final actions = container.read(ownSoundActionsProvider);
+      for (final sound in own().all) {
+        actions.delete(sound.id);
+      }
+      await settle(tester);
+      expectIn(ReadyMadeChips);
+      await finish(tester);
+    });
+
+    testWidgets('a restore without own sounds brings it back to Ready-made', (tester) async {
+      await open(tester);
+      expect(addIn(YourSounds), findsOneWidget);
+      await container.read(effectsStoreProvider).save(state(), ownSounds: const OwnSounds());
+      await effects().reloadSaved();
+      await settle(tester);
+      expect(addIn(ReadyMadeChips), findsOneWidget);
+      expect(find.text('Your sounds'), findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('opens an empty step that fills in, empties again, and stays open', (tester) async {
+      await open(tester, hasSounds: false);
+      await tap(tester, addChip);
+      expect(inStep('Make your own sound'), findsOneWidget);
+      expect(inStep(note), findsOneWidget);
+      expect(inStep('Nothing yet'), findsOneWidget);
+      expect(find.text('Tap a tile to switch it on. Drag it sideways to set how much.'), findsOne);
+      expect((typed(tester), hasFocus(tester)), ('My sound', true));
+
+      effects().toggleSpeed();
+      await settle(tester);
+      expect(inStep('Make your own sound'), findsOneWidget, reason: 'the title stays');
+      expect(inStep(note), findsNothing);
+      expect(inStep('Nothing yet'), findsNothing);
+      expect(inStep('Speed 0.85×'), findsOneWidget);
+      effects().toggle(SoundEffect.reverb);
+      await settle(tester);
+      expect(find.textContaining('Reverb', findRichText: true), findsWidgets);
+      await tester.enterText(field, 'Party');
+
+      effects()
+        ..toggleSpeed()
+        ..toggle(SoundEffect.reverb);
+      await settle(tester);
+      expect(inStep('Nothing yet'), findsOneWidget);
+      expect(inStep(note), findsOneWidget);
+      expect(typed(tester), 'Party');
+
+      effects().setAmount(SoundEffect.delay, 30);
+      await settle(tester);
+      effects().setOn(isOn: false);
+      await settle(tester);
+      expect(inStep('Delay 30%'), findsOneWidget, reason: 'switched off, it is still set');
+      await tap(tester, inBar('Clear'));
+      expect(inStep('Nothing yet'), findsOneWidget);
+      await tap(tester, find.text('Undo'));
+      expect(inStep('Delay 30%'), findsOneWidget);
+      expect(inStep('Make your own sound'), findsOneWidget);
+      await tap(tester, inStep('Save'));
+      expect(names(), ['Party']);
+      expect(state().pickedId, named('Party').id);
+      await finish(tester);
+    });
+
+    testWidgets('Save with nothing set says what is missing until something is set', (
+      tester,
+    ) async {
+      await open(tester, hasSounds: false);
+      await tap(tester, addChip);
+      await tap(tester, inStep('Save'));
+      expect(names(), isEmpty);
+      expect(inStep('Nothing yet'), findsNothing);
+      final error = Theme.of(tester.element(field)).colorScheme.error;
+      expect(tester.widget<Text>(inStep(missing)).style!.color, error);
+      effects().setAmount(SoundEffect.delay, 30);
+      await settle(tester);
+      expect(inStep(missing), findsNothing);
+      effects().setAmount(SoundEffect.delay, 0);
+      await settle(tester);
+      expect(inStep('Nothing yet'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('Cancel, Back, Escape and Edit close it; a keyboard is then on the chip', (
+      tester,
+    ) async {
+      await open(tester);
+      void expectClosed() {
+        expect(find.byType(SaveStep), findsNothing);
+        final focused = FocusManager.instance.primaryFocus!.context!;
+        expect(focused.findAncestorWidgetOfExactType<AddSoundChip>(), isNotNull);
+      }
+
+      await tap(tester, addChip);
+      await tap(tester, inStep('Cancel'));
+      expectClosed();
+      await tap(tester, addChip);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expectClosed();
+      await tap(tester, addChip);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expectClosed();
+      await tap(tester, addChip);
+      await tap(tester, find.text('Edit'));
+      expect(find.byType(SaveStep), findsNothing);
+      expect(find.byType(EffectsSheet), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('always makes a new sound of what is set', (tester) async {
+      await open(tester);
+      Future<void> expectStep(String title, String? note, String name, {String? button}) async {
+        await settle(tester);
+        await tap(tester, addChip);
+        expect(inStep(title), findsOneWidget);
+        if (note != null) expect(inStep(note), findsOneWidget);
+        expect(typed(tester), name);
+        expect(inStep('Save into “Gym”'), findsNothing);
+        expect(inStep(button ?? 'Save'), findsOneWidget);
+        await tap(tester, inStep('Cancel'));
+      }
+
+      effects().setAmount(SoundEffect.delay, 30);
+      await expectStep('Save as your own sound', null, 'My sound');
+      effects().pickSound('nightcore');
+      await expectStep(
+        'Copy “Nightcore”',
+        '“Nightcore” stays as it is. The copy is yours to change, rename or delete.',
+        'My Nightcore',
+        button: 'Save copy',
+      );
+      effects().setAmount(SoundEffect.delay, 30);
+      await expectStep(
+        'Save as your own sound',
+        '“Nightcore” stays as it is. Your changes become a new sound.',
+        'My Nightcore',
+      );
+      final gym = named('Gym');
+      effects().pickSound(gym.id);
+      await expectStep(
+        'Copy “Gym”',
+        '“Gym” stays as it is. The copy is yours to change, rename or delete.',
+        'Gym 2',
+        button: 'Save copy',
+      );
+      effects().setAmount(SoundEffect.delay, 30);
+      await expectStep(
+        'Save as a new sound',
+        '“Gym” stays as it is. Your changes become a new sound.',
+        'Gym 2',
+      );
+      await tap(tester, addChip);
+      await tap(tester, inStep('Save'));
+      expect((names().first, named('Gym')), ('Gym 2', gym));
+      await finish(tester);
+    });
+
+    testWidgets('a copy of an own sound is saved while Save in the bar is greyed', (tester) async {
+      await open(tester);
+      await tap(tester, ownChip('Gym'));
+      await tap(tester, addChip);
+      await tap(tester, inStep('Save copy'));
+      expect(names(), ['Gym 2', 'Gym', 'Late drive']);
+      expect(named('Gym 2').content, named('Gym').content);
+      await finish(tester);
+    });
+
+    testWidgets(
+      'while the step of Save is open, it becomes the one for a new sound, with the typed '
+      'name',
+      (tester) async {
+        await open(tester);
+        await tap(tester, ownChip('Gym'));
+        effects().setAmount(SoundEffect.delay, 30);
+        await settle(tester);
+        await tap(tester, inBar('Save'));
+        await tap(tester, inStep('Save as a new sound'));
+        await tester.enterText(field, 'Party');
+        await settle(tester);
+        await tap(tester, addChip);
+        expect(inStep('Save into “Gym”'), findsNothing);
+        expect((typed(tester), hasFocus(tester)), ('Party', true));
+        await finish(tester);
+      },
+    );
+
+    testWidgets(
+      'from far down, Save and the chip go back to the step with the name; in sight, Save '
+      'closes it',
+      (tester) async {
+        await open(tester, hasSounds: false);
+        await tap(tester, addChip);
+        effects().setAmount(SoundEffect.delay, 30);
+        await settle(tester);
+        Future<void> scrollDown() async {
+          FocusManager.instance.primaryFocus!.unfocus();
+          scrollOf(tester).jumpTo(scrollOf(tester).maxScrollExtent);
+          await settle(tester);
+          expect(inStep('Make your own sound').hitTestable(), findsNothing);
+        }
+
+        await scrollDown();
+        await tap(tester, inBar('Save'));
+        expect(inStep('Make your own sound').hitTestable(), findsOneWidget);
+        expect(hasFocus(tester), isTrue);
+        final controller = tester.widget<TextField>(field).controller!;
+        expect(controller.selection.textInside(controller.text), 'My sound');
+
+        await tester.enterText(field, 'Party');
+        await scrollDown();
+        tester.widget<AddSoundChip>(addChip).onTap();
+        await settle(tester);
+        expect(inStep('Make your own sound').hitTestable(), findsOneWidget);
+        expect((typed(tester), hasFocus(tester)), ('Party', true));
+        await tap(tester, inBar('Save'));
+        expect(find.byType(SaveStep), findsNothing);
+        await finish(tester);
+      },
+    );
+
+    testWidgets('no tile moves while the step fills in and empties out of sight', (tester) async {
+      await open(tester, hasSounds: false);
+      await tap(tester, addChip);
+      FocusManager.instance.primaryFocus!.unfocus();
+      scrollOf(tester).jumpTo(scrollOf(tester).maxScrollExtent - 40);
+      await settle(tester);
+      expect(inStep('Nothing yet').hitTestable(), findsNothing);
+      final tile = effect(SoundEffect.phaser);
+      final place = tester.getRect(tile);
+      for (final amount in [30, 0]) {
+        effects().setAmount(SoundEffect.phaser, amount);
+        await tester.pump();
+        expect(tester.getRect(tile), place);
+        effects().setAmount(SoundEffect.delay, amount);
+        await settle(tester);
+        expect(tester.getRect(tile), place);
+      }
+      await finish(tester);
+    });
+
+    testWidgets('a tap on a tile keeps the step where it is', (tester) async {
+      await open(tester, hasSounds: false);
+      await tap(tester, addChip);
+      final before = scrollOf(tester).pixels;
+      effects().togglePitch();
+      await settle(tester);
+      expect(scrollOf(tester).pixels, before);
+      expect(pitch, findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('says whether its step is open, and a press shows no highlight', (tester) async {
+      await open(tester, hasSounds: false);
+      final semantics = tester.ensureSemantics();
+      Matcher chip({required bool isOpen}) => isSemantics(
+        isButton: true,
+        label: 'Add your own sound',
+        hasExpandedState: true,
+        isExpanded: isOpen,
+        hasSelectedState: false,
+      );
+      expect(tester.getSemantics(addChip), chip(isOpen: false));
+      final well = tester.widget<InkWell>(
+        find.descendant(of: addChip, matching: find.byType(InkWell)),
+      );
+      expect(well.overlayColor!.resolve({WidgetState.pressed}), Colors.transparent);
+      await tap(tester, addChip);
+      expect(tester.getSemantics(addChip), chip(isOpen: true));
+      await expectAccessibleTapTargets(tester);
+      semantics.dispose();
+      await finish(tester);
+    });
+
+    const keyboards = [
+      (name: '360 × 640', size: Size(360, 640), keyboard: 290.0),
+      (name: 'landscape', size: Size(640, 360), keyboard: 190.0),
+    ];
+    for (final (:name, :size, :keyboard) in keyboards) {
+      testWidgets('$name with the keyboard: the name, and Enter with nothing set', (tester) async {
+        await open(tester, size: size, hasSounds: false);
+        await tap(tester, addChip);
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard * tester.view.devicePixelRatio);
+        await settle(tester);
+        expect(field.hitTestable(), findsOneWidget);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await settle(tester);
+        expect(inStep(missing).hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await finish(tester);
+      });
+    }
+
+    for (final variant in themeVariants) {
+      for (final size in const [Size(360, 800), Size(915, 412)]) {
+        testWidgets('${variant.name}, ${size.width.round()} wide: the empty step fits', (
+          tester,
+        ) async {
+          await open(
+            tester,
+            size: size,
+            brightness: variant.brightness,
+            textScale: variant.textScale,
+            hasSounds: false,
+          );
+          await tap(tester, addChip);
+          expect(inStep('Make your own sound').hitTestable(), findsOneWidget);
+          await tap(tester, inStep('Save'));
+          expect(inStep(missing), findsOneWidget);
+          effects().toggle(SoundEffect.reverb);
+          await settle(tester);
+          await tap(tester, inStep('Save'));
+          expect(addIn(YourSounds), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await finish(tester);
+        });
+      }
+    }
   });
 
   group('Edit', () {

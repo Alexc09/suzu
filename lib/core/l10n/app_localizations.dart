@@ -8455,7 +8455,7 @@ abstract class AppLocalizations {
   /// **'Copy {sound} as your own sound'**
   String effectsCopyLabel(String sound);
 
-  /// Title of the save step for a ready-made sound.
+  /// Title of the save step for a ready-made sound, or one of Your sounds, as it is.
   ///
   /// In en, this message translates to:
   /// **'Copy “{sound}”'**
@@ -8485,6 +8485,36 @@ abstract class AppLocalizations {
   /// **'“{sound}” stays as it is. Your changes become a new sound.'**
   String effectsSaveNewNote(String sound);
 
+  /// Last chip of the row “Ready-made”, or of “Your sounds” once there is one. It opens the save step for a new sound.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own sound'**
+  String get effectsAddSound;
+
+  /// Title of the save step opened by “Add your own sound” with nothing set.
+  ///
+  /// In en, this message translates to:
+  /// **'Make your own sound'**
+  String get effectsMakeSoundTitle;
+
+  /// Under effectsMakeSoundTitle, until something is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a speed, a pitch or an effect below. What you set shows here, ready to save.'**
+  String get effectsMakeSoundNote;
+
+  /// Under “In this sound” while nothing is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet'**
+  String get effectsNothingYet;
+
+  /// In place of effectsNothingYet, in red, after Save was pressed with nothing set.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a speed, a pitch or an effect first.'**
+  String get effectsNothingSet;
+
   /// First choice of “Save your changes”.
   ///
   /// In en, this message translates to:
@@ -8497,7 +8527,7 @@ abstract class AppLocalizations {
   /// **'Replaces what “{sound}” had.'**
   String effectsSaveIntoHint(String sound);
 
-  /// Second choice of “Save your changes”.
+  /// Second choice of “Save your changes”, and the title when “Add your own sound” opens it on a changed sound of the user's.
   ///
   /// In en, this message translates to:
   /// **'Save as a new sound'**
