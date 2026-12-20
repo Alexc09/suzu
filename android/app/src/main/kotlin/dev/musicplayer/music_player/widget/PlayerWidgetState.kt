@@ -26,7 +26,7 @@ sealed interface PlayerWidgetState {
         val isPlaying: Boolean,
         /** 0–[PROGRESS_MAX], for the 4×2's bar. */
         val progress: Int,
-        /** The heart is filled: the app said this song is in Favourites. */
+        /** The heart is filled: the song is in Favourites. */
         val isFavourite: Boolean,
         /** The app is running, so a tap on the heart can change Favourites; else it opens the app. */
         val canLike: Boolean,
@@ -40,10 +40,17 @@ sealed interface PlayerWidgetState {
 
         /**
          * The state for [player] (null when the playback service is not running), with the
-         * heart from [fromApp] when it is about this song, and [songCount] songs for Shuffle all.
+         * heart from [fromApp] when it is about this song, else from the [favouriteSongIds] that the
+         * app saved before it ended, and [songCount] songs for Shuffle all.
          * [isAppConnected]: Flutter runs and can carry out a Like.
          */
-        fun of(player: PlayerSnapshot?, fromApp: ExtrasFromApp?, isAppConnected: Boolean, songCount: Int): PlayerWidgetState {
+        fun of(
+            player: PlayerSnapshot?,
+            fromApp: ExtrasFromApp?,
+            isAppConnected: Boolean,
+            songCount: Int,
+            favouriteSongIds: List<Long> = emptyList(),
+        ): PlayerWidgetState {
             val songId = player?.songId ?: return NothingPlayed(songCount)
             val progress = if (player.durationMs > 0) {
                 (player.positionMs.coerceIn(0, player.durationMs) * PROGRESS_MAX / player.durationMs).toInt()
@@ -57,7 +64,7 @@ sealed interface PlayerWidgetState {
                 artist = player.artist,
                 isPlaying = player.isPlaying,
                 progress = progress,
-                isFavourite = fromApp?.takeIf { it.songId == songId }?.isFavourite == true,
+                isFavourite = fromApp?.takeIf { it.songId == songId }?.isFavourite ?: (songId in favouriteSongIds),
                 // A file opened from another app can't be a Favourite.
                 canLike = isAppConnected && !OpenedFiles.isOpenedFile(songId),
             )

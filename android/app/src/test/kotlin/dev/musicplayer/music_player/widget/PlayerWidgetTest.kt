@@ -5,6 +5,7 @@ import android.content.Intent
 import android.widget.RemoteViews
 import androidx.test.core.app.ApplicationProvider
 import dev.musicplayer.music_player.R
+import dev.musicplayer.music_player.car.CarLibrary
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.CarTestKit
 import dev.musicplayer.music_player.extras.ExtrasFromApp
@@ -48,6 +49,17 @@ class PlayerWidgetTest {
         val state = PlayerWidgetState.of(playing, ExtrasFromApp(8, isFavourite = true, shuffle = ShuffleState.OFF, shuffleAfterTap = ShuffleState.RANDOM), isAppConnected = true, songCount = 3)
 
         assertFalse((state as PlayerWidgetState.Song).isFavourite)
+    }
+
+    @Test
+    fun withoutTheAppTheHeartComesFromTheSavedFavourites() {
+        fun heart(favourites: List<Long>, fromApp: ExtrasFromApp? = null) =
+            (PlayerWidgetState.of(playing, fromApp, isAppConnected = false, songCount = 3, favourites) as PlayerWidgetState.Song).isFavourite
+
+        assertTrue(heart(listOf(3, 7)))
+        assertFalse(heart(listOf(3)))
+        val justRemoved = ExtrasFromApp(7, isFavourite = false, shuffle = ShuffleState.OFF, shuffleAfterTap = ShuffleState.RANDOM)
+        assertFalse("the app knows better", heart(listOf(7), justRemoved))
     }
 
     @Test
@@ -269,6 +281,10 @@ class PlayerWidgetTest {
         val app = context as android.app.Application
         val play = shadowOf(PlayerWidgetIntents(context).playPause(isPlaying = false)).savedIntent
         assertEquals(WidgetActionReceiver::class.java.name, play.component?.className)
+        // One of each per process: they may still have the songs, or the files, of an earlier test.
+        for (perProcess in listOf(CarLibraryStore::class.java, PlayerWidgetUpdater::class.java)) {
+            org.robolectric.util.ReflectionHelpers.setStaticField(perProcess, "shared", null)
+        }
         val widgets = PlayerWidgetUpdater.inThisProcess(context)
         // These tests run without the app's manifest.
         androidx.core.content.ContextCompat.registerReceiver(
@@ -300,6 +316,31 @@ class PlayerWidgetTest {
         } finally {
             widgets.push(null)
         }
+    }
+
+    @Test
+    fun aServiceThatHadNoSongYetLeavesTheWidgetsAsTheyAre() {
+        shadowOf(android.appwidget.AppWidgetManager.getInstance(context))
+            .createWidget(SmallPlayerWidget::class.java, android.R.layout.simple_list_item_1)
+        val draws = java.util.concurrent.atomic.AtomicInteger()
+        val widgets = PlayerWidgetUpdater(
+            context,
+            NowPlayingExtras(),
+            ExtrasColourStore(context.getSharedPreferences("test_colours", Context.MODE_PRIVATE)),
+            library = { CarLibrary.NOTHING_FROM_APP.also { draws.incrementAndGet() } },
+        )
+
+        fun drawsAfter(snapshot: PlayerSnapshot?): Int {
+            widgets.push(snapshot)
+            // The widgets are drawn one after another on their own thread; this counts as one too.
+            java.util.concurrent.CountDownLatch(1).also { drawn -> widgets.redraw { drawn.countDown() } }
+                .await(5, java.util.concurrent.TimeUnit.SECONDS)
+            return draws.getAndSet(0) - 1
+        }
+
+        assertEquals("Android started the service again", 0, drawsAfter(null))
+        assertEquals(1, drawsAfter(playing.copy(mediaStoreId = null)))
+        assertEquals("the queue was emptied", 1, drawsAfter(null))
     }
 
     @Test

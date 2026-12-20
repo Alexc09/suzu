@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.view.KeyEvent
 import androidx.annotation.OptIn
@@ -30,6 +31,7 @@ import dev.musicplayer.music_player.widget.PlayerWidgetUpdater
 import dev.musicplayer.music_player.widget.WidgetActionReceiver
 import dev.musicplayer.music_player.widget.WidgetStartToken
 import java.io.File
+import java.io.FileNotFoundException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
@@ -313,6 +315,16 @@ class SavedQueueTest {
             order: String?,
         ): Cursor = MatrixCursor(arrayOf(MediaStore.Audio.Media._ID)).apply {
             CarTestKit.songs.forEach { addRow(arrayOf(it.mediaStoreId)) }
+        }
+
+        /** Stays loading until the player lets go: a song that fails would skip to the next one. */
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            try {
+                Thread.sleep(TimeUnit.SECONDS.toMillis(30))
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+            throw FileNotFoundException("No sound in this test")
         }
 
         override fun getType(uri: Uri): String? = null

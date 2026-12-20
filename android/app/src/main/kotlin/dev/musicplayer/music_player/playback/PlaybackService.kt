@@ -260,7 +260,7 @@ class PlaybackService : MediaLibraryService() {
                 player.repeatMode = repeatMode
                 // With a headset key Media3 may not know the session yet (startFromWidget).
                 session?.let(::addSession)
-            }.also { it.onFailure(::pushToWidgets) } // The widgets stop showing the last song.
+            }.also { it.onFailure { widgetUpdater?.redraw() } } // Without the last song.
         }
     }
 
@@ -304,8 +304,7 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(extrasPlayerListener)
         NowPlayingExtras.inThisProcess.addListener(extrasChanged)
         refreshSessionButtons()
-        // Without a queue yet, the widgets keep the song they show: its Play goes on with the saved one.
-        widgetSnapshotOf(player)?.let(widgets::push)
+        widgets.push(widgetSnapshotOf(player))
     }
 
     private fun stopNowPlayingExtras(player: Player) {

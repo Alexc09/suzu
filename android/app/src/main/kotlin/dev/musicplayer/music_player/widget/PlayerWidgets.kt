@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import dev.musicplayer.music_player.MainActivity
+import dev.musicplayer.music_player.car.CarLibrary
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.extras.ExtrasColours
 import dev.musicplayer.music_player.extras.ExtrasTap
@@ -181,7 +182,7 @@ class PlayerWidgetUpdater(
     private val context: Context,
     private val extras: NowPlayingExtras,
     private val colourStore: ExtrasColourStore,
-    private val songCount: () -> Int,
+    private val library: () -> CarLibrary,
 ) {
     private val worker = Executors.newSingleThreadExecutor()
     private val artwork = ArtworkLoader(context)
@@ -192,8 +193,13 @@ class PlayerWidgetUpdater(
     /** The playback service runs and has a song in its queue. */
     val hasSong: Boolean get() = player != null
 
-    /** The service's player now; null when the service stops (the widgets offer Shuffle all). */
+    /**
+     * The service's player now; null when its song is gone (the widgets offer Shuffle all). A
+     * service that has had no song yet changes nothing: Android starts it again by itself after
+     * ending the app, and Play on the song that the widgets still show goes on with the saved queue.
+     */
     fun push(snapshot: PlayerSnapshot?) {
+        if (snapshot == null && player == null) return
         player = snapshot
         redraw()
     }
@@ -202,7 +208,7 @@ class PlayerWidgetUpdater(
 
     /** [start]s the music if the library has songs; else the widgets are drawn without a song. */
     fun startOrRedraw(start: () -> Unit, onDone: () -> Unit) =
-        onWorker(onDone) { if (songCount() > 0) start() else draw() }
+        onWorker(onDone) { if (library().songs.isNotEmpty()) start() else draw() }
 
     private fun onWorker(onDone: () -> Unit, work: () -> Unit) = worker.execute {
         try {
@@ -218,7 +224,10 @@ class PlayerWidgetUpdater(
             manager.getAppWidgetIds(ComponentName(context, providerOf(size)))
         }.filterValues { it.isNotEmpty() }
         if (sizes.isEmpty()) return
-        val state = PlayerWidgetState.of(player, extras.fromApp, extras.isAppConnected, songCount())
+        val songs = library()
+        val state = PlayerWidgetState.of(
+            player, extras.fromApp, extras.isAppConnected, songs.songs.size, songs.favouriteSongIds,
+        )
         val fromApp = extras.colours
         val colours = if (fromApp != null) {
             PlayerWidgetViews.coloursFor(context, fromApp, extras.themeMode)
@@ -257,7 +266,7 @@ class PlayerWidgetUpdater(
                     app,
                     extras,
                     ExtrasColourStore.inThisProcess(app),
-                    songCount = { CarLibraryStore.inThisProcess(app).current().songs.size },
+                    library = { CarLibraryStore.inThisProcess(app).current() },
                 )
                 // A new heart or new colours from the app: draw again.
                 extras.addListener { updater.redraw() }
