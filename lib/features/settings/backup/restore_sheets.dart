@@ -100,6 +100,7 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
               favourites: document.favourites?.length ?? 0,
               ratings: document.ratings?.length ?? 0,
               tagFixes: document.tagFixCount,
+              ownSounds: document.ownSoundCount,
               analysis: switch (document.analysis) {
                 null => null,
                 final analysis => (
@@ -324,6 +325,7 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
             favourites: widget.outcome.shown.favourites,
             ratings: widget.outcome.shown.ratings,
             tagFixes: widget.outcome.shown.tagFixes,
+            ownSounds: restored.ownSoundCount,
             analysis: _analysisThatCameBack(l10n),
             chords: _chordsThatCameBack(l10n),
             hasSettings: restored.settings != null,

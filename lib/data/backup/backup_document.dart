@@ -2,6 +2,8 @@ import '../logic/song_sort.dart';
 import '../database/enums.dart';
 import '../logic/smart_rules.dart';
 import '../../platform/models.dart' show ChordModel;
+import '../settings/effects_store.dart';
+import '../sound/own_sounds_codec.dart';
 import 'backup_analysis.dart';
 import 'backup_chords.dart';
 
@@ -69,6 +71,10 @@ class BackupDocument {
 
   /// Tag fixes as the screens count them: song fixes and "hide this label" of both kinds.
   int get tagFixCount => (labelFixes?.length ?? 0) + (tagFamilyFixes?.length ?? 0);
+
+  /// How many of "Your sounds" the app can show from this backup. Null when it says nothing about
+  /// them (made before them): a restore then leaves the phone's own.
+  int? get ownSoundCount => ownSoundsFromJson(settings?[EffectsStore.ownSoundsKey])?.all.length;
 }
 
 /// How a song is found again on another phone: never by database id alone.
