@@ -76,7 +76,7 @@ class DeleteUndoSlimCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: _gap),
-              _UndoPill(label: l10n.deleteUndoButtonLabel(what), onPressed: onUndo),
+              UndoPill(label: l10n.deleteUndoButtonLabel(what), onPressed: onUndo),
             ],
           ),
         ),
@@ -156,7 +156,7 @@ class DeleteUndoTimerCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: _gap),
-              _UndoPill(label: l10n.deleteUndoButtonLabel(what), onPressed: onUndo),
+              UndoPill(label: l10n.deleteUndoButtonLabel(what), onPressed: onUndo),
             ],
           ),
         ),
@@ -237,8 +237,8 @@ class _CoverStack extends StatelessWidget {
 }
 
 /// The Undo pill: primary, 44 high, fully rounded (design `.ut-pill`).
-class _UndoPill extends StatelessWidget {
-  const _UndoPill({required this.label, required this.onPressed});
+class UndoPill extends StatelessWidget {
+  const UndoPill({super.key, required this.label, required this.onPressed});
 
   /// What a screen reader says: "Undo: put back Paper Lanterns".
   final String label;

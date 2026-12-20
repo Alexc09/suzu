@@ -5,15 +5,24 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_theme.dart';
 import 'option_rows.dart';
 
+export 'action_rows.dart';
 export 'option_rows.dart';
 
 /// A `primary` label above an [OptionList]. An empty [label] leaves the label line out, so a group
 /// without a name sits one gap below the one above.
 class SettingsGroup extends StatelessWidget {
-  const SettingsGroup({super.key, required this.label, required this.children});
+  const SettingsGroup({
+    super.key,
+    required this.label,
+    required this.children,
+    this.bottom = AppSpacing.lg,
+  });
 
   final String label;
   final List<Widget> children;
+
+  /// Space below the rows: [ActionRows.gapToCard] when actions follow the card.
+  final double bottom;
 
   /// Design `13px/1`.
   static const double _labelLineHeight = 1;
@@ -44,7 +53,7 @@ class SettingsGroup extends StatelessWidget {
               ),
             ),
           ),
-        OptionList(children: children),
+        OptionList(bottom: bottom, children: children),
       ],
     );
   }
@@ -59,12 +68,16 @@ class SettingsSwitchRow extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.subtitle,
+    this.subtitleRoomFor = const [],
     this.isTopAligned = false,
   });
 
   final IconData? icon;
   final String title;
   final String? subtitle;
+
+  /// See [OptionRow.subtitleRoomFor].
+  final List<String> subtitleRoomFor;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -88,6 +101,7 @@ class SettingsSwitchRow extends StatelessWidget {
         icon: icon,
         title: title,
         subtitle: subtitle,
+        subtitleRoomFor: subtitleRoomFor,
         isTopAligned: isTopAligned,
         onTap: () => onChanged(!value),
         trailing: isTopAligned

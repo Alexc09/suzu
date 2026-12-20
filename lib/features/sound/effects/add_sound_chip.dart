@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +5,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/dashed_border.dart';
 import '../../../data/sound/effects_controller.dart';
 import 'chip_face.dart';
 import 'own_sounds_view.dart';
@@ -67,7 +66,7 @@ class _AddSoundChipState extends ConsumerState<AddSoundChip> {
                   borderRadius: AppRadii.chipRadius,
                   side: BorderSide(color: colors.primary, width: _borderWidth),
                 )
-              : _DashedBorder(
+              : DashedRoundedBorder(
                   borderRadius: AppRadii.chipRadius,
                   side: BorderSide(
                     color: colors.onSurface.withValues(alpha: _borderOpacity),
@@ -78,28 +77,5 @@ class _AddSoundChipState extends ConsumerState<AddSoundChip> {
         onTap: widget.onTap,
       ),
     );
-  }
-}
-
-/// A rounded border in dashes, stretched a little so that they close evenly.
-class _DashedBorder extends RoundedRectangleBorder {
-  const _DashedBorder({super.side, super.borderRadius});
-
-  static const double _dash = 4;
-  static const double _gap = 3;
-
-  @override
-  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
-    final outline = Path()
-      ..addRRect(borderRadius.resolve(textDirection).toRRect(rect).deflate(side.width / 2));
-    final paint = side.toPaint();
-    for (final metric in outline.computeMetrics()) {
-      final count = math.max(1, (metric.length / (_dash + _gap)).round());
-      final step = metric.length / count;
-      final dash = step * _dash / (_dash + _gap);
-      for (var i = 0; i < count; i++) {
-        canvas.drawPath(metric.extractPath(i * step, i * step + dash), paint);
-      }
-    }
   }
 }
