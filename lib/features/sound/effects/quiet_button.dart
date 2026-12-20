@@ -100,6 +100,9 @@ class QuietButton extends StatelessWidget {
       _Look.filled => (colors.onPrimary, colors.primary),
       _Look.tonal => (colors.onSecondaryContainer, colors.secondaryContainer),
     };
+    // Not an Opacity around the button: on a phone its layer cuts off the bottom of large letters.
+    Color paled(Color color) =>
+        isEnabled ? color : color.withValues(alpha: color.a * _disabledOpacity);
     final isInBar = _look == _Look.bar;
     final height = isSmall ? AppSizes.pillButtonSmallHeight : AppSizes.pillButtonHeight;
     return Semantics(
@@ -110,42 +113,42 @@ class QuietButton extends StatelessWidget {
       label: semanticLabel ?? label,
       onTap: isEnabled ? onTap : null,
       excludeSemantics: true,
-      child: Opacity(
-        opacity: isEnabled ? 1 : _disabledOpacity,
-        child: Pressable(
-          onTap: isEnabled ? onTap : _doNothing,
-          pressedScale: isEnabled ? AppMotion.pressScale : 1,
-          focusNode: focusNode,
-          borderRadius: AppRadii.pillRadius,
-          overlay: focusOnlyOverlay(
-            context,
-            hover: isEnabled ? ink.withValues(alpha: _hoverOpacity) : Colors.transparent,
-          ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: (AppSizes.minTouchTarget - height) / 2),
-            child: Ink(
-              decoration: BoxDecoration(color: ground, borderRadius: AppRadii.pillRadius),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: minWidth, minHeight: height),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isInBar
-                        ? _barSide
-                        : isSmall
-                        ? _smallSide
-                        : _side,
-                    vertical: _wrappedWordsMargin,
-                  ),
-                  child: Center(
-                    widthFactor: 1,
-                    heightFactor: 1,
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style:
-                          (isInBar ? AppEffectsText.clear : Theme.of(context).textTheme.labelLarge!)
-                              .copyWith(color: ink),
-                    ),
+      child: Pressable(
+        onTap: isEnabled ? onTap : _doNothing,
+        pressedScale: isEnabled ? AppMotion.pressScale : 1,
+        focusNode: focusNode,
+        borderRadius: AppRadii.pillRadius,
+        overlay: focusOnlyOverlay(
+          context,
+          hover: isEnabled ? ink.withValues(alpha: _hoverOpacity) : Colors.transparent,
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: (AppSizes.minTouchTarget - height) / 2),
+          child: Ink(
+            decoration: BoxDecoration(
+              color: ground == null ? null : paled(ground),
+              borderRadius: AppRadii.pillRadius,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: minWidth, minHeight: height),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isInBar
+                      ? _barSide
+                      : isSmall
+                      ? _smallSide
+                      : _side,
+                  vertical: _wrappedWordsMargin,
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style:
+                        (isInBar ? AppEffectsText.clear : Theme.of(context).textTheme.labelLarge!)
+                            .copyWith(color: paled(ink)),
                   ),
                 ),
               ),
