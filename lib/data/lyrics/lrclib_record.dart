@@ -57,9 +57,8 @@ class LrclibRecord {
     final id = json['id'];
     if (id is! int) return null;
     final duration = json['duration'];
-    final plain = json['plainLyrics'];
-    final synced = json['syncedLyrics'];
-    final syncedLyrics = synced is String ? synced : null;
+    final plainLyrics = _words(json['plainLyrics'], config);
+    final syncedLyrics = _words(json['syncedLyrics'], config);
     return LrclibRecord(
       id: id,
       trackName: _string(json['trackName'] ?? json['name']),
@@ -67,7 +66,7 @@ class LrclibRecord {
       albumName: _string(json['albumName']),
       durationSec: duration is num ? duration.toDouble() : null,
       isInstrumental: json['instrumental'] == true,
-      plainLyrics: plain is String ? plain : null,
+      plainLyrics: plainLyrics,
       syncedLyrics: syncedLyrics,
       wordSyncedLyrics: readsLyricsfile && hasLyricsfileToConvert(json)
           ? _usableWordTimes(json['lyricsfile']! as String, syncedLyrics, config)
@@ -86,6 +85,23 @@ class LrclibRecord {
     );
     return agrees ? wordSynced : null;
   }
+
+  /// [lyrics], or null when they only say who made the song ("Artist: …", "Title: …").
+  static String? _words(Object? lyrics, LrclibConfig config) {
+    if (lyrics is! String) return null;
+    final lines = [
+      for (final line in lyrics.split('\n'))
+        if (line.replaceAll(_lrcTime, '').trim() case final text when text.isNotEmpty) text,
+    ];
+    bool isCredit(String line) {
+      final label = _label.firstMatch(line)?[1];
+      return label != null && config.creditLabels.contains(label.trim().toLowerCase());
+    }
+    return lines.isNotEmpty && lines.every(isCredit) ? null : lyrics;
+  }
+
+  static final _lrcTime = RegExp(r'\[[^\]]*\]|<[^>]*>');
+  static final _label = RegExp('^([^:：]+)[:：]');
 
   static String _string(Object? value) => value is String ? value : '';
   static bool _hasText(String? text) => text != null && text.trim().isNotEmpty;

@@ -106,6 +106,7 @@ class LrclibConfig {
     this.wordTimesDeadlineMs = 3000,
     this.wordTimesMaxDifferenceMs = 500,
     this.wordTimesMaxFarLinesShare = 0.2,
+    this.creditLabels = const {'artist', 'album', 'title'},
   });
 
   /// Must start with `https://`.
@@ -149,6 +150,10 @@ class LrclibConfig {
 
   /// Word times are not used when more than this share (0 to 1) of their lines is far off.
   final double wordTimesMaxFarLinesShare;
+
+  /// What stands before a colon in lines that only say who made a song ("Artist: …"), lower case.
+  /// A text with nothing else is no lyrics.
+  final Set<String> creditLabels;
 
   static LrclibConfig _read(_Reader r) {
     const d = LrclibConfig();
@@ -198,6 +203,7 @@ class LrclibConfig {
         min: 0,
         max: 1,
       ),
+      creditLabels: r.texts('creditLabels', d.creditLabels),
     );
   }
 }
@@ -209,13 +215,13 @@ class LrclibConfig {
 class LyricsTitlesConfig {
   const LyricsTitlesConfig({
     this.maxDurationDifferenceSec = 90,
-    this.nameAloneMinWeight = 8,
-    this.nameAloneMinAgreement = 0.5,
+    this.nameAloneMinWeight = 10,
+    this.nameAloneMinAgreement = 0.6,
     this.sameLengthMinAgreement = 0.8,
     this.sameWordsMinShare = 0.6,
     this.asianLetterWeight = 3,
     this.partNameMinWeight = 3,
-    this.lettersPerTypo = 8,
+    this.originNameMinWeight = 6,
     this.noiseWords = const {},
     this.noisePhrases = const {},
     this.featuringWords = const {'feat', 'ft', 'featuring'},
@@ -225,6 +231,7 @@ class LyricsTitlesConfig {
     this.folderWords = const {'music'},
     this.folderNameMinWeight = 4,
     this.instrumentalMarks = const {'instrumental'},
+    this.instrumentalAsides = const {'karaoke'},
     this.instrumentalBrackets = const {'piano'},
     this.languageVersions = const [],
   });
@@ -251,8 +258,8 @@ class LyricsTitlesConfig {
   /// An artist or film name shorter than this must be equal, not just part of a longer one.
   final int partNameMinWeight;
 
-  /// With the right artist, one wrong letter is allowed in every this many letters of a song name.
-  final int lettersPerTypo;
+  /// A film name in a title is enough only from this many Latin letters.
+  final int originNameMinWeight;
 
   /// Brackets that hold only these words (and numbers) are dropped.
   final Set<String> noiseWords;
@@ -280,6 +287,9 @@ class LyricsTitlesConfig {
 
   /// A title with one of these has no singing: no lyrics are shown.
   final Set<String> instrumentalMarks;
+
+  /// The same, but only in brackets or after a dash: "Song (Karaoke)"; "Karaoke Night" is a song.
+  final Set<String> instrumentalAsides;
 
   /// The same when they are all a bracket holds: "Song (Piano)", not "Song (Piano Version)",
   /// which is often sung.
@@ -314,7 +324,12 @@ class LyricsTitlesConfig {
       sameWordsMinShare: r.number('sameWordsMinShare', d.sameWordsMinShare, min: 0, max: 1),
       asianLetterWeight: r.integer('asianLetterWeight', d.asianLetterWeight, min: 1, max: 10),
       partNameMinWeight: r.integer('partNameMinWeight', d.partNameMinWeight, min: 1, max: 100),
-      lettersPerTypo: r.integer('lettersPerTypo', d.lettersPerTypo, min: 1, max: 1000),
+      originNameMinWeight: r.integer(
+        'originNameMinWeight',
+        d.originNameMinWeight,
+        min: 1,
+        max: 100,
+      ),
       noiseWords: r.words('noiseWords', d.noiseWords),
       noisePhrases: r.words('noisePhrases', d.noisePhrases),
       featuringWords: r.texts('featuringWords', d.featuringWords),
@@ -329,6 +344,7 @@ class LyricsTitlesConfig {
         max: 100,
       ),
       instrumentalMarks: r.words('instrumentalMarks', d.instrumentalMarks),
+      instrumentalAsides: r.words('instrumentalAsides', d.instrumentalAsides),
       instrumentalBrackets: r.words('instrumentalBrackets', d.instrumentalBrackets),
       languageVersions: r.wordGroups('languageVersions', d.languageVersions),
     );

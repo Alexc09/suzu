@@ -211,6 +211,13 @@ class LyricsTrack {
   final String album;
   final int durationMs;
 
+  /// Whether [album] is only the folder's name, which Android gives for a file without an album
+  /// tag. It can be private ("Anna's wedding"), so it never leaves the phone.
+  bool get isAlbumFromFolder {
+    final places = path.split('/');
+    return places.length > 1 && places[places.length - 2] == album.trim();
+  }
+
   /// Changes whenever a tag the online lookup used changes, so an edited tag misses the cache.
   String get signature =>
       '${title.trim()}\u0000${artist.trim()}\u0000${(durationMs / 1000).round()}';

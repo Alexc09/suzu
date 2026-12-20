@@ -8194,7 +8194,7 @@ abstract class AppLocalizations {
   /// No description provided for @lyricsSearchesNote.
   ///
   /// In en, this message translates to:
-  /// **'Searches LRCLIB for this title and artist.'**
+  /// **'Searches LRCLIB by title, artist, album and length.'**
   String get lyricsSearchesNote;
 
   /// No description provided for @lyricsFindOnline.

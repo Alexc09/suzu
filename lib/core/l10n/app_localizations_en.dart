@@ -6172,7 +6172,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Online lyrics on. Only lyrics lookups use the internet.';
 
   @override
-  String get lyricsSearchesNote => 'Searches LRCLIB for this title and artist.';
+  String get lyricsSearchesNote =>
+      'Searches LRCLIB by title, artist, album and length.';
 
   @override
   String get lyricsFindOnline => 'Find lyrics online';

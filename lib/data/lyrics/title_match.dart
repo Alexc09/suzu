@@ -87,8 +87,9 @@ List<TitleSearch> withoutRepeats(List<TitleSearch> searches) {
 }
 
 /// A record judged right for a song. [timesFit] is false when its length differs so much that
-/// its words are right but its times are not.
-typedef TitleMatch = ({LrclibRecord record, bool timesFit});
+/// its words are right but its times are not. [isByNameAlone]: no artist, film or folder speaks for
+/// it.
+typedef TitleMatch = ({LrclibRecord record, bool timesFit, bool isByNameAlone});
 
 /// The record in [records] that is the song in [title] (with the [artist] tag, empty when there
 /// is none), or null. A wrong song's lyrics are worse than none, so a record needs the song's name
@@ -99,8 +100,9 @@ typedef TitleMatch = ({LrclibRecord record, bool timesFit});
 /// - its length fits within [maxTimedGapSec], and its album, artist or film is the song's
 ///   [folder] (a [folderKey]);
 /// - its length fits, the records with that name have the same words, the name is long enough to
-///   be rare, and no artist is known that could be compared: none is named, or only in another
-///   script ("Hanako" and "花子").
+///   be rare, and no artist is named, not even in another script ("Hanako" and "花子" may be one).
+///
+/// When the artist tag names somebody else, the film and the folder count for nothing either.
 TitleMatch? bestTitleMatch(
   List<LrclibRecord> records,
   TitleParts title, {
@@ -115,6 +117,15 @@ TitleMatch? bestTitleMatch(
     for (final record in records)
       ?_judge(record, title, artistNames(artist, config), folder, songSec, config),
   ];
+  TitleMatch bestOf(List<_Candidate> some) {
+    final best = _best(some, maxTimedGapSec);
+    return (
+      record: inOriginalScript(best.record, records, config),
+      timesFit: best.timesFit,
+      isByNameAlone: false,
+    );
+  }
+
   List<_Candidate> fitting(Iterable<_Candidate> some) => [
     for (final candidate in some)
       if ((candidate.gapSec ?? double.infinity) <= maxTimedGapSec) candidate,
@@ -131,11 +142,17 @@ TitleMatch? bestTitleMatch(
       for (final candidate in named)
         if (candidate.hasNamedArtist || !candidate.isLikelyCover) candidate,
     ];
-    return _best(fitting(originals).isEmpty ? named : originals, maxTimedGapSec);
+    return bestOf(fitting(originals).isEmpty ? named : originals);
   }
 
+  bool agree(LrclibRecord best, List<_Candidate> some, double minShare) =>
+      _agreeing(best, some, config) >= some.length * minShare;
+
   final inFolder = fitting(candidates.where((candidate) => candidate.isFromFolder));
-  if (inFolder.isNotEmpty) return _best(inFolder, maxTimedGapSec);
+  if (inFolder.isNotEmpty) {
+    final best = bestOf(inFolder);
+    if (agree(best.record, inFolder, config.sameLengthMinAgreement)) return best;
+  }
 
   final sameName = [
     for (final candidate in candidates)
@@ -145,16 +162,15 @@ TitleMatch? bestTitleMatch(
   if (alone.isEmpty) return null;
   // The artist most records name: a cover has the same words, but its own times.
   int recordsBySameArtist(_Candidate candidate) =>
-      sameName.where((other) => _fits(other.artists, candidate.artists, config)).length;
+      sameName.where((other) => isSameArtist(other.artists, candidate.artists, config)).length;
   final most = alone.map(recordsBySameArtist).reduce(max);
-  final best = _best([
+  final best = bestOf([
     for (final candidate in alone)
       if (recordsBySameArtist(candidate) == most) candidate,
-  ], maxTimedGapSec);
-  return _agree(best.record, sameName, config.nameAloneMinAgreement, config) &&
-          _agree(best.record, alone, config.sameLengthMinAgreement, config)
-      ? best
-      : null;
+  ]).record;
+  final isRight = agree(best, sameName, config.nameAloneMinAgreement) &&
+      agree(best, alone, config.sameLengthMinAgreement);
+  return isRight ? (record: best, timesFit: true, isByNameAlone: true) : null;
 }
 
 /// What speaks for a record being the song in a title; see [bestTitleMatch].
@@ -167,6 +183,7 @@ class _Candidate {
     required this.hasNamedOrigin,
     required this.isFromFolder,
     required this.hasRareName,
+    required this.hasPlainName,
     required this.isLikelyCover,
   });
 
@@ -185,8 +202,11 @@ class _Candidate {
   /// Whether the record is from the song's folder or from another name in its title.
   final bool isFromFolder;
 
-  /// Whether the name alone can be enough: it is long, and no artist says otherwise.
+  /// Whether the name alone can be enough: it is long, and no artist is named.
   final bool hasRareName;
+
+  /// Whether the record has only the song's name, without a version or a film.
+  final bool hasPlainName;
 
   /// Cover singers write 'Song (From "Film")', often in another language; the film's own album
   /// has only "Song".
@@ -208,28 +228,40 @@ _Candidate? _judge(
   if (!_sameLanguages(read.languageVersions, title.languageVersions)) return null;
   final recordSec = record.durationSec;
   final artists = artistNames(record.artistName, config);
-  final songs = _songNames(read, artists, config);
+  final songs = songNamesOf(record, config);
   final origins = {
     nameKey(record.albumName),
     for (final part in read.contexts) ...part.names,
   };
   final song = [...title.names, ?title.otherSpelling]
-      .where((part) => _isSameSong(part.names, songs))
+      .where((part) => isSameSong(part.names, songs))
       .firstOrNull;
+  // Another singer's song of the same name, also when it is on an album of the same name.
+  final isByAnother = tagged.isNotEmpty &&
+      canCompareArtists(tagged, artists) &&
+      !isSameArtist(tagged, artists, config);
+  final isArtistNamed = tagged.isNotEmpty ||
+      song != title.otherSpelling && title.names.any((part) => part != song);
   return _Candidate(
     record: record,
     artists: artists,
     gapSec: recordSec == null || songSec <= 0 ? null : (recordSec - songSec).abs(),
     hasNamedArtist: _namesBoth(title, tagged, songs, artists, config),
-    hasNamedOrigin: _namesOrigin(title, songs, origins, config),
-    isFromFolder: song != null && _isFrom({...origins, ...artists}, title, song, folder, config),
-    hasRareName: song != null && _isRareName(title, song, tagged, artists, config),
+    hasNamedOrigin: !isByAnother && _namesOrigin(title, songs, origins, config),
+    isFromFolder: !isByAnother &&
+        song != null &&
+        _isFrom({...origins, ...artists}, title, song, folder, config),
+    hasRareName: song != null &&
+        !isArtistNamed &&
+        _isRareName(title, song, config),
+    hasPlainName: song != null && song.names.contains(nameKey(record.trackName)),
     isLikelyCover: read.contexts.isNotEmpty,
   );
 }
 
 /// Whether [origins], a record's album, film and artists, hold the song's [folder] or another
-/// name in its title ("Film - Song" without a word that says "Film" is one).
+/// name in its title ("Film - Song" without a word that says "Film" is one). An album named after
+/// its song says nothing more than the song does.
 bool _isFrom(
   Set<String> origins,
   TitleParts title,
@@ -243,81 +275,39 @@ bool _isFrom(
       if (part != song)
         ...part.names.where((name) => nameWeight(name, config) >= config.nameAloneMinWeight),
   };
+  places.removeAll(song.names);
   return origins.any((origin) => places.any((place) => hasWords(origin, place)));
 }
 
-/// Whether [song] is long enough to belong to few songs, and the title names nobody who could be
-/// compared with the record's [artists].
-bool _isRareName(
-  TitleParts title,
-  TitlePart song,
-  Set<String> tagged,
-  Set<String> artists,
-  LyricsTitlesConfig config,
-) {
+/// Whether [song] is long enough to belong to few songs.
+bool _isRareName(TitleParts title, TitlePart song, LyricsTitlesConfig config) {
   final otherSpelling = song == title.otherSpelling ? null : title.otherSpelling;
-  final others = {
-    ...tagged,
-    if (song != title.otherSpelling)
-      for (final part in title.names)
-        if (part != song) ...part.names,
-  };
   final weight = [song.text, ?otherSpelling?.text, ...title.languageWords]
       .map((text) => nameWeight(nameKey(text), config))
       .reduce((a, b) => a + b);
-  return !_canCompare(others, artists) && weight >= config.nameAloneMinWeight;
+  return weight >= config.nameAloneMinWeight;
 }
 
 bool _sameLanguages(Set<int> a, Set<int> b) => a.length == b.length && a.containsAll(b);
 
 /// Whether a song and a record name the same song, spaces aside ("Velvet Comet", "VelvetComet").
-bool _isSameSong(Set<String> names, Set<String> songs) => names.any(
+bool isSameSong(Set<String> names, Set<String> songs) => names.any(
   (name) => songs.any((song) => _withoutSpaces(name) == _withoutSpaces(song)),
 );
 
-/// The same with a small spelling mistake ("Paper Lantens"): one letter in every
-/// [LyricsTitlesConfig.lettersPerTypo]. Only for a name whose artist is right too. Numbers must be
-/// equal: "Part 1" is not "Part 2".
-bool _isNearlySameSong(Set<String> names, Set<String> songs, LyricsTitlesConfig config) {
-  if (_isSameSong(names, songs)) return true;
-  for (final name in names.map(_withoutSpaces)) {
-    for (final song in songs.map(_withoutSpaces)) {
-      final allowed = min(name.length, song.length) ~/ config.lettersPerTypo;
-      if (allowed == 0 || hasAsianLetters(name) || hasAsianLetters(song)) continue;
-      if (name.replaceAll(_notDigit, '') != song.replaceAll(_notDigit, '')) continue;
-      if (_editDistance(name, song) <= allowed) return true;
-    }
-  }
-  return false;
-}
-
 String _withoutSpaces(String name) => name.replaceAll(' ', '');
 
-final _notDigit = RegExp(r'\D');
-
-/// How many letters to add, drop or change to get from [a] to [b].
-int _editDistance(String a, String b) {
-  var above = [for (var i = 0; i <= b.length; i++) i];
-  for (var row = 1; row <= a.length; row++) {
-    final current = [row];
-    for (var column = 1; column <= b.length; column++) {
-      final changed = above[column - 1] + (a[row - 1] == b[column - 1] ? 0 : 1);
-      current.add([changed, above[column] + 1, current.last + 1].reduce(min));
-    }
-    above = current;
-  }
-  return above.last;
-}
-
-/// The names a record's title gives its song. Many records hold a whole video title
+/// The names [record]'s title gives its song. Many records hold a whole video title
 /// ("Artist - Song (Official Video)"): the artist is taken out of those. Two names left in two
 /// scripts are two spellings ("告白 - Confession").
-Set<String> _songNames(TitleParts read, Set<String> artists, LyricsTitlesConfig config) {
+Set<String> songNamesOf(LrclibRecord record, LyricsTitlesConfig config) {
+  final read = splitTitle(record.trackName, config);
+  final artists = artistNames(record.artistName, config);
   final songs = read.names.length < 2
       ? [...read.names, ?read.otherSpelling]
       : [
           for (final part in read.names)
-            if (!_fits(part.names, artists, config)) part,
+            if (!isSameArtist(part.names, artists, config)) part,
         ];
   final isOneSong = songs.length == 1 ||
       read.names.length == 1 ||
@@ -339,15 +329,15 @@ bool _namesBoth(
   LyricsTitlesConfig config,
 ) {
   final places = [...title.parts, ...title.bracketed];
-  for (final song in places.where((part) => _isNearlySameSong(part.names, songs, config))) {
-    if (_fits(tagged, artists, config)) return true;
-    if (places.any((other) => other != song && _fits(other.names, artists, config))) return true;
+  for (final song in places.where((part) => isSameSong(part.names, songs))) {
+    if (isSameArtist(tagged, artists, config)) return true;
+    if (places.any((other) => other != song && isSameArtist(other.names, artists, config))) return true;
   }
-  if (_fits(tagged, artists, config) && _isSameSong({title.whole}, songs)) return true;
+  if (isSameArtist(tagged, artists, config) && isSameSong({title.whole}, songs)) return true;
   // A record with both names in its title and an uploader as its artist.
   if (title.names.any(
     (part) => tagged.any(
-      (artist) => part.names.any((name) => _isSameSong({'$artist $name', '$name $artist'}, songs)),
+      (artist) => part.names.any((name) => isSameSong({'$artist $name', '$name $artist'}, songs)),
     ),
   )) {
     return true;
@@ -372,47 +362,19 @@ bool _namesOrigin(
   Set<String> origins,
   LyricsTitlesConfig config,
 ) {
-  if (!title.names.any((part) => _isSameSong(part.names, songs))) return false;
+  if (!title.names.any((part) => isSameSong(part.names, songs))) return false;
   return title.contexts.any(
     (context) => context.names.any(
       (name) =>
-          nameWeight(name, config) >= config.partNameMinWeight &&
+          nameWeight(name, config) >= config.originNameMinWeight &&
           origins.any((origin) => hasWords(origin, name)),
     ),
   );
 }
 
-/// Whether any of [names] and [artists] are written in the same script. When not, they may be one
-/// artist.
-bool _canCompare(Set<String> names, Set<String> artists) => names.any(
-  (name) => artists.any((artist) => hasAsianLetters(name) == hasAsianLetters(artist)),
-);
-
-/// Whether one of [names] and one of [artists] are the same artist: the same words in any order
-/// ("Kenshi Yonezu"), or one inside the other ("Queen" in "Queen Official").
-bool _fits(Set<String> names, Set<String> artists, LyricsTitlesConfig config) {
-  for (final name in names) {
-    for (final artist in artists) {
-      if (name == artist || _sortedWords(name) == _sortedWords(artist)) return true;
-      final (shorter, longer) = name.length < artist.length ? (name, artist) : (artist, name);
-      // Asian text has no spaces between words, so there a name must be long enough to be one.
-      final isAsianName = hasAsianLetters(shorter) &&
-          nameWeight(shorter, config) >= config.nameAloneMinWeight &&
-          longer.contains(shorter);
-      if (isAsianName ||
-          nameWeight(shorter, config) >= config.partNameMinWeight &&
-              ' $longer '.contains(' $shorter ')) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
-String _sortedWords(String name) => (name.split(' ')..sort()).join(' ');
-
-/// Lyrics first, then usable times, then word times, then the closer length, then the lower id
-/// (so the pick never changes between runs).
+/// Lyrics first, then usable times, then word times. Lengths within [_sameLengthSec] of the closest
+/// are equal: of those a record with just the song's name ("Song", not "Song (Piano ver)") is
+/// first, then the closer length, then the lower id (so the pick never changes between runs).
 TitleMatch _best(List<_Candidate> candidates, int maxTimedGapSec) {
   bool timesFit(_Candidate c) => (c.gapSec ?? double.infinity) <= maxTimedGapSec;
   int rank(_Candidate c) {
@@ -422,56 +384,87 @@ TitleMatch _best(List<_Candidate> candidates, int maxTimedGapSec) {
     return c.record.hasWordSyncedLyrics ? 4 : 3;
   }
 
-  final best = candidates.reduce((a, b) {
-    for (final order in [
-      rank(b) - rank(a),
-      (a.gapSec ?? 0).compareTo(b.gapSec ?? 0),
-      a.record.id.compareTo(b.record.id),
-    ]) {
-      if (order != 0) return order < 0 ? a : b;
-    }
-    return a;
-  });
+  final topRank = candidates.map(rank).reduce(max);
+  final top = candidates.where((candidate) => rank(candidate) == topRank);
+  final smallestGapSec = top.map((candidate) => candidate.gapSec ?? 0).reduce(min);
+  final best = top
+      .where((candidate) => (candidate.gapSec ?? 0) <= smallestGapSec + _sameLengthSec)
+      .reduce((a, b) {
+        for (final order in [
+          (a.hasPlainName ? 0 : 1) - (b.hasPlainName ? 0 : 1),
+          (a.gapSec ?? 0).compareTo(b.gapSec ?? 0),
+          a.record.id.compareTo(b.record.id),
+        ]) {
+          if (order != 0) return order < 0 ? a : b;
+        }
+        return a;
+      });
   // Of two songs from one film with the same name, the instrumental of the same length is the
   // song, not the sung one of another length.
   final instrumental = candidates
       .where((candidate) => candidate.record.isInstrumental && timesFit(candidate))
       .firstOrNull;
   if (!best.hasNamedArtist && !timesFit(best) && instrumental != null) {
-    return (record: instrumental.record, timesFit: true);
+    return (record: instrumental.record, timesFit: true, isByNameAlone: false);
   }
-  return (record: best.record, timesFit: timesFit(best));
+  return (record: best.record, timesFit: timesFit(best), isByNameAlone: false);
 }
 
-/// Whether [candidates], records with the same song name, are one song: at least [minShare] (0 to
-/// 1) of them have [best]'s artist or (covers) its words.
-bool _agree(
+/// Records of one recording differ this much in length.
+const double _sameLengthSec = 1;
+
+/// [best], or the record of the same song and length in [records] that has its words in Asian
+/// letters when [best] has them only in Latin ones ("Fune" for "舟").
+LrclibRecord inOriginalScript(
   LrclibRecord best,
-  List<_Candidate> candidates,
-  double minShare,
+  List<LrclibRecord> records,
   LyricsTitlesConfig config,
 ) {
+  final bestSec = best.durationSec;
+  if (bestSec == null || !best.hasLyrics || hasAsianLetters(_lyricText(best))) return best;
+  final artists = artistNames(best.artistName, config);
+  return records
+          .where(
+            (other) =>
+                nameKey(other.trackName) == nameKey(best.trackName) &&
+                ((other.durationSec ?? double.infinity) - bestSec).abs() <= _sameLengthSec &&
+                (other.hasSyncedLyrics || !best.hasSyncedLyrics) &&
+                isSameArtist(artistNames(other.artistName, config), artists, config) &&
+                _isMostlyAsian(_lyricText(other)),
+          )
+          .firstOrNull ??
+      best;
+}
+
+bool _isMostlyAsian(String text) {
+  final words = nameKey(text).split(' ');
+  return words.where(hasAsianLetters).length * 2 > words.length;
+}
+
+/// How many of [candidates], records with the same song name, are the same song as [best]: they
+/// have its artist or (covers) its words.
+int _agreeing(LrclibRecord best, List<_Candidate> candidates, LyricsTitlesConfig config) {
   final artists = artistNames(best.artistName, config);
   final words = _lyricWords(best);
-  var same = 0;
-  for (final other in candidates) {
-    if (_fits(other.artists, artists, config)) {
-      same++;
-      continue;
-    }
-    final otherWords = _lyricWords(other.record);
-    final smaller = words.length < otherWords.length ? words.length : otherWords.length;
-    if (smaller > 0 &&
-        words.intersection(otherWords).length >= smaller * config.sameWordsMinShare) {
-      same++;
-    }
+  bool hasSameWords(LrclibRecord other) {
+    final otherWords = _lyricWords(other);
+    final smaller = min(words.length, otherWords.length);
+    return smaller > 0 &&
+        words.intersection(otherWords).length >= smaller * config.sameWordsMinShare;
   }
-  return same >= candidates.length * minShare;
+
+  return candidates
+      .where(
+        (other) =>
+            isSameArtist(other.artists, artists, config) || hasSameWords(other.record),
+      )
+      .length;
 }
 
 final _lrcTime = RegExp(r'\[[^\]]*\]|<[^>]*>');
 
-Set<String> _lyricWords(LrclibRecord record) {
-  final text = record.plainLyrics ?? record.syncedLyrics?.replaceAll(_lrcTime, ' ') ?? '';
-  return nameKey(text).split(' ').toSet()..remove('');
-}
+String _lyricText(LrclibRecord record) =>
+    record.plainLyrics ?? record.syncedLyrics?.replaceAll(_lrcTime, ' ') ?? '';
+
+Set<String> _lyricWords(LrclibRecord record) =>
+    nameKey(_lyricText(record)).split(' ').toSet()..remove('');

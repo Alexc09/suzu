@@ -9,8 +9,10 @@ import 'lrclib_record.dart';
 import 'lyrics_config.dart';
 import 'lyrics_http.dart';
 import 'lyrics_models.dart';
+import 'song_judge.dart';
 import 'title_match.dart';
 import 'title_parts.dart';
+import 'title_readings.dart';
 
 /// What one LRCLIB lookup found, before parsing.
 sealed class LrclibLookup {
@@ -80,30 +82,49 @@ class LrclibClient {
     final title = track.title.trim();
     final artist = isUnknownArtist(track.artist) ? '' : track.artist.trim();
     if (title.isEmpty) return const LrclibNothing();
-    final readings = readingsOf(title, _titles, folder: track.album);
-    final parts = readings.first;
+    final readings = readingsOf(
+      title,
+      _titles,
+      folder: track.album,
+      tagged: artistNames(artist, _titles),
+    );
+    final parts = readings.first.parts;
     var requestsLeft = _config.maxRequestsPerLookup;
     if (artist.isNotEmpty) {
       requestsLeft--;
       final exact = await _getExact(track, title, artist);
       if (exact != null) return _unlessInstrumental(exact, parts);
     }
+    final folder = track.isAlbumFromFolder ? null : folderKey(track.album, _titles);
     final searches = withoutRepeats([
       if (artist.isNotEmpty) {'track_name': title, 'artist_name': artist},
       for (final reading in readings)
         ...searchesFor(
-          reading,
+          reading.parts,
           artist: cleanArtist(artist, _titles),
-          folder: folderKey(track.album, _titles),
-        ),
+          folder: folder,
+        ).take(reading.maxSearches ?? _config.maxRequestsPerLookup),
     ]);
+    final judge = SongJudge(
+      track: track,
+      artist: artist,
+      readings: readings,
+      maxTimedGapSec: _config.searchMaxDurationDifferenceSec,
+      config: _titles,
+    );
     for (final search in searches.take(requestsLeft)) {
-      final found = await _search(track, search, readings, artist);
-      if (found != null) return _unlessInstrumental(found, parts);
+      final answer = await _search(search);
+      if (answer.failure case final failure?) return failure;
+      final best = judge.pick(answer.records);
+      if (best != null) {
+        return best.record.isInstrumental
+            ? const LrclibNothing(isInstrumental: true)
+            : _unlessInstrumental(LrclibFound(best.record, timesFit: best.timesFit), parts);
+      }
       // Nobody sings in it: other readings of the title would only find the sung song.
       if (parts.isInstrumental) break;
     }
-    return const LrclibNothing();
+    return LrclibNothing(isInstrumental: judge.isMaybeInstrumental);
   }
 
   /// "Song (Instrumental)" must not get the words of "Song".
@@ -112,7 +133,7 @@ class LrclibClient {
 
   /// The `/api/get` answer, or null when the search should be tried.
   Future<LrclibLookup?> _getExact(LyricsTrack track, String title, String artist) async {
-    final album = track.album.trim();
+    final album = track.isAlbumFromFolder ? '' : track.album.trim();
     final durationSec = (track.durationMs / 1000).round();
     final answer = await _send(_config.getPath, {
       'track_name': title,
@@ -136,58 +157,28 @@ class LrclibClient {
     }
   }
 
-  /// What the `/api/search` answer to [query] holds for the song, or null when nothing fits.
-  Future<LrclibLookup?> _search(
-    LyricsTrack track,
+  /// The records in the `/api/search` answer to [query], or why there are none.
+  Future<({List<LrclibRecord> records, LrclibFailed? failure})> _search(
     Map<String, String> query,
-    List<TitleParts> readings,
-    String artist,
   ) async {
     final answer = await _send(_config.searchPath, query);
     switch (answer) {
       case _NotAnswered(:final failure):
-        return failure;
+        return (records: const <LrclibRecord>[], failure: failure);
       case _Answered(response: LyricsHttpResponse(statusCode: 200, :final body)):
         final decoded = _decode(body);
-        if (decoded is! List) {
-          return const LrclibFailed(LyricsHttpFailure.unreachable, 'bad search answer');
-        }
-        return _pick(await _readRecords(decoded), track, readings, artist);
+        return decoded is List
+            ? (records: await _readRecords(decoded), failure: null)
+            : (
+                records: const <LrclibRecord>[],
+                failure: const LrclibFailed(LyricsHttpFailure.unreachable, 'bad search answer'),
+              );
       case _Answered(response: LyricsHttpResponse(:final statusCode)):
-        return LrclibFailed(LyricsHttpFailure.unreachable, 'search answered $statusCode');
+        return (
+          records: const <LrclibRecord>[],
+          failure: LrclibFailed(LyricsHttpFailure.unreachable, 'search answered $statusCode'),
+        );
     }
-  }
-
-  LrclibLookup? _pick(
-    List<LrclibRecord> records,
-    LyricsTrack track,
-    List<TitleParts> readings,
-    String artist,
-  ) {
-    final maxTimedGapSec = _config.searchMaxDurationDifferenceSec;
-    final tagged = artist.isEmpty
-        ? null
-        : bestSearchMatch(records, track, maxDurationDifferenceSec: maxTimedGapSec);
-    final best = tagged != null
-        ? (record: tagged, timesFit: true)
-        : readings
-              .map(
-                (title) => bestTitleMatch(
-                  records,
-                  title,
-                  artist: artist,
-                  folder: folderKey(track.album, _titles),
-                  durationMs: track.durationMs,
-                  maxTimedGapSec: maxTimedGapSec,
-                  config: _titles,
-                ),
-              )
-              .nonNulls
-              .firstOrNull;
-    if (best == null) return null;
-    return best.record.hasLyrics
-        ? LrclibFound(best.record, timesFit: best.timesFit)
-        : LrclibNothing(isInstrumental: best.record.isInstrumental);
   }
 
   /// The records in [items], broken ones left out. Lyricsfiles (YAML) are converted in the
@@ -200,7 +191,7 @@ class LrclibClient {
             deadline: Duration(milliseconds: _config.wordTimesDeadlineMs),
           )
         : null;
-    return withWordTimes ?? _recordsWithoutLyricsfiles(items);
+    return withWordTimes ?? _recordsWithoutLyricsfiles(items, _config);
   }
 
   /// One GET, with the waits LRCLIB asks for.
@@ -273,8 +264,8 @@ class LrclibClient {
   }
 }
 
-List<LrclibRecord> _recordsWithoutLyricsfiles(List<Object?> items) => [
-  for (final item in items) ?LrclibRecord.fromJson(item, readsLyricsfile: false),
+List<LrclibRecord> _recordsWithoutLyricsfiles(List<Object?> items, LrclibConfig config) => [
+  for (final item in items) ?LrclibRecord.fromJson(item, readsLyricsfile: false, config: config),
 ];
 
 /// Top-level, so the isolate gets only [items] and [config], not the client.

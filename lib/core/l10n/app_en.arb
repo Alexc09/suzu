@@ -1977,7 +1977,7 @@
   "@lyricsOnlineNote": {"description": "Explains online lyrics, under the no-lyrics title while they are off, and under the Settings switch while it is on."},
   "lyricsTurnOnOnline": "Turn on online lyrics",
   "lyricsOnlineOnSnack": "Online lyrics on. Only lyrics lookups use the internet.",
-  "lyricsSearchesNote": "Searches LRCLIB for this title and artist.",
+  "lyricsSearchesNote": "Searches LRCLIB by title, artist, album and length.",
   "lyricsFindOnline": "Find lyrics online",
   "lyricsSearching": "Searching LRCLIB…",
   "lyricsNotOnLrclib": "LRCLIB has no lyrics for this song",

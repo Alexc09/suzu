@@ -87,20 +87,19 @@ class TitleParts {
 /// A name reduced for comparing: lower case, no accents, punctuation turned into single spaces.
 String nameKey(String name) => foldForMatching(name).text;
 
-/// The ways to read [title], best first: "Song by Artist" may also be a name with "by" in it.
-List<TitleParts> readingsOf(String title, LyricsTitlesConfig config, {String folder = ''}) {
-  final asWritten = splitTitle(title, config, folder: folder);
-  final isByline = asWritten.names.length == 1 && _byline.hasMatch(asWritten.names.single.text);
-  return [
-    if (isByline) splitTitle(title.replaceFirst(_byline, _cut), config, folder: folder),
-    asWritten,
-  ];
-}
-
 /// Takes [title] apart. [folder] is the song's album tag, which Android fills with the folder's
 /// name when the file has none: next to another name, a part that names it is where the song comes
 /// from ("Song - Film" in the folder "Film").
-TitleParts splitTitle(String title, LyricsTitlesConfig config, {String folder = ''}) {
+///
+/// Two ways to read it differently: without [cutsAtContextWords] "Never Ending Story" stays one
+/// name, and with [keepsNoiseNames] "Artist - Full" has a song "Full".
+TitleParts splitTitle(
+  String title,
+  LyricsTitlesConfig config, {
+  String folder = '',
+  bool cutsAtContextWords = true,
+  bool keepsNoiseNames = false,
+}) {
   final wholeKey = nameKey(title);
   final bracketed = <TitlePart>[];
   var text = _withPlainSigns(title)
@@ -121,13 +120,22 @@ TitleParts splitTitle(String title, LyricsTitlesConfig config, {String folder = 
   );
   final pieces = [
     for (final piece in text.split(_separator))
-      if (nameKey(piece).isNotEmpty) ..._cutAtContextWords(piece, config),
+      if (nameKey(piece).isNotEmpty)
+        if (cutsAtContextWords) ..._cutAtContextWords(piece, config) else piece,
   ];
   if (pieces.length > 1 && _trackNumberAlone.hasMatch(pieces.first.trim())) pieces.removeAt(0);
   // "Film - 02 - Song"; with two pieces the number may be the song ("Artist - 22").
   if (pieces.length > 2) pieces.removeWhere((piece) => _trackNumberAlone.hasMatch(piece.trim()));
   if (pieces.isNotEmpty) pieces[0] = pieces[0].trim().replaceFirst(_trackNumber, '');
-  var parts = [for (final piece in pieces) ?_part(piece, config)];
+  TitlePart? partOf(String piece) {
+    final isUncut = !cutsAtContextWords && _cutAtContextWords(piece, config).length > 1;
+    final part = _part(piece, config, isWholeName: isUncut);
+    if (part != null || !keepsNoiseNames) return part;
+    final word = piece.replaceAll(_edgeSigns, '');
+    return word.contains(' ') ? null : _namedPart(word, config);
+  }
+
+  var parts = [for (final piece in pieces) ?partOf(piece)];
   // "Film OST - 12 Song"
   if (parts.length > 1 && parts.first.isContext) {
     parts = [
@@ -156,8 +164,20 @@ TitleParts splitTitle(String title, LyricsTitlesConfig config, {String folder = 
     languageWords: [for (final mark in languageMarks.values) mark.split(' ').first],
     isInstrumental:
         config.instrumentalMarks.any((mark) => hasWords(wholeKey, mark)) ||
+        _asides(title).any(
+          (aside) => config.instrumentalAsides.any((mark) => hasWords(nameKey(aside), mark)),
+        ) ||
         bracketed.any((part) => config.instrumentalBrackets.contains(nameKey(part.text))),
   );
+}
+
+/// What [title] holds in brackets and after a dash: "Song (Karaoke)", "Song - Karaoke Version".
+Iterable<String> _asides(String title) {
+  final text = _withPlainSigns(title);
+  return [
+    for (final match in _asideBrackets.allMatches(text)) match[0]!,
+    ...text.split(_dash).skip(1),
+  ];
 }
 
 /// "Film Opening 2 Song" as "Film Opening 2" and "Song". A piece that starts or ends with the
@@ -212,11 +232,14 @@ List<TitlePart> _withFolderAsContext(
 }
 
 /// The folded name of the song's album tag or folder when it says where the song comes from or
-/// who plays it; null for a folder such as "Music" or a very short name.
+/// who plays it; null for a folder such as "Music", "Greatest Hits 2" or a very short name.
 String? folderKey(String folder, LyricsTitlesConfig config) {
   final key = nameKey(folder);
   final saysNothing = key.split(' ').every(
-    (word) => config.folderWords.contains(word) || config.noiseWords.contains(word),
+    (word) =>
+        _sizeOrYear.hasMatch(word) ||
+        config.folderWords.contains(word.replaceFirst(_digitsAtEnd, '')) ||
+        config.noiseWords.contains(word),
   );
   return saysNothing || nameWeight(key, config) < config.folderNameMinWeight ? null : key;
 }
@@ -270,6 +293,35 @@ int nameWeight(String name, LyricsTitlesConfig config) {
   return weight;
 }
 
+/// Whether any of [names] and [artists] are written in the same script. When not, they may be one
+/// artist.
+bool canCompareArtists(Set<String> names, Set<String> artists) => names.any(
+  (name) => artists.any((artist) => hasAsianLetters(name) == hasAsianLetters(artist)),
+);
+
+/// Whether one of [names] and one of [artists] are the same artist: the same words in any order
+/// ("Kenshi Yonezu"), or one inside the other ("Queen" in "Queen Official").
+bool isSameArtist(Set<String> names, Set<String> artists, LyricsTitlesConfig config) {
+  for (final name in names) {
+    for (final artist in artists) {
+      if (name == artist || _sortedWords(name) == _sortedWords(artist)) return true;
+      final (shorter, longer) = name.length < artist.length ? (name, artist) : (artist, name);
+      // Asian text has no spaces between words, so there a name must be long enough to be one.
+      final isAsianName = hasAsianLetters(shorter) &&
+          nameWeight(shorter, config) >= config.nameAloneMinWeight &&
+          longer.contains(shorter);
+      if (isAsianName ||
+          nameWeight(shorter, config) >= config.partNameMinWeight &&
+              ' $longer '.contains(' $shorter ')) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+String _sortedWords(String name) => (name.split(' ')..sort()).join(' ');
+
 bool hasAsianLetters(String text) => _asianLetter.hasMatch(text);
 
 const String _cut = '\u0001';
@@ -296,12 +348,14 @@ final _separator = RegExp(
 );
 /// "Song Name歌名" without a space. One Latin letter may belong to the Asian word ("Tシャツ").
 final _scriptChange = RegExp('(?<=[a-z]{2})(?=$_asian)|(?<=$_asian)(?=[A-Za-z]{2})');
-final _byline = RegExp(r'\sby\s+(?=\S)', caseSensitive: false);
 final _artistSeparator = RegExp(r'[,;&/、×]|\s[xX]\s');
 
 /// The id yt-dlp puts after a video's name: 11 signs, not all small letters ("[performance]").
 final _videoId = RegExp(r'\s*\[(?=[^\]]*[A-Z0-9_-])[A-Za-z0-9_-]{11}\]\s*$');
 final _digits = RegExp(r'\d');
+final _digitsAtEnd = RegExp(r'\d+$');
+final _dash = RegExp(r'\s[-–—―]+\s*|[-–—―]+\s');
+final _asideBrackets = RegExp(r'\([^()]*\)?|\[[^\[\]]*\]?|\{[^{}]*\}?|【[^】]*】?');
 const int _longestContextPhrase = 5;
 final _trackNumberAlone = RegExp(r'^\d{1,3}$');
 
@@ -325,11 +379,15 @@ String _withPlainSigns(String text) => String.fromCharCodes([
 ]);
 
 RegExp _featuring(LyricsTitlesConfig config) => RegExp(
-  '[(\\[]?(?<![\\p{L}\\p{N}])(${config.featuringWords.map(RegExp.escape).join('|')})(\\.\\s*|\\s+)'
+  '[(\\[]?(?<![\\p{L}\\p{N}])(?:${config.featuringWords.map(_featuringWord).join('|')})'
   '[^()\\[\\]|「『【"]*?(?=[()\\[\\]|「『【"]|\\s[-–—/]\\s|\$)[)\\]]?',
   caseSensitive: false,
   unicode: true,
 );
+
+/// "feat" also stands for "feat."; "vo." needs its dot, because "Vo" is a word in some languages.
+String _featuringWord(String word) =>
+    word.endsWith('.') ? '${RegExp.escape(word)}\\s*' : '${RegExp.escape(word)}(?:\\.\\s*|\\s+)';
 
 bool _isNoise(String text, LyricsTitlesConfig config) {
   final words = nameKey(text).split(' ');
@@ -338,8 +396,14 @@ bool _isNoise(String text, LyricsTitlesConfig config) {
   );
 }
 
-TitlePart? _part(String raw, LyricsTitlesConfig config, {bool isBracketed = false}) {
+TitlePart? _part(
+  String raw,
+  LyricsTitlesConfig config, {
+  bool isBracketed = false,
+  bool isWholeName = false,
+}) {
   final text = _withoutNoisePhrases(raw.replaceAll(_edgeSigns, ''), config);
+  if (isWholeName) return TitlePart(text: text, names: _namesOf(text), isContext: false);
   return _namedPart(text, config, isBracketed: isBracketed);
 }
 
