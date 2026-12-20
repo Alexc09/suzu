@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/delete/place_undo_card.dart';
 import 'package:music_player/data/database/app_database.dart' hide MusicFolder;
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
@@ -326,9 +327,9 @@ void main() {
 
       await tester.tap(find.byTooltip('Stop looking in Podcasts'));
       await settle(tester);
-      await tester.pumpAndSettle();
       expect(find.text('Podcasts'), findsNothing);
-      expect(find.text('Stopped looking in Podcasts'), findsOneWidget);
+      expect(find.text('Stopped looking in Podcasts', findRichText: true), findsOneWidget);
+      expect(find.byType(IconUndoCard), findsOneWidget);
       expect(await tester.runAsync(libraryTitles), isNot(contains('Made-up song 4')));
 
       await tester.tap(find.text('Undo'));
@@ -338,35 +339,91 @@ void main() {
       expect(await tester.runAsync(libraryTitles), contains('Made-up song 4'));
     });
 
-    testWidgets('× removes Music, Undo brings it back, and so does its own row', (tester) async {
+    /// Lets the Undo card fill up and go.
+    Future<void> waitOutUndoCard(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(find.byType(IconUndoCard), findsNothing, reason: 'the card goes after 5 s');
+    }
+
+    testWidgets('× removes Music with the Undo card, and Undo brings it back', (tester) async {
       await openPage(tester);
       await tester.tap(find.byTooltip('Stop looking in Music'));
       await settle(tester);
-      await tester.pumpAndSettle();
-      expect(find.text('Stopped looking in Music'), findsOneWidget);
+      expect(find.text('Stopped looking in Music', findRichText: true), findsOneWidget);
       expect(find.byTooltip('Stop looking in Music'), findsNothing);
       expect(await tester.runAsync(libraryTitles), {'Made-up song 3'});
       expect(
         await tester.runAsync(() => settings.read()),
         containsPair(MusicPlacesStore.removedKey, ['Music/']),
       );
+      expect(
+        find.text('The app doesn’t look in Music now, so its songs are out. They are not deleted.'),
+        findsOneWidget,
+      );
 
-      await tester.tap(find.text('Undo'));
+      await tester.tap(find.bySemanticsLabel('Undo: look in Music again'));
       await settle(tester);
       await tester.pumpAndSettle();
       expect(find.byTooltip('Stop looking in Music'), findsOneWidget);
-      expect(find.text('Add Music back'), findsNothing);
       expect(await tester.runAsync(libraryTitles), contains('Made-up song 2'));
+    });
 
+    testWidgets('no "Add … back" row: Add a folder offers Download back in its sheet', (
+      tester,
+    ) async {
+      await openPage(tester);
       await tester.tap(find.byTooltip('Stop looking in Download'));
       await settle(tester);
-      await tester.pumpAndSettle();
+      await waitOutUndoCard(tester);
       expect(await tester.runAsync(libraryTitles), isNot(contains('Made-up song 3')));
+      expect(find.text('Add Download back'), findsNothing, reason: 'no row for it');
+      expect(find.text('Add a folder'), findsOneWidget);
+
+      await tester.tap(find.text('Add a folder'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Download is off the list, and Android’s folder picker can’t choose it. Add it back '
+          'here, or choose another folder.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Choose a folder'), findsOneWidget);
       await tester.tap(find.text('Add Download back'));
       await settle(tester);
       await tester.pumpAndSettle();
-      expect(find.text('Now also looking in Download. 1 song found.'), findsOneWidget);
+      expect(find.text('Looking in Download again.'), findsOneWidget);
+      expect(find.byTooltip('Stop looking in Download'), findsOneWidget);
       expect(await tester.runAsync(libraryTitles), contains('Made-up song 3'));
+
+      // With nothing off the list, Add a folder opens Android's picker at once.
+      library.pickedPlaces.add('Podcasts/');
+      await tester.tap(find.text('Add a folder'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a folder'), findsNothing);
+      expect(find.text('Podcasts'), findsOneWidget);
+    });
+
+    testWidgets('with Music off, the sheet offers Music back with its own line', (tester) async {
+      await tester.runAsync(
+        () => settings.write({
+          MusicPlacesStore.removedKey: ['Music/'],
+        }),
+      );
+      await openPage(tester);
+      await tester.tap(find.text('Add a folder'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Music is off the list. Add it back here, or choose another folder.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Add Music back'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Looking in Music again.'), findsOneWidget);
+      expect(find.byTooltip('Stop looking in Music'), findsOneWidget);
     });
 
     for (final variant in themeVariants) {
@@ -377,8 +434,7 @@ void main() {
           }),
         );
         await openPage(tester, brightness: variant.brightness, textScale: variant.textScale);
-        expect(find.text('Add Music back'), findsOneWidget);
-        expect(find.text('Add Download back'), findsOneWidget);
+        expect(find.text('Add Music back'), findsNothing);
         await expectAccessibleTapTargets(tester);
         await tester.scrollUntilVisible(
           find.textContaining('The app found no songs in the places where it looks.'),
@@ -386,13 +442,19 @@ void main() {
         );
         expect(tester.takeException(), isNull);
 
-        // Picking Music in Android's folder picker brings it back.
+        // The sheet offers both back; picking Music in Android's folder picker brings it back too.
         library.pickedPlaces.add('Music/');
         await tester.scrollUntilVisible(find.text('Add a folder'), -200);
         await tester.tap(find.text('Add a folder'));
+        await tester.pumpAndSettle();
+        expect(find.text('Add Music back'), findsOneWidget);
+        expect(find.text('Add Download back'), findsOneWidget);
+        expect(find.textContaining('Music and Download are off the list'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.text('Choose a folder'));
         await settle(tester);
         await tester.pumpAndSettle();
-        expect(find.text('Add Music back'), findsNothing);
+        expect(find.text('Looking in Music again.'), findsOneWidget);
         expect(find.byTooltip('Stop looking in Music'), findsOneWidget);
       });
     }
@@ -500,7 +562,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Other places'), findsOneWidget);
+      expect(
+        find.text('Other places'),
+        findsNothing,
+        reason: 'the card shows once a folder is added',
+      );
       await tester.scrollUntilVisible(find.text('Add folder'), 200);
 
       library.pickedPlaces.add('Podcasts/');
@@ -509,13 +575,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Now also looking in Podcasts. 2 songs found there.'), findsOneWidget);
       expect(find.text('Podcasts'), findsOneWidget);
+      expect(find.text('Other places'), findsOneWidget);
       // Nothing is scanned at the first start.
       expect(await tester.runAsync(libraryTitles), isEmpty);
 
       await tester.tap(find.byTooltip('Stop looking in Podcasts'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      await tester.pumpAndSettle();
-      expect(find.text('Stopped looking in Podcasts'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Stopped looking in Podcasts', findRichText: true), findsOneWidget);
       await tester.tap(find.text('Undo'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pumpAndSettle();

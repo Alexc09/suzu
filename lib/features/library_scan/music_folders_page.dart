@@ -7,6 +7,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/section_header.dart';
+import 'package:music_player/platform/music_folder_rules.dart';
 import '../../core/widgets/page_bar.dart';
 
 import 'library_scan_state.dart';
@@ -107,6 +108,7 @@ class _SummaryCard extends ConsumerWidget {
     // The library as it is now; the bar at the bottom shows the count after a rescan.
     final songCount = loaded.savedSongCount;
     final skippedFolderCount = loaded.savedSkippedFolderCount;
+    final isMusicOff = loaded.removedDefaults.contains(defaultMusicPlaces.first);
     return Container(
       margin: const EdgeInsets.fromLTRB(
         AppSpacing.listSide,
@@ -142,7 +144,9 @@ class _SummaryCard extends ConsumerWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              skippedFolderCount == 0
+              isMusicOff
+                  ? l10n.musicPlacesMusicOff
+                  : skippedFolderCount == 0
                   ? l10n.libraryScanSummaryAll(loaded.folders.length)
                   : l10n.libraryScanSummarySkipped(
                       skippedFolderCount,

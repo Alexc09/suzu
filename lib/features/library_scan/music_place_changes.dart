@@ -39,10 +39,16 @@ class MusicPlaceChanges {
 
   /// Adds [place] (`Podcasts/`), or brings back a removed Music or Download.
   Future<PlacePick> add(String place) async {
+    final removedDefault = (await _places.removedDefaults()).firstWhereOrNull(
+      (removed) => isSamePlace(removed, place),
+    );
     if (!await _places.add(place)) {
       return PlacePick(PlacePickOutcome.alreadyListed, place: place);
     }
     final folders = await _changed();
+    if (removedDefault != null) {
+      return PlacePick(PlacePickOutcome.broughtBack, place: removedDefault);
+    }
     return PlacePick(
       PlacePickOutcome.added,
       place: place,
@@ -83,10 +89,19 @@ class MusicPlaceChanges {
   }
 }
 
-enum PlacePickOutcome { cancelled, notSupported, alreadyListed, added }
+enum PlacePickOutcome {
+  cancelled,
+  notSupported,
+  alreadyListed,
+  added,
+
+  /// A removed Music or Download is a place again.
+  broughtBack,
+}
 
 /// What adding a place did: [place] is the picked folder (`Podcasts/`) and [songCount] the songs
-/// found in it (only for [PlacePickOutcome.added]).
+/// found in it (only for [PlacePickOutcome.added]). For [PlacePickOutcome.broughtBack], [place] is
+/// the default place as listed (`Music/`).
 class PlacePick {
   const PlacePick(this.outcome, {this.place, this.songCount = 0});
 

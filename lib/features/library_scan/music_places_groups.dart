@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/delete/place_undo_card.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/settings_group.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/platform/music_folder_rules.dart';
 
+import 'add_folder_note_sheet.dart';
 import 'music_folder_label.dart';
 import 'music_folder_picker_state.dart';
 import 'music_place_changes.dart';
@@ -17,9 +20,11 @@ String musicPlaceName(AppLocalizations l10n, String place) {
 }
 
 /// Settings › Music folders › "Places to look for music" (design M8): Music, Download and every
-/// added folder, each with a × and Undo, and "Add a folder" (Android's folder picker). A removed
-/// Music or Download gets its own row to add it back, because Android's picker refuses the
-/// Download folder (Android 11 and later). A place change scans the library again at once.
+/// added folder, each with a ×, then the dashed "Add a folder" under the card (design 2026-12-21).
+/// A removed Music or Download comes back through the sheet that "Add a folder" shows first
+/// (Android's picker refuses the Download folder on Android 11 and later); the user dropped the
+/// separate "Add Download back" row (2026-12-21). A place change scans the library again at
+/// once.
 class MusicPlacesGroup extends StatelessWidget {
   const MusicPlacesGroup({super.key, required this.loaded});
 
@@ -34,49 +39,51 @@ class MusicPlacesGroup extends StatelessWidget {
       return count == 0 ? l10n.musicPlacesInternalNone : l10n.musicPlacesInternalSongs(count);
     }
 
-    return SettingsGroup(
-      label: l10n.musicPlacesHeader,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final place in defaultMusicPlaces)
-          if (!loaded.removedDefaults.contains(place))
-            OptionRow(
-              icon: _defaultPlaceIcon(place),
-              title: musicPlaceName(l10n, place),
-              subtitle: songs(place),
-              trailing: _RemoveButton(place: place, onRemove: () => actions.remove(place)),
-            ),
-        for (final place in loaded.addedPlaces)
-          _AddedPlaceRow(
-            place: place,
-            icon: AppIcons.folder,
-            songCount: loaded.songsInPlace(place),
-            onRemove: () => actions.remove(place),
-          ),
-        OptionRow(
-          icon: AppIcons.createNewFolder,
-          title: l10n.musicPlacesAdd,
-          subtitle: l10n.musicPlacesAddHint,
-          isAction: true,
-          onTap: actions.add,
+        SettingsGroup(
+          label: l10n.musicPlacesHeader,
+          bottom: ActionRows.gapToCard,
+          children: [
+            for (final place in defaultMusicPlaces)
+              if (!loaded.removedDefaults.contains(place))
+                OptionRow(
+                  icon: defaultPlaceIcon(place),
+                  title: musicPlaceName(l10n, place),
+                  subtitle: songs(place),
+                  trailing: _RemoveButton(place: place, onRemove: () => actions.remove(place)),
+                ),
+            for (final place in loaded.addedPlaces)
+              _AddedPlaceRow(
+                place: place,
+                icon: AppIcons.folder,
+                songCount: loaded.songsInPlace(place),
+                onRemove: () => actions.remove(place),
+              ),
+          ],
         ),
-        for (final place in loaded.removedDefaults)
-          OptionRow(
-            icon: _defaultPlaceIcon(place),
-            title: l10n.musicPlacesAddBack(musicPlaceName(l10n, place)),
-            subtitle: l10n.musicPlacesAddBackHint,
-            isAction: true,
-            onTap: () => actions.addBack(place),
-          ),
+        ActionRows(
+          children: [
+            ActionRowButton(
+              icon: AppIcons.createNewFolder,
+              title: l10n.musicPlacesAdd,
+              onTap: () => actions.add(removedDefaults: loaded.removedDefaults),
+            ),
+          ],
+        ),
       ],
     );
   }
 
-  static IconData _defaultPlaceIcon(String place) =>
+  /// Music's folder icon, Download's download icon.
+  static IconData defaultPlaceIcon(String place) =>
       place == defaultMusicPlaces.first ? AppIcons.folder : AppIcons.download;
 }
 
 /// First start › Pick music folders › "Other places" (design M9): the folders the user added,
-/// each with a × and Undo, and "Add folder".
+/// each with a ×, and under them the dashed "Add folder". The card shows only once a folder was
+/// added.
 class OtherPlacesGroup extends StatelessWidget {
   const OtherPlacesGroup({super.key, required this.loaded});
 
@@ -86,22 +93,33 @@ class OtherPlacesGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final actions = _PlaceActions(context, isFirstStart: true);
-    return SettingsGroup(
-      label: l10n.musicPlacesOtherHeader,
+    final hasAdded = loaded.addedPlaces.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final place in loaded.addedPlaces)
-          _AddedPlaceRow(
-            place: place,
-            icon: AppIcons.sdCard,
-            songCount: loaded.songsInPlace(place),
-            onRemove: () => actions.remove(place),
+        if (hasAdded)
+          SettingsGroup(
+            label: l10n.musicPlacesOtherHeader,
+            bottom: ActionRows.gapToCard,
+            children: [
+              for (final place in loaded.addedPlaces)
+                _AddedPlaceRow(
+                  place: place,
+                  icon: AppIcons.sdCard,
+                  songCount: loaded.songsInPlace(place),
+                  onRemove: () => actions.remove(place),
+                ),
+            ],
           ),
-        OptionRow(
-          icon: AppIcons.createNewFolder,
-          title: l10n.musicPlacesOtherAdd,
-          subtitle: l10n.musicPlacesAddHint,
-          isAction: true,
-          onTap: actions.add,
+        ActionRows(
+          top: hasAdded ? 0 : AppSpacing.sm,
+          children: [
+            ActionRowButton(
+              icon: AppIcons.createNewFolder,
+              title: l10n.musicPlacesOtherAdd,
+              onTap: actions.add,
+            ),
+          ],
         ),
       ],
     );
@@ -151,7 +169,7 @@ class _RemoveButton extends StatelessWidget {
   }
 }
 
-/// What the rows do: pick a folder, remove one, and the snackbars that say so (with Undo). A
+/// What the rows do: pick a folder, remove one, and the messages that say so (with Undo). A
 /// message outlives the page, so all it needs is read now: the app-wide changes, and the
 /// navigator's context, which stays.
 class _PlaceActions {
@@ -165,7 +183,32 @@ class _PlaceActions {
   /// At the first start the message says only what was found in the folder.
   final bool isFirstStart;
 
-  Future<void> add() async => _say(await _changes.pick());
+  /// Opens Android's folder picker. While Music or Download is among [removedDefaults], a sheet
+  /// first offers them back (the only way back, user 2026-12-21).
+  Future<void> add({List<String> removedDefaults = const []}) async {
+    if (removedDefaults.isNotEmpty) {
+      final l10n = AppLocalizations.of(_hostContext);
+      final isMusicOff = removedDefaults.any((place) => isSamePlace(place, defaultMusicPlaces[0]));
+      final isDownloadOff = removedDefaults.any(
+        (place) => isSamePlace(place, defaultMusicPlaces[1]),
+      );
+      final choice = await showAddFolderNoteSheet(
+        _hostContext,
+        line: isMusicOff && isDownloadOff
+            ? l10n.musicPlacesBothOff
+            : isMusicOff
+            ? l10n.musicPlacesMusicOffLine
+            : l10n.musicPlacesDownloadOff,
+        removed: [
+          for (final place in removedDefaults) (place: place, name: musicPlaceName(l10n, place)),
+        ],
+      );
+      if (choice == null) return;
+      final place = choice.place;
+      if (place != null) return addBack(place);
+    }
+    _say(await _changes.pick());
+  }
 
   Future<void> addBack(String place) async => _say(await _changes.add(place));
 
@@ -179,6 +222,11 @@ class _PlaceActions {
         _sayPickAgain(l10n.musicPlacesNotSupported);
       case PlacePickOutcome.alreadyListed:
         _sayPickAgain(l10n.musicPlacesAlready(musicPlaceName(l10n, pick.place!)));
+      case PlacePickOutcome.broughtBack:
+        showAppSnackBar(
+          _hostContext,
+          message: l10n.musicPlacesBackSnack(musicPlaceName(l10n, pick.place!)),
+        );
       case PlacePickOutcome.added:
         final place = pick.place!;
         final name = musicPlaceName(l10n, place);
@@ -199,13 +247,20 @@ class _PlaceActions {
     onUndo: add,
   );
 
+  /// Stops looking in [place], with the Undo card that fills up (design 2026-12-21).
   Future<void> remove(String place) async {
     await _changes.remove(place);
     if (!_hostContext.mounted) return;
     final l10n = AppLocalizations.of(_hostContext);
-    showAppSnackBar(
+    final name = musicPlaceName(l10n, place);
+    final message = l10n.musicPlacesStoppedSnack(name);
+    final isDefault = defaultMusicPlaces.any((entry) => isSamePlace(entry, place));
+    showIconUndoCard(
       _hostContext,
-      message: l10n.musicPlacesStoppedSnack(musicPlaceName(l10n, place)),
+      icon: isDefault ? MusicPlacesGroup.defaultPlaceIcon(place) : AppIcons.folder,
+      message: spanWithBoldName(message, name),
+      spoken: l10n.musicPlacesStoppedAnnounce(name),
+      undoLabel: l10n.musicPlacesUndoLabel(name),
       onUndo: () => _changes.add(place),
     );
   }
