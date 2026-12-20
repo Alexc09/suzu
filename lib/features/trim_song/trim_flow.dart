@@ -42,7 +42,7 @@ Future<void> confirmAndTrim(BuildContext context, int songId) async {
   final message = AppLocalizations.of(context).trimSongDone(
     result.title,
     formatSongDuration(Duration(milliseconds: result.oldDurationMs)),
-    formatSongDuration(Duration(milliseconds: result.keptMs)),
+    formatSongDuration(Duration(milliseconds: result.outcome.durationMs)),
   );
   // The page closes; the message shows on the list below it.
   final navigator = Navigator.of(context)..pop();

@@ -13,6 +13,9 @@ class FakeTrimService implements TrimService {
   TrimProblem? nextProblem;
   String? nextRescuedPath;
 
+  /// How much shorter than asked the next saved files are, as real cuts can be.
+  int savedShortfallMs = 0;
+
   /// When set, the waveform waits for it (to show the loading state).
   Completer<void>? waveformGate;
 
@@ -62,7 +65,7 @@ class FakeTrimService implements TrimService {
         rescuedPath: nextRescuedPath,
       );
     }
-    final newLength = endMs - startMs;
+    final newLength = endMs - startMs - savedShortfallMs;
     files[mediaStoreId] = TrimFileInfo(
       fileType: file.fileType,
       isSupported: file.isSupported,

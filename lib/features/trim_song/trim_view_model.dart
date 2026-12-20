@@ -83,19 +83,13 @@ class TrimSongState {
 
 /// A saved or failed trim, with what the message names.
 class TrimSaveResult {
-  const TrimSaveResult({
-    required this.title,
-    required this.oldDurationMs,
-    required this.keptMs,
-    required this.outcome,
-  });
+  const TrimSaveResult({required this.title, required this.oldDurationMs, required this.outcome});
 
   final String title;
   final int oldDurationMs;
 
-  /// The length the user chose. The saved file is within 0.1 s of it (an AAC cut lands on a
-  /// frame, so 6.0 s can come out as 5.99 s), so the message says this, as the question did.
-  final int keptMs;
+  /// The message names its length, not the one the user chose: a cut can land a few hundredths of
+  /// a second off (7.0 s comes out as 6.97 s), and the song lists show the saved length.
   final TrimOutcome outcome;
 }
 
@@ -334,7 +328,6 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
       return TrimSaveResult(
         title: song.title,
         oldDurationMs: selection.durationMs,
-        keptMs: selection.keptMs,
         outcome: outcome,
       );
     } finally {

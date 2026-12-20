@@ -309,7 +309,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(files.trims, isEmpty);
 
-    files.trimGate = Completer();
+    files
+      ..trimGate = Completer()
+      ..savedShortfallMs = 30;
     await tester.tap(saveButton());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cut and save'));
@@ -319,9 +321,10 @@ void main() {
     files.trimGate!.complete();
     await tester.pumpAndSettle();
     expect(files.trims, [(mediaStoreId: 1, startMs: 1000, endMs: 199000)]);
-    expect(seamCalls, ['release $songId', 'after $songId 198000']);
+    expect(seamCalls, ['release $songId', 'after $songId 197970']);
     expect(find.byType(TrimSongPage), findsNothing);
-    expect(find.text('Trimmed “Song 1” · 3:20 → 3:18'), findsOneWidget);
+    // 3:17.97, as the song lists show it.
+    expect(find.text('Trimmed “Song 1” · 3:20 → 3:17'), findsOneWidget);
   });
 
   for (final (problem, icon, reason) in [
