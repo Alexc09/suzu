@@ -21,7 +21,7 @@ import java.nio.channels.FileChannel
  * reservoir), so decoders play them as silence: at most 60 ms. Where it would be longer, as at
  * 32 kbps, one silent frame with the borrowed bits goes before them ([Mp3Reservoir]). It has
  * another bitrate, so a file without a header frame then gets one: players would take the length
- * from it.
+ * from it. For the same reason an "Info" mark (one bitrate) then becomes "Xing".
  */
 class Mp3Cutter : SongCutter {
 
@@ -55,6 +55,14 @@ class Mp3Cutter : SongCutter {
             val keptEnd = layout.frameEnds[endFrame - 1]
             val carrier = Mp3Reservoir.carrierFrame(bytes, layout, startFrame, endFrame)
             val header = headerFrame(bytes, layout, startFrame, endFrame, carrier)
+            // An end before the song's counts what the LAME tag hides: decoders must find the tag.
+            // Up to the song's end, the cut must play as the whole song does: its header stays.
+            // An end in the padding is nearer to one or the other.
+            val paddingMs = 1000L * (lame?.padding ?: 0) / sampleRate
+            val songEndMs = layout.durationMsOf(frameCount) - paddingMs / 2
+            val isEndBeforeSongs = range.endMs != null && range.endMs < songEndMs
+            val needsTag = isEndBeforeSongs && delay + DECODER_DELAY >= samplesPerFrame
+            if (header != null && needsTag) dropHeaderCrc(header, layout)
             FileOutputStream(target).use { out ->
                 val output = out.channel
                 copy(channel, 0, layout.leadingTagsEnd, output)
@@ -80,11 +88,43 @@ class Mp3Cutter : SongCutter {
         val lame = if (header == null || tagOffset == null) {
             null
         } else {
-            readLame(ByteBuffer.wrap(header), 0, tagOffset, header.size)
+            val buffer = ByteBuffer.wrap(header)
+            // The decoder that checks the cut (dr_mp3) looks for the tag after the CRC. LAME does
+            // not leave room for a CRC there, so the decoder plays the whole header frame, silent.
+            if (isTagInCrcPlace(Mp3FrameHeader.parse(buffer, 0)!!, tagOffset)) {
+                return layout.durationMsOf(frames + 1)
+            }
+            readLame(buffer, 0, tagOffset, header.size)
         }
         // Without the tag, decoders still leave out their own delay, and add as much at the end.
         val hidden = lame?.let { it.delay + maxOf(it.padding, DECODER_DELAY) } ?: 0
         return (samples - hidden).coerceAtLeast(0) * 1000 / layout.sampleRate
+    }
+
+    /** Whether the header frame has a CRC, but its tag where one without a CRC has it (as LAME). */
+    private fun isTagInCrcPlace(header: Mp3FrameHeader, tagOffset: Int): Boolean =
+        header.isCrcProtected && tagOffset == header.xingOffset
+
+    /**
+     * Makes the header [frame] one without a CRC if its tag is only found that way. Android's and
+     * Media3's MP3 readers look there in any case; dr_mp3 and minimp3 go by the header.
+     */
+    private fun dropHeaderCrc(frame: ByteArray, layout: Mp3Layout) {
+        val tagOffset = (layout.headerFrame as? Mp3HeaderFrame.Xing)?.tagOffset ?: return
+        val buffer = ByteBuffer.wrap(frame)
+        if (!isTagInCrcPlace(Mp3FrameHeader.parse(buffer, 0)!!, tagOffset)) return
+        frame[1] = (frame[1].toInt() or 1).toByte()
+        // These bytes are side information now, which is all zero in a silent frame.
+        frame.fill(0, HEADER_BYTES, HEADER_BYTES + CRC_BYTES)
+        val lame = readLame(buffer, 0, tagOffset, frame.size) ?: return
+        writeTagCrc(frame, lame)
+    }
+
+    /** The LAME tag's last field: the CRC of the header frame up to it. */
+    private fun writeTagCrc(frame: ByteArray, lame: Lame) {
+        val at = lame.offset + LAME_TAG_BYTES - CRC_BYTES
+        val buffer = ByteBuffer.wrap(frame)
+        buffer.putShort(at, crc16(buffer, 0, at).toShort())
     }
 
     private fun copy(source: FileChannel, from: Int, to: Int, target: FileChannel) {
@@ -168,6 +208,8 @@ class Mp3Cutter : SongCutter {
 
     private fun updateXing(frame: ByteArray, tagOffset: Int, cut: Cut) {
         val buffer = ByteBuffer.wrap(frame).order(ByteOrder.BIG_ENDIAN)
+        // "Info" says one bitrate, and the carrier has another: Apple's decoder would stop early.
+        if (cut.carrierSamples > 0) writeXingMark(frame, tagOffset)
         val flags = buffer.getInt(tagOffset + 4)
         var position = tagOffset + 8
         if (flags and XING_FRAMES != 0) {
@@ -192,7 +234,7 @@ class Mp3Cutter : SongCutter {
         val musicLength = buffer.getInt(lame + 28)
         if (musicLength != 0) buffer.putInt(lame + 28, (musicLength - cut.removedBytes).coerceAtLeast(cut.totalBytes))
         buffer.putShort(lame + 32, cut.musicCrc().toShort())
-        buffer.putShort(lame + 34, crc16(ByteBuffer.wrap(frame), 0, lame + 34).toShort())
+        writeTagCrc(frame, old)
     }
 
     /** LAME's tag at [offset]: how many samples players leave out at the start and at the end. */
@@ -231,11 +273,15 @@ class Mp3Cutter : SongCutter {
         // No CRC after the header: its side information is all zero (a silent frame).
         frame[1] = (frame[1].toInt() or 1).toByte()
         val buffer = ByteBuffer.wrap(frame).order(ByteOrder.BIG_ENDIAN)
-        "Xing".forEachIndexed { i, c -> frame[tagOffset + i] = c.code.toByte() }
+        writeXingMark(frame, tagOffset)
         buffer.putInt(tagOffset + 4, XING_FRAMES or XING_BYTES or XING_TOC)
         buffer.putInt(tagOffset + 8, cut.keptFrames)
         buffer.putInt(tagOffset + 12, cut.totalBytes)
         writeToc(frame, tagOffset + 16, cut)
+    }
+
+    private fun writeXingMark(frame: ByteArray, tagOffset: Int) {
+        "Xing".forEachIndexed { i, c -> frame[tagOffset + i] = c.code.toByte() }
     }
 
     private fun writeToc(frame: ByteArray, at: Int, cut: Cut) {
@@ -246,6 +292,8 @@ class Mp3Cutter : SongCutter {
     }
 
     companion object {
+        private const val HEADER_BYTES = 4
+        private const val CRC_BYTES = 2
         private const val XING_FRAMES = 1
         private const val XING_BYTES = 2
         private const val XING_TOC = 4

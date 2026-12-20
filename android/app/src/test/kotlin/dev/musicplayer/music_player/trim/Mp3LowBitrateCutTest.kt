@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.trim
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -90,6 +91,38 @@ class Mp3LowBitrateCutTest {
         return ByteBuffer.wrap(result.bytes).getInt(header.offset + header.tagOffset + 8)
     }
 
+    /** The header frame's mark: "Info" for one bitrate, "Xing" for more. */
+    private fun markOf(result: Result): String {
+        val header = result.layout.headerFrame as Mp3HeaderFrame.Xing
+        return String(result.bytes, header.offset + header.tagOffset, 4, Charsets.US_ASCII)
+    }
+
+    private fun assertTagCrcIsRight(result: Result) {
+        val header = result.layout.headerFrame as Mp3HeaderFrame.Xing
+        val at = header.offset + header.tagOffset + 120 + 34
+        val bytes = ByteBuffer.wrap(result.bytes)
+        val crc = Mp3Cutter.crc16(bytes, header.offset, at)
+        assertEquals(crc, bytes.getShort(at).toInt() and 0xFFFF)
+    }
+
+    /** The header frame of an 8 kHz song: [TestMp3.infoFrame]'s tag in a mono frame. */
+    private fun infoFrameAt8kHz(audioFrames: Int): ByteArray {
+        val header = headerOf(0xFF, 0xE3, 0x48, 0xC0)
+        val infoBytes = Mp3FrameHeader.parse(ByteBuffer.wrap(header), 0)!!.frameBytes
+        val stereoInfo = TestMp3.infoFrame(audioFrames)
+        return ByteArray(infoBytes).also {
+            header.copyInto(it)
+            stereoInfo.copyInto(it, 13, 36, 36 + 156)
+        }
+    }
+
+    /** [infoFrame] as `lame -p` writes it: with a CRC, and the tag where it is without one. */
+    private fun withCrc(infoFrame: ByteArray) = infoFrame.copyOf().also {
+        it[1] = (it[1].toInt() and 1.inv()).toByte()
+        it[4] = 0x64
+        it[5] = 0x60
+    }
+
     @Test
     fun everyKeptFrameGetsTheSoundThatBeganInTheFramesBefore() {
         for (kind in listOf(at32kbps, at32kbpsMono, at16kbps16kHz, at8kbps8kHz)) {
@@ -151,16 +184,58 @@ class Mp3LowBitrateCutTest {
     @Test
     fun countsTheEncoderDelayWhereItIsLongerThanAFrame() {
         // 8 kHz: 576 samples of delay and the decoder's 529 are 138 ms, two of the 72 ms frames.
-        val header = headerOf(0xFF, 0xE3, 0x48, 0xC0)
-        val infoBytes = Mp3FrameHeader.parse(ByteBuffer.wrap(header), 0)!!.frameBytes
-        val stereoInfo = TestMp3.infoFrame(200)
-        val frame = ByteArray(infoBytes).also {
-            header.copyInto(it)
-            stereoInfo.copyInto(it, 13, 36, 36 + 156)
-        }
-        val result = cut(frame + frames(at8kbps8kHz, 200), 0, 5000)
+        val result = cut(infoFrameAt8kHz(200) + frames(at8kbps8kHz, 200), 0, 5000)
         // Nearest to 5 s: 71 frames, less those 1105 samples.
         assertEquals(71, result.layout.frameCount)
         assertEquals((71 * 576 - 1105) / 8L, result.length.durationMs)
+    }
+
+    @Test
+    fun aSilentFrameMakesTheSongOneOfMoreThanOneBitrate() {
+        // "Info" with a frame of another bitrate: Apple's decoder plays such a file short.
+        val low = TestMp3.infoFrame(400) + frames(at32kbps, 400)
+        val result = cut(low, 3000, null)
+        assertEquals("Xing", markOf(result))
+        assertTagCrcIsRight(result)
+        val again = cut(result.bytes, 2000, 5000)
+        assertEquals("Xing", markOf(again))
+        assertEquals(again.layout.frameCount, xingFrames(again))
+        // Without that frame the mark stays.
+        assertEquals("Info", markOf(cut(low, 0, 5000)))
+        val ordinary = TestMp3.infoFrame(400) + frames(at128kbps, 400)
+        assertEquals("Info", markOf(cut(ordinary, 3000, null)))
+    }
+
+    @Test
+    fun countsAHeaderFrameWithACrcAsTheDecoderPlaysIt() {
+        // The decoder finds no tag there: it plays that frame too and leaves nothing out.
+        val song = withCrc(TestMp3.infoFrame(400)) + frames(at128kbps, 400)
+        for (end in listOf(null, 8000L)) {
+            val result = cut(song, 3000, end)
+            assertEquals(0xFA, result.bytes[1].toInt() and 0xFF)
+            val played = at128kbps.msOf(result.layout.frameCount + 1)
+            assertEquals(played, result.length.durationMs)
+        }
+    }
+
+    @Test
+    fun dropsTheCrcOfTheHeaderFrameWhereTheEndCountsOnTheTag() {
+        val plain = infoFrameAt8kHz(200) + frames(at8kbps8kHz, 200)
+        val song = withCrc(infoFrameAt8kHz(200)) + frames(at8kbps8kHz, 200)
+        for (start in listOf(0L, 3000L)) {
+            val result = cut(song, start, 8000)
+            assertFalse(Mp3FrameHeader.parse(ByteBuffer.wrap(result.bytes), 0)!!.isCrcProtected)
+            assertArrayEquals(ByteArray(2), result.bytes.copyOfRange(4, 6))
+            assertTagCrcIsRight(result)
+            assertEquals(cut(plain, start, 8000).length, result.length)
+        }
+        // An end in the padding keeps every frame, but is still before the song's end.
+        val lastEnd = at8kbps8kHz.msOf(199) - 1
+        assertEquals(cut(plain, 0, lastEnd).length, cut(song, 0, lastEnd).length)
+        // Up to the song's end it stays, so the decoder plays the cut as it plays the song.
+        val toTheEnd = cut(song, 3000, null)
+        assertTrue(Mp3FrameHeader.parse(ByteBuffer.wrap(toTheEnd.bytes), 0)!!.isCrcProtected)
+        val played = at8kbps8kHz.msOf(toTheEnd.layout.frameCount + 1)
+        assertEquals(played, toTheEnd.length.durationMs)
     }
 }
