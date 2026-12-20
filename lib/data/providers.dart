@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/clock.dart' as core;
 import 'clock.dart';
+import 'chords/known_progressions.dart';
 import 'config/tuning.dart';
 import 'database/app_database.dart';
 import 'database/connection.dart';
@@ -34,6 +35,11 @@ final clockProvider =
 /// lib/app/app_overrides.dart). The built-in defaults apply only where nothing
 /// overrides it, as in most tests.
 final tuningProvider = Provider<Tuning>((ref) => const Tuning());
+
+/// The chord progressions with a name, read once at start from
+/// `assets/config/chord_progressions.json`. Without them only numbers show.
+final knownProgressionsProvider =
+    Provider<List<KnownProgression>>((ref) => const []);
 
 final libraryRepositoryProvider = Provider<LibraryRepository>((ref) =>
     LibraryRepository(

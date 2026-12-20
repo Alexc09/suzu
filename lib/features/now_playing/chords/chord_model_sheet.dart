@@ -8,6 +8,7 @@ import '../../../core/widgets/settings_group.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../platform/models.dart' show ChordModel;
 import '../now_playing_host.dart';
+import 'chord_progression_block.dart';
 import 'chords_view_model.dart';
 import 'song_chord_choice.dart';
 
@@ -74,6 +75,7 @@ class ChordModelSheet extends ConsumerWidget {
               ],
             ),
           ),
+          ChordProgressionBlock(songId: songId),
           OptionList(
             children: [
               OptionRow(

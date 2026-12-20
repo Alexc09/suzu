@@ -254,5 +254,10 @@
       "모음", "메들리", "믹스", "合集"
     ],
     "wholeMixWords": ["ost"]
+  },
+  "chordProgressions": {
+    "minShare": 0.45,
+    "minSecondShare": 0.25,
+    "shortestChordBeats": 1
   }
 }

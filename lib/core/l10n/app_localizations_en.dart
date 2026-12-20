@@ -9131,6 +9131,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chordsOfThisSong => 'Chords of this song';
 
   @override
+  String get chordProgression => 'Chord progression';
+
+  @override
+  String chordProgressionName(String id) {
+    String _temp0 = intl.Intl.selectLogic(id, {
+      'axis': 'Axis progression',
+      'fifties': '50s progression',
+      'komuro': 'Komuro progression',
+      'turnaround': 'Turnaround',
+      'circleOfFifths': 'Circle of fifths',
+      'twoFiveOne': 'Two-five-one',
+      'threeChords': 'Three-chord trick',
+      'royalRoad': 'Royal road',
+      'justTheTwoOfUs': 'Just the Two of Us',
+      'andalusian': 'Andalusian cadence',
+      'canon': 'Pachelbel’s Canon',
+      'mixolydian': 'Mixolydian vamp',
+      'twelveBarBlues': '12-bar blues',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String chordProgressionLine(String numbers, String name) {
+    return '$numbers · $name';
+  }
+
+  @override
+  String chordProgressionSpoken(String numbers) {
+    return 'Chord progression: $numbers';
+  }
+
+  @override
+  String chordProgressionText(String note) {
+    return 'These chords repeat in this song. Each number is a step of the scale, and 1 is $note.';
+  }
+
+  @override
+  String get chordProgressionNone => 'No repeating chords found in this song.';
+
+  @override
   String chordsWorkingOnSong(int percent) {
     return 'Working on this song… $percent%';
   }

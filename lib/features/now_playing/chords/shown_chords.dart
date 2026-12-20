@@ -3,6 +3,8 @@ import '../../../data/chords/chord_quality.dart';
 import '../../../data/chords/chord_shapes.dart';
 import '../../../data/chords/chord_timeline.dart';
 import '../../../data/chords/chords_settings.dart';
+import '../../../data/chords/known_progressions.dart';
+import '../../../data/chords/progression_steps.dart';
 
 /// A song's chords as the user plays them: moved with Pitch, minus the capo.
 class ShownChords {
@@ -54,4 +56,24 @@ class ShownChords {
     if (settings.capo == 0 || heard == null) return null;
     return chordName(heard, timeline.key.movedBy(pitchSemitones));
   }
+
+  /// The chords of a progression in short, as the hand holds them: C, Am, Dm, G. Empty without a key.
+  List<ChordName> namesOfProgression(List<ProgressionStep> steps) =>
+      switch (firstNoteOf(timeline)) {
+        final first? => [
+          for (final step in steps)
+            chordName((
+              root: pitchClass(first + step.semitones + _heldBy),
+              quality: plainQualityOf(timeline, step),
+              bass: null,
+            ), key),
+        ],
+        null => const [],
+      };
+
+  /// The note that a progression's 1 stands for; null without a key.
+  String? get firstNoteName => switch (firstNoteOf(timeline)) {
+    final first? => key.noteName(first + _heldBy),
+    null => null,
+  };
 }

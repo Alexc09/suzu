@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,7 @@ import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/chords/chord_shapes.dart';
 import 'package:music_player/data/chords/chords_repository.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
+import 'package:music_player/data/chords/known_progressions.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
@@ -113,6 +116,11 @@ class ChordsKit {
         overrides: [
           databaseProvider.overrideWithValue(db),
           tuningProvider.overrideWithValue(const Tuning()),
+          knownProgressionsProvider.overrideWithValue(
+            KnownProgressions.parse(
+              File(KnownProgressions.assetPath).readAsStringSync(),
+            ).progressions,
+          ),
           playerServiceProvider.overrideWithValue(player),
           libraryServiceProvider.overrideWithValue(FakeLibraryService()),
           nowPlayingHostProvider.overrideWithValue(RecordingNowPlayingHost()),

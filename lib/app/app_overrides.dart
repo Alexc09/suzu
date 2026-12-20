@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../core/settings/ai_enabled.dart';
 import '../core/settings/colours_follow_song.dart';
+import '../data/chords/known_progressions.dart';
 import '../data/config/tuning.dart';
 import '../data/providers.dart' as data;
 import '../data/settings/settings_providers.dart';
@@ -33,12 +34,13 @@ import 'wiring/opened_files.dart';
 import 'wiring/player_wiring.dart';
 
 /// What `main` loads before `runApp`: the settings file, the saved settings, tuning.json, the
-/// app version and the not-music folder hints.
+/// known chord progressions, the app version and the not-music folder hints.
 class StartupValues {
   const StartupValues({
     required this.store,
     required this.settings,
     required this.tuning,
+    this.knownProgressions = const [],
     this.appVersion,
     this.notMusicFolderHints = NotMusicFolderHints.none,
     this.startTab = MainTab.home,
@@ -47,6 +49,7 @@ class StartupValues {
   final SettingsStore store;
   final AppSettings settings;
   final Tuning tuning;
+  final List<KnownProgression> knownProgressions;
 
   /// Such as "1.1.0"; null when the platform could not say.
   final String? appVersion;
@@ -80,6 +83,7 @@ List<Override> appOverrides(StartupValues startup) => [
   initialAppSettingsProvider.overrideWithValue(startup.settings),
   initialTabProvider.overrideWithValue(startup.startTab),
   data.tuningProvider.overrideWithValue(startup.tuning),
+  data.knownProgressionsProvider.overrideWithValue(startup.knownProgressions),
   appVersionProvider.overrideWithValue(startup.appVersion),
   data.openedFileSongProvider.overrideWith((ref) => ref.watch(openedFileFactsProvider).songOf),
   notMusicFolderHintsProvider.overrideWith((ref) async => startup.notMusicFolderHints),
