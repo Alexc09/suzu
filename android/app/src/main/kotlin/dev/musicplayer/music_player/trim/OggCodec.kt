@@ -91,10 +91,12 @@ internal class OpusCodec(idPacket: ByteArray) : OggCodec() {
         const val PRE_SKIP_OFFSET = 10
 
         /**
-         * 240 ms for the decoder to settle after a cut. RFC 7845 (section 4.6) asks for at least
-         * 80 ms, but a held tone was then still up to 10% off for the first 50 ms.
+         * The 80 ms that RFC 7845 (section 4.6) asks for, so that the decoder can settle after a
+         * cut. Not more: players such as Media3 count this hidden sound in the time they show,
+         * so lyrics and chords come early by as much. With 80 ms a held tone starts up to 9% off
+         * and is right to 2% after 50 ms.
          */
-        const val PRE_ROLL = 11_520
+        const val PRE_ROLL = 3_840
         private const val VERSION_OFFSET = 8
         private const val SHORTEST_ID_PACKET = 19
         private const val LONGEST_PACKET = 5760

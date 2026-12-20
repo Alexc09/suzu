@@ -75,8 +75,11 @@ class OggCutterTest {
             assertEquals(startMs.toInt() * 48, oldStart)
             assertEquals(endMs?.let { it.toInt() * 48 } ?: wholeSong, oldStart + played)
             assertEquals(played / 48L, durationMs)
-            // The decoder gets 240 ms or more before the first played sample, or all there is.
-            assertTrue(preSkipOf(pages) >= 11_520 || numbers.first() == 0)
+            // The decoder gets 80 ms or more before the first played sample, or all there is. Not a
+            // packet more than that: players count it in the time they show.
+            val preSkip = preSkipOf(pages)
+            assertTrue("$preSkip", preSkip >= 3840 || numbers.first() == 0)
+            assertTrue("$preSkip", preSkip < 3840 + TestOgg.PACKET_SAMPLES)
             // No packet more than needed at the end.
             val unused = numbers.size * TestOgg.PACKET_SAMPLES - pages.last().granule
             assertTrue(unused < TestOgg.PACKET_SAMPLES)

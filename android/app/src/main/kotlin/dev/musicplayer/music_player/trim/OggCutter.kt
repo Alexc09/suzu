@@ -12,7 +12,7 @@ import java.nio.channels.FileChannel
  * Cuts an Ogg file with one Vorbis or Opus stream by keeping whole packets, without encoding them
  * again. The header pages (with the tags and the cover) are copied as they are; the kept packets
  * go into new pages with times counted from the new start.
- * - Opus: exact at both ends. The file keeps at least 240 ms before the start for the decoder
+ * - Opus: exact at both ends. The file keeps at least 80 ms before the start for the decoder
  *   to settle, and the pre-skip in its first page tells players not to play them.
  * - Vorbis: exact at the end; the start lands on the packet edge at or before the chosen time
  *   (at most 1024 samples, 23 ms, in usual files). The first kept packet gives no sound itself:
