@@ -12,12 +12,16 @@ import java.nio.channels.FileChannel
  * the ID3v1/APEv2/Lyrics3 tags at the end are copied as they are, and the Xing/Info header frame
  * (and its LAME tag) is rewritten so players show the new length:
  * - frame and byte counts lose what was cut, the seek table (TOC) is worked out again;
- * - LAME's encoder delay is set to 0 when the start was cut (the leading encoder silence is gone)
- *   and its end padding to 0 when the end was cut; both stay when that side was not cut;
+ * - LAME's encoder delay is set to 0 when the start was cut (the leading encoder silence is gone),
+ *   or to the carrier frame below, and its end padding to 0 when the end was cut; both stay when
+ *   that side was not cut;
  * - LAME's music length and both CRCs are recomputed.
  * A VBRI header (Fraunhofer) is replaced by a Xing header of the same size, or dropped when the
- * frame is too small for one. The first kept frame may borrow bits from a cut frame (the bit
- * reservoir), so decoders play it as silence: at most one frame, about 26 ms at 44.1 kHz.
+ * frame is too small for one. The first kept frames may borrow bits from a cut frame (the bit
+ * reservoir), so decoders play them as silence: at most 60 ms. Where it would be longer, as at
+ * 32 kbps, one silent frame with the borrowed bits goes before them ([Mp3Reservoir]). It has
+ * another bitrate, so a file without a header frame then gets one: players would take the length
+ * from it.
  */
 class Mp3Cutter : SongCutter {
 
@@ -28,30 +32,59 @@ class Mp3Cutter : SongCutter {
             val layout = Mp3Layout.read(bytes)
             val sampleRate = layout.sampleRate.toLong()
             val samplesPerFrame = layout.samplesPerFrame.toLong()
-            fun frameAt(ms: Long): Int =
-                ((ms * sampleRate + 500L * samplesPerFrame) / (1000L * samplesPerFrame)).toInt()
-            val startFrame = frameAt(range.startMs).coerceIn(0, layout.frameCount)
-            val endFrame = (range.endMs?.let(::frameAt) ?: layout.frameCount).coerceIn(startFrame, layout.frameCount)
+            val lame = layout.headerFrame?.let { readLame(bytes, it) }
+            // Players don't play the first [hidden] samples. Less than a frame of them (all usual
+            // MPEG-1 files) hardly moves the cut; at 8 kHz they are 138 ms.
+            fun frameAt(ms: Long, hidden: Int): Int {
+                val shift = if (hidden >= samplesPerFrame) 1000L * hidden else 0
+                val samplesMs = ms * sampleRate + shift + 500L * samplesPerFrame
+                return (samplesMs / (1000L * samplesPerFrame)).toInt()
+            }
+            val delay = lame?.delay ?: 0
+            val frameCount = layout.frameCount
+            val startFrame = when (range.startMs) {
+                0L -> 0
+                else -> frameAt(range.startMs, delay).coerceIn(0, frameCount)
+            }
+            val endFrame = (range.endMs?.let { frameAt(it, delay + DECODER_DELAY) } ?: frameCount)
+                .coerceIn(startFrame, frameCount)
             val keptFrames = endFrame - startFrame
             val durationMs = layout.durationMsOf(keptFrames)
             if (durationMs < TrimRange.MIN_KEPT_MS) throw TrimTooShortException()
             val keptStart = layout.frameOffsets[startFrame]
             val keptEnd = layout.frameEnds[endFrame - 1]
-            val header = layout.headerFrame?.let {
-                rewriteHeaderFrame(bytes, layout, it, startFrame, endFrame)
-            }
+            val carrier = Mp3Reservoir.carrierFrame(bytes, layout, startFrame, endFrame)
+            val header = headerFrame(bytes, layout, startFrame, endFrame, carrier)
             FileOutputStream(target).use { out ->
                 val output = out.channel
                 copy(channel, 0, layout.leadingTagsEnd, output)
                 header?.let { output.write(ByteBuffer.wrap(it)) }
+                carrier?.let { output.write(ByteBuffer.wrap(it)) }
                 copy(channel, keptStart, keptEnd, output)
                 copy(channel, layout.trailingTagsStart, channel.size().toInt(), output)
                 out.flush()
                 out.fd.sync()
             }
             // Each end lands on the nearest frame edge: at most half a frame away.
-            return CutLength(durationMs, precisionMs = layout.durationMsOf(1) + 1)
+            return CutLength(
+                playedMs(layout, if (carrier == null) keptFrames else keptFrames + 1, header),
+                precisionMs = layout.durationMsOf(1) + 1,
+            )
         }
+    }
+
+    /** What decoders play of the cut file's [frames]: less what its LAME tag leaves out. */
+    private fun playedMs(layout: Mp3Layout, frames: Int, header: ByteArray?): Long {
+        val samples = frames.toLong() * layout.samplesPerFrame
+        val tagOffset = (layout.headerFrame as? Mp3HeaderFrame.Xing)?.tagOffset
+        val lame = if (header == null || tagOffset == null) {
+            null
+        } else {
+            readLame(ByteBuffer.wrap(header), 0, tagOffset, header.size)
+        }
+        // Without the tag, decoders still leave out their own delay, and add as much at the end.
+        val hidden = lame?.let { it.delay + maxOf(it.padding, DECODER_DELAY) } ?: 0
+        return (samples - hidden).coerceAtLeast(0) * 1000 / layout.sampleRate
     }
 
     private fun copy(source: FileChannel, from: Int, to: Int, target: FileChannel) {
@@ -64,34 +97,59 @@ class Mp3Cutter : SongCutter {
     }
 
     /** The header frame for the cut file, or null to leave it out. */
-    private fun rewriteHeaderFrame(
+    private fun headerFrame(
         bytes: ByteBuffer,
         layout: Mp3Layout,
-        headerFrame: Mp3HeaderFrame,
         startFrame: Int,
         endFrame: Int,
+        carrier: ByteArray?,
     ): ByteArray? {
-        val frame = ByteArray(headerFrame.frameBytes)
-        for (i in frame.indices) frame[i] = bytes.get(headerFrame.offset + i)
-        val keptBytes = layout.frameEnds[endFrame - 1] - layout.frameOffsets[startFrame]
+        val old = layout.headerFrame
+        val first = layout.firstHeader
+        val emptyXingBytes = first.xingOffset + XING_BYTES_WITH_TOC
+        val frame = when {
+            old is Mp3HeaderFrame.Xing -> ByteArray(old.frameBytes) { bytes.get(old.offset + it) }
+            old != null && emptyXingBytes <= old.frameBytes ->
+                ByteArray(old.frameBytes).also {
+                    for (i in 0 until 4) it[i] = bytes.get(old.offset + i)
+                }
+            carrier != null ->
+                Mp3Reservoir.silentFrame(bytes, layout.frameOffsets[0], emptyXingBytes)
+            else -> null
+        } ?: return null
+        val carrierBytes = carrier?.size ?: 0
+        val carrierFrames = if (carrier == null) 0 else 1
+        val keptFrames = endFrame - startFrame + carrierFrames
+        val keptStart = layout.frameOffsets[startFrame]
+        val keptBytes = layout.frameEnds[endFrame - 1] - keptStart + carrierBytes
         val oldAudioBytes = layout.frameEnds.last() - layout.frameOffsets.first()
         val cut = Cut(
-            keptFrames = endFrame - startFrame,
-            removedFrames = layout.frameCount - (endFrame - startFrame),
+            keptFrames = keptFrames,
+            removedFrames = layout.frameCount - keptFrames,
             removedBytes = oldAudioBytes - keptBytes,
             isStartCut = startFrame > 0,
             isEndCut = endFrame < layout.frameCount,
+            carrierSamples = carrierFrames * layout.samplesPerFrame,
             totalBytes = frame.size + keptBytes,
             toc = { percent ->
-                val index = startFrame + percent * (endFrame - startFrame) / 100
-                frame.size + layout.frameOffsets[index] - layout.frameOffsets[startFrame]
+                val index = percent * keptFrames / 100 - carrierFrames
+                if (index < 0) {
+                    frame.size
+                } else {
+                    frame.size + carrierBytes + layout.frameOffsets[startFrame + index] - keptStart
+                }
             },
-            musicCrc = { crc16(bytes, layout.frameOffsets[startFrame], layout.frameEnds[endFrame - 1]) },
+            musicCrc = {
+                val start = carrier?.let { crc16(ByteBuffer.wrap(it), 0, it.size) } ?: 0
+                crc16(bytes, keptStart, layout.frameEnds[endFrame - 1], start)
+            },
         )
-        return when (headerFrame) {
-            is Mp3HeaderFrame.Xing -> frame.also { updateXing(it, headerFrame.tagOffset, cut) }
-            is Mp3HeaderFrame.Vbri -> xingFromVbri(frame, layout.firstHeader, cut)
+        if (old is Mp3HeaderFrame.Xing) {
+            updateXing(frame, old.tagOffset, cut)
+        } else {
+            writeXing(frame, first.xingOffset, cut)
         }
+        return frame
     }
 
     private class Cut(
@@ -100,6 +158,8 @@ class Mp3Cutter : SongCutter {
         val removedBytes: Int,
         val isStartCut: Boolean,
         val isEndCut: Boolean,
+        /** Silent samples at the start that only carry bits (0 without a carrier frame). */
+        val carrierSamples: Int,
         val totalBytes: Int,
         /** Byte offset (from the header frame's start) of the frame at [percent] of the song. */
         val toc: (percent: Int) -> Int,
@@ -121,15 +181,11 @@ class Mp3Cutter : SongCutter {
         }
         if (flags and XING_TOC != 0) {
             writeToc(frame, position, cut)
-            position += TOC_ENTRIES
         }
-        if (flags and XING_QUALITY != 0) position += 4
-        val lame = position
-        if (lame + LAME_TAG_BYTES > frame.size || LAME_ENCODERS.none { matches(frame, lame, it) }) return
-        val delay = ((frame[lame + 21].toInt() and 0xFF) shl 4) or ((frame[lame + 22].toInt() and 0xF0) shr 4)
-        val padding = ((frame[lame + 22].toInt() and 0x0F) shl 8) or (frame[lame + 23].toInt() and 0xFF)
-        val newDelay = if (cut.isStartCut) 0 else delay
-        val newPadding = if (cut.isEndCut) 0 else padding
+        val old = readLame(buffer, 0, tagOffset, frame.size) ?: return
+        val lame = old.offset
+        val newDelay = if (cut.isStartCut) cut.carrierSamples else old.delay
+        val newPadding = if (cut.isEndCut) 0 else old.padding
         frame[lame + 21] = (newDelay shr 4).toByte()
         frame[lame + 22] = (((newDelay and 0x0F) shl 4) or (newPadding shr 8)).toByte()
         frame[lame + 23] = newPadding.toByte()
@@ -139,11 +195,39 @@ class Mp3Cutter : SongCutter {
         buffer.putShort(lame + 34, crc16(ByteBuffer.wrap(frame), 0, lame + 34).toShort())
     }
 
-    /** A Xing header (frames, bytes, TOC) in place of a VBRI one, or null when it does not fit. */
-    private fun xingFromVbri(frame: ByteArray, first: Mp3FrameHeader, cut: Cut): ByteArray? {
-        val tagOffset = first.xingOffset
-        if (tagOffset + 16 + TOC_ENTRIES > frame.size) return null
-        frame.fill(0, 4, frame.size)
+    /** LAME's tag at [offset]: how many samples players leave out at the start and at the end. */
+    private class Lame(val offset: Int, val delay: Int, val padding: Int)
+
+    private fun readLame(bytes: ByteBuffer, header: Mp3HeaderFrame): Lame? =
+        (header as? Mp3HeaderFrame.Xing)
+            ?.let { readLame(bytes, it.offset, it.tagOffset, it.frameBytes) }
+
+    /** The LAME tag after the Xing fields of the frame at [frameStart]; null without one. */
+    private fun readLame(
+        bytes: ByteBuffer,
+        frameStart: Int,
+        tagOffset: Int,
+        frameBytes: Int,
+    ): Lame? {
+        fun byteAt(at: Int) = bytes.get(frameStart + at).toInt() and 0xFF
+        val flags = byteAt(tagOffset + 7)
+        var at = tagOffset + 8
+        if (flags and XING_FRAMES != 0) at += 4
+        if (flags and XING_BYTES != 0) at += 4
+        if (flags and XING_TOC != 0) at += TOC_ENTRIES
+        if (flags and XING_QUALITY != 0) at += 4
+        val isLame = at + LAME_TAG_BYTES <= frameBytes &&
+            LAME_ENCODERS.any { name -> name.indices.all { byteAt(at + it) == name[it].code } }
+        if (!isLame) return null
+        return Lame(
+            at,
+            delay = (byteAt(at + 21) shl 4) or (byteAt(at + 22) shr 4),
+            padding = ((byteAt(at + 22) and 0x0F) shl 8) or byteAt(at + 23),
+        )
+    }
+
+    /** A Xing header (frames, bytes, TOC) in [frame], which is empty after its first 4 bytes. */
+    private fun writeXing(frame: ByteArray, tagOffset: Int, cut: Cut) {
         // No CRC after the header: its side information is all zero (a silent frame).
         frame[1] = (frame[1].toInt() or 1).toByte()
         val buffer = ByteBuffer.wrap(frame).order(ByteOrder.BIG_ENDIAN)
@@ -152,7 +236,6 @@ class Mp3Cutter : SongCutter {
         buffer.putInt(tagOffset + 8, cut.keptFrames)
         buffer.putInt(tagOffset + 12, cut.totalBytes)
         writeToc(frame, tagOffset + 16, cut)
-        return frame
     }
 
     private fun writeToc(frame: ByteArray, at: Int, cut: Cut) {
@@ -162,9 +245,6 @@ class Mp3Cutter : SongCutter {
         }
     }
 
-    private fun matches(frame: ByteArray, at: Int, text: String): Boolean =
-        text.indices.all { frame[at + it].toInt() == text[it].code }
-
     companion object {
         private const val XING_FRAMES = 1
         private const val XING_BYTES = 2
@@ -172,15 +252,24 @@ class Mp3Cutter : SongCutter {
         private const val XING_QUALITY = 8
         private const val TOC_ENTRIES = 100
 
+        /** The mark, the flags, the frame and byte counts, and the TOC. */
+        private const val XING_BYTES_WITH_TOC = 16 + TOC_ENTRIES
+
+        /** Samples a decoder gives before the first real one; players leave them out too. */
+        private const val DECODER_DELAY = 529
+
         /** The LAME tag's fixed part: up to and including its tag CRC. */
         private const val LAME_TAG_BYTES = 36
 
         /** Encoders that write a LAME-format tag after the Xing fields (as ffmpeg checks). */
         private val LAME_ENCODERS = listOf("LAME", "Lavf", "Lavc")
 
-        /** CRC-16/ARC (polynomial 0x8005 reflected, start 0), as LAME uses for its tag. */
-        fun crc16(bytes: ByteBuffer, from: Int, to: Int): Int {
-            var crc = 0
+        /**
+         * CRC-16/ARC (polynomial 0x8005 reflected, [start] 0 or the CRC of the bytes before), as
+         * LAME uses for its tag.
+         */
+        fun crc16(bytes: ByteBuffer, from: Int, to: Int, start: Int = 0): Int {
+            var crc = start
             for (i in from until to) {
                 crc = crc xor (bytes.get(i).toInt() and 0xFF)
                 repeat(8) { crc = if (crc and 1 != 0) (crc ushr 1) xor 0xA001 else crc ushr 1 }
