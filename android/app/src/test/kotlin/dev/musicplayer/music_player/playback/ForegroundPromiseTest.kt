@@ -9,7 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.CarTestKit
 import dev.musicplayer.music_player.widget.PlayerWidgetIntents
-import dev.musicplayer.music_player.widget.ShuffleAllToken
+import dev.musicplayer.music_player.widget.WidgetStartToken
 import dev.musicplayer.music_player.widget.WidgetActionReceiver
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -33,7 +33,7 @@ class ForegroundPromiseTest {
 
     @Before
     fun setUp() {
-        forgetCarLibrary()
+        forgetStores()
         service = Robolectric.buildService(PlaybackService::class.java)
         ReflectionHelpers.setField(ContextWrapper::class.java, service.get(), "mBase", WithWords(service.get().baseContext))
         service.create()
@@ -42,11 +42,14 @@ class ForegroundPromiseTest {
     @After
     fun tearDown() {
         service.destroy()
-        forgetCarLibrary()
+        forgetStores()
     }
 
-    /** The store is one per process, so its songs would also be there in the next test class. */
-    private fun forgetCarLibrary() = ReflectionHelpers.setStaticField(CarLibraryStore::class.java, "shared", null)
+    /** The stores are one per process, so their songs would also be there in the next test class. */
+    private fun forgetStores() {
+        ReflectionHelpers.setStaticField(CarLibraryStore::class.java, "shared", null)
+        ReflectionHelpers.setStaticField(SavedQueueStore::class.java, "shared", null)
+    }
 
     @Test
     fun aPlayKeyWithAnEmptyQueueKeepsThePromise() =
@@ -54,7 +57,7 @@ class ForegroundPromiseTest {
 
     @Test
     fun shuffleAllWithNoSongsKeepsThePromise() =
-        assertKept(shuffleAll(ShuffleAllToken.issue()))
+        assertKept(shuffleAll(WidgetStartToken.issue()))
 
     @Test
     fun shuffleAllWithAWrongTokenKeepsThePromise() =
@@ -72,13 +75,20 @@ class ForegroundPromiseTest {
      * came to the foreground. (The notification itself needs the app's pictures, not here.)
      */
     @Test
-    fun shuffleAllWithTheAppGonePlaysInASessionMedia3Knows() {
+    fun shuffleAllWithTheAppGonePlaysInASessionMedia3Knows() =
+        assertAllSongsPlay(shuffleAll(WidgetStartToken.issue()))
+
+    @Test
+    fun playOnAWidgetWithNoSavedQueueStartsShuffleAll() =
+        assertAllSongsPlay(shuffleAll(WidgetStartToken.issue()).setAction(WidgetActionReceiver.ACTION_PLAY))
+
+    private fun assertAllSongsPlay(intent: Intent) {
         CarLibraryStore.inThisProcess(context).save(CarTestKit.snapshotJson)
-        start(shuffleAll(ShuffleAllToken.issue()))
+        start(intent)
 
         val session = service.get().sessions.single()
         assertTrue(session.player.playWhenReady)
-        assertTrue(session.player.mediaItemCount > 0)
+        assertEquals(CarTestKit.library().songs.size, session.player.mediaItemCount)
         assertNotNull("Media3's notification follows it", session.mediaNotificationControllerInfo)
     }
 

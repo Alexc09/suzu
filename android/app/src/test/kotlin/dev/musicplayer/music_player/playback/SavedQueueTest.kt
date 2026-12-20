@@ -27,6 +27,8 @@ import com.google.common.util.concurrent.MoreExecutors
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.CarTestKit
 import dev.musicplayer.music_player.widget.PlayerWidgetUpdater
+import dev.musicplayer.music_player.widget.WidgetActionReceiver
+import dev.musicplayer.music_player.widget.WidgetStartToken
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutionException
@@ -213,8 +215,11 @@ class SavedQueueTest {
             KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY),
         )
 
-    private fun pressPlay(): Player {
-        service!!.withIntent(playKey()).startCommand(0, 1)
+    private fun widgetPlay(token: String = WidgetStartToken.issue()) =
+        Intent(WidgetActionReceiver.ACTION_PLAY).putExtra(WidgetActionReceiver.EXTRA_TOKEN, token)
+
+    private fun pressPlay(intent: Intent = playKey()): Player {
+        service!!.withIntent(intent).startCommand(0, 1)
         mainLooper.idle()
         // The queue is read on the store's thread and set on the main one.
         SavedQueueStore.inThisProcess(context).read {}.get()
@@ -225,7 +230,26 @@ class SavedQueueTest {
     @Test
     fun playOnTheCardAfterAndroidEndedTheAppGoesOnWithTheQueue() {
         startServiceWithSavedQueue()
-        val player = pressPlay()
+        assertTheQueueGoesOn(pressPlay())
+    }
+
+    @Test
+    fun playOnAWidgetAfterAndroidEndedTheAppGoesOnWithTheQueue() {
+        startServiceWithSavedQueue()
+        assertTheQueueGoesOn(pressPlay(widgetPlay()))
+        assertTheQueueGoesOn(pressPlay(widgetPlay())) // A second tap.
+    }
+
+    @Test
+    fun anotherAppCantPressPlayOnTheWidget() {
+        startServiceWithSavedQueue()
+        service!!.withIntent(widgetPlay(token = "guess")).startCommand(0, 1)
+        SavedQueueStore.inThisProcess(context).read {}.get()
+        mainLooper.idle()
+        assertTrue(service!!.get().sessions.isEmpty())
+    }
+
+    private fun assertTheQueueGoesOn(player: Player) {
         val songIds = List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }
         assertEquals(listOf("3", "1", "2"), songIds)
         assertEquals(1, player.currentMediaItemIndex)

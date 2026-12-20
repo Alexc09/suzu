@@ -5,13 +5,14 @@ import '../../core/settings/ai_enabled.dart';
 import '../../data/analysis/analysis_running.dart';
 import '../../data/database/enums.dart' show LabelKind;
 import '../../data/logic/labels.dart' show LabelCount, labelDisplayName;
+import '../../data/logic/mood_instrument_tags.dart' show FamilyLabelCount;
 import '../../data/providers.dart';
 
 /// A style or language with how many songs show it.
 typedef StatsLabelCount = ({String name, int songCount});
 
 /// What Stats › Your library shows: the song total, and from the AI tags (after the user's fixes)
-/// the vocals split and the top styles and languages.
+/// the vocals split, the moods and the top styles and languages.
 @immutable
 class StatsLibrary {
   const StatsLibrary({
@@ -19,6 +20,7 @@ class StatsLibrary {
     this.analysedCount = 0,
     this.vocalsCount = 0,
     this.instrumentalCount = 0,
+    this.moods = const [],
     this.topStyles = const [],
     this.topLanguages = const [],
   });
@@ -30,6 +32,9 @@ class StatsLibrary {
   final int analysedCount;
   final int vocalsCount;
   final int instrumentalCount;
+
+  /// Every mood that a song shows, most songs first. A song can have several.
+  final List<FamilyLabelCount> moods;
 
   /// Most songs first.
   final List<StatsLabelCount> topStyles;
@@ -64,6 +69,7 @@ final statsLibraryProvider = FutureProvider.autoDispose<StatsLibrary>((ref) asyn
     analysedCount: facts.factsBySongId.length,
     vocalsCount: vocals,
     instrumentalCount: facts.factsBySongId.length - vocals,
+    moods: facts.labels.families.moodCounts,
     topStyles: _top(facts.labels.styleCounts, LabelKind.style, statsTopStyleCount),
     topLanguages: _top(facts.labels.languageCounts, LabelKind.language, statsTopLanguageCount),
   );

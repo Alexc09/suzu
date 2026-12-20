@@ -6,6 +6,8 @@
       "changes": [
         {"en": "Open audio files from other apps, such as a file manager, in Suzu"},
         {"en": "The large home screen widget now loads and works"},
+        {"en": "Play on the home screen widget goes on with the song it shows, also after Android closed the app"},
+        {"en": "Your stats shows the moods of your songs, and how many songs have each"},
         {"en": "After a long pause, the controls stay on the lock screen and the sound comes back when you press Play"},
         {"en": "Trim song now also works with FLAC, OGG and Opus files"},
         {"en": "Tap the playlist name at the top of the player to open that playlist"},

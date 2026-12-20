@@ -6088,6 +6088,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsTopStyles => 'Top styles';
 
   @override
+  String get statsMoods => 'Moods';
+
+  @override
   String get statsTopLanguages => 'Top languages sung';
 
   @override

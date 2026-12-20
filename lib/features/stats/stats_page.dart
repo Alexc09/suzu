@@ -16,8 +16,8 @@ import 'stats_listening_row.dart';
 import 'stats_view_model.dart';
 
 /// Your stats (real numbers only): Listening, one chart per card (design "Cards", tonal-stats),
-/// then Your library (song total; vocals, styles and languages from the AI tags, hidden when AI is
-/// off).
+/// then Your library (song total; vocals, styles, moods and languages from the AI tags, hidden when
+/// AI is off).
 class StatsPage extends ConsumerWidget {
   const StatsPage({super.key});
 
@@ -66,6 +66,16 @@ class StatsPage extends ConsumerWidget {
               child: LabelCountsCard(
                 title: l10n.statsTopStyles,
                 counts: library.topStyles,
+                isSoFar: library.isSoFar,
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: LabelCountsCard(
+                title: l10n.statsMoods,
+                counts: [
+                  for (final count in library.moods)
+                    (name: l10n.moodName(count.label), songCount: count.songCount),
+                ],
                 isSoFar: library.isSoFar,
               ),
             ),
