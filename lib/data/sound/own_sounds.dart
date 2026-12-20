@@ -53,11 +53,10 @@ class OwnSoundActions {
   UndoChange delete(String id) {
     final place = _sounds.placeOf(id);
     final sound = _sounds.all[place];
-    final wasInUse = _ref.read(effectsProvider).sourceId == id;
     _effects.changeOwnSounds(_sounds.without(id));
     return () {
       _effects.changeOwnSounds(_sounds.withAt(place, sound));
-      if (wasInUse) _effects.recognise(id);
+      _effects.recognise(id);
     };
   }
 

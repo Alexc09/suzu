@@ -53,6 +53,10 @@ class EffectsController extends Notifier<EffectsState> {
   /// Until the saved effects are read, for a moment at the start, a tap would replace them.
   bool _isLoaded = false;
 
+  /// The deleted sound that what is set came from, for [recognise]. Null once another sound is in use
+  /// or nothing is left of it: what is set after that did not come from it.
+  String? _deletedSourceId;
+
   /// Only the last of several reads counts.
   int _readCount = 0;
 
@@ -84,6 +88,7 @@ class EffectsController extends Notifier<EffectsState> {
     await speedPitch.restored;
     if (!ref.mounted || read != _readCount) return;
     ref.read(ownSoundsProvider.notifier)._hold(ownSounds);
+    _deletedSourceId = null;
     state = _withKnownSource(remembered.copyWith(effects: effects));
     _isLoaded = true;
     // The app can have been closed between the two.
@@ -251,6 +256,7 @@ class EffectsController extends Notifier<EffectsState> {
     final cleared = snapshot;
     if (!_isLoaded) return cleared;
     _change(EffectsState(effects: SoundEffects(room: _tuning.startRoom)));
+    _deletedSourceId = null;
     unawaited(_speedPitch.giveBack());
     return cleared;
   }
@@ -273,15 +279,16 @@ class EffectsController extends Notifier<EffectsState> {
 
   /// A renamed or deleted sound. What is set stays as it is, also when its sound is gone.
   void changeOwnSounds(OwnSounds sounds) {
-    final isSourceGone =
-        OwnSound.isOwnId(state.sourceId ?? '') && sounds.byId(state.sourceId) == null;
+    final id = state.sourceId;
+    final isSourceGone = OwnSound.isOwnId(id ?? '') && sounds.byId(id) == null;
     _change(isSourceGone ? state.withSource() : state, ownSounds: sounds);
+    if (isSourceGone) _deletedSourceId = id;
   }
 
   /// The sound [id] is back (Undo of Delete): what is set is that sound again, or came from it, unless
-  /// another one was picked since.
+  /// another one was picked since, or everything was switched off.
   void recognise(String id) {
-    if (state.sourceId != null || !_isAnySet) return;
+    if (_deletedSourceId != id) return;
     _change(_withKnownSource(state.withSource(pickedId: id)));
   }
 
@@ -314,15 +321,21 @@ class EffectsController extends Notifier<EffectsState> {
     }
   }
 
-  /// As [toggleSpeed]. The user's own pitch can come from their speed: then that goes into the sound.
+  /// As [toggleSpeed]. The user's own pitch can come from their speed: then that speed goes into the
+  /// sound, or the nearest whole pitch when the sound has a speed of its own.
   void togglePitch() {
     final heard = ref.read(speedPitchProvider);
     if (_soundSpeedPitch.pitchHeard != null) {
       _setSoundPitch(SpeedPitchTuning.normalPitchSemitones.toDouble());
     } else if (heard.isPitchNormal) {
       _setSoundPitch(lastPitch);
+    } else if (heard.pitchFollowsSpeed && _soundSpeedPitch.speed != null) {
+      setSoundPitch(heard.pitchHeard);
     } else if (heard.pitchFollowsSpeed) {
-      setSoundSpeed(heard.speed);
+      _changeSpeedPitch(
+        (value) => value.withSoundSpeed(heard.speed).withSoundPitchFollowsSpeed(true),
+        switchesOn: true,
+      );
     } else {
       _setSoundPitch(heard.pitchSemitones);
     }
@@ -418,6 +431,7 @@ class EffectsController extends Notifier<EffectsState> {
   /// user's own, not a loan that nothing could give back. And there is no sound left that it came from.
   void _settle() {
     if (!_isLoaded || _isAnySet) return;
+    _deletedSourceId = null;
     if (state.startedFromId != null) _change(state.withSource());
     final value = ref.read(speedPitchProvider);
     if (value.settled != value) unawaited(_speedPitch.change(value.settled));
@@ -427,6 +441,7 @@ class EffectsController extends Notifier<EffectsState> {
     final before = state;
     if (ownSounds != null) ref.read(ownSoundsProvider.notifier)._hold(ownSounds);
     state = next;
+    if (next.sourceId != null) _deletedSourceId = null;
     if (next.effects != before.effects) unawaited(_send(next.effects));
     final isStoreStale = ownSounds != null || next.copyWith(effects: before.effects) != before;
     if (isStoreStale) unawaited(ref.read(effectsStoreProvider).save(next, ownSounds: ownSounds));

@@ -349,6 +349,32 @@ void main() {
       expect((names(c), c.read(effectsProvider).sourceId), ('Gym', null));
     });
 
+    test('Undo of Delete gives no name to what was set from nothing since', () async {
+      final switchOff = <String, void Function(ProviderContainer c)>{
+        'tile by tile': (c) {
+          for (final effect in summary(c).effects) {
+            effects(c).toggle(effect);
+          }
+          effects(c).toggleSpeed();
+        },
+        'Clear': (c) => effects(c).clear(),
+        'another sound, then Clear': (c) => effects(c)
+          ..pickSound('lofi')
+          ..clear(),
+      };
+      for (final MapEntry(key: way, value: switchAllOff) in switchOff.entries) {
+        settings = InMemorySettingsStore();
+        service = FakeEffectsService();
+        final c = await startWithGym();
+        final undo = own(c).delete(idOf(c, 'Gym'));
+        switchAllOff(c);
+        expect(summary(c).isAnySet, isFalse, reason: way);
+        effects(c).toggle(SoundEffect.delay);
+        undo();
+        expect((names(c), line(c)), ('Gym', 'Delay'), reason: way);
+      }
+    });
+
     test('one that is not in use goes back to its place', () async {
       final c = await startWithGym();
       own(c).saveNew('Second');
