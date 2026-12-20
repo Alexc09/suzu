@@ -110,13 +110,14 @@ void main() {
     fakes.http.answer(404, '{"name":"TrackNotFound"}');
     fakes.http.answer(200, '[]');
     fakes.http.answer(200, '[]');
+    fakes.http.answer(200, '[]');
     await viewModel().findOnline();
     expect(await view(), const LyricsMissing(OnlineLookup.notFound));
 
     fakes.http.answer(200, lrclibAnswer(synced: madeUpLrc));
     await viewModel().findOnline(isAgain: true);
     expect(await view(), isA<LyricsShown>());
-    expect(fakes.http.requests, hasLength(4));
+    expect(fakes.http.requests, hasLength(5));
   });
 
   test('a remembered "not found" shows when the view opens again', () async {

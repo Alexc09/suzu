@@ -209,16 +209,21 @@ class LrclibConfig {
 class LyricsTitlesConfig {
   const LyricsTitlesConfig({
     this.maxDurationDifferenceSec = 90,
-    this.nameAloneMinWeight = 10,
-    this.nameAloneMinAgreement = 0.8,
-    this.sameWordsMinShare = 0.5,
+    this.nameAloneMinWeight = 8,
+    this.nameAloneMinAgreement = 0.5,
+    this.sameLengthMinAgreement = 0.8,
+    this.sameWordsMinShare = 0.6,
     this.asianLetterWeight = 3,
     this.partNameMinWeight = 3,
+    this.lettersPerTypo = 8,
     this.noiseWords = const {},
     this.noisePhrases = const {},
     this.featuringWords = const {'feat', 'ft', 'featuring'},
     this.channelEndings = const {},
     this.contextWords = const {},
+    this.bracketContextWords = const {},
+    this.folderWords = const {'music'},
+    this.folderNameMinWeight = 4,
     this.instrumentalMarks = const {'instrumental'},
     this.instrumentalBrackets = const {'piano'},
     this.languageVersions = const [],
@@ -234,6 +239,9 @@ class LyricsTitlesConfig {
   /// ... and only when this share (0 to 1) of the records with that name are the same song.
   final double nameAloneMinAgreement;
 
+  /// ... and when this share of those that also have the song's length are.
+  final double sameLengthMinAgreement;
+
   /// Two records are the same song when they share this much (0 to 1) of the shorter one's words.
   final double sameWordsMinShare;
 
@@ -242,6 +250,9 @@ class LyricsTitlesConfig {
 
   /// An artist or film name shorter than this must be equal, not just part of a longer one.
   final int partNameMinWeight;
+
+  /// With the right artist, one wrong letter is allowed in every this many letters of a song name.
+  final int lettersPerTypo;
 
   /// Brackets that hold only these words (and numbers) are dropped.
   final Set<String> noiseWords;
@@ -257,6 +268,15 @@ class LyricsTitlesConfig {
 
   /// Mark a name as a film, game or series.
   final Set<String> contextWords;
+
+  /// The same, but only in brackets: "(From Film)"; "Letter from Home" is a song.
+  final Set<String> bracketContextWords;
+
+  /// Folder names made only of these (and [noiseWords]) say nothing about a song.
+  final Set<String> folderWords;
+
+  /// Nor do folder names shorter than this many Latin letters.
+  final int folderNameMinWeight;
 
   /// A title with one of these has no singing: no lyrics are shown.
   final Set<String> instrumentalMarks;
@@ -285,14 +305,29 @@ class LyricsTitlesConfig {
         min: 0,
         max: 1,
       ),
+      sameLengthMinAgreement: r.number(
+        'sameLengthMinAgreement',
+        d.sameLengthMinAgreement,
+        min: 0,
+        max: 1,
+      ),
       sameWordsMinShare: r.number('sameWordsMinShare', d.sameWordsMinShare, min: 0, max: 1),
       asianLetterWeight: r.integer('asianLetterWeight', d.asianLetterWeight, min: 1, max: 10),
       partNameMinWeight: r.integer('partNameMinWeight', d.partNameMinWeight, min: 1, max: 100),
+      lettersPerTypo: r.integer('lettersPerTypo', d.lettersPerTypo, min: 1, max: 1000),
       noiseWords: r.words('noiseWords', d.noiseWords),
       noisePhrases: r.words('noisePhrases', d.noisePhrases),
       featuringWords: r.texts('featuringWords', d.featuringWords),
       channelEndings: r.texts('channelEndings', d.channelEndings),
       contextWords: r.words('contextWords', d.contextWords),
+      bracketContextWords: r.words('bracketContextWords', d.bracketContextWords),
+      folderWords: r.words('folderWords', d.folderWords),
+      folderNameMinWeight: r.integer(
+        'folderNameMinWeight',
+        d.folderNameMinWeight,
+        min: 1,
+        max: 100,
+      ),
       instrumentalMarks: r.words('instrumentalMarks', d.instrumentalMarks),
       instrumentalBrackets: r.words('instrumentalBrackets', d.instrumentalBrackets),
       languageVersions: r.wordGroups('languageVersions', d.languageVersions),

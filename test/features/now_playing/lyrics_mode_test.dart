@@ -439,6 +439,7 @@ void main() {
         fakes.http.answer(404, '{"name":"TrackNotFound"}');
         fakes.http.answer(200, '[]');
         fakes.http.answer(200, '[]');
+        fakes.http.answer(200, '[]');
         await tester.pumpWidget(app());
         await settle(tester);
         await tester.tap(find.text('Find lyrics online'));

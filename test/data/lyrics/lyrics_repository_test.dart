@@ -228,11 +228,13 @@ void main() {
 
     test('"not found" is remembered; "Search again" asks again', () async {
       http.answer(404, '{"name":"TrackNotFound"}');
-      http.answer(200, '[]');
+      for (var i = 0; i < 3; i++) {
+        http.answer(200, '[]');
+      }
       final repo = await repository();
       expect(await repo.findOnline(track), const OnlineLyricsNotFound());
       expect(await repo.findOnline(track), const OnlineLyricsNotFound());
-      expect(http.requests, hasLength(2));
+      expect(http.requests, hasLength(4));
       expect(await repo.savedOnlineResult(track), const OnlineLyricsNotFound());
 
       http.answer(200, lrclibRecord(synced: '[00:02.00]Found at last'));

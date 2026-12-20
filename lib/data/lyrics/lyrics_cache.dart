@@ -70,7 +70,8 @@ class LyricsCache {
 
   /// Raise it when the online lookup finds songs it did not find before, so they are asked again.
   /// 2: titles from videos are taken apart (2026-12). Files without it are from before.
-  static const int lookupVersion = 2;
+  /// 3: songs inside "Film OP Song", by folder, by name and length (2026-12).
+  static const int lookupVersion = 3;
 
   /// Lines per song of every stored found entry; built on the first [allStoredLines] call,
   /// then kept up to date by [saveFound] and [remove].

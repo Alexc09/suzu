@@ -125,7 +125,7 @@ void main() {
 
     test('nothing close enough is "nothing"', () async {
       http.answer(404, notFoundBody);
-      for (var i = 0; i < 2; i++) {
+      for (var i = 0; i < 3; i++) {
         http.answer(200, jsonEncode([record(trackName: 'Other Song')]));
       }
       expect(await client.lookUp(track), isA<LrclibNothing>());
@@ -204,10 +204,11 @@ void main() {
   group('politeness', () {
     test('requests wait the minimum gap after the last one', () async {
       http.answer(404, notFoundBody);
-      http.answer(200, '[]');
-      http.answer(200, '[]');
+      for (var i = 0; i < 3; i++) {
+        http.answer(200, '[]');
+      }
       await client.lookUp(track);
-      expect(sleeps, List.filled(2, const Duration(milliseconds: 500)));
+      expect(sleeps, List.filled(3, const Duration(milliseconds: 500)));
     });
 
     test('lookups run one at a time', () async {

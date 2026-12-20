@@ -68,10 +68,11 @@ void main() {
   });
 
   test('a "not found" from an older way of searching is asked again; found lyrics stay', () async {
-    void makeOlder(int songId) {
+    void makeOlder(int songId, {int? lookupVersion}) {
       final file = File('${folder.path}/lyrics/$songId.json');
       final entry = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
-      file.writeAsStringSync(jsonEncode(entry..remove('lookup')));
+      entry.remove('lookup');
+      file.writeAsStringSync(jsonEncode({...entry, 'lookup': ?lookupVersion}));
     }
 
     await cache.saveNotFound(song(1), isInstrumental: false);
@@ -80,6 +81,11 @@ void main() {
     makeOlder(2);
     expect(await cache.read(song(1)), isNull);
     expect(await cache.read(song(2)), isA<OnlineLyricsFound>());
+    // Asked once, then remembered again.
+    makeOlder(1, lookupVersion: LyricsCache.lookupVersion - 1);
+    expect(await cache.read(song(1)), isNull);
+    await cache.saveNotFound(song(1), isInstrumental: false);
+    expect(await cache.read(song(1)), const OnlineLyricsNotFound());
   });
 
   test('a damaged file is a miss, not a crash', () async {

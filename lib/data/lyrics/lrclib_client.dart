@@ -80,7 +80,8 @@ class LrclibClient {
     final title = track.title.trim();
     final artist = isUnknownArtist(track.artist) ? '' : track.artist.trim();
     if (title.isEmpty) return const LrclibNothing();
-    final parts = splitTitle(title, _titles);
+    final readings = readingsOf(title, _titles, folder: track.album);
+    final parts = readings.first;
     var requestsLeft = _config.maxRequestsPerLookup;
     if (artist.isNotEmpty) {
       requestsLeft--;
@@ -89,10 +90,15 @@ class LrclibClient {
     }
     final searches = withoutRepeats([
       if (artist.isNotEmpty) {'track_name': title, 'artist_name': artist},
-      ...searchesFor(parts, artist: cleanArtist(artist, _titles)),
+      for (final reading in readings)
+        ...searchesFor(
+          reading,
+          artist: cleanArtist(artist, _titles),
+          folder: folderKey(track.album, _titles),
+        ),
     ]);
     for (final search in searches.take(requestsLeft)) {
-      final found = await _search(track, search, parts, artist);
+      final found = await _search(track, search, readings, artist);
       if (found != null) return _unlessInstrumental(found, parts);
       // Nobody sings in it: other readings of the title would only find the sung song.
       if (parts.isInstrumental) break;
@@ -134,7 +140,7 @@ class LrclibClient {
   Future<LrclibLookup?> _search(
     LyricsTrack track,
     Map<String, String> query,
-    TitleParts title,
+    List<TitleParts> readings,
     String artist,
   ) async {
     final answer = await _send(_config.searchPath, query);
@@ -146,7 +152,7 @@ class LrclibClient {
         if (decoded is! List) {
           return const LrclibFailed(LyricsHttpFailure.unreachable, 'bad search answer');
         }
-        return _pick(await _readRecords(decoded), track, title, artist);
+        return _pick(await _readRecords(decoded), track, readings, artist);
       case _Answered(response: LyricsHttpResponse(:final statusCode)):
         return LrclibFailed(LyricsHttpFailure.unreachable, 'search answered $statusCode');
     }
@@ -155,7 +161,7 @@ class LrclibClient {
   LrclibLookup? _pick(
     List<LrclibRecord> records,
     LyricsTrack track,
-    TitleParts title,
+    List<TitleParts> readings,
     String artist,
   ) {
     final maxTimedGapSec = _config.searchMaxDurationDifferenceSec;
@@ -164,14 +170,20 @@ class LrclibClient {
         : bestSearchMatch(records, track, maxDurationDifferenceSec: maxTimedGapSec);
     final best = tagged != null
         ? (record: tagged, timesFit: true)
-        : bestTitleMatch(
-            records,
-            title,
-            artist: artist,
-            durationMs: track.durationMs,
-            maxTimedGapSec: maxTimedGapSec,
-            config: _titles,
-          );
+        : readings
+              .map(
+                (title) => bestTitleMatch(
+                  records,
+                  title,
+                  artist: artist,
+                  folder: folderKey(track.album, _titles),
+                  durationMs: track.durationMs,
+                  maxTimedGapSec: maxTimedGapSec,
+                  config: _titles,
+                ),
+              )
+              .nonNulls
+              .firstOrNull;
     if (best == null) return null;
     return best.record.hasLyrics
         ? LrclibFound(best.record, timesFit: best.timesFit)
