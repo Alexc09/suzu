@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import 'balanced_text.dart';
 import 'even_button_row.dart';
 import 'sheet_layout.dart';
 import 'sheet_message.dart';
@@ -26,6 +27,7 @@ class BottomSheetFrame extends StatelessWidget {
     this.keepsEndInView = false,
     this.subtitleMaxLines = 2,
     this.isSubtitleProminent = false,
+    this.isSubtitleBalanced = false,
   });
 
   final String title;
@@ -37,6 +39,9 @@ class BottomSheetFrame extends StatelessWidget {
   /// A longer intro in the normal text colour at 14 / 20 instead of the muted 13 / 18 (design
   /// `.sty-simp`, Fix similar songs: 4 lines).
   final bool isSubtitleProminent;
+
+  /// The whole subtitle over lines of about the same length, so no single word sits alone.
+  final bool isSubtitleBalanced;
 
   /// Stays between the title and the scrolling content (a search field).
   final Widget? pinned;
@@ -58,6 +63,7 @@ class BottomSheetFrame extends StatelessWidget {
       subtitle: subtitle,
       subtitleMaxLines: subtitleMaxLines,
       isSubtitleProminent: isSubtitleProminent,
+      isSubtitleBalanced: isSubtitleBalanced,
     ),
     pinned: pinned,
     footer: footer,
@@ -75,6 +81,7 @@ class SheetHead extends StatelessWidget {
     this.subtitle,
     this.subtitleMaxLines = 2,
     this.isSubtitleProminent = false,
+    this.isSubtitleBalanced = false,
   });
 
   final String title;
@@ -85,6 +92,9 @@ class SheetHead extends StatelessWidget {
 
   /// See [BottomSheetFrame.isSubtitleProminent].
   final bool isSubtitleProminent;
+
+  /// See [BottomSheetFrame.isSubtitleBalanced].
+  final bool isSubtitleBalanced;
 
   static const double _handleAreaHeight = 36;
   static const double _handleWidth = 32;
@@ -118,6 +128,9 @@ class SheetHead extends StatelessWidget {
     final colors = context.colors;
     // The design counts its lines at the normal text size.
     final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1;
+    final subtitleStyle = isSubtitleProminent
+        ? Theme.of(context).textTheme.bodyMedium!.copyWith(color: colors.onSurface)
+        : context.appText.note.copyWith(color: colors.onSurfaceVariant);
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
       child: Column(
@@ -132,14 +145,15 @@ class SheetHead extends StatelessWidget {
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 4),
-            Text(
-              subtitle!,
-              maxLines: isLargeText ? null : subtitleMaxLines,
-              overflow: isLargeText ? null : TextOverflow.ellipsis,
-              style: isSubtitleProminent
-                  ? Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface)
-                  : context.appText.note.copyWith(color: colors.onSurfaceVariant),
-            ),
+            if (isSubtitleBalanced)
+              BalancedText(subtitle!, style: subtitleStyle)
+            else
+              Text(
+                subtitle!,
+                maxLines: isLargeText ? null : subtitleMaxLines,
+                overflow: isLargeText ? null : TextOverflow.ellipsis,
+                style: subtitleStyle,
+              ),
           ],
         ],
       ),

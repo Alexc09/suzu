@@ -67,6 +67,10 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `speedPitch.minPitchSemitones` | −6 | −12–0 | Lowest pitch, in semitones. Pitch moves in whole semitones and never changes the speed. |
 | `speedPitch.maxPitchSemitones` | 6 | 0–12 | Highest pitch, in semitones. |
 | `speedPitch.pitchMarks` | `[-6, -3, 0, 3, 6]` | numbers within the pitch range | Labelled ticks under the pitch slider. |
+| `speedPitch.tileStartSpeed` | 0.85 | within the speed range, not 1 | "EQ & FX": what the first tap on the tile Speed sets. Later taps go back to the last speed. |
+| `speedPitch.tileStartPitch` | 2 | within the pitch range, not 0 | As `tileStartSpeed`, for the tile Pitch. |
+| `speedPitch.bigSpeedStep` | 0.25 | 0.05–1 | Page Up and Page Down on the tile Speed. |
+| `speedPitch.bigPitchStep` | 3 | 1–12 | Page Up and Page Down on the tile Pitch, in semitones. |
 | `batteryHelper.samsungMakers` | `["samsung"]` | non-empty strings | Settings › Battery helper: phones whose maker (Android's `Build.MANUFACTURER`, any case) is one of these open on the Samsung steps. |
 | `batteryHelper.xiaomiMakers` | `["xiaomi", "redmi", "poco"]` | non-empty strings | …the Xiaomi steps. |
 | `batteryHelper.pixelMakers` | `["google"]` | non-empty strings | …the Pixel steps. Any other maker opens on "Other". |

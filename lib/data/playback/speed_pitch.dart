@@ -4,11 +4,14 @@ import 'package:flutter/foundation.dart';
 
 import '../config/tuning.dart';
 
-/// The user's [own] value, and the one a ready-made sound plays instead.
+part 'sound_speed_pitch.dart';
+
+/// The user's [own] value, and the one a sound of "EQ & FX" plays instead.
 typedef SpeedPitchLoan<T> = ({T own, T lent});
 
-/// The playback speed and pitch the user set (spec §4.15). It covers the whole session: this
-/// song and the ones after it, until the user resets it.
+/// The playback speed and pitch that are heard (spec §4.15), for this song and the ones after it: the
+/// user's own, or those of the sound set in "EQ & FX" ([ofSound]), which are loans. There is only
+/// ever one of each, and every screen shows it.
 @immutable
 class SpeedPitch {
   const SpeedPitch({
@@ -37,14 +40,15 @@ class SpeedPitch {
   /// "Pitch follows speed" (design 2026-12-10): like a record, slower sounds lower and faster higher.
   final bool pitchFollowsSpeed;
 
-  /// Set while a ready-made sound ("Slowed + reverb") uses the speed: the user's own comes back from
-  /// here. Null: [speed] is the user's own. A loan stays while the effects are switched off.
+  /// Set while a sound ("Slowed + reverb") uses the speed: the user's own comes back from here. Null:
+  /// [speed] is the user's own. A loan stays while the effects are switched off. A lent 1× is no part
+  /// of the sound: the user moved it there, so it stays heard until the own one comes back.
   final SpeedPitchLoan<double>? speedLoan;
 
   /// As [speedLoan], for the pitch.
   final SpeedPitchLoan<double>? pitchLoan;
 
-  /// As [speedLoan], for [pitchFollowsSpeed] (Slowed + reverb, Nightcore, Vaporwave).
+  /// As [speedLoan], for [pitchFollowsSpeed]: lent with every speed, and off with a lent pitch.
   final SpeedPitchLoan<bool>? followLoan;
 
   /// The pitch that plays: the record pitch of [speed] while [pitchFollowsSpeed], else the one set.
@@ -73,26 +77,100 @@ class SpeedPitch {
     followLoan: followLoan == null ? this.followLoan : followLoan(),
   );
 
-  /// Set by hand: this value is the user's own from now on, so its loan ends.
-  SpeedPitch withOwnSpeed(double speed) =>
-      speed == this.speed ? this : _copy(speed: speed, speedLoan: () => null);
+  /// What the sound sets, also while the effects are switched off.
+  SoundSpeedPitch get ofSound {
+    final lentSpeed = speedLoan?.lent;
+    final lentPitch = pitchLoan?.lent;
+    final speed = lentSpeed == SpeedPitchTuning.normalSpeed ? null : lentSpeed;
+    final isFollowing = followLoan?.lent ?? pitchFollowsSpeed;
+    return SoundSpeedPitch(
+      speed: speed,
+      // Not heard while the pitch follows the speed; it waits for the switch, as the user's own does.
+      pitchSemitones: isFollowing || lentPitch == SpeedPitchTuning.normalPitchSemitones
+          ? null
+          : lentPitch,
+      pitchFollowsSpeed: speed != null && isFollowing,
+    );
+  }
 
-  /// A pitch set by hand is heard: a lent Pitch follows speed goes back to the user's own switch
-  /// (design: "so the pitch they set is heard"), as the slider cannot move while it is on.
-  SpeedPitch withOwnPitch(double pitchSemitones) =>
-      pitchSemitones == this.pitchSemitones && followLoan == null
-      ? this
-      : _copy(
-          pitchSemitones: pitchSemitones,
-          pitchFollowsSpeed: followLoan?.own,
-          pitchLoan: () => null,
-          followLoan: () => null,
-        );
+  /// The user's own speed, set by hand. While the loans play it ends the speed's loan; while the
+  /// effects are off ([areLoansPlaying] false) the sound keeps its speed.
+  SpeedPitch withOwnSpeed(double speed, {bool areLoansPlaying = true}) {
+    final loan = speedLoan;
+    if (!areLoansPlaying) {
+      return _copy(
+        speed: speed,
+        speedLoan: loan == null ? null : () => (own: speed, lent: loan.lent),
+      )._withoutIdleLoans;
+    }
+    if (speed == this.speed && loan == null) return this;
+    return _copy(
+      speed: speed,
+      speedLoan: () => null,
+      followLoan: ofSound.pitchSemitones == null ? () => null : null,
+    );
+  }
 
-  /// The switch flipped by hand. The pitch set is kept, and comes back when it is off.
-  SpeedPitch withOwnPitchFollowsSpeed(bool isOn) => isOn == pitchFollowsSpeed && followLoan == null
-      ? this
-      : _copy(pitchFollowsSpeed: isOn, followLoan: () => null);
+  /// As [withOwnSpeed], for the pitch.
+  SpeedPitch withOwnPitch(double pitchSemitones, {bool areLoansPlaying = true}) {
+    final loan = pitchLoan;
+    if (!areLoansPlaying) {
+      return _copy(
+        pitchSemitones: pitchSemitones,
+        pitchLoan: loan == null ? null : () => (own: pitchSemitones, lent: loan.lent),
+      )._withoutIdleLoans;
+    }
+    if (pitchSemitones == this.pitchSemitones && loan == null) return this;
+    return _copy(
+      pitchSemitones: pitchSemitones,
+      pitchLoan: () => null,
+      followLoan: ofSound.speed == null ? () => null : null,
+    );
+  }
+
+  /// As [withOwnSpeed], for the switch. The pitch set is kept, and comes back when it is off.
+  SpeedPitch withOwnPitchFollowsSpeed(bool isOn, {bool areLoansPlaying = true}) {
+    final loan = followLoan;
+    return _copy(
+      pitchFollowsSpeed: isOn,
+      followLoan: areLoansPlaying || loan == null ? () => null : () => (own: isOn, lent: loan.lent),
+    )._withoutIdleLoans;
+  }
+
+  /// The sound's speed, while the loans play; the switch Pitch follows speed goes with it. 1× takes the
+  /// speed out of the sound and is heard.
+  SpeedPitch withSoundSpeed(double speed) => _copy(
+    speed: speed,
+    speedLoan: () => (own: speedLoan?.own ?? this.speed, lent: speed),
+    followLoan: () => followLoan ?? (own: pitchFollowsSpeed, lent: pitchFollowsSpeed),
+  )._withoutIdleLoans;
+
+  /// As [withSoundSpeed], for the pitch. The pitch no longer follows the speed, so this one is heard.
+  SpeedPitch withSoundPitch(double pitchSemitones) => _copy(
+    pitchSemitones: pitchSemitones,
+    pitchLoan: () => (own: pitchLoan?.own ?? this.pitchSemitones, lent: pitchSemitones),
+  ).withSoundPitchFollowsSpeed(false);
+
+  /// As [withSoundSpeed], for the switch.
+  SpeedPitch withSoundPitchFollowsSpeed(bool isOn) => _copy(
+    pitchFollowsSpeed: isOn,
+    followLoan: () => (own: followLoan?.own ?? pitchFollowsSpeed, lent: isOn),
+  )._withoutIdleLoans;
+
+  /// Without the loans that neither belong to the sound nor hold anything back.
+  SpeedPitch get _withoutIdleLoans {
+    bool isIdle<T>(SpeedPitchLoan<T>? loan, T normal) =>
+        loan?.own == normal && loan?.lent == normal;
+    final hasSpeed = !isIdle(speedLoan, SpeedPitchTuning.normalSpeed) && speedLoan != null;
+    final hasFollow = hasSpeed || followLoan?.own != followLoan?.lent;
+    return _copy(
+      speedLoan: hasSpeed ? null : () => null,
+      pitchLoan: isIdle(pitchLoan, SpeedPitchTuning.normalPitchSemitones.toDouble())
+          ? () => null
+          : null,
+      followLoan: hasFollow ? null : () => null,
+    );
+  }
 
   /// Only the user's own values; every loan ends.
   SpeedPitch get givenBack => SpeedPitch(
@@ -101,22 +179,43 @@ class SpeedPitch {
     pitchFollowsSpeed: followLoan?.own ?? pitchFollowsSpeed,
   );
 
-  /// Lends what isn't null, and gives the others back.
-  SpeedPitch lentTo({
-    required double? speed,
-    required double? pitchSemitones,
-    bool? pitchFollowsSpeed,
-  }) {
+  /// Every loan ends, and what is heard stays as the user's own. What is not heard goes back: a lent
+  /// pitch behind the switch, and the switch itself where it makes no difference (at 1×).
+  SpeedPitch get settled {
+    final heard = SpeedPitch(
+      speed: speed,
+      pitchSemitones: (pitchFollowsSpeed ? pitchLoan?.own : null) ?? pitchSemitones,
+      pitchFollowsSpeed: pitchFollowsSpeed,
+    );
+    final withOwnSwitch = heard._copy(pitchFollowsSpeed: followLoan?.own);
+    return withOwnSwitch.pitchHeard == heard.pitchHeard ? withOwnSwitch : heard;
+  }
+
+  /// [sound]'s values as the only loans. They wait until [withLoansPlaying].
+  SpeedPitch lentTo(SoundSpeedPitch sound) {
     final own = givenBack;
-    return SpeedPitch(
-      speed: speed ?? own.speed,
-      pitchSemitones: pitchSemitones ?? own.pitchSemitones,
-      pitchFollowsSpeed: pitchFollowsSpeed ?? own.pitchFollowsSpeed,
-      speedLoan: speed == null ? null : (own: own.speed, lent: speed),
-      pitchLoan: pitchSemitones == null ? null : (own: own.pitchSemitones, lent: pitchSemitones),
-      followLoan: pitchFollowsSpeed == null
+    final speed = sound.speed;
+    final pitchSemitones = sound.pitchSemitones;
+    return own._copy(
+      speedLoan: speed == null ? null : () => (own: own.speed, lent: speed),
+      pitchLoan: pitchSemitones == null
           ? null
-          : (own: own.pitchFollowsSpeed, lent: pitchFollowsSpeed),
+          : () => (own: own.pitchSemitones, lent: pitchSemitones),
+      followLoan: sound.isNone
+          ? null
+          : () => (own: own.pitchFollowsSpeed, lent: sound.pitchFollowsSpeed),
+    );
+  }
+
+  /// The loans of [before] on the user's own values of now. They wait until [withLoansPlaying].
+  SpeedPitch withLoansOf(SpeedPitch before) {
+    final own = givenBack;
+    SpeedPitchLoan<T>? onto<T>(T own, SpeedPitchLoan<T>? loan) =>
+        loan == null ? null : (own: own, lent: loan.lent);
+    return own._copy(
+      speedLoan: () => onto(own.speed, before.speedLoan),
+      pitchLoan: () => onto(own.pitchSemitones, before.pitchLoan),
+      followLoan: () => onto(own.pitchFollowsSpeed, before.followLoan),
     );
   }
 

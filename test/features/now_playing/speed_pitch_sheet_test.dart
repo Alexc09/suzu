@@ -194,7 +194,7 @@ void main() {
           );
         }
 
-        await controller.lend(speed: 0.85, pitchFollowsSpeed: true);
+        await controller.lend(const SoundSpeedPitch(speed: 0.85, pitchFollowsSpeed: true));
         await tester.pumpAndSettle();
         expect(badge(), '0.85× · −2.8 st');
         expect(chip(), '0.85× · −2.8');
@@ -202,11 +202,11 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'the slider between two steps');
         expect(player.pitchSemitones, SpeedPitch.recordPitchOf(0.85), reason: 'exact');
 
-        await controller.lend(speed: 1.25, pitchFollowsSpeed: true);
+        await controller.lend(const SoundSpeedPitch(speed: 1.25, pitchFollowsSpeed: true));
         expect(badge(), '1.25× · +3.9 st');
-        await controller.lend(speed: 0.75, pitchFollowsSpeed: true);
+        await controller.lend(const SoundSpeedPitch(speed: 0.75, pitchFollowsSpeed: true));
         expect(badge(), '0.75× · −5 st', reason: '−4.98 rounds to a whole number');
-        await controller.lend(speed: 1, pitchFollowsSpeed: true);
+        await controller.lend(const SoundSpeedPitch(speed: 1, pitchFollowsSpeed: true));
         expect(badge(), isNull, reason: 'at 1× nothing shows');
 
         await controller.giveBack();

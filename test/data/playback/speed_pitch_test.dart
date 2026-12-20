@@ -62,6 +62,59 @@ void main() {
     });
   });
 
+  group('the sound and the user\'s own', () {
+    const own = SpeedPitch(speed: 0.8, pitchSemitones: 2);
+    SpeedPitch nightcoreOn(SpeedPitch own) => own
+        .lentTo(const SoundSpeedPitch(speed: 1.25, pitchFollowsSpeed: true))
+        .withLoansPlaying(true);
+
+    test('1× in the sound is heard and no part of it, and the own speed still comes back', () {
+      final normal = nightcoreOn(own).withSoundSpeed(1);
+      expect(normal.speed, 1);
+      expect(normal.ofSound.isNone, isTrue);
+      expect(normal.withSoundSpeed(1.5).givenBack, own, reason: 'a drag through the middle');
+      expect(
+        normal.settled,
+        const SpeedPitch(speed: 1, pitchSemitones: 2, pitchFollowsSpeed: true),
+      );
+    });
+
+    test('loans that hold nothing back end at the normal values', () {
+      const plain = SpeedPitch.normal;
+      expect(plain.withSoundSpeed(1.5).withSoundSpeed(1), plain);
+      expect(plain.withSoundPitch(3).withSoundPitch(0), plain);
+    });
+
+    test('a pitch set in the sound is heard: it no longer follows the speed', () {
+      final value = nightcoreOn(own).withSoundPitch(-1);
+      expect(value.ofSound, const SoundSpeedPitch(speed: 1.25, pitchSemitones: -1));
+      expect(value.pitchHeard, -1);
+      expect(value.givenBack, own);
+    });
+
+    test('switched off, the own values change and the sound keeps its own', () {
+      final off = nightcoreOn(own).withLoansPlaying(false);
+      final changed = off
+          .withOwnSpeed(0.9, areLoansPlaying: false)
+          .withOwnPitch(1, areLoansPlaying: false)
+          .withOwnPitchFollowsSpeed(true, areLoansPlaying: false);
+      expect(changed.speed, 0.9);
+      expect(changed.ofSound, off.ofSound);
+      final on = changed.withLoansPlaying(true);
+      expect((on.speed, on.pitchHeard), (1.25, SpeedPitch.recordPitchOf(1.25)));
+      expect(
+        on.givenBack,
+        const SpeedPitch(speed: 0.9, pitchSemitones: 1, pitchFollowsSpeed: true),
+      );
+    });
+
+    test('an own speed beside a pitch of the sound leaves that pitch', () {
+      final value = own.withSoundPitch(-3).withOwnSpeed(1.1);
+      expect(value.ofSound, const SoundSpeedPitch(pitchSemitones: -3));
+      expect(value.givenBack, const SpeedPitch(speed: 1.1, pitchSemitones: 2));
+    });
+  });
+
   group('SpeedPitchStore', () {
     test('saves and reads back', () async {
       final store = SpeedPitchStore(KeyValueSettingsForTest.fresh());
@@ -182,9 +235,9 @@ void main() {
       await controller.setPitch(3);
       expect(c.read(speedPitchProvider), const SpeedPitch(speed: 1.25, pitchSemitones: 3));
 
-      await controller.resetSpeed();
+      await controller.setSpeed(1);
       expect(c.read(speedPitchProvider), const SpeedPitch(speed: 1, pitchSemitones: 3));
-      await controller.resetPitch();
+      await controller.setPitch(0);
       expect(c.read(speedPitchProvider).isNormal, isTrue);
       expect(sent.last, SpeedPitch.normal);
       expect(settings.saved[SpeedPitchStore.pitchSemitonesKey], 0);
@@ -196,7 +249,7 @@ void main() {
       await pumpEventQueue();
       final controller = c.read(speedPitchProvider.notifier);
       await controller.setPitch(2);
-      await controller.lend(speed: 0.86, pitchFollowsSpeed: true);
+      await controller.lend(const SoundSpeedPitch(speed: 0.86, pitchFollowsSpeed: true));
       final record = SpeedPitch.recordPitchOf(0.85);
       final lent = c.read(speedPitchProvider);
       expect(lent.speed, 0.85, reason: 'on its step');
@@ -235,20 +288,6 @@ void main() {
       expect(settings.saved[SpeedPitchStore.followsKey], isFalse);
     });
 
-    test(
-      'a pitch set by hand while a sound lends the switch gives the switch back, so it is heard',
-      () async {
-        final c = container();
-        await pumpEventQueue();
-        final controller = c.read(speedPitchProvider.notifier);
-        await controller.lend(speed: 0.85, pitchFollowsSpeed: true);
-        await controller.setPitch(3);
-        final value = c.read(speedPitchProvider);
-        expect((value.pitchFollowsSpeed, value.followLoan, value.pitchHeard), (false, null, 3));
-        expect(value.speedLoan, isNotNull, reason: 'the speed stays lent');
-      },
-    );
-
     test('a value saved before Pitch follows speed reads with the switch off', () async {
       settings = InMemorySettingsStore({
         SpeedPitchStore.speedKey: 0.85,
@@ -283,9 +322,22 @@ void main() {
       expect(t.speedPitch.minPitchSemitones, -6);
       expect(t.speedPitch.maxPitchSemitones, 6);
       expect(t.speedPitch.pitchMarks, [-6, -3, 0, 3, 6]);
+      expect((t.speedPitch.tileStartSpeed, t.speedPitch.tileStartPitch), (0.85, 2));
+      expect((t.speedPitch.bigSpeedStep, t.speedPitch.bigPitchStep), (0.25, 3));
       expect(t.batteryHelper.xiaomiMakers, const BatteryHelperTuning().xiaomiMakers);
       expect(t.batteryHelper.samsungMakers, ['samsung']);
       expect(t.batteryHelper.pixelMakers, ['google']);
+    });
+
+    test('a first tap that would set nothing falls back and is reported', () {
+      final result = Tuning.parse(
+        '{"version": 1, "speedPitch": {"tileStartSpeed": 1, "tileStartPitch": 0}}',
+      );
+      expect(
+        (result.tuning.speedPitch.tileStartSpeed, result.tuning.speedPitch.tileStartPitch),
+        (0.85, 2),
+      );
+      expect(result.problems, contains(startsWith('speedPitch.tileStartSpeed')));
     });
 
     test('a mark outside the range falls back and is reported', () {

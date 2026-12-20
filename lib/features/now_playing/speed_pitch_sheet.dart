@@ -13,6 +13,8 @@ import '../../core/widgets/settings_group.dart';
 import '../../data/config/tuning.dart';
 import '../../data/playback/speed_pitch_controller.dart';
 import '../../data/providers.dart';
+import '../../data/sound/effects_controller.dart';
+import '../../shared/effects/effects_wording.dart';
 
 /// Opens Speed and pitch (spec §4.15). From Now playing's ⋮ menu and speed badge, the
 /// chords' chips, and (through the app) the mini player's badge.
@@ -21,22 +23,76 @@ Future<void> showSpeedPitchSheet(BuildContext context) =>
 
 /// Two sliders, Speed (0.5–2×) and Pitch (−6 to +6 semitones), each with a Reset button, and
 /// between them the switch "Pitch follows speed". Changes play at once; the value is saved when a
-/// drag ends.
-class SpeedPitchSheet extends ConsumerWidget {
+/// drag ends. What a sound of "EQ & FX" sets is changed in that sound, the rest is the user's own.
+class SpeedPitchSheet extends ConsumerStatefulWidget {
   const SpeedPitchSheet({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SpeedPitchSheet> createState() => _SpeedPitchSheetState();
+}
+
+class _SpeedPitchSheetState extends ConsumerState<SpeedPitchSheet> {
+  /// What the sound set when the drag began. A slider that passes 1× or 0 st takes its value out of
+  /// the sound for a moment: the drag stays in the sound all the same, and the words stay.
+  SoundSpeedPitch? _soundOfDrag;
+
+  /// What a tap on the tile goes back to when the drag ends at 1× or 0 st.
+  double _before = 0;
+
+  EffectsController get _effects => ref.read(effectsProvider.notifier);
+
+  SoundSpeedPitch get _sound => _soundOfDrag ?? ref.read(effectsSummaryProvider).playingSpeedPitch;
+
+  void _dragSpeed(double speed) {
+    if (_soundOfDrag == null) _before = _effects.lastSpeed;
+    _soundOfDrag = _sound;
+    _sound.speed == null
+        ? _effects.setOwnSpeed(speed, save: false)
+        : _effects.setSoundSpeed(speed, speedBefore: _before);
+  }
+
+  void _dragPitch(double pitch) {
+    if (_soundOfDrag == null) _before = _effects.lastPitch;
+    _soundOfDrag = _sound;
+    _sound.pitchHeard == null
+        ? _effects.setOwnPitch(pitch.round(), save: false)
+        : _effects.setSoundPitch(pitch, pitchBefore: _before);
+  }
+
+  void _endDrag() {
+    setState(() => _soundOfDrag = null);
+    _effects.endDrag();
+  }
+
+  void _resetSpeed() => _sound.speed == null
+      ? _effects.setOwnSpeed(SpeedPitchTuning.normalSpeed)
+      : _effects.setSoundSpeed(SpeedPitchTuning.normalSpeed);
+
+  void _resetPitch() => _sound.pitchHeard == null
+      ? _effects.setOwnPitch(SpeedPitchTuning.normalPitchSemitones)
+      : _effects.setSoundPitch(SpeedPitchTuning.normalPitchSemitones);
+
+  /// The switch goes with the speed.
+  void _setPitchFollowsSpeed(bool isOn) => _sound.speed == null
+      ? _effects.setOwnPitchFollowsSpeed(isOn: isOn)
+      : _effects.setSoundPitchFollowsSpeed(isOn: isOn);
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final format = SpeedPitchFormat(l10n);
     final tuning = ref.watch(tuningProvider).speedPitch;
     final value = ref.watch(speedPitchProvider);
-    final controller = ref.read(speedPitchProvider.notifier);
+    final summary = ref.watch(effectsSummaryProvider);
+    final setBySound = EffectsWording(
+      l10n,
+    ).setBySound(_soundOfDrag ?? summary.playingSpeedPitch, pickedId: summary.pickedId);
     final cardColor = colors.surface;
     return BottomSheetFrame(
       title: l10n.speedPitchTitle,
-      subtitle: l10n.speedPitchSubtitle,
+      subtitle: setBySound ?? l10n.speedPitchSubtitle,
+      isSubtitleBalanced: setBySound != null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -57,7 +113,7 @@ class SpeedPitchSheet extends ConsumerWidget {
                   valueText: format.speed(value.speed),
                   isNormal: value.isSpeedNormal,
                   resetLabel: l10n.speedPitchResetSpeed,
-                  onReset: controller.resetSpeed,
+                  onReset: _resetSpeed,
                   slider: ValueSlider(
                     label: l10n.speedPitchSpeed,
                     value: value.speed,
@@ -69,8 +125,8 @@ class SpeedPitchSheet extends ConsumerWidget {
                     markLabel: format.speed,
                     valueText: format.speed,
                     surface: cardColor,
-                    onChanged: (speed) => controller.setSpeed(speed, save: false),
-                    onChangeEnd: controller.setSpeed,
+                    onChanged: _dragSpeed,
+                    onChangeEnd: (_) => _endDrag(),
                   ),
                 ),
                 Divider(height: 1, color: colors.outlineVariant),
@@ -78,7 +134,7 @@ class SpeedPitchSheet extends ConsumerWidget {
                   title: l10n.speedPitchFollowsSpeed,
                   subtitle: l10n.speedPitchFollowsSpeedHint,
                   value: value.pitchFollowsSpeed,
-                  onChanged: (isOn) => controller.setPitchFollowsSpeed(isOn: isOn),
+                  onChanged: _setPitchFollowsSpeed,
                 ),
                 Divider(height: 1, color: colors.outlineVariant),
                 _SliderBlock(
@@ -88,7 +144,7 @@ class SpeedPitchSheet extends ConsumerWidget {
                   isNormal: value.isPitchNormal,
                   isEnabled: !value.pitchFollowsSpeed,
                   resetLabel: l10n.speedPitchResetPitch,
-                  onReset: controller.resetPitch,
+                  onReset: _resetPitch,
                   slider: ValueSlider(
                     label: l10n.speedPitchPitch,
                     // Beyond the ends (below 0.71× or above 1.41×) the thumb stays at the end and
@@ -107,10 +163,8 @@ class SpeedPitchSheet extends ConsumerWidget {
                         ? format.pitch(value.pitchHeard)
                         : format.pitch(pitch.round()),
                     surface: cardColor,
-                    onChanged: value.pitchFollowsSpeed
-                        ? null
-                        : (pitch) => controller.setPitch(pitch.round(), save: false),
-                    onChangeEnd: (pitch) => controller.setPitch(pitch.round()),
+                    onChanged: value.pitchFollowsSpeed ? null : _dragPitch,
+                    onChangeEnd: (_) => _endDrag(),
                   ),
                 ),
               ],

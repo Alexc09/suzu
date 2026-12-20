@@ -1,6 +1,8 @@
 import 'package:intl/intl.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/speed_pitch/speed_pitch_format.dart';
+import '../../data/playback/speed_pitch.dart';
 import '../../data/sound/effects_controller.dart';
 import '../../data/sound/filter_cutoff.dart';
 
@@ -98,16 +100,27 @@ class EffectsWording {
 
   List<String> _names(EffectsSummary summary) {
     if (summary.pickedId case final id?) return [readyMadeName(id)];
+    final format = SpeedPitchFormat(_l10n);
     return [
-      // What is left of "Slowed + reverb", "Vaporwave" or "Nightcore" once it is un-picked.
-      if (summary.hasSpeed)
-        summary.isSpedUp ? _l10n.effectsSpedUp : _l10n.effectsSlowed
-      else if (summary.hasPitch)
-        // A pitch lent before Pitch follows speed (saved by an older version).
-        summary.isPitchHigher ? _l10n.effectsHigherPitch : _l10n.effectsLowerPitch
-      else if (summary.hasPitchFollowsSpeed)
-        _l10n.effectsPitchFollowsSpeed,
+      // A pitch that follows the speed is not named: the speed says it.
+      if (summary.speedPitch.speed case final speed?) _l10n.effectsSpeedOn(format.speed(speed)),
+      if (summary.speedPitch.pitchSemitones case final pitch?)
+        _l10n.effectsPitchOn(format.pitch(pitch)),
       for (final effect in summary.effects) nameOf(effect),
     ];
+  }
+
+  /// Under "Speed and pitch" while the sound sets what is heard there, [playing]: a change there
+  /// changes the sound. Null when it sets neither.
+  String? setBySound(SoundSpeedPitch playing, {required String? pickedId}) {
+    if (playing.isNone) return null;
+    final what = switch (playing) {
+      SoundSpeedPitch(speed: _?, pitchSemitones: _?) => 'both',
+      SoundSpeedPitch(speed: _?) => 'speed',
+      _ => 'pitch',
+    };
+    return pickedId == null
+        ? _l10n.speedPitchSetByEffects(what)
+        : _l10n.speedPitchSetBySound(what, readyMadeName(pickedId));
   }
 }

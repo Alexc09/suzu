@@ -5,6 +5,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/balanced_text.dart';
 import '../../core/widgets/page_bar.dart';
 import 'trim_controls.dart';
 import 'trim_flow.dart';

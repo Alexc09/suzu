@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
-import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
@@ -24,6 +23,8 @@ import 'effect_tile.dart';
 import 'effects_bar.dart';
 import 'open_effect_settings.dart';
 import 'ready_made_chips.dart';
+import 'speed_pitch_tiles.dart';
+import 'tile_ground.dart';
 import 'tile_room.dart';
 
 /// Opens "EQ & FX" over the player or Settings. "Equalizer" closes it, so Back from that page
@@ -43,7 +44,7 @@ Future<void> showEffectsSheet(BuildContext context) async {
   message.moveToPage(page);
 }
 
-/// The equalizer's row, the bar, the ready-made sounds and a tile for each effect.
+/// The equalizer's row, the bar, the ready-made sounds, Speed and pitch, and a tile for each effect.
 class EffectsSheet extends ConsumerWidget {
   const EffectsSheet({super.key, required this.message, required this.isMono});
 
@@ -73,9 +74,14 @@ class EffectsSheet extends ConsumerWidget {
       onCleared: (cleared) => _sayCleared(context, ref, cleared),
     );
     final readyMade = _ReadyMade(isWrapped: isLandscape);
-    final tiles = _Tiles(
-      mostColumns: (isLandscape ? 3 : 2) - (isLargeText ? 1 : 0),
-      isMono: isMono,
+    final tiles = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Heading(l10n.speedPitchTitle, bottom: AppSpacing.sm),
+        SpeedPitchTiles(isOneColumn: isLargeText && !isLandscape),
+        _Heading(l10n.effectsBarTitle, bottom: AppSpacing.sm),
+        _Tiles(mostColumns: (isLandscape ? 3 : 2) - (isLargeText ? 1 : 0), isMono: isMono),
+      ],
     );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
@@ -204,17 +210,31 @@ class _Dimmed extends ConsumerWidget {
 
   final Widget child;
 
-  static const double _offOpacity = 0.55;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isOff = ref.watch(effectsSummaryProvider.select((summary) => summary.isOff));
-    return AnimatedOpacity(
-      opacity: isOff ? _offOpacity : 1,
-      duration: AppMotion.isReduced(context) ? Duration.zero : AppMotion.effectsDim,
-      child: child,
-    );
+    return Dimming(isDimmed: isOff, child: child);
   }
+}
+
+/// "Ready-made", "Speed and pitch", "Effects".
+class _Heading extends StatelessWidget {
+  const _Heading(this.text, {required this.bottom});
+
+  final String text;
+  final double bottom;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(AppSpacing.textSide, AppSpacing.md, AppSpacing.textSide, bottom),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: context.appText.groupLabel.copyWith(color: context.colors.primary, height: 1),
+      ),
+    ),
+  );
 }
 
 class _ReadyMade extends StatelessWidget {
@@ -226,21 +246,8 @@ class _ReadyMade extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.textSide,
-          AppSpacing.md,
-          AppSpacing.textSide,
-          0,
-        ),
-        child: Semantics(
-          header: true,
-          child: Text(
-            AppLocalizations.of(context).effectsReadyMade,
-            style: context.appText.groupLabel.copyWith(color: context.colors.primary, height: 1),
-          ),
-        ),
-      ),
+      // The chips' touch targets reach up into the space below it.
+      _Heading(AppLocalizations.of(context).effectsReadyMade, bottom: 0),
       _Dimmed(child: ReadyMadeChips(isWrapped: isWrapped)),
     ],
   );

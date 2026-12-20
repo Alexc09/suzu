@@ -387,21 +387,23 @@ void main() {
       expect(service.effects.reverb, 0);
     });
 
-    test('a speed set by hand meanwhile stays, and un-picks the chip', () async {
+    test('a speed set meanwhile changes the sound and un-picks the chip; the own one still comes '
+        'back', () async {
       final c = await startWithOwnSpeed();
       effects(c).pickReadyMade('slowed');
       await pumpEventQueue();
-      await c.read(speedPitchProvider.notifier).setSpeed(1.5);
+      effects(c).setSoundSpeed(1.5);
       expect(c.read(effectsSummaryProvider).pickedId, isNull);
-      expect(c.read(effectsSummaryProvider).hasPitchFollowsSpeed, isTrue);
-
+      expect(
+        c.read(effectsSummaryProvider).speedPitch,
+        const SoundSpeedPitch(speed: 1.5, pitchFollowsSpeed: true),
+      );
       effects(c).setOn(isOn: false);
       await pumpEventQueue();
-      expect(speed(c).speed, 1.5, reason: 'the user\'s new speed is theirs');
-      expect(speed(c).pitchSemitones, own.pitchSemitones);
+      expect(plays(c, own), isTrue);
       effects(c).clear();
       await pumpEventQueue();
-      expect(speed(c).speed, 1.5);
+      expect(plays(c, own), isTrue);
     });
 
     test('also when the app was closed in between, while on and while off', () async {
@@ -653,25 +655,22 @@ void main() {
         final c = await start();
         effects(c).pickReadyMade(id);
         await pumpEventQueue();
-        if (speedByHand != null) await c.read(speedPitchProvider.notifier).setSpeed(speedByHand);
+        if (speedByHand != null) effects(c).setSoundSpeed(speedByHand);
         if (removeOwnKnob) effects(c).setSetting(EffectSetting.reverbDecay, 2);
         await pumpEventQueue();
         return wording.names(c.read(effectsSummaryProvider));
       }
 
-      test(
-        'Nightcore: "Sped up", and "Pitch follows speed" when only the switch is left',
-        () async {
-          expect(await lineAfter('nightcore'), 'Sped up, Reverb');
-          expect(await lineAfter('nightcore', speedByHand: 1), 'Pitch follows speed, Reverb');
-        },
-      );
+      test('the speed with its value, and nothing of it once it is back at 1×', () async {
+        expect(await lineAfter('nightcore'), 'Speed 1.25×, Reverb');
+        expect(await lineAfter('nightcore', speedByHand: 1), 'Reverb');
+      });
 
-      test('Vaporwave and Slowed + reverb: "Slowed", and "Pitch follows speed"', () async {
-        expect(await lineAfter('slowed'), 'Slowed, Reverb, Filter');
+      test('a pitch that follows the speed is not named', () async {
+        expect(await lineAfter('slowed'), 'Speed 0.85×, Reverb, Filter');
         expect(
-          await lineAfter('vaporwave', speedByHand: 1),
-          'Pitch follows speed, Reverb, Delay, Chorus, Lo-fi',
+          await lineAfter('vaporwave', speedByHand: 1.1),
+          'Speed 1.1×, Reverb, Delay, Chorus, Lo-fi',
         );
       });
 

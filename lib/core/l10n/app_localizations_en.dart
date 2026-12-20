@@ -5631,6 +5631,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'For this song and the ones after it, until you reset.';
 
   @override
+  String speedPitchSetBySound(String what, String sound) {
+    String _temp0 = intl.Intl.selectLogic(what, {
+      'speed': '“$sound” sets this speed. A change here changes your effects.',
+      'pitch': '“$sound” sets this pitch. A change here changes your effects.',
+      'other':
+          '“$sound” sets this speed and pitch. A change here changes your effects.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String speedPitchSetByEffects(String what) {
+    String _temp0 = intl.Intl.selectLogic(what, {
+      'speed': 'Your effects set this speed. A change here changes them.',
+      'pitch': 'Your effects set this pitch. A change here changes them.',
+      'other':
+          'Your effects set this speed and pitch. A change here changes them.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get speedPitchSpeed => 'Speed';
 
   @override
@@ -6299,19 +6321,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectsCathedral => 'Cathedral';
 
   @override
-  String get effectsSlowed => 'Slowed';
+  String effectsSpeedOn(String speed) {
+    return 'Speed $speed';
+  }
 
   @override
-  String get effectsLowerPitch => 'Lower pitch';
+  String effectsPitchOn(String pitch) {
+    return 'Pitch $pitch';
+  }
 
   @override
-  String get effectsPitchFollowsSpeed => 'Pitch follows speed';
+  String effectsYourOwn(String value) {
+    return '$value, your own';
+  }
 
   @override
-  String get effectsSpedUp => 'Sped up';
+  String effectsPitchFollowing(String pitch) {
+    return '$pitch, follows the speed';
+  }
 
   @override
-  String get effectsHigherPitch => 'Higher pitch';
+  String get effectsSetSpeedFirst => 'Set a speed first.';
 
   @override
   String get effectsReverb => 'Reverb';

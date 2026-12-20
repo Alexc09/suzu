@@ -10,6 +10,10 @@ class SpeedPitchTuning {
     this.minPitchSemitones = -6,
     this.maxPitchSemitones = 6,
     this.pitchMarks = const [-6, -3, 0, 3, 6],
+    this.tileStartSpeed = 0.85,
+    this.tileStartPitch = 2,
+    this.bigSpeedStep = 0.25,
+    this.bigPitchStep = 3,
   });
 
   factory SpeedPitchTuning._read(_Reader r) {
@@ -49,6 +53,24 @@ class SpeedPitchTuning {
         ))
           mark.round(),
       ],
+      tileStartSpeed: r._tileStart(
+        'tileStartSpeed',
+        d.tileStartSpeed,
+        normal: normalSpeed,
+        min: minSpeed,
+        max: maxSpeed,
+      ),
+      tileStartPitch: r
+          ._tileStart(
+            'tileStartPitch',
+            d.tileStartPitch.toDouble(),
+            normal: normalPitchSemitones.toDouble(),
+            min: minPitch.toDouble(),
+            max: maxPitch.toDouble(),
+          )
+          .round(),
+      bigSpeedStep: r.number('bigSpeedStep', d.bigSpeedStep, min: 0.05, max: 1),
+      bigPitchStep: r.integer('bigPitchStep', d.bigPitchStep, min: 1, max: 12),
     );
   }
 
@@ -71,9 +93,31 @@ class SpeedPitchTuning {
 
   /// Labelled ticks under the pitch slider.
   final List<int> pitchMarks;
+
+  /// What the first tap on the tiles Speed and Pitch in "EQ & FX" sets.
+  final double tileStartSpeed;
+  final int tileStartPitch;
+
+  /// Page Up and Page Down on those tiles.
+  final double bigSpeedStep;
+  final int bigPitchStep;
 }
 
 extension on _Reader {
+  /// The first value of a tile. [normal] would switch nothing on: it falls back.
+  double _tileStart(
+    String key,
+    double fallback, {
+    required double normal,
+    required double min,
+    required double max,
+  }) {
+    final start = number(key, fallback, min: min, max: max);
+    if (start != normal) return start;
+    _note(key, start, fallback, min, max);
+    return fallback;
+  }
+
   /// A list of numbers, each between [min] and [max]; anything else falls back.
   List<double> _numbersWithin(
     String key,

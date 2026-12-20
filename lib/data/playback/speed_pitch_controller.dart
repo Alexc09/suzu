@@ -48,59 +48,53 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
     await ref.read(sendSpeedPitchProvider)(state);
   }
 
-  /// Applies [speed] (snapped to a slider step) at once. While a slider is dragged pass
-  /// `save: false`, and save once when the drag ends.
-  Future<void> setSpeed(double speed, {bool save = true}) =>
-      _change(state.withOwnSpeed(_snapped(speed: speed).speed), save: save);
+  /// The user's own speed (snapped to a slider step), at once. While a slider is dragged pass
+  /// `save: false`, and save once when the drag ends. [areLoansPlaying] is false while the effects
+  /// are switched off: the sound then keeps its own speed.
+  ///
+  /// A sound's speed and pitch are changed through `EffectsController`, which knows the sound.
+  Future<void> setSpeed(double speed, {bool save = true, bool areLoansPlaying = true}) =>
+      change(state.withOwnSpeed(snappedSpeed(speed), areLoansPlaying: areLoansPlaying), save: save);
 
   /// Whole semitones: the slider's steps.
-  Future<void> setPitch(int pitchSemitones, {bool save = true}) => _change(
-    state.withOwnPitch(_snapped(pitchSemitones: pitchSemitones).pitchSemitones),
-    save: save,
-  );
+  Future<void> setPitch(int pitchSemitones, {bool save = true, bool areLoansPlaying = true}) =>
+      change(
+        state.withOwnPitch(snappedPitch(pitchSemitones), areLoansPlaying: areLoansPlaying),
+        save: save,
+      );
 
   /// The switch "Pitch follows speed" in Speed and pitch.
-  Future<void> setPitchFollowsSpeed({required bool isOn}) =>
-      _change(state.withOwnPitchFollowsSpeed(isOn), save: true);
+  Future<void> setPitchFollowsSpeed({required bool isOn, bool areLoansPlaying = true}) =>
+      change(state.withOwnPitchFollowsSpeed(isOn, areLoansPlaying: areLoansPlaying));
 
-  Future<void> resetSpeed() => setSpeed(SpeedPitch.normal.speed);
+  /// [sound] plays with its own speed and pitch. The user's own ones come back with [giveBack].
+  Future<void> lend(SoundSpeedPitch sound) =>
+      change(state.lentTo(snappedSound(sound)).withLoansPlaying(true));
 
-  Future<void> resetPitch() => setPitch(SpeedPitchTuning.normalPitchSemitones);
-
-  /// A ready-made sound plays with its own [speed], [pitchSemitones] and [pitchFollowsSpeed], where
-  /// not null. The user's own ones come back with [giveBack], unless the user sets them by hand
-  /// meanwhile. With [isPlaying] false they wait, as in [playLoans].
-  Future<void> lend({
-    double? speed,
-    double? pitchSemitones,
-    bool? pitchFollowsSpeed,
-    bool isPlaying = true,
-  }) {
-    final lent = _snapped(speed: speed, pitchSemitones: pitchSemitones);
-    return _change(
-      state
-          .lentTo(
-            speed: speed == null ? null : lent.speed,
-            pitchSemitones: pitchSemitones == null ? null : lent.pitchSemitones,
-            pitchFollowsSpeed: pitchFollowsSpeed,
-          )
-          .withLoansPlaying(isPlaying),
-      save: true,
-    );
-  }
-
-  Future<void> giveBack() => _change(state.givenBack, save: true);
+  Future<void> giveBack() => change(state.givenBack);
 
   /// While the effects are off the user's own values play, and the loans wait.
-  Future<void> playLoans({required bool isPlaying}) =>
-      _change(state.withLoansPlaying(isPlaying), save: true);
+  Future<void> playLoans({required bool isPlaying}) => change(state.withLoansPlaying(isPlaying));
 
-  SpeedPitch _snapped({double? speed, num? pitchSemitones}) => SpeedPitch(
-    speed: speed ?? state.speed,
-    pitchSemitones: pitchSemitones?.toDouble() ?? state.pitchSemitones,
-  ).snappedTo(_tuning);
+  /// The nearest step of the Speed slider.
+  double snappedSpeed(num speed) =>
+      SpeedPitch(speed: speed.toDouble(), pitchSemitones: 0).snappedTo(_tuning).speed;
 
-  Future<void> _change(SpeedPitch next, {required bool save}) async {
+  /// The nearest whole semitone of the Pitch slider.
+  double snappedPitch(num pitchSemitones) => SpeedPitch(
+    speed: SpeedPitchTuning.normalSpeed,
+    pitchSemitones: pitchSemitones.roundToDouble(),
+  ).snappedTo(_tuning).pitchSemitones;
+
+  /// [sound] as [lend] plays it.
+  SoundSpeedPitch snappedSound(SoundSpeedPitch sound) => SoundSpeedPitch(
+    speed: sound.speed == null ? null : snappedSpeed(sound.speed!),
+    pitchSemitones: sound.pitchSemitones,
+    pitchFollowsSpeed: sound.pitchFollowsSpeed,
+  );
+
+  /// Plays [next] at once, and saves it unless a drag goes on.
+  Future<void> change(SpeedPitch next, {bool save = true}) async {
     _isChangedByUser = true;
     final before = state;
     if (next != before) {

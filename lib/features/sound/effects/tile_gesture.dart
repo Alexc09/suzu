@@ -1,6 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
+
+/// The sheet around a tile is taller than the screen: up and down on the tile scrolls it.
+bool canSheetScroll(BuildContext tile) {
+  final position = tile.findAncestorStateOfType<ScrollableState>()?.position;
+  return position != null && position.maxScrollExtent > position.minScrollExtent;
+}
 
 /// One finger on an effect's tile. After [slop] the direction is clear: sideways is a drag on the
 /// tile, up or down scrolls the sheet. When there is nothing to scroll, up and down do nothing, so

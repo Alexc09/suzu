@@ -21,13 +21,16 @@ final effectsStoreProvider = Provider<EffectsStore>(
   (ref) => EffectsStore(ref.watch(keyValueSettingsProvider)),
 );
 
+extension on ReadyMadeSound {
+  SoundSpeedPitch get speedPitch => SoundSpeedPitch(
+    speed: speed,
+    pitchSemitones: pitchSemitones?.toDouble(),
+    pitchFollowsSpeed: pitchFollowsSpeed,
+  );
+}
+
 /// What Clear took away.
-typedef ClearedEffects = ({
-  EffectsState state,
-  double? speed,
-  double? pitchSemitones,
-  bool? pitchFollowsSpeed,
-});
+typedef ClearedEffects = ({EffectsState state, SpeedPitch speedPitch});
 
 /// The sound effects for every song and output (the sheet "EQ & FX", the player's badge).
 class EffectsController extends Notifier<EffectsState> {
@@ -63,14 +66,15 @@ class EffectsController extends Notifier<EffectsState> {
     await speedPitch.restored;
     if (!ref.mounted || read != _readCount) return;
     final picked = _tuning.readyMadeOf(remembered.pickedId);
-    state = EffectsState(
-      effects: effects,
-      pickedId: picked != null && _isSame(picked.effects, effects) ? picked.id : null,
-      lastAmounts: remembered.lastAmounts,
-    );
+    final isStillPicked =
+        picked != null &&
+        _isSame(picked.effects, effects) &&
+        speedPitch.snappedSound(picked.speedPitch) == _soundSpeedPitch;
+    state = (isStillPicked ? remembered : remembered.unpicked).copyWith(effects: effects);
     _isLoaded = true;
     // The app can have been closed between the two.
     await speedPitch.playLoans(isPlaying: effects.isOn);
+    if (ref.mounted) _settle();
   }
 
   /// Without Reverb its room makes no difference, and an effect that is off has no say with its settings.
@@ -101,7 +105,7 @@ class EffectsController extends Notifier<EffectsState> {
     final isSwitchedOn = current == 0;
     final wasOn = state.effects.isOn;
     _change(
-      EffectsState(
+      state.unpicked.copyWith(
         effects: effect.withAmount(state.effects, next).copyWith(isOn: wasOn || isSwitchedOn),
         lastAmounts: next != 0
             ? state.lastAmounts
@@ -109,16 +113,22 @@ class EffectsController extends Notifier<EffectsState> {
       ),
     );
     if (isSwitchedOn && !wasOn) unawaited(_speedPitch.playLoans(isPlaying: true));
+    if (amountBefore == null) _settle();
+  }
+
+  /// The finger let go of a tile. During the drag nothing settles or saves a speed: it may only be on
+  /// its way through 0, 1× or 0 st.
+  void endDrag() {
+    unawaited(_speedPitch.change(ref.read(speedPitchProvider)));
+    _settle();
   }
 
   /// The reverb's own settings start again from the new room's.
   void setRoom(ReverbRoom room) {
     if (!_isLoaded || room == state.effects.room) return;
     _change(
-      EffectsState(
+      _unpickedIf(state.effects.reverb != 0).copyWith(
         effects: state.effects.copyWith(room: room, settings: _without(SoundEffect.reverb)),
-        pickedId: state.effects.reverb == 0 ? state.pickedId : null,
-        lastAmounts: state.lastAmounts,
       ),
     );
   }
@@ -151,24 +161,18 @@ class EffectsController extends Notifier<EffectsState> {
   void _changeSettings(SoundEffect effect, Map<EffectSetting, double> settings) {
     if (mapEquals(settings, state.effects.settings)) return;
     _change(
-      EffectsState(
-        effects: state.effects.copyWith(settings: Map.unmodifiable(settings)),
-        pickedId: state.amountOf(effect) == 0 ? state.pickedId : null,
-        lastAmounts: state.lastAmounts,
-      ),
+      _unpickedIf(
+        state.amountOf(effect) != 0,
+      ).copyWith(effects: state.effects.copyWith(settings: Map.unmodifiable(settings))),
     );
   }
+
+  EffectsState _unpickedIf(bool isSoundChanged) => isSoundChanged ? state.unpicked : state;
 
   /// Off plays the original, on the same settings again.
   void setOn({required bool isOn}) {
     if (!_isLoaded || isOn == state.effects.isOn) return;
-    _change(
-      EffectsState(
-        effects: state.effects.copyWith(isOn: isOn),
-        pickedId: state.pickedId,
-        lastAmounts: state.lastAmounts,
-      ),
-    );
+    _change(state.copyWith(effects: state.effects.copyWith(isOn: isOn)));
     unawaited(_speedPitch.playLoans(isPlaying: isOn));
   }
 
@@ -177,7 +181,7 @@ class EffectsController extends Notifier<EffectsState> {
   void pickReadyMade(String id) {
     final sound = _tuning.readyMadeOf(id);
     if (!_isLoaded || sound == null) return;
-    if (_summaryOf(state, ref.read(speedPitchProvider), _tuning).pickedId == id) {
+    if (state.pickedId == id) {
       state.effects.isOn ? clear() : setOn(isOn: true);
       return;
     }
@@ -190,24 +194,12 @@ class EffectsController extends Notifier<EffectsState> {
         pickedId: id,
       ),
     );
-    unawaited(
-      _speedPitch.lend(
-        speed: sound.speed,
-        pitchSemitones: sound.pitchSemitones?.toDouble(),
-        pitchFollowsSpeed: sound.pitchFollowsSpeed ? true : null,
-      ),
-    );
+    unawaited(_speedPitch.lend(sound.speedPitch));
   }
 
   /// Everything back to the start; [undoClear] takes the answer.
   ClearedEffects clear() {
-    final speedPitch = ref.read(speedPitchProvider);
-    final cleared = (
-      state: state,
-      speed: speedPitch.speedLoan?.lent,
-      pitchSemitones: speedPitch.pitchLoan?.lent,
-      pitchFollowsSpeed: speedPitch.followLoan?.lent,
-    );
+    final cleared = (state: state, speedPitch: ref.read(speedPitchProvider));
     if (!_isLoaded) return cleared;
     _change(EffectsState(effects: SoundEffects(room: _tuning.startRoom)));
     unawaited(_speedPitch.giveBack());
@@ -217,25 +209,153 @@ class EffectsController extends Notifier<EffectsState> {
   /// The user's own speed and pitch are then the ones of now: they can have changed since.
   void undoClear(ClearedEffects cleared) {
     _change(cleared.state);
-    unawaited(
-      _speedPitch.lend(
-        speed: cleared.speed,
-        pitchSemitones: cleared.pitchSemitones,
-        pitchFollowsSpeed: cleared.pitchFollowsSpeed,
-        isPlaying: cleared.state.effects.isOn,
+    final restored = ref.read(speedPitchProvider).withLoansOf(cleared.speedPitch);
+    unawaited(_speedPitch.change(restored.withLoansPlaying(cleared.state.effects.isOn)));
+  }
+
+  SoundSpeedPitch get _soundSpeedPitch => ref.read(speedPitchProvider).ofSound;
+
+  bool get _isAnySet => state.isAnyEffectSet || !_soundSpeedPitch.isNone;
+
+  /// While nothing is set, what is heard is the user's own, whatever the switch says.
+  bool get _areLoansPlaying => state.effects.isOn || !_isAnySet;
+
+  /// What a tap on the tile Speed makes part of the sound, when the user has no own speed.
+  double get lastSpeed => _soundSpeedPitch.speed ?? state.lastSpeed ?? _speedTuning.tileStartSpeed;
+
+  /// As [lastSpeed]. A pitch that follows the speed was not set by the user.
+  double get lastPitch =>
+      _soundSpeedPitch.pitchSemitones ??
+      state.lastPitchSemitones ??
+      _speedTuning.tileStartPitch.toDouble();
+
+  SpeedPitchTuning get _speedTuning => ref.read(tuningProvider).speedPitch;
+
+  /// Out of the sound, or into it: the user's own speed if there is one (nothing changes in the ear),
+  /// else the last one.
+  void toggleSpeed() {
+    final heard = ref.read(speedPitchProvider);
+    if (_soundSpeedPitch.speed != null) {
+      setSoundSpeed(SpeedPitchTuning.normalSpeed);
+    } else {
+      setSoundSpeed(heard.isSpeedNormal ? lastSpeed : heard.speed);
+    }
+  }
+
+  /// As [toggleSpeed]. The user's own pitch can come from their speed: then that goes into the sound.
+  void togglePitch() {
+    final heard = ref.read(speedPitchProvider);
+    if (_soundSpeedPitch.pitchHeard != null) {
+      _setSoundPitch(SpeedPitchTuning.normalPitchSemitones.toDouble());
+    } else if (heard.isPitchNormal) {
+      _setSoundPitch(lastPitch);
+    } else if (heard.pitchFollowsSpeed) {
+      setSoundSpeed(heard.speed);
+    } else {
+      _setSoundPitch(heard.pitchSemitones);
+    }
+  }
+
+  /// Sets the nearest step to [speed] as the sound's; 1× takes the speed out of the sound and stays
+  /// heard. A drag passes the [lastSpeed] from before it as [speedBefore], as in [setAmount], and ends
+  /// with [endDrag].
+  void setSoundSpeed(num speed, {double? speedBefore}) {
+    final next = _speedPitch.snappedSpeed(speed);
+    final current = _soundSpeedPitch.speed;
+    final isNormal = next == SpeedPitchTuning.normalSpeed;
+    final isNothingHeard = !_areLoansPlaying || ref.read(speedPitchProvider).isSpeedNormal;
+    if (isNormal ? current == null && isNothingHeard : next == current) return;
+    _changeSpeedPitch(
+      (value) => value.withSoundSpeed(next),
+      switchesOn: !isNormal,
+      isDragged: speedBefore != null,
+      lastSpeed: isNormal ? speedBefore ?? current : null,
+    );
+  }
+
+  /// As [setSoundSpeed], in whole semitones. It ends Pitch follows speed, so that it is heard.
+  void setSoundPitch(num pitchSemitones, {double? pitchBefore}) =>
+      _setSoundPitch(_speedPitch.snappedPitch(pitchSemitones), pitchBefore: pitchBefore);
+
+  void _setSoundPitch(double next, {double? pitchBefore}) {
+    final sound = _soundSpeedPitch;
+    final isNormal = next == SpeedPitchTuning.normalPitchSemitones;
+    final isNothingHeard = !_areLoansPlaying || ref.read(speedPitchProvider).isPitchNormal;
+    final isSame = isNormal
+        ? sound.pitchHeard == null && isNothingHeard
+        : next == sound.pitchSemitones;
+    if (isSame) return;
+    _changeSpeedPitch(
+      (value) => value.withSoundPitch(next),
+      switchesOn: !isNormal,
+      isDragged: pitchBefore != null,
+      lastPitch: isNormal ? pitchBefore ?? sound.pitchSemitones : null,
+    );
+  }
+
+  /// Goes with the sound's speed: without one it does nothing.
+  void setSoundPitchFollowsSpeed({required bool isOn}) {
+    final sound = _soundSpeedPitch;
+    if (sound.speed == null || isOn == sound.pitchFollowsSpeed) return;
+    _changeSpeedPitch((value) => value.withSoundPitchFollowsSpeed(isOn), switchesOn: true);
+  }
+
+  void _changeSpeedPitch(
+    SpeedPitch Function(SpeedPitch value) change, {
+    required bool switchesOn,
+    bool isDragged = false,
+    double? lastSpeed,
+    double? lastPitch,
+  }) {
+    if (!_isLoaded) return;
+    final isPlaying = _areLoansPlaying || switchesOn;
+    final changed = change(
+      ref.read(speedPitchProvider).withLoansPlaying(true),
+    ).withLoansPlaying(isPlaying);
+    _change(
+      _unpickedIf(changed.ofSound != _soundSpeedPitch).copyWith(
+        effects: state.effects.copyWith(isOn: state.effects.isOn || switchesOn),
+        lastSpeed: lastSpeed,
+        lastPitchSemitones: lastPitch,
       ),
     );
+    unawaited(_speedPitch.change(changed, save: !isDragged));
+    if (!isDragged) _settle();
+  }
+
+  /// The user's own speed, from the sheet "Speed and pitch" while the sound sets none or is switched
+  /// off. Both sheets and the sound's values stay apart this way.
+  void setOwnSpeed(double speed, {bool save = true}) =>
+      unawaited(_speedPitch.setSpeed(speed, save: save, areLoansPlaying: _areLoansPlaying));
+
+  /// As [setOwnSpeed].
+  void setOwnPitch(int pitchSemitones, {bool save = true}) => unawaited(
+    _speedPitch.setPitch(pitchSemitones, save: save, areLoansPlaying: _areLoansPlaying),
+  );
+
+  /// As [setOwnSpeed]. It can take a pitch of the sound out of the ear, which then changes the sound.
+  void setOwnPitchFollowsSpeed({required bool isOn}) {
+    final before = _soundSpeedPitch;
+    unawaited(_speedPitch.setPitchFollowsSpeed(isOn: isOn, areLoansPlaying: _areLoansPlaying));
+    if (!_isLoaded || _soundSpeedPitch == before) return;
+    _change(state.unpicked);
+    _settle();
+  }
+
+  /// With nothing left of the sound, the bar with Clear is gone: a speed moved to 1× is then the
+  /// user's own, not a loan that nothing could give back.
+  void _settle() {
+    if (!_isLoaded) return;
+    final value = ref.read(speedPitchProvider);
+    if (!_isAnySet && value.settled != value) unawaited(_speedPitch.change(value.settled));
   }
 
   void _change(EffectsState next) {
     final before = state;
     state = next;
     if (next.effects != before.effects) unawaited(_send(next.effects));
-    if (next.pickedId != before.pickedId || next.lastAmounts != before.lastAmounts) {
-      unawaited(
-        ref.read(effectsStoreProvider).save(pickedId: next.pickedId, lastAmounts: next.lastAmounts),
-      );
-    }
+    final isStoreStale = next.copyWith(effects: before.effects) != before;
+    if (isStoreStale) unawaited(ref.read(effectsStoreProvider).save(next));
   }
 
   /// Never waits for the call before: the service takes them in order, also many per second.
@@ -251,20 +371,8 @@ class EffectsController extends Notifier<EffectsState> {
 final effectsProvider = NotifierProvider<EffectsController, EffectsState>(EffectsController.new);
 
 final effectsSummaryProvider = Provider<EffectsSummary>(
-  (ref) => _summaryOf(
+  (ref) => EffectsSummary.of(
     ref.watch(effectsProvider),
-    ref.watch(speedPitchProvider),
-    ref.watch(tuningProvider).effects,
+    ref.watch(speedPitchProvider.select((value) => value.ofSound)),
   ),
 );
-
-EffectsSummary _summaryOf(EffectsState state, SpeedPitch speedPitch, EffectsTuning tuning) {
-  final picked = tuning.readyMadeOf(state.pickedId);
-  return EffectsSummary.of(
-    state,
-    speedPitch,
-    needsSpeed: picked?.speed != null,
-    needsPitch: picked?.pitchSemitones != null,
-    needsPitchFollowsSpeed: picked?.pitchFollowsSpeed ?? false,
-  );
-}

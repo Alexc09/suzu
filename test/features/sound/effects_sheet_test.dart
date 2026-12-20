@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/glass/glass_switch.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/data/playback/speed_pitch_controller.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
@@ -103,6 +104,14 @@ void main() {
       find.descendant(of: find.byType(ReadyMadeChips), matching: find.text(name));
   bool plays(SpeedPitch value, {required double speed, required double pitch}) =>
       value.speed == speed && value.pitchHeard == pitch;
+
+  /// Scrolls the sheet first: the tiles of the effects start below Speed and Pitch.
+  Future<void> tapTile(WidgetTester tester, String name) async {
+    await tester.ensureVisible(tile(name));
+    await tester.pump();
+    await tester.tap(tile(name));
+  }
+
   Rect sheetRect(WidgetTester tester) => tester.getRect(find.byType(EffectsSheet));
   final sheetList = find.descendant(
     of: find.byType(EffectsSheet),
@@ -204,6 +213,9 @@ void main() {
       await open(tester, size: const Size(360, 640));
       final position = tester.state<ScrollableState>(sheetList.first).position;
       expect(position.maxScrollExtent, greaterThan(0));
+      await tester.ensureVisible(tile('Delay'));
+      await tester.pump();
+      final start = position.pixels;
       final before = sheetRect(tester);
       final gesture = await tester.startGesture(tester.getCenter(tile('Delay')));
       for (var i = 0; i < 6; i++) {
@@ -212,7 +224,7 @@ void main() {
       }
       await gesture.up();
       await settle(tester);
-      expect(position.pixels, greaterThan(0));
+      expect(position.pixels, greaterThan(start));
       expect(sheetRect(tester), before);
       expect(effects.effects.delay, 0);
       await finish(tester);
@@ -245,13 +257,13 @@ void main() {
       await open(tester);
       await tester.tap(chip('Slowed + reverb'));
       await settle(tester);
-      await tester.tap(find.text('Effects'));
+      await tester.tap(find.byType(GlassSwitch).first);
       await settle(tester);
       expect(effects.effects.isOn, isFalse);
       expect(effects.effects.reverb, 40, reason: 'kept for on');
       expect(find.text('Off. You hear the original.'), findsOneWidget);
       expect(plays(sent.last, speed: 1, pitch: 0), isTrue);
-      await tester.tap(find.text('Effects'));
+      await tester.tap(find.byType(GlassSwitch).first);
       await settle(tester);
       expect(effects.effects.isOn, isTrue);
       expect(plays(sent.last, speed: 0.85, pitch: SpeedPitch.recordPitchOf(0.85)), isTrue);
@@ -260,8 +272,8 @@ void main() {
 
     testWidgets('Clear, then Undo on the page after the sheet closed', (tester) async {
       await open(tester);
-      await tester.tap(tile('Lo-fi'));
-      await tester.tap(tile('Delay'));
+      await tapTile(tester, 'Lo-fi');
+      await tapTile(tester, 'Delay');
       await settle(tester);
       expect(effects.effects, const SoundEffects(isOn: true, delay: 30, lofi: 50));
       await tester.tap(find.text('Clear'));
@@ -458,7 +470,7 @@ void main() {
 
     testWidgets('switching the effects on or off moves no tile and keeps one line', (tester) async {
       effects.playSong(isMono: true);
-      await open(tester);
+      await open(tester, size: const Size(412, 1600)); // Everything in view.
       final places = {for (final name in effectNamed.keys) name: tester.getRect(tile(name))};
       final linePlace = tester.getRect(find.text(monoLine));
       for (final name in ['Lower the vocals', 'Stereo width', 'Lower the vocals']) {
@@ -479,8 +491,8 @@ void main() {
     testWidgets('a stereo song has no line, with the effects off or on', (tester) async {
       await open(tester);
       expect(find.textContaining('This song is mono'), findsNothing);
-      await tester.tap(tile('Lower the vocals'));
-      await tester.tap(tile('Stereo width'));
+      await tapTile(tester, 'Lower the vocals');
+      await tapTile(tester, 'Stereo width');
       await settle(tester);
       expect(effects.effects.stereoWidth, 40);
       expect(find.textContaining('This song is mono'), findsNothing);
@@ -902,6 +914,8 @@ void main() {
         'reads its name and value; a step sends Decay at once', (tester) async {
       final semantics = tester.ensureSemantics();
       await open(tester);
+      await tester.ensureVisible(control('Lo-fi'));
+      await tester.pump();
       expect(
         tester.getSemantics(control('Lo-fi')),
         matchesSemantics(

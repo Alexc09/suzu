@@ -6,7 +6,6 @@ import '../../../core/glass/glass.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
-import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/config/tuning.dart';
@@ -18,6 +17,7 @@ import '../../../shared/effects/effects_wording.dart';
 import 'effect_settings_control.dart';
 import 'open_effect_settings.dart';
 import 'tile_gesture.dart';
+import 'tile_ground.dart';
 import 'tile_room.dart';
 
 /// One effect: a tap switches it on or off, a sideways drag sets how much, and the tile fills in
@@ -39,10 +39,6 @@ class EffectTile extends ConsumerStatefulWidget {
 
   /// Filter's words don't fit beside its name.
   final bool hasAmountBelowName;
-
-  static const double minHeight = 76;
-  static const double radius = 20;
-  static const double _emptyOpacity = 0.07;
 
   @override
   ConsumerState<EffectTile> createState() => _EffectTileState();
@@ -82,7 +78,9 @@ class _EffectTileState extends ConsumerState<EffectTile> {
   }
 
   void _endDrag() {
-    if (mounted) setState(() => _isHeld = false);
+    if (!mounted) return;
+    _controller.endDrag();
+    setState(() => _isHeld = false);
   }
 
   bool _isOnControl(Offset globalPosition) {
@@ -90,11 +88,6 @@ class _EffectTileState extends ConsumerState<EffectTile> {
     return box is RenderBox &&
         box.hasSize &&
         (Offset.zero & box.size).contains(box.globalToLocal(globalPosition));
-  }
-
-  bool _canScroll() {
-    final position = context.findAncestorStateOfType<ScrollableState>()?.position;
-    return position != null && position.maxScrollExtent > position.minScrollExtent;
   }
 
   @override
@@ -123,7 +116,7 @@ class _EffectTileState extends ConsumerState<EffectTile> {
             ..onDragStart = _startDrag
             ..onDragUpdate = _followFinger
             ..onDragEnd = _endDrag
-            ..canScroll = _canScroll
+            ..canScroll = (() => canSheetScroll(context))
             ..isOnControl = _isOnControl,
         ),
       },
@@ -155,41 +148,15 @@ class _EffectTileState extends ConsumerState<EffectTile> {
     required bool isOpen,
     required bool hasOwnSettings,
   }) {
-    final colors = context.colors;
-    final isWidth = _effect == SoundEffect.stereoWidth;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(EffectTile.radius),
-      child: TweenAnimationBuilder<Rect?>(
-        tween: RectTween(
-          end: at < middle ? Rect.fromLTRB(at, 0, middle, 1) : Rect.fromLTRB(middle, 0, at, 1),
-        ),
-        duration: _isHeld || AppMotion.isReduced(context) ? Duration.zero : AppMotion.effectChange,
-        curve: AppMotion.effectChangeCurve,
-        builder: (context, filled, _) => CustomPaint(
-          painter: _FillPainter(
-            filled: _inReadingDirection(filled!),
-            fill: colors.primary,
-            empty: colors.onSurface.withValues(alpha: EffectTile._emptyOpacity),
-            mark: isWidth ? colors.onSurfaceVariant : null,
-            markAt: _inReadingDirection(Rect.fromLTRB(middle, 0, middle, 1)).left,
-          ),
-          child: _content(
-            amount,
-            _inReadingDirection(filled),
-            hasOwnSettings: hasOwnSettings,
-            isOpen: isOpen,
-          ),
-        ),
-      ),
+    return TileGround(
+      filled: TileGround.between(at, middle),
+      middle: _effect == SoundEffect.stereoWidth ? middle : null,
+      isHeld: _isHeld,
+      builder: (filled) => _content(amount, filled, hasOwnSettings: hasOwnSettings, isOpen: isOpen),
     );
   }
 
-  Rect _inReadingDirection(Rect shares) => Directionality.of(context) == TextDirection.rtl
-      ? Rect.fromLTRB(1 - shares.right, 0, 1 - shares.left, 1)
-      : shares;
-
   Widget _content(int amount, Rect filled, {required bool hasOwnSettings, required bool isOpen}) {
-    final colors = context.colors;
     final wording = EffectsWording(AppLocalizations.of(context));
     _TileFace face(Color color, {required bool isOnFill}) => _TileFace(
       effect: _effect,
@@ -206,26 +173,11 @@ class _EffectTileState extends ConsumerState<EffectTile> {
       ),
       color: color,
     );
-    // Drawn twice, so the words stay readable on the filled and on the empty part.
     final words = _slider(
       amount,
       wording,
       hasOwnSettings: hasOwnSettings,
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          ClipPath(
-            clipper: _FillClipper(filled, isInside: false),
-            child: face(colors.onSurface, isOnFill: false),
-          ),
-          Positioned.fill(
-            child: ClipPath(
-              clipper: _FillClipper(filled, isInside: true),
-              child: face(colors.onPrimary, isOnFill: true),
-            ),
-          ),
-        ],
-      ),
+      child: TwoToneWords(filled: filled, builder: face),
     );
     if (_effect != SoundEffect.reverb) return words;
     return Column(
@@ -340,21 +292,13 @@ class _TileFace extends StatelessWidget {
 
   static const double _iconSize = TileRoom.iconSize;
   static const double _gap = TileRoom.gap;
-  static const double _sidePadding = TileRoom.sidePadding;
-  static const double _topPadding = 12;
-  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(
-    _sidePadding,
-    _topPadding,
-    EffectSettingsControl.faceEnd,
-    12,
-  );
 
   /// Filter's words reach under the control's column, so their row starts this far below its icon;
   /// with the line's own leading they stay clear of it at any text size, and the tile keeps its
   /// height at 100% text.
   static const double _belowControl = 7;
   static const double _filterRowsGap =
-      EffectSettingsControl.bottomFromTop - _topPadding - _iconSize + _belowControl;
+      EffectSettingsControl.bottomFromTop - SmallTileWords.topPadding - _iconSize + _belowControl;
   static const EdgeInsetsDirectional _widePadding = EdgeInsetsDirectional.fromSTEB(
     14,
     14,
@@ -413,120 +357,42 @@ class _TileFace extends StatelessWidget {
         ),
       );
     }
-    final isFilter = effect == SoundEffect.filter;
+    if (effect != SoundEffect.filter) {
+      return SmallTileWords(
+        icon: icon,
+        amount: amountText,
+        name: nameText,
+        amountEnd: EffectSettingsControl.faceEndWith(clearance),
+      );
+    }
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: EffectTile.minHeight),
+      constraints: const BoxConstraints(minHeight: TileGround.minHeight),
       child: Padding(
-        // The control sits at the top end only: the name's row may reach under its column, so
-        // "Compressor" stays whole in landscape's three columns.
-        padding: _padding.copyWith(end: _padding.start),
+        padding: SmallTileWords.padding,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: isFilter ? _filterRowsGap : 0,
+          spacing: _filterRowsGap,
           children: [
             // Filter's words ("120 Hz–5.3 kHz") are too long beside the control: they sit at
             // the end of the name's row, or below the name in a narrow tile.
-            if (isFilter) ...[
-              Row(children: [icon]),
-              if (hasAmountBelowName)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [nameText, amountText],
-                )
-              else
-                Row(
-                  spacing: TileRoom.leastFilterGap,
-                  children: [
-                    nameText,
-                    Expanded(child: amountText),
-                  ],
-                ),
-            ] else ...[
-              Padding(
-                padding: EdgeInsetsDirectional.only(
-                  end: EffectSettingsControl.faceEndWith(clearance) - _sidePadding,
-                ),
-                child: Row(
-                  spacing: _gap,
-                  children: [
-                    icon,
-                    Expanded(child: amountText),
-                  ],
-                ),
+            Row(children: [icon]),
+            if (hasAmountBelowName)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [nameText, amountText],
+              )
+            else
+              Row(
+                spacing: TileRoom.leastFilterGap,
+                children: [
+                  nameText,
+                  Expanded(child: amountText),
+                ],
               ),
-              nameText,
-            ],
           ],
         ),
       ),
     );
   }
-}
-
-/// The tile's ground. [filled] holds shares of the width.
-class _FillPainter extends CustomPainter {
-  const _FillPainter({
-    required this.filled,
-    required this.fill,
-    required this.empty,
-    required this.mark,
-    required this.markAt,
-  });
-
-  final Rect filled;
-  final Color fill;
-  final Color empty;
-
-  /// Stereo width's original: a short line at the top and the bottom, clear of the words.
-  final Color? mark;
-  final double markAt;
-
-  static const Size _markSize = Size(2, 8);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas
-      ..drawRect(Offset.zero & size, Paint()..color = empty)
-      ..drawRect(_scaled(filled, size), Paint()..color = fill);
-    if (mark case final color?) {
-      final left = markAt * size.width - _markSize.width / 2;
-      final paint = Paint()..color = color;
-      canvas
-        ..drawRect(Offset(left, 0) & _markSize, paint)
-        ..drawRect(Offset(left, size.height - _markSize.height) & _markSize, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_FillPainter old) =>
-      old.filled != filled ||
-      old.fill != fill ||
-      old.empty != empty ||
-      old.mark != mark ||
-      old.markAt != markAt;
-}
-
-Rect _scaled(Rect shares, Size size) =>
-    Rect.fromLTRB(shares.left * size.width, 0, shares.right * size.width, size.height);
-
-/// Only the filled part, or only the rest.
-class _FillClipper extends CustomClipper<Path> {
-  const _FillClipper(this.filled, {required this.isInside});
-
-  final Rect filled;
-  final bool isInside;
-
-  @override
-  Path getClip(Size size) {
-    final inside = _scaled(filled, size);
-    if (isInside) return Path()..addRect(inside);
-    return Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRect(Offset.zero & size)
-      ..addRect(inside);
-  }
-
-  @override
-  bool shouldReclip(_FillClipper old) => old.filled != filled || old.isInside != isInside;
 }

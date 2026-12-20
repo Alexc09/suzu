@@ -7375,6 +7375,18 @@ abstract class AppLocalizations {
   /// **'For this song and the ones after it, until you reset.'**
   String get speedPitchSubtitle;
 
+  /// Under the title Speed and pitch, while a picked sound of EQ & FX sets what is heard.
+  ///
+  /// In en, this message translates to:
+  /// **'{what, select, speed{“{sound}” sets this speed. A change here changes your effects.} pitch{“{sound}” sets this pitch. A change here changes your effects.} other{“{sound}” sets this speed and pitch. A change here changes your effects.}}'**
+  String speedPitchSetBySound(String what, String sound);
+
+  /// As speedPitchSetBySound, when no sound is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'{what, select, speed{Your effects set this speed. A change here changes them.} pitch{Your effects set this pitch. A change here changes them.} other{Your effects set this speed and pitch. A change here changes them.}}'**
+  String speedPitchSetByEffects(String what);
+
   /// Speed slider's name in the Speed and pitch sheet.
   ///
   /// In en, this message translates to:
@@ -8437,35 +8449,35 @@ abstract class AppLocalizations {
   /// **'Cathedral'**
   String get effectsCathedral;
 
-  /// In the list of what is on: what is left of a slower ready-made sound ("Slowed + reverb", "Vaporwave") once it is changed.
+  /// In the list of what is on in EQ & FX: the sound's speed, e.g. Speed 0.85×.
   ///
   /// In en, this message translates to:
-  /// **'Slowed'**
-  String get effectsSlowed;
+  /// **'Speed {speed}'**
+  String effectsSpeedOn(String speed);
 
-  /// In the list of what is on: what is left of a slower ready-made sound ("Slowed + reverb", "Vaporwave") once its speed is changed.
+  /// In the list of what is on in EQ & FX: the sound's own pitch, e.g. Pitch +2 st.
   ///
   /// In en, this message translates to:
-  /// **'Lower pitch'**
-  String get effectsLowerPitch;
+  /// **'Pitch {pitch}'**
+  String effectsPitchOn(String pitch);
 
-  /// In the list of what is on: what is left of "Slowed + reverb", "Nightcore" or "Vaporwave" once its speed is changed by hand and only the switch Pitch follows speed is still lent.
+  /// On the tiles Speed and Pitch of EQ & FX: the value is heard, but the user set it in Speed and pitch, so it is not part of the sound.
   ///
   /// In en, this message translates to:
-  /// **'Pitch follows speed'**
-  String get effectsPitchFollowsSpeed;
+  /// **'{value}, your own'**
+  String effectsYourOwn(String value);
 
-  /// In the list of what is on: what is left of "Nightcore" once it is changed.
+  /// Screen reader: the value of the tile Pitch while Pitch follows speed is on.
   ///
   /// In en, this message translates to:
-  /// **'Sped up'**
-  String get effectsSpedUp;
+  /// **'{pitch}, follows the speed'**
+  String effectsPitchFollowing(String pitch);
 
-  /// In the list of what is on: what is left of "Nightcore" once its speed is changed.
+  /// Under the switch Pitch follows speed in EQ & FX while the sound sets no speed, so the switch does nothing.
   ///
   /// In en, this message translates to:
-  /// **'Higher pitch'**
-  String get effectsHigherPitch;
+  /// **'Set a speed first.'**
+  String get effectsSetSpeedFirst;
 
   /// No description provided for @effectsReverb.
   ///
