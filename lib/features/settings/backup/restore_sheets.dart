@@ -142,7 +142,9 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
                       TextSpan(
                         children: [
                           TextSpan(
-                            text: l10n.backupRestoreWarningStrong,
+                            text: document.ownSoundCount == null
+                                ? l10n.backupRestoreWarningStrong
+                                : l10n.backupRestoreWarningStrongWithSounds,
                             style: const TextStyle(fontWeight: AppFontWeights.semiBoldPlus),
                           ),
                           TextSpan(text: ' ${l10n.backupRestoreWarningRest}'),

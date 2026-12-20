@@ -10849,11 +10849,17 @@ abstract class AppLocalizations {
   /// **'{when} · {fileName}'**
   String backupRestoreFileLine(String when, String fileName);
 
-  /// Bold start of the warning.
+  /// Bold start of the warning, for a backup from before Your sounds.
   ///
   /// In en, this message translates to:
   /// **'This replaces your current playlists, favourites, ratings, tag fixes and settings.'**
   String get backupRestoreWarningStrong;
+
+  /// Bold start of the warning, for a backup that holds “Your sounds” (also when it holds none of them).
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces your current playlists, favourites, ratings, tag fixes, settings and own sounds in EQ & FX.'**
+  String get backupRestoreWarningStrongWithSounds;
 
   /// Rest of the warning.
   ///
@@ -10924,7 +10930,7 @@ abstract class AppLocalizations {
   /// Card body.
   ///
   /// In en, this message translates to:
-  /// **'Your playlists, favourites, ratings, tag fixes and settings are as they were.'**
+  /// **'Your playlists, favourites, ratings, tag fixes, settings and own sounds in EQ & FX are as they were.'**
   String get backupNothingChangedBody;
 
   /// Button: pick another file.

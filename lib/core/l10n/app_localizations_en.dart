@@ -7879,6 +7879,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This replaces your current playlists, favourites, ratings, tag fixes and settings.';
 
   @override
+  String get backupRestoreWarningStrongWithSounds =>
+      'This replaces your current playlists, favourites, ratings, tag fixes, settings and own sounds in EQ & FX.';
+
+  @override
   String get backupRestoreWarningRest =>
       'Your music files are not touched. The app backs up how things are now first, so you can go back.';
 
@@ -7921,7 +7925,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupNothingChangedBody =>
-      'Your playlists, favourites, ratings, tag fixes and settings are as they were.';
+      'Your playlists, favourites, ratings, tag fixes, settings and own sounds in EQ & FX are as they were.';
 
   @override
   String get backupChooseAnother => 'Choose another';
