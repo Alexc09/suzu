@@ -30,7 +30,7 @@ import 'open_effect_settings.dart';
 import 'own_sounds_view.dart';
 import 'ready_made_chips.dart';
 import 'save_step.dart';
-import 'speed_pitch_tiles.dart';
+import 'speed_pitch_sliders.dart';
 import 'steady_below_sliver.dart';
 import 'tile_room.dart';
 import 'your_sounds.dart';
@@ -173,7 +173,6 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
       isLargeText: isLargeText,
       saveFocus: _saveButton,
       onSave: _onSave,
-      onCleared: _sayCleared,
     );
     // A typed name outlives a change of the layout.
     final saveStep = isSaving
@@ -194,7 +193,7 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
         EffectsHeading(l10n.effectsBarTitle, bottom: AppSpacing.sm),
         _Tiles(mostColumns: (isLandscape ? 3 : 2) - (isLargeText ? 1 : 0), isMono: widget.isMono),
         EffectsHeading(l10n.speedPitchTitle, bottom: AppSpacing.sm),
-        SpeedPitchTiles(isOneColumn: isLargeText && !isLandscape),
+        const SpeedPitchSliders(),
         const _HowLongEffectsStay(),
       ],
     );
@@ -240,18 +239,6 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
           ),
         ),
       ),
-    );
-  }
-
-  void _sayCleared(EffectsSnapshot cleared) {
-    final l10n = AppLocalizations.of(context);
-    final effects = ref.read(effectsProvider.notifier);
-    widget.message.show(
-      context,
-      message: l10n.effectsCleared,
-      actionLabel: l10n.undo,
-      // The sheet can be closed by then.
-      onAction: () => effects.putBack(cleared),
     );
   }
 }

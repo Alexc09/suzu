@@ -12,11 +12,10 @@ import 'package:music_player/features/sound/effects/add_sound_chip.dart';
 import 'package:music_player/features/sound/effects/effects_bar.dart';
 import 'package:music_player/features/sound/effects/effects_sheet.dart';
 import 'package:music_player/features/sound/effects/effect_tile.dart';
-import 'package:music_player/features/sound/effects/middle_tile.dart';
 import 'package:music_player/features/sound/effects/quiet_button.dart';
 import 'package:music_player/features/sound/effects/ready_made_chips.dart';
 import 'package:music_player/features/sound/effects/save_step.dart';
-import 'package:music_player/features/sound/effects/speed_pitch_tiles.dart';
+import 'package:music_player/features/sound/effects/speed_pitch_sliders.dart';
 import 'package:music_player/features/sound/effects/your_sounds.dart';
 import 'package:music_player/platform/fake_effects_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
@@ -203,12 +202,16 @@ void main() {
     testWidgets('its place never changes, and the bar stays 72 high', (tester) async {
       await open(tester);
       await tap(tester, readyMade('Slowed + reverb'));
-      final clear = tester.getRect(inBar('Clear'));
+      final button = find.descendant(
+        of: find.byType(EffectsBar),
+        matching: find.byType(QuietButton),
+      );
+      // Its end: Copy and Save differ a little in width.
+      final end = tester.getRect(button).right;
       expect(tester.getSize(find.byType(EffectsBar)).height, 72 + 8);
       effects().setAmount(SoundEffect.delay, 30);
       await settle(tester);
-      expect(tester.getRect(inBar('Clear')), clear);
-      final button = find.ancestor(of: inBar('Save'), matching: find.byType(QuietButton));
+      expect(tester.getRect(button).right, end);
       final onOff = find.descendant(
         of: find.byType(EffectsBar),
         matching: find.byType(GlassSwitch),
@@ -459,7 +462,9 @@ void main() {
       await settle(tester);
       expect(inStep('Copy “Nightcore”'), findsOneWidget);
       expect(typed(tester), 'Party');
-      await tap(tester, inBar('Clear'));
+      // Every effect and slider back off: nothing left to save.
+      effects().clear();
+      await settle(tester);
       expect(find.byType(SaveStep), findsNothing);
       await finish(tester);
     });
@@ -515,9 +520,7 @@ void main() {
   group('Add your own sound', () {
     final addChip = find.byType(AddSoundChip);
     Finder addIn(Type row) => find.descendant(of: find.byType(row), matching: addChip);
-    final pitch = find.byWidgetPredicate(
-      (widget) => widget is MiddleTile && widget.name == 'Pitch',
-    );
+    final pitch = find.byType(SpeedPitchSliders);
     Finder effect(SoundEffect effect) =>
         find.byWidgetPredicate((widget) => widget is EffectTile && widget.effect == effect);
     bool hasFocus(WidgetTester tester) => tester.widget<TextField>(field).focusNode!.hasFocus;
@@ -613,9 +616,11 @@ void main() {
       effects().setOn(isOn: false);
       await settle(tester);
       expect(inStep('Delay 30%'), findsOneWidget, reason: 'switched off, it is still set');
-      await tap(tester, inBar('Clear'));
+      effects().toggle(SoundEffect.delay);
+      await settle(tester);
       expect(inStep('Nothing yet'), findsOneWidget);
-      await tap(tester, find.text('Undo'));
+      effects().setAmount(SoundEffect.delay, 30);
+      await settle(tester);
       expect(inStep('Delay 30%'), findsOneWidget);
       expect(inStep('Make your own sound'), findsOneWidget);
       await tap(tester, inStep('Save'));
@@ -1135,7 +1140,7 @@ void main() {
     testWidgets('a press on the new buttons shows no highlight', (tester) async {
       await open(tester);
       await tap(tester, readyMade('Nightcore'));
-      for (final target in [inBar('Copy'), inBar('Clear'), find.text('Edit'), ownChip('Gym')]) {
+      for (final target in [inBar('Copy'), find.text('Edit'), ownChip('Gym')]) {
         final well = tester.widget<InkWell>(
           find.ancestor(of: target, matching: find.byType(InkWell)).first,
         );
@@ -1160,12 +1165,10 @@ void main() {
 
   testWidgets('"Pitch follows speed" is as high with either line under it', (tester) async {
     await open(tester, hasSounds: false);
-    double height() => tester.getSize(find.byType(SpeedPitchTiles)).height;
+    double height() => tester.getSize(find.byType(SpeedPitchSliders)).height;
     final before = height();
-    await tap(
-      tester,
-      find.byWidgetPredicate((widget) => widget is MiddleTile && widget.name == 'Speed'),
-    );
+    effects().setSoundSpeed(0.85);
+    await settle(tester);
     expect(state().effects.isOn, isTrue);
     expect(height(), before);
     await finish(tester);

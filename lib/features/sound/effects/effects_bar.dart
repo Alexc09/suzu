@@ -13,7 +13,8 @@ import '../../../shared/effects/effects_wording.dart';
 import 'own_sounds_view.dart';
 import 'quiet_button.dart';
 
-/// "Effects", what is on, the switch, Save and Clear. Until something is set the hint stands in its
+/// "Effects", what is on, the switch and Save (no Clear: the switch pauses effects, picking a
+/// sound replaces them; user, 2026-12-21). Until something is set the hint stands in its
 /// place, so nothing moves under the finger.
 class EffectsBar extends ConsumerStatefulWidget {
   const EffectsBar({
@@ -21,16 +22,14 @@ class EffectsBar extends ConsumerStatefulWidget {
     required this.isLargeText,
     required this.saveFocus,
     required this.onSave,
-    required this.onCleared,
   });
 
-  /// Save and Clear go under the words.
+  /// Save goes under the words.
   final bool isLargeText;
 
   /// The Save button's.
   final FocusNode saveFocus;
   final VoidCallback onSave;
-  final ValueChanged<EffectsSnapshot> onCleared;
 
   @override
   ConsumerState<EffectsBar> createState() => _EffectsBarState();
@@ -88,7 +87,6 @@ class _EffectsBarState extends ConsumerState<EffectsBar> {
                 focus: widget.saveFocus,
                 onTap: widget.onSave,
               ),
-              onClear: () => widget.onCleared(ref.read(effectsProvider.notifier).clear()),
             ),
           ),
         ),
@@ -114,7 +112,6 @@ class _Bar extends StatelessWidget {
     required this.isLargeText,
     required this.save,
     required this.onChanged,
-    required this.onClear,
   });
 
   final String line;
@@ -122,7 +119,6 @@ class _Bar extends StatelessWidget {
   final bool isLargeText;
   final Widget save;
   final ValueChanged<bool> onChanged;
-  final VoidCallback onClear;
 
   static const double _minHeight = 72;
   static const double _elevation = 1;
@@ -175,11 +171,6 @@ class _Bar extends StatelessWidget {
         ),
       ),
     );
-    final clear = QuietButton.inBar(
-      label: l10n.effectsClear,
-      semanticLabel: l10n.effectsClearLabel,
-      onTap: onClear,
-    );
     return Material(
       color: colors.secondaryContainer,
       elevation: _elevation,
@@ -191,15 +182,14 @@ class _Bar extends StatelessWidget {
                 main,
                 Padding(
                   padding: _largeButtonsMargin,
-                  child: Wrap(children: [save, clear]),
+                  child: save,
                 ),
               ],
             )
           : Row(
               children: [
                 Expanded(child: main),
-                save,
-                Padding(padding: _buttonsMargin, child: clear),
+                Padding(padding: _buttonsMargin, child: save),
               ],
             ),
     );

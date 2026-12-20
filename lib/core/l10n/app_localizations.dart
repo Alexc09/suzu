@@ -61,8 +61,7 @@ import 'app_localizations_en.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,8 +69,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -1666,23 +1664,59 @@ abstract class AppLocalizations {
   /// **'Add a folder'**
   String get musicPlacesAdd;
 
-  /// Subtitle of the Add a folder rows.
-  ///
-  /// In en, this message translates to:
-  /// **'Like a folder on an SD card'**
-  String get musicPlacesAddHint;
-
-  /// Row that adds the removed Music or Download folder again (Settings › Music folders).
+  /// Button of the sheet that Add a folder shows while Music or Download is off the list: adds the removed Music or Download folder again (Settings › Music folders).
   ///
   /// In en, this message translates to:
   /// **'Add {name} back'**
   String musicPlacesAddBack(String name);
 
-  /// Subtitle of the Add Music back and Add Download back rows.
+  /// Message after Add Music back or Add Download back in the Add a folder sheet, or after Music was picked in the folder picker while it was off the list.
   ///
   /// In en, this message translates to:
-  /// **'The app doesn’t look there now'**
-  String get musicPlacesAddBackHint;
+  /// **'Looking in {name} again.'**
+  String musicPlacesBackSnack(String name);
+
+  /// Screen reader, when the Undo card after the × on a place shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped looking in {name}. Undo button available.'**
+  String musicPlacesStoppedAnnounce(String name);
+
+  /// Screen-reader label of Undo on the card after the × on a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo: look in {name} again'**
+  String musicPlacesUndoLabel(String name);
+
+  /// The small sheet that Add a folder shows first while Download is off the list of places.
+  ///
+  /// In en, this message translates to:
+  /// **'Download is off the list, and Android’s folder picker can’t choose it. Add it back here, or choose another folder.'**
+  String get musicPlacesDownloadOff;
+
+  /// The small sheet that Add a folder shows first while Music is off the list of places.
+  ///
+  /// In en, this message translates to:
+  /// **'Music is off the list. Add it back here, or choose another folder.'**
+  String get musicPlacesMusicOffLine;
+
+  /// The small sheet that Add a folder shows first while Music and Download are both off the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Music and Download are off the list, and Android’s folder picker can’t choose Download. Add them back here, or choose another folder.'**
+  String get musicPlacesBothOff;
+
+  /// Button of that sheet: closes it and opens Android's folder picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder'**
+  String get musicPlacesChooseFolder;
+
+  /// Line of the summary card in Settings › Music folders while Music is off the list of places.
+  ///
+  /// In en, this message translates to:
+  /// **'The app doesn’t look in Music now, so its songs are out. They are not deleted.'**
+  String get musicPlacesMusicOff;
 
   /// Home and Settings › Music folders with no songs, after Music or Download was removed from the places.
   ///
@@ -3316,12 +3350,6 @@ abstract class AppLocalizations {
   /// **'Add to playlist'**
   String get playlistsAddTitle;
 
-  /// No description provided for @playlistsAddNewHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Name it, then this song goes in first'**
-  String get playlistsAddNewHint;
-
   /// Snackbar after removing the ticked songs from a playlist in selection mode (the files stay on the phone).
   ///
   /// In en, this message translates to:
@@ -3345,12 +3373,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New smart playlist'**
   String get smartNew;
-
-  /// No description provided for @smartNewHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick rules, like Language is Japanese'**
-  String get smartNewHint;
 
   /// No description provided for @smartNewNumbered.
   ///
@@ -6578,10 +6600,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Tap {permissions}, then {musicAndAudio}.'**
-  String onboardingBlockedStepPermissions(
-    String permissions,
-    String musicAndAudio,
-  );
+  String onboardingBlockedStepPermissions(String permissions, String musicAndAudio);
 
   /// Step 3; the name is Android's own label, shown in bold.
   ///
@@ -8383,24 +8402,6 @@ abstract class AppLocalizations {
   /// **'Tap a tile to switch it on. Drag it sideways to set how much.'**
   String get effectsHint;
 
-  /// Button: takes all effects away.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear'**
-  String get effectsClear;
-
-  /// Screen reader: the Clear button.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear all effects'**
-  String get effectsClearLabel;
-
-  /// Message with Undo.
-  ///
-  /// In en, this message translates to:
-  /// **'Effects cleared'**
-  String get effectsCleared;
-
   /// Heading over the chips of the sounds the user saved in “EQ & FX”.
   ///
   /// In en, this message translates to:
@@ -8749,17 +8750,23 @@ abstract class AppLocalizations {
   /// **'Pitch {pitch}'**
   String effectsPitchOn(String pitch);
 
-  /// On the tiles Speed and Pitch of EQ & FX: the value is heard, but the user set it in Speed and pitch, so it is not part of the sound.
+  /// EQ & FX, above the Speed and pitch sliders, while the user's own speed (set in the player) plays and the sound sets none.
   ///
   /// In en, this message translates to:
-  /// **'{value}, your own'**
-  String effectsYourOwn(String value);
+  /// **'Playing at your own speed {speed}. Move a slider to make it part of the sound.'**
+  String effectsOwnSpeedPlaying(String speed);
 
-  /// Screen reader: the value of the tile Pitch while Pitch follows speed is on.
+  /// As effectsOwnSpeedPlaying, for the user's own pitch.
   ///
   /// In en, this message translates to:
-  /// **'{pitch}, follows the speed'**
-  String effectsPitchFollowing(String pitch);
+  /// **'Playing at your own pitch {pitch}. Move a slider to make it part of the sound.'**
+  String effectsOwnPitchPlaying(String pitch);
+
+  /// As effectsOwnSpeedPlaying, for both.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing at your own speed {speed} and pitch {pitch}. Move a slider to make it part of the sound.'**
+  String effectsOwnSpeedPitchPlaying(String speed, String pitch);
 
   /// Under the switch Pitch follows speed in EQ & FX while the sound sets no speed, so the switch does nothing.
   ///
@@ -10819,12 +10826,6 @@ abstract class AppLocalizations {
   /// **'Choose a backup file…'**
   String get backupChooseFile;
 
-  /// Subtitle of the row.
-  ///
-  /// In en, this message translates to:
-  /// **'From another folder, or a backup from your old phone'**
-  String get backupChooseFileSubtitle;
-
   /// Restore page empty state.
   ///
   /// In en, this message translates to:
@@ -12511,12 +12512,6 @@ abstract class AppLocalizations {
   /// **'{first}, {second} and {more} more'**
   String addManyNamesMore(String first, String second, int more);
 
-  /// Add to playlist sheet for several songs: the New playlist row's second line.
-  ///
-  /// In en, this message translates to:
-  /// **'Name it, then these {count} songs go in first'**
-  String addManyNewHint(int count);
-
   /// Add to playlist sheet for several songs: after a playlist's song count when every picked song is in it.
   ///
   /// In en, this message translates to:
@@ -13124,8 +13119,7 @@ abstract class AppLocalizations {
   String get chordsLeftHandedText;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -13134,8 +13128,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

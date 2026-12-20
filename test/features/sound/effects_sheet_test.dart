@@ -20,7 +20,7 @@ import 'package:music_player/features/sound/effects/effects_bar.dart';
 import 'package:music_player/features/sound/effects/effects_heading.dart';
 import 'package:music_player/features/sound/effects/effects_sheet.dart';
 import 'package:music_player/features/sound/effects/ready_made_chips.dart';
-import 'package:music_player/features/sound/effects/speed_pitch_tiles.dart';
+import 'package:music_player/features/sound/effects/speed_pitch_sliders.dart';
 import 'package:music_player/platform/fake_effects_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/models.dart';
@@ -28,8 +28,8 @@ import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
 
-/// The sheet "EQ & FX" (design §1j): tiles by tap and drag, the ready-made chips, the bar, Clear with
-/// Undo after the sheet closed, the line for a mono song, and the layouts.
+/// The sheet "EQ & FX" (design §1j): tiles by tap and drag, the ready-made chips, the bar (no Clear),
+/// the line for a mono song, and the layouts.
 void main() {
   late FakeEffectsService effects;
   late FakeSoundService sound;
@@ -188,7 +188,7 @@ void main() {
       tester,
     ) async {
       // Eleven tiles scroll at 360 × 800 (design §1j part 1); a tall screen holds them all.
-      await open(tester, size: const Size(412, 1400));
+      await open(tester, size: const Size(412, 1600));
       expect(
         tester.state<ScrollableState>(sheetList.first).position.maxScrollExtent,
         0,
@@ -272,23 +272,12 @@ void main() {
       await finish(tester);
     });
 
-    testWidgets('Clear, then Undo on the page after the sheet closed', (tester) async {
+    testWidgets('the bar has no Clear: the switch pauses the effects', (tester) async {
       await open(tester);
-      await tapTile(tester, 'Lo-fi');
       await tapTile(tester, 'Delay');
       await settle(tester);
-      expect(effects.effects, const SoundEffects(isOn: true, delay: 30, lofi: 50));
-      await tester.tap(find.text('Clear'));
-      await settle(tester);
-      expect(effects.effects, const SoundEffects(room: ReverbRoom.stage));
-      expect(find.text('Effects cleared'), findsOneWidget);
-      Navigator.of(tester.element(find.byType(EffectsSheet))).pop();
-      await settle(tester);
-      expect(find.byType(EffectsSheet), findsNothing);
-      expect(find.text('Effects cleared'), findsOneWidget, reason: 'moved to the page');
-      await tester.tap(find.text('Undo'));
-      await settle(tester);
-      expect(effects.effects, const SoundEffects(isOn: true, delay: 30, lofi: 50));
+      expect(find.text('Clear'), findsNothing);
+      expect(find.bySemanticsLabel('Clear all effects'), findsNothing);
       await finish(tester);
     });
   });
@@ -1039,7 +1028,7 @@ void main() {
           await open(tester, size: size);
           Finder heading(String words) => find.widgetWithText(EffectsHeading, words);
           Finder speedPitch(String name) =>
-              find.descendant(of: find.byType(SpeedPitchTiles), matching: find.text(name)).first;
+              find.descendant(of: find.byType(SpeedPitchSliders), matching: find.text(name)).first;
           final monoLine = find.textContaining('This song is mono.');
           final lastLine = find.textContaining('Effects stay on for every song');
           final parts = [
@@ -1066,8 +1055,11 @@ void main() {
           );
           final endOfEffects = tester.getRect(isMono ? monoLine : tile('Stereo width')).bottom;
           expect(tester.getRect(words).top - endOfEffects, 12 + 8);
-          // The tiles' own space of 8 below the switch.
-          expect(tester.getRect(lastLine).top, tester.getRect(find.byType(SpeedPitchTiles)).bottom);
+          // The block's own space of 8 below it.
+          expect(
+            tester.getRect(lastLine).top,
+            tester.getRect(find.byType(SpeedPitchSliders)).bottom,
+          );
           await finish(tester);
         });
       }
@@ -1081,7 +1073,7 @@ void main() {
       expect(topOf(tester, 'Delay'), topOf(tester, 'Flanger'));
       expect(
         tester.getRect(tile('Delay')).left,
-        greaterThan(tester.getRect(find.text('Clear')).right),
+        greaterThan(tester.getRect(find.text('Save')).right),
       );
       await finish(tester);
     });
@@ -1215,7 +1207,8 @@ void main() {
     testWidgets('a tap switches each on at its start amount', (tester) async {
       await open(tester);
       for (final name in ['Compressor', '8D', 'Filter', 'Phaser']) {
-        await tester.ensureVisible(tile(name));
+        // In the middle: the sheet is long enough now that a tile at the top would lie under the bar.
+        await Scrollable.ensureVisible(tester.element(tile(name)), alignment: 0.5);
         await tester.pump();
         await tester.tap(tile(name), warnIfMissed: false);
       }
