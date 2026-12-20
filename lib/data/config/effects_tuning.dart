@@ -82,12 +82,16 @@ class EffectsTuning {
     this.ranges = _defaultRanges,
     this.readyMade = _defaultReadyMade,
     this.settings = defaultSettings,
+    this.mostNameLength = 30,
+    this.nameCountFrom = 20,
   });
 
   factory EffectsTuning._read(_Reader r) {
     const d = EffectsTuning();
     final ranges = r.section('ranges');
     final settings = r._settings(d.settings);
+    final ownSounds = r.section('ownSounds');
+    final mostNameLength = ownSounds.integer('mostNameLength', d.mostNameLength, min: 10, max: 60);
     return EffectsTuning(
       step: r.integer('step', d.step, min: 1, max: 25),
       widthCatch: r.integer('widthCatch', d.widthCatch, min: 0, max: 40),
@@ -98,6 +102,13 @@ class EffectsTuning {
       },
       readyMade: r._readyMade('readyMade', d.readyMade, settings),
       settings: settings,
+      mostNameLength: mostNameLength,
+      nameCountFrom: ownSounds.integer(
+        'nameCountFrom',
+        d.nameCountFrom.clamp(1, mostNameLength),
+        min: 1,
+        max: mostNameLength,
+      ),
     );
   }
 
@@ -338,6 +349,10 @@ class EffectsTuning {
   /// In the order of the chips.
   final List<ReadyMadeSound> readyMade;
 
+  /// In characters, for the user's own sounds. From [nameCountFrom] on, the length is shown.
+  final int mostNameLength;
+  final int nameCountFrom;
+
   EffectRange rangeOf(SoundEffect effect) => ranges[effect]!;
 
   ReadyMadeSound? readyMadeOf(String? id) => readyMade.where((sound) => sound.id == id).firstOrNull;
@@ -346,6 +361,22 @@ class EffectsTuning {
   int snapped(SoundEffect effect, num amount) {
     final range = rangeOf(effect);
     return ((amount / step).round() * step).clamp(range.min, range.max);
+  }
+
+  /// A saved sound inside today's ranges: they can have been wider when it was saved.
+  SoundEffects fitted(SoundEffects effects) {
+    var fitted = effects;
+    for (final effect in SoundEffect.values) {
+      final range = rangeOf(effect);
+      fitted = effect.withAmount(fitted, effect.amountIn(effects).clamp(range.min, range.max));
+    }
+    final settings = <EffectSetting, double>{};
+    for (final MapEntry(key: setting, :value) in effects.settings.entries) {
+      final tuning = settingOf(setting);
+      final snapped = tuning.snapped(value);
+      if (snapped != tuning.standardIn(effects.room)) settings[setting] = snapped;
+    }
+    return fitted.copyWith(settings: Map.unmodifiable(settings));
   }
 }
 

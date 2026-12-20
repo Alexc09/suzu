@@ -18,7 +18,7 @@ class EffectsBar extends ConsumerStatefulWidget {
 
   /// Clear goes under the words.
   final bool isLargeText;
-  final ValueChanged<ClearedEffects> onCleared;
+  final ValueChanged<EffectsSnapshot> onCleared;
 
   @override
   ConsumerState<EffectsBar> createState() => _EffectsBarState();

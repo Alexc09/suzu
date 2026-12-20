@@ -60,7 +60,7 @@ void main() {
       final c = await start();
       effects(c).togglePitch();
       expect(heard(c).pitchHeard, 2);
-      effects(c).pickReadyMade('nightcore');
+      effects(c).pickSound('nightcore');
       effects(c).togglePitch();
       expect((heard(c).pitchHeard, heard(c).speed), (0, 1.25), reason: 'the speed stays');
       effects(c).togglePitch();
@@ -129,9 +129,9 @@ void main() {
         expect(heard(c).speed, 1.5);
         final cleared = effects(c).clear();
         expect((heard(c).speed, summary(c).isAnySet), (0.8, false));
-        effects(c).undoClear(cleared);
+        effects(c).putBack(cleared);
         expect((heard(c).speed, summary(c).isPlaying), (1.5, true));
-        effects(c).pickReadyMade('cathedral');
+        effects(c).pickSound('cathedral');
         expect(heard(c).speed, 0.8);
         expect(summary(c).speedPitch.isNone, isTrue);
       },
@@ -142,7 +142,7 @@ void main() {
       effects(c)
         ..setSoundSpeed(1.5)
         ..setOn(isOn: false);
-      effects(c).undoClear(effects(c).clear());
+      effects(c).putBack(effects(c).clear());
       expect((heard(c).speed, summary(c).speedPitch.speed, summary(c).isOff), (0.8, 1.5, true));
     });
 
@@ -181,7 +181,7 @@ void main() {
     test('changed while the effects are off, the sound keeps its own', () async {
       final c = await startWithOwn(speed: 0.8);
       effects(c)
-        ..pickReadyMade('nightcore')
+        ..pickSound('nightcore')
         ..setOn(isOn: false)
         ..setOwnSpeed(0.9);
       expect((heard(c).speed, summary(c).pickedId), (0.9, 'nightcore'));
@@ -210,7 +210,7 @@ void main() {
     test('a drag to the middle of a tile that is off changes nothing', () async {
       final c = await startWithOwn(speed: 0.8);
       effects(c)
-        ..pickReadyMade('cathedral')
+        ..pickSound('cathedral')
         ..setOn(isOn: false)
         ..setSoundSpeed(1);
       expect((heard(c).speed, summary(c).pickedId), (0.8, 'cathedral'));
@@ -243,7 +243,7 @@ void main() {
 
     test('a pick whose speed was changed is no pick after a restart either', () async {
       final c = await start();
-      effects(c).pickReadyMade('nightcore');
+      effects(c).pickSound('nightcore');
       await pumpEventQueue();
       expect(summary(await start()).pickedId, 'nightcore');
       // Its speed changed, and the app closed before the pick was saved.
@@ -259,7 +259,7 @@ void main() {
       final saved = service.effects;
       effects(other).clear();
       final c = await startWithOwn(speed: 0.7);
-      effects(c).pickReadyMade('nightcore');
+      effects(c).pickSound('nightcore');
       await pumpEventQueue();
 
       await c

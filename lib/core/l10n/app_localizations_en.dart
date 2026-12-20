@@ -6297,6 +6297,188 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectsCleared => 'Effects cleared';
 
   @override
+  String get effectsYourSounds => 'Your sounds';
+
+  @override
+  String get effectsEditSounds => 'Edit';
+
+  @override
+  String get effectsEditSoundsDone => 'Done';
+
+  @override
+  String effectsChangedSound(String sound) {
+    return '$sound, changed';
+  }
+
+  @override
+  String get effectsSave => 'Save';
+
+  @override
+  String get effectsSaveLabel => 'Save as your own sound';
+
+  @override
+  String effectsSavedLabel(String sound) {
+    return 'Saved as $sound';
+  }
+
+  @override
+  String get effectsCopy => 'Copy';
+
+  @override
+  String effectsCopyLabel(String sound) {
+    return 'Copy $sound as your own sound';
+  }
+
+  @override
+  String effectsCopyTitle(String sound) {
+    return 'Copy “$sound”';
+  }
+
+  @override
+  String get effectsSaveChangesTitle => 'Save your changes';
+
+  @override
+  String get effectsSaveNewTitle => 'Save as your own sound';
+
+  @override
+  String effectsCopyNote(String sound) {
+    return '“$sound” stays as it is. The copy is yours to change, rename or delete.';
+  }
+
+  @override
+  String effectsSaveNewNote(String sound) {
+    return '“$sound” stays as it is. Your changes become a new sound.';
+  }
+
+  @override
+  String effectsSaveInto(String sound) {
+    return 'Save into “$sound”';
+  }
+
+  @override
+  String effectsSaveIntoHint(String sound) {
+    return 'Replaces what “$sound” had.';
+  }
+
+  @override
+  String get effectsSaveAsNew => 'Save as a new sound';
+
+  @override
+  String effectsSaveAsNewHint(String sound) {
+    return '“$sound” stays as it was.';
+  }
+
+  @override
+  String get effectsSoundName => 'Name';
+
+  @override
+  String effectsNameCount(int count, int most) {
+    return '$count / $most';
+  }
+
+  @override
+  String get effectsNameEmpty => 'Type a name first.';
+
+  @override
+  String effectsNameTaken(String sound) {
+    return 'You already have a sound called “$sound”.';
+  }
+
+  @override
+  String effectsNameReadyMade(String sound) {
+    return '“$sound” is a ready-made sound. Pick another name.';
+  }
+
+  @override
+  String effectsNameLongest(int most) {
+    return 'Names can be up to $most characters.';
+  }
+
+  @override
+  String get effectsMySound => 'My sound';
+
+  @override
+  String effectsMyCopy(String sound) {
+    return 'My $sound';
+  }
+
+  @override
+  String effectsNumberedName(String name, int number) {
+    return '$name $number';
+  }
+
+  @override
+  String get effectsInThisSound => 'In this sound';
+
+  @override
+  String get effectsKnobOn => 'on';
+
+  @override
+  String get effectsKnobOff => 'off';
+
+  @override
+  String get effectsEqualizerNotSaved =>
+      'The equalizer isn’t saved. Each output keeps its own.';
+
+  @override
+  String get effectsCancel => 'Cancel';
+
+  @override
+  String get effectsSaveCopy => 'Save copy';
+
+  @override
+  String effectsSoundSaved(String sound) {
+    return 'Saved “$sound”';
+  }
+
+  @override
+  String effectsChangesSaved(String sound) {
+    return 'Saved your changes to “$sound”';
+  }
+
+  @override
+  String effectsChangesCleared(String sound) {
+    return 'Changes to “$sound” cleared';
+  }
+
+  @override
+  String get effectsOwnCleared => 'Your effects cleared';
+
+  @override
+  String get effectsRename => 'Rename';
+
+  @override
+  String effectsRenameLabel(String sound) {
+    return 'Rename “$sound”';
+  }
+
+  @override
+  String effectsDeleteLabel(String sound) {
+    return 'Delete “$sound”';
+  }
+
+  @override
+  String effectsSoundRenamed(String sound) {
+    return 'Renamed to “$sound”';
+  }
+
+  @override
+  String effectsSoundDeleted(String sound) {
+    return 'Deleted “$sound”';
+  }
+
+  @override
+  String effectsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count effects',
+      one: '1 effect',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get effectsReadyMade => 'Ready-made';
 
   @override
@@ -7536,6 +7718,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupHoldsAll => 'All';
+
+  @override
+  String get backupHoldsSounds => 'Your sounds';
+
+  @override
+  String get backupHoldsSoundsNote => 'Your own sounds in EQ & FX';
+
+  @override
+  String backupSoundsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sounds',
+      one: '1 sound',
+      zero: 'None',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get backupMusicNotCopied =>

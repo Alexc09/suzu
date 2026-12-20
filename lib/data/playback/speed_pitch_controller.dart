@@ -86,12 +86,20 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
     pitchSemitones: pitchSemitones.roundToDouble(),
   ).snappedTo(_tuning).pitchSemitones;
 
-  /// [sound] as [lend] plays it.
-  SoundSpeedPitch snappedSound(SoundSpeedPitch sound) => SoundSpeedPitch(
-    speed: sound.speed == null ? null : snappedSpeed(sound.speed!),
-    pitchSemitones: sound.pitchSemitones,
-    pitchFollowsSpeed: sound.pitchFollowsSpeed,
-  );
+  /// [sound] as [lend] plays it: on the sliders' steps and inside their ranges, which can have been
+  /// wider when the sound was saved.
+  SoundSpeedPitch snappedSound(SoundSpeedPitch sound) {
+    final speed = sound.speed == null ? null : snappedSpeed(sound.speed!);
+    final pitchSemitones = sound.pitchSemitones == null ? null : snappedPitch(sound.pitchSemitones!);
+    final hasSpeed = speed != null && speed != SpeedPitchTuning.normalSpeed;
+    return SoundSpeedPitch(
+      speed: hasSpeed ? speed : null,
+      pitchSemitones: pitchSemitones == SpeedPitchTuning.normalPitchSemitones
+          ? null
+          : pitchSemitones,
+      pitchFollowsSpeed: hasSpeed && sound.pitchFollowsSpeed,
+    );
+  }
 
   /// Plays [next] at once, and saves it unless a drag goes on.
   Future<void> change(SpeedPitch next, {bool save = true}) async {

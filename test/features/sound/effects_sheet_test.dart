@@ -350,7 +350,7 @@ void main() {
         // Out of sight at the end (as after a restore); picked, it comes in.
         ProviderScope.containerOf(
           tester.element(find.byType(EffectsSheet)),
-        ).read(effectsProvider.notifier).pickReadyMade('cathedral');
+        ).read(effectsProvider.notifier).pickSound('cathedral');
         await settle(tester);
         expect(effects.effects.reverb, 65, reason: 'Cathedral picked');
         final picked = tester.getRect(

@@ -201,7 +201,7 @@ void main() {
   testWidgets('TalkBack: sliders that say the value, and that the pitch follows', (tester) async {
     final semantics = tester.ensureSemantics();
     await show(tester, effectsSheet(), size: const Size(412, 1600));
-    controller().pickReadyMade('slowed');
+    controller().pickSound('slowed');
     await settle(tester);
     final speed = tester.getSemantics(find.bySemanticsLabel('Speed')).getSemanticsData();
     expect((speed.value, speed.increasedValue, speed.decreasedValue), ('0.85×', '0.9×', '0.8×'));
@@ -239,7 +239,7 @@ void main() {
       await show(tester, const SpeedPitchSheet());
       expect(find.text(standard), findsOneWidget);
       controller().setOwnSpeed(0.8);
-      controller().pickReadyMade('nightcore');
+      controller().pickSound('nightcore');
       await settle(tester);
       expect(
         find.text('“Nightcore” sets this speed. A change here changes your effects.'),
@@ -260,7 +260,7 @@ void main() {
     testWidgets('changes the own speed while the effects are off', (tester) async {
       await show(tester, const SpeedPitchSheet());
       controller()
-        ..pickReadyMade('nightcore')
+        ..pickSound('nightcore')
         ..setOn(isOn: false);
       await settle(tester);
       expect(find.text(standard), findsOneWidget);
@@ -304,7 +304,7 @@ void main() {
 
       for (final change in <VoidCallback>[
         () => controller().setOwnSpeed(0.8),
-        () => controller().pickReadyMade('nightcore'),
+        () => controller().pickSound('nightcore'),
         () => controller().setSoundPitch(-2),
         () => controller().setSoundSpeed(1),
         () => controller().clear(),
@@ -333,7 +333,7 @@ void main() {
           final isOneColumn = scale > 1.3 && size.width < size.height;
           expect(pitch.top == speed.top, !isOneColumn);
           expect(speed.height, greaterThanOrEqualTo(76));
-          controller().pickReadyMade('slowed');
+          controller().pickSound('slowed');
           await settle(tester);
           expect(tester.takeException(), isNull);
         });

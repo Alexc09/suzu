@@ -12,9 +12,11 @@ import '../providers.dart';
 import '../settings/effects_store.dart';
 import '../settings/settings_providers.dart';
 import 'effects_state.dart';
+import 'own_sound.dart';
 import 'sound_effect.dart';
 
 export 'effects_state.dart';
+export 'own_sound.dart';
 export 'sound_effect.dart';
 
 final effectsStoreProvider = Provider<EffectsStore>(
@@ -22,15 +24,29 @@ final effectsStoreProvider = Provider<EffectsStore>(
 );
 
 extension on ReadyMadeSound {
-  SoundSpeedPitch get speedPitch => SoundSpeedPitch(
-    speed: speed,
-    pitchSemitones: pitchSemitones?.toDouble(),
-    pitchFollowsSpeed: pitchFollowsSpeed,
+  SoundContent get content => SoundContent(
+    effects: effects,
+    speedPitch: SoundSpeedPitch(
+      speed: speed,
+      pitchSemitones: pitchSemitones?.toDouble(),
+      pitchFollowsSpeed: pitchFollowsSpeed,
+    ),
   );
 }
 
-/// What Clear took away.
-typedef ClearedEffects = ({EffectsState state, SpeedPitch speedPitch});
+/// "Your sounds". [EffectsController] reads and saves them with the effects, and `OwnSoundActions`
+/// changes them.
+class OwnSoundsHolder extends Notifier<OwnSounds> {
+  @override
+  OwnSounds build() => const OwnSounds();
+
+  void _hold(OwnSounds sounds) => state = sounds;
+}
+
+final ownSoundsProvider = NotifierProvider<OwnSoundsHolder, OwnSounds>(OwnSoundsHolder.new);
+
+/// What is set at one moment, for Undo.
+typedef EffectsSnapshot = ({EffectsState state, SpeedPitch speedPitch});
 
 /// The sound effects for every song and output (the sheet "EQ & FX", the player's badge).
 class EffectsController extends Notifier<EffectsState> {
@@ -60,30 +76,63 @@ class EffectsController extends Notifier<EffectsState> {
       debugPrint('The sound effects could not be read: $error');
     }
     if (!ref.mounted) return;
-    final remembered = await ref.read(effectsStoreProvider).read();
+    final store = ref.read(effectsStoreProvider);
+    final remembered = await store.read();
+    final ownSounds = await store.readOwnSounds();
     if (!ref.mounted) return;
     final speedPitch = _speedPitch;
     await speedPitch.restored;
     if (!ref.mounted || read != _readCount) return;
-    final picked = _tuning.readyMadeOf(remembered.pickedId);
-    final isStillPicked =
-        picked != null &&
-        _isSame(picked.effects, effects) &&
-        speedPitch.snappedSound(picked.speedPitch) == _soundSpeedPitch;
-    state = (isStillPicked ? remembered : remembered.unpicked).copyWith(effects: effects);
+    ref.read(ownSoundsProvider.notifier)._hold(ownSounds);
+    state = _withKnownSource(remembered.copyWith(effects: effects));
     _isLoaded = true;
     // The app can have been closed between the two.
     await speedPitch.playLoans(isPlaying: effects.isOn);
     if (ref.mounted) _settle();
   }
 
-  /// Without Reverb its room makes no difference, and an effect that is off has no say with its settings.
-  static bool _isSame(SoundEffects a, SoundEffects b) =>
-      SoundEffect.values.every((effect) => effect.amountIn(a) == effect.amountIn(b)) &&
-      (a.reverb == 0 || a.room == b.room) &&
-      EffectSetting.values.every(
-        (setting) => setting.effect.amountIn(a) == 0 || a.settings[setting] == b.settings[setting],
-      );
+  OwnSounds get _ownSounds => ref.read(ownSoundsProvider);
+
+  /// What the sound [id] sets, with every value inside today's ranges; null when there is no such
+  /// sound (any more).
+  SoundContent? _contentOf(String? id) {
+    final content = _tuning.readyMadeOf(id)?.content ?? _ownSounds.byId(id)?.content;
+    return content == null ? null : _fitted(content);
+  }
+
+  SoundContent _fitted(SoundContent content) => SoundContent(
+    effects: _onlyHeard(_tuning.fitted(content.effects)),
+    speedPitch: _speedPitch.snappedSound(content.speedPitch),
+  );
+
+  /// [state] with its sound picked only while it plays just like that, and forgotten when it is gone.
+  /// What plays and what is picked are saved apart, so the app can have been closed between the two.
+  EffectsState _withKnownSource(EffectsState state) {
+    final id = state.sourceId;
+    final saved = _contentOf(id);
+    if (saved == null) return state.withSource();
+    final isAsSaved = state.pickedId != null && _isSame(saved, _contentIn(state.effects));
+    return isAsSaved ? state : state.withSource(startedFromId: id);
+  }
+
+  bool _isSame(SoundContent a, SoundContent b) => _fitted(a) == _fitted(b);
+
+  /// What is set, as a sound of its own.
+  SoundContent get content => _contentIn(state.effects);
+
+  SoundContent _contentIn(SoundEffects effects) =>
+      SoundContent(effects: _onlyHeard(effects), speedPitch: _soundSpeedPitch);
+
+  /// Without what makes no difference: the knobs of effects that are off, the room without Reverb, and
+  /// the switch.
+  SoundEffects _onlyHeard(SoundEffects effects) => effects.copyWith(
+    isOn: false,
+    room: effects.reverb == 0 ? _tuning.startRoom : null,
+    settings: Map.unmodifiable({
+      for (final MapEntry(:key, :value) in effects.settings.entries)
+        if (key.effect.amountIn(effects) != 0) key: value,
+    }),
+  );
 
   /// What a tap on the tile switches on.
   int lastAmountOf(SoundEffect effect) {
@@ -157,7 +206,7 @@ class EffectsController extends Notifier<EffectsState> {
   Map<EffectSetting, double> _without(SoundEffect effect) =>
       {...state.effects.settings}..removeWhere((setting, _) => setting.effect == effect);
 
-  /// A change to an effect that is on is no longer the picked ready-made sound.
+  /// A change to an effect that is on is no longer the picked sound.
   void _changeSettings(SoundEffect effect, Map<EffectSetting, double> settings) {
     if (mapEquals(settings, state.effects.settings)) return;
     _change(
@@ -178,39 +227,62 @@ class EffectsController extends Notifier<EffectsState> {
 
   /// A tap on a chip. It replaces what is set, every knob included: the knobs it does not set go
   /// back to the standard. On the picked one it clears, or while the effects are off switches them on.
-  void pickReadyMade(String id) {
-    final sound = _tuning.readyMadeOf(id);
-    if (!_isLoaded || sound == null) return;
+  ///
+  /// Returns what it replaced if that was not saved as a sound, for [putBack].
+  EffectsSnapshot? pickSound(String id) {
+    final content = _contentOf(id);
+    if (!_isLoaded || content == null) return null;
     if (state.pickedId == id) {
       state.effects.isOn ? clear() : setOn(isOn: true);
-      return;
+      return null;
     }
+    final unsaved = _isAnySet && state.pickedId == null ? snapshot : null;
+    final own = _ownSounds.byId(id);
     _change(
-      EffectsState(
-        effects: sound.effects.copyWith(
-          isOn: true,
-          room: sound.effects.reverb == 0 ? _tuning.startRoom : null,
-        ),
-        pickedId: id,
-      ),
+      EffectsState(effects: content.effects.copyWith(isOn: true), pickedId: id),
+      ownSounds: own == null ? null : _ownSounds.withFirst(own),
     );
-    unawaited(_speedPitch.lend(sound.speedPitch));
+    unawaited(_speedPitch.lend(content.speedPitch));
+    return unsaved;
   }
 
-  /// Everything back to the start; [undoClear] takes the answer.
-  ClearedEffects clear() {
-    final cleared = (state: state, speedPitch: ref.read(speedPitchProvider));
+  /// Everything back to the start; [putBack] takes the answer.
+  EffectsSnapshot clear() {
+    final cleared = snapshot;
     if (!_isLoaded) return cleared;
     _change(EffectsState(effects: SoundEffects(room: _tuning.startRoom)));
     unawaited(_speedPitch.giveBack());
     return cleared;
   }
 
-  /// The user's own speed and pitch are then the ones of now: they can have changed since.
-  void undoClear(ClearedEffects cleared) {
-    _change(cleared.state);
-    final restored = ref.read(speedPitchProvider).withLoansOf(cleared.speedPitch);
-    unawaited(_speedPitch.change(restored.withLoansPlaying(cleared.state.effects.isOn)));
+  EffectsSnapshot get snapshot => (state: state, speedPitch: ref.read(speedPitchProvider));
+
+  /// Undo. The user's own speed and pitch are then the ones of now: they can have changed since.
+  /// [sounds] are Your sounds from then on, when they change too.
+  void putBack(EffectsSnapshot before, {OwnSounds? sounds}) {
+    // Its sound can be deleted by now.
+    final isSourceGone = _contentOf(before.state.sourceId) == null;
+    _change(isSourceGone ? before.state.withSource() : before.state, ownSounds: sounds);
+    final restored = ref.read(speedPitchProvider).withLoansOf(before.speedPitch);
+    unawaited(_speedPitch.change(restored.withLoansPlaying(before.state.effects.isOn)));
+  }
+
+  /// [sound] was saved from what is set: it is the picked one, and the first of Your sounds.
+  void useSaved(OwnSound sound) =>
+      _change(state.withSource(pickedId: sound.id), ownSounds: _ownSounds.withFirst(sound));
+
+  /// A renamed or deleted sound. What is set stays as it is, also when its sound is gone.
+  void changeOwnSounds(OwnSounds sounds) {
+    final isSourceGone =
+        OwnSound.isOwnId(state.sourceId ?? '') && sounds.byId(state.sourceId) == null;
+    _change(isSourceGone ? state.withSource() : state, ownSounds: sounds);
+  }
+
+  /// The sound [id] is back (Undo of Delete): what is set is that sound again, or came from it, unless
+  /// another one was picked since.
+  void recognise(String id) {
+    if (state.sourceId != null || !_isAnySet) return;
+    _change(_withKnownSource(state.withSource(pickedId: id)));
   }
 
   SoundSpeedPitch get _soundSpeedPitch => ref.read(speedPitchProvider).ofSound;
@@ -343,19 +415,21 @@ class EffectsController extends Notifier<EffectsState> {
   }
 
   /// With nothing left of the sound, the bar with Clear is gone: a speed moved to 1× is then the
-  /// user's own, not a loan that nothing could give back.
+  /// user's own, not a loan that nothing could give back. And there is no sound left that it came from.
   void _settle() {
-    if (!_isLoaded) return;
+    if (!_isLoaded || _isAnySet) return;
+    if (state.startedFromId != null) _change(state.withSource());
     final value = ref.read(speedPitchProvider);
-    if (!_isAnySet && value.settled != value) unawaited(_speedPitch.change(value.settled));
+    if (value.settled != value) unawaited(_speedPitch.change(value.settled));
   }
 
-  void _change(EffectsState next) {
+  void _change(EffectsState next, {OwnSounds? ownSounds}) {
     final before = state;
+    if (ownSounds != null) ref.read(ownSoundsProvider.notifier)._hold(ownSounds);
     state = next;
     if (next.effects != before.effects) unawaited(_send(next.effects));
-    final isStoreStale = next.copyWith(effects: before.effects) != before;
-    if (isStoreStale) unawaited(ref.read(effectsStoreProvider).save(next));
+    final isStoreStale = ownSounds != null || next.copyWith(effects: before.effects) != before;
+    if (isStoreStale) unawaited(ref.read(effectsStoreProvider).save(next, ownSounds: ownSounds));
   }
 
   /// Never waits for the call before: the service takes them in order, also many per second.
@@ -374,5 +448,6 @@ final effectsSummaryProvider = Provider<EffectsSummary>(
   (ref) => EffectsSummary.of(
     ref.watch(effectsProvider),
     ref.watch(speedPitchProvider.select((value) => value.ofSound)),
+    ref.watch(ownSoundsProvider),
   ),
 );

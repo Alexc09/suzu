@@ -104,7 +104,7 @@ class EffectsSheet extends ConsumerWidget {
     );
   }
 
-  void _sayCleared(BuildContext context, WidgetRef ref, ClearedEffects cleared) {
+  void _sayCleared(BuildContext context, WidgetRef ref, EffectsSnapshot cleared) {
     final l10n = AppLocalizations.of(context);
     final effects = ref.read(effectsProvider.notifier);
     message.show(
@@ -112,7 +112,7 @@ class EffectsSheet extends ConsumerWidget {
       message: l10n.effectsCleared,
       actionLabel: l10n.undo,
       // The sheet can be closed by then.
-      onAction: () => effects.undoClear(cleared),
+      onAction: () => effects.putBack(cleared),
     );
   }
 }

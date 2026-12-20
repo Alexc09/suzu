@@ -48,7 +48,7 @@ class ReadyMadeChips extends ConsumerWidget {
           name: wording.readyMadeName(sound.id),
           icon: _iconOf(sound.id),
           isPicked: sound.id == pickedId,
-          onTap: () => ref.read(effectsProvider.notifier).pickReadyMade(sound.id),
+          onTap: () => ref.read(effectsProvider.notifier).pickSound(sound.id),
         ),
     ];
     const side = EdgeInsets.symmetric(horizontal: AppSpacing.listSide);

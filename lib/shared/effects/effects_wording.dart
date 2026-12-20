@@ -45,6 +45,15 @@ class EffectsWording {
     _ => throw ArgumentError.value(id, 'id', 'a ready-made sound without a name'),
   };
 
+  /// The name of the sound [id]: [ownName] when it is one of Your sounds.
+  String soundName(String id, {String? ownName}) => ownName ?? readyMadeName(id);
+
+  /// "Nightcore" or "Gym": the sound that is picked, or that was changed since. Null: set by hand.
+  String? sourceName(EffectsSummary summary) => switch (summary.sourceId) {
+    null => null,
+    final id => soundName(id, ownName: summary.ownName),
+  };
+
   /// "35%", "40% wider", "Off", "Original"; on Filter where it cuts with [filterType] (one of
   /// [FilterCutoff]'s types): "Below 2 kHz", "Above 200 Hz", "120 Hz–5.3 kHz".
   String amount(SoundEffect effect, int amount, {int filterType = FilterCutoff.lowPass}) {
@@ -86,41 +95,60 @@ class EffectsWording {
     return _l10n.soundKilohertz(format.format(kilohertz));
   }
 
-  /// "Reverb, Lo-fi", or the picked ready-made sound.
-  String names(EffectsSummary summary) => _names(summary).join(_separator);
+  /// "Reverb, Lo-fi", or the picked sound, or "Nightcore, changed".
+  String names(EffectsSummary summary) =>
+      _soundLine(summary) ?? _partsOf(summary.speedPitch, summary.effects).join(_separator);
 
   /// Under "Effects": what is on, as far as it fits.
   String line(EffectsSummary summary) {
     if (summary.isOff) return _l10n.effectsAllOff;
-    final names = _names(summary);
+    if (_soundLine(summary) case final sound?) return sound;
+    final names = _partsOf(summary.speedPitch, summary.effects);
     final all = names.join(_separator);
     final isLong = names.length > _mostNames || all.length > _longestLine;
     return isLong ? _l10n.effectsCountOn(names.length) : all;
   }
 
-  List<String> _names(EffectsSummary summary) {
-    if (summary.pickedId case final id?) return [readyMadeName(id)];
+  String? _soundLine(EffectsSummary summary) {
+    final name = sourceName(summary);
+    if (name == null || summary.pickedId != null) return name;
+    return _l10n.effectsChangedSound(name);
+  }
+
+  /// "Speed 0.85×, 4 effects": the line of one of Your sounds in their list.
+  String shortLine(SoundContent content) {
+    final effects = [
+      for (final effect in SoundEffect.shownInSheet)
+        if (effect.amountIn(content.effects) != 0) effect,
+    ];
+    final isLong = effects.length > _mostNames;
+    return [
+      ..._partsOf(content.speedPitch, isLong ? const [] : effects),
+      if (isLong) _l10n.effectsCount(effects.length),
+    ].join(_separator);
+  }
+
+  List<String> _partsOf(SoundSpeedPitch speedPitch, List<SoundEffect> effects) {
     final format = SpeedPitchFormat(_l10n);
     return [
       // A pitch that follows the speed is not named: the speed says it.
-      if (summary.speedPitch.speed case final speed?) _l10n.effectsSpeedOn(format.speed(speed)),
-      if (summary.speedPitch.pitchSemitones case final pitch?)
-        _l10n.effectsPitchOn(format.pitch(pitch)),
-      for (final effect in summary.effects) nameOf(effect),
+      if (speedPitch.speed case final speed?) _l10n.effectsSpeedOn(format.speed(speed)),
+      if (speedPitch.pitchSemitones case final pitch?) _l10n.effectsPitchOn(format.pitch(pitch)),
+      for (final effect in effects) nameOf(effect),
     ];
   }
 
   /// Under "Speed and pitch" while the sound sets what is heard there, [playing]: a change there
-  /// changes the sound. Null when it sets neither.
-  String? setBySound(SoundSpeedPitch playing, {required String? pickedId}) {
+  /// changes the sound. Null when it sets neither. [pickedName] is null for a changed sound.
+  String? setBySound(SoundSpeedPitch playing, {required String? pickedName}) {
     if (playing.isNone) return null;
     final what = switch (playing) {
       SoundSpeedPitch(speed: _?, pitchSemitones: _?) => 'both',
       SoundSpeedPitch(speed: _?) => 'speed',
       _ => 'pitch',
     };
-    return pickedId == null
+    return pickedName == null
         ? _l10n.speedPitchSetByEffects(what)
-        : _l10n.speedPitchSetBySound(what, readyMadeName(pickedId));
+        : _l10n.speedPitchSetBySound(what, pickedName);
   }
 }

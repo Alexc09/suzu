@@ -85,9 +85,11 @@ class _SpeedPitchSheetState extends ConsumerState<SpeedPitchSheet> {
     final tuning = ref.watch(tuningProvider).speedPitch;
     final value = ref.watch(speedPitchProvider);
     final summary = ref.watch(effectsSummaryProvider);
-    final setBySound = EffectsWording(
-      l10n,
-    ).setBySound(_soundOfDrag ?? summary.playingSpeedPitch, pickedId: summary.pickedId);
+    final wording = EffectsWording(l10n);
+    final setBySound = wording.setBySound(
+      _soundOfDrag ?? summary.playingSpeedPitch,
+      pickedName: summary.pickedId == null ? null : wording.sourceName(summary),
+    );
     final cardColor = colors.surface;
     return BottomSheetFrame(
       title: l10n.speedPitchTitle,

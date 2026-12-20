@@ -174,7 +174,7 @@ void main() {
         final c = await start();
         effects(c).setSetting(EffectSetting.delayPingPong, 1);
         effects(c).setSetting(EffectSetting.vocalsCut, 24);
-        effects(c).pickReadyMade('lofi');
+        effects(c).pickSound('lofi');
         await pumpEventQueue();
         expect(service.effects.settings, {
           EffectSetting.lofiCutoff: 20.0,
@@ -192,7 +192,7 @@ void main() {
         final cleared = effects(c).clear();
         await pumpEventQueue();
         expect(service.effects.settings, isEmpty);
-        effects(c).undoClear(cleared);
+        effects(c).putBack(cleared);
         await pumpEventQueue();
         expect(service.effects.settings, {
           EffectSetting.lofiCutoff: 20.0,
@@ -210,7 +210,7 @@ void main() {
 
     test('a setting un-picks the ready-made sound only if its effect is on', () async {
       final c = await start();
-      effects(c).pickReadyMade('lofi');
+      effects(c).pickSound('lofi');
       effects(c).setSetting(EffectSetting.reverbDecay, 5);
       await pumpEventQueue();
       expect(c.read(effectsSummaryProvider).pickedId, 'lofi');
@@ -223,7 +223,7 @@ void main() {
       'kept over a restart, with the picked sound when only an effect that is off differs',
       () async {
         final c = await start();
-        effects(c).pickReadyMade('singAlong');
+        effects(c).pickSound('singAlong');
         effects(c).setSetting(EffectSetting.delayTone, 80);
         await pumpEventQueue();
         c.dispose();
@@ -284,7 +284,7 @@ void main() {
       await pumpEventQueue();
       expect([service.effects.filter, service.effects.phaser], [0, 0]);
       expect(service.effects.settings, isEmpty);
-      effects(c).undoClear(cleared);
+      effects(c).putBack(cleared);
       await pumpEventQueue();
       expect([service.effects.filter, service.effects.phaser], [70, 40]);
       expect(service.effects.settings[EffectSetting.phaserStages], 8.0);
@@ -297,7 +297,7 @@ void main() {
       expect(parsed.problems, isNot(contains(startsWith('effects.readyMade'))));
       final c = await start(tuning: parsed.tuning);
       effects(c).setSetting(EffectSetting.compressorThreshold, -30);
-      effects(c).pickReadyMade('dreamy');
+      effects(c).pickSound('dreamy');
       await pumpEventQueue();
       expect(
         service.effects,
@@ -339,7 +339,7 @@ void main() {
   group('Slowed + reverb gives the user\'s own speed and pitch back', () {
     test('picked, it plays slowed; switched off, the own ones; on again, slowed', () async {
       final c = await startWithOwnSpeed();
-      effects(c).pickReadyMade('slowed');
+      effects(c).pickSound('slowed');
       await pumpEventQueue();
       expect(plays(c, slowed), isTrue);
       expect(service.effects, _designed['slowed']!.effects);
@@ -357,14 +357,14 @@ void main() {
 
     test('Clear gives them back, and Undo takes them again', () async {
       final c = await startWithOwnSpeed();
-      effects(c).pickReadyMade('slowed');
+      effects(c).pickSound('slowed');
       await pumpEventQueue();
       final cleared = effects(c).clear();
       await pumpEventQueue();
       expect(plays(c, own), isTrue);
       expect(c.read(effectsSummaryProvider).isAnySet, isFalse);
 
-      effects(c).undoClear(cleared);
+      effects(c).putBack(cleared);
       await pumpEventQueue();
       expect(plays(c, slowed), isTrue);
       expect(c.read(effectsSummaryProvider).pickedId, 'slowed');
@@ -372,16 +372,16 @@ void main() {
 
     test('another sound, or a second tap on the chip, gives them back', () async {
       final c = await startWithOwnSpeed();
-      effects(c).pickReadyMade('slowed');
+      effects(c).pickSound('slowed');
       await pumpEventQueue();
-      effects(c).pickReadyMade('lofi');
+      effects(c).pickSound('lofi');
       await pumpEventQueue();
       expect(plays(c, own), isTrue);
       expect(service.effects, _designed['lofi']!.effects);
 
-      effects(c).pickReadyMade('slowed');
+      effects(c).pickSound('slowed');
       await pumpEventQueue();
-      effects(c).pickReadyMade('slowed');
+      effects(c).pickSound('slowed');
       await pumpEventQueue();
       expect(plays(c, own), isTrue);
       expect(service.effects.reverb, 0);
@@ -390,7 +390,7 @@ void main() {
     test('a speed set meanwhile changes the sound and un-picks the chip; the own one still comes '
         'back', () async {
       final c = await startWithOwnSpeed();
-      effects(c).pickReadyMade('slowed');
+      effects(c).pickSound('slowed');
       await pumpEventQueue();
       effects(c).setSoundSpeed(1.5);
       expect(c.read(effectsSummaryProvider).pickedId, isNull);
@@ -408,7 +408,7 @@ void main() {
 
     test('also when the app was closed in between, while on and while off', () async {
       var c = await startWithOwnSpeed();
-      effects(c).pickReadyMade('slowed');
+      effects(c).pickSound('slowed');
       await pumpEventQueue();
       c.dispose();
 
@@ -431,7 +431,7 @@ void main() {
 
     test('a closed app between the two writes plays what the effects say', () async {
       var c = await startWithOwnSpeed();
-      effects(c).pickReadyMade('slowed');
+      effects(c).pickSound('slowed');
       await pumpEventQueue();
       c.dispose();
       // The playback service saved "off", the app had no time to give the speed back.
@@ -445,7 +445,7 @@ void main() {
     'after a restore it reads the effects again, and drops a pick they no longer match',
     () async {
       final c = await start();
-      effects(c).pickReadyMade('singAlong');
+      effects(c).pickSound('singAlong');
       await pumpEventQueue();
       service.effects = const SoundEffects(isOn: true, lowerVocals: 40);
       await effects(c).reloadSaved();
@@ -458,7 +458,7 @@ void main() {
     'a restored backup without a ready-made sound plays the backup\'s own speed and pitch',
     () async {
       final c = await start();
-      effects(c).pickReadyMade('slowed');
+      effects(c).pickSound('slowed');
       await pumpEventQueue();
       expect(plays(c, slowed), isTrue);
       // What RestoreActions does after the backup replaced the settings file and the effects.
@@ -476,10 +476,10 @@ void main() {
 
   test('a changed room un-picks only while Reverb is on', () async {
     final c = await start();
-    effects(c).pickReadyMade('singAlong');
+    effects(c).pickSound('singAlong');
     effects(c).setRoom(ReverbRoom.smallRoom);
     expect(c.read(effectsSummaryProvider).pickedId, 'singAlong');
-    effects(c).pickReadyMade('cathedral');
+    effects(c).pickSound('cathedral');
     effects(c).setRoom(ReverbRoom.stage);
     expect(c.read(effectsSummaryProvider).pickedId, isNull);
   });
@@ -495,7 +495,7 @@ void main() {
           effects(c).setSetting(EffectSetting.reverbPreDelay, 100);
           effects(c).setSetting(EffectSetting.vocalsBand, 2);
           effects(c).setSetting(EffectSetting.widthMonoBass, 0);
-          effects(c).pickReadyMade(id);
+          effects(c).pickSound(id);
           await pumpEventQueue();
           expect(service.effects, designed.effects);
           expect(c.read(effectsSummaryProvider).pickedId, id);
@@ -542,7 +542,7 @@ void main() {
       () async {
         final c = await startWithOwnSpeed();
         final nightcore = SpeedPitch(speed: 1.25, pitchSemitones: SpeedPitch.recordPitchOf(1.25));
-        effects(c).pickReadyMade('nightcore');
+        effects(c).pickSound('nightcore');
         await pumpEventQueue();
         expect(plays(c, nightcore), isTrue);
         effects(c).setOn(isOn: false);
@@ -555,19 +555,19 @@ void main() {
         final cleared = effects(c).clear();
         await pumpEventQueue();
         expect(plays(c, own), isTrue, reason: 'cleared');
-        effects(c).undoClear(cleared);
+        effects(c).putBack(cleared);
         await pumpEventQueue();
         expect(plays(c, nightcore), isTrue, reason: 'Undo');
         expect(c.read(effectsSummaryProvider).pickedId, 'nightcore');
         expect(service.effects, _designed['nightcore']!.effects);
 
-        effects(c).pickReadyMade('vaporwave');
+        effects(c).pickSound('vaporwave');
         await pumpEventQueue();
         expect(
           plays(c, SpeedPitch(speed: 0.75, pitchSemitones: SpeedPitch.recordPitchOf(0.75))),
           isTrue,
         );
-        effects(c).pickReadyMade('cathedral');
+        effects(c).pickSound('cathedral');
         await pumpEventQueue();
         expect(plays(c, own), isTrue, reason: 'another sound');
       },
@@ -575,7 +575,7 @@ void main() {
 
     test('a restart keeps Nightcore picked, with its knobs and its speed', () async {
       var c = await startWithOwnSpeed();
-      effects(c).pickReadyMade('nightcore');
+      effects(c).pickSound('nightcore');
       await pumpEventQueue();
       c.dispose();
       c = await start();
@@ -585,7 +585,7 @@ void main() {
         plays(c, SpeedPitch(speed: 1.25, pitchSemitones: SpeedPitch.recordPitchOf(1.25))),
         isTrue,
       );
-      effects(c).pickReadyMade('nightcore');
+      effects(c).pickSound('nightcore');
       await pumpEventQueue();
       expect(plays(c, own), isTrue, reason: 'the own ones survived the restart');
     });
@@ -594,7 +594,7 @@ void main() {
       'a knob changed on an effect that is on un-picks; the sound and the other dots stay',
       () async {
         final c = await start();
-        effects(c).pickReadyMade('cathedral');
+        effects(c).pickSound('cathedral');
         effects(c).setSetting(EffectSetting.reverbDecay, 6);
         await pumpEventQueue();
         expect(c.read(effectsSummaryProvider).pickedId, isNull);
@@ -611,7 +611,7 @@ void main() {
 
     test('Standard sound on one of its effects un-picks and leaves the others\' knobs', () async {
       final c = await start();
-      effects(c).pickReadyMade('dreamy');
+      effects(c).pickSound('dreamy');
       effects(c).resetSettings(SoundEffect.reverb);
       await pumpEventQueue();
       expect(c.read(effectsSummaryProvider).pickedId, isNull);
@@ -622,7 +622,7 @@ void main() {
 
     test('a knob of an effect the sound leaves off keeps the chip', () async {
       final c = await start();
-      effects(c).pickReadyMade('cathedral');
+      effects(c).pickSound('cathedral');
       effects(c).setSetting(EffectSetting.flangerFeedback, 70);
       await pumpEventQueue();
       expect(c.read(effectsSummaryProvider).pickedId, 'cathedral');
@@ -648,17 +648,20 @@ void main() {
       },
     );
 
-    group('what the bar says once it is un-picked', () {
+    group('what the bar says for the same set by hand', () {
       final wording = EffectsWording(lookupAppLocalizations(const Locale('en')));
 
       Future<String> lineAfter(String id, {double? speedByHand, bool removeOwnKnob = true}) async {
         final c = await start();
-        effects(c).pickReadyMade(id);
+        effects(c).pickSound(id);
         await pumpEventQueue();
         if (speedByHand != null) effects(c).setSoundSpeed(speedByHand);
         if (removeOwnKnob) effects(c).setSetting(EffectSetting.reverbDecay, 2);
         await pumpEventQueue();
-        return wording.names(c.read(effectsSummaryProvider));
+        final state = c.read(effectsProvider);
+        final speedPitch = c.read(effectsSummaryProvider).speedPitch;
+        final byHand = removeOwnKnob ? state.withSource() : state;
+        return wording.names(EffectsSummary.of(byHand, speedPitch, const OwnSounds()));
       }
 
       test('the speed with its value, and nothing of it once it is back at 1×', () async {
