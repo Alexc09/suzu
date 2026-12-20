@@ -49,22 +49,23 @@ class WidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_LIKE -> onLike(intent.getLongExtra(EXTRA_SONG_ID, 0L))
-            ACTION_SHUFFLE_ALL -> startShuffleAll(context)
+            ACTION_SHUFFLE_ALL -> startService(context, ACTION_SHUFFLE_ALL)
             ACTION_PLAY -> onPlay(context)
         }
     }
 
-    private fun startShuffleAll(context: Context) {
+    /** [action]: [ACTION_SHUFFLE_ALL] or [ACTION_PLAY]. */
+    private fun startService(context: Context, action: String) {
         val start = Intent(context, PlaybackService::class.java)
-            .setAction(ACTION_SHUFFLE_ALL)
-            .putExtra(EXTRA_TOKEN, ShuffleAllToken.issue())
+            .setAction(action)
+            .putExtra(EXTRA_TOKEN, WidgetStartToken.issue())
         ContextCompat.startForegroundService(context, start)
     }
 
     /**
-     * When Android ended the app, the widget still shows the last song, but the queue is gone. Play
-     * then does what the widget offers without a queue, Shuffle all; a play key would only start an
-     * empty player. With no songs to shuffle, the redraw makes the next tap open the app.
+     * When Android ended the app, the widget still shows the last song, but the player is gone. The
+     * service then goes on with the saved queue, or starts Shuffle all when there is none. With no
+     * songs at all, the widget is drawn again, and the next tap opens the app.
      */
     private fun onPlay(context: Context) {
         val widgets = PlayerWidgetUpdater.inThisProcess(context)
@@ -73,13 +74,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
             return
         }
         val pending = goAsync()
-        widgets.redraw {
-            try {
-                if (widgets.canShuffleAll()) startShuffleAll(context)
-            } finally {
-                pending.finish()
-            }
-        }
+        widgets.startOrRedraw({ startService(context, ACTION_PLAY) }, onDone = pending::finish)
     }
 
     /** The heart: Flutter adds or removes the song, as the heart in Now playing does. */
@@ -94,16 +89,16 @@ class WidgetActionReceiver : BroadcastReceiver() {
         const val ACTION_SHUFFLE_ALL = "dev.musicplayer.music_player.widget.SHUFFLE_ALL"
         const val ACTION_PLAY = "dev.musicplayer.music_player.widget.PLAY"
         const val EXTRA_SONG_ID = "songId"
-        const val EXTRA_TOKEN = "shuffleAllToken"
+        const val EXTRA_TOKEN = "widgetStartToken"
     }
 }
 
 /**
  * One-time token the receiver puts on the service intent. [PlaybackService] is exported (the car
  * and media buttons bind to it), so an outside app could send the same action; only an intent
- * with a token this process issued and has not used yet starts Shuffle all.
+ * with a token this process issued and has not used yet starts music.
  */
-object ShuffleAllToken {
+object WidgetStartToken {
     private val issued = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     fun issue(): String = java.util.UUID.randomUUID().toString().also { issued.add(it) }
@@ -197,22 +192,23 @@ class PlayerWidgetUpdater(
     /** The playback service runs and has a song in its queue. */
     val hasSong: Boolean get() = player != null
 
-    /** Reads a file: not on the main thread. */
-    fun canShuffleAll(): Boolean = songCount() > 0
-
     /** The service's player now; null when the service stops (the widgets offer Shuffle all). */
     fun push(snapshot: PlayerSnapshot?) {
         player = snapshot
         redraw()
     }
 
-    fun redraw(onDone: () -> Unit = {}) {
-        worker.execute {
-            try {
-                draw()
-            } finally {
-                onDone()
-            }
+    fun redraw(onDone: () -> Unit = {}) = onWorker(onDone, ::draw)
+
+    /** [start]s the music if the library has songs; else the widgets are drawn without a song. */
+    fun startOrRedraw(start: () -> Unit, onDone: () -> Unit) =
+        onWorker(onDone) { if (songCount() > 0) start() else draw() }
+
+    private fun onWorker(onDone: () -> Unit, work: () -> Unit) = worker.execute {
+        try {
+            work()
+        } finally {
+            onDone()
         }
     }
 

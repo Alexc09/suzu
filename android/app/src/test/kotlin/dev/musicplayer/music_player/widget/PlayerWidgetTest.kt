@@ -258,14 +258,14 @@ class PlayerWidgetTest {
         val started = shadowOf(context as android.app.Application).nextStartedService
         assertEquals(PlaybackService::class.java.name, started.component?.className)
         val token = started.getStringExtra(WidgetActionReceiver.EXTRA_TOKEN)
-        assertTrue(ShuffleAllToken.consume(token))
-        assertFalse("a token works once", ShuffleAllToken.consume(token))
-        assertFalse("another app has no token", ShuffleAllToken.consume(null))
-        assertFalse(ShuffleAllToken.consume("guess"))
+        assertTrue(WidgetStartToken.consume(token))
+        assertFalse("a token works once", WidgetStartToken.consume(token))
+        assertFalse("another app has no token", WidgetStartToken.consume(null))
+        assertFalse(WidgetStartToken.consume("guess"))
     }
 
     @Test
-    fun playWithTheAppGoneStartsShuffleAllAndWithAQueuePlaysIt() {
+    fun playWithTheAppGoneAsksTheServiceToGoOnAndWithAQueuePlaysIt() {
         val app = context as android.app.Application
         val play = shadowOf(PlayerWidgetIntents(context).playPause(isPlaying = false)).savedIntent
         assertEquals(WidgetActionReceiver::class.java.name, play.component?.className)
@@ -287,10 +287,12 @@ class PlayerWidgetTest {
             return shadowOf(app).nextStartedService
         }
 
-        assertEquals("no songs to shuffle", null, tapPlay())
+        assertEquals("no songs to play", null, tapPlay())
 
         CarLibraryStore.inThisProcess(context).save(CarTestKit.snapshotJson)
-        assertEquals(WidgetActionReceiver.ACTION_SHUFFLE_ALL, tapPlay()?.action)
+        val goOn = tapPlay()
+        assertEquals(WidgetActionReceiver.ACTION_PLAY, goOn?.action)
+        assertTrue(WidgetStartToken.consume(goOn?.getStringExtra(WidgetActionReceiver.EXTRA_TOKEN)))
 
         widgets.push(PlayerSnapshot(7, 42, "Paper Lanterns", "Made-Up Band", isPlaying = false, positionMs = 0, durationMs = 1))
         try {
