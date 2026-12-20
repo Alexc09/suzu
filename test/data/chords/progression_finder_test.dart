@@ -137,6 +137,16 @@ void main() {
     expect(_names(_find('E♭ F C G ${_times(8, 'Am F C G')}')), [('6-4-1-5', 'axis')]);
   });
 
+  test('two starts that are as likely, with other names: the numbers only', () {
+    // The C before the loop can be the last chord of the part before, or the loop's first one.
+    final verse = _times(4, 'F Dm Em C');
+    final found = _find('$verse ${_times(6, 'Am F G C')}').first;
+    expect(found.name, isNull);
+    expect(found.numbers, anyOf('6-4-5-1', '1-6-4-5'));
+    // Both starts have the same name.
+    expect(_find('$verse ${_times(6, 'G Am F C')}').first.name, 'axis');
+  });
+
   test('12-bar blues needs its own lengths', () {
     expect(_names(_find(_times(8, 'C F C G F'))), [('1-4-1-5-4', null)]);
   });

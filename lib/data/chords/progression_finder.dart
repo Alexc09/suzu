@@ -32,6 +32,10 @@ const int _minChainSteps = 5;
 /// one is then mostly the same loop with a change at the end.
 const double _nearlyAsMuch = 0.85;
 
+/// The same loop has other names from other starting chords. When another start is this likely, next to
+/// the likeliest one, the loop shows without a name.
+const double _aboutAsLikely = 0.7;
+
 /// How far a step's share of a round may be from the known one (12-bar blues).
 const double _barsTolerance = 0.07;
 
@@ -68,6 +72,7 @@ typedef _Run = ({
   int from,
   int end,
   int loopStart,
+  int loopEnd,
   int matched,
   Duration length,
   List<Duration> lengths,
@@ -83,36 +88,41 @@ class _Cover {
   final List<KnownProgression> _known;
   final Duration length;
 
-  bool get isNamed => shown?.name != null;
+  /// In the table, also when its name is not sure.
+  bool get isKnown => shown?.isKnown ?? false;
 
   /// Null: not a loop to show, because it has no name and does not fit the key. Often the key is wrong
   /// then, and so are the numbers.
-  late final ({List<ProgressionStep> steps, String? name})? shown = _shown();
+  late final ({List<ProgressionStep> steps, String? name, bool isKnown})? shown = _shown();
 
-  ({List<ProgressionStep> steps, String? name})? _shown() {
+  ({List<ProgressionStep> steps, String? name, bool isKnown})? _shown() {
     final count = loop.length;
     final chain = _known
         .where((progression) => progression.isChain && identical(progression.steps, loop))
         .firstOrNull;
-    if (chain != null) return (steps: _stepsFrom(0), name: chain.name);
+    if (chain != null) return (steps: _stepsFrom(0), name: chain.name, isKnown: true);
     final starts = _startTimes();
-    ({int start, String name})? best;
-    for (final progression in _known) {
-      for (var start = 0; start < count; start++) {
-        if (!_isAt(progression, start)) continue;
-        if (best == null || starts[start] > starts[best.start]) {
-          best = (start: start, name: progression.name);
-        }
-      }
-    }
-    var start = best?.start ?? 0;
-    if (best == null) {
-      if (!loop.every(_fitsKey)) return null;
-      for (var i = 1; i < count; i++) {
-        if (starts[i] > starts[start]) start = i;
-      }
-    }
-    return (steps: _stepsFrom(start), name: best?.name);
+    final names = {
+      for (var start = 0; start < count; start++)
+        start: _known.where((progression) => _isAt(progression, start)).firstOrNull?.name,
+    };
+    final named = [
+      for (final progression in _known)
+        for (var start = 0; start < count; start++)
+          if (_isAt(progression, start)) start,
+    ];
+    if (named.isEmpty && !loop.every(_fitsKey)) return null;
+    int likeliest(Iterable<int> steps) =>
+        steps.reduce((best, step) => starts[step] > starts[best] ? step : best);
+    final all = Iterable<int>.generate(count);
+    if (named.isEmpty) return (steps: _stepsFrom(likeliest(all)), name: null, isKnown: false);
+    final best = likeliest(named);
+    final isUnsure = named.any(
+      (step) => names[step] != names[best] && starts[step] >= starts[best] * _aboutAsLikely,
+    );
+    return isUnsure
+        ? (steps: _stepsFrom(likeliest(all)), name: null, isKnown: true)
+        : (steps: _stepsFrom(best), name: names[best], isKnown: true);
   }
 
   List<ProgressionStep> _stepsFrom(int start) => [
@@ -123,21 +133,25 @@ class _Cover {
       (semitones: semitones, isMinor: isMinor ?? isMinorInScale(semitones)),
   ];
 
-  /// For each step of the loop, how much of the song goes round from it. Only where the loop begins
-  /// anew: a run that goes on after a few wrong chords says nothing about its start, and one that
-  /// begins with them started that many steps earlier. After other chords only whole rounds say
-  /// something, because the last of those chords can fit the loop by chance.
+  /// For each step of the loop, how much of the song can go round from it. Only where the loop begins
+  /// anew: a run that goes on after a few wrong chords says nothing about its start. A song's first
+  /// wrong chords can stand for the loop's first ones, and the last chord before the loop can fit it by
+  /// chance; then more than one step is possible.
   List<Duration> _startTimes() {
     final count = loop.length;
     final starts = List.filled(count, Duration.zero);
     for (final (index, run) in runs.indexed) {
       final isFirst = index == 0 || runs[index - 1].part != run.part;
       final stepsBefore = run.from - (isFirst ? 0 : runs[index - 1].end);
-      final hasWholeRounds = run.matched % count == 0;
-      if (hasWholeRounds && (isFirst || stepsBefore >= count)) {
-        starts[run.loopStart] += run.length;
-      } else if (isFirst && stepsBefore < count) {
-        starts[(run.loopStart - stepsBefore) % count] += run.length;
+      final stepsOver = (run.loopEnd - run.loopStart) % count;
+      final possible = <int>{
+        if (isFirst || stepsBefore >= count) run.loopStart,
+        if (isFirst && stepsOver > 0 && stepsBefore < count) run.loopStart - stepsBefore,
+        if (stepsBefore >= count)
+          for (var i = 1; i <= stepsOver; i++) run.loopStart + i,
+      };
+      for (final start in possible) {
+        starts[start % count] += run.length;
       }
     }
     return starts;
@@ -182,7 +196,7 @@ _Cover? _bestOf(
   List<KnownProgression> known, {
   required Duration minLength,
 }) {
-  bool isEnough(_Cover? cover) => cover != null && cover.isNamed && cover.length >= minLength;
+  bool isEnough(_Cover? cover) => cover != null && cover.isKnown && cover.length >= minLength;
   final loops = [
     for (final loop in _loopsIn(parts))
       _coverOf(parts, loop, known, minSteps: loop.length * _minRounds),
@@ -216,7 +230,7 @@ _Cover? _pick(List<_Cover> covers) {
   final most = covers.map((cover) => cover.length).reduce((a, b) => a > b ? a : b);
   final good = covers.where((cover) => cover.length >= most * _nearlyAsMuch).toList()
     ..sort((a, b) {
-      if (a.isNamed != b.isNamed) return a.isNamed ? -1 : 1;
+      if (a.isKnown != b.isKnown) return a.isKnown ? -1 : 1;
       final bySteps = a.loop.length.compareTo(b.loop.length);
       return bySteps != 0 ? bySteps : b.length.compareTo(a.length);
     });
@@ -323,6 +337,7 @@ _Run? _follow(
   var step = from;
   var matched = 0;
   var end = from;
+  var loopEnd = start;
   var sinceMistake = count * roundsPerMistake;
   while (step < part.length) {
     if (fits(step, place)) {
@@ -332,6 +347,7 @@ _Run? _follow(
       step++;
       place++;
       end = step;
+      loopEnd = place;
       continue;
     }
     // The same root, once major and once minor, is one chord of the loop.
@@ -359,6 +375,7 @@ _Run? _follow(
     from: from,
     end: end,
     loopStart: start,
+    loopEnd: loopEnd,
     matched: matched,
     length: lengths.fold(Duration.zero, (sum, length) => sum + length),
     lengths: lengths,
