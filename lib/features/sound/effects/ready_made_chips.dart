@@ -232,7 +232,8 @@ class _ReadyMadeChipState extends State<_ReadyMadeChip> {
                   // The check takes the icon's place at the same size, so a pick moves nothing.
                   Icon(widget.isPicked ? AppIcons.check : widget.icon, size: iconSize, color: ink),
                   const SizedBox(width: AppSpacing.xs),
-                  Text(widget.name, style: textStyle),
+                  // Large text can be wider than the column in landscape: the words then wrap.
+                  Flexible(child: Text(widget.name, style: textStyle)),
                 ],
               ),
             ),

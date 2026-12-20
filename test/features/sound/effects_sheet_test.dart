@@ -1023,6 +1023,30 @@ void main() {
       await finish(tester);
     });
 
+    testWidgets('landscape on a small phone at 200%: every ready-made chip stays inside its '
+        'column, its words on more lines', (tester) async {
+      await open(tester, size: const Size(640, 360), textScale: 2);
+      expect(tester.takeException(), isNull);
+      final column = tester.getRect(find.byType(ReadyMadeChips));
+      for (final words
+          in find
+              .descendant(of: find.byType(ReadyMadeChips), matching: find.byType(Text))
+              .evaluate()) {
+        final name = (words.widget as Text).data!;
+        final chipRect = tester.getRect(
+          find.ancestor(of: chip(name), matching: find.byType(InkWell)).first,
+        );
+        expect(chipRect.right, lessThanOrEqualTo(column.right), reason: name);
+        final wordsRect = tester.getRect(chip(name));
+        expect(chipRect.contains(wordsRect.topLeft), isTrue, reason: name);
+        expect(chipRect.contains(wordsRect.bottomRight), isTrue, reason: name);
+      }
+      final style = tester.widget<Text>(chip('Slowed + reverb')).style!;
+      final height = tester.getSize(chip('Slowed + reverb')).height;
+      expect(height, greaterThan(style.fontSize! * 2 * 2), reason: 'two lines');
+      await finish(tester);
+    });
+
     testWidgets('landscape: Stereo width, alone in the last row, fills it, and its settings '
         'point at its control', (tester) async {
       await open(tester, size: const Size(800, 360));
