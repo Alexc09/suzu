@@ -461,7 +461,7 @@ int _agreeing(LrclibRecord best, List<_Candidate> candidates, LyricsTitlesConfig
       .length;
 }
 
-final _lrcTime = RegExp(r'\[[^\]]*\]|<[^>]*>');
+final _lrcTime = RegExp(r'\[[^\[\]]*\]|<[^<>]*>');
 
 String _lyricText(LrclibRecord record) =>
     record.plainLyrics ?? record.syncedLyrics?.replaceAll(_lrcTime, ' ') ?? '';

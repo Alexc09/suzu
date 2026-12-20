@@ -390,7 +390,7 @@ void main() {
       );
       expect(find.text('Find lyrics online'), findsOneWidget);
       expect(
-        find.text('Searches LRCLIB for this title and artist.'),
+        find.text('Searches LRCLIB by title, artist, album and length.'),
         findsOneWidget,
       );
       expect(fakes.http.requests, isEmpty);

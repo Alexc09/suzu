@@ -306,6 +306,20 @@ void main() {
     expect(await lookUp('Velvet Comet - Full', [full]), finds(full));
   });
 
+  test('names and texts of 100,000 brackets do not hold up the search', () async {
+    final watch = Stopwatch()..start();
+    for (final sign in ['[', '(', '<', '【', '（', ' -', "'"]) {
+      final long = sign * 100000;
+      final hostile = record(long, long, album: long, words: long);
+      final song = record('Lantern', 'Velvet Comet');
+      expect(await lookUp('Lantern', [hostile, song], artist: 'Velvet Comet'), finds(song));
+      await lookUp('Velvet Comet - $long', [hostile], artist: long, album: long);
+      await lookUp('$long Velvet Comet', [hostile]);
+    }
+    // Before the limits, one such text alone took 40 seconds.
+    expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
+  }, timeout: const Timeout(Duration(minutes: 1)));
+
   test('a text that only says who made the song is no lyrics', () async {
     final credits = record(
       'Lantern', 'Velvet Comet', words: 'Artist: Velvet Comet\r\nAlbum: Gifts\r\nTitle: Lantern\r\n',

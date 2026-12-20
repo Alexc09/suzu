@@ -5,6 +5,15 @@ import 'lyrics_models.dart';
 import 'lyricsfile_converter.dart';
 import 'word_times_check.dart';
 
+/// No song, artist or album name is longer than this. Reading a name takes time that grows with the
+/// square of its length, and anyone can publish a record or rename a file.
+const int _longestName = 300;
+
+/// The start of [name], at most [_longestName] letters.
+String shortenedName(String name) => name.length <= _longestName
+    ? name
+    : String.fromCharCodes(name.runes.take(_longestName));
+
 /// One LRCLIB lyrics record (https://lrclib.net/docs › Lyrics record fields), only the fields
 /// this app reads.
 @immutable
@@ -61,9 +70,9 @@ class LrclibRecord {
     final syncedLyrics = _words(json['syncedLyrics'], config);
     return LrclibRecord(
       id: id,
-      trackName: _string(json['trackName'] ?? json['name']),
-      artistName: _string(json['artistName']),
-      albumName: _string(json['albumName']),
+      trackName: _name(json['trackName'] ?? json['name']),
+      artistName: _name(json['artistName']),
+      albumName: _name(json['albumName']),
       durationSec: duration is num ? duration.toDouble() : null,
       isInstrumental: json['instrumental'] == true,
       plainLyrics: plainLyrics,
@@ -89,6 +98,7 @@ class LrclibRecord {
   /// [lyrics], or null when they only say who made the song ("Artist: …", "Title: …").
   static String? _words(Object? lyrics, LrclibConfig config) {
     if (lyrics is! String) return null;
+    if (lyrics.length > _longestCredits) return lyrics;
     final lines = [
       for (final line in lyrics.split('\n'))
         if (line.replaceAll(_lrcTime, '').trim() case final text when text.isNotEmpty) text,
@@ -100,10 +110,13 @@ class LrclibRecord {
     return lines.isNotEmpty && lines.every(isCredit) ? null : lyrics;
   }
 
-  static final _lrcTime = RegExp(r'\[[^\]]*\]|<[^>]*>');
+  /// Credits are a few short lines; a longer text has words.
+  static const int _longestCredits = 1000;
+
+  static final _lrcTime = RegExp(r'\[[^\[\]]*\]|<[^<>]*>');
   static final _label = RegExp('^([^:：]+)[:：]');
 
-  static String _string(Object? value) => value is String ? value : '';
+  static String _name(Object? value) => value is String ? shortenedName(value) : '';
   static bool _hasText(String? text) => text != null && text.trim().isNotEmpty;
 }
 
@@ -165,7 +178,7 @@ int _closeness(String wanted, String found) {
   return paddedWanted.contains(paddedFound) || paddedFound.contains(paddedWanted) ? 1 : 0;
 }
 
-final _bracketed = RegExp(r'\([^)]*\)|\[[^\]]*\]|【[^】]*】|（[^）]*）');
+final _bracketed = RegExp(r'\([^()]*\)|\[[^\[\]]*\]|【[^【】]*】|（[^（）]*）');
 final _notLetterOrDigit = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 
 /// A title or artist reduced for comparing: lower case, bracketed parts ("(Live)", "[2010

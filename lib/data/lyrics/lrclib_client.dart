@@ -76,7 +76,17 @@ class LrclibClient {
   DateTime? _blockedUntil;
 
   /// Looks up [track]. Never throws for network or server trouble: that is [LrclibFailed].
-  Future<LrclibLookup> lookUp(LyricsTrack track) => _oneAtATime(() => _lookUp(track));
+  Future<LrclibLookup> lookUp(LyricsTrack track) => _oneAtATime(() => _lookUp(_withShortNames(track)));
+
+  static LyricsTrack _withShortNames(LyricsTrack track) => LyricsTrack(
+    songId: track.songId,
+    mediaStoreId: track.mediaStoreId,
+    path: track.path,
+    title: shortenedName(track.title),
+    artist: shortenedName(track.artist),
+    album: shortenedName(track.album),
+    durationMs: track.durationMs,
+  );
 
   Future<LrclibLookup> _lookUp(LyricsTrack track) async {
     final title = track.title.trim();
