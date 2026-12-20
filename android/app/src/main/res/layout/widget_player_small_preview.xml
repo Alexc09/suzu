@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The 4x1 widget's picture in Android's widget picker: widget_player_small with made-up words and
+     the app's default Light colours, which the real widget gets in code. Change the two together (a
+     test compares them). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/widget_small_height">
+
+    <ImageView
+        android:id="@+id/widget_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_shape_card"
+        android:tint="@color/widget_preview_card" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/widget_small_padding_start"
+        android:paddingTop="@dimen/widget_small_padding_vertical"
+        android:paddingEnd="@dimen/widget_small_padding_end"
+        android:paddingBottom="@dimen/widget_small_padding_vertical">
+
+        <LinearLayout
+            android:id="@+id/widget_open"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:layout_width="@dimen/widget_small_cover"
+                android:layout_height="@dimen/widget_small_cover">
+
+                <ImageView
+                    android:id="@+id/widget_cover_tile"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/widget_shape_cover_small"
+                    android:tint="@color/widget_preview_tile" />
+
+                <ImageView
+                    android:id="@+id/widget_cover_icon"
+                    android:layout_width="@dimen/widget_icon"
+                    android:layout_height="@dimen/widget_icon"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_ic_music_note"
+                    android:tint="@color/widget_preview_on_tile" />
+
+                <ImageView
+                    android:id="@+id/widget_cover"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/widget_gap"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:lineHeight="@dimen/widget_title_line"
+                    android:maxLines="1"
+                    android:textSize="@dimen/widget_title_text"
+                    android:text="@string/widget_preview_title"
+                    android:textColor="@color/widget_preview_title" />
+
+                <TextView
+                    android:id="@+id/widget_artist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:lineHeight="@dimen/widget_artist_line"
+                    android:maxLines="1"
+                    android:textSize="@dimen/widget_artist_text"
+                    android:text="@string/widget_preview_artist"
+                    android:textColor="@color/widget_preview_artist" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/widget_play"
+            android:layout_width="@dimen/widget_small_play"
+            android:layout_height="@dimen/widget_small_play"
+            android:layout_marginStart="@dimen/widget_gap">
+
+            <ImageView
+                android:id="@+id/widget_play_background"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_shape_play_small"
+                android:tint="@color/widget_preview_play" />
+
+            <ImageView
+                android:id="@+id/widget_play_icon"
+                android:layout_width="@dimen/widget_icon"
+                android:layout_height="@dimen/widget_icon"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/widget_ic_play"
+                android:tint="@color/widget_preview_on_play" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/widget_next"
+            android:layout_width="@dimen/widget_icon_button"
+            android:layout_height="@dimen/widget_icon_button"
+            android:layout_marginStart="@dimen/widget_gap"
+            android:contentDescription="@string/widget_next"
+            android:padding="@dimen/widget_icon_button_padding"
+            android:src="@drawable/widget_ic_next"
+            android:tint="@color/widget_preview_title" />
+    </LinearLayout>
+</FrameLayout>

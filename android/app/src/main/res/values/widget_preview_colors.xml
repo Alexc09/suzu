@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The colours of the widgets' pictures in Android's widget picker (layout/widget_player_*_preview):
+     the app's default Light colours, as the app sends them for the real widgets. A test compares them
+     with the theme (test/app/widget_preview_colours_test.dart). -->
+<resources>
+    <color name="widget_preview_card">#FFE7F1FC</color>
+    <color name="widget_preview_title">#FF141B24</color>
+    <color name="widget_preview_artist">#FF4D5660</color>
+    <color name="widget_preview_play">#FF065DA0</color>
+    <color name="widget_preview_on_play">#FFF9FCFF</color>
+    <color name="widget_preview_tile">#FFC5DEF8</color>
+    <color name="widget_preview_on_tile">#FF0A2036</color>
+    <color name="widget_preview_track">#FFDCEAF8</color>
+</resources>

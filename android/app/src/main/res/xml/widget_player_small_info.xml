@@ -7,7 +7,7 @@
     android:initialLayout="@layout/widget_player_small"
     android:minWidth="250dp"
     android:minHeight="40dp"
-    android:previewLayout="@layout/widget_player_small"
+    android:previewLayout="@layout/widget_player_small_preview"
     android:resizeMode="horizontal"
     android:targetCellWidth="4"
     android:targetCellHeight="1"

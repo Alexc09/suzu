@@ -123,15 +123,54 @@ class PlayerWidgetTest {
     @Test
     fun theWidgetLayoutsHoldOnlyViewsAWidgetMayHold() {
         for (layout in listOf("widget_player_small", "widget_player_large")) {
-            // The Gradle test's working folder is the app module.
-            val tags = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
-                .parse(java.io.File("src/main/res/layout/$layout.xml"))
-                .getElementsByTagName("*")
-            val notAllowed = (0 until tags.length).map { tags.item(it).nodeName }.distinct().filterNot(::isWidgetView)
+            val notAllowed = viewsOf(layout).map { it.nodeName }.distinct().filterNot(::isWidgetView)
             assertEquals("$layout.xml", emptyList<String>(), notAllowed)
         }
         assertFalse(isWidgetView("View"))
     }
+
+    /** Without words and colours of its own the picture in the widget picker was nearly blank. */
+    @Test
+    fun theWidgetPickerShowsTheWidgetsWithWordsAndColours() {
+        val added = setOf(
+            "android:text", "android:textColor", "android:tint",
+            "android:progress", "android:progressTint", "android:progressBackgroundTint",
+        )
+        for (size in listOf("small", "large")) {
+            val info = java.io.File("src/main/res/xml/widget_player_${size}_info.xml").readText()
+            assertTrue(info.contains("previewLayout=\"@layout/widget_player_${size}_preview\""))
+
+            val preview = viewsOf("widget_player_${size}_preview")
+            assertEquals(
+                "the $size widget's own layout",
+                viewsOf("widget_player_$size").map { it.nodeName to attributesOf(it) },
+                preview.map { it.nodeName to attributesOf(it) - added },
+            )
+            for (view in preview) {
+                val attributes = attributesOf(view).keys
+                val needed = when (view.nodeName) {
+                    "TextView" -> setOf("android:text", "android:textColor")
+                    "ImageView" ->
+                        setOf("android:tint").takeIf { "android:src" in attributes }.orEmpty()
+                    else -> emptySet()
+                }
+                val name = attributesOf(view)["android:id"]
+                assertTrue("$name $needed", attributes.containsAll(needed))
+            }
+        }
+    }
+
+    /** The Gradle test's working folder is the app module. */
+    private fun viewsOf(layout: String): List<org.w3c.dom.Node> {
+        val tags = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(java.io.File("src/main/res/layout/$layout.xml"))
+            .getElementsByTagName("*")
+        return List(tags.length, tags::item)
+    }
+
+    private fun attributesOf(view: org.w3c.dom.Node): Map<String, String> =
+        List(view.attributes.length, view.attributes::item)
+            .associate { it.nodeName to it.nodeValue }
 
     /** A widget of n cells may ask for at most 70 × n − 30 dp, or launchers give it another size. */
     @Test
