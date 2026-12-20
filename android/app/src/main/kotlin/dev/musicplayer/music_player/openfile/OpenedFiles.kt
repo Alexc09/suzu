@@ -43,7 +43,7 @@ class OwnFileAccess(private val context: Context) : FileAccess {
  * The files that other apps asked this app to open, for as long as they may play. Each gets a song
  * id below zero, so it can't be mixed up with a library song (those count up from 1). Only
  * [OpenFileActivity] adds files, so a media controller can't make the player open a URI of its
- * choosing (as with KnownSongs). In memory only: the queue does not outlive the process either.
+ * choosing (as with KnownSongs). In memory only: a queue with such a file is never saved either.
  */
 class OpenedFiles(private val access: FileAccess) {
     private class Entry(val uri: Uri, val hidesDetails: Boolean, val isQueued: Boolean)

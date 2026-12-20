@@ -57,6 +57,10 @@ class PlaybackSessionCallback(
     private val hiddenTitleOf: (songId: Long) -> String? = { null },
     /** The car replaces the queue itself. */
     private val onCarQueue: () -> Unit = {},
+    /** The queue from before Android ended the app ([QueueResumption]); fails when there is none. */
+    private val resumeQueue: () -> ListenableFuture<MediaItemsWithStartPosition> = {
+        Futures.immediateFailedFuture(IllegalStateException("No queue is saved"))
+    },
     /** Lets a car's own app read the cover URIs of the browse rows. */
     private val onCarConnected: (packageName: String) -> Unit,
 ) : MediaLibrarySession.Callback {
@@ -187,6 +191,24 @@ class PlaybackSessionCallback(
         return Futures.immediateFuture(start)
     }
 
+    /**
+     * Play without a queue, from the media card or a headset: the saved queue goes on. Not in the
+     * car: Android Auto can send a play by itself when it connects.
+     */
+    @OptIn(UnstableApi::class) // onPlaybackResumption
+    override fun onPlaybackResumption(
+        mediaSession: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        isForPlayback: Boolean,
+    ): ListenableFuture<MediaItemsWithStartPosition> =
+        if (!isForPlayback || isCar(mediaSession, controller)) {
+            Futures.immediateFailedFuture(
+                IllegalStateException("No saved queue for ${controller.packageName}"),
+            )
+        } else {
+            resumeQueue()
+        }
+
     /** Like and Shuffle (place 4 and 5): see [offerExtraButtons]. */
     override fun onCustomCommand(
         session: MediaSession,
@@ -218,8 +240,19 @@ class PlaybackSessionCallback(
     ): Boolean {
         val keyEvent = keyEventOf(intent) ?: return false
         // Returning true marks the key as handled, so Media3 does not start playback.
-        return bluetoothGuard.shouldIgnore(keyEvent.keyCode, session.player.isPlaying)
+        if (bluetoothGuard.shouldIgnore(keyEvent.keyCode, session.player.isPlaying)) return true
+        return session.player.currentMediaItem == null && !isFromOwnButton(intent) &&
+            bluetoothGuard.shouldIgnoreAfterStart(keyEvent.keyCode)
     }
+
+    /**
+     * A button of the media card or a widget, not a headset key. Android hands on a key without
+     * naming the service, or (up to Android 11, to a service that was not running) with the
+     * sender's package; before Android 9 the two look the same.
+     */
+    private fun isFromOwnButton(intent: Intent): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && intent.component != null &&
+            !intent.hasExtra(Intent.EXTRA_PACKAGE_NAME)
 
     /**
      * The item rebuilt as a song this app queued, with the URI of its MediaStore audio row, or
