@@ -52,7 +52,7 @@ Future<void> showEffectsSheet(BuildContext context) async {
   message.moveToPage(page);
 }
 
-/// The equalizer's row, the bar, the ready-made sounds, Speed and pitch, and a tile for each effect.
+/// The equalizer's row, the bar, the ready-made sounds, a tile for each effect, and Speed and pitch.
 class EffectsSheet extends ConsumerStatefulWidget {
   const EffectsSheet({super.key, required this.message, required this.isMono});
 
@@ -191,10 +191,11 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
     final tiles = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        EffectsHeading(l10n.speedPitchTitle, bottom: AppSpacing.sm),
-        SpeedPitchTiles(isOneColumn: isLargeText && !isLandscape),
         EffectsHeading(l10n.effectsBarTitle, bottom: AppSpacing.sm),
         _Tiles(mostColumns: (isLandscape ? 3 : 2) - (isLargeText ? 1 : 0), isMono: widget.isMono),
+        EffectsHeading(l10n.speedPitchTitle, bottom: AppSpacing.sm),
+        SpeedPitchTiles(isOneColumn: isLargeText && !isLandscape),
+        const _HowLongEffectsStay(),
       ],
     );
     return PopScope(
@@ -392,8 +393,8 @@ class _ReadyMade extends ConsumerWidget {
   }
 }
 
-/// Reverb in a row of its own, the others side by side (one left alone fills its row), the open settings below their tile's row,
-/// the line for a mono song, and how long effects stay.
+/// Reverb in a row of its own, the others side by side (one left alone fills its row), the open
+/// settings below their tile's row, and the line for a mono song.
 class _Tiles extends ConsumerStatefulWidget {
   const _Tiles({required this.mostColumns, required this.isMono});
 
@@ -423,11 +424,11 @@ class _TilesState extends ConsumerState<_Tiles> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             AppSpacing.listSide,
             0,
             AppSpacing.listSide,
-            AppSpacing.md,
+            widget.isMono ? AppSpacing.md : AppSpacing.sm,
           ),
           child: LayoutBuilder(
             builder: (_, constraints) =>
@@ -435,14 +436,6 @@ class _TilesState extends ConsumerState<_Tiles> {
           ),
         ),
         if (widget.isMono) const _MonoLine(),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, 0),
-          child: Text(
-            AppLocalizations.of(context).effectsStay,
-            textAlign: TextAlign.center,
-            style: AppEffectsText.lastLine.copyWith(color: context.colors.onSurfaceVariant),
-          ),
-        ),
       ],
     );
   }
@@ -535,4 +528,19 @@ class _MonoLine extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The sheet's last line: "Effects stay on for every song…".
+class _HowLongEffectsStay extends StatelessWidget {
+  const _HowLongEffectsStay();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+    child: Text(
+      AppLocalizations.of(context).effectsStay,
+      textAlign: TextAlign.center,
+      style: AppEffectsText.lastLine.copyWith(color: context.colors.onSurfaceVariant),
+    ),
+  );
 }

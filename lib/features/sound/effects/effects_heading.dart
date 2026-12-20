@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_theme.dart';
 
-/// "Your sounds", "Ready-made", "Speed and pitch", "Effects".
+/// "Your sounds", "Ready-made", "Effects", "Speed and pitch".
 class EffectsHeading extends StatelessWidget {
   const EffectsHeading(this.text, {super.key, this.top = AppSpacing.md, required this.bottom});
 

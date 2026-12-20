@@ -17,8 +17,10 @@ import 'package:music_player/features/sound/effects/effect_settings_control.dart
 import 'package:music_player/features/sound/effects/effect_settings_panel.dart';
 import 'package:music_player/features/sound/effects/effect_tile.dart';
 import 'package:music_player/features/sound/effects/effects_bar.dart';
+import 'package:music_player/features/sound/effects/effects_heading.dart';
 import 'package:music_player/features/sound/effects/effects_sheet.dart';
 import 'package:music_player/features/sound/effects/ready_made_chips.dart';
+import 'package:music_player/features/sound/effects/speed_pitch_tiles.dart';
 import 'package:music_player/platform/fake_effects_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/models.dart';
@@ -105,7 +107,7 @@ void main() {
   bool plays(SpeedPitch value, {required double speed, required double pitch}) =>
       value.speed == speed && value.pitchHeard == pitch;
 
-  /// Scrolls the sheet first: the tiles of the effects start below Speed and Pitch.
+  /// Scrolls the sheet first: the last rows can be out of sight.
   Future<void> tapTile(WidgetTester tester, String name) async {
     await tester.ensureVisible(tile(name));
     await tester.pump();
@@ -611,8 +613,10 @@ void main() {
       effects.effects = const SoundEffects(isOn: true, lofi: 60);
       await open(tester, size: const Size(360, 640));
       final position = tester.state<ScrollableState>(sheetList.first).position;
-      for (final name in ['Lo-fi', 'Reverb', 'Stereo width']) {
-        await tester.ensureVisible(control(name));
+      // Stereo width is in the last row, with Speed and Pitch below it.
+      for (final name in ['Stereo width', 'Reverb', 'Lo-fi']) {
+        // At the end of the sheet, where its settings open out of sight.
+        await Scrollable.ensureVisible(tester.element(tile(name)), alignment: 1);
         await tester.pump();
         final before = position.pixels;
         await tester.tap(control(name));
@@ -620,7 +624,7 @@ void main() {
         final bar = tester.getRect(find.byKey(const GlobalObjectKey(EffectsBar)));
         final view = tester.getRect(sheetList.first);
         expect(tester.getRect(tile(name)).top, greaterThanOrEqualTo(bar.bottom), reason: name);
-        if (name == 'Lo-fi') expect(position.pixels, greaterThan(before));
+        if (name == 'Stereo width') expect(position.pixels, greaterThan(before));
         expect(tester.getRect(tile(name)).bottom, lessThanOrEqualTo(view.bottom), reason: name);
         final shown = tester.getRect(panel);
         expect(
@@ -1022,6 +1026,51 @@ void main() {
         await expectAccessibleTapTargets(tester);
         await finish(tester);
       });
+    }
+
+    for (final (layout, size) in [
+      ('upright', const Size(412, 1600)),
+      ('landscape', const Size(800, 360)),
+    ]) {
+      for (final isMono in [false, true]) {
+        testWidgets('$layout, ${isMono ? 'mono' : 'stereo'}: the effects, then Speed and pitch, '
+            'then the last line', (tester) async {
+          effects.playSong(isMono: isMono);
+          await open(tester, size: size);
+          Finder heading(String words) => find.widgetWithText(EffectsHeading, words);
+          Finder speedPitch(String name) =>
+              find.descendant(of: find.byType(SpeedPitchTiles), matching: find.text(name)).first;
+          final monoLine = find.textContaining('This song is mono.');
+          final lastLine = find.textContaining('Effects stay on for every song');
+          final parts = [
+            if (layout == 'upright') heading('Ready-made'),
+            heading('Effects'),
+            tile('Reverb'),
+            tile('Stereo width'),
+            if (isMono) monoLine,
+            heading('Speed and pitch'),
+            speedPitch('Speed'),
+            speedPitch('Pitch follows speed'),
+            lastLine,
+          ];
+          for (var i = 1; i < parts.length; i++) {
+            expect(
+              tester.getRect(parts[i]).top,
+              greaterThanOrEqualTo(tester.getRect(parts[i - 1]).bottom),
+              reason: 'part $i is below the one before it',
+            );
+          }
+          final words = find.descendant(
+            of: heading('Speed and pitch'),
+            matching: find.byType(Text),
+          );
+          final endOfEffects = tester.getRect(isMono ? monoLine : tile('Stereo width')).bottom;
+          expect(tester.getRect(words).top - endOfEffects, 12 + 8);
+          // The tiles' own space of 8 below the switch.
+          expect(tester.getRect(lastLine).top, tester.getRect(find.byType(SpeedPitchTiles)).bottom);
+          await finish(tester);
+        });
+      }
     }
 
     testWidgets('landscape: the tiles in 3 columns beside the bar', (tester) async {

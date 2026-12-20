@@ -106,6 +106,7 @@ void main() {
     await show(tester, effectsSheet());
     expect(inTile('Speed', 'Off'), findsWidgets);
     await tester.ensureVisible(tile('Speed'));
+    await tester.pump();
     await tester.tap(tile('Speed'));
     await settle(tester);
     expect(inTile('Speed', '0.85×'), findsWidgets);
@@ -151,6 +152,7 @@ void main() {
     );
     expect(hint, findsOneWidget);
     await tester.ensureVisible(tile('Speed'));
+    await tester.pump();
     await tester.tap(tile('Speed'));
     await settle(tester);
     expect(inTile('Speed', '0.8×'), findsWidgets);
@@ -164,6 +166,7 @@ void main() {
     await show(tester, effectsSheet());
     final row = find.text('Pitch follows speed');
     await tester.ensureVisible(row);
+    await tester.pump();
     await tester.tap(row);
     await settle(tester);
     expect(heard(), SpeedPitch.normal);

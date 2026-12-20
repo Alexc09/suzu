@@ -198,7 +198,7 @@ class _PitchFollowsSpeed extends StatelessWidget {
                           l10n.speedPitchFollowsSpeed,
                           style: AppEffectsText.tileName.copyWith(color: colors.onSurface),
                         ),
-                        // As high with either line: the tiles below must not move when a speed is set.
+                        // As high with either line: the line below must not move when a speed is set.
                         Stack(
                           children: [
                             for (final line in [
