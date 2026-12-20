@@ -1,0 +1,307 @@
+package dev.musicplayer.music_player.playback
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ProviderInfo
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import android.view.KeyEvent
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaSession
+import androidx.test.core.app.ApplicationProvider
+import com.google.common.util.concurrent.MoreExecutors
+import dev.musicplayer.music_player.car.CarLibraryStore
+import dev.musicplayer.music_player.car.CarTestKit
+import dev.musicplayer.music_player.widget.PlayerWidgetUpdater
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ServiceController
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.AudioDeviceInfoBuilder
+import org.robolectric.util.ReflectionHelpers
+
+/** Play goes on with the queue from before Android ended the app. Songs 1 to 5 are [CarTestKit]'s. */
+@OptIn(UnstableApi::class) // createTestOnlyControllerInfo
+@RunWith(RobolectricTestRunner::class)
+class SavedQueueTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val mainLooper = shadowOf(Looper.getMainLooper())
+    private val file by lazy { File(folder.root, "queue.json") }
+    private val store by lazy { SavedQueueStore(file, MoreExecutors.newDirectExecutorService()) }
+    private val player by lazy { ExoPlayer.Builder(context).build() }
+    private val privateIds = mutableSetOf<Long>()
+    private val keeper by lazy { SavedQueueKeeper(player, privateIds::contains, store::save) }
+    private var service: ServiceController<PlaybackService>? = null
+
+    @Before
+    fun setUp() = forgetStores()
+
+    @After
+    fun tearDown() {
+        player.release()
+        service?.destroy()
+        // The last drawing of the widgets, on their own thread, reads the library.
+        val drawn = CountDownLatch(1)
+        PlayerWidgetUpdater.inThisProcess(context).redraw(drawn::countDown)
+        drawn.await(5, TimeUnit.SECONDS)
+        forgetStores()
+    }
+
+    private fun forgetStores() {
+        ReflectionHelpers.setStaticField(SavedQueueStore::class.java, "shared", null)
+        ReflectionHelpers.setStaticField(CarLibraryStore::class.java, "shared", null)
+    }
+
+    private fun saved(): SavedQueue? = store.read { it }.get()
+
+    private fun play(vararg songIds: Long, at: Int = 0, positionMs: Long = 0) {
+        player.addListener(keeper)
+        player.setMediaItems(songIds.map(::item), at, positionMs)
+        mainLooper.idle()
+    }
+
+    private fun item(songId: Long) =
+        MediaItem.Builder().setMediaId("$songId").setUri("content://media/$songId").build()
+
+    private fun resumption(presentSongs: Set<Long>) = QueueResumption(
+        store,
+        { CarTestKit.library() },
+        { presentSongs },
+        { MediaItem.Builder().setMediaId("${it.id}").build() },
+        MoreExecutors.directExecutor(),
+    )
+
+    private fun assertNothingToResume() {
+        val resumed = resumption(presentSongs = setOf(101)).resume {}
+        assertThrows(ExecutionException::class.java) { resumed.get() }
+    }
+
+    @Test
+    fun theQueueItsPlaceAndTheRepeatModeAreSaved() {
+        play(3, 1, 2, at = 1, positionMs = 61_000)
+        assertEquals(SavedQueue(listOf(3, 1, 2), 1, 61_000, Player.REPEAT_MODE_OFF), saved())
+
+        player.repeatMode = Player.REPEAT_MODE_ALL
+        player.seekTo(2, 5_000)
+        mainLooper.idle()
+        assertEquals(SavedQueue(listOf(3, 1, 2), 2, 5_000, Player.REPEAT_MODE_ALL), saved())
+    }
+
+    @Test
+    fun aPrivateSongIsNeverSavedAndNothingIsWhileItPlays() {
+        privateIds += -1
+        play(1, -1, 2, at = 2, positionMs = 7_000)
+        assertEquals(SavedQueue(listOf(1, 2), 1, 7_000, Player.REPEAT_MODE_OFF), saved())
+
+        player.seekTo(1, 0)
+        mainLooper.idle()
+        assertNull(saved())
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun theSavedQueueGoesWithTheCard() {
+        play(1, 2)
+        keeper.onStoppedByController()
+        player.stop()
+        mainLooper.idle()
+        assertNull("dismissed", saved())
+
+        player.setMediaItem(item(3))
+        player.prepare()
+        mainLooper.idle()
+        assertEquals("a song again", listOf(3L), saved()?.songIds)
+
+        keeper.end()
+        assertNull("service ended", saved())
+
+        player.seekTo(0)
+        mainLooper.idle()
+        player.clearMediaItems()
+        mainLooper.idle()
+        assertNull("queue emptied", saved())
+    }
+
+    /** Android starts the ended service again by itself, and may end it while the card shows. */
+    @Test
+    fun aServiceThatHadNoQueueKeepsTheSavedOne() {
+        val queue = SavedQueue(listOf(1), 0, 0, Player.REPEAT_MODE_OFF)
+        store.save(queue)
+        player.addListener(keeper)
+        mainLooper.idle()
+        keeper.end()
+        assertEquals(queue, saved())
+    }
+
+    @Test
+    fun songsThatAreGoneAreSkipped() {
+        store.save(SavedQueue(listOf(1, 99, 2, 3, 4), 3, 61_000, Player.REPEAT_MODE_ALL))
+        var repeatMode = -1
+        val same = resumption(setOf(102, 103, 104)).resume { repeatMode = it }.get()
+        assertEquals(listOf("2", "3", "4"), same.mediaItems.map { it.mediaId })
+        assertEquals(1, same.startIndex)
+        assertEquals(61_000, same.startPositionMs)
+        assertEquals(Player.REPEAT_MODE_ALL, repeatMode)
+
+        val next = resumption(setOf(101, 102, 104)).resume {}.get()
+        assertEquals("the next song", "4", next.mediaItems[next.startIndex].mediaId)
+        assertEquals("from its beginning", C.TIME_UNSET, next.startPositionMs)
+    }
+
+    @Test
+    fun nothingLeftOrUnreadableGivesNoQueue() {
+        assertNothingToResume()
+        store.save(SavedQueue(listOf(2), 0, 0, Player.REPEAT_MODE_OFF))
+        assertNothingToResume()
+        val outside = """{"songIds":[1],"currentIndex":4,"positionMs":0,"repeatMode":0}"""
+        for (damaged in listOf("", "{", "[]", outside)) {
+            file.writeText(damaged)
+            assertNothingToResume()
+        }
+    }
+
+    private fun startServiceWithSavedQueue() {
+        CarLibraryStore.inThisProcess(context).save(CarTestKit.snapshotJson)
+        Robolectric.buildContentProvider(SongsOnPhone::class.java)
+            .create(ProviderInfo().apply { authority = MediaStore.AUTHORITY })
+        SavedQueueStore.inThisProcess(context).run {
+            save(SavedQueue(listOf(3, 1, 2), 1, 61_000, Player.REPEAT_MODE_ALL))
+            read {}.get()
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        mainLooper.idle()
+    }
+
+    /** As Android sends a button of the card. */
+    private fun playKey() = Intent(Intent.ACTION_MEDIA_BUTTON)
+        .setClass(context, PlaybackService::class.java)
+        .putExtra(
+            Intent.EXTRA_KEY_EVENT,
+            KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY),
+        )
+
+    private fun pressPlay(): Player {
+        service!!.withIntent(playKey()).startCommand(0, 1)
+        mainLooper.idle()
+        // The queue is read on the store's thread and set on the main one.
+        SavedQueueStore.inThisProcess(context).read {}.get()
+        mainLooper.idle()
+        return service!!.get().sessions.single().player
+    }
+
+    @Test
+    fun playOnTheCardAfterAndroidEndedTheAppGoesOnWithTheQueue() {
+        startServiceWithSavedQueue()
+        val player = pressPlay()
+        val songIds = List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }
+        assertEquals(listOf("3", "1", "2"), songIds)
+        assertEquals(1, player.currentMediaItemIndex)
+        assertEquals(61_000, player.currentPosition)
+        assertEquals(Player.REPEAT_MODE_ALL, player.repeatMode)
+        assertEquals("Paper Lanterns", player.mediaMetadata.title)
+        assertTrue(player.playWhenReady)
+    }
+
+    /** Android's Bluetooth starts the service when a car connects; the car may send a play key. */
+    @Test
+    @Config(sdk = [34])
+    fun aBluetoothDeviceThatMayJustHaveConnectedDoesNotStartTheMusic() {
+        val audio = context.getSystemService(AudioManager::class.java)
+        val headset =
+            AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP).build()
+        // The builder leaves out that it plays sound.
+        val port = ReflectionHelpers.getField<Any>(headset, "mPort")
+        ReflectionHelpers.setField(port, "mRole", AUDIO_PORT_ROLE_SINK)
+        var nowMs = 0L
+        var isAutoPlayOn = false
+        val handler = Handler(Looper.getMainLooper())
+        val guard = BluetoothResumeGuard(audio, { nowMs }, handler, { isAutoPlayOn }, onAutoPlay = {})
+        shadowOf(audio).addOutputDevice(headset, /* notifyAudioDeviceCallbacks= */ false)
+        guard.start()
+        mainLooper.idle()
+        val car = CarTestKit.session(CarTestKit.store())
+        val callback = PlaybackSessionCallback(guard, { null }, car) {}
+        val session = MediaSession.Builder(context, player).build()
+        val sender = MediaSession.ControllerInfo
+            .createTestOnlyControllerInfo("com.example", 1, 1, 0, 0, false, Bundle.EMPTY, true)
+        fun isIgnored(intent: Intent) = callback.onMediaButtonEvent(session, sender, intent)
+
+        assertTrue("a key of the headset", isIgnored(playKey().setComponent(null)))
+        val keyUpToAndroid11 = playKey().putExtra(Intent.EXTRA_PACKAGE_NAME, "com.android.bluetooth")
+        assertTrue("up to Android 11", isIgnored(keyUpToAndroid11))
+        assertFalse("the card", isIgnored(playKey()))
+        isAutoPlayOn = true
+        assertFalse("auto-play is on", isIgnored(playKey().setComponent(null)))
+        isAutoPlayOn = false
+        nowMs = BluetoothResumeRule.AUTO_PLAY_WINDOW_MS + 1
+        assertFalse("pressed later", isIgnored(playKey().setComponent(null)))
+        session.release()
+        guard.stop()
+    }
+
+    private companion object {
+        /** android.media.AudioPort.ROLE_SINK, which is hidden. */
+        const val AUDIO_PORT_ROLE_SINK = 2
+    }
+
+    /** MediaStore with [CarTestKit]'s songs. */
+    class SongsOnPhone : ContentProvider() {
+        override fun onCreate() = true
+
+        override fun query(
+            uri: Uri,
+            columns: Array<String>?,
+            where: String?,
+            args: Array<String>?,
+            order: String?,
+        ): Cursor = MatrixCursor(arrayOf(MediaStore.Audio.Media._ID)).apply {
+            CarTestKit.songs.forEach { addRow(arrayOf(it.mediaStoreId)) }
+        }
+
+        override fun getType(uri: Uri): String? = null
+
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+
+        override fun delete(uri: Uri, where: String?, args: Array<String>?) = 0
+
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            where: String?,
+            args: Array<String>?,
+        ) = 0
+    }
+}

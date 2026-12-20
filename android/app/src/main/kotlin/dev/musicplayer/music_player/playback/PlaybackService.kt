@@ -3,9 +3,7 @@ package dev.musicplayer.music_player.playback
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
-import android.content.ContentUris
 import android.content.Intent
-import android.provider.MediaStore
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -15,7 +13,6 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
@@ -25,13 +22,14 @@ import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
+import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.ListeningExecutorService
 import com.google.common.util.concurrent.MoreExecutors
 import androidx.core.content.ContextCompat
 import dev.musicplayer.music_player.BuildConfig
 import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.R
-import dev.musicplayer.music_player.car.CarSong
 import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.ResourceSessionButtonWords
 import dev.musicplayer.music_player.extras.SessionButtons
@@ -88,6 +86,7 @@ class PlaybackService : MediaLibraryService() {
     private var watchdog: PlaybackWatchdog? = null
     private var freshOutput: FreshAudioOutput? = null
     private var pausedControls: PausedControls? = null
+    private var queueKeeper: SavedQueueKeeper? = null
     private val foregroundPromise = ForegroundPromise(this)
     private var notificationId = NOTIFICATION_IDS.first()
 
@@ -211,6 +210,12 @@ class PlaybackService : MediaLibraryService() {
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         artworkExecutor = executor
         val openedFiles = OpenedFiles.inThisProcess(this)
+        val savedQueue = SavedQueueStore.inThisProcess(this)
+        queueKeeper = SavedQueueKeeper(
+            player,
+            isPrivate = { OpenedFiles.isOpenedFile(it) || openedFiles.hidesDetailsOf(it) },
+            save = savedQueue::save,
+        ).also(player::addListener)
         val callback = PlaybackSessionCallback(
             guard,
             KnownSongs.inThisProcess::mediaStoreIdOf,
@@ -220,14 +225,39 @@ class PlaybackService : MediaLibraryService() {
                 if (openedFiles.hidesDetailsOf(songId)) getString(R.string.opened_file_hidden_title) else null
             },
             onCarQueue = { openedFiles.onQueueStarts(emptyList(), openedFileId = null) },
+            resumeQueue = queueResumption(savedQueue, player),
             onCarConnected = { packageName -> CarArtwork.grantTo(this, packageName) },
         )
+        notificationId = shownCardId() ?: NOTIFICATION_IDS.first()
         useBellNotificationIcon()
         session = MediaLibrarySession.Builder(this, startPlaybackExtras(player, playbackChoices), callback)
             .setSessionActivity(openAppIntent())
             .setBitmapLoader(CacheBitmapLoader(SongArtworkBitmapLoader(ArtworkLoader(this), executor)))
             .build()
         startNowPlayingExtras(player)
+    }
+
+    /** Play found no queue, because Android ended the app since: the saved one goes on. */
+    private fun queueResumption(
+        savedQueue: SavedQueueStore,
+        player: Player,
+    ): () -> ListenableFuture<MediaItemsWithStartPosition> {
+        val resumption = QueueResumption(
+            savedQueue,
+            library = CarLibraryStore.inThisProcess(this)::current,
+            presentSongs = { QueueResumption.songsOnPhone(contentResolver) },
+            itemOf = { LibrarySongItem.of(this, it) },
+            mainThread = ContextCompat.getMainExecutor(this),
+        )
+        return {
+            resumption.resume { repeatMode ->
+                check(player.currentMediaItem == null) { "Another queue started in the meantime" }
+                OpenedFiles.inThisProcess(this).onQueueStarts(emptyList(), openedFileId = null)
+                player.repeatMode = repeatMode
+                // With a headset key Media3 may not know the session yet (startWidgetShuffleAll).
+                session?.let(::addSession)
+            }
+        }
     }
 
     /** The music notification shows Suzu's bell, as the analysis and chords notifications do. */
@@ -326,7 +356,7 @@ class PlaybackService : MediaLibraryService() {
                 val player = session?.player ?: return@execute
                 WidgetShuffleAll.start(songs, replaceQueue = { shuffled ->
                     OpenedFiles.inThisProcess(this).onQueueStarts(emptyList(), openedFileId = null)
-                    player.setMediaItems(shuffled.map(::shuffleAllItemOf), 0, 0L)
+                    player.setMediaItems(shuffled.map { LibrarySongItem.of(this, it) }, 0, 0L)
                     player.prepare()
                     player.play()
                 })
@@ -334,19 +364,6 @@ class PlaybackService : MediaLibraryService() {
         }
         return true
     }
-
-    private fun shuffleAllItemOf(song: CarSong): MediaItem = MediaItem.Builder()
-        .setMediaId(song.id.toString())
-        .setUri(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, song.mediaStoreId))
-        .setMediaMetadata(
-            MediaMetadata.Builder()
-                .setTitle(song.title)
-                .setArtist(song.artist.ifEmpty { getString(R.string.unknown_artist) })
-                .setAlbumTitle(song.album)
-                .setArtworkUri(SongArtwork.uriOf(song.mediaStoreId))
-                .build(),
-        )
-        .build()
 
     /**
      * Settings › Playback (fades, skip silence, calls, headphones): returns the player the session
@@ -363,6 +380,7 @@ class PlaybackService : MediaLibraryService() {
             onStoppedByController = {
                 dismissed.onStoppedByController()
                 paused.onStoppedByController()
+                queueKeeper?.onStoppedByController()
             },
         )
         extras.start()
@@ -396,6 +414,11 @@ class PlaybackService : MediaLibraryService() {
         triggerNotificationUpdate()
         getSystemService(NotificationManager::class.java).cancel(oldId)
     }
+
+    /** The card from before Android ended the app may still show: the music goes on in that one. */
+    private fun shownCardId(): Int? =
+        getSystemService(NotificationManager::class.java).activeNotifications
+            .map { it.id }.firstOrNull { it in NOTIFICATION_IDS }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         pausedControls?.onAppClosed()
@@ -452,6 +475,8 @@ class PlaybackService : MediaLibraryService() {
         PausedControlsReceiver.running = null
         pausedControls?.end()
         pausedControls = null
+        queueKeeper?.end()
+        queueKeeper = null
         session?.player?.let(::stopNowPlayingExtras)
         fileHold?.let(PlayingFileHoldLink.inThisProcess::unlink)
         fileHold = null

@@ -25,6 +25,7 @@ class BluetoothResumeGuard(
     private val onAutoPlay: () -> Unit,
 ) {
     private var lastConnectedAtMs: Long? = null
+    private var startedWithBluetoothAtMs: Long? = null
     private var hasSeenInitialDevices = false
     private val autoPlay = Runnable { onAutoPlay() }
 
@@ -34,9 +35,10 @@ class BluetoothResumeGuard(
             // already connected; those did not just connect.
             if (!hasSeenInitialDevices) {
                 hasSeenInitialDevices = true
+                if (hasBluetoothOutput(addedDevices)) startedWithBluetoothAtMs = nowMs()
                 return
             }
-            if (addedDevices.none { it.isSink && it.type in bluetoothOutputTypes() }) return
+            if (!hasBluetoothOutput(addedDevices)) return
             lastConnectedAtMs = nowMs()
             if (addedDevices.any { it.isSink && it.type in musicOutputTypes() } && isAutoPlayOn()) {
                 handler.removeCallbacks(autoPlay)
@@ -54,6 +56,21 @@ class BluetoothResumeGuard(
 
     fun shouldIgnore(keyCode: Int, isPlaying: Boolean): Boolean =
         BluetoothResumeRule.shouldIgnore(keyCode, isPlaying, lastConnectedAtMs?.let { nowMs() - it }, isAutoPlayOn())
+
+    /**
+     * For a key that would bring a saved queue back. Android's Bluetooth starts this service when a
+     * device connects, to look for music to browse, so a device that is there at the start may just
+     * have connected.
+     */
+    fun shouldIgnoreAfterStart(keyCode: Int): Boolean = BluetoothResumeRule.shouldIgnore(
+        keyCode,
+        isPlaying = false,
+        msSinceBluetoothConnected = startedWithBluetoothAtMs?.let { nowMs() - it },
+        isAutoPlayOn(),
+    )
+
+    private fun hasBluetoothOutput(devices: Array<out AudioDeviceInfo>) =
+        devices.any { it.isSink && it.type in bluetoothOutputTypes() }
 
     /** Bluetooth outputs that may send an automatic key, calls (SCO) included. */
     private fun bluetoothOutputTypes(): Set<Int> = musicOutputTypes() + AudioDeviceInfo.TYPE_BLUETOOTH_SCO
