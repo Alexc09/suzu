@@ -182,6 +182,14 @@ class TrimFailedSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
+    final icon = switch (problem) {
+      TrimProblem.notEnoughSpace => AppIcons.sdCardAlert,
+      TrimProblem.restoreFailed ||
+      TrimProblem.brokenEarlier ||
+      TrimProblem.androidTooOld => AppIcons.errorIcon,
+      // "The file wasn’t changed." gives no reason, so a warning sign would stand for nothing.
+      _ => null,
+    };
     // The design has the icon above the title; the shared sheet frame has no place for one there.
     return BottomSheetFrame(
       title: l10n.trimSongFailed(title),
@@ -206,17 +214,15 @@ class TrimFailedSheet extends StatelessWidget {
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _textSide),
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Icon(
-            problem == TrimProblem.notEnoughSpace ? AppIcons.sdCardAlert : AppIcons.errorIcon,
-            size: _iconSize,
-            color: colors.error,
-          ),
-        ),
-      ),
+      child: icon == null
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _textSide),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Icon(icon, size: _iconSize, color: colors.error),
+              ),
+            ),
     );
   }
 }

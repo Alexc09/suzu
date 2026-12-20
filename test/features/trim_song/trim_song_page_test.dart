@@ -325,7 +325,7 @@ void main() {
   });
 
   for (final (problem, icon, reason) in [
-    (TrimProblem.verifyFailed, AppIcons.errorIcon, 'The file wasn’t changed.'),
+    (TrimProblem.verifyFailed, null, 'The file wasn’t changed.'),
     (
       TrimProblem.notEnoughSpace,
       AppIcons.sdCardAlert,
@@ -347,7 +347,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Couldn’t trim “Song 1”.'), findsOneWidget);
       expect(find.text(reason), findsOneWidget);
-      expect(find.byIcon(icon), findsOneWidget);
+      for (final sign in [AppIcons.errorIcon, AppIcons.sdCardAlert]) {
+        expect(find.byIcon(sign), sign == icon ? findsOneWidget : findsNothing);
+      }
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       expect(keptOf(tester), (1000, 200000));
