@@ -21,6 +21,8 @@ import '../sound_styles.dart';
 import 'effect_settings_control.dart';
 import 'effect_settings_wording.dart';
 import 'effects_bar.dart';
+import 'form_box.dart';
+import 'grow_open.dart';
 
 /// One effect's own settings, open in place below its tile's row at the width of the tiles (design
 /// §1j part 8): "Lo-fi settings" with "Standard sound", a note for some, then a slider, a row of
@@ -50,19 +52,7 @@ class EffectSettingsPanel extends ConsumerStatefulWidget {
 
   /// Above the panel, besides the gap between rows.
   static const double topMargin = 4;
-  static const double radius = 20;
   static const double _arrowHeight = 7;
-  static const double _outlineOpacity = 0.45;
-  static const double _groundShare = 0.05;
-
-  /// The panel's ground: a touch of the text colour over the cards' colour.
-  static Color groundOf(BuildContext context) => Color.alphaBlend(
-    context.colors.onSurface.withValues(alpha: _groundShare),
-    context.colors.surfaceContainer,
-  );
-
-  static Color lineOf(BuildContext context) =>
-      context.colors.outline.withValues(alpha: _outlineOpacity);
 
   @override
   ConsumerState<EffectSettingsPanel> createState() => _EffectSettingsPanelState();
@@ -132,8 +122,8 @@ class _EffectSettingsPanelState extends ConsumerState<EffectSettingsPanel> {
     final colors = context.colors;
     final effect = widget.effect;
     final note = wording.noteOf(effect);
-    final setBy = _setByOf(effect);
-    final ground = EffectSettingsPanel.groundOf(context);
+    final setBy = _setByOf(effect, l10n);
+    final ground = FormBox.groundOf(context);
     final settings = effect.settings;
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -152,7 +142,7 @@ class _EffectSettingsPanelState extends ConsumerState<EffectSettingsPanel> {
             children: [
               if (setBy != null)
                 Text(
-                  l10n.effectsSetBy(EffectsWording(l10n).readyMadeName(setBy.id)),
+                  l10n.effectsSetBy(setBy),
                   style: AppEffectsText.settingsNote.copyWith(color: colors.onSurfaceVariant),
                 ),
               if (note != null)
@@ -162,7 +152,7 @@ class _EffectSettingsPanelState extends ConsumerState<EffectSettingsPanel> {
                 ),
               for (final (index, setting) in settings.indexed) ...[
                 if (index > 0 && _hasLineBetween(settings[index - 1], setting))
-                  _Line(color: EffectSettingsPanel.lineOf(context)),
+                  _Line(color: FormBox.lineOf(context)),
                 switch (EffectSettingWording.kindOf(setting)) {
                   EffectSettingKind.slider => _SettingSlider(setting: setting, surface: ground),
                   EffectSettingKind.choice => _SettingChoice(setting: setting),
@@ -180,7 +170,7 @@ class _EffectSettingsPanelState extends ConsumerState<EffectSettingsPanel> {
       child: Semantics(
         container: true,
         explicitChildNodes: true,
-        child: _Grow(
+        child: GrowOpen(
           child: LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth;
@@ -190,7 +180,7 @@ class _EffectSettingsPanelState extends ConsumerState<EffectSettingsPanel> {
               return CustomPaint(
                 painter: _PanelPainter(
                   ground: ground,
-                  line: EffectSettingsPanel.lineOf(context),
+                  line: FormBox.lineOf(context),
                   arrowAt: isRtl ? width - fromStart : fromStart,
                 ),
                 child: body,
@@ -202,13 +192,11 @@ class _EffectSettingsPanelState extends ConsumerState<EffectSettingsPanel> {
     );
   }
 
-  /// The picked ready-made sound, while it switches [effect] on and so set its settings.
-  ReadyMadeSound? _setByOf(SoundEffect effect) {
-    final pickedId = ref.watch(effectsSummaryProvider.select((summary) => summary.pickedId));
-    final picked = ref.watch(
-      tuningProvider.select((tuning) => tuning.effects.readyMadeOf(pickedId)),
-    );
-    return picked != null && picked.uses(effect) ? picked : null;
+  /// The name of the picked sound, while it switches [effect] on and so set its settings.
+  String? _setByOf(SoundEffect effect, AppLocalizations l10n) {
+    final summary = ref.watch(effectsSummaryProvider);
+    final isSetBySound = summary.pickedId != null && summary.effects.contains(effect);
+    return isSetBySound ? EffectsWording(l10n).sourceName(summary) : null;
   }
 
   /// A line between a row of choices or a switch and what comes next; sliders follow each other
@@ -216,31 +204,6 @@ class _EffectSettingsPanelState extends ConsumerState<EffectSettingsPanel> {
   static bool _hasLineBetween(EffectSetting before, EffectSetting after) =>
       EffectSettingWording.kindOf(before) != EffectSettingKind.slider ||
       EffectSettingWording.kindOf(after) != EffectSettingKind.slider;
-}
-
-/// The panel grows open from the top, at once under reduced motion.
-class _Grow extends StatelessWidget {
-  const _Grow({required this.child});
-
-  final Widget child;
-
-  static const double _startScale = 0.92;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: AppMotion.isReduced(context) ? 1 : 0, end: 1),
-    duration: AppMotion.effectSettingsOpen,
-    curve: AppMotion.effectChangeCurve,
-    child: child,
-    builder: (context, shown, child) => Opacity(
-      opacity: shown,
-      child: Transform(
-        alignment: Alignment.topCenter,
-        transform: Matrix4.diagonal3Values(1, _startScale + (1 - _startScale) * shown, 1),
-        child: child,
-      ),
-    ),
-  );
 }
 
 /// "Lo-fi settings" and "Standard sound", which is dimmed while the settings are the standard.
@@ -529,9 +492,9 @@ class _PanelPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const radius = Radius.circular(EffectSettingsPanel.radius);
+    const radius = Radius.circular(FormBox.radius);
     const arrow = EffectSettingsPanel._arrowHeight;
-    final edgeRoom = EffectSettingsPanel.radius + arrow;
+    final edgeRoom = FormBox.radius + arrow;
     final x = arrowAt.clamp(edgeRoom, math.max(edgeRoom, size.width - edgeRoom)).toDouble();
     final shape = Path.combine(
       PathOperation.union,

@@ -50,6 +50,7 @@ abstract final class AppIcons {
   ); // bluetooth_disabled
   static const IconData blurLinear = IconData(0xe3a3, fontFamily: fontFamily); // blur_linear
   static const IconData bolt = IconData(0xea0b, fontFamily: fontFamily); // bolt
+  static const IconData bookmark = IconData(0xe8e7, fontFamily: fontFamily); // bookmark
   static const IconData calendarMonth = IconData(0xebcc, fontFamily: fontFamily); // calendar_month
   static const IconData call = IconData(0xe0b0, fontFamily: fontFamily); // call
   static const IconData callSplit = IconData(0xe0b6, fontFamily: fontFamily); // call_split

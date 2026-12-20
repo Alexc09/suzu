@@ -295,6 +295,16 @@ abstract final class AppEffectsText {
 
   /// The name above a row of choices or beside a switch.
   static final TextStyle settingsLabel = _body(15, 20, FontWeight.w500);
+
+  /// The save step (design tonal-fx-own.css): "Save as your own sound".
+  static final TextStyle saveTitle = _display(17, 22, AppFontWeights.semiBoldPlus);
+
+  /// "Reverb 40% · Hall" in "In this sound", and its name.
+  static final TextStyle contentLine = _body(14, 20, FontWeight.w400);
+  static final TextStyle contentName = _body(14, 20, FontWeight.w600);
+
+  /// "24 / 30" at the name field.
+  static final TextStyle nameCount = settingsNote.copyWith(fontFeatures: AppFonts.tabularFigures);
 }
 
 /// The chords view's text (design tonal-chords.css). Chord names have their own sizes for large text,

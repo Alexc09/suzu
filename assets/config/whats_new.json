@@ -4,6 +4,8 @@
     {
       "version": "1.3.0",
       "changes": [
+        {"en": "Make your own sounds in EQ & FX: save them, rename them, or copy a ready-made one and change it"},
+        {"en": "Speed and pitch are now in EQ & FX, next to the effects"},
         {"en": "Open audio files from other apps, such as a file manager, in Suzu"},
         {"en": "The large home screen widget now loads and works"},
         {"en": "Play on the home screen widget goes on with the song it shows, also after Android closed the app"},

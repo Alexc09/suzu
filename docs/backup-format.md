@@ -94,6 +94,20 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
 - `settings` is the app's settings file (`settings.json`) without the keys kept per phone (below).
   New settings are included automatically. Settings the app no longer has (`nowPlaying.style`,
   `colourSource`; `retiredSettingsKeys`) are left out of a restore.
+- `settings["effects.ownSounds"]` (added 2026-12-20): "Your sounds" of "EQ & FX", the last used first.
+  A new backup always has the list, empty when there are no sounds, and a restore replaces the phone's
+  sounds with it. When it is missing or not a list (a backup from before Your sounds), the phone keeps
+  its own, and the app shows no "Your sounds" row for that backup. Code: `own_sounds_codec.dart`.
+  ```json
+  {"version": 1, "id": "own-1766223000000000", "name": "Gym",
+   "effects": {"reverb": 40, "compressor": 60}, "room": "stage",
+   "settings": {"compressorRatio": 8.0}, "speed": 1.2, "pitchFollowsSpeed": true}
+  ```
+  `effects` has the amount of each effect that is on, and `settings` the knobs that are not standard.
+  `room` is there with a reverb; `speed`, `pitchSemitones` and `pitchFollowsSpeed` only when the sound
+  sets them. The equalizer is no part of a sound. A broken entry, or one with a part or a `version`
+  this app does not know, never stops a restore: it is not shown or counted, and is kept and saved
+  again as it is. When the sound in use is such a one, what plays stays, without a name.
 - `soundSettings` (optional, added after the first release of the format) is the sound engine's
   own file, `sound_settings.json`, as the playback service keeps it: each output's equalizer,
   AutoEq model, preamp and loudness levelling (Phone speaker, Wired, USB, and each Bluetooth or

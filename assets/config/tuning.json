@@ -143,6 +143,7 @@
     "step": 5,
     "widthCatch": 10,
     "startRoom": "stage",
+    "ownSounds": { "mostNameLength": 30, "nameCountFrom": 20 },
     "ranges": {
       "reverb": { "max": 100, "start": 35 },
       "delay": { "max": 100, "start": 30 },

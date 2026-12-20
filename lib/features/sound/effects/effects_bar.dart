@@ -10,15 +10,27 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/sound/effects_controller.dart';
 import '../../../shared/effects/effects_wording.dart';
+import 'own_sounds_view.dart';
+import 'quiet_button.dart';
 
-/// "Effects", what is on, the switch and Clear. Until something is set the hint stands in its
+/// "Effects", what is on, the switch, Save and Clear. Until something is set the hint stands in its
 /// place, so nothing moves under the finger.
 class EffectsBar extends ConsumerStatefulWidget {
-  const EffectsBar({super.key, required this.isLargeText, required this.onCleared});
+  const EffectsBar({
+    super.key,
+    required this.isLargeText,
+    required this.saveFocus,
+    required this.onSave,
+    required this.onCleared,
+  });
 
-  /// Clear goes under the words.
+  /// Save and Clear go under the words.
   final bool isLargeText;
-  final ValueChanged<ClearedEffects> onCleared;
+
+  /// The Save button's.
+  final FocusNode saveFocus;
+  final VoidCallback onSave;
+  final ValueChanged<EffectsSnapshot> onCleared;
 
   @override
   ConsumerState<EffectsBar> createState() => _EffectsBarState();
@@ -30,13 +42,20 @@ class _EffectsBarState extends ConsumerState<EffectsBar> {
 
   /// The bar keeps its words while it goes.
   String _line = '';
+  SaveMode _saveMode = SaveMode.nothingNew;
+  String? _soundName;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final summary = ref.watch(effectsSummaryProvider);
     final isSet = summary.isAnySet;
-    if (isSet) _line = EffectsWording(l10n).line(summary);
+    if (isSet) {
+      final wording = EffectsWording(l10n);
+      _line = wording.line(summary);
+      _saveMode = summary.saveMode;
+      _soundName = wording.sourceName(summary);
+    }
     final duration = AppMotion.isReduced(context) ? Duration.zero : AppMotion.effectChange;
     Widget shown({required bool isShown, required Widget child}) => IgnorePointer(
       ignoring: !isShown,
@@ -63,6 +82,12 @@ class _EffectsBarState extends ConsumerState<EffectsBar> {
                 HapticFeedback.selectionClick();
                 ref.read(effectsProvider.notifier).setOn(isOn: isOn);
               },
+              save: _SaveButton(
+                mode: _saveMode,
+                soundName: _soundName,
+                focus: widget.saveFocus,
+                onTap: widget.onSave,
+              ),
               onClear: () => widget.onCleared(ref.read(effectsProvider.notifier).clear()),
             ),
           ),
@@ -87,6 +112,7 @@ class _Bar extends StatelessWidget {
     required this.line,
     required this.isOn,
     required this.isLargeText,
+    required this.save,
     required this.onChanged,
     required this.onClear,
   });
@@ -94,15 +120,16 @@ class _Bar extends StatelessWidget {
   final String line;
   final bool isOn;
   final bool isLargeText;
+  final Widget save;
   final ValueChanged<bool> onChanged;
   final VoidCallback onClear;
 
   static const double _minHeight = 72;
   static const double _elevation = 1;
-  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(24, 6, 4, 6);
+  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(24, 6, 8, 6);
   static const EdgeInsetsDirectional _largePadding = EdgeInsetsDirectional.fromSTEB(24, 6, 20, 6);
-  static const EdgeInsetsDirectional _clearMargin = EdgeInsetsDirectional.only(end: 8);
-  static const EdgeInsetsDirectional _largeClearMargin = EdgeInsetsDirectional.fromSTEB(
+  static const EdgeInsetsDirectional _buttonsMargin = EdgeInsetsDirectional.only(end: 8);
+  static const EdgeInsetsDirectional _largeButtonsMargin = EdgeInsetsDirectional.fromSTEB(
     12,
     0,
     12,
@@ -124,7 +151,9 @@ class _Bar extends StatelessWidget {
           child: Padding(
             padding: isLargeText ? _largePadding : _padding,
             child: Row(
-              spacing: AppSpacing.md,
+              // On a screen 360 wide "Slowed + reverb, changed" then just fits on two lines, so that the
+              // bar stays as high as it is.
+              spacing: AppSpacing.xs,
               children: [
                 Expanded(
                   child: Column(
@@ -146,37 +175,68 @@ class _Bar extends StatelessWidget {
         ),
       ),
     );
-    final clear = Padding(
-      padding: isLargeText ? _largeClearMargin : _clearMargin,
-      child: Semantics(
-        button: true,
-        label: l10n.effectsClearLabel,
-        onTap: onClear,
-        excludeSemantics: true,
-        child: TextButton(
-          onPressed: onClear,
-          style: TextButton.styleFrom(
-            foregroundColor: ink,
-            minimumSize: const Size(AppSizes.minTouchTarget, AppSizes.minTouchTarget),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            textStyle: AppEffectsText.clear,
-          ),
-          child: Text(l10n.effectsClear),
-        ),
-      ),
+    final clear = QuietButton.inBar(
+      label: l10n.effectsClear,
+      semanticLabel: l10n.effectsClearLabel,
+      onTap: onClear,
     );
     return Material(
       color: colors.secondaryContainer,
       elevation: _elevation,
       borderRadius: _radius,
       child: isLargeText
-          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [main, clear])
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                main,
+                Padding(
+                  padding: _largeButtonsMargin,
+                  child: Wrap(children: [save, clear]),
+                ),
+              ],
+            )
           : Row(
               children: [
                 Expanded(child: main),
-                clear,
+                save,
+                Padding(padding: _buttonsMargin, child: clear),
               ],
             ),
+    );
+  }
+}
+
+/// "Save", or "Copy" for a ready-made sound as it is. It opens the save step and closes it again.
+class _SaveButton extends ConsumerWidget {
+  const _SaveButton({
+    required this.mode,
+    required this.soundName,
+    required this.focus,
+    required this.onTap,
+  });
+
+  final SaveMode mode;
+
+  /// The sound that is picked or was changed; null when it was set by hand.
+  final String? soundName;
+  final FocusNode focus;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final isCopy = mode == SaveMode.copy;
+    return QuietButton.inBar(
+      label: isCopy ? l10n.effectsCopy : l10n.effectsSave,
+      semanticLabel: switch ((mode, soundName)) {
+        (SaveMode.copy, final name?) => l10n.effectsCopyLabel(name),
+        (SaveMode.nothingNew, final name?) => l10n.effectsSavedLabel(name),
+        _ => l10n.effectsSaveLabel,
+      },
+      isEnabled: mode != SaveMode.nothingNew,
+      isOpen: ref.watch(ownSoundsViewProvider.select((view) => view.isSaving)),
+      focusNode: focus,
+      onTap: onTap,
     );
   }
 }

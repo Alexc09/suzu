@@ -11,6 +11,7 @@ import '../../../data/providers.dart';
 import '../../../data/queries/backup_queries.dart';
 import '../../../data/settings/backup_settings_store.dart';
 import '../../../data/settings/settings_providers.dart';
+import '../../../data/sound/effects_controller.dart' show effectsStoreProvider;
 import '../../../platform/backup_folder_service.dart';
 import '../../../platform/providers.dart';
 import '../settings_ports.dart';
@@ -25,6 +26,7 @@ class BackupState {
     this.backups = const [],
     this.isFolderUnavailable = false,
     this.counts,
+    this.ownSoundCount,
     this.isBackingUp = false,
   });
 
@@ -39,6 +41,9 @@ class BackupState {
 
   /// What a backup made now would hold; null until counted.
   final BackupCounts? counts;
+
+  /// As [counts], for Your sounds, which are in the settings file.
+  final int? ownSoundCount;
   final bool isBackingUp;
 
   /// The "backup failed" state: the last backup could not be saved, or the folder is gone.
@@ -53,6 +58,7 @@ class BackupState {
     List<FolderFile>? backups,
     bool? isFolderUnavailable,
     BackupCounts? counts,
+    int? ownSoundCount,
     bool? isBackingUp,
   }) => BackupState(
     settings: settings ?? this.settings,
@@ -60,6 +66,7 @@ class BackupState {
     backups: backups ?? this.backups,
     isFolderUnavailable: isFolderUnavailable ?? this.isFolderUnavailable,
     counts: counts ?? this.counts,
+    ownSoundCount: ownSoundCount ?? this.ownSoundCount,
     isBackingUp: isBackingUp ?? this.isBackingUp,
   );
 
@@ -71,6 +78,7 @@ class BackupState {
       listEquals(other.backups, backups) &&
       other.isFolderUnavailable == isFolderUnavailable &&
       other.counts == counts &&
+      other.ownSoundCount == ownSoundCount &&
       other.isBackingUp == isBackingUp;
 
   @override
@@ -80,6 +88,7 @@ class BackupState {
     Object.hashAll(backups),
     isFolderUnavailable,
     counts,
+    ownSoundCount,
     isBackingUp,
   );
 }
@@ -132,6 +141,7 @@ class BackupViewModel extends Notifier<BackupState> {
   Future<void> refresh() async {
     final settings = await _store.read();
     final counts = await ref.read(databaseProvider).backupCounts();
+    final ownSounds = await ref.read(effectsStoreProvider).readOwnSounds();
     var backups = const <FolderFile>[];
     var isUnavailable = false;
     if (settings.folder != null) {
@@ -148,6 +158,7 @@ class BackupViewModel extends Notifier<BackupState> {
       backups: backups,
       isFolderUnavailable: isUnavailable,
       counts: counts,
+      ownSoundCount: ownSounds.all.length,
     );
   }
 

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/clock.dart' as core;
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
+import 'package:music_player/data/backup/backup_document.dart';
 import 'package:music_player/data/backup/backup_providers.dart';
 import 'package:music_player/data/backup/backup_zip.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
@@ -16,8 +17,11 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/lyrics/lyrics_settings.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/backup_settings_store.dart';
+import 'package:music_player/data/settings/effects_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/data/sound/own_sound.dart';
+import 'package:music_player/data/sound/own_sounds_codec.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/features/settings/backup/backup_file_picker.dart';
 import 'package:music_player/features/settings/backup/backup_page.dart';
@@ -179,38 +183,41 @@ void main() {
     });
   });
 
-  test('an old backup with a theme and a colour theme restores as one theme and the switch', () async {
-    // What an older version saved; this phone has the new keys.
-    final other = _Phone(settings: {'themeMode': 'dark', 'colorTheme': 'candy'});
-    final otherContainer = ProviderContainer(overrides: other.overrides);
-    final document = await otherContainer.read(backupServiceProvider).snapshot();
-    otherContainer.dispose();
-    await other.db.close();
+  test(
+    'an old backup with a theme and a colour theme restores as one theme and the switch',
+    () async {
+      // What an older version saved; this phone has the new keys.
+      final other = _Phone(settings: {'themeMode': 'dark', 'colorTheme': 'candy'});
+      final otherContainer = ProviderContainer(overrides: other.overrides);
+      final document = await otherContainer.read(backupServiceProvider).snapshot();
+      otherContainer.dispose();
+      await other.db.close();
 
-    final container = ProviderContainer(overrides: phone.overrides);
-    addTearDown(container.dispose);
-    final settings = container.read(appSettingsProvider.notifier);
-    await settings.setTheme(AppThemeChoice.dark);
-    await settings.setColoursFollowSong(false);
-    (AppThemeChoice, bool) look() {
-      final now = container.read(appSettingsProvider);
-      return (now.theme, now.doColoursFollowSong);
-    }
+      final container = ProviderContainer(overrides: phone.overrides);
+      addTearDown(container.dispose);
+      final settings = container.read(appSettingsProvider.notifier);
+      await settings.setTheme(AppThemeChoice.dark);
+      await settings.setColoursFollowSong(false);
+      (AppThemeChoice, bool) look() {
+        final now = container.read(appSettingsProvider);
+        return (now.theme, now.doColoursFollowSong);
+      }
 
-    final actions = container.read(restoreActionsProvider);
-    phone.picker.picks.add((
-      name: 'backup-2026-12-01-0300.zip',
-      bytes: encodeBackupZip(document),
-    ));
-    final opening = await actions.pickFile() as RestoreReady;
-    final outcome = await actions.restore(opening.document);
-    await pumpEventQueue();
-    expect(look(), (AppThemeChoice.candy, true));
+      final actions = container.read(restoreActionsProvider);
+      phone.picker.picks.add((
+        name: 'backup-2026-12-01-0300.zip',
+        bytes: encodeBackupZip(document),
+      ));
+      final opening = await actions.pickFile() as RestoreReady;
+      final outcome = await actions.restore(opening.document);
+      await pumpEventQueue();
+      expect(look(), (AppThemeChoice.candy, true));
 
-    await actions.undo(outcome);
-    await pumpEventQueue();
-    expect(look(), (AppThemeChoice.dark, false));
-  });
+      await actions.undo(outcome);
+      await pumpEventQueue();
+      expect(look(), (AppThemeChoice.dark, false));
+    },
+  );
 
   group('automatic backup', () {
     test('is made when due, by the app clock, and not again the same day', () async {
@@ -282,6 +289,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Backed up to Backups/backup-2026-12-06-0930.zip'), findsOneWidget);
       expect(find.text('Your playlists and settings are backed up'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Today, 9:30 AM'), 200);
       // The phone's clock is on 12-hour time here (the test default), like the S23 in review
       // R2-F06; Settings › Rescan says "Checked at 2:29 PM." the same way.
       expect(find.text('Today, 9:30 AM'), findsOneWidget);
@@ -550,10 +558,7 @@ void main() {
 
       // This phone has one of them. The other is not listed as missing.
       await restore();
-      expect(
-        row('The others are already analysed, changed or not on this phone'),
-        findsOneWidget,
-      );
+      expect(row('The others are already analysed, changed or not on this phone'), findsOneWidget);
       expect(find.text('Not on this phone'), findsNothing);
       expect(phone.analysis.restored, [
         [1],
@@ -566,10 +571,7 @@ void main() {
       // It has its results now, so a second restore adds none.
       await restore();
       expect(row('0 songs'), findsOneWidget);
-      expect(
-        row('The songs are already analysed, changed or not on this phone'),
-        findsOneWidget,
-      );
+      expect(row('The songs are already analysed, changed or not on this phone'), findsOneWidget);
       await undo();
       expect(find.text('Back to how things were before the restore'), findsOneWidget);
       await tester.pumpAndSettle(const Duration(seconds: 10));
@@ -666,7 +668,10 @@ void main() {
       final other = _Phone(settings: _Phone.withFolder);
       addTearDown(other.db.close);
       final bytes = (await tester.runAsync(() async {
-        final ids = await seedSongs(other.db, [scannedSong(1, title: 'First song'), scannedSong(2)]);
+        final ids = await seedSongs(other.db, [
+          scannedSong(1, title: 'First song'),
+          scannedSong(2),
+        ]);
         await other.db.into(other.db.songAnalysis).insert(fullResult(ids[0]));
         for (final (songId, model) in [
           (ids[0], ChordModel.fast),
@@ -729,7 +734,10 @@ void main() {
       // Nothing is missing now.
       await restore();
       expect(done('0 songs'), findsOneWidget);
-      expect(done('These songs already have chords on this phone, or aren’t on it'), findsOneWidget);
+      expect(
+        done('These songs already have chords on this phone, or aren’t on it'),
+        findsOneWidget,
+      );
       await undo();
       expect(find.text('Back to how things were before the restore'), findsOneWidget);
       await tester.pumpAndSettle(const Duration(seconds: 10));
@@ -773,6 +781,97 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('Your sounds: on the Backup page, the restore sheet, What came back and Undo', (
+      tester,
+    ) async {
+      List<Object?> sounds(int count) => ownSoundsToJson(
+        OwnSounds(
+          all: [
+            for (var number = 1; number <= count; number++)
+              OwnSound(
+                id: '${OwnSound.idStart}$number',
+                name: 'Sound $number',
+                content: const SoundContent(effects: SoundEffects(reverb: 30)),
+              ),
+          ],
+        ),
+      );
+      Finder row(String value, {Type? inside}) {
+        final text = find.descendant(
+          of: find.ancestor(of: find.text('Your sounds'), matching: find.byType(BackupCountRow)),
+          matching: find.text(value),
+        );
+        return inside == null ? text : find.descendant(of: find.byType(inside), matching: text);
+      }
+
+      Future<void> open(String when) async {
+        await tester.scrollUntilVisible(find.text(when), 200);
+        await tester.ensureVisible(find.text(when));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(when));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> restore() async {
+        await tester.ensureVisible(find.text('Restore'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Restore'));
+        await tester.pumpAndSettle();
+        expect(find.text('What came back'), findsOneWidget);
+      }
+
+      phone.store.saved = {..._Phone.withFolder, EffectsStore.ownSoundsKey: sounds(1)};
+      for (final (name, settings) in [
+        ('backup-2026-12-05-0300.zip', {EffectsStore.ownSoundsKey: sounds(3)}),
+        ('backup-2026-12-05-0200.zip', {EffectsStore.ownSoundsKey: sounds(0)}),
+        ('backup-2026-12-05-0100.zip', {'themeMode': 'dark'}),
+      ]) {
+        final document = BackupDocument(createdAt: DateTime.utc(2026, 12, 5), settings: settings);
+        phone.folder.addFile(_folderUri, name, encodeBackupZip(document));
+      }
+      await show(tester, const BackupPage());
+      expect(row('1 sound'), findsOneWidget);
+      expect(row('Your own sounds in EQ & FX'), findsOneWidget);
+      final labels = [
+        for (final row in tester.widgetList<BackupCountRow>(find.byType(BackupCountRow))) row.label,
+      ];
+      expect(labels.indexOf('Your sounds'), labels.indexOf('Settings') + 1);
+
+      await open('Yesterday, 3:00 AM');
+      expect(row('3 sounds', inside: RestoreConfirmSheet), findsOneWidget);
+      expect(find.textContaining('settings and own sounds in EQ & FX.'), findsOneWidget);
+      await restore();
+      expect(row('3 sounds', inside: RestoreDoneSheet), findsOneWidget);
+      await tester.tap(find.text('Undo restore'));
+      await tester.pumpAndSettle();
+      expect(row('1 sound'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+
+      // A backup from before Your sounds says nothing about them, and they stay.
+      await open('Yesterday, 1:00 AM');
+      expect(
+        find.descendant(of: find.byType(RestoreConfirmSheet), matching: find.text('Your sounds')),
+        findsNothing,
+      );
+      expect(find.textContaining('tag fixes and settings.'), findsOneWidget);
+      await restore();
+      expect(
+        find.descendant(of: find.byType(RestoreDoneSheet), matching: find.text('Your sounds')),
+        findsNothing,
+      );
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(row('1 sound'), findsOneWidget);
+
+      await open('Yesterday, 2:00 AM');
+      expect(row('None', inside: RestoreConfirmSheet), findsOneWidget);
+      expect(find.textContaining('settings and own sounds in EQ & FX.'), findsOneWidget);
+      await restore();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(row('None'), findsOneWidget);
+    });
 
     testWidgets('a backup without AI results shows no Song analysis row', (tester) async {
       phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);

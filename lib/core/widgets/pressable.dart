@@ -17,6 +17,8 @@ class Pressable extends StatefulWidget {
     this.pressedWidthScale,
     this.semanticLabel,
     this.overlayColor,
+    this.overlay,
+    this.focusNode,
   });
 
   final Widget child;
@@ -32,6 +34,10 @@ class Pressable extends StatefulWidget {
 
   /// The pressed and pointed-at colour. Null uses the theme's.
   final Color? overlayColor;
+
+  /// In place of [overlayColor], when the states differ.
+  final WidgetStateProperty<Color?>? overlay;
+  final FocusNode? focusNode;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -84,9 +90,10 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
             onTapUp: isEnabled ? (_) => _release() : null,
             onTapCancel: isEnabled ? _release : null,
             borderRadius: widget.borderRadius,
-            overlayColor: widget.overlayColor == null
-                ? null
-                : WidgetStatePropertyAll(widget.overlayColor),
+            focusNode: widget.focusNode,
+            overlayColor:
+                widget.overlay ??
+                (widget.overlayColor == null ? null : WidgetStatePropertyAll(widget.overlayColor)),
             child: widget.child,
           ),
         ),

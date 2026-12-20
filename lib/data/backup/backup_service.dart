@@ -13,6 +13,7 @@ import '../queries/backup_analysis_queries.dart';
 import '../queries/backup_chords_queries.dart';
 import '../queries/backup_queries.dart';
 import '../settings/backup_settings_store.dart';
+import '../settings/effects_store.dart';
 import '../settings/key_value_settings.dart';
 import 'backup_analysis.dart';
 import 'backup_chords.dart';
@@ -105,6 +106,8 @@ class BackupService {
       settings: {
         for (final MapEntry(:key, :value) in saved.entries)
           if (!_isPerPhoneSetting(key)) key: value,
+        // Always there: a missing key means a backup from before Your sounds.
+        if (saved[EffectsStore.ownSoundsKey] is! List) EffectsStore.ownSoundsKey: const <Object?>[],
       },
       soundSettings: await _sound.exportSettings(),
     );
@@ -329,14 +332,18 @@ class BackupService {
     if (before.soundSettings case final sound?) await _sound.importSettings(sound);
   }
 
-  /// [restored] without per-phone keys, plus this phone's own per-phone keys as they are.
+  /// [restored] without per-phone keys, plus this phone's own per-phone keys as they are. Your sounds
+  /// stay too when [restored] has none to put in their place (a backup from before them).
   Future<void> _replaceSettings(Map<String, Object?> restored) async {
     final current = await _settings.readAll();
+    final hasOwnSounds = restored[EffectsStore.ownSoundsKey] is List;
+    bool staysAsItIs(String key) =>
+        _isPerPhoneSetting(key) || (key == EffectsStore.ownSoundsKey && !hasOwnSounds);
     await _settings.replaceAll({
       for (final MapEntry(:key, :value) in restored.entries)
-        if (!_isPerPhoneSetting(key)) key: value,
+        if (!staysAsItIs(key)) key: value,
       for (final MapEntry(:key, :value) in current.entries)
-        if (_isPerPhoneSetting(key)) key: value,
+        if (staysAsItIs(key)) key: value,
     });
   }
 }

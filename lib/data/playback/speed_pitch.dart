@@ -48,7 +48,8 @@ class SpeedPitch {
   /// As [speedLoan], for the pitch.
   final SpeedPitchLoan<double>? pitchLoan;
 
-  /// As [speedLoan], for [pitchFollowsSpeed]: lent with every speed, and off with a lent pitch.
+  /// As [speedLoan], for [pitchFollowsSpeed]: lent with every speed, and off with a lent pitch. It stays
+  /// as long as they do, also while both values are the same: the own one can change.
   final SpeedPitchLoan<bool>? followLoan;
 
   /// The pitch that plays: the record pitch of [speed] while [pitchFollowsSpeed], else the one set.
@@ -93,8 +94,14 @@ class SpeedPitch {
     );
   }
 
-  /// The user's own speed, set by hand. While the loans play it ends the speed's loan; while the
-  /// effects are off ([areLoansPlaying] false) the sound keeps its speed.
+  bool get _hasLentSpeed => (speedLoan?.lent ?? _normalSpeed) != _normalSpeed;
+  bool get _hasLentPitch => (pitchLoan?.lent ?? _normalPitch) != _normalPitch;
+  static const double _normalSpeed = SpeedPitchTuning.normalSpeed;
+  static const int _normalPitch = SpeedPitchTuning.normalPitchSemitones;
+
+  /// The user's own speed, set by hand. While the loans play it ends the speed's loan, and the switch
+  /// goes back to the user's own unless a pitch of the sound needs it off; while the effects are off
+  /// ([areLoansPlaying] false) the sound keeps its speed.
   SpeedPitch withOwnSpeed(double speed, {bool areLoansPlaying = true}) {
     final loan = speedLoan;
     if (!areLoansPlaying) {
@@ -104,14 +111,12 @@ class SpeedPitch {
       )._withoutIdleLoans;
     }
     if (speed == this.speed && loan == null) return this;
-    return _copy(
-      speed: speed,
-      speedLoan: () => null,
-      followLoan: ofSound.pitchSemitones == null ? () => null : null,
-    );
+    final next = _copy(speed: speed, speedLoan: () => null);
+    return ofSound.pitchSemitones == null ? next._withOwnSwitch : next;
   }
 
-  /// As [withOwnSpeed], for the pitch.
+  /// As [withOwnSpeed], for the pitch. An own switch that is on waits until the loans end: it would
+  /// take the pitch set here out of the ear at once.
   SpeedPitch withOwnPitch(double pitchSemitones, {bool areLoansPlaying = true}) {
     final loan = pitchLoan;
     if (!areLoansPlaying) {
@@ -121,19 +126,21 @@ class SpeedPitch {
       )._withoutIdleLoans;
     }
     if (pitchSemitones == this.pitchSemitones && loan == null) return this;
-    return _copy(
-      pitchSemitones: pitchSemitones,
-      pitchLoan: () => null,
-      followLoan: ofSound.speed == null ? () => null : null,
-    );
+    final next = _copy(pitchSemitones: pitchSemitones, pitchLoan: () => null);
+    final isSwitchWaiting = ofSound.speed != null || (followLoan?.own ?? false);
+    return isSwitchWaiting ? next : next._withOwnSwitch;
   }
+
+  SpeedPitch get _withOwnSwitch =>
+      _copy(pitchFollowsSpeed: followLoan?.own, followLoan: () => null);
 
   /// As [withOwnSpeed], for the switch. The pitch set is kept, and comes back when it is off.
   SpeedPitch withOwnPitchFollowsSpeed(bool isOn, {bool areLoansPlaying = true}) {
-    final loan = followLoan;
+    // A sound saved without a switch of its own plays with the one that was set until now.
+    final lent = followLoan?.lent ?? (_hasLentSpeed || _hasLentPitch ? pitchFollowsSpeed : null);
     return _copy(
       pitchFollowsSpeed: isOn,
-      followLoan: areLoansPlaying || loan == null ? () => null : () => (own: isOn, lent: loan.lent),
+      followLoan: () => areLoansPlaying || lent == null ? null : (own: isOn, lent: lent),
     )._withoutIdleLoans;
   }
 
@@ -162,7 +169,7 @@ class SpeedPitch {
     bool isIdle<T>(SpeedPitchLoan<T>? loan, T normal) =>
         loan?.own == normal && loan?.lent == normal;
     final hasSpeed = !isIdle(speedLoan, SpeedPitchTuning.normalSpeed) && speedLoan != null;
-    final hasFollow = hasSpeed || followLoan?.own != followLoan?.lent;
+    final hasFollow = hasSpeed || _hasLentPitch || followLoan?.own != followLoan?.lent;
     return _copy(
       speedLoan: hasSpeed ? null : () => null,
       pitchLoan: isIdle(pitchLoan, SpeedPitchTuning.normalPitchSemitones.toDouble())

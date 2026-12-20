@@ -350,7 +350,7 @@ void main() {
         // Out of sight at the end (as after a restore); picked, it comes in.
         ProviderScope.containerOf(
           tester.element(find.byType(EffectsSheet)),
-        ).read(effectsProvider.notifier).pickReadyMade('cathedral');
+        ).read(effectsProvider.notifier).pickSound('cathedral');
         await settle(tester);
         expect(effects.effects.reverb, 65, reason: 'Cathedral picked');
         final picked = tester.getRect(
@@ -649,7 +649,7 @@ void main() {
                 name,
           ];
           expect(scrolledUnder, isNotEmpty, reason: 'some tile lies under the bar');
-          final clip = tester.renderObject<RenderSliver>(find.byType(ClipUnderPinned));
+          final clip = tester.renderObject<RenderSliver>(find.byType(ClipUnderPinned).last);
           final overlap = clip.constraints.overlap;
           expect(overlap, greaterThan(0));
           final clips = tester.layers.whereType<ClipRectLayer>().map(

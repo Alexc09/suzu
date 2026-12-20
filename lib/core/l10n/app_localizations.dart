@@ -8401,6 +8401,294 @@ abstract class AppLocalizations {
   /// **'Effects cleared'**
   String get effectsCleared;
 
+  /// Heading over the chips of the sounds the user saved in “EQ & FX”.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sounds'**
+  String get effectsYourSounds;
+
+  /// Button beside “Your sounds”: opens the list to rename and delete them.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get effectsEditSounds;
+
+  /// The same button while that list is open: back to the chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get effectsEditSoundsDone;
+
+  /// The sound the user started from, after a change that is not saved: in the bar, on the player's badge and the spoken name of its chip.
+  ///
+  /// In en, this message translates to:
+  /// **'{sound}, changed'**
+  String effectsChangedSound(String sound);
+
+  /// Button in the bar and in the save step: saves what is set as a sound of the user's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get effectsSave;
+
+  /// Spoken name of the Save button in the bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as your own sound'**
+  String get effectsSaveLabel;
+
+  /// Spoken name of the greyed Save button: nothing new to save.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as {sound}'**
+  String effectsSavedLabel(String sound);
+
+  /// Button in the bar while a ready-made sound is picked and not changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get effectsCopy;
+
+  /// Spoken name of the Copy button.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy {sound} as your own sound'**
+  String effectsCopyLabel(String sound);
+
+  /// Title of the save step for a ready-made sound, or one of Your sounds, as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy “{sound}”'**
+  String effectsCopyTitle(String sound);
+
+  /// Title of the save step after a change to one of Your sounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your changes'**
+  String get effectsSaveChangesTitle;
+
+  /// Title of the save step otherwise.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as your own sound'**
+  String get effectsSaveNewTitle;
+
+  /// Under “Copy “Nightcore””.
+  ///
+  /// In en, this message translates to:
+  /// **'“{sound}” stays as it is. The copy is yours to change, rename or delete.'**
+  String effectsCopyNote(String sound);
+
+  /// In the save step, after a change to a ready-made sound.
+  ///
+  /// In en, this message translates to:
+  /// **'“{sound}” stays as it is. Your changes become a new sound.'**
+  String effectsSaveNewNote(String sound);
+
+  /// Last chip of the row “Ready-made”, or of “Your sounds” once there is one. It opens the save step for a new sound.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own sound'**
+  String get effectsAddSound;
+
+  /// Title of the save step opened by “Add your own sound” with nothing set.
+  ///
+  /// In en, this message translates to:
+  /// **'Make your own sound'**
+  String get effectsMakeSoundTitle;
+
+  /// Under effectsMakeSoundTitle, until something is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a speed, a pitch or an effect below. What you set shows here, ready to save.'**
+  String get effectsMakeSoundNote;
+
+  /// Under “In this sound” while nothing is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet'**
+  String get effectsNothingYet;
+
+  /// In place of effectsNothingYet, in red, after Save was pressed with nothing set.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a speed, a pitch or an effect first.'**
+  String get effectsNothingSet;
+
+  /// First choice of “Save your changes”.
+  ///
+  /// In en, this message translates to:
+  /// **'Save into “{sound}”'**
+  String effectsSaveInto(String sound);
+
+  /// Under “Save into “Gym””.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces what “{sound}” had.'**
+  String effectsSaveIntoHint(String sound);
+
+  /// Second choice of “Save your changes”, and the title when “Add your own sound” opens it on a changed sound of the user's.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a new sound'**
+  String get effectsSaveAsNew;
+
+  /// Under “Save as a new sound”.
+  ///
+  /// In en, this message translates to:
+  /// **'“{sound}” stays as it was.'**
+  String effectsSaveAsNewHint(String sound);
+
+  /// Label of the name field of a sound.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get effectsSoundName;
+
+  /// How long the name is, and how long it may be.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} / {most}'**
+  String effectsNameCount(int count, int most);
+
+  /// Under the name field, after Save without a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name first.'**
+  String get effectsNameEmpty;
+
+  /// Under the name field while typing.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a sound called “{sound}”.'**
+  String effectsNameTaken(String sound);
+
+  /// Under the name field while typing.
+  ///
+  /// In en, this message translates to:
+  /// **'“{sound}” is a ready-made sound. Pick another name.'**
+  String effectsNameReadyMade(String sound);
+
+  /// Under the name field once the name is that long. No error.
+  ///
+  /// In en, this message translates to:
+  /// **'Names can be up to {most} characters.'**
+  String effectsNameLongest(int most);
+
+  /// First name of a sound the user set by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'My sound'**
+  String get effectsMySound;
+
+  /// First name of a sound made from a ready-made one.
+  ///
+  /// In en, this message translates to:
+  /// **'My {sound}'**
+  String effectsMyCopy(String sound);
+
+  /// A first name that is taken gets the next free number.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} {number}'**
+  String effectsNumberedName(String name, int number);
+
+  /// In the save step, over what will be saved: the speed, the pitch and each effect.
+  ///
+  /// In en, this message translates to:
+  /// **'In this sound'**
+  String get effectsInThisSound;
+
+  /// In “In this sound”, after the name of a switch such as Ping-pong.
+  ///
+  /// In en, this message translates to:
+  /// **'on'**
+  String get effectsKnobOn;
+
+  /// As effectsKnobOn.
+  ///
+  /// In en, this message translates to:
+  /// **'off'**
+  String get effectsKnobOff;
+
+  /// Note in the save step.
+  ///
+  /// In en, this message translates to:
+  /// **'The equalizer isn’t saved. Each output keeps its own.'**
+  String get effectsEqualizerNotSaved;
+
+  /// Closes the save step or the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get effectsCancel;
+
+  /// Button in the save step for a ready-made sound.
+  ///
+  /// In en, this message translates to:
+  /// **'Save copy'**
+  String get effectsSaveCopy;
+
+  /// Message with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved “{sound}”'**
+  String effectsSoundSaved(String sound);
+
+  /// Message with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved your changes to “{sound}”'**
+  String effectsChangesSaved(String sound);
+
+  /// Message with Undo: another sound was picked over changes that were not saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes to “{sound}” cleared'**
+  String effectsChangesCleared(String sound);
+
+  /// As effectsChangesCleared, for effects set by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Your effects cleared'**
+  String get effectsOwnCleared;
+
+  /// Button that gives a sound its new name.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get effectsRename;
+
+  /// Icon button in the list of Your sounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename “{sound}”'**
+  String effectsRenameLabel(String sound);
+
+  /// Icon button in the list of Your sounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{sound}”'**
+  String effectsDeleteLabel(String sound);
+
+  /// Message with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Renamed to “{sound}”'**
+  String effectsSoundRenamed(String sound);
+
+  /// Message with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted “{sound}”'**
+  String effectsSoundDeleted(String sound);
+
+  /// In the list of Your sounds, in place of more than 3 names.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 effect} other{{count} effects}}'**
+  String effectsCount(int count);
+
   /// Heading over the ready-made sounds.
   ///
   /// In en, this message translates to:
@@ -10387,6 +10675,24 @@ abstract class AppLocalizations {
   /// **'All'**
   String get backupHoldsAll;
 
+  /// Count row after Settings: the sounds the user saved in “EQ & FX”. The value is backupSoundsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sounds'**
+  String get backupHoldsSounds;
+
+  /// Small line under “Your sounds”.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own sounds in EQ & FX'**
+  String get backupHoldsSoundsNote;
+
+  /// Value of the Your sounds row.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None} =1{1 sound} other{{count} sounds}}'**
+  String backupSoundsCount(int count);
+
   /// Note under the counts.
   ///
   /// In en, this message translates to:
@@ -10573,11 +10879,17 @@ abstract class AppLocalizations {
   /// **'{when} · {fileName}'**
   String backupRestoreFileLine(String when, String fileName);
 
-  /// Bold start of the warning.
+  /// Bold start of the warning, for a backup from before Your sounds.
   ///
   /// In en, this message translates to:
   /// **'This replaces your current playlists, favourites, ratings, tag fixes and settings.'**
   String get backupRestoreWarningStrong;
+
+  /// Bold start of the warning, for a backup that holds “Your sounds” (also when it holds none of them).
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces your current playlists, favourites, ratings, tag fixes, settings and own sounds in EQ & FX.'**
+  String get backupRestoreWarningStrongWithSounds;
 
   /// Rest of the warning.
   ///
@@ -10648,7 +10960,7 @@ abstract class AppLocalizations {
   /// Card body.
   ///
   /// In en, this message translates to:
-  /// **'Your playlists, favourites, ratings, tag fixes and settings are as they were.'**
+  /// **'Your playlists, favourites, ratings, tag fixes, settings and own sounds in EQ & FX are as they were.'**
   String get backupNothingChangedBody;
 
   /// Button: pick another file.

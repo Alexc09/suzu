@@ -130,6 +130,8 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `effects.step` | 5 | 1–25 | EQ & FX: a drag on a tile, and the screen reader, move in steps of this many %. |
 | `effects.widthCatch` | 10 | 0–40 | A finger on Stereo width stays on the original this near to it. |
 | `effects.startRoom` | `"stage"` | `smallRoom`, `stage`, `hall` | Reverb's room until the user picks one, and after Clear. |
+| `effects.ownSounds.mostNameLength` | 30 | 10–60 | How many characters the name of one of Your sounds may have. 30 fit one chip on a phone 360 wide. |
+| `effects.ownSounds.nameCountFrom` | 20 | 1–`mostNameLength` | From this length on, the name field shows it ("24 / 30"). |
 | `effects.ranges.<effect>.max` | 100 | 5–100 | The amount at the right end of the tile. The effects: `reverb`, `delay`, `chorus`, `flanger`, `lofi`, `compressor`, `eightD` (8D), `filter`, `phaser`, `lowerVocals`, `stereoWidth`. On `filter` the amount is the cutoff (more cuts more away); on `compressor` and `phaser` the mix; on `eightD` how far round the head. |
 | `effects.ranges.stereoWidth.min` | −100 | −100–0 | The amount at the left end: −100 is mono. The others start at 0. |
 | `effects.ranges.<effect>.start` | 35, 30, 40, 40, 50, 50, 100, 100, 50, 80, 40 | not 0, up to `max` | The amount when a tile is first switched on (in the order above). |
