@@ -20,6 +20,7 @@ import 'chords_frame.dart';
 import 'chords_view_model.dart';
 import 'keep_screen_on.dart';
 import 'paused_chord_speech.dart';
+import 'playing_chord.dart';
 import 'shown_chords.dart';
 import 'song_chord_choice.dart';
 import 'song_follower.dart';
@@ -69,16 +70,19 @@ class ChordsPane extends ConsumerWidget {
           ChordsReady(:final timeline) => SongFollowerScope(
             key: ValueKey(songId),
             timeline: timeline,
-            builder: (context, song) => _Style(
-              chords: ShownChords(
-                timeline: timeline,
-                settings: ref.watch(chordsSettingsProvider),
-                // A record pitch (−2.81) is heard as the nearest key.
-                pitchSemitones: ref.watch(
-                  speedPitchProvider.select((v) => v.pitchHeard.round()),
-                ),
-              ),
+            builder: (context, song) => PlayingChordTeller(
+              songId: songId,
+              timeline: timeline,
               song: song,
+              child: _Style(
+                chords: ShownChords(
+                  timeline: timeline,
+                  settings: ref.watch(chordsSettingsProvider),
+                  // A record pitch (−2.81) is heard as the nearest key.
+                  pitchSemitones: ref.watch(speedPitchProvider.select((v) => v.pitchHeard.round())),
+                ),
+                song: song,
+              ),
             ),
           ),
           ChordsAnalysing(:final progress, :final model, :final isWaiting, :final canUseFast) =>

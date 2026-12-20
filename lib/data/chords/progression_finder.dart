@@ -3,9 +3,17 @@ import 'chord_timeline.dart';
 import 'known_progressions.dart';
 import 'progression_steps.dart';
 
+/// A part of the song, from its time [start] to [end].
+typedef SongStretch = ({Duration start, Duration end});
+
 /// Chords that come back again and again in a song.
 class FoundProgression {
-  const FoundProgression({required this.steps, required this.name, required this.share});
+  const FoundProgression({
+    required this.steps,
+    required this.name,
+    required this.share,
+    required this.stretches,
+  });
 
   final List<ProgressionStep> steps;
 
@@ -14,6 +22,9 @@ class FoundProgression {
 
   /// The part of the song's time with chords that it covers, 0 to 1.
   final double share;
+
+  /// Where the song plays it, in order.
+  final List<SongStretch> stretches;
 
   /// "1-6-2-5".
   String get numbers => steps.map((step) => stepNumber(step.semitones)).join('-');
@@ -39,8 +50,8 @@ const double _aboutAsLikely = 0.7;
 /// How far a step's share of a round may be from the known one (12-bar blues).
 const double _barsTolerance = 0.07;
 
-/// The progressions of a song, the main one first; at most two, and none when no loop covers enough of
-/// the song or its key is not known. [known] in the order of preference.
+/// The progressions of a song, the one that covers most of it first; at most two, and none when they
+/// do not cover enough of the song or its key is not known. [known] in the order of preference.
 List<FoundProgression> findProgressions(
   ChordTimeline timeline, {
   required List<KnownProgression> known,
@@ -49,18 +60,41 @@ List<FoundProgression> findProgressions(
   final parts = songStepsOf(timeline, shortestChordBeats: tuning.shortestChordBeats);
   final total = _lengthOf(parts.expand((part) => part));
   if (total == Duration.zero) return const [];
-  final found = <FoundProgression>[];
-  var rest = parts;
-  for (final minShare in [tuning.minShare, tuning.minSecondShare]) {
-    final best = _bestOf(rest, known, minLength: total * minShare);
-    if (best == null) break;
-    final share = best.length.inMicroseconds / total.inMicroseconds;
-    final shown = best.shown;
-    if (share < minShare || shown == null) break;
-    found.add(FoundProgression(steps: shown.steps, name: shown.name, share: share));
-    rest = _without(rest, best.runs);
-  }
-  return found;
+  final main = _findIn(parts, known, total: total, minShare: tuning.minShare);
+  // A verse and a chorus that share the song: neither is enough alone.
+  final first = main ?? _findIn(parts, known, total: total, minShare: tuning.minSecondShare);
+  if (first == null) return const [];
+  final second = _findIn(first.rest, known, total: total, minShare: tuning.minSecondShare);
+  final together = first.found.share + (second?.found.share ?? 0);
+  if (main == null && (second == null || together < tuning.minShareTogether)) return const [];
+  return [first.found, ?second?.found]..sort((a, b) => b.share.compareTo(a.share));
+}
+
+/// The best progression of [parts], and the parts without it. Null when it covers less than [minShare]
+/// of [total].
+({FoundProgression found, List<List<SongStep>> rest})? _findIn(
+  List<List<SongStep>> parts,
+  List<KnownProgression> known, {
+  required Duration total,
+  required double minShare,
+}) {
+  final best = _bestOf(parts, known, minLength: total * minShare);
+  final shown = best?.shown;
+  if (best == null || shown == null) return null;
+  final share = best.length.inMicroseconds / total.inMicroseconds;
+  if (share < minShare) return null;
+  return (
+    found: FoundProgression(
+      steps: shown.steps,
+      name: shown.name,
+      share: share,
+      stretches: [
+        for (final run in best.runs)
+          (start: parts[run.part][run.from].start, end: parts[run.part][run.end - 1].end),
+      ],
+    ),
+    rest: _without(parts, best.runs),
+  );
 }
 
 Duration _lengthOf(Iterable<SongStep> steps) =>

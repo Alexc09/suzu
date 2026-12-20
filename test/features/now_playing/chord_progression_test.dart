@@ -6,8 +6,10 @@ import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
 import 'package:music_player/data/playback/speed_pitch_controller.dart';
+import 'package:music_player/features/now_playing/chords/chord_progression_line.dart';
 import 'package:music_player/features/now_playing/chords/chords_note.dart';
 import 'package:music_player/features/now_playing/chords/chords_pane.dart';
+import 'package:music_player/features/now_playing/chords/paused_chord_speech.dart';
 import 'package:music_player/platform/models.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -17,6 +19,33 @@ import 'chords_test_kit.dart';
 SongChords _turnaround({int key = 5}) => madeUpChords([
   for (var round = 0; round < 12; round++) ...[(5, '', 4), (2, 'm', 4), (7, 'm7', 4), (0, '7', 4)],
 ], keyPitchClass: key);
+
+/// F major, 4 beats (2 s) a chord. The verse is 1-6-2-5, the chorus 4-5-3-6, each 41% of the chords:
+/// verse 0:00, chorus 0:32, two wrong chords 1:04, chorus 1:08, verse 1:40, other chords 2:12,
+/// silence 2:40.
+SongChords _verseAndChorus() {
+  const verse = [(5, '', 4.0), (2, 'm', 4.0), (7, 'm', 4.0), (0, '', 4.0)];
+  const chorus = [(10, '', 4.0), (0, '', 4.0), (9, 'm', 4.0), (2, 'm', 4.0)];
+  const wrong = [(8, 'm', 4.0), (6, '', 4.0)];
+  return madeUpChords([
+    for (var i = 0; i < 4; i++) ...verse,
+    for (var i = 0; i < 4; i++) ...chorus,
+    ...wrong,
+    for (var i = 0; i < 4; i++) ...chorus,
+    for (var i = 0; i < 4; i++) ...verse,
+    for (final (root, quality, beats) in [...wrong, ...wrong, (4, '', 4.0), ...wrong])
+      (root, quality, beats * 2),
+  ]);
+}
+
+const _verseLine = '1-6-2-5 · Turnaround';
+const _chorusLine = '4-5-3-6 · Royal road';
+
+/// The text between the two times; null when there is none.
+String? _shownLine(WidgetTester tester) {
+  final text = find.descendant(of: find.byType(ChordProgressionLine), matching: find.byType(Text));
+  return tester.any(text) ? tester.widget<Text>(text).data : null;
+}
 
 const _line = '1-6-2-5 · Turnaround';
 const _none = 'No repeating chords found in this song.';
@@ -145,5 +174,84 @@ void main() {
         expect(await places(5), await places(11), reason: '$size, $textScale, $style');
       }
     }
+  });
+
+  testWidgets('the line follows the song, paused and after a seek, and moves nothing', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(chords: _verseAndChorus());
+    List<Rect> places() => [
+      tester.getRect(find.byType(ChordsPane)),
+      tester.getRect(find.byType(ChordsNote, skipOffstage: false)),
+      tester.getRect(find.text('3:20')),
+    ];
+    final before = places();
+    for (final (seconds, line) in [
+      (0, _verseLine),
+      (31, _verseLine),
+      (33, _chorusLine),
+      (65, _chorusLine), // Two wrong chords.
+      (69, _chorusLine),
+      (101, _verseLine),
+      (140, null), // Other chords for long.
+      (40, _chorusLine),
+      (170, null), // Silence.
+      (5, _verseLine),
+    ]) {
+      await kit.player.seekTo(seconds * 1000);
+      await kit.settle();
+      expect(_shownLine(tester), line, reason: '$seconds s');
+      expect(places(), before, reason: '$seconds s');
+    }
+    await _openSheet(tester, kit);
+    expect(find.text(_chorusLine), findsOneWidget, reason: 'the sheet lists both');
+    expect(find.text(_verseLine), findsWidgets);
+    await kit.close();
+  });
+
+  for (final speed in [1.0, 2.0]) {
+    testWidgets('it changes in the same frame as the chord, at speed $speed', (tester) async {
+      usePhoneWindow(tester);
+      final kit = ChordsKit(tester);
+      await kit.open(chords: _verseAndChorus());
+      await kit.container.read(speedPitchProvider.notifier).setSpeed(speed);
+      await kit.player.seekTo(31700);
+      await kit.player.play();
+      var lineBuilds = 0;
+      debugOnRebuildDirtyWidget = (element, _) {
+        if (element.widget is ChordProgressionLine) lineBuilds++;
+      };
+      final song = tester.widget<PausedChordSpeech>(find.byType(PausedChordSpeech)).song;
+      final seen = <String?>{};
+      for (var frame = 0; frame < 40; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        seen.add(_shownLine(tester));
+        expect(_shownLine(tester), song.chordIndex.value < 16 ? _verseLine : _chorusLine);
+      }
+      debugOnRebuildDirtyWidget = null;
+      expect(seen, {_verseLine, _chorusLine});
+      expect(lineBuilds, 1, reason: 'not on each frame');
+      await kit.close();
+    });
+  }
+
+  testWidgets('a flat sign in the line does not make it higher', (tester) async {
+    usePhoneWindow(tester);
+    Future<Rect> chordsPlace(int key) async {
+      final kit = ChordsKit(tester);
+      await kit.open(
+        chords: madeUpChords([
+          for (var i = 0; i < 12; i++) ...[(5, '', 4), (3, '', 4), (10, '', 4)],
+        ], keyPitchClass: key),
+      );
+      expect(_shownLine(tester), key == 5 ? startsWith('1-♭7-4') : isNull);
+      final place = tester.getRect(find.byType(ChordsPane));
+      await kit.close();
+      return place;
+    }
+
+    expect(await chordsPlace(5), await chordsPlace(11));
   });
 }

@@ -5,11 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_theme.dart';
+import 'playing_chord.dart';
 import 'song_progressions.dart';
 
-/// "1-6-2-5 · Turnaround": the chords that the song repeats, between the two times under the seek bar.
-/// That room is free in every style, so the chords never move for it. Left out when the song has none
-/// and where it does not fit on one line.
+/// "1-6-2-5 · Turnaround": the chords that the song repeats in the part playing now, between the two
+/// times under the seek bar. That room is free in every style, so the chords never move for it. Left
+/// out where the song has none and where it does not fit on one line.
 class ChordProgressionLine extends ConsumerWidget {
   const ChordProgressionLine({super.key, required this.songId});
 
@@ -17,8 +18,9 @@ class ChordProgressionLine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final times = ref.watch(progressionTimesProvider(songId));
     final progression = ref.watch(
-      songProgressionsProvider(songId).select((found) => found?.firstOrNull),
+      playingChordStartProvider(songId).select((start) => start == null ? null : times?.at(start)),
     );
     if (progression == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);

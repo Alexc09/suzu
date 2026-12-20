@@ -1,0 +1,58 @@
+import 'dart:io';
+
+import 'package:music_player/data/chords/chord_timeline.dart';
+import 'package:music_player/data/chords/known_progressions.dart';
+import 'package:music_player/data/chords/progression_finder.dart';
+import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/platform/models.dart';
+
+const _roots = {
+  'C': 0,
+  'D♭': 1,
+  'D': 2,
+  'E♭': 3,
+  'E': 4,
+  'F': 5,
+  'G': 7,
+  'A♭': 8,
+  'A': 9,
+  'B♭': 10,
+  'B': 11,
+};
+const Duration testBeat = Duration(milliseconds: 500);
+
+/// Made-up rows: "Am" is 4 beats, "Am:2" two; "-" is no chord.
+ChordTimeline timelineOf(String chords, {int? key = 0, bool isMinor = false}) {
+  final rows = <SongChord>[];
+  var at = Duration.zero;
+  for (final text in chords.trim().split(RegExp(r'\s+'))) {
+    final [name, ...beats] = text.split(':');
+    final end = at + testBeat * (beats.isEmpty ? 4 : double.parse(beats.single));
+    final root = RegExp('^[A-G]♭?').stringMatch(name);
+    rows.add(
+      SongChord(
+        start: at,
+        end: end,
+        rootPitchClass: root == null ? null : _roots[root],
+        quality: root == null ? '' : name.substring(root.length),
+      ),
+    );
+    at = end;
+  }
+  final song = SongChords(
+    model: ChordModel.fast,
+    keyPitchClass: key,
+    isMinorKey: isMinor,
+    beats: [for (var time = Duration.zero; time < at; time += testBeat) time],
+    chords: rows,
+  );
+  return ChordTimeline.of(song, at)!;
+}
+
+List<FoundProgression> findIn(ChordTimeline timeline) => findProgressions(
+  timeline,
+  known: KnownProgressions.parse(File(KnownProgressions.assetPath).readAsStringSync()).progressions,
+  tuning: const ChordProgressionTuning(),
+);
+
+String times(int count, String chords) => List.filled(count, chords).join(' ');

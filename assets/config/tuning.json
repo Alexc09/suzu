@@ -258,6 +258,8 @@
   "chordProgressions": {
     "minShare": 0.45,
     "minSecondShare": 0.25,
-    "shortestChordBeats": 1
+    "minShareTogether": 0.65,
+    "shortestChordBeats": 1,
+    "longestBreakBeats": 12
   }
 }

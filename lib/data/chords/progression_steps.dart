@@ -2,11 +2,15 @@ import 'chord_quality.dart';
 import 'chord_timeline.dart';
 import 'known_progressions.dart';
 
-/// One chord of the song as a step of the scale, with the time it lasts.
+/// One chord of the song as a step of the scale, with its time in the song.
 class SongStep {
-  const SongStep(this.step, this.length);
+  const SongStep(this.step, {required this.start, required this.end, required this.length});
 
   final ProgressionStep step;
+  final Duration start;
+  final Duration end;
+
+  /// Without a short hole inside it.
   final Duration length;
 }
 
@@ -48,9 +52,14 @@ List<List<SongStep>> songStepsOf(ChordTimeline timeline, {required double shorte
     );
     final length = item.chord.end - item.chord.start;
     if (part.isNotEmpty && (isShort || part.last.step == step)) {
-      part.last = SongStep(part.last.step, part.last.length + length);
+      part.last = SongStep(
+        part.last.step,
+        start: part.last.start,
+        end: item.chord.end,
+        length: part.last.length + length,
+      );
     } else if (!isShort) {
-      part.add(SongStep(step, length));
+      part.add(SongStep(step, start: item.chord.start, end: item.chord.end, length: length));
     }
   }
   return [
