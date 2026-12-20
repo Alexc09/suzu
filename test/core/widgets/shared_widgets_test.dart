@@ -80,11 +80,8 @@ void main() {
   });
 
   testWidgets('a long mix chip says "Mix", unless the user fixed the style', (tester) async {
-    Widget chip(AiTagConfidence confidence) => AiTagChip(
-      confidence: confidence,
-      styleNames: const ['Ambient', 'Jazz'],
-      isMix: true,
-    );
+    Widget chip(AiTagConfidence confidence) =>
+        AiTagChip(confidence: confidence, styleNames: const ['Ambient', 'Jazz'], isMix: true);
     await tester.pumpWidget(
       themedApp(
         Column(
@@ -152,6 +149,21 @@ void main() {
       isSemantics(label: 'Library', isButton: true, isSelected: true),
     );
     handle.dispose();
+  });
+
+  testWidgets('nothing shows while a word of the bottom bar is pressed or held', (tester) async {
+    await tester.pumpWidget(
+      themedApp(
+        AppBottomNav(labels: const ['Home', 'Library'], selectedIndex: 1, onSelected: (_) {}),
+      ),
+    );
+    final words = tester.widgetList<InkWell>(find.byType(InkWell));
+    expect(words, hasLength(2));
+    for (final word in words) {
+      for (final state in [WidgetState.pressed, WidgetState.hovered]) {
+        expect(word.overlayColor!.resolve({state}), Colors.transparent);
+      }
+    }
   });
 
   group('mini player', () {

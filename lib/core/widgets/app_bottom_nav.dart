@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../glass/glass.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_theme.dart';
+import 'focus_only_overlay.dart';
 
 /// The bottom bar (design "Glass strip"): full width, 52 high above the gesture area, words only,
 /// with a drop behind the picked word.
@@ -122,8 +123,10 @@ class AppNavWord extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       onTap: onTap,
+      // Pressing or holding a word shows nothing (user, 2026-12-20); the drop shows the picked one.
       child: InkWell(
         onTap: onTap,
+        overlayColor: focusOnlyOverlay(context),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: AppSizes.navBarHeight),
           child: Padding(
