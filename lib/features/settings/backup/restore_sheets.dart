@@ -321,9 +321,9 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
           BackupHeader(l10n.backupDoneWhatCameBack),
           BackupContentsList(
             playlists: (restored.playlists?.length ?? 0) + (restored.smartPlaylists?.length ?? 0),
-            favourites: (restored.favourites?.length ?? 0) - skips.favourites,
-            ratings: (restored.ratings?.length ?? 0) - skips.ratings,
-            tagFixes: restored.tagFixCount - skips.tagFixes,
+            favourites: widget.outcome.shown.favourites,
+            ratings: widget.outcome.shown.ratings,
+            tagFixes: widget.outcome.shown.tagFixes,
             analysis: _analysisThatCameBack(l10n),
             chords: _chordsThatCameBack(l10n),
             hasSettings: restored.settings != null,

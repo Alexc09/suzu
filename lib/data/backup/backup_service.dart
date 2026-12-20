@@ -31,6 +31,7 @@ typedef SavedBackup = ({String fileName, int sizeBytes, DateTime madeAt});
 class RestoreOutcome {
   const RestoreOutcome({
     required this.restored,
+    required this.shown,
     required this.skips,
     required this.matchedBy,
     required this.addedPlayCount,
@@ -40,8 +41,11 @@ class RestoreOutcome {
     this.addedChordSongs = 0,
   });
 
-  /// The restored backup (its counts are "What came back").
+  /// The restored backup.
   final BackupDocument restored;
+
+  /// The counts of "What came back" that depend on which songs are here.
+  final RestoredCounts shown;
   final RestoreSkips skips;
   final Map<SongMatchKind, int> matchedBy;
 
@@ -196,6 +200,10 @@ class BackupService {
     final addedChordSongs = await _restoreChords(backup.chords, songs);
     return RestoreOutcome(
       restored: backup,
+      shown: plan.countsShownWith({
+        for (final song in songs)
+          if (!song.isMissing) song.id,
+      }),
       skips: skips,
       matchedBy: {for (final kind in SongMatchKind.values) kind: match.countOf(kind)},
       addedPlayCount: addedPlayIds.length,

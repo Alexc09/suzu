@@ -53,7 +53,23 @@ class RestorePlan {
 
   /// Fast or Detailed chords by song id. Replaces every pick.
   final Map<int, ChordModel>? chordPicks;
+
+  /// How much of this the app shows when only the songs in [presentSongIds] have their file. The
+  /// rest is saved too, and shows once its song is back (from Android's trash, for example).
+  RestoredCounts countsShownWith(Set<int> presentSongIds) {
+    bool isShown(int? songId) => songId == null || presentSongIds.contains(songId);
+    return (
+      favourites: favourites?.where((favourite) => isShown(favourite.songId)).length ?? 0,
+      ratings: ratings?.where((rating) => isShown(rating.songId)).length ?? 0,
+      tagFixes:
+          (labelFixes?.where((fix) => isShown(fix.songId)).length ?? 0) +
+          (tagFamilyFixes?.where((fix) => isShown(fix.songId)).length ?? 0),
+    );
+  }
 }
+
+/// What came back, as the app shows it.
+typedef RestoredCounts = ({int favourites, int ratings, int tagFixes});
 
 /// What could not come back because its song is not on this phone, per kind, and which songs.
 class RestoreSkips {

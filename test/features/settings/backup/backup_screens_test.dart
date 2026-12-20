@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -582,6 +583,71 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('already analysed'), findsNothing);
+    });
+
+    testWidgets('What came back counts what the app shows: a song in the trash keeps its heart, '
+        'stars and tag fix for later', (tester) async {
+      Finder done(String name, String value) => find.descendant(
+        of: find.descendant(
+          of: find.byType(RestoreDoneSheet),
+          matching: find.ancestor(of: find.text(name), matching: find.byType(BackupCountRow)),
+        ),
+        matching: find.text(value),
+      );
+      final now = DateTime.utc(2026, 12, 5);
+      final db = phone.db;
+      late final int trashed;
+      await tester.runAsync(() async {
+        final ids = await seedSongs(db, [for (var i = 11; i <= 13; i++) scannedSong(i)]);
+        trashed = ids.last;
+        for (final id in ids) {
+          await db.favouriteQueries.addFavourite(id, now);
+          await db.favouriteQueries.setRating(id, 4, now);
+          await db
+              .into(db.labelFixes)
+              .insert(
+                LabelFixesCompanion.insert(
+                  songId: Value(id),
+                  field: LabelField.style,
+                  action: LabelFixAction.remove,
+                  value: const Value('Pop'),
+                  createdAt: now,
+                ),
+              );
+        }
+        final container = ProviderContainer(overrides: phone.overrides);
+        await container.read(backupServiceProvider).backUpNow();
+        container.dispose();
+        await markMissing(db, [trashed]);
+      });
+      final backup = phone.folder.filesByFolder[_folderUri]!.values.single;
+      phone.folder.filesByFolder[_folderUri]!.clear();
+      phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backup.bytes);
+
+      await show(tester, const BackupPage());
+      await tester.scrollUntilVisible(find.text('Yesterday, 3:00 AM'), 200);
+      await tester.ensureVisible(find.text('Yesterday, 3:00 AM'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yesterday, 3:00 AM'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Restore'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Restore'));
+      await tester.pumpAndSettle();
+
+      expect(done('Favourites', '2'), findsOneWidget);
+      expect(done('Ratings', '2'), findsOneWidget);
+      expect(done('Tag fixes', '2'), findsOneWidget);
+      expect(find.text('Not on this phone'), findsNothing);
+      // Nothing is lost: out of the trash, the song has it all again.
+      await tester.runAsync(() async {
+        await db.songQueries.setSongsMissing([trashed], isMissing: false);
+        final favourites = await db.favouriteQueries.watchFavouriteSongIds().first;
+        expect(favourites, hasLength(3));
+        expect(favourites, contains(trashed));
+        expect(await db.select(db.ratings).get(), hasLength(3));
+        expect(await db.select(db.labelFixes).get(), hasLength(3));
+      });
     });
 
     testWidgets('Chords: on the Backup page, the restore sheet, What came back and Undo', (
