@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/action_rows.dart';
 import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/clock.dart';
@@ -119,7 +120,7 @@ void main() {
         );
         expect(find.text('Add to playlist'), findsOneWidget);
         expect(find.text('Paper Lanterns'), findsOneWidget);
-        expect(find.text('Name it, then this song goes in first'), findsOneWidget);
+        expect(find.text('Name it, then this song goes in first'), findsNothing);
         expect(find.text('1 song'), findsOneWidget);
         expect(find.text('2 songs · Already in'), findsOneWidget);
         expect(buttonAction(tester, 'Pick a playlist'), isNull);
@@ -283,7 +284,9 @@ void main() {
 
     testWidgets('no playlists yet: New playlist, Favourites and the button', (tester) async {
       final (db, _) = await open(tester, count: 1);
-      expect(find.byType(OptionRow), findsNWidgets(2));
+      // New playlist is an action, a dashed row above the card; Favourites is the only row.
+      expect(find.byType(ActionRowButton), findsOneWidget);
+      expect(find.byType(OptionRow), findsOneWidget);
       expect(buttonAction(tester, 'Pick a playlist'), isNull);
       await closeDatabase(tester, db);
     });
@@ -294,7 +297,7 @@ void main() {
       final (db, _) = await open(tester, count: 2);
       expect(find.text('Add 2 songs to…'), findsOneWidget);
       expect(find.text('Paper Lanterns, Glass River'), findsOneWidget);
-      expect(find.text('Name it, then these 2 songs go in first'), findsOneWidget);
+      expect(find.text('Name it, then these 2 songs go in first'), findsNothing);
       await closeDatabase(tester, db);
     });
 

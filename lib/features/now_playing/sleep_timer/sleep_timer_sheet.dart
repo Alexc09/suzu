@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
@@ -65,33 +66,41 @@ class _SleepTimerSheet extends ConsumerWidget {
     return BottomSheetFrame(
       title: l10n.sleepTimerTitle,
       subtitle: l10n.sleepTimerSubtitle,
-      child: SettingsGroup(
-        label: '',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final minutes in sleepTimerMinuteChoices)
-            choice(
-              icon: AppIcons.timer,
-              title: sleepTimerChoiceName(l10n, minutes),
-              isPicked: timer == SleepTimerAfterMinutes(minutes),
-              onTap: () {
-                controller.startMinutes(minutes);
-                done(l10n.sleepTimerStopsIn(sleepTimerChoiceName(l10n, minutes)));
-              },
-            ),
-          choice(
-            icon: AppIcons.musicOff,
-            title: l10n.sleepTimerEndOfSong,
-            isPicked: timer is SleepTimerEndOfSong,
-            onTap: () {
-              controller.startEndOfSong();
-              done(l10n.sleepTimerStopsAfterSong);
-            },
+          SettingsGroup(
+            label: '',
+            bottom: timer.isOn ? ActionRows.gapToCard : AppSpacing.lg,
+            children: [
+              for (final minutes in sleepTimerMinuteChoices)
+                choice(
+                  icon: AppIcons.timer,
+                  title: sleepTimerChoiceName(l10n, minutes),
+                  isPicked: timer == SleepTimerAfterMinutes(minutes),
+                  onTap: () {
+                    controller.startMinutes(minutes);
+                    done(l10n.sleepTimerStopsIn(sleepTimerChoiceName(l10n, minutes)));
+                  },
+                ),
+              choice(
+                icon: AppIcons.musicOff,
+                title: l10n.sleepTimerEndOfSong,
+                isPicked: timer is SleepTimerEndOfSong,
+                onTap: () {
+                  controller.startEndOfSong();
+                  done(l10n.sleepTimerStopsAfterSong);
+                },
+              ),
+            ],
           ),
+          // An action on the list: a small outlined button under it (design 2026-12-21).
           if (timer.isOn)
-            OptionRow(
+            ListMoreButton(
               icon: AppIcons.timerOff,
-              title: l10n.sleepTimerTurnOff,
-              onTap: () {
+              label: l10n.sleepTimerTurnOff,
+              isInSheet: true,
+              onPressed: () {
                 controller.turnOff();
                 done(l10n.sleepTimerOff, canCancel: false);
               },

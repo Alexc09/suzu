@@ -7,6 +7,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/action_rows.dart';
 import '../../core/widgets/option_rows.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/undo_snackbar.dart';
@@ -97,32 +98,43 @@ class AddToPlaylistSheet extends ConsumerWidget {
     AddToPlaylistViewModel viewModel,
   ) {
     final l10n = AppLocalizations.of(context);
-    return OptionList(
-      top: AppSpacing.xs,
-      bottom: 0,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OptionRow(
-          icon: AppIcons.add,
-          title: l10n.playlistsNew,
-          subtitle: _isOneSong ? l10n.playlistsAddNewHint : l10n.addManyNewHint(songIds.length),
-          onTap: () => _saveWithNewPlaylist(context, ref, state, viewModel),
+        // An action, above the playlists so it never scrolls away (design 2026-12-21).
+        ActionRows(
+          isInSheet: true,
+          top: AppSpacing.xs,
+          bottom: AppSpacing.sm,
+          children: [
+            ActionRowButton(
+              icon: AppIcons.add,
+              title: l10n.playlistsNew,
+              onTap: () => _saveWithNewPlaylist(context, ref, state, viewModel),
+            ),
+          ],
         ),
-        AddToPlaylistRow(
-          target: null,
-          name: l10n.playlistsFavourites,
-          songCount: state.favouriteCount,
-          state: state,
-          onToggle: viewModel.toggle,
+        OptionList(
+          bottom: 0,
+          children: [
+            AddToPlaylistRow(
+              target: null,
+              name: l10n.playlistsFavourites,
+              songCount: state.favouriteCount,
+              state: state,
+              onToggle: viewModel.toggle,
+            ),
+            for (final playlist in state.playlists)
+              AddToPlaylistRow(
+                key: ValueKey(playlist.id),
+                target: playlist.id,
+                name: playlist.name,
+                songCount: playlist.songCount,
+                state: state,
+                onToggle: viewModel.toggle,
+              ),
+          ],
         ),
-        for (final playlist in state.playlists)
-          AddToPlaylistRow(
-            key: ValueKey(playlist.id),
-            target: playlist.id,
-            name: playlist.name,
-            songCount: playlist.songCount,
-            state: state,
-            onToggle: viewModel.toggle,
-          ),
       ],
     );
   }

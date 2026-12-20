@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/widgets/action_rows.dart';
 import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
@@ -109,7 +110,7 @@ class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
       itemCount: shownCount + (isCollapsed ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == shownCount) {
-          return _ShowAllRow(
+          return _ShowAllButton(
             folderCount: loaded.folders.length,
             onTap: () => setState(() => _isExpanded = true),
           );
@@ -196,22 +197,21 @@ class _FolderRow extends StatelessWidget {
   }
 }
 
-class _ShowAllRow extends StatelessWidget {
-  const _ShowAllRow({required this.folderCount, required this.onTap});
+/// "Show all N folders": an action on the list, so a small outlined button under it (design
+/// 2026-12-21, form B), not a row of it.
+class _ShowAllButton extends StatelessWidget {
+  const _ShowAllButton({required this.folderCount, required this.onTap});
 
   final int folderCount;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return _InList(
-      child: OptionRow(
-        icon: AppIcons.expandMore,
-        title: AppLocalizations.of(context).libraryScanShowAllFolders(folderCount),
-        onTap: onTap,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ListMoreButton(
+    icon: AppIcons.expandMore,
+    label: AppLocalizations.of(context).libraryScanShowAllFolders(folderCount),
+    top: ActionRows.gapToCard,
+    onPressed: onTap,
+  );
 }
 
 /// The place of an [OptionList] row, for rows that stand alone in the page's own list.

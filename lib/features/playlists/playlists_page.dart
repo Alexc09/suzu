@@ -6,6 +6,7 @@ import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/action_rows.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pressable.dart';
@@ -64,11 +65,17 @@ class PlaylistsPage extends ConsumerWidget {
           ),
       ],
       slivers: [
+        // An action, not a playlist: a dashed row (design 2026-12-21).
         SliverToBoxAdapter(
-          child: _TileRow(
-            tile: const IconTile(icon: AppIcons.add),
-            title: l10n.playlistsNew,
-            onTap: () => _newPlaylist(context, ref),
+          child: ActionRows(
+            top: AppSpacing.xs,
+            children: [
+              ActionRowButton(
+                icon: AppIcons.add,
+                title: l10n.playlistsNew,
+                onTap: () => _newPlaylist(context, ref),
+              ),
+            ],
           ),
         ),
         SliverToBoxAdapter(
@@ -124,11 +131,14 @@ class PlaylistsPage extends ConsumerWidget {
         if (isAiOn)
           SliverToBoxAdapter(
             child: SmartPlaylistsSection(
-              newRow: _TileRow(
-                tile: const IconTile(icon: AppIcons.add),
-                title: l10n.smartNew,
-                subtitle: l10n.smartNewHint,
-                onTap: () => openSmartBuilder(context, ref),
+              newRow: ActionRows(
+                children: [
+                  ActionRowButton(
+                    icon: AppIcons.add,
+                    title: l10n.smartNew,
+                    onTap: () => openSmartBuilder(context, ref),
+                  ),
+                ],
               ),
             ),
           ),

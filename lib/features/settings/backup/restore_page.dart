@@ -129,16 +129,15 @@ class _RestorePageState extends ConsumerState<RestorePage> {
           ),
           SettingsGroup(
             label: l10n.backupRestoreInFolder(folder.label),
+            bottom: ActionRows.gapToCard,
             children: [for (final file in state.backups) BackupFileRow(file: file, now: now)],
           ),
-          SettingsGroup(
-            label: '',
+          // An action, so a dashed row under the card, not a row of it (design 2026-12-21).
+          ActionRows(
             children: [
-              OptionRow(
+              ActionRowButton(
                 icon: AppIcons.fileOpen,
                 title: l10n.backupChooseFile,
-                subtitle: l10n.backupChooseFileSubtitle,
-                trailing: Icon(AppIcons.chevronRight, color: context.colors.onSurfaceVariant),
                 onTap: _chooseFile,
               ),
             ],

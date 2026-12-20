@@ -31,9 +31,6 @@ class SmartPlaylistsSection extends ConsumerWidget {
   static const double _headingBottom = 12;
   static const double _subBottom = 18;
 
-  /// `.sp-new { margin-bottom: 8px }`.
-  static const double _newRowBottom = 8;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -70,10 +67,7 @@ class SmartPlaylistsSection extends ConsumerWidget {
             style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: _newRowBottom),
-          child: newRow,
-        ),
+        newRow,
         for (final playlist in playlists) SmartPlaylistCard(playlist: playlist),
       ],
     );

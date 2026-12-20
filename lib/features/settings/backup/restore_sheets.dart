@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
+import '../../../core/widgets/action_rows.dart';
 import '../../../core/widgets/option_rows.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/sheet_lock.dart';
@@ -359,6 +360,7 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
               ],
             ),
             OptionList(
+              bottom: hasShowAll ? ActionRows.gapToCard : AppSpacing.lg,
               children: [
                 for (final song
                     in hasShowAll ? missing.take(RestoreDoneSheet.firstMissingSongs) : missing)
@@ -370,16 +372,15 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
                     ),
                     minHeight: _missingSongRowHeight,
                   ),
-                if (hasShowAll)
-                  OptionRow(
-                    icon: AppIcons.expandMore,
-                    title: l10n.backupMissingShowAll(missing.length),
-                    isAction: true,
-                    minHeight: _missingSongRowHeight,
-                    onTap: () => setState(() => _isShowingAll = true),
-                  ),
               ],
             ),
+            if (hasShowAll)
+              ListMoreButton(
+                icon: AppIcons.expandMore,
+                label: l10n.backupMissingShowAll(missing.length),
+                isInSheet: true,
+                onPressed: () => setState(() => _isShowingAll = true),
+              ),
           ],
         ],
       ),
