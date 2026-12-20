@@ -8071,6 +8071,12 @@ abstract class AppLocalizations {
   /// **'Top styles'**
   String get statsTopStyles;
 
+  /// Card with every mood and how many songs show it. A song can have several moods.
+  ///
+  /// In en, this message translates to:
+  /// **'Moods'**
+  String get statsMoods;
+
   /// No description provided for @statsTopLanguages.
   ///
   /// In en, this message translates to:
@@ -11611,7 +11617,7 @@ abstract class AppLocalizations {
   /// **'Trimming isn’t available for {type} files yet.'**
   String trimSongUnsupported(String type);
 
-  /// Design wording (tonal-trim.js). Under “Trimming isn’t available for FLAC files yet.”
+  /// Under “Trimming isn’t available for WMA files yet.” Most, as a few files of these types can’t be cut safely (several songs in one OGG file, for example).
   ///
   /// In en, this message translates to:
   /// **'Most MP3, WAV, M4A, FLAC, OGG and Opus songs can be trimmed.'**

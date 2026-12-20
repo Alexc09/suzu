@@ -157,7 +157,7 @@ class VocalsSplitCard extends StatelessWidget {
   }
 }
 
-/// Top styles or Top languages sung: name and count, with a bar relative to the first.
+/// Top styles, Moods or Top languages sung: name and count, with a bar relative to the first.
 class LabelCountsCard extends StatelessWidget {
   const LabelCountsCard({
     super.key,

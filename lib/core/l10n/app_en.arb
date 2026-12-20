@@ -1943,6 +1943,8 @@
   "statsSoFar": "So far",
   "@statsSoFar": { "description": "Tag on an AI card while not every song is analysed yet." },
   "statsTopStyles": "Top styles",
+  "statsMoods": "Moods",
+  "@statsMoods": { "description": "Card with every mood and how many songs show it. A song can have several moods." },
   "statsTopLanguages": "Top languages sung",
   "statsNoneAnalysed": "No songs analysed yet.",
   "@@x_milestone5_search": "Forgiving search: the typo line and the Lyrics group (milestone 5).",

@@ -7,7 +7,9 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
+import 'package:music_player/data/database/enums.dart' show TagFamily;
 import 'package:music_player/data/logic/listening_table.dart';
+import 'package:music_player/data/logic/mood_instrument_tags.dart' show FamilyLabelCount;
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/play_history_repository.dart';
 import 'package:music_player/features/stats/stats_column_chart.dart';
@@ -85,6 +87,10 @@ const _library = StatsLibrary(
   vocalsCount: 412,
   instrumentalCount: 188,
   topStyles: [(name: 'K-pop', songCount: 120), (name: 'Trance', songCount: 60)],
+  moods: [
+    FamilyLabelCount(TagFamily.mood, 'happy', 301),
+    FamilyLabelCount(TagFamily.mood, 'party', 146),
+  ],
   topLanguages: [(name: 'Korean', songCount: 130)],
 );
 
@@ -318,7 +324,7 @@ void main() {
     );
 
     for (final variant in themeVariants) {
-      testWidgets('total, vocals, styles and languages (${variant.name})', (tester) async {
+      testWidgets('total, vocals, styles, moods and languages (${variant.name})', (tester) async {
         usePhoneWindow(tester);
         await tester.pumpWidget(
           page(
@@ -344,6 +350,10 @@ void main() {
           expect(tester.getSize(find.byWidget(part.widget)).height, 14);
         }
         expect(find.text('K-pop'), findsOneWidget);
+        expect(find.text('Moods'), findsOneWidget);
+        expect(find.text('Happy'), findsOneWidget);
+        expect(find.text('301'), findsOneWidget);
+        expect(find.text('Party'), findsOneWidget);
         expect(find.text('Top languages sung'), findsOneWidget);
         // 600 of 646 songs analysed: the AI cards say "So far".
         expect(find.text('So far'), findsWidgets);
@@ -371,7 +381,7 @@ void main() {
         scrollable: pageScroll.first,
       );
       expect(find.text('So far'), findsNothing);
-      expect(find.text('No songs analysed yet.'), findsNWidgets(2));
+      expect(find.text('No songs analysed yet.'), findsNWidgets(3));
     });
 
     testWidgets('AI off: only the song total shows', (tester) async {
@@ -381,6 +391,7 @@ void main() {
       expect(find.text('646'), findsOneWidget);
       expect(find.text('Vocals and instrumental'), findsNothing);
       expect(find.text('Top styles'), findsNothing);
+      expect(find.text('Moods'), findsNothing);
       expect(find.text('Top languages sung'), findsNothing);
     });
   });
