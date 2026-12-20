@@ -12487,6 +12487,42 @@ abstract class AppLocalizations {
   /// **'Chords of this song'**
   String get chordsOfThisSong;
 
+  /// Sheet 'Chords of this song': above the chords that repeat in the song.
+  ///
+  /// In en, this message translates to:
+  /// **'Chord progression'**
+  String get chordProgression;
+
+  /// Usual names of well-known chord progressions; the ids are in assets/config/chord_progressions.json.
+  ///
+  /// In en, this message translates to:
+  /// **'{id, select, axis{Axis progression} fifties{50s progression} komuro{Komuro progression} turnaround{Turnaround} circleOfFifths{Circle of fifths} twoFiveOne{Two-five-one} threeChords{Three-chord trick} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us} andalusian{Andalusian cadence} canon{Pachelbel’s Canon} mixolydian{Mixolydian vamp} twelveBarBlues{12-bar blues} other{}}'**
+  String chordProgressionName(String id);
+
+  /// Under the chords, between the song's times, and in the sheet 'Chords of this song'.
+  ///
+  /// In en, this message translates to:
+  /// **'{numbers} · {name}'**
+  String chordProgressionLine(String numbers, String name);
+
+  /// Screen reader: the progression's numbers, and its name when it has one.
+  ///
+  /// In en, this message translates to:
+  /// **'Chord progression: {numbers}'**
+  String chordProgressionSpoken(String numbers);
+
+  /// Sheet 'Chords of this song': under the progression and its chords.
+  ///
+  /// In en, this message translates to:
+  /// **'These chords repeat in this song. Each number is a step of the scale, and 1 is {note}.'**
+  String chordProgressionText(String note);
+
+  /// Sheet 'Chords of this song': no chord progression covers enough of the song.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeating chords found in this song.'**
+  String get chordProgressionNone;
+
   /// Sheet 'Chords of this song': under the model that is at work.
   ///
   /// In en, this message translates to:

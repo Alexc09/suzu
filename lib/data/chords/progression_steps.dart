@@ -12,6 +12,7 @@ class SongStep {
 
 const int _minorThird = 3;
 const int _majorThird = 4;
+const int _perfectFifth = 7;
 
 /// From a minor key up to the major key with the same notes: A minor to C major.
 const int _relativeMajor = 3;
@@ -60,6 +61,22 @@ List<List<SongStep>> songStepsOf(ChordTimeline timeline, {required double shorte
 
 /// The chord built from the scale's own notes is minor on 2, 3, 6 and 7.
 bool isMinorInScale(int semitones) => const {2, 4, 9, 11}.contains(semitones);
+
+/// How to write the chord on [step] in short: major, minor, or dim when the song plays it mostly
+/// with a lowered fifth.
+String plainQualityOf(ChordTimeline timeline, ProgressionStep step) {
+  final first = firstNoteOf(timeline);
+  if (!step.isMinor || first == null) return step.isMinor ? 'm' : '';
+  var loweredLead = Duration.zero;
+  for (final item in timeline.items) {
+    if (item.isNoChord || _isMinor(item) != true) continue;
+    if (pitchClass(item.chord.rootPitchClass! - first) != step.semitones) continue;
+    final length = item.chord.end - item.chord.start;
+    final notes = ChordQuality.of(item.chord.quality).pitchClasses;
+    loweredLead += notes.contains(_perfectFifth) ? -length : length;
+  }
+  return loweredLead > Duration.zero ? 'dim' : 'm';
+}
 
 /// Null for a chord with neither third (sus, 5).
 bool? _isMinor(TimelineChord item) {

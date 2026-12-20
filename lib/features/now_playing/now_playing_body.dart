@@ -12,6 +12,7 @@ import '../../platform/models.dart';
 import 'clearer_borders.dart';
 import 'cover_fit_layout.dart';
 import 'cover_swap.dart';
+import 'chords/chord_progression_line.dart';
 import 'chords/chords_frame.dart';
 import 'chords/chords_landscape_layout.dart';
 import 'chords/chords_pane.dart';
@@ -116,7 +117,10 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
           ),
           seekBar: _part(
             OpeningPart.seekBar,
-            const NowPlayingSeekBar(gapAbove: NowPlayingGaps.lyricsSeek),
+            NowPlayingSeekBar(
+              gapAbove: NowPlayingGaps.lyricsSeek,
+              betweenTimes: ChordProgressionLine(songId: songId),
+            ),
           ),
           controls: const OpeningPart(
             index: OpeningPart.controls,
@@ -135,7 +139,12 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
         titleRow: _part(OpeningPart.title, NowPlayingTitle(songId: widget.songId, isCompact: true)),
         seekBar: _part(
           OpeningPart.seekBar,
-          const NowPlayingSeekBar(gapAbove: NowPlayingGaps.lyricsSeek),
+          NowPlayingSeekBar(
+            gapAbove: NowPlayingGaps.lyricsSeek,
+            betweenTimes: widget.mode == NowPlayingMode.chords
+                ? ChordProgressionLine(songId: songId)
+                : null,
+          ),
         ),
         controls: _controls,
         quickActions: quickActions,

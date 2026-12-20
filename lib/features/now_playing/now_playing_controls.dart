@@ -18,11 +18,14 @@ import 'now_playing_view_model.dart';
 
 /// The song length bar (design §1f "Glass drop") with the times below. Announces "1:11 of 5:41".
 class NowPlayingSeekBar extends ConsumerStatefulWidget {
-  const NowPlayingSeekBar({super.key, this.gapAbove = 14});
+  const NowPlayingSeekBar({super.key, this.gapAbove = 14, this.betweenTimes});
 
   /// The space above the track (`.seek` padding-top): 14, or 6 in lyrics mode. The
   /// seek bar's touch area reaches into it.
   final double gapAbove;
+
+  /// One quiet line in the free room between the two times. It must not be higher than they are.
+  final Widget? betweenTimes;
 
   @override
   ConsumerState<NowPlayingSeekBar> createState() => _NowPlayingSeekBarState();
@@ -83,26 +86,27 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        ExcludeSemantics(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              _sideInset,
-              widget.gapAbove + _areaHeight + _timesGap,
-              _sideInset,
-              0,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            _sideInset,
+            widget.gapAbove + _areaHeight + _timesGap,
+            _sideInset,
+            0,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              ExcludeSemantics(
+                child: Text(
                   position,
                   style: isDragging
                       ? timeStyle?.copyWith(color: colors.onSurface, fontWeight: FontWeight.w700)
                       : timeStyle,
                 ),
-                Text(duration, style: timeStyle),
-              ],
-            ),
+              ),
+              if (widget.betweenTimes case final line?) Expanded(child: line),
+              ExcludeSemantics(child: Text(duration, style: timeStyle)),
+            ],
           ),
         ),
         Positioned(

@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
 import 'chord_quality.dart';
 
 /// The major scale's steps in semitones above its first note.
@@ -43,6 +46,22 @@ class KnownProgression {
 abstract final class KnownProgressions {
   static const String assetPath = 'assets/config/chord_progressions.json';
   static const int formatVersion = 1;
+
+  /// Never throws: without the file, progressions have no names.
+  static Future<List<KnownProgression>> load(AssetBundle bundle) async {
+    final String jsonText;
+    try {
+      jsonText = await bundle.loadString(assetPath);
+    } on FlutterError catch (e) {
+      debugPrint('chord_progressions.json not found: ${e.message}');
+      return const [];
+    }
+    final result = parse(jsonText);
+    for (final problem in result.problems) {
+      debugPrint('chord_progressions.json: $problem');
+    }
+    return result.progressions;
+  }
 
   /// Never throws: a broken file gives no names, a bad entry is skipped, and each problem is listed.
   static ({List<KnownProgression> progressions, List<String> problems}) parse(String jsonText) {
