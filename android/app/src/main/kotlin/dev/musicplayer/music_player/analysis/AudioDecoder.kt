@@ -132,6 +132,7 @@ open class AudioDecoder(
         var rateSent = false
         var mono = FloatArray(0)
         var inputDone = false
+        val inputTimes = DecoderInputTimes()
         while (true) {
             // Fill every free input buffer, then wait for decoded audio.
             while (!inputDone) {
@@ -143,7 +144,7 @@ open class AudioDecoder(
                     codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                     inputDone = true
                 } else {
-                    codec.queueInputBuffer(inIndex, 0, size, extractor.sampleTime, 0)
+                    codec.queueInputBuffer(inIndex, 0, size, inputTimes.next(extractor.sampleTime), 0)
                     extractor.advance()
                 }
             }
