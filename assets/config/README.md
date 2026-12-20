@@ -105,6 +105,9 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `longMixes.minMinutes` | 20 | 1–600 | A file longer than this many minutes is a "long file". It is a mix (many songs in one file: Tempo and Key show "Mix", tempo and key filters and smart rules skip it, Home rows never use it) when its title or file name also has a mix word below. The user's "Mix or one piece?" answer in "Wrong tag?" always wins. |
 | `longMixes.mixWords` | mix, medley, playlist, bgm, album, collection … (29 words) | non-empty texts | Mix words, found in any case anywhere in the name ("ChillJazzMix" counts). One word covers its longer forms: "mix" covers "mixes", "album" covers "full album", "睡眠" covers "睡眠用", "모음" covers "노래모음". Only files over `minMinutes` count, so "relax" in a 3-minute song's name changes nothing. |
 | `longMixes.wholeMixWords` | ost | non-empty texts | Mix words found only as a whole word, with no letter or digit next to them, because they hide inside other words ("ost" in "most", "ghost"). |
+| `chordProgressions.minShare` | 0.45 | 0.1–1 | Chords view: a repeating chord progression shows only when it covers at least this share of the song's time with chords. Higher = fewer names, and fewer wrong ones. |
+| `chordProgressions.minSecondShare` | 0.25 | 0.1–1 | The same for a second progression, counted without the chords of the first one. |
+| `chordProgressions.shortestChordBeats` | 1 | 0–8 | A chord shorter than this many beats is only passing: it counts as part of the chord before it. |
 | `sound.presets` | Flat, Bass boost, Vocal, Treble boost, Classical, Late night (spec §6.16) | each of `flat`, `bass`, `vocal`, `treble`, `classical`, `night` once, in that order; points `[Hz 20–20000, dB −24–24, Q > 0]` | Sound page presets: the peaking points each one sets. Kotlin keeps its own copy of the phone speaker's starting Vocal points. |
 | `sound.gainLimitDb` | 12 | 1–24 | Bass, Treble and each point go from −this to +this dB. |
 | `sound.gainStepDb` | 0.5 | 0.1–2 | …in steps of this size. |
@@ -214,3 +217,12 @@ Lyrics: the LRCLIB online lookup, the saved results and the lyrics view's timing
 | `karaoke.currentLinePosition` | 0.42 | 0–1 | The current line's centre sits at this fraction of the lyrics view's height. |
 | `gaps.minGapMs` | 4000 | 0–600000 | An empty LRC line, or a silence after a line whose end is known, shows as an instrumental gap (three dots) when it lasts at least this long. |
 | `gaps.introMinMs` | 4000 | 0–600000 | When the first line starts at least this late, the song's start shows as a gap. |
+
+## chord_progressions.json
+
+The chord progressions the Chords view knows by name. Read by `lib/data/chords/known_progressions.dart`. A bad entry is skipped; without the file the app shows only the numbers. Run `flutter test test/data/chords/known_progressions_test.dart` after editing.
+
+- `name`: the id of the name on screen. The words are in `chordProgressionName` in `lib/core/l10n/app_en.arb`; a new id needs its words there. Several entries can have the same name.
+- `steps`: the chords in the order to show, as steps of the major scale, 3 to 8 of them: `5` is major, `6m` is minor, `3*` is either, `b7` is a half step lower. Count a minor key from its relative major (A minor from C): Am–G–F–E is `6m 5 4 3`. All starting points of a loop are the same loop. Add a second entry only for another order that is usual too; the app then shows the one the song starts with, and the first in this file when that is not clear.
+- `isChain` (optional): `true` when a stretch of at least 5 steps counts too, from any step, as in the circle of fifths.
+- `bars` (optional): how long each step lasts in relation to the others. Without it, any length fits.

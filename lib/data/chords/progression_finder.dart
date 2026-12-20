@@ -1,0 +1,380 @@
+import '../config/tuning.dart';
+import 'chord_timeline.dart';
+import 'known_progressions.dart';
+import 'progression_steps.dart';
+
+/// Chords that come back again and again in a song.
+class FoundProgression {
+  const FoundProgression({required this.steps, required this.name, required this.share});
+
+  final List<ProgressionStep> steps;
+
+  /// The id of a known progression's name; null: the loop has none.
+  final String? name;
+
+  /// The part of the song's time with chords that it covers, 0 to 1.
+  final double share;
+
+  /// "1-6-2-5".
+  String get numbers => steps.map((step) => stepNumber(step.semitones)).join('-');
+}
+
+const int _shortestLoop = 3;
+const int _longestLoop = 8;
+
+/// A loop counts only where it goes round at least this often without a break.
+const int _minRounds = 2;
+
+/// A stretch of a chain, such as the circle of fifths, has at least this many chords.
+const int _minChainSteps = 5;
+
+/// A shorter loop, or one with a name, wins when it covers nearly as much as the best one: the longer
+/// one is then mostly the same loop with a change at the end.
+const double _nearlyAsMuch = 0.85;
+
+/// How far a step's share of a round may be from the known one (12-bar blues).
+const double _barsTolerance = 0.07;
+
+/// The progressions of a song, the main one first; at most two, and none when no loop covers enough of
+/// the song or its key is not known. [known] in the order of preference.
+List<FoundProgression> findProgressions(
+  ChordTimeline timeline, {
+  required List<KnownProgression> known,
+  required ChordProgressionTuning tuning,
+}) {
+  final parts = songStepsOf(timeline, shortestChordBeats: tuning.shortestChordBeats);
+  final total = _lengthOf(parts.expand((part) => part));
+  if (total == Duration.zero) return const [];
+  final found = <FoundProgression>[];
+  var rest = parts;
+  for (final minShare in [tuning.minShare, tuning.minSecondShare]) {
+    final best = _bestOf(rest, known, minLength: total * minShare);
+    if (best == null) break;
+    final share = best.length.inMicroseconds / total.inMicroseconds;
+    final shown = best.shown;
+    if (share < minShare || shown == null) break;
+    found.add(FoundProgression(steps: shown.steps, name: shown.name, share: share));
+    rest = _without(rest, best.runs);
+  }
+  return found;
+}
+
+Duration _lengthOf(Iterable<SongStep> steps) =>
+    steps.fold(Duration.zero, (sum, step) => sum + step.length);
+
+/// One stretch of the song that follows a loop: in [part] from step [from] up to [end].
+typedef _Run = ({
+  int part,
+  int from,
+  int end,
+  int loopStart,
+  int matched,
+  Duration length,
+  List<Duration> lengths,
+});
+
+/// A loop laid over the song.
+class _Cover {
+  _Cover(this.loop, this.runs, this._known)
+    : length = runs.fold(Duration.zero, (sum, run) => sum + run.length);
+
+  final List<KnownStep> loop;
+  final List<_Run> runs;
+  final List<KnownProgression> _known;
+  final Duration length;
+
+  bool get isNamed => shown?.name != null;
+
+  /// Null: not a loop to show, because it has no name and does not fit the key. Often the key is wrong
+  /// then, and so are the numbers.
+  late final ({List<ProgressionStep> steps, String? name})? shown = _shown();
+
+  ({List<ProgressionStep> steps, String? name})? _shown() {
+    final count = loop.length;
+    final chain = _known
+        .where((progression) => progression.isChain && identical(progression.steps, loop))
+        .firstOrNull;
+    if (chain != null) return (steps: _stepsFrom(0), name: chain.name);
+    final starts = _startTimes();
+    ({int start, String name})? best;
+    for (final progression in _known) {
+      for (var start = 0; start < count; start++) {
+        if (!_isAt(progression, start)) continue;
+        if (best == null || starts[start] > starts[best.start]) {
+          best = (start: start, name: progression.name);
+        }
+      }
+    }
+    var start = best?.start ?? 0;
+    if (best == null) {
+      if (!loop.every(_fitsKey)) return null;
+      for (var i = 1; i < count; i++) {
+        if (starts[i] > starts[start]) start = i;
+      }
+    }
+    return (steps: _stepsFrom(start), name: best?.name);
+  }
+
+  List<ProgressionStep> _stepsFrom(int start) => [
+    for (final (semitones: semitones, isMinor: isMinor) in [
+      ...loop.skip(start),
+      ...loop.take(start),
+    ])
+      (semitones: semitones, isMinor: isMinor ?? isMinorInScale(semitones)),
+  ];
+
+  /// For each step of the loop, how much of the song goes round from it. Only where the loop begins
+  /// anew: a run that goes on after a few wrong chords says nothing about its start, and one that
+  /// begins with them started that many steps earlier. After other chords only whole rounds say
+  /// something, because the last of those chords can fit the loop by chance.
+  List<Duration> _startTimes() {
+    final count = loop.length;
+    final starts = List.filled(count, Duration.zero);
+    for (final (index, run) in runs.indexed) {
+      final isFirst = index == 0 || runs[index - 1].part != run.part;
+      final stepsBefore = run.from - (isFirst ? 0 : runs[index - 1].end);
+      final hasWholeRounds = run.matched % count == 0;
+      if (hasWholeRounds && (isFirst || stepsBefore >= count)) {
+        starts[run.loopStart] += run.length;
+      } else if (isFirst && stepsBefore < count) {
+        starts[(run.loopStart - stepsBefore) % count] += run.length;
+      }
+    }
+    return starts;
+  }
+
+  /// 3 is major too: it leads to 6, the first note of the minor key.
+  static bool _fitsKey(KnownStep step) =>
+      majorScale.contains(step.semitones) &&
+      (step.isMinor == null ||
+          step.isMinor == isMinorInScale(step.semitones) ||
+          step.semitones == 4);
+
+  bool _isAt(KnownProgression progression, int start) {
+    final count = loop.length;
+    if (progression.isChain || progression.steps.length != count) return false;
+    for (var i = 0; i < count; i++) {
+      final step = loop[(start + i) % count];
+      final wanted = progression.steps[i];
+      if (step.semitones != wanted.semitones) return false;
+      if (wanted.isMinor != null && step.isMinor != wanted.isMinor) return false;
+    }
+    final bars = progression.bars;
+    return bars == null || _hasBars(bars, start);
+  }
+
+  bool _hasBars(List<int> bars, int start) {
+    final count = loop.length;
+    final round = bars.reduce((a, b) => a + b);
+    for (var i = 0; i < count; i++) {
+      final length = runs.fold(Duration.zero, (sum, run) => sum + run.lengths[(start + i) % count]);
+      final share = length.inMicroseconds / this.length.inMicroseconds;
+      if ((share - bars[i] / round).abs() > _barsTolerance) return false;
+    }
+    return true;
+  }
+}
+
+/// The loop to show for [parts]. A chain only where no loop with a name lasts [minLength]: stretches of
+/// the circle of fifths are in many loops.
+_Cover? _bestOf(
+  List<List<SongStep>> parts,
+  List<KnownProgression> known, {
+  required Duration minLength,
+}) {
+  bool isEnough(_Cover? cover) => cover != null && cover.isNamed && cover.length >= minLength;
+  final loops = [
+    for (final loop in _loopsIn(parts))
+      _coverOf(parts, loop, known, minSteps: loop.length * _minRounds),
+  ];
+  final loop = _pick(loops);
+  if (isEnough(loop)) return loop;
+  // A loop that changes its ending every second time never goes round twice unchanged.
+  final changing = [
+    for (final progression in known)
+      if (!progression.isChain)
+        _coverOf(
+          parts,
+          progression.steps,
+          known,
+          minSteps: progression.steps.length * _minRounds,
+          roundsPerMistake: 2,
+        ),
+  ];
+  final named = _pick([?loop, ...changing]);
+  if (isEnough(named)) return named;
+  final chains = [
+    for (final progression in known)
+      if (progression.isChain)
+        _coverOf(parts, progression.steps, known, minSteps: _minChainSteps, isChain: true),
+  ];
+  return _pick([?named, ...chains]);
+}
+
+_Cover? _pick(List<_Cover> covers) {
+  if (covers.isEmpty) return null;
+  final most = covers.map((cover) => cover.length).reduce((a, b) => a > b ? a : b);
+  final good = covers.where((cover) => cover.length >= most * _nearlyAsMuch).toList()
+    ..sort((a, b) {
+      if (a.isNamed != b.isNamed) return a.isNamed ? -1 : 1;
+      final bySteps = a.loop.length.compareTo(b.loop.length);
+      return bySteps != 0 ? bySteps : b.length.compareTo(a.length);
+    });
+  return good.first;
+}
+
+/// Every loop that goes round [_minRounds] times somewhere, each with one starting point only.
+List<List<KnownStep>> _loopsIn(List<List<SongStep>> parts) {
+  final loops = <String, List<KnownStep>>{};
+  for (final part in parts) {
+    for (var count = _shortestLoop; count <= _longestLoop; count++) {
+      for (var from = 0; from + count * _minRounds <= part.length; from++) {
+        final repeats = Iterable<int>.generate(
+          count * (_minRounds - 1),
+        ).every((i) => part[from + i].step == part[from + i + count].step);
+        if (!repeats) continue;
+        final loop = [for (var i = 0; i < count; i++) part[from + i].step];
+        if (_isShorterLoop(loop)) continue;
+        final keys = [
+          for (var start = 0; start < count; start++)
+            [for (var i = 0; i < count; i++) _keyOf(loop[(start + i) % count])].join(),
+        ]..sort();
+        loops.putIfAbsent(
+          keys.first,
+          () => [for (final step in loop) (semitones: step.semitones, isMinor: step.isMinor)],
+        );
+      }
+    }
+  }
+  return loops.values.toList();
+}
+
+/// One letter for each step.
+String _keyOf(ProgressionStep step) =>
+    String.fromCharCode('a'.codeUnitAt(0) + step.semitones * 2 + (step.isMinor ? 1 : 0));
+
+/// 8 steps that are 4 steps twice.
+bool _isShorterLoop(List<ProgressionStep> loop) {
+  for (var count = 2; count <= loop.length ~/ 2; count++) {
+    if (loop.length % count != 0) continue;
+    if (Iterable<int>.generate(loop.length - count).every((i) => loop[i] == loop[i + count])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+_Cover _coverOf(
+  List<List<SongStep>> parts,
+  List<KnownStep> loop,
+  List<KnownProgression> known, {
+  required int minSteps,
+  bool isChain = false,
+  int roundsPerMistake = 1,
+}) {
+  final runs = <_Run>[];
+  for (final (partIndex, part) in parts.indexed) {
+    var from = 0;
+    while (from < part.length) {
+      _Run? best;
+      for (var start = 0; start < loop.length; start++) {
+        final run = _follow(part, partIndex, from, loop, start, roundsPerMistake);
+        if (run != null && (best == null || run.matched > best.matched)) best = run;
+      }
+      if (best != null && best.matched >= minSteps) {
+        runs.add(best);
+        from = best.end;
+      } else {
+        from++;
+      }
+    }
+  }
+  // A few stretches of a chain are in many songs: they must come back as often as a loop.
+  final matched = runs.fold(0, (sum, run) => sum + run.matched);
+  return _Cover(loop, isChain && matched < loop.length * _minRounds ? const [] : runs, known);
+}
+
+/// Follows [loop] from its step [start] through the song for as long as it goes. One chord in
+/// [roundsPerMistake] rounds may be wrong, missing or too many; its time is not counted. Null: not even the first chord fits.
+_Run? _follow(
+  List<SongStep> part,
+  int partIndex,
+  int from,
+  List<KnownStep> loop,
+  int start,
+  int roundsPerMistake,
+) {
+  final count = loop.length;
+  bool fits(int step, int place) {
+    if (step >= part.length) return false;
+    final wanted = loop[place % count];
+    final heard = part[step].step;
+    return heard.semitones == wanted.semitones &&
+        (wanted.isMinor == null || heard.isMinor == wanted.isMinor);
+  }
+
+  /// Back in the loop, and not by chance.
+  bool goesOn(int step, int place) =>
+      fits(step, place) && (step + 1 >= part.length || fits(step + 1, place + 1));
+
+  if (!fits(from, start)) return null;
+  final lengths = List.filled(count, Duration.zero);
+  var place = start;
+  var step = from;
+  var matched = 0;
+  var end = from;
+  var sinceMistake = count * roundsPerMistake;
+  while (step < part.length) {
+    if (fits(step, place)) {
+      lengths[place % count] += part[step].length;
+      matched++;
+      sinceMistake++;
+      step++;
+      place++;
+      end = step;
+      continue;
+    }
+    // The same root, once major and once minor, is one chord of the loop.
+    if (step > from && end == step && part[step].step.semitones == part[step - 1].step.semitones) {
+      lengths[(place - 1) % count] += part[step].length;
+      step++;
+      end = step;
+      continue;
+    }
+    if (sinceMistake < count * roundsPerMistake - 1) break;
+    if (goesOn(step + 1, place + 1)) {
+      step++;
+      place++;
+    } else if (goesOn(step + 1, place)) {
+      step++;
+    } else if (goesOn(step, place + 1)) {
+      place++;
+    } else {
+      break;
+    }
+    sinceMistake = 0;
+  }
+  return (
+    part: partIndex,
+    from: from,
+    end: end,
+    loopStart: start,
+    matched: matched,
+    length: lengths.fold(Duration.zero, (sum, length) => sum + length),
+    lengths: lengths,
+  );
+}
+
+/// [parts] cut where [runs] were.
+List<List<SongStep>> _without(List<List<SongStep>> parts, List<_Run> runs) {
+  final rest = <List<SongStep>>[];
+  for (final (index, part) in parts.indexed) {
+    var from = 0;
+    for (final run in runs.where((run) => run.part == index)) {
+      rest.add(part.sublist(from, run.from));
+      from = run.end;
+    }
+    rest.add(part.sublist(from));
+  }
+  return rest;
+}

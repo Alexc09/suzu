@@ -20,6 +20,7 @@ part 'backup_tuning.dart';
 part 'car_tuning.dart';
 
 // Later sections.
+part 'chord_progression_tuning.dart';
 part 'effects_tuning.dart';
 part 'library_tuning.dart';
 part 'long_mix_tuning.dart';
@@ -57,6 +58,7 @@ class Tuning {
     this.tagFixes = const TagFixTuning(),
     this.trimSong = const TrimSongTuning(),
     this.longMixes = const LongMixTuning(),
+    this.chordProgressions = const ChordProgressionTuning(),
   });
 
   /// The asset path of the editable file.
@@ -87,6 +89,7 @@ class Tuning {
   final TagFixTuning tagFixes;
   final TrimSongTuning trimSong;
   final LongMixTuning longMixes;
+  final ChordProgressionTuning chordProgressions;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -129,6 +132,7 @@ class Tuning {
       tagFixes: TagFixTuning._read(reader.section('tagFixes')),
       trimSong: TrimSongTuning._read(reader.section('trimSong')),
       longMixes: LongMixTuning._read(reader.section('longMixes')),
+      chordProgressions: ChordProgressionTuning._read(reader.section('chordProgressions')),
     );
     return TuningLoadResult(tuning, problems);
   }

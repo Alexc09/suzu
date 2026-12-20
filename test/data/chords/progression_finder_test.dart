@@ -1,0 +1,169 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/chords/chord_timeline.dart';
+import 'package:music_player/data/chords/known_progressions.dart';
+import 'package:music_player/data/chords/progression_finder.dart';
+import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/platform/models.dart';
+
+const _roots = {
+  'C': 0,
+  'D♭': 1,
+  'D': 2,
+  'E♭': 3,
+  'E': 4,
+  'F': 5,
+  'G': 7,
+  'A♭': 8,
+  'A': 9,
+  'B♭': 10,
+  'B': 11,
+};
+const _beat = Duration(milliseconds: 500);
+
+/// Made-up rows: "Am" is 4 beats, "Am:2" two; "-" is no chord.
+List<FoundProgression> _find(String chords, {int? key = 0, bool isMinor = false}) {
+  final rows = <SongChord>[];
+  var at = Duration.zero;
+  for (final text in chords.trim().split(RegExp(r'\s+'))) {
+    final [name, ...beats] = text.split(':');
+    final end = at + _beat * (beats.isEmpty ? 4 : double.parse(beats.single));
+    final root = RegExp('^[A-G]♭?').stringMatch(name);
+    rows.add(
+      SongChord(
+        start: at,
+        end: end,
+        rootPitchClass: root == null ? null : _roots[root],
+        quality: root == null ? '' : name.substring(root.length),
+      ),
+    );
+    at = end;
+  }
+  final song = SongChords(
+    model: ChordModel.fast,
+    keyPitchClass: key,
+    isMinorKey: isMinor,
+    beats: [for (var time = Duration.zero; time < at; time += _beat) time],
+    chords: rows,
+  );
+  return findProgressions(
+    ChordTimeline.of(song, at)!,
+    known: KnownProgressions.parse(
+      File(KnownProgressions.assetPath).readAsStringSync(),
+    ).progressions,
+    tuning: const ChordProgressionTuning(),
+  );
+}
+
+List<(String, String?)> _names(List<FoundProgression> found) => [
+  for (final progression in found) (progression.numbers, progression.name),
+];
+
+String _times(int count, String chords) => List.filled(count, chords).join(' ');
+
+void main() {
+  test('every known progression is found by its name', () {
+    for (final (chords, numbers, name) in [
+      ('C G Am F', '1-5-6-4', 'axis'),
+      ('Am F C G', '6-4-1-5', 'axis'),
+      ('F C G Am', '4-1-5-6', 'axis'),
+      ('G Am F C', '5-6-4-1', 'axis'),
+      ('C Am F G', '1-6-4-5', 'fifties'),
+      ('F G C Am', '4-5-1-6', 'fifties'),
+      ('Am F G C', '6-4-5-1', 'komuro'),
+      ('C Am Dm G', '1-6-2-5', 'turnaround'),
+      ('C A7 D7 G7', '1-6-2-5', 'turnaround'),
+      ('Dm G C Am', '2-5-1-6', 'turnaround'),
+      ('Am Dm G C', '6-2-5-1', 'circleOfFifths'),
+      ('Am7 Dm7 G7 CM7 FM7 Bm7-5 E7', '1-4-7-3-6-2-5', 'circleOfFifths'),
+      ('Dm7 G7 CM7', '2-5-1', 'twoFiveOne'),
+      ('C F G', '1-4-5', 'threeChords'),
+      ('FM7 G7 Em7 Am', '4-5-3-6', 'royalRoad'),
+      ('FM7 G7 E7 Am', '4-5-3-6', 'royalRoad'),
+      ('F G Em Am Dm G C', '4-5-3-6-2-5-1', 'royalRoad'),
+      ('FM7 E7 Am7 C7', '4-3-6-1', 'justTheTwoOfUs'),
+      ('FM7 E7 Am7 Gm7:2 C7:2', '4-3-6-5-1', 'justTheTwoOfUs'),
+      ('Am G F E', '6-5-4-3', 'andalusian'),
+      ('C G Am Em F C F G', '1-5-6-3-4-1-4-5', 'canon'),
+      ('C B♭ F', '1-♭7-4', 'mixolydian'),
+      ('C7:16 F7:8 C7:8 G7 F7 C7:8', '1-4-1-5-4', 'twelveBarBlues'),
+      ('C7:16 F7:8 C7:8 G7 F7 C7 G7', '1-4-1-5-4-1-5', 'twelveBarBlues'),
+      ('C7 F7 C7:8 F7:8 C7:8 G7 F7 C7:8', '1-4-1-4-1-5-4', 'twelveBarBlues'),
+    ]) {
+      final found = _find(_times(8, chords));
+      expect(_names(found), [(numbers, name)], reason: chords);
+      expect(found.single.share, greaterThan(0.9), reason: chords);
+    }
+  });
+
+  test('a minor key is counted from its relative major', () {
+    final asMajor = _find(_times(8, 'Am F C G'));
+    final asMinor = _find(_times(8, 'Am F C G'), key: 9, isMinor: true);
+    expect(_names(asMinor), _names(asMajor));
+  });
+
+  test('major and minor are not the same step', () {
+    expect(_names(_find(_times(8, 'Dm G C'))), [('2-5-1', 'twoFiveOne')]);
+    expect(_find(_times(8, 'D G Cm')), isEmpty);
+  });
+
+  test('the same chord again, passing chords and sus chords do not break the loop', () {
+    expect(_names(_find(_times(8, 'C:2 CM7:2 Am:3.5 E♭:0.5 Dm Gsus4:2 G7:2'))), [
+      ('1-6-2-5', 'turnaround'),
+    ]);
+  });
+
+  test('a part without a chord cuts the row; a short hole does not', () {
+    expect(_find('C Am - Dm G - C Am - Dm G - C Am - Dm G'), isEmpty);
+    expect(_names(_find(_times(8, 'C Am:3.5 -:0.5 Dm G'))), [('1-6-2-5', 'turnaround')]);
+  });
+
+  test('one wrong, missing or extra chord in a round does not end it', () {
+    for (final odd in ['C Am Em G', 'C Dm G', 'C Am B♭ Dm G']) {
+      final found = _find('${_times(4, 'C Am Dm G')} $odd ${_times(4, 'C Am Dm G')}');
+      expect(_names(found), [('1-6-2-5', 'turnaround')], reason: odd);
+      expect(found.single.share, greaterThan(0.9), reason: odd);
+    }
+  });
+
+  test('8 steps that are 4 steps twice, and a changed ending, are the loop of 4', () {
+    expect(_names(_find(_times(4, 'C G Am F C G Am F'))), [('1-5-6-4', 'axis')]);
+    expect(_names(_find(_times(5, 'C G Am F C G Am Dm'))), [('1-5-6-4', 'axis')]);
+  });
+
+  test('the order shown is the one the song starts with, also after wrong first chords', () {
+    expect(_names(_find('E♭ B♭ ${_times(8, 'Am F C G')}')), [('6-4-1-5', 'axis')]);
+    expect(_names(_find('E♭ F C G ${_times(8, 'Am F C G')}')), [('6-4-1-5', 'axis')]);
+  });
+
+  test('12-bar blues needs its own lengths', () {
+    expect(_names(_find(_times(8, 'C F C G F'))), [('1-4-1-5-4', null)]);
+  });
+
+  test('a loop without a name shows its numbers, but only inside the key', () {
+    expect(_names(_find(_times(8, 'C Dm Em F'))), [('1-2-3-4', null)]);
+    expect(_find(_times(8, 'C D♭ E♭ F')), isEmpty);
+  });
+
+  test('nothing when no loop covers enough, when it goes round once, or without a key', () {
+    const other = 'C Dm F Em G Dm Am Em F Am G F Dm C Em Dm G Am C F';
+    expect(_find('$other ${_times(2, 'C G Am F')}'), isEmpty);
+    expect(_find(other), isEmpty);
+    expect(_find('C G Am F'), isEmpty);
+    expect(_find(_times(8, 'C G Am F'), key: null), isEmpty);
+  });
+
+  test('a second progression only when it covers a good part, and never a third', () {
+    final verse = _times(5, 'C Am Dm G');
+    expect(_names(_find('$verse ${_times(3, 'F G Em Am')}')), [
+      ('1-6-2-5', 'turnaround'),
+      ('4-5-3-6', 'royalRoad'),
+    ]);
+    expect(_names(_find('$verse $verse ${_times(2, 'F G Em Am')}')), [('1-6-2-5', 'turnaround')]);
+    expect(
+      _find('$verse ${_times(3, 'F G Em Am')} ${_times(3, 'Am G F E')}').length,
+      lessThanOrEqualTo(2),
+    );
+  });
+}
