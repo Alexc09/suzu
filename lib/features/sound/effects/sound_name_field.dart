@@ -107,10 +107,15 @@ class SoundNameFieldState extends ConsumerState<SoundNameField> with WidgetsBind
     super.dispose();
   }
 
-  /// Also brings a field that has the focus back into sight.
+  /// Also brings a field that has the focus back into sight, with the keyboard if Back closed it: the
+  /// field keeps its focus then, and asking for the focus again would not open it.
   void focus() {
-    if (_focus.hasFocus) _showForm();
-    _focus.requestFocus();
+    if (!_focus.hasFocus) {
+      _focus.requestFocus();
+      return;
+    }
+    _showForm();
+    _focus.context!.findAncestorStateOfType<EditableTextState>()!.requestKeyboard();
   }
 
   SoundNameProblem? get _problem => soundNameRules(

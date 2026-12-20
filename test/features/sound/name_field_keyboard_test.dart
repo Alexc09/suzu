@@ -200,6 +200,67 @@ void main() {
     await finish(tester);
   });
 
+  /// Android's Back: the field keeps the focus.
+  Future<void> closeKeyboard(WidgetTester tester) async {
+    tester.testTextInput.hide();
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await settle(tester);
+    expect(tester.widget<TextField>(textField).focusNode!.hasFocus, isTrue);
+  }
+
+  testWidgets(
+    'after Back closed the keyboard, Save in the bar opens it again from down the sheet',
+    (tester) async {
+      await open(tester);
+      await tap(tester, find.byType(AddSoundChip));
+      effects().setAmount(SoundEffect.delay, 30);
+      await showKeyboard(tester);
+      await closeKeyboard(tester);
+      scrollOf(tester).jumpTo(scrollOf(tester).maxScrollExtent);
+      await settle(tester);
+      expect(textField.hitTestable(), findsNothing);
+      await tester.tap(find.descendant(of: find.byType(EffectsBar), matching: find.text('Save')));
+      await settle(tester);
+      expect(tester.testTextInput.isVisible, isTrue);
+      await showKeyboard(tester);
+      expectInSight(tester, nameField);
+      final name = tester.widget<TextField>(textField).controller!;
+      expect(name.selection, TextSelection(baseOffset: 0, extentOffset: name.text.length));
+      await finish(tester);
+    },
+  );
+
+  testWidgets('a refused name opens a closed keyboard again, and leaves an open one alone', (
+    tester,
+  ) async {
+    await open(tester);
+    effects().setAmount(SoundEffect.delay, 30);
+    container.read(ownSoundActionsProvider).saveNew('Gym');
+    effects().clear();
+    await settle(tester);
+    final semantics = tester.ensureSemantics();
+    await tap(tester, find.text('Edit'));
+    await tap(tester, find.bySemanticsLabel('Rename “Gym”'));
+    semantics.dispose();
+    await showKeyboard(tester);
+    await tester.enterText(textField, 'Nightcore');
+    await settle(tester);
+    final scrolled = scrollOf(tester).pixels;
+    tester.testTextInput.log.clear();
+    await tester.tap(inForm('Rename'));
+    await settle(tester);
+    expect(scrollOf(tester).pixels, scrolled);
+    final asked = tester.testTextInput.log.map((call) => call.method);
+    expect(asked, isNot(contains('TextInput.hide')));
+    expect(asked, isNot(contains('TextInput.setClient')), reason: 'a new connection can flicker');
+    await closeKeyboard(tester);
+    await tap(tester, inForm('Rename'));
+    expect(tester.testTextInput.isVisible, isTrue);
+    await showKeyboard(tester);
+    expectFieldAndButtonsInSight(tester);
+    await finish(tester);
+  });
+
   testWidgets('the user scrolls with the keyboard open, and a letter does not scroll back', (
     tester,
   ) async {
