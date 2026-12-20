@@ -13,7 +13,8 @@
         {"en": "Trim song now also works with FLAC, OGG and Opus files"},
         {"en": "Tap the playlist name at the top of the player to open that playlist"},
         {"en": "You can now remove Music and Download in Music folders"},
-        {"en": "Shuffle and Repeat in the player no longer have a circle around them"}
+        {"en": "Shuffle and Repeat in the player no longer have a circle around them"},
+        {"en": "Home, Library and Playlists no longer show a rectangle when you hold them"}
       ]
     },
     {
