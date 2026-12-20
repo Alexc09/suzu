@@ -10,6 +10,7 @@ import '../../../data/config/tuning.dart';
 import '../../../data/providers.dart';
 import '../../../data/sound/effects_controller.dart';
 import '../../../shared/effects/effects_wording.dart';
+import 'form_above_keyboard.dart';
 import 'sound_name_rules.dart';
 
 /// [renamingId]'s own name is free for it.
@@ -27,7 +28,8 @@ SoundNameRules soundNameRules(WidgetRef ref, AppLocalizations l10n, {String? ren
 }
 
 /// The name of one of Your sounds, for saving and renaming. It opens with the keyboard and the whole
-/// name selected, so typing replaces it. A used name shows while typing, an empty one only on
+/// name selected, so typing replaces it. As the keyboard opens, the buttons of its form come into sight
+/// too ([showFormFrom]); after that the user scrolls. A used name shows while typing, an empty one only on
 /// [SoundNameFieldState.accept].
 class SoundNameField extends ConsumerStatefulWidget {
   const SoundNameField({
@@ -47,11 +49,14 @@ class SoundNameField extends ConsumerStatefulWidget {
   ConsumerState<SoundNameField> createState() => SoundNameFieldState();
 }
 
-class SoundNameFieldState extends ConsumerState<SoundNameField> {
+class SoundNameFieldState extends ConsumerState<SoundNameField> with WidgetsBindingObserver {
   final _focus = FocusNode();
 
   /// The name that was refused, until it is changed.
   String? _refused;
+
+  /// The sheet takes it out of its [MediaQuery], so it is read from the view.
+  double _keyboardHeight = 0;
 
   /// Makes the field 56 high.
   static const EdgeInsets _fieldPadding = EdgeInsets.symmetric(horizontal: 16, vertical: 18);
@@ -66,18 +71,47 @@ class SoundNameFieldState extends ConsumerState<SoundNameField> {
     super.initState();
     final name = widget.controller.text;
     widget.controller.selection = TextSelection(baseOffset: 0, extentOffset: name.length);
+    // Both before the text field's own, which then finds its cursor in sight and scrolls no more.
+    WidgetsBinding.instance.addObserver(this);
+    _focus.addListener(_showForm);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focus.requestFocus();
     });
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _keyboardHeight = View.of(context).viewInsets.bottom;
+  }
+
+  /// Comes with every frame while the keyboard slides in.
+  @override
+  void didChangeMetrics() {
+    final before = _keyboardHeight;
+    _keyboardHeight = View.of(context).viewInsets.bottom;
+    if (_keyboardHeight > before) _showForm();
+  }
+
+  void _showForm() {
+    if (!_focus.hasFocus || _keyboardHeight == 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showFormFrom(context);
+    });
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _focus.dispose();
     super.dispose();
   }
 
-  void focus() => _focus.requestFocus();
+  /// Also brings a field that has the focus back into sight.
+  void focus() {
+    if (_focus.hasFocus) _showForm();
+    _focus.requestFocus();
+  }
 
   SoundNameProblem? get _problem => soundNameRules(
     ref,
@@ -89,7 +123,7 @@ class SoundNameFieldState extends ConsumerState<SoundNameField> {
   String? accept() {
     if (_problem == null) return SoundNameRules.tidy(widget.controller.text);
     setState(() => _refused = widget.controller.text);
-    _focus.requestFocus();
+    focus();
     return null;
   }
 
