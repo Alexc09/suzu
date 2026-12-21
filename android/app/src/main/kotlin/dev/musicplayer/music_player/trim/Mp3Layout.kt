@@ -103,14 +103,22 @@ class Mp3Layout(
         fun leadingTagsEnd(bytes: ByteBuffer): Int {
             var position = 0
             // Some files carry more than one ID3v2 tag in a row.
-            while (ascii(bytes, position, "ID3") && position + 10 <= bytes.limit()) {
-                val flags = bytes.get(position + 5).toInt()
-                var size = 0
-                for (i in 6..9) size = (size shl 7) or (bytes.get(position + i).toInt() and 0x7F)
-                val hasFooter = flags and 0x10 != 0
-                position += 10 + size + if (hasFooter) 10 else 0
+            while (ascii(bytes, position, "ID3") && position + ID3_HEADER_BYTES <= bytes.limit()) {
+                position += id3TagBytes(bytes, position)
             }
             return position.coerceAtMost(bytes.limit())
+        }
+
+        /** How long an ID3v2 header is; its last 4 bytes give the tag's size. */
+        const val ID3_HEADER_BYTES = 10
+
+        /** The whole length (header, body, footer) of the ID3v2 tag whose header is at [at]. */
+        fun id3TagBytes(bytes: ByteBuffer, at: Int): Int {
+            val flags = bytes.get(at + 5).toInt()
+            var size = 0
+            for (i in 6..9) size = (size shl 7) or (bytes.get(at + i).toInt() and 0x7F)
+            val hasFooter = flags and 0x10 != 0
+            return ID3_HEADER_BYTES + size + if (hasFooter) ID3_HEADER_BYTES else 0
         }
 
         /** Where the ID3v1, APEv2 and Lyrics3 tags at the end start, not before [floor]. */

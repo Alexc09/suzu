@@ -242,6 +242,26 @@ class SafeTrimTest {
     }
 
     @Test
+    fun aFlacWithAnId3TagBeforeItIsCutAsAFlac() {
+        // Some rippers put an ID3 tag before a FLAC file's `fLaC`; the FLAC cutter skips it.
+        val flac = TestMp3.id3v2("TIT2 test") + TestFlac.file(TestFlac.Format(), List(200) { 400 })
+        store.displayName = "song.flac"
+        store.bytes = flac
+        val asked = mutableListOf<String>()
+        val cutter = SongCutter { source, target, _ ->
+            target.writeBytes(source.readBytes().copyOf(3000))
+            CutLength(6000, 0)
+        }
+        val procedure = SafeTrim(
+            store, { asked += it; cutter.takeIf { _ -> it == "flac" } }, { 6000L }, songWrite, workDir,
+        ) { freeBytes }
+        assertNull(procedure.trim(ID, TrimRange(2000, 8000)).problem)
+        assertEquals(listOf("flac"), asked)
+        assertArrayEquals(flac.copyOf(3000), store.bytes)
+        assertTrue(workDir.listFiles().isNullOrEmpty())
+    }
+
+    @Test
     fun anMp3NamedM4aIsCutAsAnMp3() {
         store.displayName = "song.m4a"
         assertNull(trim().problem)

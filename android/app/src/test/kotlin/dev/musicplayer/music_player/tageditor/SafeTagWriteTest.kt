@@ -77,12 +77,25 @@ class SafeTagWriteTest {
     @Test
     fun tagLibGetsACopyNamedByWhatTheFileHolds() {
         // TagLib picks the format by name: an MP3 named .m4a must be edited as an MP3.
-        store.bytes = "ID3=x\n".toByteArray() + original
+        store.bytes = id3ThenFakeTag("\u00FF\u00FB\u0090") + original
         store.displayName = "song.m4a"
         assertNull(write())
         assertEquals(listOf("work-$ID.mp3"), writer.writtenNames)
         assertEquals("song.m4a", store.displayName)
     }
+
+    @Test
+    fun aFlacWithAnId3TagBeforeItIsEditedAsAFlac() {
+        // Some rippers put an ID3 tag before a FLAC file's `fLaC`; its Vorbis comments are its tags.
+        store.bytes = id3ThenFakeTag("fLaC") + original
+        store.displayName = "song.flac"
+        assertNull(write())
+        assertEquals(listOf("work-$ID.flac"), writer.writtenNames)
+    }
+
+    /** An empty ID3v2 tag, then [next] as the first fake tag's key (the fake reads it as a tag line). */
+    private fun id3ThenFakeTag(next: String): ByteArray =
+        ("ID3\u0004" + "\u0000".repeat(6) + next + "=x\n").toByteArray(Charsets.ISO_8859_1)
 
     @Test
     fun thePlayerIsOffTheFileOnlyWhileItIsWrittenAndGoesOnWithAWholeOne() {
