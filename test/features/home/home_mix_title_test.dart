@@ -25,4 +25,18 @@ void main() {
   test('a mix with no name is the mood alone, never "Calm ·  & more"', () {
     expect(homeMixTitle(l10n, _mix(const [])), 'Calm');
   });
+
+  test('"Playing from" names a mix by its mood only, without its songs', () {
+    final mix = _mix(['Paper Lanterns', 'Ember Road']);
+    expect(homeMixMoodName(l10n, mix), 'Calm');
+    final withStyle = HomeMixRow(
+      mixIndex: 1,
+      mood: MixMood.calm,
+      styleWord: 'Soundtrack',
+      names: const ['Paper Lanterns'],
+      songCount: 12,
+      songs: const [],
+    );
+    expect(homeMixMoodName(l10n, withStyle), 'Calm Soundtrack');
+  });
 }

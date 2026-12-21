@@ -12,16 +12,20 @@ extension MixWording on MixView {
   }
 
   /// "Energetic · Paper Lanterns, Ember Road & more", or "Energetic K-pop · …" when another mix
-  /// has the same mood; also the "Playing from" name.
+  /// has the same mood.
   String fullTitle(AppLocalizations l10n) {
     final joined = names.join(l10n.mixesNamesSeparator);
-    final mood = styleWord == null
-        ? moodWord(l10n)
-        : l10n.mixMoodWithStyle(moodWord(l10n), styleWord!.displayName);
+    final mood = moodName(l10n);
     return _namesAll
         ? l10n.mixesFullTitleAllNamed(mood, joined)
         : l10n.mixesFullTitle(mood, joined);
   }
+
+  /// "Energetic", or "Energetic K-pop" when another mix has the same mood: the "Playing from"
+  /// name, without the song names of [fullTitle].
+  String moodName(AppLocalizations l10n) => styleWord == null
+      ? moodWord(l10n)
+      : l10n.mixMoodWithStyle(moodWord(l10n), styleWord!.displayName);
 
   bool get _namesAll => songIds.length <= names.length;
 

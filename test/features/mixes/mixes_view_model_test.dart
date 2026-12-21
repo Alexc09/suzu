@@ -34,28 +34,15 @@ const _tranceTitles = [
   'Pulse Line',
   'Star Run',
 ];
-const _plainTitles = [
-  'Dust Road',
-  'Iron Gate',
-  'Red Brick',
-  'Tin Roof',
-  'Clay Hill',
-  'Oak Door',
-];
+const _plainTitles = ['Dust Road', 'Iron Gate', 'Red Brick', 'Tin Roof', 'Clay Hill', 'Oak Door'];
 
-typedef _Library = ({
-  AppDatabase db,
-  List<int> calm,
-  List<int> trance,
-  List<int> plain,
-});
+typedef _Library = ({AppDatabase db, List<int> calm, List<int> trance, List<int> plain});
 
 Future<_Library> _seedLibrary({bool withUnanalysedSong = false}) async {
   final db = inMemoryDatabase();
   final titles = [..._calmTitles, ..._tranceTitles, ..._plainTitles];
   final ids = await seedSongs(db, [
-    for (var i = 0; i < titles.length; i++)
-      scannedSong(i + 1, title: titles[i]),
+    for (var i = 0; i < titles.length; i++) scannedSong(i + 1, title: titles[i]),
     if (withUnanalysedSong) scannedSong(99, title: 'Not Analysed Yet'),
   ]);
   final random = Random(3);
@@ -84,21 +71,14 @@ Future<_Library> _seedLibrary({bool withUnanalysedSong = false}) async {
       moodAggressive: isCalm ? 0 : 0.5,
     );
   }
-  return (
-    db: db,
-    calm: ids.sublist(0, 6),
-    trance: ids.sublist(6, 12),
-    plain: ids.sublist(12, 18),
-  );
+  return (db: db, calm: ids.sublist(0, 6), trance: ids.sublist(6, 12), plain: ids.sublist(12, 18));
 }
 
 ProviderContainer _container(AppDatabase db, {Tuning tuning = _tuning}) {
   final container = ProviderContainer(
     overrides: [
       databaseProvider.overrideWithValue(db),
-      clockProvider.overrideWithValue(
-        FixedClock(DateTime(2026, 3, 1, 15)).asClock,
-      ),
+      clockProvider.overrideWithValue(FixedClock(DateTime(2026, 3, 1, 15)).asClock),
       tuningProvider.overrideWithValue(tuning),
     ],
   );
@@ -119,10 +99,8 @@ extension on ProviderContainer {
   Future<MixesState> mixes() => kept(mixesViewModelProvider.future);
 }
 
-MixView _mixWith(MixesState state, int songId) => [
-  ...state.onHome,
-  ...state.others,
-].singleWhere((m) => m.songIds.contains(songId));
+MixView _mixWith(MixesState state, int songId) =>
+    [...state.onHome, ...state.others].singleWhere((m) => m.songIds.contains(songId));
 
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
@@ -135,130 +113,102 @@ void main() {
       addTearDown(library.db.close);
     });
 
-    test(
-      'splits the mixes into On Home and the others, by homeMixCount',
-      () async {
-        final state = await _container(library.db).mixes();
-        expect(state.isEmpty, isFalse);
-        expect(state.groupedSongCount, 18);
-        expect(state.onHome, hasLength(1));
-        expect(state.others, hasLength(2));
-        expect(state.onHome.single.isOnHome, isTrue);
-        expect(state.others.every((m) => !m.isOnHome), isTrue);
-        // Every group became one mix with all of its songs.
-        for (final group in [library.calm, library.trance, library.plain]) {
-          expect(_mixWith(state, group.first).songIds.toSet(), group.toSet());
-        }
-        expect(state.mix(state.others.last.mixIndex), same(state.others.last));
-        expect(state.mix(-1), isNull);
-      },
-    );
-
-    test('mixes with fewer than minSongs songs are left out, and their songs not counted', () async {
-      final extra = await seedSongs(library.db, [
-        scannedSong(50, title: 'Lone Bell'),
-        scannedSong(51, title: 'Lone Drum'),
-      ]);
-      final random = Random(4);
-      for (final id in extra) {
-        await seedAnalysis(library.db, id, embedding: axisEmbedding(3, random, noise: 0.1));
-      }
-      Future<MixesState> withMinSongs(int minSongs) => _container(
-        library.db,
-        tuning: Tuning(mixes: MixTuning(mixCount: 4, minSongs: minSongs)),
-      ).mixes();
-
-      final every = await withMinSongs(2);
-      expect(every.all, hasLength(4));
-      expect(every.groupedSongCount, 20);
-      final state = await withMinSongs(3);
-      expect(state.all, hasLength(3));
-      expect(state.all.expand((mix) => mix.songIds), isNot(contains(extra.first)));
+    test('splits the mixes into On Home and the others, by homeMixCount', () async {
+      final state = await _container(library.db).mixes();
+      expect(state.isEmpty, isFalse);
       expect(state.groupedSongCount, 18);
-      expect((await withMinSongs(7)).isEmpty, isTrue);
+      expect(state.onHome, hasLength(1));
+      expect(state.others, hasLength(2));
+      expect(state.onHome.single.isOnHome, isTrue);
+      expect(state.others.every((m) => !m.isOnHome), isTrue);
+      // Every group became one mix with all of its songs.
+      for (final group in [library.calm, library.trance, library.plain]) {
+        expect(_mixWith(state, group.first).songIds.toSet(), group.toSet());
+      }
+      expect(state.mix(state.others.last.mixIndex), same(state.others.last));
+      expect(state.mix(-1), isNull);
     });
 
     test(
-      'names come from the example titles, shortened, two per mix',
+      'mixes with fewer than minSongs songs are left out, and their songs not counted',
       () async {
-        final state = await _container(library.db).mixes();
-        final calm = _mixWith(state, library.calm.first);
-        expect(calm.exampleSongs, hasLength(3));
-        expect(calm.names, hasLength(2));
-        final shortCalmNames = [
-          'Paper Lanterns',
-          'Quiet Harbour',
-          ..._calmTitles.sublist(2),
-        ];
-        for (final name in calm.names) {
-          expect(shortCalmNames, contains(name));
+        final extra = await seedSongs(library.db, [
+          scannedSong(50, title: 'Lone Bell'),
+          scannedSong(51, title: 'Lone Drum'),
+        ]);
+        final random = Random(4);
+        for (final id in extra) {
+          await seedAnalysis(library.db, id, embedding: axisEmbedding(3, random, noise: 0.1));
         }
-        // The names are the examples' titles in example order.
-        final exampleTitles = [
-          for (final song in calm.exampleSongs) song.title,
-        ];
-        expect(
-          calm.names.first,
-          exampleTitles.first.split(RegExp(r' - | \(')).first,
-        );
+        Future<MixesState> withMinSongs(int minSongs) => _container(
+          library.db,
+          tuning: Tuning(mixes: MixTuning(mixCount: 4, minSongs: minSongs)),
+        ).mixes();
+
+        final every = await withMinSongs(2);
+        expect(every.all, hasLength(4));
+        expect(every.groupedSongCount, 20);
+        final state = await withMinSongs(3);
+        expect(state.all, hasLength(3));
+        expect(state.all.expand((mix) => mix.songIds), isNot(contains(extra.first)));
+        expect(state.groupedSongCount, 18);
+        expect((await withMinSongs(7)).isEmpty, isTrue);
       },
     );
+
+    test('names come from the example titles, shortened, two per mix', () async {
+      final state = await _container(library.db).mixes();
+      final calm = _mixWith(state, library.calm.first);
+      expect(calm.exampleSongs, hasLength(3));
+      expect(calm.names, hasLength(2));
+      final shortCalmNames = ['Paper Lanterns', 'Quiet Harbour', ..._calmTitles.sublist(2)];
+      for (final name in calm.names) {
+        expect(shortCalmNames, contains(name));
+      }
+      // The names are the examples' titles in example order.
+      final exampleTitles = [for (final song in calm.exampleSongs) song.title];
+      expect(calm.names.first, exampleTitles.first.split(RegExp(r' - | \(')).first);
+    });
 
     test('mood, singing count and guesses per mix', () async {
       final state = await _container(library.db).mixes();
       final calm = _mixWith(state, library.calm.first);
       expect(calm.mood, MixMood.calm);
       expect(calm.singingCount, 5);
-      expect(calm.styleGuesses, const [
-        MixGuess(LabelKind.style, 'Pop---K-pop', 6),
-      ]);
-      expect(calm.languageGuesses, const [
-        MixGuess(LabelKind.language, 'ko', 5),
-      ]);
+      expect(calm.styleGuesses, const [MixGuess(LabelKind.style, 'Pop---K-pop', 6)]);
+      expect(calm.languageGuesses, const [MixGuess(LabelKind.language, 'ko', 5)]);
 
       final trance = _mixWith(state, library.trance.first);
       expect(trance.mood, MixMood.energetic);
       expect(trance.singingCount, 6);
       // Trance covers only 4 songs, below the default guessMinSongs of 5.
       expect(trance.styleGuesses, isEmpty);
-      expect(trance.languageGuesses, const [
-        MixGuess(LabelKind.language, 'ja', 6),
-      ]);
+      expect(trance.languageGuesses, const [MixGuess(LabelKind.language, 'ja', 6)]);
 
       final plain = _mixWith(state, library.plain.first);
       expect(plain.styleGuesses, isEmpty);
       expect(plain.languageGuesses, isEmpty);
     });
 
-    test(
-      'guessMinSongs comes from tuning: 4 lets the 4-song Trance guess in',
-      () async {
-        const tuning = Tuning(
-          mixes: MixTuning(mixCount: 3, homeMixCount: 1, guessMinSongs: 4),
-        );
-        final state = await _container(library.db, tuning: tuning).mixes();
-        expect(_mixWith(state, library.trance.first).styleGuesses, const [
-          MixGuess(LabelKind.style, 'Electronic---Trance', 4),
-        ]);
-      },
-    );
+    test('guessMinSongs comes from tuning: 4 lets the 4-song Trance guess in', () async {
+      const tuning = Tuning(mixes: MixTuning(mixCount: 3, homeMixCount: 1, guessMinSongs: 4));
+      final state = await _container(library.db, tuning: tuning).mixes();
+      expect(_mixWith(state, library.trance.first).styleGuesses, const [
+        MixGuess(LabelKind.style, 'Electronic---Trance', 4),
+      ]);
+    });
 
-    test(
-      'soundMixSongProvider lists a mix\'s songs in mix order; a missing mix throws',
-      () async {
-        final container = _container(library.db);
-        final state = await container.mixes();
-        final calm = _mixWith(state, library.calm.first);
-        final songs = await container.kept(
-          soundMixSongsProvider(calm.mixIndex).future,
-        );
-        expect([for (final song in songs) song.id], calm.songIds);
-        await expectLater(
-          container.kept(soundMixSongsProvider(42).future),
-          throwsA(isA<StateError>()),
-        );
-      },
-    );
+    test('soundMixSongProvider lists a mix\'s songs in mix order; a missing mix throws', () async {
+      final container = _container(library.db);
+      final state = await container.mixes();
+      final calm = _mixWith(state, library.calm.first);
+      final songs = await container.kept(soundMixSongsProvider(calm.mixIndex).future);
+      expect([for (final song in songs) song.id], calm.songIds);
+      await expectLater(
+        container.kept(soundMixSongsProvider(42).future),
+        throwsA(isA<StateError>()),
+      );
+    });
   });
 
   test(
@@ -292,18 +242,12 @@ void main() {
         mixes: MixTuning(mixCount: 3, homeMixCount: 1),
         home: HomeTuning(row1SearchDepth: 1),
       );
-      final shallowState = await _container(
-        library.db,
-        tuning: shallow,
-      ).mixes();
+      final shallowState = await _container(library.db, tuning: shallow).mixes();
       expect(shallowState.onHome.single.songIds, contains(library.calm.first));
 
       // The default depth finds the calm song for Row 1, so its mix leaves Home.
       final deepState = await _container(library.db).mixes();
-      expect(
-        deepState.onHome.single.songIds,
-        isNot(contains(library.calm.first)),
-      );
+      expect(deepState.onHome.single.songIds, isNot(contains(library.calm.first)));
     },
   );
 
@@ -341,14 +285,8 @@ void main() {
 
     test('titles join names with ", " and add the mood word', () {
       expect(mix().namesTitle(l10n), 'Paper Lanterns, Glass River & more');
-      expect(
-        mix().fullTitle(l10n),
-        'Energetic · Paper Lanterns, Glass River & more',
-      );
-      expect(
-        mix(mood: MixMood.calm).fullTitle(l10n),
-        'Calm · Paper Lanterns, Glass River & more',
-      );
+      expect(mix().fullTitle(l10n), 'Energetic · Paper Lanterns, Glass River & more');
+      expect(mix(mood: MixMood.calm).fullTitle(l10n), 'Calm · Paper Lanterns, Glass River & more');
     });
 
     test('no "& more" when the names are all of its songs', () {
@@ -363,12 +301,14 @@ void main() {
       );
     });
 
+    test('"Playing from" names a mix by its mood only, without its songs', () {
+      expect(mix(mood: MixMood.calm).moodName(l10n), 'Calm');
+      expect(mix(styleWord: kpop).moodName(l10n), 'Energetic K-pop');
+    });
+
     test('guess line names two styles and the top language', () {
       expect(
-        mix(
-          styles: [kpop, trance, ballad],
-          languages: [korean],
-        ).guessLine(l10n),
+        mix(styles: [kpop, trance, ballad], languages: [korean]).guessLine(l10n),
         'Sounds like K-pop, Trance · mostly Korean',
       );
       expect(mix(styles: [kpop]).guessLine(l10n), 'Sounds like K-pop');

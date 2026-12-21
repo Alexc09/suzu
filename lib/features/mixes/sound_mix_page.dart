@@ -78,7 +78,9 @@ class SoundMixPage extends ConsumerWidget {
         slivers: const [SliverToBoxAdapter(child: ListSkeleton())],
       );
     }
-    final listName = mix.fullTitle(l10n);
+    final title = mix.fullTitle(l10n);
+    // "Playing from" names the mix by its mood only, without its song names.
+    final listName = mix.moodName(l10n);
     final host = ref.read(mixesHostProvider);
     final songIds = [for (final song in songList) song.id];
     final listKey = ('mix', mixIndex);
@@ -91,7 +93,7 @@ class SoundMixPage extends ConsumerWidget {
           AppMenuItem(
             icon: AppIcons.fileExport,
             label: l10n.playlistsExport,
-            onSelected: () => host.exportMix(context, title: listName, songIds: songIds),
+            onSelected: () => host.exportMix(context, title: title, songIds: songIds),
           ),
       ],
       slivers: [

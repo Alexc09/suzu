@@ -362,7 +362,7 @@ void main() {
 
     final allIds = [for (final song in _energeticSongs) song.id];
 
-    /// One playSongs call with every song of the mix under its full title.
+    /// One playSongs call with every song of the mix, named by its mood only ("Playing from").
     void expectPlayedOnce({
       required int startIndex,
       required bool shuffle,
@@ -371,13 +371,15 @@ void main() {
       expect(host.played, hasLength(1));
       final call = host.played.single;
       expect(call.songIds, allIds);
-      expect(call.listName, _energeticTitle);
+      expect(call.listName, 'Energetic');
       expect(call.startIndex, startIndex);
       expect(call.shuffle, shuffle);
       expect(call.withOptions, withOptions);
     }
 
-    testWidgets('Play plays every song in order under the full title', (tester) async {
+    testWidgets('Play plays every song in order, playing from the mix\'s mood name', (
+      tester,
+    ) async {
       await openMix(tester);
       await tester.tap(find.text('Play'));
       await tester.pump();

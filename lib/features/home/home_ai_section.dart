@@ -60,6 +60,7 @@ class HomeAiSection extends ConsumerWidget {
       VoidCallback? onOpen,
       ListSource source = ListSource.other,
       int? listId,
+      String? playingFrom,
     }) => HomeAiRow(
       key: ValueKey(key),
       title: title,
@@ -69,7 +70,8 @@ class HomeAiSection extends ConsumerWidget {
       isCollapsed: visibility.collapsedRows.contains(key),
       onToggleCollapsed: () => rows.toggleCollapsed(key),
       onHide: onHide,
-      onPlay: (index) => viewModel.play(songs, index, title, source: source, listId: listId),
+      onPlay: (index) =>
+          viewModel.play(songs, index, playingFrom ?? title, source: source, listId: listId),
       onOpen: onOpen,
     );
 
@@ -93,6 +95,7 @@ class HomeAiSection extends ConsumerWidget {
             child: aiRow(
               key: HomeRowKeys.mix(mix.mixIndex),
               title: homeMixTitle(l10n, mix),
+              playingFrom: homeMixMoodName(l10n, mix),
               subtitle: l10n.homeMixSubtitle(mix.songCount),
               songs: mix.songs,
               onHide: () => hideMix(mix),
