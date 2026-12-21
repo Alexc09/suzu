@@ -26,8 +26,11 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPane(
     kind: GlassKind.bottomBar,
+    // The system bar's own height (viewPadding), not padding: padding shrinks while the keyboard
+    // covers the system bar, which changed this bar's height, and so every page's bottom padding,
+    // on each frame of the keyboard's slide. The keyboard hides this bar then anyway.
     child: Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom),
       child: LayoutBuilder(
         builder: (context, constraints) => NavWordsTextSize(
           labels: labels,

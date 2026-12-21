@@ -269,7 +269,6 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
   Widget _bottomBars({required bool isSelecting, required bool hasRail}) {
     final l10n = AppLocalizations.of(context);
     final miniPlayer = widget.miniPlayer;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Stack(
       fit: StackFit.passthrough,
       alignment: Alignment.bottomCenter,
@@ -290,7 +289,11 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
                   child: miniPlayer,
                 ),
               if (hasRail)
-                SizedBox(height: bottomInset)
+                // In a builder of its own: the shell itself does not follow the bottom padding,
+                // which changes on each frame of the keyboard's slide (rebuilding every tab).
+                Builder(
+                  builder: (context) => SizedBox(height: MediaQuery.viewPaddingOf(context).bottom),
+                )
               else
                 AppBottomNav(
                   labels: [for (final tab in MainTab.values) tab.label(l10n)],
