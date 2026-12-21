@@ -70,6 +70,28 @@ void main() {
     expect(fieldHasFocus(tester), isFalse);
   });
 
+  // Phone 2026-12-21: a focused field with the keyboard closed blinks its cursor twice a second,
+  // so Android drops the screen to 24 Hz, and Back then left Search at that rate.
+  testWidgets('closing the keyboard ends typing in the field; tapping it types again', (
+    tester,
+  ) async {
+    await showSearchTab(tester);
+    expect(fieldHasFocus(tester), isTrue);
+    addTearDown(tester.view.resetViewInsets);
+    for (final keyboardHeight in [120.0, 300.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboardHeight);
+      await tester.pump();
+    }
+    expect(fieldHasFocus(tester), isTrue);
+
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await settle(tester);
+    expect(fieldHasFocus(tester), isFalse);
+    await tester.tap(find.byType(TextField));
+    await settle(tester);
+    expect(fieldHasFocus(tester), isTrue);
+  });
+
   testWidgets('Back from a page opened from the results does not focus the field again', (
     tester,
   ) async {

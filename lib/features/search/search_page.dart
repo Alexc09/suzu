@@ -38,7 +38,7 @@ class SearchPage extends ConsumerStatefulWidget {
   ConsumerState<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends ConsumerState<SearchPage> {
+class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObserver {
   final TextEditingController _text = TextEditingController();
   final FocusNode _fieldFocus = FocusNode();
 
@@ -48,6 +48,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   /// False while the page is hidden; passed to the field, which applies it to [_fieldFocus]. A
   /// notifier, so only the field is built again when it changes (on the page's second frame).
   final ValueNotifier<bool> _fieldCanFocus = ValueNotifier(false);
+
+  /// Whether the keyboard covered part of the screen at the last change of the screen's insets.
+  bool _isKeyboardOpen = false;
 
   /// [_header] and what it was built from.
   ((AppLocalizations, SearchViewModel, bool, List<SearchBlock>), Widget)? _cachedHeader;
@@ -59,6 +62,23 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   /// and only with an empty query. While the page is hidden (another tab, a page opened from a
   /// result, Now playing) the field cannot take focus, so Flutter does not hand focus back to it
   /// on Back and the keyboard stays closed when you return.
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Closing the keyboard (Back) ends typing: a focused field blinks its cursor twice a second
+  /// with the keyboard closed, so Android lowers the screen to 24 Hz, and Back then left Search
+  /// at that rate (phone 2026-12-21). Read from the view, not MediaQuery, so the keyboard's slide
+  /// does not build the page again on each frame.
+  @override
+  void didChangeMetrics() {
+    final wasKeyboardOpen = _isKeyboardOpen;
+    _isKeyboardOpen = View.of(context).viewInsets.bottom > 0;
+    if (wasKeyboardOpen && !_isKeyboardOpen) _fieldFocus.unfocus();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -83,6 +103,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _text.dispose();
     _fieldFocus.dispose();
     _fieldCanFocus.dispose();
