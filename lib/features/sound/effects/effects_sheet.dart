@@ -26,6 +26,7 @@ import 'dimmed_while_off.dart';
 import 'effect_tile.dart';
 import 'effects_bar.dart';
 import 'effects_heading.dart';
+import 'form_above_keyboard.dart';
 import 'open_effect_settings.dart';
 import 'own_sounds_view.dart';
 import 'ready_made_chips.dart';
@@ -79,7 +80,7 @@ class EffectsSheet extends ConsumerStatefulWidget {
 
 class _EffectsSheetState extends ConsumerState<EffectsSheet> {
   /// Of what holds the bar: the whole sheet, or its left half.
-  final _scroll = ScrollController();
+  final _scroll = FormFollowingScrollController();
   final _saveButton = FocusNode();
 
   @override

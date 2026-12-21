@@ -178,6 +178,28 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('the form stays above the keyboard on every frame of its slide', (tester) async {
+    await open(tester);
+    await tap(tester, find.text('Slowed + reverb'));
+    await tap(tester, find.text('Copy'));
+    const frames = 12;
+    for (var frame = 1; frame <= frames; frame++) {
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: keyboard * frame / frames * tester.view.devicePixelRatio,
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+      final sight = contentInSight(tester);
+      expect(
+        tester.getRect(buttons.last).bottom,
+        lessThanOrEqualTo(sight.bottom),
+        reason: 'frame $frame',
+      );
+    }
+    await settle(tester);
+    expectFieldAndButtonsInSight(tester);
+    await finish(tester);
+  });
+
   testWidgets('Rename, also of the next sound while the keyboard is open', (tester) async {
     await open(tester);
     for (var i = 1; i <= 6; i++) {

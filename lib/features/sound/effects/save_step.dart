@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/balanced_text.dart';
@@ -253,7 +254,14 @@ class SaveStepState extends ConsumerState<SaveStep> {
                 if (!isOfOwn || !_isIntoOwn)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.md),
-                    child: SoundNameField(key: _field, controller: _name, onSubmitted: _save),
+                    child: SoundNameField(
+                      key: _field,
+                      controller: _name,
+                      onSubmitted: _save,
+                      focusAfter: AppMotion.isReduced(context)
+                          ? Duration.zero
+                          : AppMotion.effectSettingsOpen,
+                    ),
                   ),
                 _InThisSound(nothingYetKey: _nothingYet, isSettingMissed: _isSettingMissed),
                 Padding(

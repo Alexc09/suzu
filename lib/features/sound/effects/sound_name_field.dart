@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,9 +39,14 @@ class SoundNameField extends ConsumerStatefulWidget {
     required this.controller,
     required this.onSubmitted,
     this.renamingId,
+    this.focusAfter = Duration.zero,
   });
 
   final TextEditingController controller;
+
+  /// The keyboard opens after this, once the form around the field has grown open: both at once
+  /// made the opening judder.
+  final Duration focusAfter;
 
   /// Enter.
   final VoidCallback onSubmitted;
@@ -51,6 +58,7 @@ class SoundNameField extends ConsumerStatefulWidget {
 
 class SoundNameFieldState extends ConsumerState<SoundNameField> with WidgetsBindingObserver {
   final _focus = FocusNode();
+  Timer? _focusLater;
 
   /// The name that was refused, until it is changed.
   String? _refused;
@@ -74,9 +82,15 @@ class SoundNameFieldState extends ConsumerState<SoundNameField> with WidgetsBind
     // Both before the text field's own, which then finds its cursor in sight and scrolls no more.
     WidgetsBinding.instance.addObserver(this);
     _focus.addListener(_showForm);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focus.requestFocus();
-    });
+    if (widget.focusAfter == Duration.zero) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
+    } else {
+      _focusLater = Timer(widget.focusAfter, () {
+        if (mounted) _focus.requestFocus();
+      });
+    }
   }
 
   @override
@@ -90,7 +104,9 @@ class SoundNameFieldState extends ConsumerState<SoundNameField> with WidgetsBind
   void didChangeMetrics() {
     final before = _keyboardHeight;
     _keyboardHeight = View.of(context).viewInsets.bottom;
-    if (_keyboardHeight > before) _showForm();
+    if (_keyboardHeight <= before || !_focus.hasFocus) return;
+    keepFormAboveKeyboard(context);
+    _showForm();
   }
 
   void _showForm() {
@@ -103,6 +119,7 @@ class SoundNameFieldState extends ConsumerState<SoundNameField> with WidgetsBind
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _focusLater?.cancel();
     _focus.dispose();
     super.dispose();
   }
