@@ -3,12 +3,18 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/navigation/list_place.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../data/smart_playlist_providers.dart';
+import '../../features/library/library_providers.dart';
+import '../../features/library/song_list_page.dart';
+import '../../features/mixes/sound_mix_page.dart';
 import '../../features/player_bar/player_bar.dart';
 import '../../features/playlists/playlist_name_sheet.dart' show playlistNamesProvider;
 import '../../features/playlists/playlist_routes.dart';
+import '../../features/styles/label_page.dart';
+import '../../features/styles/styles_state.dart';
 import '../shell/main_tab.dart';
 import 'app_navigation.dart';
 import 'now_playing_front.dart';
@@ -59,37 +65,95 @@ final playingPlaylistNameSyncProvider = Provider<void>((ref) {
   });
 });
 
-/// Closes Now playing ([context]'s page) and shows the page of the playlist it plays from, as if
-/// opened from the Playlists tab. If the page under the player is that one already, only closes.
-void openPlayingPlaylist(Ref ref, BuildContext context) {
-  final place = ref.read(playingPlaylistProvider)?.place;
-  // Deleted, or the player is closing already.
-  if (place == null || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
-  _showInTabs(ref, place);
+/// The page "Playing from" opens: the tab it opens in, the place its route carries
+/// ([PlaylistPlace] or [ListPlace]) and how to build that route.
+typedef PlayingListPage = ({MainTab tab, Object place, Route<void> Function() route});
+
+/// The page of the list the player plays from: a playlist, smart playlist or Favourites (in
+/// Playlists), an album, artist, folder, style, language, mood or instrument (in Library), or a
+/// sound mix (on Home). Null for a list with no page of its own (Library, Search, Most played, a
+/// file opened from another app) and for one that is gone. Labels and mixes need the AI features.
+final playingListPageProvider = Provider<PlayingListPage?>((ref) {
+  final playlist = ref.watch(playingPlaylistProvider);
+  if (playlist != null) {
+    return (
+      tab: MainTab.playlists,
+      place: playlist.place,
+      route: () => playlistRoute(playlist.place),
+    );
+  }
+  final (source, listId, listKey, listName) = ref.watch(
+    playerControllerProvider.select((s) => (s.source, s.listId, s.listKey, s.listName)),
+  );
+  if (listName == null) return null;
+  final songListKind = SongListPage.kindOf(source);
+  if (songListKind != null) {
+    final groups = ref.watch(libraryGroupsProvider).value;
+    if (groups == null) return null;
+    final all = switch (songListKind) {
+      SongListKind.album => groups.albums,
+      SongListKind.artist => groups.artists,
+      SongListKind.folder => groups.folders,
+    };
+    final group = all.where((group) => !group.isUnknown && group.name == listName).firstOrNull;
+    if (group == null) return null;
+    return (
+      tab: MainTab.library,
+      place: ListPlace(source, group.name),
+      route: () => songListRoute(kind: songListKind, title: group.name, songIds: group.songIds),
+    );
+  }
+  if (!ref.watch(aiEnabledProvider)) return null;
+  final labelKind = labelKindOf(source);
+  if (labelKind != null && listKey != null) {
+    return (
+      tab: MainTab.library,
+      place: ListPlace(source, listKey),
+      route: () => labelRoute(LabelKey(labelKind, listKey)),
+    );
+  }
+  if (source == ListSource.mix && listId != null) {
+    return (
+      tab: MainTab.home,
+      place: ListPlace(source, listId),
+      route: () => soundMixRoute(listId),
+    );
+  }
+  return null;
+});
+
+/// Closes Now playing ([context]'s page) and shows the page of the list it plays from, as if
+/// opened in that page's tab. If the page under the player is that one already, only closes.
+void openPlayingListPage(Ref ref, BuildContext context) {
+  final page = ref.read(playingListPageProvider);
+  // Gone, or the player is closing already.
+  if (page == null || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+  _showInTabs(ref, page);
   Navigator.of(context)
     ..pop()
-    // Pages the player was opened over (from its notification) would hide the playlist. One that
-    // asks before it closes, like the tag editor with changes, stays.
+    // Pages the player was opened over (from its notification) would hide the list's page. One
+    // that asks before it closes, like the tag editor with changes, stays.
     ..popUntil((route) => route.isFirst || asksBeforeClosing(route));
 }
 
-void _showInTabs(Ref ref, PlaylistPlace place) {
+void _showInTabs(Ref ref, PlayingListPage page) {
   final navigators = ref.read(tabNavigatorKeysProvider);
-  bool isOnTop(MainTab tab) => _topPlaceOf(navigators[tab]!.currentState!) == place;
+  bool isOnTop(MainTab tab) => _topPlaceOf(navigators[tab]!.currentState!) == page.place;
   if (isOnTop(ref.read(currentTabProvider))) return;
-  if (!isOnTop(MainTab.playlists)) {
-    navigators[MainTab.playlists]!.currentState!
+  if (!isOnTop(page.tab)) {
+    navigators[page.tab]!.currentState!
       ..popUntil((route) => route.isFirst)
-      ..push(playlistRoute(place));
+      ..push(page.route());
   }
-  ref.read(currentTabProvider.notifier).select(MainTab.playlists);
+  ref.read(currentTabProvider.notifier).select(page.tab);
 }
 
-PlaylistPlace? _topPlaceOf(NavigatorState navigator) {
-  PlaylistPlace? place;
+/// What the top page of [navigator] shows ([PlaylistPlace] or [ListPlace]), or null.
+Object? _topPlaceOf(NavigatorState navigator) {
+  Object? place;
   // Stops at the first route it is asked about, the top one, so nothing closes.
   navigator.popUntil((route) {
-    place = playlistPlaceOf(route);
+    place = route.settings.arguments;
     return true;
   });
   return place;

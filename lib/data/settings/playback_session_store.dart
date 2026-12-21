@@ -18,6 +18,7 @@ class SavedPlaybackSession {
     this.addedToEndSongIds = const [],
     this.source = ListSource.other,
     this.listId,
+    this.listKey,
   });
 
   final String listName;
@@ -32,8 +33,11 @@ class SavedPlaybackSession {
   /// The kind of list (optional: older saves read as [ListSource.other]).
   final ListSource source;
 
-  /// Which playlist or smart playlist it is (optional: older saves have none).
+  /// Which playlist, smart playlist or mix it is (optional: older saves have none).
   final int? listId;
+
+  /// Which label it is (optional: older saves have none).
+  final String? listKey;
 }
 
 /// Keeps the playback session across app restarts. The queue itself lives in the Kotlin playback
@@ -55,6 +59,7 @@ class PlaybackSessionStore {
   static const String _addedToEndSongIdsField = 'addedToEndSongIds';
   static const String _sourceField = 'source';
   static const String _listIdField = 'listId';
+  static const String _listKeyField = 'listKey';
 
   /// The saved session, or null when none is saved or it is damaged. An unknown shuffle kind
   /// reads as off and wrong-type ids are skipped.
@@ -66,6 +71,7 @@ class PlaybackSessionStore {
     final shuffleKindName = saved[_shuffleKindField];
     final isWholeLibrary = saved[_isWholeLibraryField];
     final listId = saved[_listIdField];
+    final listKey = saved[_listKeyField];
     return SavedPlaybackSession(
       listName: listName,
       shuffleKind:
@@ -79,6 +85,7 @@ class PlaybackSessionStore {
           ListSource.values.where((kind) => kind.name == saved[_sourceField]).firstOrNull ??
           ListSource.other,
       listId: listId is int ? listId : null,
+      listKey: listKey is String ? listKey : null,
     );
   }
 
@@ -96,6 +103,7 @@ class PlaybackSessionStore {
             _addedToEndSongIdsField: session.addedToEndSongIds,
             _sourceField: session.source.name,
             _listIdField: ?session.listId,
+            _listKeyField: ?session.listKey,
           },
   );
 

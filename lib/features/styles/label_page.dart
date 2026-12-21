@@ -24,6 +24,7 @@ import 'styles_analysis_card.dart';
 import 'style_song.dart';
 import 'styles_providers.dart';
 import 'styles_state.dart';
+import '../../core/navigation/list_place.dart';
 import '../../core/shuffle/list_source.dart';
 
 /// Label page sizes from the design (tonal-app.css `.large-sub`, `.sec-title`, `.why`;
@@ -47,8 +48,15 @@ abstract final class _PageSizes {
 }
 
 void openLabelPage(BuildContext context, LabelKey key) {
-  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LabelPage(labelKey: key)));
+  Navigator.of(context).push(labelRoute(key));
 }
+
+/// The page of a style, language, mood or instrument. Every way to open one goes through this: the
+/// route carries its [ListPlace].
+Route<void> labelRoute(LabelKey key) => MaterialPageRoute<void>(
+  settings: RouteSettings(arguments: ListPlace(labelSourceOf(key.kind), key.label)),
+  builder: (_) => LabelPage(labelKey: key),
+);
 
 /// A style or language page (spec §4.5): title, "Pop · 84 songs", the Pin chip, Shuffle and Play
 /// (right-most, as on every list page), the info line, the songs, and the songs the user took out.
@@ -197,6 +205,7 @@ class LabelPage extends ConsumerWidget {
                     startIndex: index,
                     listName: labelName(l10n, labelKey),
                     source: _sourceOf(labelKey),
+                    listKey: labelKey.label,
                   ),
                   onMore: () => _showSongMenu(rowContext, ref, song),
                 ),
@@ -334,6 +343,7 @@ class _ActionsRow extends ConsumerWidget {
           listName: labelName(l10n, labelKey),
           withOptions: withOptions,
           source: _sourceOf(labelKey),
+          listKey: labelKey.label,
         );
     return Padding(
       padding: _PageSizes.actionsPadding,
@@ -361,6 +371,7 @@ class _ActionsRow extends ConsumerWidget {
                         songIds,
                         listName: labelName(l10n, labelKey),
                         source: _sourceOf(labelKey),
+                        listKey: labelKey.label,
                       ),
           ),
         ],
@@ -520,9 +531,20 @@ class _Note extends StatelessWidget {
 }
 
 /// What the shuffle snackbar calls a label's list.
-ListSource _sourceOf(LabelKey key) => switch (key.kind) {
+ListSource _sourceOf(LabelKey key) => labelSourceOf(key.kind);
+
+ListSource labelSourceOf(LabelKind kind) => switch (kind) {
   LabelKind.style => ListSource.style,
   LabelKind.language => ListSource.language,
   LabelKind.mood => ListSource.mood,
   LabelKind.instrument => ListSource.instrument,
+};
+
+/// The kind of label that plays as [source], or null for any other kind of list.
+LabelKind? labelKindOf(ListSource source) => switch (source) {
+  ListSource.style => LabelKind.style,
+  ListSource.language => LabelKind.language,
+  ListSource.mood => LabelKind.mood,
+  ListSource.instrument => LabelKind.instrument,
+  _ => null,
 };

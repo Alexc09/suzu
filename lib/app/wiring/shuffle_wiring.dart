@@ -26,8 +26,7 @@ class ShuffleFlow {
 
   final Ref _ref;
 
-  PlayerController get _controller =>
-      _ref.read(playerControllerProvider.notifier);
+  PlayerController get _controller => _ref.read(playerControllerProvider.notifier);
 
   /// A list page's Shuffle button for [songIds], played as [listName]. A plain Shuffle at once,
   /// or the Shuffle sheet first when [withOptions]. [isWholeLibrary]: the list holds every song.
@@ -39,6 +38,7 @@ class ShuffleFlow {
     bool withOptions = false,
     ListSource source = ListSource.other,
     int? listId,
+    String? listKey,
   }) async {
     if (songIds.isEmpty) return;
     var kind = ShuffleKind.random;
@@ -62,6 +62,7 @@ class ShuffleFlow {
       isWholeLibrary: isWholeLibrary,
       source: source,
       listId: listId,
+      listKey: listKey,
     );
     await _announce(kind);
   }
@@ -94,8 +95,7 @@ class ShuffleFlow {
     );
     if (!context.mounted) return;
     final picked = await showShuffleSheet(context, options);
-    final isUnchanged =
-        picked == _ref.read(playerControllerProvider).shuffleKind;
+    final isUnchanged = picked == _ref.read(playerControllerProvider).shuffleKind;
     if (picked == null || isUnchanged) return;
     await _controller.setShuffle(picked);
     await _announce(picked);
@@ -149,31 +149,22 @@ class ShuffleFlow {
   /// The empty Queue's "Shuffle whole library": every other library song after the current one,
   /// in random order. Playing from then names the whole library.
   Future<void> shuffleWholeLibrary(BuildContext context) async {
-    final wholeLibraryName = AppLocalizations.of(
-      context,
-    ).shuffleScopeWholeLibrary;
-    await _controller.shuffleWholeLibrary(
-      listName: wholeLibraryName,
-      kind: ShuffleKind.random,
-    );
+    final wholeLibraryName = AppLocalizations.of(context).shuffleScopeWholeLibrary;
+    await _controller.shuffleWholeLibrary(listName: wholeLibraryName, kind: ShuffleKind.random);
     await _announce(ShuffleKind.random);
   }
 
   /// The AI features were turned off: "Shuffle by similarity" becomes plain Shuffle (design
   /// 2026-12-05), and a snackbar says so.
   Future<void> onAiTurnedOff() async {
-    if (_ref.read(playerControllerProvider).shuffleKind !=
-        ShuffleKind.similarity) {
+    if (_ref.read(playerControllerProvider).shuffleKind != ShuffleKind.similarity) {
       return;
     }
     await _controller.setShuffle(ShuffleKind.random);
     final context = _ref.read(rootNavigatorKeyProvider).currentContext;
     // The app is not on screen yet: nobody to tell.
     if (context == null || !context.mounted) return;
-    showAppSnackBar(
-      context,
-      message: AppLocalizations.of(context).shuffleAiOffFallback,
-    );
+    showAppSnackBar(context, message: AppLocalizations.of(context).shuffleAiOffFallback);
   }
 
   bool get _isPlaying =>
@@ -181,8 +172,7 @@ class ShuffleFlow {
       _ref.read(playerServiceProvider).state.hasQueue;
 
   Future<List<int>> _librarySongIds() async => [
-    for (final song
-        in await _ref.read(libraryRepositoryProvider).watchPresentSongs().first)
+    for (final song in await _ref.read(libraryRepositoryProvider).watchPresentSongs().first)
       song.id,
   ];
 
@@ -197,9 +187,7 @@ class ShuffleFlow {
     return SimilarityCheck(
       isAiOn: isAiOn,
       libraryAnalysedCount: libraryAnalysed,
-      analysedCount: songIds == null
-          ? libraryAnalysed
-          : await sound.analysedSongCount(songIds),
+      analysedCount: songIds == null ? libraryAnalysed : await sound.analysedSongCount(songIds),
       songCount: songIds?.length ?? await library.presentSongCount(),
       // The source sends its current value first.
       isAnalysing: (await progress.watchProgress().first).isActive,

@@ -25,6 +25,7 @@ class FakeHomeHost implements HomeHost {
     required String listName,
     int startIndex = 0,
     ListSource source = ListSource.other,
+    int? listId,
   }) async =>
       playCalls.add((songIds: songIds, listName: listName, startIndex: startIndex, source: source));
 

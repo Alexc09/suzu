@@ -7,12 +7,14 @@ import '../../core/shuffle/list_source.dart';
 /// bar's `PlayerController`), the sound mix pages and their naming, and the library scan.
 /// Features never import each other, so this seam stands in (CODING_STANDARDS §1).
 abstract interface class HomeHost {
-  /// [source] is the list's kind, for the shuffle message ("6 songs from Recently played").
+  /// [source] is the list's kind, for the shuffle message ("6 songs from Recently played");
+  /// [listId] says which mix it is, so "Playing from" can open its page.
   Future<void> playSongs(
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
     ListSource source = ListSource.other,
+    int? listId,
   });
 
   /// Short names for a mix from its example song titles (the mixes feature's rule).
@@ -44,6 +46,7 @@ class UnwiredHomeHost implements HomeHost {
     required String listName,
     int startIndex = 0,
     ListSource source = ListSource.other,
+    int? listId,
   }) async => _unwired();
 
   @override

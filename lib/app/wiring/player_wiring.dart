@@ -45,7 +45,14 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
     required String listName,
     int startIndex = 0,
     ListSource source = ListSource.other,
-  }) => _controller.playSongs(songIds, listName: listName, startIndex: startIndex, source: source);
+    int? listId,
+  }) => _controller.playSongs(
+    songIds,
+    listName: listName,
+    startIndex: startIndex,
+    source: source,
+    listId: listId,
+  );
 
   @override
   Future<void> shuffleSongs(
@@ -54,9 +61,17 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
     required String listName,
     bool withOptions = false,
     ListSource source = ListSource.other,
+    int? listId,
   }) => _ref
       .read(shuffleFlowProvider)
-      .shuffleList(context, songIds, listName: listName, withOptions: withOptions, source: source);
+      .shuffleList(
+        context,
+        songIds,
+        listName: listName,
+        withOptions: withOptions,
+        source: source,
+        listId: listId,
+      );
 
   @override
   void exportMix(BuildContext context, {required String title, required List<int> songIds}) =>
@@ -67,7 +82,7 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
 
   @override
   void openSoundMix(BuildContext context, int mixIndex) =>
-      _push(context, (_) => SoundMixPage(mixIndex: mixIndex));
+      Navigator.of(context).push(soundMixRoute(mixIndex));
 
   @override
   void openAllSoundMixes(BuildContext context) => _push(context, (_) => const AllSoundMixesPage());
@@ -106,7 +121,7 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
   void openQueue(BuildContext context) => Navigator.of(context).push(QueuePage.route());
 
   @override
-  void openPlayingList(BuildContext context) => openPlayingPlaylist(_ref, context);
+  void openPlayingList(BuildContext context) => openPlayingListPage(_ref, context);
 
   @override
   void openEffects(BuildContext context) => showEffectsSheet(context);
@@ -163,7 +178,7 @@ List<Override> playerOverrides() => [
     final session = ref.watch(playerControllerProvider);
     return NowPlayingSession(
       listName: session.listName,
-      canOpenList: ref.watch(playingPlaylistProvider) != null,
+      canOpenList: ref.watch(playingListPageProvider) != null,
       shuffleKind: session.shuffleKind,
     );
   }),
@@ -179,8 +194,7 @@ List<Override> playerOverrides() => [
   // Speed and pitch (milestone 2): one bridge call per change.
   sendSpeedPitchProvider.overrideWith(
     (ref) =>
-        (value) =>
-            ref.read(playerServiceProvider).setSpeedAndPitch(value.speed, value.pitchHeard),
+        (value) => ref.read(playerServiceProvider).setSpeedAndPitch(value.speed, value.pitchHeard),
   ),
 ];
 

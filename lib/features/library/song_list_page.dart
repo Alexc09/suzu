@@ -18,6 +18,7 @@ import 'package:music_player/data/queries/library_song.dart';
 import 'package:music_player/core/shuffle/shuffle_split_button.dart';
 import 'library_song_row.dart';
 import 'song_menu.dart';
+import '../../core/navigation/list_place.dart';
 import '../../core/shuffle/list_source.dart';
 
 /// Which list a song list page shows, so a song's menu can leave out
@@ -36,10 +37,20 @@ class SongListPage extends ConsumerWidget {
   final SongListKind kind;
 
   /// What the shuffle snackbar calls this list.
-  ListSource get _source => switch (kind) {
+  ListSource get _source => sourceOf(kind);
+
+  static ListSource sourceOf(SongListKind kind) => switch (kind) {
     SongListKind.album => ListSource.album,
     SongListKind.artist => ListSource.artist,
     SongListKind.folder => ListSource.folder,
+  };
+
+  /// The list that plays as [source], or null for any other kind of list.
+  static SongListKind? kindOf(ListSource source) => switch (source) {
+    ListSource.album => SongListKind.album,
+    ListSource.artist => SongListKind.artist,
+    ListSource.folder => SongListKind.folder,
+    _ => null,
   };
 
   /// Tells this page's list apart for selection mode and the In-list Undo strip.
@@ -276,9 +287,16 @@ void pushSongList(
   required String title,
   required List<int> songIds,
 }) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => SongListPage(title: title, songIds: songIds, kind: kind),
-    ),
-  );
+  Navigator.of(context).push(songListRoute(kind: kind, title: title, songIds: songIds));
 }
+
+/// The page of an album, an artist or a folder. Every way to open one goes through this: the route
+/// carries its [ListPlace].
+Route<void> songListRoute({
+  required SongListKind kind,
+  required String title,
+  required List<int> songIds,
+}) => MaterialPageRoute<void>(
+  settings: RouteSettings(arguments: ListPlace(SongListPage.sourceOf(kind), title)),
+  builder: (_) => SongListPage(title: title, songIds: songIds, kind: kind),
+);

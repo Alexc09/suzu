@@ -59,6 +59,7 @@ class HomeAiSection extends ConsumerWidget {
       int titleMaxLines = 1,
       VoidCallback? onOpen,
       ListSource source = ListSource.other,
+      int? listId,
     }) => HomeAiRow(
       key: ValueKey(key),
       title: title,
@@ -68,7 +69,7 @@ class HomeAiSection extends ConsumerWidget {
       isCollapsed: visibility.collapsedRows.contains(key),
       onToggleCollapsed: () => rows.toggleCollapsed(key),
       onHide: onHide,
-      onPlay: (index) => viewModel.play(songs, index, title, source: source),
+      onPlay: (index) => viewModel.play(songs, index, title, source: source, listId: listId),
       onOpen: onOpen,
     );
 
@@ -98,6 +99,7 @@ class HomeAiSection extends ConsumerWidget {
               titleMaxLines: 2,
               onOpen: () => host.openSoundMix(context, mix.mixIndex),
               source: ListSource.mix,
+              listId: mix.mixIndex,
             ),
           ),
         // Also with every mix hidden: "See all mixes" is where they come back.

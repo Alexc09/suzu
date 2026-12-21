@@ -30,8 +30,15 @@ class StylesSongActions {
     this.isUnknownArtist = _isBlank,
   });
 
-  /// [listName] is what "Playing from" says (the label page's name).
-  final void Function(List<int> songIds, {int startIndex, String? listName, ListSource? source})
+  /// [listName] is what "Playing from" says (the label page's name); [listKey] is the label's
+  /// stored name, so "Playing from" can open the page.
+  final void Function(
+    List<int> songIds, {
+    int startIndex,
+    String? listName,
+    ListSource? source,
+    String? listKey,
+  })
   playSongs;
 
   /// The Shuffle button: a plain Shuffle of the list, or the Shuffle sheet first.
@@ -61,7 +68,13 @@ class StylesSongActions {
 
 bool _isBlank(String tag) => tag.trim().isEmpty;
 
-void _ignorePlay(List<int> songIds, {int startIndex = 0, String? listName, ListSource? source}) {
+void _ignorePlay(
+  List<int> songIds, {
+  int startIndex = 0,
+  String? listName,
+  ListSource? source,
+  String? listKey,
+}) {
   // No player wired in (tests, previews): playing does nothing.
 }
 
@@ -73,6 +86,7 @@ Future<void> _ignoreShuffle(
   bool withOptions = false,
   ListSource? source,
   int? listId,
+  String? listKey,
 }) async {
   // No player wired in (tests, previews): shuffling does nothing.
 }

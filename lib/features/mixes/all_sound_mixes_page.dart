@@ -222,9 +222,7 @@ class _MixCardItem extends ConsumerWidget {
                 .value,
           ),
       ],
-      onTap: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => SoundMixPage(mixIndex: mix.mixIndex))),
+      onTap: () => Navigator.of(context).push(soundMixRoute(mix.mixIndex)),
     );
   }
 }

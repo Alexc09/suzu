@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/delete/delete_songs_seam.dart';
 import '../../core/delete/in_list_undo.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/navigation/list_place.dart';
+import '../../core/shuffle/list_source.dart';
 import '../../core/selection/selectable_song_list.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -25,6 +27,13 @@ import 'sound_mix_actions.dart';
 import 'sound_mix_header.dart';
 
 /// One sound mix (spec §4.3): its covers and guesses, Play and Shuffle, and every song.
+/// The page of the mix with [mixIndex]. Every way to open one goes through this: the route carries
+/// its [ListPlace].
+Route<void> soundMixRoute(int mixIndex) => MaterialPageRoute<void>(
+  settings: RouteSettings(arguments: ListPlace(ListSource.mix, mixIndex)),
+  builder: (_) => SoundMixPage(mixIndex: mixIndex),
+);
+
 class SoundMixPage extends ConsumerWidget {
   const SoundMixPage({super.key, required this.mixIndex});
 
@@ -92,13 +101,21 @@ class SoundMixPage extends ConsumerWidget {
         SliverToBoxAdapter(
           child: _PlayRow(
             songCount: songList.length,
-            onPlay: songIds.isEmpty ? null : () => host.playSongs(songIds, listName: listName),
+            onPlay: songIds.isEmpty
+                ? null
+                : () => host.playSongs(songIds, listName: listName, listId: mixIndex),
             onShuffle: songIds.isEmpty
                 ? null
-                : () => host.shuffleSongs(context, songIds, listName: listName),
+                : () => host.shuffleSongs(context, songIds, listName: listName, listId: mixIndex),
             onShuffleOptions: songIds.isEmpty
                 ? null
-                : () => host.shuffleSongs(context, songIds, listName: listName, withOptions: true),
+                : () => host.shuffleSongs(
+                    context,
+                    songIds,
+                    listName: listName,
+                    withOptions: true,
+                    listId: mixIndex,
+                  ),
           ),
         ),
         SelectableSongList(
@@ -111,7 +128,12 @@ class SoundMixPage extends ConsumerWidget {
               final index = withStrip.songIndex(itemIndex);
               return _MixSongRow(
                 song: songList[index],
-                onTap: () => host.playSongs(songIds, listName: listName, startIndex: index),
+                onTap: () => host.playSongs(
+                  songIds,
+                  listName: listName,
+                  startIndex: index,
+                  listId: mixIndex,
+                ),
               );
             },
           ),

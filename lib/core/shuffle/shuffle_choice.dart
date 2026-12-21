@@ -19,7 +19,8 @@ enum ShuffleKind {
 /// 2026-12-05); [isWholeLibrary] says the list holds every song (Library › Songs with no filter).
 /// A tap plays a plain Shuffle at once; [withOptions] (the ▾ part or a long-press) opens the
 /// Shuffle sheet first. [source] is the kind of list, for the snackbar's wording, and [listId]
-/// says which playlist or smart playlist it is, so "Playing from" can open it. Filled in by the
+/// (a playlist, smart playlist or mix) or [listKey] (a label) says which one it is, so "Playing
+/// from" can open it. Filled in by the
 /// app; features never import each other.
 typedef ShuffleSongsCallback =
     Future<void> Function(
@@ -30,4 +31,5 @@ typedef ShuffleSongsCallback =
       bool withOptions,
       ListSource? source,
       int? listId,
+      String? listKey,
     });

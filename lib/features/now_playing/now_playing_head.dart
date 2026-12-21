@@ -173,8 +173,8 @@ class NowPlayingHead extends ConsumerWidget {
   }
 }
 
-/// Makes "Playing from" and the list name a button that opens the playlist. It looks the same
-/// either way.
+/// Makes "Playing from" and the list name a button that opens the list's page (a playlist, album,
+/// folder, label or mix). It looks the same either way.
 class _OpensPlayingList extends ConsumerWidget {
   const _OpensPlayingList({required this.isEnabled, required this.child});
 

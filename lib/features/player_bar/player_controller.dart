@@ -60,6 +60,7 @@ class PlayerController extends Notifier<PlaybackSession> {
             addedToEndSongIds: next.addedToEndSongIds.toList(),
             source: next.source,
             listId: next.listId,
+            listKey: next.listKey,
           ),
         )
         .catchError((Object error) => debugPrint('Could not save the playback session: $error'));
@@ -88,6 +89,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       addedToEndSongIds: saved.addedToEndSongIds.toSet(),
       source: saved.source,
       listId: saved.listId,
+      listKey: saved.listKey,
     );
   }
 
@@ -120,6 +122,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     int startPositionMs = 0,
     ListSource source = ListSource.other,
     int? listId,
+    String? listKey,
     int? openedFileId,
   }) async {
     if (songIds.isEmpty) throw ArgumentError('There are no songs to play.');
@@ -132,7 +135,13 @@ class PlayerController extends Notifier<PlaybackSession> {
       startPositionMs: startPositionMs,
       openedFileId: openedFileId,
     );
-    state = PlaybackSession(listName: listName, listSongIds: order, source: source, listId: listId);
+    state = PlaybackSession(
+      listName: listName,
+      listSongIds: order,
+      source: source,
+      listId: listId,
+      listKey: listKey,
+    );
   }
 
   /// Replaces the queue with [songIds] in a [kind] shuffled order and plays from its first song
@@ -145,6 +154,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     bool isWholeLibrary = false,
     ListSource source = ListSource.other,
     int? listId,
+    String? listKey,
   }) async {
     final songs = await _songsToPlay(songIds);
     final listIds = [for (final song in songs) song.id];
@@ -157,6 +167,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       listSongIds: listIds,
       source: isWholeLibrary ? ListSource.library : source,
       listId: isWholeLibrary ? null : listId,
+      listKey: isWholeLibrary ? null : listKey,
     );
   }
 

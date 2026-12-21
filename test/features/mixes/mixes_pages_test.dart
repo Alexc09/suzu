@@ -119,6 +119,7 @@ class _RecordingMixesHost implements MixesHost {
     required String listName,
     int startIndex = 0,
     ListSource source = ListSource.mix,
+    int? listId,
   }) async => played.add((
     songIds: songIds,
     listName: listName,
@@ -134,6 +135,7 @@ class _RecordingMixesHost implements MixesHost {
     required String listName,
     bool withOptions = false,
     ListSource source = ListSource.mix,
+    int? listId,
   }) async => played.add((
     songIds: songIds,
     listName: listName,

@@ -11,7 +11,7 @@ typedef PlaylistPlace = ({ListSource source, int? id});
 const PlaylistPlace favouritesPlace = (source: ListSource.favourites, id: null);
 
 /// The page of [place]. Every way to open one goes through this: the route carries its [place], so
-/// Now playing can see that the page is already open under it ([playlistPlaceOf]).
+/// Now playing can see that the page is already open under it.
 Route<void> playlistRoute(PlaylistPlace place) => MaterialPageRoute<void>(
   settings: RouteSettings(arguments: place),
   builder: (_) => switch (place) {
@@ -21,12 +21,6 @@ Route<void> playlistRoute(PlaylistPlace place) => MaterialPageRoute<void>(
     _ => throw ArgumentError.value(place, 'place', 'Not a playlist page'),
   },
 );
-
-/// The playlist page that [route] shows, or null for any other page.
-PlaylistPlace? playlistPlaceOf(Route<void> route) => switch (route.settings.arguments) {
-  final PlaylistPlace place => place,
-  _ => null,
-};
 
 /// Pushes a user playlist page in the current tab.
 void openPlaylistPage(BuildContext context, int playlistId) =>

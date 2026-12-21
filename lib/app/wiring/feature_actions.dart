@@ -54,9 +54,10 @@ void Function(
   String? listName,
   ListSource? source,
   int? listId,
+  String? listKey,
 })
 _playAs(Ref ref, String Function(AppLocalizations l10n) defaultName) =>
-    (songIds, {startIndex = 0, listName, source, listId}) {
+    (songIds, {startIndex = 0, listName, source, listId, listKey}) {
       final l10n = appL10nOf(ref.read(rootNavigatorKeyProvider));
       ref
           .read(playerControllerProvider.notifier)
@@ -66,6 +67,7 @@ _playAs(Ref ref, String Function(AppLocalizations l10n) defaultName) =>
             startIndex: startIndex,
             source: source ?? ListSource.other,
             listId: listId,
+            listKey: listKey,
           );
     };
 
@@ -80,6 +82,7 @@ ShuffleSongsCallback _shuffleAs(Ref ref, String Function(AppLocalizations l10n) 
       bool withOptions = false,
       ListSource? source,
       int? listId,
+      String? listKey,
     }) {
       final l10n = AppLocalizations.of(context);
       return ref
@@ -94,6 +97,7 @@ ShuffleSongsCallback _shuffleAs(Ref ref, String Function(AppLocalizations l10n) 
             withOptions: withOptions,
             source: source ?? ListSource.other,
             listId: listId,
+            listKey: listKey,
           );
     };
 
@@ -246,9 +250,7 @@ List<Override> featureActionOverrides() => [
       onOpenSoundMix: (context, mixId) {
         final index = int.tryParse(mixId);
         if (index == null) return;
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute<void>(builder: (_) => SoundMixPage(mixIndex: index)));
+        Navigator.of(context).push(soundMixRoute(index));
       },
       loadSmartPlaylists: () async {
         // Listened to while it loads: a provider nobody listens to pauses, so if the songs changed

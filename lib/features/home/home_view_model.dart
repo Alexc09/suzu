@@ -238,6 +238,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     int index,
     String listName, {
     ListSource source = ListSource.other,
+    int? listId,
   }) => ref
       .read(homeHostProvider)
       .playSongs(
@@ -245,6 +246,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
         listName: listName,
         startIndex: index,
         source: source,
+        listId: listId,
       );
 }
 

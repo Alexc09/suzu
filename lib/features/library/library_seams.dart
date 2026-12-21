@@ -52,6 +52,7 @@ Future<void> _ignoreShuffle(
   bool withOptions = false,
   ListSource? source,
   int? listId,
+  String? listKey,
 }) async {
   // No player wired in (tests, previews): shuffling does nothing.
 }

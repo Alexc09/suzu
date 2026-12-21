@@ -16,8 +16,8 @@ class NowPlayingSession {
 
   final String? listName;
 
-  /// The list is a playlist, a smart playlist or Favourites, and still there: a tap on its name
-  /// opens it ([NowPlayingHost.openPlayingList]).
+  /// The list has a page of its own (a playlist, album, artist, folder, label or mix) and is still
+  /// there: a tap on its name opens it ([NowPlayingHost.openPlayingList]).
   final bool canOpenList;
   final ShuffleKind shuffleKind;
 
@@ -48,7 +48,7 @@ abstract interface class NowPlayingHost {
 
   void openQueue(BuildContext context);
 
-  /// Closes Now playing ([context]'s page) and shows the page of the playlist it plays from.
+  /// Closes Now playing ([context]'s page) and shows the page of the list it plays from.
   void openPlayingList(BuildContext context);
 
   /// Opens the sheet "EQ & FX" (the equalizer page is one tap further).

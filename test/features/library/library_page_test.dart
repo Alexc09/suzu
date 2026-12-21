@@ -134,7 +134,8 @@ void main() {
         expectTextWhole(tester, find.text(name), within: find.widgetWithText(InkWell, name));
         if (index == 0) continue;
         final gap =
-            tester.getRect(find.text(name)).left - tester.getRect(find.text(names[index - 1])).right;
+            tester.getRect(find.text(name)).left -
+            tester.getRect(find.text(names[index - 1])).right;
         // The design's 16 each side of a name (tonal-app.css), not the squeezed 4.
         expect(gap, greaterThanOrEqualTo(32), reason: 'space before $name');
       }
@@ -371,6 +372,7 @@ void main() {
             bool withOptions = false,
             ListSource? source,
             int? listId,
+            String? listKey,
           }) async => shuffled.add('$ids $listName whole:$isWholeLibrary options:$withOptions'),
       playSongs: (ids, {startIndex = 0, listName, source}) =>
           shuffled.add('play $ids from $startIndex in $listName'),

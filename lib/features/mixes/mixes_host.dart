@@ -5,12 +5,14 @@ import '../../core/shuffle/list_source.dart';
 /// What the sound mix pages need from the player, filled in by the app (an adapter over the
 /// player bar's `PlayerController`). Features never import each other, so this seam stands in.
 abstract interface class MixesHost {
-  /// Plays [songIds] as a new queue named [listName].
+  /// Plays [songIds] as a new queue named [listName]; [listId] is the mix's index, so "Playing
+  /// from" can open its page.
   Future<void> playSongs(
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
     ListSource source = ListSource.mix,
+    int? listId,
   });
 
   /// The Shuffle button: plays [songIds] in a plain Shuffle, or opens the Shuffle sheet first
@@ -21,6 +23,7 @@ abstract interface class MixesHost {
     required String listName,
     bool withOptions = false,
     ListSource source = ListSource.mix,
+    int? listId,
   });
 
   /// ⋮ › Export: a playlist file, or a .zip with the songs.
@@ -50,6 +53,7 @@ class UnwiredMixesHost implements MixesHost {
     required String listName,
     int startIndex = 0,
     ListSource source = ListSource.mix,
+    int? listId,
   }) async => _unwired();
 
   @override
@@ -59,6 +63,7 @@ class UnwiredMixesHost implements MixesHost {
     required String listName,
     bool withOptions = false,
     ListSource source = ListSource.mix,
+    int? listId,
   }) async => _unwired();
 
   @override

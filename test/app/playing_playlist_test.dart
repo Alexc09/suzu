@@ -8,6 +8,7 @@ import 'package:music_player/app/wiring/feature_actions.dart';
 import 'package:music_player/app/wiring/player_wiring.dart' as wiring;
 import 'package:music_player/app/wiring/playing_playlist.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/navigation/list_place.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
@@ -18,6 +19,8 @@ import 'package:music_player/data/settings/key_value_settings.dart';
 import 'package:music_player/data/settings/playback_session_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/features/library/library_providers.dart';
+import 'package:music_player/features/library/song_list_page.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/opening/now_playing_route.dart';
 import 'package:music_player/features/player_bar/player_controller.dart';
@@ -30,7 +33,8 @@ import 'package:music_player/features/queue/queue_host.dart';
 import '../core/ui_test_kit.dart';
 import '../features/player_bar/player_test_kit.dart';
 
-/// "Playing from" in Now playing opens the playlist (user, 2026-12-19).
+/// "Playing from" in Now playing opens the list's page: a playlist (user, 2026-12-19), and also an
+/// album, artist, folder, label or mix (user, 2026-12-21).
 void main() {
   setUpAll(loadAppFonts);
 
@@ -52,8 +56,8 @@ void main() {
   Future<int> newPlaylist(String name) =>
       h.container.read(playlistRepositoryProvider).createWithSongs(name, h.songIds.sublist(0, 3));
 
-  Future<void> play(String name, ListSource source, {int? id}) =>
-      h.controller.playSongs(h.songIds.sublist(0, 3), listName: name, source: source, listId: id);
+  Future<void> play(String name, ListSource source, {int? id, String? key}) => h.controller
+      .playSongs(h.songIds.sublist(0, 3), listName: name, source: source, listId: id, listKey: key);
 
   group('which playlist plays', () {
     /// Keeps the providers alive, as the main shell and an open Now playing do.
@@ -134,6 +138,74 @@ void main() {
       }
     });
 
+    PlayingListPage? page() => h.container.read(playingListPageProvider);
+
+    /// Listened to while it loads: a provider nobody listens to pauses.
+    Future<LibraryGroups> groups() =>
+        h.container.listen(libraryGroupsProvider.future, (_, _) {}).read();
+
+    test(
+      'an album, artist or folder opens its page in Library; lists without a page do not',
+      () async {
+        await follow();
+        final folder = (await groups()).folders.first.name;
+        for (final (source, name) in [
+          (ListSource.album, 'Album 0'),
+          (ListSource.artist, 'Made-up Band'),
+          (ListSource.folder, folder),
+        ]) {
+          await play(name, source);
+          await pumpEventQueue();
+          expect(shown().canOpenList, isTrue, reason: '$source');
+          expect(page()!.tab, MainTab.library);
+          expect(page()!.place, ListPlace(source, name));
+          expect(page()!.route().settings.arguments, ListPlace(source, name));
+        }
+        await play('Album 9', ListSource.album);
+        await pumpEventQueue();
+        expect(shown().canOpenList, isFalse, reason: 'no such album');
+        for (final source in [
+          ListSource.library,
+          ListSource.search,
+          ListSource.mostPlayed,
+          ListSource.recentlyPlayed,
+          ListSource.other,
+        ]) {
+          await play('Album 0', source);
+          await pumpEventQueue();
+          expect(shown().canOpenList, isFalse, reason: '$source');
+        }
+      },
+    );
+
+    test(
+      'a label opens in Library and a mix on Home, but not while the AI features are off',
+      () async {
+        for (final isAiOn in [true, false]) {
+          await follow(isAiOn: isAiOn);
+          await play('K-pop', ListSource.style, key: 'Pop---K-pop');
+          await pumpEventQueue();
+          expect(shown().canOpenList, isAiOn);
+          if (isAiOn) {
+            expect(page()!.tab, MainTab.library);
+            expect(page()!.place, const ListPlace(ListSource.style, 'Pop---K-pop'));
+          }
+          await play('Calm · Made-up Band', ListSource.mix, id: 2);
+          await pumpEventQueue();
+          expect(shown().canOpenList, isAiOn);
+          if (isAiOn) {
+            expect(page()!.tab, MainTab.home);
+            expect(page()!.place, const ListPlace(ListSource.mix, 2));
+          }
+        }
+        // Saved before labels and mixes were kept: which one is not known.
+        await play('Happy', ListSource.mood);
+        await play('Calm', ListSource.mix);
+        await pumpEventQueue();
+        expect(shown().canOpenList, isFalse);
+      },
+    );
+
     /// The session a fresh app puts back from the settings file.
     Future<ProviderContainer> restart() async {
       final restarted = ProviderContainer(
@@ -163,6 +235,16 @@ void main() {
       final session = (await restart()).read(nowPlayingSessionProvider);
       expect(session.canOpenList, isTrue);
       expect(session.listName, 'Long drive');
+    });
+
+    test('a label is known after a restart', () async {
+      await startHarness();
+      addTearDown(h.dispose);
+      await play('Happy', ListSource.mood, key: 'happy');
+      await pumpEventQueue();
+      final restarted = await restart();
+      expect(restarted.read(playerControllerProvider).listKey, 'happy');
+      expect(restarted.read(nowPlayingSessionProvider).canOpenList, isTrue);
     });
 
     test('a session saved before ids were kept finds its playlist by name', () async {
@@ -252,6 +334,22 @@ void main() {
       await settle(tester);
       expect(find.byType(PlaylistPage), findsNothing);
       expect(find.text('root of playlists').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('opens an album in the Library tab; Back goes to Library', (tester) async {
+      await openApp(tester);
+      await tester.runAsync(
+        () => h.container.listen(libraryGroupsProvider.future, (_, _) {}).read(),
+      );
+      await tester.runAsync(() => play('Album 1', ListSource.album));
+      await openPlayerAndTap(tester);
+
+      expect(find.byType(SongListPage).hitTestable(), findsOneWidget);
+      expect(tester.widget<SongListPage>(find.byType(SongListPage)).title, 'Album 1');
+      expect(h.container.read(currentTabProvider), MainTab.library);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.text('root of library').hitTestable(), findsOneWidget);
     });
 
     testWidgets('only closes the player when that page is already under it', (tester) async {

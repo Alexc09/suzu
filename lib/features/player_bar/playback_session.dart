@@ -18,6 +18,7 @@ class PlaybackSession {
     this.addedToEndSongIds = const {},
     this.source = ListSource.other,
     this.listId,
+    this.listKey,
   });
 
   /// "Playing from" this list name. Null before anything was played.
@@ -31,9 +32,13 @@ class PlaybackSession {
   /// What kind of list it is, for the shuffle snackbar ("6 songs from playlist “Late night”").
   final ListSource source;
 
-  /// Which playlist or smart playlist it is ([source] says which of the two). Null for every other
-  /// list, and for a session saved before ids were kept.
+  /// Which playlist, smart playlist or mix (its index) it is ([source] says which). Null for every
+  /// other list, and for a session saved before ids were kept.
   final int? listId;
+
+  /// Which style, language, mood or instrument it is, by its stored name (the one shown can be
+  /// worded for the reader). Null for every other list.
+  final String? listKey;
 
   bool get isShuffleOn => shuffleKind != ShuffleKind.off;
 
@@ -62,6 +67,7 @@ class PlaybackSession {
     addedToEndSongIds: addedToEndSongIds ?? this.addedToEndSongIds,
     source: source,
     listId: listId ?? this.listId,
+    listKey: listKey,
   );
 
   @override
@@ -72,11 +78,9 @@ class PlaybackSession {
       other.isWholeLibrary == isWholeLibrary &&
       other.source == source &&
       other.listId == listId &&
+      other.listKey == listKey &&
       const ListEquality<int>().equals(other.listSongIds, listSongIds) &&
-      const SetEquality<int>().equals(
-        other.addedByYouSongIds,
-        addedByYouSongIds,
-      ) &&
+      const SetEquality<int>().equals(other.addedByYouSongIds, addedByYouSongIds) &&
       const SetEquality<int>().equals(other.addedToEndSongIds, addedToEndSongIds);
 
   @override
@@ -86,6 +90,7 @@ class PlaybackSession {
     isWholeLibrary,
     source,
     listId,
+    listKey,
     const ListEquality<int>().hash(listSongIds),
     const SetEquality<int>().hash(addedByYouSongIds),
     const SetEquality<int>().hash(addedToEndSongIds),
