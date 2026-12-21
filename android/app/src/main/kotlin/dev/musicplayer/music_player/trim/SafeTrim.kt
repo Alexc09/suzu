@@ -37,7 +37,11 @@ class SafeTrim(
 
     private class Cut(val durationMs: Long = 0, val problem: TrimProblem? = null)
 
-    fun trim(mediaStoreId: Long, range: TrimRange): Outcome {
+    /**
+     * [songMs] gives the song's decoded length when it is already known for the file as it is
+     * now (from its waveform), so the check need not decode the song again; null: not known.
+     */
+    fun trim(mediaStoreId: Long, range: TrimRange, songMs: () -> Long? = { null }): Outcome {
         val song = files.find(mediaStoreId) ?: return Outcome(TrimProblem.FILE_NOT_FOUND)
         val named = TrimFileTypes.extensionOf(song.displayName)
         val extension = realExtension(song, named)
@@ -56,7 +60,7 @@ class SafeTrim(
         try {
             val result = songWrite.write(song) { original ->
                 val source = renamed?.let { original.copyTo(it, overwrite = true) } ?: original
-                cut = cutInto(work, source, cutter, range)
+                cut = cutInto(work, source, cutter, range, songMs)
                 work.takeIf { cut.problem == null }
             }
             return when (result) {
@@ -85,7 +89,7 @@ class SafeTrim(
         named
     }
 
-    private fun cutInto(work: File, original: File, cutter: SongCutter, range: TrimRange): Cut {
+    private fun cutInto(work: File, original: File, cutter: SongCutter, range: TrimRange, songMs: () -> Long?): Cut {
         val expected = try {
             cutter.cut(original, work, range)
         } catch (e: TrimTooShortException) {
@@ -101,23 +105,25 @@ class SafeTrim(
         val decodedMs = decodedLength.durationMsOf(work)
         val isWhole = decodedMs != null &&
             abs(decodedMs - expected.durationMs) <= LENGTH_TOLERANCE_MS &&
-            fillsRange(decodedMs, original, range, LENGTH_TOLERANCE_MS + expected.precisionMs)
+            fillsRange(decodedMs, range, LENGTH_TOLERANCE_MS + expected.precisionMs) {
+                songMs() ?: decodedLength.durationMsOf(original)
+            }
         return if (isWhole) Cut(decodedMs) else Cut(problem = TrimProblem.VERIFY_FAILED)
     }
 
     /**
      * Whether [decodedMs] is as long as [range], so that a cutter that skips sound is caught: its
      * own expected length misses the same sound. Where the range may go past the song's end, the
-     * decoded length of [original] tells where that is, as a file's own header can be wrong.
+     * song's decoded length ([songMs]) tells where that is, as a file's own header can be wrong.
      */
-    private fun fillsRange(decodedMs: Long, original: File, range: TrimRange, toleranceMs: Long): Boolean {
+    private fun fillsRange(decodedMs: Long, range: TrimRange, toleranceMs: Long, songMs: () -> Long?): Boolean {
         if (range.endMs != null) {
             val askedMs = range.endMs - range.startMs
             if (decodedMs > askedMs + toleranceMs) return false
             if (decodedMs >= askedMs - toleranceMs) return true
         }
-        val songMs = decodedLength.durationMsOf(original) ?: return false
-        val endMs = minOf(range.endMs ?: songMs, songMs)
+        val songEndMs = songMs() ?: return false
+        val endMs = minOf(range.endMs ?: songEndMs, songEndMs)
         // Longer is fine here: a header with too low a frame count makes the decoder stop early in
         // the old song, and the cut file has the right count.
         return decodedMs >= endMs - range.startMs - toleranceMs

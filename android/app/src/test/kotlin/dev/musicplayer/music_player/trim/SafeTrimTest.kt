@@ -108,6 +108,31 @@ class SafeTrimTest {
         assertNull(trimTo(8000, 5000, TrimRange(2000, null)))
     }
 
+    /** As [trimTo], with the song's decoded length known from its waveform: the song is not decoded. */
+    private fun trimKnowing(cutMs: Long, songMs: Long, range: TrimRange): TrimProblem? {
+        val cutter = SongCutter { source, target, _ ->
+            source.copyTo(target, overwrite = true)
+            CutLength(cutMs, 0)
+        }
+        val decoder = DecodedLength { file ->
+            assertEquals(workDir, file.parentFile) // only the cut copy is decoded
+            decodeCalls++
+            cutMs
+        }
+        return SafeTrim(store, { cutter }, decoder, songWrite, workDir) { freeBytes }.trim(ID, range) { songMs }.problem
+    }
+
+    @Test
+    fun aKnownSongLengthStandsInForDecodingTheSong() {
+        assertNull(trimKnowing(8000, 10_000, TrimRange(2000, null)))
+        assertNull(trimKnowing(8000, 10_000, TrimRange(2000, 15_000)))
+        assertEquals(2, decodeCalls)
+        // Still caught: lost sound at the end, a cut padded with silence, one cut short.
+        assertEquals(TrimProblem.VERIFY_FAILED, trimKnowing(25_000, 60_000, TrimRange(5000, null)))
+        assertEquals(TrimProblem.VERIFY_FAILED, trimKnowing(6500, 10_000, TrimRange(2000, 8000)))
+        assertEquals(TrimProblem.VERIFY_FAILED, trimKnowing(5500, 10_000, TrimRange(2000, 8000)))
+    }
+
     @Test
     fun aCutCopyThatDoesNotDecodeLeavesTheSong() {
         val procedure = SafeTrim(store, { Mp3Cutter() }, { null }, songWrite, workDir) { freeBytes }
