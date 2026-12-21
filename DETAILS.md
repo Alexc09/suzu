@@ -33,6 +33,9 @@ The AI models run on the phone with [ONNX Runtime](https://onnxruntime.ai) (CPU 
 [whisper.cpp](https://github.com/ggml-org/whisper.cpp). The beat and key code is a small build of Essentia.
 For the layers and the contracts between them, see [docs/architecture.md](docs/architecture.md).
 
+Other apps can hand Suzu an audio file ("Open with"). It plays like a song but never joins the library or the play
+history (see [The queue and "Playing from"](#the-queue-and-playing-from)).
+
 ## Song analysis (the AI tags)
 
 Where in the code: `K/analysis/SongAnalyser.kt`, `PatchTagger.kt`, `MelSpectrogram.kt`, `LinearResampler.kt`,
@@ -43,6 +46,8 @@ Where in the code: `K/analysis/SongAnalyser.kt`, `PatchTagger.kt`, `MelSpectrogr
 1. **Decode.** MP3 files are decoded in the app's own process by `libmp3decoder.so` (dr_mp3; `cpp/mp3decoder/`).
    The notes in that folder say a 4-minute song took about 8 s with Android's MediaCodec and about 0.23 s with this
    library, on a Galaxy S23. Every other format, and any MP3 the library cannot open, goes to MediaCodec.
+   Only the first packet goes to MediaCodec with time 0 (`DecoderInputTimes.kt`): Android's Opus decoder drops its
+   pre-skip again at every packet with time 0, so an Opus song with a long pre-skip would lose part of its start.
    The audio is float and stays at the file's own sample rate.
 2. **Mix to mono.** The channels are averaged, (L+R)/2.
 3. **Resample to 16 kHz.** `LinearResampler` copies Essentia's `MonoLoader` resampler (libsamplerate "linear"):
@@ -103,6 +108,7 @@ the numbers are in `assets/config/tuning.json` under `labels`.
 - **Energy.** `(danceability + happy + aggressive) / 3 − relaxed / 3`. Song info says "Calm" below 0.0 and
   "Energetic" above 0.25. BPM is not part of it.
 - **Tempo words.** "slow" below 90 BPM, "medium" below 130, "fast" from 130.
+- **Your stats** counts the songs under each mood that shows, most songs first. A song can count under several moods.
 - **Fixes.** When the user taps "Wrong?", the fix is saved on its own (tables `LabelFixes` and `TagFamilyFixes`).
   The raw model scores stay in the database. Every screen reads the tags after the fixes.
 
@@ -252,6 +258,36 @@ Shapes for guitar, ukulele, bass and piano come from tables (`lib/data/chords/ch
 `chord_shapes.dart`). The chords move with the Pitch setting: with Pitch at +2 semitones, a C is shown as a D. A capo
 then takes its frets off what the hand holds (`shown_chords.dart`, `chords_settings.dart`).
 
+### Chord progressions
+
+Where in the code: `lib/data/chords/progression_finder.dart`, `progression_steps.dart`, `progression_times.dart`,
+`known_progressions.dart`; the names in `assets/config/chord_progressions.json`; the numbers under `chordProgressions`
+in `tuning.json`.
+
+The chords view names the loop of chords that a song repeats, for example "1-6-2-5 · Turnaround". It is worked out from
+the song's saved chords when they are shown. Nothing is saved and no analysis starts. The rules are strict on purpose,
+because a wrong name is worse than none.
+
+- **Steps of the scale.** Each chord is counted as a step of the major scale. A minor key is counted from the major key
+  with the same notes (A minor as C major), because the key finder often mixes the two up; this way the numbers stay
+  the same. Without a key nothing shows. The same chord again with another bass or a 7th is one step, and a chord
+  shorter than 1 beat (`shortestChordBeats`) counts as part of the chord before it.
+- **Loops.** A loop has 3 to 8 chords. It counts where it goes round at least twice in a row, with at most one wrong,
+  missing or extra chord a round.
+- **Enough of the song.** One loop shows when it covers at least 45% of the song's time with chords (`minShare`). When
+  none does, two loops (a verse and a chorus) show when each covers at least 25% (`minSecondShare`) and both together at
+  least 65% (`minShareTogether`). At most two show.
+- **Names.** `chord_progressions.json` has 13 names in 23 entries, for example the axis progression (1-5-6m-4), the
+  turnaround, the canon, the 12-bar blues and stretches of the circle of fifths (at least 5 chords). One loop can have
+  other names from other starting chords, so where the loop starts decides the name. When another start is about as
+  likely, only the numbers show.
+
+The progression shows in two places: in the sheet "Chords of this song", and on one line between the two times under
+the seek bar, where nothing else moves for it. The line is left out where it does not fit. It follows the song
+(`ProgressionTimes`): other chords for up to 12 beats (`longestBreakBeats`) keep the progression before them (at the
+start of the song, the one after them); a longer part with other chords shows none. The chords view tells the line
+which chord plays now, so the two change in the same frame.
+
 ## How chords and lyrics follow the playing position
 
 Where in the code: `lib/features/now_playing/lyrics/lyrics_position.dart` (`FollowedPosition`),
@@ -279,7 +315,8 @@ So the view runs its own steady clock at the playback speed, and each report onl
   differ by more than 2 s, the report counts as read at the last frame.
 
 The same `FollowedPosition` is used by the chord views and the lyrics view, with the playback speed from the speed and
-pitch setting.
+pitch setting. The chord progression line under the seek bar takes the chord view's current chord, so it needs no
+clock of its own.
 
 The lyrics view finds the current line as the last line that starts at or before the position, plus a small tolerance
 (`lyrics_timing.dart`). A word fills from 0 to 1 as `(now − start) / (end − start)`. A tap on a line seeks a little
@@ -289,16 +326,42 @@ before its start so the first word is heard from the beginning.
 
 `lib/data/lyrics/`, `K/lyrics/`. Lyrics can come from the file's own tags (for MP3, the ID3 frames USLT for plain lyrics
 and SYLT for timed ones), from an `.lrc` file with the same name in the same folder, or from the online lookup the
-user starts with "Find lyrics online". The online lookup is [LRCLIB](https://lrclib.net): first an exact lookup by title, artist, album and length, then a search.
-It sends at most 4 requests per lookup, waits at least 500 ms between requests, and honours `Retry-After`. A result
-whose length differs by more than 3 s from the song's is not used (for video titles, up to 90 s). Word times are read
-under a 3 s deadline. They are not used when more than 20% of their lines start more than 500 ms away from the nearest
-line of the same record's line-timed lyrics; the line times are used then. The numbers are in `assets/config/lyrics.json`.
+user starts with "Find lyrics online". The numbers are in `assets/config/lyrics.json`.
+
+The online lookup is [LRCLIB](https://lrclib.net) (`lrclib_client.dart`). It sends at most 4 requests per lookup
+(`maxRequestsPerLookup`), waits at least 500 ms between requests, and honours `Retry-After`. With an artist tag it
+first asks for the exact song by title, artist, album and length, then it searches. What leaves the phone is the
+title, the artist, the album tag and the length. A file without an album tag gets its folder's name as the album from
+Android; that name can be private, so it is used only on the phone, to judge the answers.
+
+Many files carry a video or download title, such as "Artist - Song (Official Video)", "01 Song", "Song | Film OST" or
+"Song by Artist". Rules clean these names (`title_parts.dart`, `title_readings.dart`): they drop noise words
+("official", "lyrics", "hd" and others, in several languages), guests and track numbers, and split the names at
+separators, quotes, brackets and words such as "OP". A title can be read in more than one way, best first. A reading
+that cuts a name in two ("Stand" by "Me") counts only while no record has the whole name. Names are read up to 300
+letters, so a very long name cannot hold the lookup up.
+
+A record must have the song's exact name and one more thing (`title_match.dart`, `song_judge.dart`):
+
+- its artist is named in the title or in the artist tag, or its album is the film or game that the title names; its
+  length may then differ by up to 90 s, but its times are used only within 3 s;
+- or its length is within 3 s, and its album or artist is the song's album tag or folder (general folder names such
+  as "Greatest Hits" or "Disc 1" never count);
+- or no artist is named anywhere, the name is long enough to be rare (at least 10 letters, where an Asian letter counts
+  3), its length is within 3 s, and at least 60% of the records with that name, and 80% of those that also have the
+  length, are the same song.
+
+When the artist tag names somebody else, the film, the album and the folder count for nothing. An instrumental title
+("Song (Instrumental)") never gets the words of the sung song.
+
+Word times are read under a 3 s deadline. They are not used when more than 20% of their lines start more than 500 ms
+away from the nearest line of the same record's line-timed lyrics; the line times are used then.
 
 ## Music similarity
 
 Where in the code: `lib/data/logic/embedding_codec.dart`, `similarity.dart`, `more_like_this.dart`, `sound_mixes.dart`,
-`kmeans.dart`, `shuffle_orders.dart`, `mix_guesses.dart`, `home_mix_pick.dart`; numbers in `tuning.json`
+`kmeans.dart`, `shuffle_orders.dart`, `mix_guesses.dart`, `home_mix_pick.dart`,
+`lib/features/player_bar/player_controller.dart`; numbers in `tuning.json`
 (`moreLikeThis`, `mixes`, `queue`).
 
 ### Embeddings
@@ -349,6 +412,11 @@ tags). Each next song is picked at random among the 3 remaining songs most simil
 (`similarityShuffleTopCount`; 1 would always take the most similar). Ties go to the earlier song in the list, so one
 random seed always gives one order. Songs without AI tags go at the end in random order. Plain shuffle is a random order
 with each song once.
+
+The whole order is built once, when shuffle starts, in a background isolate (`similarityOrderInBackground`), and sent
+to the player in one call. Turning shuffle on in the middle of a queue reorders only the songs still to come (after the
+current song and the songs the user added to play next), and the order starts from the song just before them
+(`PlayerController.setShuffle`). Turning shuffle off puts those songs back in the list's own order.
 
 ## Search and smart playlist rules
 
