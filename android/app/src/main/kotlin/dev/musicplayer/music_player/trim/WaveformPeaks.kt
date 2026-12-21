@@ -3,8 +3,8 @@ package dev.musicplayer.music_player.trim
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** A song's waveform: one level (0–255) per block of [blockMs]. */
-class Waveform(val levels: ByteArray, val blockMs: Double)
+/** A song's waveform: one level (0–255) per block of [blockMs], and how long the song decodes to. */
+class Waveform(val levels: ByteArray, val blockMs: Double, val durationMs: Long)
 
 /**
  * Collects a song's waveform while it decodes, without holding the audio: the loudest sample of

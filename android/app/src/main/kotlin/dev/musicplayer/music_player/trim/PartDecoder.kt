@@ -31,19 +31,26 @@ class PartDecoder(private val context: Context) {
     }
 
     /**
-     * Decodes [part] (from a little before its start, so the decoder has settled) and gives each
+     * Decodes [part] (from [settleUs] before its start, so the decoder has settled) and gives each
      * chunk to [onChunk]: its time (µs), interleaved samples, frames, channels and sample rate.
+     * Without [withSamples] the samples are not read out (an empty array): enough to count frames.
      * Throws [AudioDecodeException].
      */
-    fun decode(uri: Uri, part: SongPart, onChunk: (Long, FloatArray, Int, Int, Int) -> Unit) = withTrack(uri) { extractor, format ->
-        if (part.startUs > 0) extractor.seekTo((part.startUs - SETTLE_US).coerceAtLeast(0), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+    fun decode(
+        uri: Uri,
+        part: SongPart,
+        withSamples: Boolean = true,
+        settleUs: Long = SETTLE_US,
+        onChunk: (Long, FloatArray, Int, Int, Int) -> Unit,
+    ) = withTrack(uri) { extractor, format ->
+        if (part.startUs > 0) extractor.seekTo((part.startUs - settleUs).coerceAtLeast(0), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
         val mime = format.getString(MediaFormat.KEY_MIME)!!
         if (AudioDecoder.asksForFloat(mime)) format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
         val codec = MediaCodec.createDecoderByType(mime)
         try {
             codec.configure(format, null, null, 0)
             codec.start()
-            pump(extractor, codec, format, part.endUs, onChunk)
+            pump(extractor, codec, format, part.endUs, withSamples, onChunk)
         } finally {
             runCatching { codec.stop() }
             runCatching { codec.release() }
@@ -73,6 +80,7 @@ class PartDecoder(private val context: Context) {
         codec: MediaCodec,
         inputFormat: MediaFormat,
         endUs: Long?,
+        withSamples: Boolean,
         onChunk: (Long, FloatArray, Int, Int, Int) -> Unit,
     ) {
         val info = MediaCodec.BufferInfo()
@@ -80,6 +88,7 @@ class PartDecoder(private val context: Context) {
         var inputDone = false
         val inputTimes = DecoderInputTimes()
         while (true) {
+            if (Thread.currentThread().isInterrupted) throw AudioDecodeException("Stopped")
             while (!inputDone) {
                 val inIndex = codec.dequeueInputBuffer(0)
                 if (inIndex < 0) break
@@ -98,11 +107,16 @@ class PartDecoder(private val context: Context) {
                 output = AudioDecoder.OutputLayout.from(codec.outputFormat, inputFormat)
             } else if (outIndex >= 0) {
                 if (info.size > 0) {
-                    val buffer = codec.getOutputBuffer(outIndex)!!.order(ByteOrder.nativeOrder())
-                    buffer.position(info.offset)
-                    buffer.limit(info.offset + info.size)
                     val frames = info.size / (output.bytesPerSample * output.channels)
-                    onChunk(info.presentationTimeUs, output.read(buffer, frames), frames, output.channels, output.sampleRate)
+                    val samples = if (withSamples) {
+                        val buffer = codec.getOutputBuffer(outIndex)!!.order(ByteOrder.nativeOrder())
+                        buffer.position(info.offset)
+                        buffer.limit(info.offset + info.size)
+                        output.read(buffer, frames)
+                    } else {
+                        NO_SAMPLES
+                    }
+                    onChunk(info.presentationTimeUs, samples, frames, output.channels, output.sampleRate)
                 }
                 codec.releaseOutputBuffer(outIndex, false)
                 if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
@@ -110,9 +124,13 @@ class PartDecoder(private val context: Context) {
         }
     }
 
-    private companion object {
-        /** How long before its part a decoder starts (Opus needs 80 ms to settle after a jump). */
-        const val SETTLE_US = 200_000L
-        const val TIMEOUT_US = 10_000L
+    companion object {
+        /**
+         * How long before its part a decoder starts: Opus needs 80 ms to settle after a jump, and
+         * Android's Ogg reader can land a few hundred ms after where it was asked to.
+         */
+        const val SETTLE_US = 1_000_000L
+        private const val TIMEOUT_US = 10_000L
+        private val NO_SAMPLES = FloatArray(0)
     }
 }
