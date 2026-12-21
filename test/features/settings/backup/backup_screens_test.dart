@@ -221,6 +221,7 @@ void main() {
 
   group('automatic backup', () {
     test('is made when due, by the app clock, and not again the same day', () async {
+      await seedPlaylist(phone.db, 'Road trip', []);
       final container = ProviderContainer(overrides: phone.overrides);
       addTearDown(container.dispose);
       final viewModel = container.read(backupViewModelProvider.notifier);
@@ -232,6 +233,7 @@ void main() {
       expect(phone.folder.filesByFolder[_folderUri], hasLength(1));
 
       phone.clock.time = DateTime(2026, 12, 7, 8);
+      await seedPlaylist(phone.db, 'Gym', []);
       await viewModel.backUpIfDue();
       expect(phone.folder.filesByFolder[_folderUri], hasLength(2));
     });
@@ -250,6 +252,7 @@ void main() {
 
         final withFolder = ProviderContainer(overrides: phone.overrides);
         addTearDown(withFolder.dispose);
+        await seedPlaylist(phone.db, 'Road trip', []);
         phone.folder.unavailableFolders.add(_folderUri);
         await withFolder.read(backupViewModelProvider.notifier).backUpIfDue();
         expect(withFolder.read(backupViewModelProvider).hasFailed, isTrue);
@@ -278,9 +281,15 @@ void main() {
     }
 
     testWidgets('Backup page: no backups yet, then Back up now lists the new one', (tester) async {
+      await seedPlaylist(phone.db, 'Road trip', []);
       await show(tester, const BackupPage());
       expect(find.text('No backups yet'), findsOneWidget);
-      expect(find.text('The app makes the first one by itself. Or make one now.'), findsOneWidget);
+      expect(
+        find.text(
+          'The app makes the first one by itself once you have a playlist, a favourite or a rating. Or make one now.',
+        ),
+        findsOneWidget,
+      );
       expect(
         find.text('Once a day, also while the app is closed. The last 10 backups are kept.'),
         findsOneWidget,
@@ -293,6 +302,42 @@ void main() {
       // The phone's clock is on 12-hour time here (the test default), like the S23 in review
       // R2-F06; Settings › Rescan says "Checked at 2:29 PM." the same way.
       expect(find.text('Today, 9:30 AM'), findsOneWidget);
+    });
+
+    testWidgets('Back up now: nothing of the user\'s, then nothing changed, writes no file', (
+      tester,
+    ) async {
+      await show(tester, const BackupPage());
+      await tester.tap(find.text('Back up now'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Nothing to back up yet. Make a playlist, add a favourite or rate a song first.'),
+        findsOneWidget,
+      );
+      expect(phone.folder.filesByFolder[_folderUri], anyOf(isNull, isEmpty));
+      expect(find.text('No backups yet'), findsOneWidget);
+      expect(find.text('The last backup failed'), findsNothing);
+
+      await seedPlaylist(phone.db, 'Road trip', []);
+      await tester.tap(find.text('Back up now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Backed up to Backups/backup-2026-12-06-0930.zip'), findsOneWidget);
+
+      phone.clock.time = DateTime(2026, 12, 6, 10);
+      ScaffoldMessenger.of(tester.element(find.byType(BackupPage))).clearSnackBars();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Back up now'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Back up now'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Nothing changed since the last backup, so no new file was needed.'),
+        findsOneWidget,
+      );
+      expect(phone.folder.filesByFolder[_folderUri]!.keys, ['backup-2026-12-06-0930.zip']);
+      // The page still says the last backup is the one file, made at 9:30, and nothing failed.
+      await tester.scrollUntilVisible(find.text('Your playlists and settings are backed up'), -200);
+      expect(find.textContaining('Last backup: Today, 9:30 AM'), findsOneWidget);
     });
 
     testWidgets('Backup page: without a folder the card and the row ask for one', (tester) async {
@@ -331,6 +376,7 @@ void main() {
     });
 
     testWidgets('Backup page: a new folder after a failed backup gets one at once', (tester) async {
+      await seedPlaylist(phone.db, 'Road trip', []);
       phone.store.saved[BackupSettingsStore.lastFailedAtKey] = '2026-12-06T01:00:00.000Z';
       await show(tester, const BackupPage());
       await tester.tap(find.text('Choose folder'));
@@ -433,6 +479,8 @@ void main() {
       testWidgets('restoring can’t be hidden, and its result shows (page gone: $isPageGone)', (
         tester,
       ) async {
+        // Something of the user's, so the copy "Before restore" is written (and waits).
+        await seedPlaylist(phone.db, 'Mine', []);
         phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
         await show(tester, const RestorePage());
         await tester.tap(find.text('Yesterday, 3:00 AM'));

@@ -44,6 +44,9 @@ dependencies:
   package_info_plus: ^10.2.2
   # Backup files are zips (lib/data/backup/backup_zip.dart). MIT, pure Dart.
   archive: ^4.7.1
+  # Tells whether a backup would hold the same as the last one (lib/data/backup/backup_zip.dart).
+  # BSD-3-Clause, pure Dart, from the Dart team.
+  crypto: ^3.0.6
   # LRCLIB's word-timed lyrics are YAML (lib/data/lyrics/lyricsfile_converter.dart). MIT, pure Dart.
   yaml: ^3.1.4
   # Keeps the screen on while the chords show (lib/platform/screen_awake_service.dart). BSD-3-Clause.

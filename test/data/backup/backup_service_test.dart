@@ -5,17 +5,23 @@ import 'package:archive/archive.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/backup/backup_analysis.dart';
+import 'package:music_player/data/backup/backup_chords.dart';
+import 'package:music_player/data/backup/backup_content.dart';
 import 'package:music_player/data/backup/backup_file_names.dart';
 import 'package:music_player/data/backup/backup_codec.dart';
 import 'package:music_player/data/backup/backup_document.dart';
 import 'package:music_player/data/backup/backup_file_exception.dart';
 import 'package:music_player/data/backup/backup_folder.dart';
+import 'package:music_player/data/backup/backup_service.dart';
 import 'package:music_player/data/backup/backup_song_matcher.dart';
 import 'package:music_player/data/backup/backup_zip.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/settings/backup_settings_store.dart';
+import 'package:music_player/data/settings/effects_store.dart';
 import 'package:music_player/platform/backup_folder_service.dart';
+import 'package:music_player/platform/models.dart' show ChordModel;
 
 import '../test_kit.dart';
 import 'backup_test_kit.dart';
@@ -117,7 +123,7 @@ void main() {
     test('a backup restored into an empty phone with the same songs gives the same data', () async {
       await seedUserData(oldPhone);
       await oldPhone.pickFolder();
-      final saved = await oldPhone.service.backUpNow();
+      final saved = (await oldPhone.service.backUpNow()).written;
       expect(saved.fileName, 'backup-2026-12-06-0930.zip');
 
       await seedSongs(newPhone.db, [
@@ -224,11 +230,10 @@ void main() {
       ])).single;
       await newPhone.service.restore(document);
       final fix = (await newPhone.db.labelQueries.fixesForSong(newId)).single;
-      expect((fix.field, fix.action, fix.value), (
-        LabelField.longFile,
-        LabelFixAction.set,
-        'onePiece',
-      ));
+      expect(
+        (fix.field, fix.action, fix.value),
+        (LabelField.longFile, LabelFixAction.set, 'onePiece'),
+      );
     });
 
     test('plays are merged: a play already in the history is not added twice', () async {
@@ -295,7 +300,9 @@ void main() {
     });
 
     test('a restore deletes no old backup; the next backup does', () async {
+      await seedUserData(oldPhone);
       final document = await oldPhone.service.snapshot();
+      await seedPlaylist(newPhone.db, 'Mine', []);
       await newPhone.pickFolder();
       final keepCount = newPhone.tuning.keepCount;
       for (var day = 1; day <= keepCount; day++) {
@@ -314,6 +321,7 @@ void main() {
     test('before a restore, how things are now is saved in the folder', () async {
       await seedUserData(oldPhone);
       final document = await oldPhone.service.snapshot();
+      await seedPlaylist(newPhone.db, 'Mine', []);
       await newPhone.pickFolder();
       newPhone.folderFiles.addFile(newPhone.folderUri, 'backup-2026-12-06-0930.zip', [1]);
 
@@ -367,6 +375,7 @@ void main() {
 
     test('go into the backup file and come back on the new phone', () async {
       oldPhone.sound.exportedSettings = oldPhoneSound;
+      await seedPlaylist(oldPhone.db, 'Road trip', []);
       await oldPhone.pickFolder();
       await oldPhone.service.backUpNow();
 
@@ -508,6 +517,7 @@ void main() {
 
   group('the backup folder', () {
     test('keeps the newest backups and never deletes other files', () async {
+      await seedPlaylist(oldPhone.db, 'Road trip', []);
       await oldPhone.pickFolder();
       final uri = oldPhone.folderUri;
       for (var day = 1; day <= 10; day++) {
@@ -531,6 +541,7 @@ void main() {
     });
 
     test('backing up notes the time and clears an earlier failure', () async {
+      await seedPlaylist(oldPhone.db, 'Road trip', []);
       await oldPhone.pickFolder();
       await oldPhone.service.noteBackupFailed();
       expect((await oldPhone.backupSettings.read()).lastFailedAt, isNotNull);
@@ -541,6 +552,7 @@ void main() {
     });
 
     test('without a folder, or with a folder that is gone, nothing is saved', () async {
+      await seedPlaylist(oldPhone.db, 'Road trip', []);
       await expectLater(
         oldPhone.service.backUpNow(),
         throwsA(isA<BackupFolderNotChosenException>()),
@@ -558,6 +570,207 @@ void main() {
         ),
       );
       expect((await oldPhone.backupSettings.read()).lastBackupAt, isNull);
+    });
+  });
+
+  group('no backup without something new to save', () {
+    List<String> fileNames(BackupPhone phone) => [
+      ...?phone.folderFiles.filesByFolder[phone.folderUri]?.keys,
+    ];
+
+    test(
+      'an app that holds nothing of the user\'s writes no file, settings alone neither',
+      () async {
+        oldPhone.sound.exportedSettings = const {'version': 1, 'outputs': <Object?>[]};
+        await oldPhone.keyValues.writeAll({'themeMode': 'dark'});
+        await oldPhone.pickFolder();
+
+        final attempt = await oldPhone.service.backUpNow();
+
+        expect(
+          attempt,
+          isA<BackupSkipped>().having((a) => a.reason, 'reason', BackupSkipReason.nothingToBackUp),
+        );
+        expect(fileNames(oldPhone), isEmpty);
+        final settings = await oldPhone.backupSettings.read();
+        expect(settings.lastBackupAt, isNull);
+        expect(settings.lastCheckedAt, DateTime(2026, 12, 6, 9, 30));
+      },
+    );
+
+    test('each kind of the user\'s data is reason enough for a backup', () {
+      final at = DateTime.utc(2026);
+      const song = BackupSongKey(
+        path: '/Music/a.mp3',
+        relativePath: 'Music/',
+        fileName: 'a.mp3',
+        title: 'A',
+        artist: 'B',
+        album: 'C',
+        durationMs: 1000,
+      );
+      final empty = BackupDocument(
+        createdAt: at,
+        playlists: const [],
+        favourites: const [],
+        settings: const {'themeMode': 'dark', EffectsStore.ownSoundsKey: <Object?>[]},
+        soundSettings: const {'version': 1},
+      );
+      expect(holdsUserData(empty), isFalse);
+      expect(
+        holdsUserData(empty, analysis: const BackupAnalysis([]), chords: const BackupChords([])),
+        isFalse,
+      );
+      final oneOfEach = <String, BackupDocument>{
+        'playlist': BackupDocument(
+          createdAt: at,
+          playlists: [BackupPlaylist(name: 'P', createdAt: at, updatedAt: at, songs: const [])],
+        ),
+        'smart playlist': BackupDocument(
+          createdAt: at,
+          smartPlaylists: [
+            BackupSmartPlaylist(name: 'S', createdAt: at, updatedAt: at, rules: const []),
+          ],
+        ),
+        'favourite': BackupDocument(
+          createdAt: at,
+          songs: const [song],
+          favourites: [BackupFavourite(song: 0, addedAt: at)],
+        ),
+        'rating': BackupDocument(
+          createdAt: at,
+          songs: const [song],
+          ratings: [BackupRating(song: 0, stars: 3, ratedAt: at)],
+        ),
+        'play': BackupDocument(
+          createdAt: at,
+          songs: const [song],
+          playEvents: [
+            BackupPlayEvent(song: 0, startedAt: at, playedMs: 1, outcome: PlayOutcome.completed),
+          ],
+        ),
+        'tag fix': BackupDocument(
+          createdAt: at,
+          labelFixes: [
+            BackupLabelFix(field: LabelField.style, action: LabelFixAction.hide, createdAt: at),
+          ],
+        ),
+        'mix or one piece answer': BackupDocument(
+          createdAt: at,
+          tagFamilyFixes: [
+            BackupTagFamilyFix(
+              family: TagFamily.instrument,
+              action: LabelFixAction.hide,
+              createdAt: at,
+            ),
+          ],
+        ),
+        'pinned label': BackupDocument(
+          createdAt: at,
+          pinnedLabels: const [BackupPinnedLabel(kind: LabelKind.style, label: 'Rock')],
+        ),
+        'chord pick': BackupDocument(
+          createdAt: at,
+          songs: const [song],
+          chordPicks: const [BackupChordPick(song: 0, model: ChordModel.fast)],
+        ),
+        'own sound': BackupDocument(
+          createdAt: at,
+          settings: {
+            EffectsStore.ownSoundsKey: [
+              {'name': 'Gym', 'savedAt': at.toIso8601String(), 'sound': <String, Object?>{}},
+            ],
+          },
+        ),
+      };
+      for (final MapEntry(:key, :value) in oneOfEach.entries) {
+        expect(holdsUserData(value), isTrue, reason: key);
+      }
+      expect(
+        holdsUserData(
+          empty,
+          analysis: BackupAnalysis([BackupSongAnalysis(song: song, result: fullResult(1))]),
+        ),
+        isTrue,
+        reason: 'song analysis',
+      );
+      expect(
+        holdsUserData(
+          empty,
+          chords: BackupChords([BackupSongChords(song: song, results: const [])]),
+        ),
+        isTrue,
+        reason: 'saved chords',
+      );
+    });
+
+    test('nothing changed since the last backup: no new file, and no failure', () async {
+      await seedUserData(oldPhone);
+      await oldPhone.pickFolder();
+      await oldPhone.service.backUpNow();
+      await oldPhone.service.noteBackupFailed();
+      oldPhone.clock.now = DateTime(2026, 12, 7, 9);
+
+      final attempt = await oldPhone.service.backUpNow();
+
+      expect(
+        attempt,
+        isA<BackupSkipped>().having((a) => a.reason, 'reason', BackupSkipReason.unchanged),
+      );
+      expect(fileNames(oldPhone), ['backup-2026-12-06-0930.zip']);
+      final settings = await oldPhone.backupSettings.read();
+      expect(settings.lastBackupAt, DateTime(2026, 12, 6, 9, 30));
+      expect(settings.lastCheckedAt, DateTime(2026, 12, 7, 9));
+      expect(settings.lastFailedAt, isNull);
+    });
+
+    test('a change, or the last backup gone from the folder, writes a new file', () async {
+      await seedUserData(oldPhone);
+      await oldPhone.pickFolder();
+      await oldPhone.service.backUpNow();
+
+      oldPhone.clock.now = DateTime(2026, 12, 7, 9);
+      await oldPhone.keyValues.writeAll({'themeMode': 'light'});
+      expect(await oldPhone.service.backUpNow(), isA<BackupWritten>(), reason: 'a setting changed');
+
+      oldPhone.clock.now = DateTime(2026, 12, 8, 9);
+      await oldPhone.folder.deleteFile('backup-2026-12-07-0900.zip');
+      expect(await oldPhone.service.backUpNow(), isA<BackupWritten>(), reason: 'the file is gone');
+      expect(fileNames(oldPhone), ['backup-2026-12-06-0930.zip', 'backup-2026-12-08-0900.zip']);
+    });
+
+    test(
+      'before a restore, an app that holds nothing gets no copy; restore and Undo work',
+      () async {
+        await seedUserData(oldPhone);
+        final document = await oldPhone.service.snapshot();
+        await newPhone.pickFolder();
+        final before = await userDataOf(newPhone.db);
+
+        final outcome = await newPhone.service.restore(document);
+
+        expect(fileNames(newPhone), isEmpty);
+        expect((await userDataOf(newPhone.db))['playlists'], isNotEmpty);
+        await newPhone.service.undo(outcome);
+        expect(await userDataOf(newPhone.db), before);
+        expect(newPhone.store.saved['themeMode'], 'light');
+      },
+    );
+
+    test('before a restore, no copy when the last backup holds the same; Undo works', () async {
+      await seedUserData(oldPhone);
+      final document = await oldPhone.service.snapshot();
+      await seedPlaylist(newPhone.db, 'Mine', []);
+      await newPhone.pickFolder();
+      await newPhone.service.backUpNow();
+      final before = await userDataOf(newPhone.db);
+      newPhone.clock.now = DateTime(2026, 12, 6, 10);
+
+      final outcome = await newPhone.service.restore(document);
+
+      expect(fileNames(newPhone), ['backup-2026-12-06-0930.zip']);
+      await newPhone.service.undo(outcome);
+      expect(await userDataOf(newPhone.db), before);
     });
   });
 

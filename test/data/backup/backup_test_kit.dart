@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
+import 'package:flutter_test/flutter_test.dart' show TestFailure;
 import 'package:music_player/data/backup/backup_folder.dart';
 import 'package:music_player/data/backup/backup_service.dart';
 import 'package:music_player/data/config/tuning.dart';
@@ -68,6 +69,14 @@ class BackupPhone {
   );
 
   Future<void> close() => db.close();
+}
+
+/// The file a backup wrote; fails the test when it wrote none.
+extension WrittenBackup on BackupAttempt {
+  SavedBackup get written => switch (this) {
+    BackupWritten(:final saved) => saved,
+    BackupSkipped(:final reason) => throw TestFailure('No backup file was written: $reason'),
+  };
 }
 
 /// The per-phone keys these tests use: the backup store's own, and one made-up key.

@@ -7478,7 +7478,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupStatusNoneTitle => 'No backups yet';
 
   @override
-  String get backupStatusNoneAutoBody => 'The app makes the first one by itself. Or make one now.';
+  String get backupStatusNoneAutoBody =>
+      'The app makes the first one by itself once you have a playlist, a favourite or a rating. Or make one now.';
 
   @override
   String get backupStatusNoneNoFolderBody =>
@@ -7715,6 +7716,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String backupSavedSnack(String folder, String fileName) {
     return 'Backed up to $folder/$fileName';
   }
+
+  @override
+  String get backupNothingToSaveSnack =>
+      'Nothing to back up yet. Make a playlist, add a favourite or rate a song first.';
+
+  @override
+  String get backupUnchangedSnack =>
+      'Nothing changed since the last backup, so no new file was needed.';
 
   @override
   String backupFailedSnack(String folder) {

@@ -34,7 +34,7 @@ void main() {
 
   Future<Uint8List> backupFileOf(BackupPhone phone) async {
     await phone.pickFolder();
-    final saved = await phone.service.backUpNow();
+    final saved = (await phone.service.backUpNow()).written;
     return phone.folder.readFile(saved.fileName);
   }
 
@@ -45,7 +45,7 @@ void main() {
       phone.db.into(phone.db.songChordResults).insert(row);
 
   /// Three songs: one with both models and a pick, one with Fast, one with only a pick.
-  Future<Uint8List> usualBackup() async {
+  Future<void> seedUsual() async {
     final ids = await seedSongs(oldPhone.db, [for (var i = 1; i <= 3; i++) scannedSong(i)]);
     await save(oldPhone, chordsRow(ids[0], ChordModel.fast));
     await save(oldPhone, chordsRow(ids[0], ChordModel.detailed));
@@ -53,6 +53,10 @@ void main() {
     await oldPhone.db.chordQueries.savePick(ids[0], ChordModel.detailed);
     await oldPhone.db.chordQueries.savePick(ids[2], ChordModel.fast);
     await seedPlaylist(oldPhone.db, 'Road trip', [ids.first]);
+  }
+
+  Future<Uint8List> usualBackup() async {
+    await seedUsual();
     return backupFileOf(oldPhone);
   }
 
@@ -78,14 +82,15 @@ void main() {
   test(
     'chords of both models and the picks come back, through the real background isolate',
     () async {
-      await usualBackup();
+      await seedUsual();
+      await oldPhone.pickFolder();
       // The new phone has other ids for the same files.
       final ids = await seedSongs(newPhone.db, [
         scannedSong(93, fileName: 'song 3.mp3', title: 'Song 3'),
         scannedSong(92, fileName: 'song 2.mp3', title: 'Song 2'),
         scannedSong(91, fileName: 'song 1.mp3', title: 'Song 1'),
       ]);
-      final saved = await oldPhone.serviceWith(Isolate.run).backUpNow();
+      final saved = (await oldPhone.serviceWith(Isolate.run).backUpNow()).written;
       final service = newPhone.serviceWith(Isolate.run);
 
       final outcome = await service.restore(

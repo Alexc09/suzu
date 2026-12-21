@@ -17,6 +17,7 @@ import '../settings/effects_store.dart';
 import '../settings/key_value_settings.dart';
 import 'backup_analysis.dart';
 import 'backup_chords.dart';
+import 'backup_content.dart';
 import 'backup_document.dart';
 import 'backup_file_names.dart';
 import 'backup_folder.dart';
@@ -26,6 +27,31 @@ import 'backup_zip.dart';
 
 /// A backup saved in the folder.
 typedef SavedBackup = ({String fileName, int sizeBytes, DateTime madeAt});
+
+/// What [BackupService.backUpNow] did.
+sealed class BackupAttempt {
+  const BackupAttempt();
+}
+
+/// A new backup file is in the folder.
+class BackupWritten extends BackupAttempt {
+  const BackupWritten(this.saved);
+  final SavedBackup saved;
+}
+
+/// No file was needed, so none was written.
+class BackupSkipped extends BackupAttempt {
+  const BackupSkipped(this.reason);
+  final BackupSkipReason reason;
+}
+
+enum BackupSkipReason {
+  /// The app holds nothing of the user's yet (`holdsUserData`).
+  nothingToBackUp,
+
+  /// The last backup the app saved holds the same and is still in the folder.
+  unchanged,
+}
 
 /// What a restore did: what came back, what could not (songs not on this phone), and what Undo
 /// needs.
@@ -114,26 +140,59 @@ class BackupService {
   }
 
   /// Saves a backup in the folder under a name no file has yet, notes the time, and deletes the
-  /// oldest backups beyond `backup.keepCount`. Throws [BackupFolderNotChosenException] or
+  /// oldest backups beyond `backup.keepCount`. Writes no file when the app holds nothing of the
+  /// user's, or when the last backup it saved holds the same and is still in the folder; that
+  /// counts as a backup for the schedule. Throws [BackupFolderNotChosenException] or
   /// `BackupFolderException`.
-  Future<SavedBackup> backUpNow() async {
+  Future<BackupAttempt> backUpNow() async {
+    if (await _folder.chosen() == null) throw const BackupFolderNotChosenException();
     final document = await snapshot();
-    final bytes = await _encodeWithAnalysis(document);
-    final saved = await _save(document.createdAt, bytes);
+    final encoded = await _encodeUserData(document);
+    if (encoded == null) {
+      await _noteNoFileNeeded();
+      return const BackupSkipped(BackupSkipReason.nothingToBackUp);
+    }
+    if (await _isSavedAlready(encoded.fingerprint)) {
+      // The folder was just listed and holds all of it, so an earlier failure is over.
+      await _noteNoFileNeeded(isFailureOver: true);
+      return const BackupSkipped(BackupSkipReason.unchanged);
+    }
+    final saved = await _save(document.createdAt, encoded);
     final settings = await _store.read();
     await _store.save(
       settings.copyWith(lastBackupAt: () => saved.madeAt, lastFailedAt: () => null),
     );
-    return saved;
+    return BackupWritten(saved);
   }
 
-  Future<Uint8List> _encodeWithAnalysis(BackupDocument document) async {
+  Future<void> _noteNoFileNeeded({bool isFailureOver = false}) async {
+    final settings = await _store.read();
+    await _store.save(
+      settings.copyWith(
+        lastCheckedAt: () => _clock(),
+        lastFailedAt: isFailureOver ? () => null : null,
+      ),
+    );
+  }
+
+  /// Whether the last backup the app saved has [fingerprint] and is still in the folder (the
+  /// user may have deleted it, or picked another folder).
+  Future<bool> _isSavedAlready(String fingerprint) async {
+    final last = await _store.readLastSaved();
+    if (last == null || last.fingerprint != fingerprint) return false;
+    return (await _folder.listFiles()).any((file) => file.name == last.fileName);
+  }
+
+  /// The backup file of [document] with the AI results and saved chords, or null when it would
+  /// hold nothing of the user's.
+  Future<EncodedBackup?> _encodeUserData(BackupDocument document) async {
     final maxBytes = _tuning.maxAnalysisBytes;
     final analysis = await _db.readBackupAnalysis(maxSongs: maxBytes ~/ embeddingBytes);
     final maxChordsBytes = _tuning.maxChordsBytes;
     final chords = await _db.readBackupChords(maxBytes: maxChordsBytes);
+    if (!holdsUserData(document, analysis: analysis, chords: chords)) return null;
     return runInBackground(
-      () => encodeBackupZip(
+      () => encodeBackup(
         document,
         analysis: analysis,
         maxAnalysisBytes: maxBytes,
@@ -145,14 +204,16 @@ class BackupService {
 
   Future<SavedBackup> _save(
     DateTime madeAt,
-    Uint8List bytes, {
+    EncodedBackup encoded, {
     bool isBeforeRestore = false,
   }) async {
+    final bytes = encoded.bytes;
     final taken = {for (final file in await _folder.listFiles()) file.name};
     final name = await _folder.writeFile(
       backupFileName(madeAt.toLocal(), takenNames: taken, isBeforeRestore: isBeforeRestore),
       bytes,
     );
+    await _store.saveLastSaved((fingerprint: encoded.fingerprint, fileName: name));
     // Not for a restore: the oldest backup may be the one being restored. The next backup tidies up.
     if (!isBeforeRestore) {
       final files = await _folder.listFiles();
@@ -220,10 +281,7 @@ class BackupService {
   /// Fills in the AI results of [songs] that have none. A problem here never undoes or stops the
   /// rest of the restore: those songs are analysed again. Returns the MediaStore ids of the songs
   /// that got results.
-  Future<List<int>> _restoreAnalysis(
-    BackupAnalysis? analysis,
-    List<MatchableSong> songs,
-  ) async {
+  Future<List<int>> _restoreAnalysis(BackupAnalysis? analysis, List<MatchableSong> songs) async {
     if (analysis == null) return const [];
     try {
       final placeBySongId = await _matchAnalysis([
@@ -259,10 +317,13 @@ class BackupService {
       final placeBySongId = await _matchAnalysis([
         for (final song in chords.songs) song.song,
       ], songs);
-      return await _db.addMissingChords([
-        for (final MapEntry(key: songId, value: place) in placeBySongId.entries)
-          for (final result in chords.songs[place].results) result.copyWith(songId: songId),
-      ], {for (final song in songs) song.id: song.durationMs});
+      return await _db.addMissingChords(
+        [
+          for (final MapEntry(key: songId, value: place) in placeBySongId.entries)
+            for (final result in chords.songs[place].results) result.copyWith(songId: songId),
+        ],
+        {for (final song in songs) song.id: song.durationMs},
+      );
     } on Exception catch (error, stack) {
       debugPrint('Restore: the chords could not be saved: $error\n$stack');
       return 0;
@@ -295,11 +356,15 @@ class BackupService {
     );
   }
 
+  /// No copy when the app holds nothing of the user's (there is nothing to lose), or when the
+  /// last backup the app saved holds the same and is still in the folder (that file is the copy).
   Future<void> _saveBeforeRestore(BackupDocument before) async {
     if (await _folder.chosen() == null) return;
-    final bytes = await _encodeWithAnalysis(before);
+    final encoded = await _encodeUserData(before);
+    if (encoded == null) return;
     try {
-      await _save(before.createdAt, bytes, isBeforeRestore: true);
+      if (await _isSavedAlready(encoded.fingerprint)) return;
+      await _save(before.createdAt, encoded, isBeforeRestore: true);
     } on Exception {
       // The copy in the folder is a second way back. Undo restore works from [before] in
       // memory, so a folder that can't be written does not stop the restore.

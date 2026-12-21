@@ -52,6 +52,10 @@ class _BackupPageState extends ConsumerState<BackupPage> {
         showAppSnackBar(context, message: l10n.backupSavedSnack(folderLabel, fileName));
       case BackupNotSaved(:final folderLabel):
         showAppSnackBar(context, message: l10n.backupFailedSnack(folderLabel));
+      case BackupNothingToSave():
+        showAppSnackBar(context, message: l10n.backupNothingToSaveSnack);
+      case BackupUnchanged():
+        showAppSnackBar(context, message: l10n.backupUnchangedSnack);
       case BackupFolderNotPicked() || BackupAlreadyRunning():
         break;
     }

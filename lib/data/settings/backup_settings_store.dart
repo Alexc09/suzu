@@ -10,6 +10,9 @@ enum BackupInterval {
   final Duration length;
 }
 
+/// The last backup file the app saved, and the fingerprint of what it holds.
+typedef LastSavedBackup = ({String fingerprint, String fileName});
+
 /// The backup folder the user picked: a Storage Access Framework tree URI, and its name.
 typedef BackupFolderChoice = ({String treeUri, String label});
 
@@ -22,6 +25,7 @@ class BackupSettings {
     this.interval = BackupInterval.daily,
     this.lastBackupAt,
     this.lastFailedAt,
+    this.lastCheckedAt,
   });
 
   final BackupFolderChoice? folder;
@@ -34,6 +38,10 @@ class BackupSettings {
   /// Set when a backup could not be saved; cleared by the next backup that is.
   final DateTime? lastFailedAt;
 
+  /// When a backup was due or asked for but no file was needed: the app held nothing of the user's yet, or
+  /// the last backup it saved still holds all of it. Counts as a backup for the schedule.
+  final DateTime? lastCheckedAt;
+
   /// Automatic backup is on and has a folder to write to (so the background job should run).
   bool get isAutomaticBackupPossible => isAutomatic && folder != null;
 
@@ -43,14 +51,14 @@ class BackupSettings {
     BackupInterval? interval,
     DateTime? Function()? lastBackupAt,
     DateTime? Function()? lastFailedAt,
+    DateTime? Function()? lastCheckedAt,
   }) => BackupSettings(
     folder: folder == null ? this.folder : folder(),
     isAutomatic: isAutomatic ?? this.isAutomatic,
     interval: interval ?? this.interval,
     lastBackupAt: lastBackupAt == null ? this.lastBackupAt : lastBackupAt(),
-    lastFailedAt: lastFailedAt == null
-        ? this.lastFailedAt
-        : lastFailedAt(),
+    lastFailedAt: lastFailedAt == null ? this.lastFailedAt : lastFailedAt(),
+    lastCheckedAt: lastCheckedAt == null ? this.lastCheckedAt : lastCheckedAt(),
   );
 
   @override
@@ -60,11 +68,12 @@ class BackupSettings {
       other.isAutomatic == isAutomatic &&
       other.interval == interval &&
       other.lastBackupAt == lastBackupAt &&
-      other.lastFailedAt == lastFailedAt;
+      other.lastFailedAt == lastFailedAt &&
+      other.lastCheckedAt == lastCheckedAt;
 
   @override
   int get hashCode =>
-      Object.hash(folder, isAutomatic, interval, lastBackupAt, lastFailedAt);
+      Object.hash(folder, isAutomatic, interval, lastBackupAt, lastFailedAt, lastCheckedAt);
 }
 
 class BackupSettingsStore {
@@ -80,6 +89,11 @@ class BackupSettingsStore {
   static const String intervalKey = '${keyPrefix}interval';
   static const String lastBackupAtKey = '${keyPrefix}lastBackupAt';
   static const String lastFailedAtKey = '${keyPrefix}lastFailedAt';
+  static const String lastCheckedAtKey = '${keyPrefix}lastCheckedAt';
+
+  /// The fingerprint (`encodeBackup`) and file name of the last backup the app saved.
+  static const String lastSavedFingerprintKey = '${keyPrefix}lastSavedFingerprint';
+  static const String lastSavedFileKey = '${keyPrefix}lastSavedFile';
 
   static bool isPerPhoneKey(String key) => key.startsWith(keyPrefix);
 
@@ -98,6 +112,7 @@ class BackupSettingsStore {
           defaults.interval,
       lastBackupAt: _timeOf(await _settings.read(lastBackupAtKey)),
       lastFailedAt: _timeOf(await _settings.read(lastFailedAtKey)),
+      lastCheckedAt: _timeOf(await _settings.read(lastCheckedAtKey)),
     );
   }
 
@@ -108,6 +123,22 @@ class BackupSettingsStore {
     intervalKey: value.interval.name,
     lastBackupAtKey: value.lastBackupAt?.toUtc().toIso8601String(),
     lastFailedAtKey: value.lastFailedAt?.toUtc().toIso8601String(),
+    lastCheckedAtKey: value.lastCheckedAt?.toUtc().toIso8601String(),
+  });
+
+  /// The last backup the app saved, or null before the first (or when the value is damaged).
+  /// Kept apart from [save], so settings read before a backup never write an older one back.
+  Future<LastSavedBackup?> readLastSaved() async {
+    final fingerprint = await _settings.read(lastSavedFingerprintKey);
+    final fileName = await _settings.read(lastSavedFileKey);
+    return fingerprint is String && fileName is String
+        ? (fingerprint: fingerprint, fileName: fileName)
+        : null;
+  }
+
+  Future<void> saveLastSaved(LastSavedBackup value) => _settings.writeAll({
+    lastSavedFingerprintKey: value.fingerprint,
+    lastSavedFileKey: value.fileName,
   });
 
   static DateTime? _timeOf(Object? value) =>
