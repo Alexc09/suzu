@@ -36,6 +36,7 @@ import 'wiring/player_failure_messages.dart';
 import 'wiring/playing_playlist.dart';
 import 'wiring/interrupted_zip_message.dart';
 import 'wiring/rescan_on_resume.dart';
+import 'wiring/song_loudness_sync.dart';
 import 'wiring/song_tempo_sync.dart';
 import 'wiring/start_page.dart';
 import 'wiring/start_screen_theme.dart';
@@ -191,6 +192,9 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(coverHueSyncProvider);
     // The delay effect keeps the beat: the playback service needs each song's BPM.
     ref.read(songTempoSyncProvider);
+    // Loudness levelling: the playback service needs each song's measured loudness by its
+    // MediaStore id now, which Android can change.
+    ref.read(songLoudnessSyncProvider);
     // Android's start screen takes the colour of the theme picked in Settings › Look.
     ref.read(startScreenThemeSyncProvider);
     // Export: says so when the app's end cut off a .zip, and deletes its half file.

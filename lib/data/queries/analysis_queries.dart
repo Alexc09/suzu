@@ -136,6 +136,21 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     return tempos;
   }
 
+  /// Every present song's measured loudness (LUFS) by MediaStore id, for the player's levelling.
+  /// Songs without one are left out.
+  Future<Map<int, double>> presentLoudnessByMediaStoreId() async {
+    final query =
+        selectOnly(songs).join([
+            innerJoin(songAnalysis, songAnalysis.songId.equalsExp(songs.id), useColumns: false),
+          ])
+          ..addColumns([songs.mediaStoreId, songAnalysis.loudnessLufs])
+          ..where(songs.isMissing.equals(false) & songAnalysis.loudnessLufs.isNotNull());
+    return {
+      for (final row in await query.get())
+        row.read(songs.mediaStoreId)!: row.read(songAnalysis.loudnessLufs)!,
+    };
+  }
+
   Future<List<int>> _presentMediaStoreIds(Expression<bool> filter) async {
     final query =
         selectOnly(songAnalysis).join([
