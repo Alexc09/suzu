@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/app/wiring/lyrics_wiring.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/data/lyrics/lyrics_providers.dart';
@@ -133,6 +134,8 @@ void main() {
       expect(h.queue, [songId]);
       expect(h.player.state.positionMs, 42000);
       expect(h.session.listName, 'Search');
+      // A later shuffle says "from your search results", as for a Songs result.
+      expect(h.session.source, ListSource.search);
       final page = tester.widget<NowPlayingPage>(find.byType(NowPlayingPage));
       expect(page.startsInLyrics, isTrue);
       expect(find.text('No lyrics for this song'), findsOneWidget);
