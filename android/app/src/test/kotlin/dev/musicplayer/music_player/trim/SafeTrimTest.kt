@@ -262,6 +262,21 @@ class SafeTrimTest {
     }
 
     @Test
+    fun audiobooksAndPhoneRecordingsAreNotCut() {
+        // The MP4 cutter would drop an audiobook's chapter list; only a wrong name (.mp3) is cut.
+        val mp4 = byteArrayOf(0, 0, 0, 0x18) + "ftypM4B ".toByteArray() + ByteArray(4000) { 1 }
+        store.bytes = mp4
+        val procedure = SafeTrim(
+            store, { TrimFileTypes.cutterFor(it, SongCutter { _, _, _ -> error("not to be cut") }) }, { null }, songWrite, workDir,
+        ) { freeBytes }
+        for (name in listOf("book.m4b", "call.3gp", "call.3g2")) {
+            store.displayName = name
+            assertEquals(TrimProblem.UNSUPPORTED_FILE_TYPE, procedure.trim(ID, TrimRange(2000, 8000)).problem)
+        }
+        assertArrayEquals(mp4, store.bytes)
+    }
+
+    @Test
     fun anMp3NamedM4aIsCutAsAnMp3() {
         store.displayName = "song.m4a"
         assertNull(trim().problem)

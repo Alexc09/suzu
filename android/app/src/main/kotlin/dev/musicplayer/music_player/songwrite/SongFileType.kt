@@ -58,7 +58,7 @@ object SongFileType {
             else -> return named
         }
         return when {
-            real == MP4 && named in MP4_NAMES -> named
+            real == MP4 && (named in MP4_NAMES || named in OTHER_MP4_NAMES) -> named
             real == OGG && named in OGG_NAMES -> named
             else -> real
         }
@@ -102,5 +102,13 @@ object SongFileType {
     private const val MP4 = "m4a"
     private const val OGG = "ogg"
     private val MP4_NAMES = setOf("m4a", "mp4")
+
+    /**
+     * MP4 files whose name says they are more than a song: audiobooks (a cut would drop their
+     * chapter list), protected and ringtone files, phone recordings, video. They keep their name,
+     * so Trim song and Edit tags refuse them as before; only another type's name (an M4A named
+     * `.mp3`) is a wrong name.
+     */
+    private val OTHER_MP4_NAMES = setOf("m4b", "m4p", "m4r", "m4v", "3gp", "3g2", "3ga", "mov", "qt", "f4a", "f4b", "f4v")
     private val OGG_NAMES = setOf("ogg", "oga", "opus")
 }

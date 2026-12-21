@@ -27,6 +27,8 @@ class SongFileTypeTest {
         val mp4 = bytes(0, 0, 0, 0x20, "ftypisom")
         assertEquals("m4a", type("mp3", mp4))
         assertEquals("mp4", type("mp4", mp4))
+        assertEquals("m4a", type("aac", mp4))
+        assertEquals("m4a", type("ogg", mp4))
         assertEquals("flac", type("mp3", "fLaC"))
         assertEquals("ogg", type("mp3", "OggS"))
         assertEquals("opus", type("opus", "OggS"))
@@ -45,6 +47,15 @@ class SongFileTypeTest {
         // ADTS AAC behind a tag is no MP3: it keeps its name, as before.
         assertEquals("aac", type("aac", id3(20), 0xFF, 0xF1, 0x50))
         assertEquals("m4a", type("m4a", id3(20), 0xFF, 0xF1, 0x50))
+    }
+
+    @Test
+    fun audiobooksAndOtherMp4FilesKeepTheirName() {
+        // Not songs with a wrong name: Trim song and Edit tags refuse them by their name.
+        val mp4 = bytes(0, 0, 0, 0x20, "ftypM4B ")
+        for (named in listOf("m4b", "m4p", "m4r", "3gp", "3g2", "m4v", "mov")) {
+            assertEquals(named, type(named, mp4))
+        }
     }
 
     @Test
