@@ -18,7 +18,7 @@ import 'package:music_player/platform/fake_backup_folder_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/providers.dart';
 
-import '../data/backup/backup_test_kit.dart' show fullResult;
+import '../data/backup/backup_test_kit.dart' show fullResult, seedPlaylist;
 import '../data/test_kit.dart';
 
 const _folderUri = 'content://tree/primary%3AMusic%2FBackups';
@@ -57,17 +57,26 @@ class _Phone {
   }
 
   Future<BackupSettings> savedSettings() => BackupSettingsStore(KeyValueSettings(store)).read();
+
+  /// Something of the user's, so a backup has a reason to be made.
+  Future<void> addPlaylist([String name = 'Road trip']) => seedPlaylist(db, name, []);
+
+  List<String> get fileNames => [...?folder.filesByFolder[_folderUri]?.keys];
 }
 
 void main() {
   late _Phone phone;
 
-  setUp(() => phone = _Phone());
+  setUp(() async {
+    phone = _Phone();
+    await phone.addPlaylist();
+  });
   tearDown(() => phone.db.close());
 
   test('makes the same backup file as the app, and records the time Settings shows', () async {
     final inApp = _Phone();
     addTearDown(inApp.db.close);
+    await inApp.addPlaylist();
     await inApp.container().read(backupViewModelProvider.notifier).backUpIfDue();
 
     final outcome = await runBackgroundBackup(phone.container());
@@ -105,6 +114,51 @@ void main() {
     expect(await runBackgroundBackup(off.container()), BackgroundBackupOutcome.notDue);
     expect(off.folder.filesByFolder[_folderUri], isNull);
   });
+
+  test(
+    'an app that holds nothing of the user\'s writes no file, and is done for the day',
+    () async {
+      final empty = _Phone();
+      addTearDown(empty.db.close);
+
+      expect(await runBackgroundBackup(empty.container()), BackgroundBackupOutcome.notDue);
+      expect(empty.fileNames, isEmpty);
+      final settings = await empty.savedSettings();
+      expect(settings.lastCheckedAt, DateTime(2026, 12, 6, 9, 30));
+      expect(settings.lastBackupAt, isNull);
+      expect(settings.lastFailedAt, isNull);
+
+      // Not tried again the same day; the next day, with a playlist, it is made.
+      empty.clock.time = DateTime(2026, 12, 6, 23);
+      await empty.addPlaylist();
+      expect(await runBackgroundBackup(empty.container()), BackgroundBackupOutcome.notDue);
+      expect(empty.fileNames, isEmpty);
+      empty.clock.time = DateTime(2026, 12, 7, 9);
+      expect(await runBackgroundBackup(empty.container()), BackgroundBackupOutcome.saved);
+      expect(empty.fileNames, ['backup-2026-12-07-0900.zip']);
+    },
+  );
+
+  test(
+    'nothing changed since the last backup: no new file, no failure, done for the day',
+    () async {
+      expect(await runBackgroundBackup(phone.container()), BackgroundBackupOutcome.saved);
+      phone.clock.time = DateTime(2026, 12, 7, 9);
+
+      expect(await runBackgroundBackup(phone.container()), BackgroundBackupOutcome.notDue);
+      expect(phone.fileNames, ['backup-2026-12-06-0930.zip']);
+      final settings = await phone.savedSettings();
+      expect(settings.lastBackupAt, DateTime(2026, 12, 6, 9, 30), reason: 'when the file was made');
+      expect(settings.lastCheckedAt, DateTime(2026, 12, 7, 9));
+      expect(settings.lastFailedAt, isNull);
+
+      // A change the next day is saved.
+      phone.clock.time = DateTime(2026, 12, 8, 9);
+      await phone.addPlaylist('Gym');
+      expect(await runBackgroundBackup(phone.container()), BackgroundBackupOutcome.saved);
+      expect(phone.fileNames, ['backup-2026-12-06-0930.zip', 'backup-2026-12-08-0900.zip']);
+    },
+  );
 
   test('a folder that is gone is reported and shows as a failed backup', () async {
     phone.folder.unavailableFolders.add(_folderUri);

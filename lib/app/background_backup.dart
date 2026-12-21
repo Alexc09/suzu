@@ -23,7 +23,12 @@ Future<BackgroundBackupOutcome> runBackgroundBackup(ProviderContainer container)
   return switch (result) {
     BackupSaved() => BackgroundBackupOutcome.saved,
     BackupNotSaved() => BackgroundBackupOutcome.failed,
-    null || BackupFolderNotPicked() || BackupAlreadyRunning() => BackgroundBackupOutcome.notDue,
+    // No file needed (nothing of the user's yet, or nothing changed): done, like a backup not due.
+    null ||
+    BackupNothingToSave() ||
+    BackupUnchanged() ||
+    BackupFolderNotPicked() ||
+    BackupAlreadyRunning() => BackgroundBackupOutcome.notDue,
   };
 }
 

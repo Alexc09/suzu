@@ -7,6 +7,7 @@ import '../../../data/backup/backup_file_names.dart';
 import '../../../data/backup/backup_folder.dart';
 import '../../../data/backup/backup_providers.dart';
 import '../../../data/backup/backup_schedule.dart';
+import '../../../data/backup/backup_service.dart';
 import '../../../data/providers.dart';
 import '../../../data/queries/backup_queries.dart';
 import '../../../data/settings/backup_settings_store.dart';
@@ -104,6 +105,16 @@ class BackupSaved extends BackupNowResult {
   final String folderLabel;
 }
 
+/// No file was written: the app holds nothing of the user's yet.
+class BackupNothingToSave extends BackupNowResult {
+  const BackupNothingToSave();
+}
+
+/// No file was written: nothing changed since the last backup, which is still in the folder.
+class BackupUnchanged extends BackupNowResult {
+  const BackupUnchanged();
+}
+
 /// A backup is being made already; this tap does nothing.
 class BackupAlreadyRunning extends BackupNowResult {
   const BackupAlreadyRunning();
@@ -199,8 +210,11 @@ class BackupViewModel extends Notifier<BackupState> {
     final label = state.settings.folder?.label ?? '';
     state = state.copyWith(isBackingUp: true);
     try {
-      final saved = await ref.read(backupServiceProvider).backUpNow();
-      return BackupSaved(saved.fileName, label);
+      return switch (await ref.read(backupServiceProvider).backUpNow()) {
+        BackupWritten(:final saved) => BackupSaved(saved.fileName, label),
+        BackupSkipped(reason: BackupSkipReason.nothingToBackUp) => const BackupNothingToSave(),
+        BackupSkipped(reason: BackupSkipReason.unchanged) => const BackupUnchanged(),
+      };
     } on BackupFolderException {
       await ref.read(backupServiceProvider).noteBackupFailed();
       return BackupNotSaved(label);

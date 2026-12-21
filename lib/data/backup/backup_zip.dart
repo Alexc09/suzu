@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
 
 import 'backup_analysis.dart';
 import 'backup_analysis_codec.dart';
@@ -21,6 +22,10 @@ const String backupEmbeddingsEntryName = 'embeddings.bin';
 /// The saved chords, when there are any.
 const String backupChordsEntryName = 'chords.json';
 
+/// A backup file and its [fingerprint]: the same for two backups that hold the same, whenever
+/// they were made and by which version of the app.
+typedef EncodedBackup = ({Uint8List bytes, String fingerprint});
+
 /// A backup file: a zip holding [backupEntryName], [analysis]'s two files (at most
 /// [maxAnalysisBytes] together) and [chords]' file (at most [maxChordsBytes]). Pure and synchronous: call it in `Isolate.run`.
 Uint8List encodeBackupZip(
@@ -29,9 +34,32 @@ Uint8List encodeBackupZip(
   int maxAnalysisBytes = 0,
   BackupChords? chords,
   int maxChordsBytes = 0,
+}) => encodeBackup(
+  document,
+  analysis: analysis,
+  maxAnalysisBytes: maxAnalysisBytes,
+  chords: chords,
+  maxChordsBytes: maxChordsBytes,
+).bytes;
+
+/// As [encodeBackupZip], with the file's fingerprint: a hash of every file in the zip, with
+/// `createdAt` and `appVersion` left out of [backupEntryName].
+EncodedBackup encodeBackup(
+  BackupDocument document, {
+  BackupAnalysis? analysis,
+  int maxAnalysisBytes = 0,
+  BackupChords? chords,
+  int maxChordsBytes = 0,
 }) {
-  final json = utf8.encode(jsonEncode(backupToJson(document)));
+  final documentJson = backupToJson(document);
+  final json = utf8.encode(jsonEncode(documentJson));
   final archive = Archive()..add(ArchiveFile.bytes(backupEntryName, json));
+  final sameContent = {...documentJson}
+    ..remove('createdAt')
+    ..remove('appVersion');
+  final fingerprintParts = <(String, List<int>)>[
+    (backupEntryName, utf8.encode(jsonEncode(sameContent))),
+  ];
   final encoded = analysis == null
       ? null
       : encodeBackupAnalysis(analysis, maxBytes: maxAnalysisBytes);
@@ -46,12 +74,36 @@ Uint8List encodeBackupZip(
           encoded.embeddings,
         ),
       );
+    fingerprintParts
+      ..add((backupAnalysisEntryName, encoded.json))
+      ..add((backupEmbeddingsEntryName, encoded.embeddings));
   }
   final encodedChords = chords == null
       ? null
       : encodeBackupChords(chords, maxBytes: maxChordsBytes);
-  if (encodedChords != null) archive.add(ArchiveFile.bytes(backupChordsEntryName, encodedChords));
-  return ZipEncoder().encodeBytes(archive, modified: document.createdAt);
+  if (encodedChords != null) {
+    archive.add(ArchiveFile.bytes(backupChordsEntryName, encodedChords));
+    fingerprintParts.add((backupChordsEntryName, encodedChords));
+  }
+  return (
+    bytes: ZipEncoder().encodeBytes(archive, modified: document.createdAt),
+    fingerprint: _fingerprintOf(fingerprintParts),
+  );
+}
+
+/// SHA-256 over each part's name, length and bytes, so moving bytes between parts changes it.
+String _fingerprintOf(List<(String, List<int>)> parts) {
+  late Digest digest;
+  final hasher = sha256.startChunkedConversion(
+    ChunkedConversionSink<Digest>.withCallback((digests) => digest = digests.single),
+  );
+  for (final (name, bytes) in parts) {
+    hasher
+      ..add(utf8.encode('$name ${bytes.length}\n'))
+      ..add(bytes);
+  }
+  hasher.close();
+  return digest.toString();
 }
 
 /// Reads a backup file. Throws [BackupFileException]; [maxJsonBytes] stops a file that would

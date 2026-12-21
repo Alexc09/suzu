@@ -32,7 +32,7 @@ void main() {
 
   Future<Uint8List> backupFileOf(BackupPhone phone) async {
     await phone.pickFolder();
-    final saved = await phone.service.backUpNow();
+    final saved = (await phone.service.backUpNow()).written;
     return phone.folder.readFile(saved.fileName);
   }
 
@@ -82,14 +82,16 @@ void main() {
       scannedSong(91, fileName: 'song 1.mp3', title: 'Song 1'),
     ]);
     await oldPhone.pickFolder();
-    final saved = await oldPhone.serviceWith(Isolate.run).backUpNow();
+    final saved = (await oldPhone.serviceWith(Isolate.run).backUpNow()).written;
     final service = newPhone.serviceWith(Isolate.run);
 
     final outcome = await service.restore(
       await service.read(await oldPhone.folder.readFile(saved.fileName)),
     );
 
-    final rows = {for (final r in await newPhone.db.select(newPhone.db.songAnalysis).get()) r.songId: r};
+    final rows = {
+      for (final r in await newPhone.db.select(newPhone.db.songAnalysis).get()) r.songId: r,
+    };
     expect(rows, {
       newIds[2]: full.copyWith(songId: newIds[2]),
       newIds[1]: bare.copyWith(songId: newIds[1]),
@@ -99,24 +101,30 @@ void main() {
     expect(newPhone.sound.measuredLoudness, {91: full.loudnessLufs});
   });
 
-  test('analysis.json has every column of song_analysis (a new column must be added to it)', () async {
-    final id = (await seedSongs(oldPhone.db, [scannedSong(1)])).single;
-    await oldPhone.db.into(oldPhone.db.songAnalysis).insert(fullResult(id));
-    final zip = ZipDecoder().decodeBytes(await backupFileOf(oldPhone));
-    final json = jsonDecode(utf8.decode(zip.findFile(backupAnalysisEntryName)!.readBytes()!));
-    final entry = ((json as Map)['songs'] as List).single as Map<String, Object?>;
+  test(
+    'analysis.json has every column of song_analysis (a new column must be added to it)',
+    () async {
+      final id = (await seedSongs(oldPhone.db, [scannedSong(1)])).single;
+      await oldPhone.db.into(oldPhone.db.songAnalysis).insert(fullResult(id));
+      final zip = ZipDecoder().decodeBytes(await backupFileOf(oldPhone));
+      final json = jsonDecode(utf8.decode(zip.findFile(backupAnalysisEntryName)!.readBytes()!));
+      final entry = ((json as Map)['songs'] as List).single as Map<String, Object?>;
 
-    expect(
-      {for (final key in entry.keys) if (key != 'song') key.toLowerCase()},
-      {
-        for (final column in oldPhone.db.songAnalysis.$columns)
-          if (column.name != 'song_id' && column.name != 'embedding')
-            column.name.replaceAll('_', ''),
-      },
-    );
-    expect(json['model'], embeddingModel);
-    expect(zip.findFile(backupEmbeddingsEntryName)!.size, embeddingBytes);
-  });
+      expect(
+        {
+          for (final key in entry.keys)
+            if (key != 'song') key.toLowerCase(),
+        },
+        {
+          for (final column in oldPhone.db.songAnalysis.$columns)
+            if (column.name != 'song_id' && column.name != 'embedding')
+              column.name.replaceAll('_', ''),
+        },
+      );
+      expect(json['model'], embeddingModel);
+      expect(zip.findFile(backupEmbeddingsEntryName)!.size, embeddingBytes);
+    },
+  );
 
   test('the model named in a backup is the one the phone runs', () {
     final kotlin = File(
@@ -167,10 +175,7 @@ void main() {
 
     final outcome = await restoreFile(file);
 
-    expect(
-      await newPhone.db.analysisQueries.analysisFor(id),
-      fullResult(id),
-    );
+    expect(await newPhone.db.analysisQueries.analysisFor(id), fullResult(id));
     expect(outcome.addedAnalysisMediaStoreIds, hasLength(1));
   });
 
@@ -265,9 +270,8 @@ void main() {
 
     test('embeddings.bin that is too short', () async {
       await expectNoResults(
-        (file) => withEntries(file, {
-          backupEmbeddingsEntryName: (old) => old.sublist(0, old.length - 4),
-        }),
+        (file) =>
+            withEntries(file, {backupEmbeddingsEntryName: (old) => old.sublist(0, old.length - 4)}),
       );
     });
 
@@ -283,14 +287,14 @@ void main() {
       final file = await twoSongBackup();
       final zip = ZipDecoder().decodeBytes(file);
       final size =
-          zip.findFile(backupAnalysisEntryName)!.size + zip.findFile(backupEmbeddingsEntryName)!.size;
-      BackupDocument read(int maxAnalysisBytes) =>
-          decodeBackupZip(
-            file,
-            maxJsonBytes: 1 << 20,
-            maxAnalysisBytes: maxAnalysisBytes,
-            maxChordsBytes: 1 << 20,
-          );
+          zip.findFile(backupAnalysisEntryName)!.size +
+          zip.findFile(backupEmbeddingsEntryName)!.size;
+      BackupDocument read(int maxAnalysisBytes) => decodeBackupZip(
+        file,
+        maxJsonBytes: 1 << 20,
+        maxAnalysisBytes: maxAnalysisBytes,
+        maxChordsBytes: 1 << 20,
+      );
       expect(read(size).analysis!.songs, hasLength(2));
       expect(read(size - 1).analysis, isNull);
       expect(read(size - 1).playlists, hasLength(1));

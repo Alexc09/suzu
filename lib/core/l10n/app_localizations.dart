@@ -10777,6 +10777,18 @@ abstract class AppLocalizations {
   /// **'Backed up to {folder}/{fileName}'**
   String backupSavedSnack(String folder, String fileName);
 
+  /// Snackbar after Back up now when the app holds nothing of the user's yet (no playlists, favourites, ratings, plays, own sounds, song analysis or chords), so no file was written.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to back up yet. Make a playlist, add a favourite or rate a song first.'**
+  String get backupNothingToSaveSnack;
+
+  /// Snackbar after Back up now when the newest backup the app saved already holds everything, so no file was written.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing changed since the last backup, so no new file was needed.'**
+  String get backupUnchangedSnack;
+
   /// NEW wording, not in the design. Snackbar when Back up now fails.
   ///
   /// In en, this message translates to:

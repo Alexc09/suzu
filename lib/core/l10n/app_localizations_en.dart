@@ -7821,6 +7821,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get backupNothingToSaveSnack =>
+      'Nothing to back up yet. Make a playlist, add a favourite or rate a song first.';
+
+  @override
+  String get backupUnchangedSnack =>
+      'Nothing changed since the last backup, so no new file was needed.';
+
+  @override
   String backupFailedSnack(String folder) {
     return 'Couldn’t back up. The app can’t save to $folder.';
   }
