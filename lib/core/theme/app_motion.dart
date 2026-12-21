@@ -101,6 +101,9 @@ abstract final class AppMotion {
   /// The picked row of an option list and its icon tile change colour.
   static const Duration optionColorChange = Duration(milliseconds: 220);
 
+  /// A removed music place's row folding out of its card (design 2026-12-21).
+  static const Duration placeFold = Duration(milliseconds: 200);
+
   /// A ticked row's tint fading in or out.
   static const Duration selectionTint = Duration(milliseconds: 150);
 

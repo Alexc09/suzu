@@ -68,7 +68,9 @@ class MusicPlaces {
 
   /// Adds [place] (`Podcasts/`), or brings back a removed Music or Download. Returns false when it
   /// was already a place or inside one.
-  Future<bool> add(String place) async {
+  ///
+  /// An added folder goes at [at] in the list (Undo puts it back where it was), else last.
+  Future<bool> add(String place, {int? at}) async {
     final normalised = normalisePlacePath(place);
     if (normalised.isEmpty || isInMusicPlaces(normalised, await all())) return false;
     if (_isDefault(normalised)) {
@@ -77,26 +79,32 @@ class MusicPlaces {
           if (!isSamePlace(removed, normalised)) removed,
       ]);
     } else {
-      await _store.write([...await added(), normalised]);
+      final current = await added();
+      await _store.write(
+        [...current]..insert((at ?? current.length).clamp(0, current.length), normalised),
+      );
     }
     return true;
   }
 
-  /// Stops looking in [place].
-  Future<void> remove(String place) async {
+  /// Stops looking in [place]. Returns where an added folder was in the list, so Undo can put it
+  /// back there (null for Music and Download, which keep their own place).
+  Future<int?> remove(String place) async {
     if (_isDefault(place)) {
       final removed = {...await removedDefaults()};
       await _store.writeRemoved([
         for (final entry in defaultMusicPlaces)
           if (removed.contains(entry) || isSamePlace(entry, place)) entry,
       ]);
-      return;
+      return null;
     }
     final current = await added();
     await _store.write([
       for (final entry in current)
         if (!isSamePlace(entry, place)) entry,
     ]);
+    final index = current.indexWhere((entry) => isSamePlace(entry, place));
+    return index < 0 ? null : index;
   }
 
   static bool _isDefault(String place) =>

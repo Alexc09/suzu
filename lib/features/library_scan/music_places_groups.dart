@@ -4,6 +4,7 @@ import 'package:music_player/core/delete/place_undo_card.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/widgets/settings_group.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/platform/music_folder_rules.dart';
@@ -42,26 +43,29 @@ class MusicPlacesGroup extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsGroup(
-          label: l10n.musicPlacesHeader,
-          bottom: ActionRows.gapToCard,
-          children: [
-            for (final place in defaultMusicPlaces)
-              if (!loaded.removedDefaults.contains(place))
-                OptionRow(
-                  icon: defaultPlaceIcon(place),
-                  title: musicPlaceName(l10n, place),
-                  subtitle: songs(place),
-                  trailing: _RemoveButton(place: place, onRemove: () => actions.remove(place)),
+        // A removed place's row folds out of the card (design 2026-12-21: 200 ms).
+        _Folding(
+          child: SettingsGroup(
+            label: l10n.musicPlacesHeader,
+            bottom: ActionRows.gapToCard,
+            children: [
+              for (final place in defaultMusicPlaces)
+                if (!loaded.removedDefaults.contains(place))
+                  OptionRow(
+                    icon: defaultPlaceIcon(place),
+                    title: musicPlaceName(l10n, place),
+                    subtitle: songs(place),
+                    trailing: _RemoveButton(place: place, onRemove: () => actions.remove(place)),
+                  ),
+              for (final place in loaded.addedPlaces)
+                _AddedPlaceRow(
+                  place: place,
+                  icon: AppIcons.folder,
+                  songCount: loaded.songsInPlace(place),
+                  onRemove: () => actions.remove(place),
                 ),
-            for (final place in loaded.addedPlaces)
-              _AddedPlaceRow(
-                place: place,
-                icon: AppIcons.folder,
-                songCount: loaded.songsInPlace(place),
-                onRemove: () => actions.remove(place),
-              ),
-          ],
+            ],
+          ),
         ),
         ActionRows(
           children: [
@@ -124,6 +128,25 @@ class OtherPlacesGroup extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// The card shrinks to fit when a row leaves it; under reduced motion it changes at once.
+class _Folding extends StatelessWidget {
+  const _Folding({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    // A zero-length AnimatedSize re-dirties its own layout, so reduced motion skips it.
+    if (AppMotion.isReduced(context)) return child;
+    return AnimatedSize(
+      duration: AppMotion.placeFold,
+      curve: AppMotion.standard.curve,
+      alignment: Alignment.topCenter,
+      child: child,
     );
   }
 }
@@ -251,7 +274,7 @@ class _PlaceActions {
 
   /// Stops looking in [place], with the Undo card that fills up (design 2026-12-21).
   Future<void> remove(String place) async {
-    await _changes.remove(place);
+    final index = await _changes.remove(place);
     if (!_hostContext.mounted) return;
     final l10n = AppLocalizations.of(_hostContext);
     final name = musicPlaceName(l10n, place);
@@ -263,7 +286,7 @@ class _PlaceActions {
       message: spanWithBoldName(message, name),
       spoken: l10n.musicPlacesStoppedAnnounce(name),
       undoLabel: l10n.musicPlacesUndoLabel(name),
-      onUndo: () => _changes.add(place),
+      onUndo: () => _changes.add(place, at: index),
     );
   }
 }

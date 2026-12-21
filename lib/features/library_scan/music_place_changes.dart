@@ -37,12 +37,13 @@ class MusicPlaceChanges {
     return add(picked);
   }
 
-  /// Adds [place] (`Podcasts/`), or brings back a removed Music or Download.
-  Future<PlacePick> add(String place) async {
+  /// Adds [place] (`Podcasts/`), or brings back a removed Music or Download. An added folder goes
+  /// at [at] in the list (Undo), else last.
+  Future<PlacePick> add(String place, {int? at}) async {
     final removedDefault = (await _places.removedDefaults()).firstWhereOrNull(
       (removed) => isSamePlace(removed, place),
     );
-    if (!await _places.add(place)) {
+    if (!await _places.add(place, at: at)) {
       return PlacePick(PlacePickOutcome.alreadyListed, place: place);
     }
     final folders = await _changed();
@@ -59,10 +60,12 @@ class MusicPlaceChanges {
     );
   }
 
-  /// Stops looking in [place]; its folders leave the checklist.
-  Future<void> remove(String place) async {
-    await _places.remove(place);
+  /// Stops looking in [place]; its folders leave the checklist. Returns where an added folder was
+  /// in the list (see [MusicPlaces.remove]).
+  Future<int?> remove(String place) async {
+    final index = await _places.remove(place);
     await _changed();
+    return index;
   }
 
   /// The folders of the places as they are now.

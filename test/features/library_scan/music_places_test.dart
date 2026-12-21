@@ -125,6 +125,22 @@ void main() {
       expect(await places.all(), ['Music/', 'Download/', 'Music/Pop/']);
     });
 
+    test('Undo puts a removed folder back where it was in the list', () async {
+      final container = ProviderContainer(overrides: overrides());
+      addTearDown(container.dispose);
+      final places = container.read(musicPlacesProvider);
+      for (final place in ['Podcasts/', 'Audiobooks/', 'Radio/']) {
+        await places.add(place);
+      }
+      final index = await places.remove('Audiobooks/');
+      expect(index, 1);
+      expect(await places.added(), ['Podcasts/', 'Radio/']);
+      await places.add('Audiobooks/', at: index);
+      expect(await places.added(), ['Podcasts/', 'Audiobooks/', 'Radio/']);
+      // Music and Download keep their own place, so they give none.
+      expect(await places.remove('Music/'), isNull);
+    });
+
     test('playlists, hearts, ratings and plays of Music’s songs survive remove and Undo', () async {
       final container = ProviderContainer(overrides: overrides());
       addTearDown(container.dispose);
