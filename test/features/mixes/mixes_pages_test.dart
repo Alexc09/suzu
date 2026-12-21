@@ -98,7 +98,17 @@ class _SongIsPlaying implements Exception {}
 
 /// Records every call the mix pages make on the player host.
 class _RecordingMixesHost implements MixesHost {
-  final List<({List<int> songIds, String listName, int startIndex, bool shuffle, bool withOptions})>
+  final List<
+    ({
+      List<int> songIds,
+      String listName,
+      int startIndex,
+      bool shuffle,
+      bool withOptions,
+      ListSource source,
+      int? listId,
+    })
+  >
   played = [];
 
   final List<int> playNextCalls = [];
@@ -118,7 +128,7 @@ class _RecordingMixesHost implements MixesHost {
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
-    ListSource source = ListSource.mix,
+    required ListSource source,
     int? listId,
   }) async => played.add((
     songIds: songIds,
@@ -126,6 +136,8 @@ class _RecordingMixesHost implements MixesHost {
     startIndex: startIndex,
     shuffle: false,
     withOptions: false,
+    source: source,
+    listId: listId,
   ));
 
   @override
@@ -134,7 +146,7 @@ class _RecordingMixesHost implements MixesHost {
     List<int> songIds, {
     required String listName,
     bool withOptions = false,
-    ListSource source = ListSource.mix,
+    required ListSource source,
     int? listId,
   }) async => played.add((
     songIds: songIds,
@@ -142,6 +154,8 @@ class _RecordingMixesHost implements MixesHost {
     startIndex: 0,
     shuffle: true,
     withOptions: withOptions,
+    source: source,
+    listId: listId,
   ));
 
   @override
@@ -375,6 +389,9 @@ void main() {
       expect(call.startIndex, startIndex);
       expect(call.shuffle, shuffle);
       expect(call.withOptions, withOptions);
+      // So "Playing from" opens this mix's page.
+      expect(call.source, ListSource.mix);
+      expect(call.listId, 0);
     }
 
     testWidgets('Play plays every song in order, playing from the mix\'s mood name', (
