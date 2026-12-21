@@ -110,6 +110,7 @@ class AddToPlaylistSheet extends ConsumerWidget {
             ActionRowButton(
               icon: AppIcons.add,
               title: l10n.playlistsNew,
+              subtitle: _isOneSong ? l10n.playlistsAddNewHint : l10n.addManyNewHint(songIds.length),
               onTap: () => _saveWithNewPlaylist(context, ref, state, viewModel),
             ),
           ],

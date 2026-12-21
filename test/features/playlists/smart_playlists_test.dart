@@ -127,11 +127,7 @@ void main() {
         expect(find.text('Smart playlists'), findsOneWidget);
         expect(find.text('Built from rules you set.'), findsOneWidget);
         expect(find.text('New smart playlist'), findsOneWidget);
-        expect(
-          find.text('Pick rules, like Language is Japanese'),
-          findsNothing,
-          reason: 'a button has one label',
-        );
+        expect(find.text('Pick rules, like Language is Japanese'), findsOneWidget);
         expect(find.text('Calm band'), findsOneWidget);
         expect(find.text('Mood is relaxed · Artist is Made-Up Band'), findsOneWidget);
         expect(find.text('2 songs'), findsOneWidget);

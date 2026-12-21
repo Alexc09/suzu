@@ -136,6 +136,7 @@ class PlaylistsPage extends ConsumerWidget {
                   ActionRowButton(
                     icon: AppIcons.add,
                     title: l10n.smartNew,
+                    subtitle: l10n.smartNewHint,
                     onTap: () => openSmartBuilder(context, ref),
                   ),
                 ],

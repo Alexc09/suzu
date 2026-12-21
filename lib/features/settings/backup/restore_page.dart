@@ -138,6 +138,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
               ActionRowButton(
                 icon: AppIcons.fileOpen,
                 title: l10n.backupChooseFile,
+                subtitle: l10n.backupChooseFileSubtitle,
                 onTap: _chooseFile,
               ),
             ],

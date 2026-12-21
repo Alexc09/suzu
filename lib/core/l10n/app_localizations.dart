@@ -1664,6 +1664,12 @@ abstract class AppLocalizations {
   /// **'Add a folder'**
   String get musicPlacesAdd;
 
+  /// Small line under the dashed Add a folder action (Settings › Music folders and the first start).
+  ///
+  /// In en, this message translates to:
+  /// **'Like a folder on an SD card'**
+  String get musicPlacesAddHint;
+
   /// Button of the sheet that Add a folder shows while Music or Download is off the list: adds the removed Music or Download folder again (Settings › Music folders).
   ///
   /// In en, this message translates to:
@@ -3350,6 +3356,12 @@ abstract class AppLocalizations {
   /// **'Add to playlist'**
   String get playlistsAddTitle;
 
+  /// No description provided for @playlistsAddNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name it, then this song goes in first'**
+  String get playlistsAddNewHint;
+
   /// Snackbar after removing the ticked songs from a playlist in selection mode (the files stay on the phone).
   ///
   /// In en, this message translates to:
@@ -3373,6 +3385,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New smart playlist'**
   String get smartNew;
+
+  /// No description provided for @smartNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick rules, like Language is Japanese'**
+  String get smartNewHint;
 
   /// No description provided for @smartNewNumbered.
   ///
@@ -10826,6 +10844,12 @@ abstract class AppLocalizations {
   /// **'Choose a backup file…'**
   String get backupChooseFile;
 
+  /// Small line under the dashed Choose a backup file… action.
+  ///
+  /// In en, this message translates to:
+  /// **'From another folder, or a backup from your old phone'**
+  String get backupChooseFileSubtitle;
+
   /// Restore page empty state.
   ///
   /// In en, this message translates to:
@@ -12511,6 +12535,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{first}, {second} and {more} more'**
   String addManyNamesMore(String first, String second, int more);
+
+  /// Add to playlist sheet for several songs: the small line under the dashed New playlist action.
+  ///
+  /// In en, this message translates to:
+  /// **'Name it, then these {count} songs go in first'**
+  String addManyNewHint(int count);
 
   /// Add to playlist sheet for several songs: after a playlist's song count when every picked song is in it.
   ///

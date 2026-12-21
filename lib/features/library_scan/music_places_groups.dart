@@ -68,6 +68,7 @@ class MusicPlacesGroup extends StatelessWidget {
             ActionRowButton(
               icon: AppIcons.createNewFolder,
               title: l10n.musicPlacesAdd,
+              subtitle: l10n.musicPlacesAddHint,
               onTap: () => actions.add(removedDefaults: loaded.removedDefaults),
             ),
           ],
@@ -117,6 +118,7 @@ class OtherPlacesGroup extends StatelessWidget {
             ActionRowButton(
               icon: AppIcons.createNewFolder,
               title: l10n.musicPlacesOtherAdd,
+              subtitle: l10n.musicPlacesAddHint,
               onTap: actions.add,
             ),
           ],

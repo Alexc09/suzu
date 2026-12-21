@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_dimensions.dart';
 import '../theme/app_theme.dart';
+import 'dashed_border.dart';
 import 'pill_button.dart';
 import 'pressable.dart';
 
@@ -49,20 +50,35 @@ class ActionRows extends StatelessWidget {
   }
 }
 
-/// An action that adds, makes, chooses or brings back: the user's pick, look 4 "Outlined button"
-/// (2026-12-21): a 1.5 primary line with fully round ends, 48 high, the icon and words centred in
-/// primary, a verb first. A button has one label, so no line under it.
+/// An action that adds, makes, chooses or brings back: the user's pick, look 1 "Dashed outline"
+/// (2026-12-21): no fill, a 1.5 dashed line in the text colour at 40%, the card's radius, at least
+/// 56 high; the icon and name in primary, a verb first, and a small muted line under the name only
+/// when it helps.
 class ActionRowButton extends StatefulWidget {
-  const ActionRowButton({super.key, required this.icon, required this.title, required this.onTap});
+  const ActionRowButton({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String title;
+
+  /// The small line under the name ("Like a folder on an SD card"); null leaves it out.
+  final String? subtitle;
   final VoidCallback onTap;
 
-  static const double height = 48;
-  static const EdgeInsets _padding = EdgeInsets.symmetric(horizontal: 24, vertical: 4);
-  static const double _iconGap = 8;
+  static const double minHeight = 56;
+  static const EdgeInsets _padding = EdgeInsets.symmetric(
+    horizontal: AppSpacing.lg,
+    vertical: AppSpacing.sm,
+  );
+  static const double _iconGap = AppSpacing.lg;
+  static const double _subtitleGap = 2;
   static const double _lineWidth = 1.5;
+  static const double _lineOpacity = 0.4;
   static const double _hoverOpacity = 0.06;
   static const double _focusRingWidth = 2;
   static const double _focusRingGap = 2;
@@ -101,29 +117,47 @@ class _ActionRowButtonState extends State<ActionRowButton> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    const radius = AppRadii.pillRadius;
+    final text = context.appText;
+    const radius = AppRadii.cardRadius;
+    final subtitle = widget.subtitle;
     final button = DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        border: Border.all(color: colors.primary, width: ActionRowButton._lineWidth),
+      decoration: ShapeDecoration(
+        shape: DashedRoundedBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: colors.onSurface.withValues(alpha: ActionRowButton._lineOpacity),
+            width: ActionRowButton._lineWidth,
+          ),
+        ),
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: ActionRowButton.height),
+        constraints: const BoxConstraints(minHeight: ActionRowButton.minHeight),
         child: Padding(
           padding: ActionRowButton._padding,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(widget.icon, color: colors.primary),
               const SizedBox(width: ActionRowButton._iconGap),
-              Flexible(
-                child: Text(
-                  widget.title,
-                  textAlign: TextAlign.center,
-                  style: context.appText.rowTitle.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.title,
+                      style: text.rowTitle.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: ActionRowButton._subtitleGap),
+                      Text(
+                        subtitle,
+                        style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],

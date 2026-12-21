@@ -1170,6 +1170,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get musicPlacesAdd => 'Add a folder';
 
   @override
+  String get musicPlacesAddHint => 'Like a folder on an SD card';
+
+  @override
   String musicPlacesAddBack(String name) {
     return 'Add $name back';
   }
@@ -2331,6 +2334,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistsAddTitle => 'Add to playlist';
 
   @override
+  String get playlistsAddNewHint => 'Name it, then this song goes in first';
+
+  @override
   String playlistsRemovedSongsFrom(int count, String name) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2349,6 +2355,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartNew => 'New smart playlist';
+
+  @override
+  String get smartNewHint => 'Pick rules, like Language is Japanese';
 
   @override
   String smartNewNumbered(int number) {
@@ -7739,6 +7748,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupChooseFile => 'Choose a backup file…';
 
   @override
+  String get backupChooseFileSubtitle => 'From another folder, or a backup from your old phone';
+
+  @override
   String backupRestoreNoneTitle(String folder) {
     return 'No backups in $folder';
   }
@@ -9008,6 +9020,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String addManyNamesMore(String first, String second, int more) {
     return '$first, $second and $more more';
+  }
+
+  @override
+  String addManyNewHint(int count) {
+    return 'Name it, then these $count songs go in first';
   }
 
   @override

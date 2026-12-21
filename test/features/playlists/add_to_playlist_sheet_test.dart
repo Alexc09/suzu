@@ -120,7 +120,7 @@ void main() {
         );
         expect(find.text('Add to playlist'), findsOneWidget);
         expect(find.text('Paper Lanterns'), findsOneWidget);
-        expect(find.text('Name it, then this song goes in first'), findsNothing);
+        expect(find.text('Name it, then this song goes in first'), findsOneWidget);
         expect(find.text('1 song'), findsOneWidget);
         expect(find.text('2 songs · Already in'), findsOneWidget);
         expect(buttonAction(tester, 'Pick a playlist'), isNull);
@@ -297,7 +297,7 @@ void main() {
       final (db, _) = await open(tester, count: 2);
       expect(find.text('Add 2 songs to…'), findsOneWidget);
       expect(find.text('Paper Lanterns, Glass River'), findsOneWidget);
-      expect(find.text('Name it, then these 2 songs go in first'), findsNothing);
+      expect(find.text('Name it, then these 2 songs go in first'), findsOneWidget);
       await closeDatabase(tester, db);
     });
 
