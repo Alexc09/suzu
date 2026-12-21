@@ -66,6 +66,8 @@ void main() {
       expect(t.trimSong.previewLastSeconds, 3);
       expect(t.trimSong.smallStepMs, 100);
       expect(t.trimSong.bigStepMs, 1000);
+      expect(t.trimSong.decodersPerCore, 3);
+      expect(t.trimSong.maxDecoders, 12);
     });
 
     test('the play rule: 30 s, or half of a shorter song', () {
@@ -97,15 +99,25 @@ void main() {
       expect(t.trimSong.previewLastSeconds, d.trimSong.previewLastSeconds);
       expect(t.trimSong.smallStepMs, d.trimSong.smallStepMs);
       expect(t.trimSong.bigStepMs, d.trimSong.bigStepMs);
+      expect(t.trimSong.decodersPerCore, d.trimSong.decodersPerCore);
+      expect(t.trimSong.maxDecoders, d.trimSong.maxDecoders);
     });
 
     test('the effects\' own settings match the built-in defaults', () {
       final read = Tuning.parse(text).tuning.effects.settings;
       for (final setting in EffectSetting.values) {
         final t = read[setting]!, d = EffectsTuning.defaultSettings[setting]!;
-        expect([t.min, t.max, t.step, t.standard, t.byRoom], [d.min, d.max, d.step, d.standard, d.byRoom], reason: setting.name);
+        expect(
+          [t.min, t.max, t.step, t.standard, t.byRoom],
+          [d.min, d.max, d.step, d.standard, d.byRoom],
+          reason: setting.name,
+        );
         for (final room in ReverbRoom.values) {
-          expect(t.snapped(t.standardIn(room)), t.standardIn(room), reason: '${setting.name} is on a step');
+          expect(
+            t.snapped(t.standardIn(room)),
+            t.standardIn(room),
+            reason: '${setting.name} is on a step',
+          );
         }
       }
     });
@@ -114,10 +126,18 @@ void main() {
       final json = jsonDecode(text) as Map<String, Object?>;
       final effects = json['effects']! as Map<String, Object?>;
       final settings = effects['settings']! as Map<String, Object?>;
-      settings['reverbDecay'] = {'min': 0.2, 'max': 99, 'step': 0.1, 'standard': {'smallRoom': 0.3, 'stage': 1.2, 'hall': 3.1}};
+      settings['reverbDecay'] = {
+        'min': 0.2,
+        'max': 99,
+        'step': 0.1,
+        'standard': {'smallRoom': 0.3, 'stage': 1.2, 'hall': 3.1},
+      };
       final parsed = Tuning.parse(jsonEncode(json));
       expect(parsed.tuning.effects.settingOf(EffectSetting.reverbDecay).max, 8);
-      expect(parsed.tuning.effects.settingOf(EffectSetting.reverbDecay).standardIn(ReverbRoom.hall), 3.1);
+      expect(
+        parsed.tuning.effects.settingOf(EffectSetting.reverbDecay).standardIn(ReverbRoom.hall),
+        3.1,
+      );
       expect(parsed.problems.single, contains('reverbDecay.max'));
     });
 

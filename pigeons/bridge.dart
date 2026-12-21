@@ -1447,21 +1447,30 @@ class TrimResult {
 }
 
 // Async because each call decodes or writes files, or shows the system prompt.
+/// How many platform decoders may read one song side by side (tuning.json `trimSong`): one
+/// decoder's speed is mostly the time each packet takes to go to Android's decoder and back.
+class TrimDecoding {
+  TrimDecoding({required this.decodersPerCore, required this.maxDecoders});
+
+  int decodersPerCore;
+  int maxDecoders;
+}
+
 @HostApi()
 abstract class TrimHostApi {
   /// The song's file type, whether it can be cut, and its length.
   @async
   TrimSongInfo readTrimInfo(int mediaStoreId);
 
-  /// The whole song's waveform.
+  /// The whole song's waveform. [decoding] says how many decoders may read it side by side.
   @async
-  TrimWaveformData loadWaveform(int mediaStoreId);
+  TrimWaveformData loadWaveform(int mediaStoreId, TrimDecoding decoding);
 
   /// Asks for write access (one system prompt, not again when already granted), cuts the song
   /// to [startMs]–[endMs] through a checked copy in the cache, writes it over the file and has
   /// the media store read it again.
   @async
-  TrimResult trimSong(int mediaStoreId, int startMs, int endMs);
+  TrimResult trimSong(int mediaStoreId, int startMs, int endMs, TrimDecoding decoding);
 
   /// Plays [fromMs]–[toMs] of the song on a small player of its own (not the app's queue).
   @async

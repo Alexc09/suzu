@@ -29,15 +29,25 @@ class PigeonTrimService implements TrimService {
   }
 
   @override
-  Future<TrimWaveformLevels> loadWaveform(int mediaStoreId) async {
-    final data = await _hostApi.loadWaveform(mediaStoreId);
+  Future<TrimWaveformLevels> loadWaveform(
+    int mediaStoreId, {
+    required TrimDecoders decoding,
+  }) async {
+    final data = await _hostApi.loadWaveform(mediaStoreId, _decoding(decoding));
     return TrimWaveformLevels(levels: data.levels, blockMs: data.blockMs);
   }
 
   @override
-  Future<TrimOutcome> trim(int mediaStoreId, {required int startMs, required int endMs}) async {
+  Future<TrimOutcome> trim(
+    int mediaStoreId, {
+    required int startMs,
+    required int endMs,
+    required TrimDecoders decoding,
+  }) async {
     try {
-      return trimOutcomeFromBridge(await _hostApi.trimSong(mediaStoreId, startMs, endMs));
+      return trimOutcomeFromBridge(
+        await _hostApi.trimSong(mediaStoreId, startMs, endMs, _decoding(decoding)),
+      );
     } on PlatformException catch (error) {
       // Another system prompt is showing: nothing was allowed this time.
       if (error.code == PigeonSystemService.pickerBusyCode) {
@@ -58,6 +68,9 @@ class PigeonTrimService implements TrimService {
 
   @override
   Future<void> stopPreview() => _hostApi.stopPreview();
+
+  static pg.TrimDecoding _decoding(TrimDecoders decoding) =>
+      pg.TrimDecoding(decodersPerCore: decoding.perCore, maxDecoders: decoding.max);
 
   @override
   Stream<TrimPreviewMoment> get previewPlaying => _previewPlaying.stream;

@@ -4,7 +4,9 @@ import android.content.ContentResolver
 import android.graphics.Rect
 import android.media.MediaExtractor
 import android.os.Build
+import android.os.SystemClock
 import android.provider.MediaStore
+import android.system.Os
 import dev.musicplayer.music_player.analysis.AudioDecodeException
 import dev.musicplayer.music_player.songwrite.SongFileType
 import dev.musicplayer.music_player.system.PickerBusyException
@@ -16,9 +18,11 @@ import dev.musicplayer.music_player.trim.CheckingSongCutter
 import dev.musicplayer.music_player.trim.DecoderTrimAudio
 import dev.musicplayer.music_player.trim.Mp4AudioCutter
 import dev.musicplayer.music_player.trim.SafeTrim
+import dev.musicplayer.music_player.trim.SongFileStamp
 import dev.musicplayer.music_player.trim.TrimFileTypes
 import dev.musicplayer.music_player.trim.TrimPreview
 import dev.musicplayer.music_player.trim.TrimRange
+import dev.musicplayer.music_player.trim.WaveformCache
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +44,7 @@ class TrimBridge(
     previewOf: (TrimPreview.Listener) -> TrimPreview,
 ) : TrimHostApi {
     private val scope: CoroutineScope = MainScope()
+    private val waveforms = WaveformCache(CACHED_SONGS)
     private val preview = previewOf(object : TrimPreview.Listener {
         override fun onPlaying(isPlaying: Boolean, positionMs: Long) = tell { events.onPreviewPlaying(isPlaying, positionMs) }
 
@@ -75,16 +80,25 @@ class TrimBridge(
         )
     }
 
-    override suspend fun loadWaveform(mediaStoreId: Long): TrimWaveformData = withContext(Dispatchers.IO) {
-        try {
-            val waveform = audio.waveform(MediaStoreSongFileStore.uriOf(mediaStoreId))
-            TrimWaveformData(waveform.levels, waveform.blockMs)
+    override suspend fun loadWaveform(mediaStoreId: Long, decoding: TrimDecoding): TrimWaveformData =
+        withContext(Dispatchers.IO) { waveformOf(mediaStoreId, decoding) }
+
+    private fun waveformOf(mediaStoreId: Long, decoding: TrimDecoding): TrimWaveformData {
+        audio.useDecoders(decoding.decodersPerCore.toInt(), decoding.maxDecoders.toInt())
+        val stamp = stampOf(mediaStoreId)
+        val waveform = stamp?.let(waveforms::get) ?: try {
+            audio.waveform(MediaStoreSongFileStore.uriOf(mediaStoreId)).also { waveform ->
+                // Kept only when the file did not change while it was read.
+                if (stamp != null && stampOf(mediaStoreId) == stamp) waveforms.put(stamp, waveform)
+            }
         } catch (e: AudioDecodeException) {
             throw BridgeError(DECODE_FAILED_CODE, e.message, null)
         }
+        return TrimWaveformData(waveform.levels, waveform.blockMs)
     }
 
-    override suspend fun trimSong(mediaStoreId: Long, startMs: Long, endMs: Long): TrimResult {
+    override suspend fun trimSong(mediaStoreId: Long, startMs: Long, endMs: Long, decoding: TrimDecoding): TrimResult {
+        audio.useDecoders(decoding.decodersPerCore.toInt(), decoding.maxDecoders.toInt())
         preview.stop()
         val before = withContext(Dispatchers.IO) { facts(mediaStoreId) }
             ?: return TrimResult(TrimProblem.FILE_NOT_FOUND, 0, 0, 0)
@@ -100,7 +114,18 @@ class TrimBridge(
         if (!isGranted) return failed(TrimProblem.ACCESS_DENIED)
         // An end at (or past) the song's length means the end handle was not moved: keep it all.
         val range = TrimRange(startMs, endMs.takeIf { it < before.durationMs })
-        val outcome = withContext(Dispatchers.IO) { safeTrim.trim(mediaStoreId, range) }
+        // The song's decoded length from its waveform, while the file is still the one that was read.
+        val songMs = {
+            stampOf(mediaStoreId)?.let(waveforms::get)?.durationMs.also {
+                Log.i(TAG, if (it == null) "Song length not known; decoding the song" else "Song length known: $it ms")
+            }
+        }
+        val outcome = withContext(Dispatchers.IO) {
+            val startedAt = SystemClock.elapsedRealtime()
+            safeTrim.trim(mediaStoreId, range, songMs).also {
+                Log.i(TAG, "Trim of song $mediaStoreId took ${SystemClock.elapsedRealtime() - startedAt} ms")
+            }
+        }
         outcome.problem?.let {
             Log.w(TAG, "Trim of song $mediaStoreId failed: $it")
             return failed(it, outcome.rescuedPath)
@@ -153,6 +178,21 @@ class TrimBridge(
         return null
     }
 
+    private fun stampOf(mediaStoreId: Long): SongFileStamp? = try {
+        resolver.openFileDescriptor(MediaStoreSongFileStore.uriOf(mediaStoreId), "r")?.use {
+            val stat = Os.fstat(it.fileDescriptor)
+            val modifiedNs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                stat.st_mtim.tv_sec * NANOS_PER_SECOND + stat.st_mtim.tv_nsec
+            } else {
+                stat.st_mtime * NANOS_PER_SECOND
+            }
+            SongFileStamp(mediaStoreId, stat.st_size, modifiedNs)
+        }
+    } catch (e: Exception) {
+        // Not readable now (gone, no access): nothing is taken from the cache.
+        null
+    }
+
     private fun realExtension(mediaStoreId: Long, named: String): String = try {
         resolver.openInputStream(MediaStoreSongFileStore.uriOf(mediaStoreId))?.use { SongFileType.extensionOf(named, it) } ?: named
     } catch (e: java.io.IOException) {
@@ -185,5 +225,9 @@ class TrimBridge(
         const val TAG = "TrimBridge"
         const val FILE_NOT_FOUND_CODE = "file-not-found"
         const val DECODE_FAILED_CODE = "decode-failed"
+        const val NANOS_PER_SECOND = 1_000_000_000L
+
+        /** Waveforms kept: a few songs' worth (about 25 KB for 10 minutes each). */
+        const val CACHED_SONGS = 8
     }
 }

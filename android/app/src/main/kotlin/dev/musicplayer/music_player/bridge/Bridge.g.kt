@@ -2695,6 +2695,52 @@ data class TrimResult (
 }
 
 /**
+ * How many platform decoders may read one song side by side (tuning.json `trimSong`): one
+ * decoder's speed is mostly the time each packet takes to go to Android's decoder and back.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class TrimDecoding (
+  val decodersPerCore: Long,
+  val maxDecoders: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TrimDecoding {
+      val decodersPerCore = pigeonVar_list[0] as Long
+      val maxDecoders = pigeonVar_list[1] as Long
+      return TrimDecoding(decodersPerCore, maxDecoders)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      decodersPerCore,
+      maxDecoders,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TrimDecoding
+    return BridgePigeonUtils.deepEquals(this.decodersPerCore, other.decodersPerCore) && BridgePigeonUtils.deepEquals(this.maxDecoders, other.maxDecoders)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.decodersPerCore)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.maxDecoders)
+    return result
+  }
+  override fun toString(): String {
+    return "TrimDecoding(decodersPerCore=$decodersPerCore, maxDecoders=$maxDecoders)"
+  }
+}
+
+/**
  * One song file to put in the zip.
  *
  * Generated class from Pigeon that represents data sent in messages.
@@ -3242,30 +3288,35 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       179.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ZipSong.fromList(it)
+          TrimDecoding.fromList(it)
         }
       }
       180.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongZipRequest.fromList(it)
+          ZipSong.fromList(it)
         }
       }
       181.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BrokenSong.fromList(it)
+          SongZipRequest.fromList(it)
         }
       }
       182.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongPutBackResult.fromList(it)
+          BrokenSong.fromList(it)
         }
       }
       183.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ChordData.fromList(it)
+          SongPutBackResult.fromList(it)
         }
       }
       184.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          ChordData.fromList(it)
+        }
+      }
+      185.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           SongChordsData.fromList(it)
         }
@@ -3475,28 +3526,32 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
         stream.write(178)
         writeValue(stream, value.toList())
       }
-      is ZipSong -> {
+      is TrimDecoding -> {
         stream.write(179)
         writeValue(stream, value.toList())
       }
-      is SongZipRequest -> {
+      is ZipSong -> {
         stream.write(180)
         writeValue(stream, value.toList())
       }
-      is BrokenSong -> {
+      is SongZipRequest -> {
         stream.write(181)
         writeValue(stream, value.toList())
       }
-      is SongPutBackResult -> {
+      is BrokenSong -> {
         stream.write(182)
         writeValue(stream, value.toList())
       }
-      is ChordData -> {
+      is SongPutBackResult -> {
         stream.write(183)
         writeValue(stream, value.toList())
       }
-      is SongChordsData -> {
+      is ChordData -> {
         stream.write(184)
+        writeValue(stream, value.toList())
+      }
+      is SongChordsData -> {
+        stream.write(185)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -5971,14 +6026,14 @@ interface PlaybackSettingsHostApi {
 interface TrimHostApi {
   /** The song's file type, whether it can be cut, and its length. */
   suspend fun readTrimInfo(mediaStoreId: Long): TrimSongInfo
-  /** The whole song's waveform. */
-  suspend fun loadWaveform(mediaStoreId: Long): TrimWaveformData
+  /** The whole song's waveform. [decoding] says how many decoders may read it side by side. */
+  suspend fun loadWaveform(mediaStoreId: Long, decoding: TrimDecoding): TrimWaveformData
   /**
    * Asks for write access (one system prompt, not again when already granted), cuts the song
    * to [startMs]–[endMs] through a checked copy in the cache, writes it over the file and has
    * the media store read it again.
    */
-  suspend fun trimSong(mediaStoreId: Long, startMs: Long, endMs: Long): TrimResult
+  suspend fun trimSong(mediaStoreId: Long, startMs: Long, endMs: Long, decoding: TrimDecoding): TrimResult
   /** Plays [fromMs]–[toMs] of the song on a small player of its own (not the app's queue). */
   suspend fun startPreview(mediaStoreId: Long, fromMs: Long, toMs: Long)
   suspend fun stopPreview()
@@ -6022,9 +6077,10 @@ interface TrimHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val mediaStoreIdArg = args[0] as Long
+            val decodingArg = args[1] as TrimDecoding
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.loadWaveform(mediaStoreIdArg))
+                listOf(api.loadWaveform(mediaStoreIdArg, decodingArg))
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }
@@ -6043,9 +6099,10 @@ interface TrimHostApi {
             val mediaStoreIdArg = args[0] as Long
             val startMsArg = args[1] as Long
             val endMsArg = args[2] as Long
+            val decodingArg = args[3] as TrimDecoding
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.trimSong(mediaStoreIdArg, startMsArg, endMsArg))
+                listOf(api.trimSong(mediaStoreIdArg, startMsArg, endMsArg, decodingArg))
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }

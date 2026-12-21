@@ -40,7 +40,10 @@ class FakeTrimService implements TrimService {
       files[mediaStoreId] ?? (throw StateError('No file for $mediaStoreId'));
 
   @override
-  Future<TrimWaveformLevels> loadWaveform(int mediaStoreId) async {
+  Future<TrimWaveformLevels> loadWaveform(
+    int mediaStoreId, {
+    required TrimDecoders decoding,
+  }) async {
     await waveformGate?.future;
     if (isWaveformBroken) throw Exception('decode-failed');
     final blockCount = (files[mediaStoreId]!.durationMs / blockMs).ceil();
@@ -51,7 +54,12 @@ class FakeTrimService implements TrimService {
   }
 
   @override
-  Future<TrimOutcome> trim(int mediaStoreId, {required int startMs, required int endMs}) async {
+  Future<TrimOutcome> trim(
+    int mediaStoreId, {
+    required int startMs,
+    required int endMs,
+    required TrimDecoders decoding,
+  }) async {
     trims.add((mediaStoreId: mediaStoreId, startMs: startMs, endMs: endMs));
     await trimGate?.future;
     final file = files[mediaStoreId]!;

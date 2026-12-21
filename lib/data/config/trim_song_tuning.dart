@@ -7,6 +7,8 @@ class TrimSongTuning {
     this.previewLastSeconds = 3,
     this.smallStepMs = 100,
     this.bigStepMs = 1000,
+    this.decodersPerCore = 3,
+    this.maxDecoders = 12,
   });
 
   factory TrimSongTuning._read(_Reader r) {
@@ -16,6 +18,8 @@ class TrimSongTuning {
       previewLastSeconds: r.integer('previewLastSeconds', d.previewLastSeconds, min: 1, max: 60),
       smallStepMs: r.integer('smallStepMs', d.smallStepMs, min: 10, max: 10000),
       bigStepMs: r.integer('bigStepMs', d.bigStepMs, min: 10, max: 60000),
+      decodersPerCore: r.integer('decodersPerCore', d.decodersPerCore, min: 1, max: 8),
+      maxDecoders: r.integer('maxDecoders', d.maxDecoders, min: 1, max: 32),
     );
   }
 
@@ -29,4 +33,11 @@ class TrimSongTuning {
   /// screen-reader step, and the grid a dragged handle snaps to.
   final int smallStepMs;
   final int bigStepMs;
+
+  /// Reading a song for its waveform and checking a cut: decoders side by side per core of the
+  /// phone, and at most this many. More than one per core helps: a decoder mostly waits for
+  /// Android to pass it each packet (10-minute M4A on the test emulator, 4 cores: 4 decoders
+  /// 34-39 s, 12 decoders 7 s).
+  final int decodersPerCore;
+  final int maxDecoders;
 }

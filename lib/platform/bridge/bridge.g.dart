@@ -2803,6 +2803,58 @@ class TrimResult {
   }
 }
 
+/// How many platform decoders may read one song side by side (tuning.json `trimSong`): one
+/// decoder's speed is mostly the time each packet takes to go to Android's decoder and back.
+class TrimDecoding {
+  TrimDecoding({
+    required this.decodersPerCore,
+    required this.maxDecoders,
+  });
+
+  int decodersPerCore;
+
+  int maxDecoders;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      decodersPerCore,
+      maxDecoders,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static TrimDecoding decode(Object result) {
+    result as List<Object?>;
+    return TrimDecoding(
+      decodersPerCore: result[0]! as int,
+      maxDecoders: result[1]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TrimDecoding || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(decodersPerCore, other.decodersPerCore) && _deepEquals(maxDecoders, other.maxDecoders);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TrimDecoding(decodersPerCore: $decodersPerCore, maxDecoders: $maxDecoders)';
+  }
+}
+
 /// One song file to put in the zip.
 class ZipSong {
   ZipSong({
@@ -3308,23 +3360,26 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is TrimResult) {
       buffer.putUint8(178);
       writeValue(buffer, value.encode());
-    }    else if (value is ZipSong) {
+    }    else if (value is TrimDecoding) {
       buffer.putUint8(179);
       writeValue(buffer, value.encode());
-    }    else if (value is SongZipRequest) {
+    }    else if (value is ZipSong) {
       buffer.putUint8(180);
       writeValue(buffer, value.encode());
-    }    else if (value is BrokenSong) {
+    }    else if (value is SongZipRequest) {
       buffer.putUint8(181);
       writeValue(buffer, value.encode());
-    }    else if (value is SongPutBackResult) {
+    }    else if (value is BrokenSong) {
       buffer.putUint8(182);
       writeValue(buffer, value.encode());
-    }    else if (value is ChordData) {
+    }    else if (value is SongPutBackResult) {
       buffer.putUint8(183);
       writeValue(buffer, value.encode());
-    }    else if (value is SongChordsData) {
+    }    else if (value is ChordData) {
       buffer.putUint8(184);
+      writeValue(buffer, value.encode());
+    }    else if (value is SongChordsData) {
+      buffer.putUint8(185);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -3449,16 +3504,18 @@ class _PigeonCodec extends StandardMessageCodec {
       case 178:
         return TrimResult.decode(readValue(buffer)!);
       case 179:
-        return ZipSong.decode(readValue(buffer)!);
+        return TrimDecoding.decode(readValue(buffer)!);
       case 180:
-        return SongZipRequest.decode(readValue(buffer)!);
+        return ZipSong.decode(readValue(buffer)!);
       case 181:
-        return BrokenSong.decode(readValue(buffer)!);
+        return SongZipRequest.decode(readValue(buffer)!);
       case 182:
-        return SongPutBackResult.decode(readValue(buffer)!);
+        return BrokenSong.decode(readValue(buffer)!);
       case 183:
-        return ChordData.decode(readValue(buffer)!);
+        return SongPutBackResult.decode(readValue(buffer)!);
       case 184:
+        return ChordData.decode(readValue(buffer)!);
+      case 185:
         return SongChordsData.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -5755,15 +5812,15 @@ class TrimHostApi {
     return pigeonVar_replyValue! as TrimSongInfo;
   }
 
-  /// The whole song's waveform.
-  Future<TrimWaveformData> loadWaveform(int mediaStoreId) async {
+  /// The whole song's waveform. [decoding] says how many decoders may read it side by side.
+  Future<TrimWaveformData> loadWaveform(int mediaStoreId, TrimDecoding decoding) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.TrimHostApi.loadWaveform$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreId]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreId, decoding]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
         pigeonVar_replyList,
@@ -5777,14 +5834,14 @@ class TrimHostApi {
   /// Asks for write access (one system prompt, not again when already granted), cuts the song
   /// to [startMs]–[endMs] through a checked copy in the cache, writes it over the file and has
   /// the media store read it again.
-  Future<TrimResult> trimSong(int mediaStoreId, int startMs, int endMs) async {
+  Future<TrimResult> trimSong(int mediaStoreId, int startMs, int endMs, TrimDecoding decoding) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.TrimHostApi.trimSong$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreId, startMs, endMs]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreId, startMs, endMs, decoding]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
         pigeonVar_replyList,

@@ -81,17 +81,26 @@ class TrimOutcome {
   bool get isSaved => problem == null;
 }
 
+/// How many of Android's decoders may read one song side by side (tuning.json `trimSong`).
+typedef TrimDecoders = ({int perCore, int max});
+
 /// Cuts silence off a song's start or end and saves the file in place (Kotlin `trim/`), plus the
 /// page's waveform and its own small preview player.
 abstract interface class TrimService {
   Future<TrimFileInfo> readInfo(int mediaStoreId);
 
-  /// The whole song's waveform (decodes the file, so it takes a moment).
-  Future<TrimWaveformLevels> loadWaveform(int mediaStoreId);
+  /// The whole song's waveform (decodes the file, so it takes a moment), with up to
+  /// [decoding]'s decoders side by side.
+  Future<TrimWaveformLevels> loadWaveform(int mediaStoreId, {required TrimDecoders decoding});
 
   /// Asks for write access (one system prompt at most), then cuts the file to
   /// [startMs]–[endMs]. An [endMs] at the song's length keeps it to its end.
-  Future<TrimOutcome> trim(int mediaStoreId, {required int startMs, required int endMs});
+  Future<TrimOutcome> trim(
+    int mediaStoreId, {
+    required int startMs,
+    required int endMs,
+    required TrimDecoders decoding,
+  });
 
   /// Plays [fromMs]–[toMs] on the preview player (not the app's queue).
   Future<void> startPreview(int mediaStoreId, {required int fromMs, required int toMs});

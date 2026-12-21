@@ -248,7 +248,9 @@
     "closestViewSeconds": 5,
     "previewLastSeconds": 3,
     "smallStepMs": 100,
-    "bigStepMs": 1000
+    "bigStepMs": 1000,
+    "decodersPerCore": 3,
+    "maxDecoders": 12
   },
   "longMixes": {
     "minMinutes": 20,

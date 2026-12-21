@@ -104,6 +104,7 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
 
   TrimService get _service => ref.read(trimServiceProvider);
   TrimSongTuning get _tuning => ref.read(tuningProvider).trimSong;
+  TrimDecoders get _decoding => (perCore: _tuning.decodersPerCore, max: _tuning.maxDecoders);
 
   /// Whether the preview player may be playing (state can't be read while the page closes).
   bool _mayBePreviewing = false;
@@ -152,7 +153,7 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
         );
         return;
       }
-      final waveform = await _service.loadWaveform(song.mediaStoreId);
+      final waveform = await _service.loadWaveform(song.mediaStoreId, decoding: _decoding);
       if (!ref.mounted) return;
       state = state.copyWith(
         view: TrimPageView.ready,
@@ -323,6 +324,7 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
         song.mediaStoreId,
         startMs: selection.startMs,
         endMs: selection.endMs,
+        decoding: _decoding,
       );
       if (outcome.isSaved) await seams.afterTrim(songId, outcome);
       return TrimSaveResult(
