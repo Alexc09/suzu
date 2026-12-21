@@ -44,7 +44,7 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
-    ListSource source = ListSource.other,
+    required ListSource source,
     int? listId,
   }) => _controller.playSongs(
     songIds,
@@ -60,7 +60,7 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
     List<int> songIds, {
     required String listName,
     bool withOptions = false,
-    ListSource source = ListSource.other,
+    required ListSource source,
     int? listId,
   }) => _ref
       .read(shuffleFlowProvider)
