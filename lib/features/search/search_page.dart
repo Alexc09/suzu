@@ -45,8 +45,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   /// Whether the page has been on screen yet. The tab's page is built at app start, hidden.
   bool _hasBeenShown = false;
 
-  /// False while the page is hidden; passed to the field, which applies it to [_fieldFocus].
-  bool _fieldCanFocus = false;
+  /// False while the page is hidden; passed to the field, which applies it to [_fieldFocus]. A
+  /// notifier, so only the field is built again when it changes (on the page's second frame).
+  final ValueNotifier<bool> _fieldCanFocus = ValueNotifier(false);
+
+  /// [_header] and what it was built from.
+  ((AppLocalizations, SearchViewModel, bool, List<SearchBlock>), Widget)? _cachedHeader;
 
   NotifierProvider<SearchViewModel, SearchState> get _provider =>
       searchViewModelProvider(AppLocalizations.of(context).playlistsFavourites);
@@ -59,14 +63,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!TickerMode.valuesOf(context).enabled) {
-      _fieldCanFocus = false;
+      _fieldCanFocus.value = false;
       return;
     }
-    if (_fieldCanFocus) return;
+    if (_fieldCanFocus.value) return;
     // A frame later, so the focus Flutter restores as the page comes back skips the field.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !TickerMode.valuesOf(context).enabled) return;
-      setState(() => _fieldCanFocus = true);
+      _fieldCanFocus.value = true;
       final isFirstShow = !_hasBeenShown;
       _hasBeenShown = true;
       if (isFirstShow && _text.text.isEmpty) {
@@ -81,6 +85,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   void dispose() {
     _text.dispose();
     _fieldFocus.dispose();
+    _fieldCanFocus.dispose();
     super.dispose();
   }
 
@@ -104,38 +109,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       hasAppButtons: false,
       // The field and the filter row stay under the top bar while results scroll (design
       // `.search-top`: 12 above the field, 4 below the rows).
-      header: Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SearchTextField(
-              controller: _text,
-              focusNode: _fieldFocus,
-              canFocus: _fieldCanFocus,
-              label: l10n.searchFieldLabel,
-              hint: l10n.searchFieldHint,
-              onChanged: viewModel.setQuery,
-              onSubmitted: viewModel.rememberQuery,
-            ),
-            if (state.isAiEnabled)
-              SearchFilterRow(
-                blocks: state.blocks,
-                onOpen: (kind) {
-                  _fieldFocus.unfocus();
-                  showSearchPickerSheet(context, _provider, kind);
-                },
-              ),
-            if (state.hasBlocks)
-              SearchBlocksRow(
-                blocks: state.blocks,
-                onRemove: viewModel.removeBlock,
-                onFlip: viewModel.flipJoin,
-                onClear: viewModel.clearBlocks,
-              ),
-          ],
-        ),
-      ),
+      header: _header(l10n, state, viewModel),
       slivers: [
         if (state.isLoading)
           const SliverToBoxAdapter(child: ListSkeleton(rowCount: 4))
@@ -197,6 +171,51 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         ],
       ],
     );
+  }
+
+  /// The field and the rows under it: the same widget while what they show stays, so a new
+  /// letter or new results do not build the field and the top bar's contents again.
+  Widget _header(AppLocalizations l10n, SearchState state, SearchViewModel viewModel) {
+    final key = (l10n, viewModel, state.isAiEnabled, state.blocks);
+    final cached = _cachedHeader;
+    if (cached != null && cached.$1 == key) return cached.$2;
+    final header = Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ValueListenableBuilder<bool>(
+            valueListenable: _fieldCanFocus,
+            builder: (context, canFocus, _) => SearchTextField(
+              controller: _text,
+              focusNode: _fieldFocus,
+              canFocus: canFocus,
+              label: l10n.searchFieldLabel,
+              hint: l10n.searchFieldHint,
+              onChanged: viewModel.setQuery,
+              onSubmitted: viewModel.rememberQuery,
+            ),
+          ),
+          if (state.isAiEnabled)
+            SearchFilterRow(
+              blocks: state.blocks,
+              onOpen: (kind) {
+                _fieldFocus.unfocus();
+                showSearchPickerSheet(context, _provider, kind);
+              },
+            ),
+          if (state.hasBlocks)
+            SearchBlocksRow(
+              blocks: state.blocks,
+              onRemove: viewModel.removeBlock,
+              onFlip: viewModel.flipJoin,
+              onClear: viewModel.clearBlocks,
+            ),
+        ],
+      ),
+    );
+    _cachedHeader = (key, header);
+    return header;
   }
 
   /// "Add to search:", the blocks' sentence, "Showing results for …" and no results.
