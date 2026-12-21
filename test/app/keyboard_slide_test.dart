@@ -9,7 +9,6 @@ import 'package:music_player/core/navigation/shell_routes.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
-import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/search/search_lyrics_source.dart';
 import 'package:music_player/features/search/search_page.dart';
