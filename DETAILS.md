@@ -21,7 +21,9 @@ Contents:
 11. [The effects chain](#the-effects-chain)
 12. [Hi-res audio](#hi-res-audio)
 13. [Long mixes](#long-mixes)
-14. [Backups and what is stored where](#backups-and-what-is-stored-where)
+14. [The queue and "Playing from"](#the-queue-and-playing-from)
+15. [Trim song](#trim-song)
+16. [Backups and what is stored where](#backups-and-what-is-stored-where)
 
 ## How the app is split
 
@@ -461,7 +463,8 @@ Where in the code: `lib/data/logic/smart_rules.dart`, `smart_rule_matching.dart`
 ## Loudness levelling
 
 Where in the code: `K/analysis/R128Loudness.kt` (the measurement), `K/sound/SongLevelling.kt`,
-`K/sound/ReplayGainTags.kt`, `K/sound/SongLoudnessLookup.kt` (the gain).
+`K/sound/ReplayGainTags.kt`, `K/sound/SongLoudnessLookup.kt` (the gain), `K/sound/SongLoudnessStore.kt`,
+`lib/app/wiring/song_loudness_sync.dart`.
 
 **Measuring.** While a song is analysed, `R128Loudness` computes its integrated loudness in LUFS (ITU-R BS.1770-4 /
 EBU R128). It is plain Kotlin, not libebur128. It follows libebur128 and pyloudnorm:
@@ -482,6 +485,16 @@ EBU R128). It is plain Kotlin, not libebur128. It follows libebur128 and pyloudn
 The gain is `target − song loudness`, limited to between −20 dB and +10 dB. The targets are Quiet −18, Normal −14 and
 Loud −11 LUFS (`sound.loudnessTargetsLufs`). Each output has its own setting. A gain change glides over 30 ms, so it
 never clicks. The peak limiter catches the peaks of any boost (see below).
+
+**Where the player finds the measured loudness.** The playback service also runs while Flutter does not, so it keeps
+its own copy of each song's loudness, by the song's MediaStore id, in `SharedPreferences` (`SongLoudnessStore`). The
+analysis writes it as soon as a song is measured, and a restored backup fills it in. The database keeps a copy too
+(table `SongAnalysis`). `SongLoudnessSync` sends the database's values to the player when the app starts and whenever
+the tables `Songs` or `SongAnalysis` change, and it sends only the values that differ from the last ones sent. So when
+Android gives a song a new MediaStore id, the player gets the song's loudness under the new id, and the song is not
+measured again. `song_tempo_sync.dart` does the same for each song's BPM (the analysis's, or the one the user set),
+which the delay effect uses; it also listens to the user's tag fixes, and it sends the whole list when any value
+changed.
 
 ## The equalizer
 
@@ -540,8 +553,12 @@ Every value in the average was at most the delayed frame's own needed gain, so t
 
 ### Speed and pitch
 
-Speed goes from 0.5 to 2.0, and pitch from −6 to +6 semitones in whole semitones (`speedPitch`). Pitch never changes
-the speed. They run in Sonic, before the sound engine.
+Speed goes from 0.5 to 2.0 in steps of 0.05 (`speedPitch.speedStep`), and pitch from −6 to +6 semitones in whole
+semitones (`speedPitch`). Pitch never changes the speed. They run in Sonic, before the sound engine.
+
+With "Pitch follows speed" on, the pitch moves with the speed, like a record: 12 × log2(speed) semitones, so 0.85× is
+−2.81 semitones (`SpeedPitch.recordPitchOf` in `lib/data/playback/speed_pitch.dart`). Then the player resamples and
+does not time-stretch.
 
 ## The effects chain
 
@@ -573,14 +590,40 @@ does not run, so the sound is bit for bit as it was.
   (`loudness_correction.h`) takes that back. The notes say that at the end of every setting the level stays within
   1.5 dB of the plain sound on a test song and on pink noise.
 - **Ready-made sounds** (Slowed + reverb, Nightcore, Vaporwave, Lo-fi, Old radio, Dreamy, Cathedral, Sing along) are
-  lists of effect amounts, knob values and a speed in `tuning.json`. Slowed + reverb and Nightcore change speed with
-  "Pitch follows speed" on: like a record, the pitch moves with the speed, so the player resamples and never
-  time-stretches.
+  lists of effect amounts, knob values and a speed in `tuning.json` (`effects.readyMade`). Slowed + reverb (0.85×),
+  Nightcore (1.25×) and Vaporwave (0.75×) change speed with "Pitch follows speed" on: like a record, the pitch moves
+  with the speed, so the player resamples and never time-stretches.
 - **8D** in a mono file: a file with one channel plays with one channel, except while 8D is on. Then the channel goes to
   both ears and the steps work on two channels. Because Media3 fixes the channel count when it is set up, switching 8D
   on during a mono file asks the output to configure again, which makes a short break in the music, only at that switch
   (`StereoSwitchingSink` in `SoundRenderersFactory.kt`). A song counts as mono when it has one channel, or two that
   stay the same for 3 s (`MonoDetector.kt`).
+
+### Your sounds
+
+Where in the code: `lib/data/sound/own_sound.dart`, `own_sounds.dart`, `own_sounds_codec.dart`, `effects_state.dart`,
+`effects_controller.dart`, `lib/data/playback/speed_pitch.dart`, `lib/features/sound/effects/`; the numbers under
+`effects.ownSounds` in `tuning.json`.
+
+In "EQ & FX" the user can save what is set as a sound of their own, under "Your sounds". A sound holds the effects that
+are on, with their rooms and knobs, and a speed and pitch. It never holds the equalizer, because the equalizer belongs
+to each output.
+
+- **Speed and pitch.** The sheet sets them with the same sliders as the player (`speed_pitch_sliders.dart`). 1× and
+  0 st are no part of a sound: a slider moved back there takes the value out of the sound. A sound's speed and pitch
+  play in place of the user's own, which are kept: the user's own play while the main switch is off, and they come
+  back when another sound is picked that sets no speed or pitch (`SpeedPitch.lentTo`).
+- **Saving.** What the save button does depends on what is set (`SaveMode` in `effects_state.dart`). A ready-made sound
+  as it is can be copied ("Copy"). A ready-made sound that was changed, or effects set by hand, can only become a new
+  sound; the ready-made one stays as it is. One of Your sounds that was changed can be saved into it or as a new sound.
+- **Rename and delete** come with Undo, which still works after the sheet is closed. A name has at most 30 letters
+  (`mostNameLength`), and its length shows from 20 letters (`nameCountFrom`).
+- **Where they are kept.** In the app's settings, so they are in backups too. A restore takes the backup's sounds; a
+  backup made before Your sounds existed keeps the phone's own (`backup_service.dart`).
+- **The main switch.** There is no Clear button. With the switch off, the song plays with none of the effects and at
+  the user's own speed and pitch; the sound's effects, speed and pitch stay set for when it is on again (`setOn` in
+  `effects_controller.dart`). Picking another sound replaces what is set. A tap on the sound that is picked clears it,
+  or, while the switch is off, turns the switch on.
 
 ## Hi-res audio
 
@@ -612,6 +655,125 @@ For a mix, Tempo and Key show "Mix". Tempo and key filters and smart rules skip 
 The analysis keeps memory flat for long files: tags use the streaming patch tagger, tempo and key use only the middle
 600 s, the language uses the middle 30 s, and loudness streams.
 
+## The queue and "Playing from"
+
+Where in the code: `K/playback/SavedQueue.kt`, `SavedQueueKeeper.kt`, `QueueResumption.kt`, `SavedQueueRestoreLink.kt`,
+`PlaybackService.kt`; `lib/features/player_bar/player_controller.dart`, `lib/data/settings/playback_session_store.dart`,
+`lib/app/wiring/playing_playlist.dart`, `lib/core/navigation/list_place.dart`, `lib/features/mixes/mix_wording.dart`.
+
+The queue lives in the Kotlin playback service, so it outlives the Flutter screens. The app keeps what only it knows
+about the queue ("Playing from", the kind of shuffle, the list's own order and the songs the user added) in its
+settings (`PlaybackSessionStore`, key `player.session`). This stays on the phone: a restore does not bring it.
+
+### After Android ends the app
+
+Android can end the whole app to free memory while the music is paused, and the media card can stay. So the service
+saves the queue in a small file, `saved_queue.json` in the app's `noBackupFilesDir` (`SavedQueueStore`): the songs in
+queue order, the current song, the position and the repeat mode. It saves when the queue, the song, play or pause or
+the repeat mode changes, and after a seek, but never while a song just plays on (`SavedQueueKeeper`). Shuffle needs
+nothing of its own, because the queue is already in its shuffled order. An opened file and a song whose details are
+hidden are never saved, and while one of them plays nothing is.
+
+- **Play on the media card or a headset key** finds no queue, so Media3 asks for the saved one
+  (`onPlaybackResumption`). `QueueResumption` builds it from the library list the car also uses, because Flutter does
+  not run then. Songs that are gone or in the trash are left out; when the current song is gone, the next one starts
+  from its beginning.
+- **Opening the app** with no queue in the player puts the saved queue back, paused (`restoreSavedQueue`, through
+  `SavedQueueRestoreLink`). The app then puts back "Playing from" and the shuffle from its settings, if the queue holds
+  songs of that list (`_restoreSaved` in `PlayerController`). So the app shows the queue, the song, the position and
+  the repeat mode as they were, with the same "Playing from" and shuffle.
+- **Play on a home-screen widget** goes on with the saved queue too (`PlaybackService.goOnForWidget`), as Play on the
+  media card does. With no saved queue, or none of its songs left, it starts Shuffle all.
+- **Forgetting it.** The saved queue is deleted when the media card goes: the card is dismissed, the queue is
+  emptied, or the app is closed from the recent apps while the music is paused (the service then ends). The next start
+  does not bring it back.
+
+### What "Playing from" opens
+
+A tap on "Playing from" in Now playing closes the player and opens the page of the list the music plays from, in that
+page's tab (`playingListPageProvider`). If that page is already the one under the player, the player only closes.
+
+| The music plays from | The page opens in |
+| --- | --- |
+| A playlist, a smart playlist or Favourites | Playlists |
+| An album, an artist, a folder, a style, a language, a mood or an instrument | Library |
+| A sound mix | Home |
+| Library, Search, Most played, or a file opened from another app | Nothing opens: these have no page of their own |
+
+Styles, languages, moods, instruments and sound mixes need the AI features to be on. A list that is gone opens nothing.
+Each page's route carries which list it shows (`ListPlace`, or `PlaylistPlace` for playlists), so the app can see
+whether it is open already. For a sound mix, "Playing from" shows only the mix's mood, for example "Energetic", or the
+mood and a style ("Energetic K-pop") when another mix has the same mood (`moodName`); the song names of the mix's full
+title are left out.
+
+### Files opened from other apps
+
+Where in the code: `K/openfile/`, `lib/platform/models/opened_file.dart`. More detail is in
+[docs/architecture.md](docs/architecture.md) ("Files opened from other apps").
+
+"Open with › Suzu" in a file manager or chat app takes an audio file from a `content:` address. A file that is in the
+library plays as that song: the same MediaStore id, or else the same file name and size. Any other file gets a song id
+below zero, which no row of the database has. It plays and shows like a song, but it is never saved, never in the
+library, never in the play history and never in the saved queue. The heart, Add, Chords, Lyrics, Song info, More like
+this, Edit tags, Trim song and Delete from phone are left out for it.
+
+## Trim song
+
+Where in the code: `K/trim/` (`SafeTrim.kt`, `TrimFileTypes.kt`, `DecoderTrimAudio.kt`, `WaveformCache.kt`, the
+cutters), `K/songwrite/` (`SafeSongWrite.kt`, `SongFileType.kt`), `K/bridge/TrimBridge.kt`; the numbers under
+`trimSong` in `tuning.json`.
+
+Trim song cuts the start or the end off a song and writes the shorter song over the file. The song keeps its file name,
+its extension and its place in the library. No copy of the old song is kept after a trim.
+
+### Which files can be cut
+
+The file is cut without changing its type, and the sound is not encoded again (`TrimFileTypes.kt`):
+
+- MP3 and WAV, always, by the app's own code;
+- M4A and MP4 with one AAC audio track and no video, through Media3 Transformer, which copies the AAC frames;
+- FLAC and Ogg (`.ogg`, `.oga`, `.opus`), by the app's own code, after a check of the file, because some of these files
+  can't be cut safely.
+
+Other types (WMA, ALAC and the rest) are not cut; the trim page says so.
+
+**The real file type.** Some files carry the wrong extension, for example an M4A file named `.mp3`. So the app reads the
+type from the file's first bytes (`SongFileType.kt`), looking past any ID3 tags at the start. When the bytes show
+another type than the name, the bytes win. When they say nothing clear, the name decides. A name of the same kind of
+file is kept: `.oga` or `.opus` for an Ogg file, and for an MP4 file the names of audiobooks, ringtones, phone
+recordings and videos (such as `.m4b` or `.3gp`), so Trim song and Edit tags still refuse those. The cutters and the
+tag library pick the format by the name, so they get work copies named by the real type. Edit tags does the same
+(`K/tageditor/SafeTagWrite.kt`). The song itself keeps its name and extension.
+
+### The waveform
+
+The trim page decodes the song once to draw its waveform: one byte for each block of 1024 frames. MP3 songs are decoded
+by the app's own MP3 decoder from start to end. Other songs longer than 20 s (`MIN_PARTED_US`) are read in parts at the
+same time, each part by its own MediaCodec decoder: the number of the phone's cores × 3 decoders
+(`trimSong.decodersPerCore`), at most 12 (`trimSong.maxDecoders`). If that fails (Android may not give that many
+decoders at once), the app tries again with half as many, and halves again while at least 2 are left; the last try
+reads the song from start to end. The waveforms
+of the last 8 songs are kept (`CACHED_SONGS` in `TrimBridge.kt`), by the song's MediaStore id, file size and the time
+the file was last written (`WaveformCache.kt`). So a song opened again shows at once, and a file that was written again
+is read again.
+
+### Saving a trim safely
+
+`SafeTrim.kt` makes sure the song is either fully cut or left as it was.
+
+1. **Checks first.** It refuses a range shorter than 1 s (`TrimRange.MIN_KEPT_MS`), storage the app can't write to,
+   and less free space than twice the song's file size.
+2. **Cut into a work file.** The cutter writes the cut song into a work file in the app's cache folder and says how
+   long it should play.
+3. **Check the work file.** The work file is decoded the same way as for the waveform, counting the frames. Its
+   length must be within 100 ms of what the cutter expected (`LENGTH_TOLERANCE_MS`), and it must fill the range that
+   was asked for, so a cutter that skips sound is caught. For a range that goes to the end of the song, the song's length comes from the
+   kept waveform, so the song is not decoded again.
+4. **Write over the song** (`SafeSongWrite.kt`). Before the song is touched, a whole copy of it and a note are saved in
+   the app's `noBackupFilesDir`, which Android never empties. They are deleted only once the new file is known to be
+   whole. If the app is ended half-way, it finds the note at its next start and can write the old song back from the
+   copy.
+
 ## Backups and what is stored where
 
 Where in the code: `lib/data/backup/`, `lib/data/database/tables.dart`. The file format is in
@@ -626,6 +788,10 @@ Where in the code: `lib/data/backup/`, `lib/data/database/tables.dart`. The file
 | Chords | table `SongChordResults` (one row per song and model, as JSON), and `SongChordPicks` for the songs where the user chose a model |
 | Sound settings: equalizer and levelling per output, and one set of effects for all outputs | one JSON file written by the Kotlin side (`K/sound/SoundSettingsStore.kt`), because the playback service applies them |
 | Each song's BPM for the delay effect | `SharedPreferences` (`K/sound/SongTempoStore.kt`), so the delay keeps the beat also while Flutter is not running |
+| Each song's measured loudness for levelling | `SharedPreferences`, by MediaStore id (`K/sound/SongLoudnessStore.kt`), so songs are levelled also while Flutter is not running; the database keeps its own copy in `SongAnalysis` |
+| Your sounds | the app's settings file (`settings.json`, key `effects.ownSounds`), so they are in backups |
+| "Playing from", the kind of shuffle and the songs the user added | the app's settings file (key `player.session`), kept on this phone only |
+| The queue for a Play after Android ended the app | `saved_queue.json` in `noBackupFilesDir` (`K/playback/SavedQueue.kt`) |
 | The analysis job's state | a private `SharedPreferences` file (`K/analysis/job/PrefsAnalysisJobStorage.kt`) |
 | Lyrics found online | a `lyrics/` folder in the app's support folder, not shown to the user |
 | Tuning numbers | the files in `assets/config/`, read once at start; a missing or wrong value falls back to the built-in default |
@@ -647,4 +813,14 @@ database id, because ids differ per phone.
 - A backup names the embedding model that made the AI results (`discogs-effnet-bsdynamic-1`), because results of two
   models cannot be compared. The README says that with the saved results a new phone does not have to listen to
   everything again.
-- A copy is saved just before a restore, and that copy deletes no older backups.
+- **No file when nothing is new.** A backup holds something of the user's only when it has playlists, smart playlists,
+  favourites, ratings, plays, label fixes, tag family fixes, pinned labels, chord picks, AI results, saved chords or
+  Your sounds (`holdsUserData` in `backup_content.dart`). Settings alone don't count, because a new app has them too.
+  `backUpNow` (`backup_service.dart`) writes no file when the app holds nothing of the user's, or when the last backup
+  it saved holds the same and is still in the folder. Both count as a backup for the schedule
+  (`backup_schedule.dart`). "The same" is a fingerprint (`encodeBackup` in `backup_zip.dart`): a SHA-256 hash over
+  every file in the zip, with the backup's time and app version left out, so two backups that hold the same have the
+  same fingerprint. The app saves the fingerprint of the last backup with its file name.
+- A copy is saved just before a restore, and that copy deletes no older backups. It is skipped in the same two cases:
+  when the app holds nothing of the user's, or when the last backup is the same and still in the folder (that file is
+  the copy).
