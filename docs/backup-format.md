@@ -16,6 +16,13 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   deletes only files named like this, never anything else in the folder, and only after a normal
   backup: the copy saved just before a restore deletes nothing. A backup that could not be written
   to its end is deleted.
+- No file is written when it would hold nothing of the user's: no playlists, smart playlists,
+  favourites, ratings, plays, tag fixes, pinned labels, chord picks, own sounds, AI results or
+  chords (settings and sound settings alone don't count). Nor when it would hold the same as the
+  last backup the app saved (same files in the zip, `createdAt` and `appVersion` aside) and that
+  file is still in the folder. Both count as a backup made for the automatic schedule. The copy
+  before a restore follows the same two rules: Undo restore works from memory, and the last backup
+  is then that copy.
 
 ## `backup.json`
 ```json
@@ -196,7 +203,8 @@ Added 2026-12-09: the chords worked out by either model. Code: `backup_chords_co
 ## Settings kept per phone
 These keys are never saved in a backup, and a restore never replaces them:
 - `backup.*`: the backup folder (its access grant works only on the phone that picked it),
-  automatic backup on or off, how often, and when the last backup was made or failed.
+  automatic backup on or off, how often, when the last backup was made, failed or was not needed,
+  and the name and fingerprint (SHA-256) of the last backup file the app saved.
 - `onboardingFinished`: whether this phone finished the first-start screens.
 - `batteryHelper.pickedMaker`: the phone brand picked in the Battery helper.
 - `home.mixesShownByDay`: which Home mixes this phone showed lately (it depends on this phone's
