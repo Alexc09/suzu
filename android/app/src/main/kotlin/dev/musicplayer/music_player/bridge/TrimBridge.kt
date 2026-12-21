@@ -6,6 +6,7 @@ import android.media.MediaExtractor
 import android.os.Build
 import android.provider.MediaStore
 import dev.musicplayer.music_player.analysis.AudioDecodeException
+import dev.musicplayer.music_player.songwrite.SongFileType
 import dev.musicplayer.music_player.system.PickerBusyException
 import dev.musicplayer.music_player.tageditor.MediaRescan
 import dev.musicplayer.music_player.tageditor.MediaStoreSongFileStore
@@ -63,9 +64,11 @@ class TrimBridge(
     override suspend fun readTrimInfo(mediaStoreId: Long): TrimSongInfo = withContext(Dispatchers.IO) {
         val facts = facts(mediaStoreId) ?: throw BridgeError(FILE_NOT_FOUND_CODE, "no song $mediaStoreId", null)
         val extension = TrimFileTypes.extensionOf(facts.displayName)
+        // Cut by what the file holds: an M4A named `.mp3` is cut as an M4A and keeps its name.
+        val real = realExtension(mediaStoreId, extension)
         TrimSongInfo(
             extension,
-            TrimFileTypes.isSupported(extension, { isAacOnly(mediaStoreId) }, { isCuttable(mediaStoreId, it) }),
+            TrimFileTypes.isSupported(real, { isAacOnly(mediaStoreId) }, { isCuttable(mediaStoreId, it) }),
             facts.durationMs,
             canChangeFiles = canChangeFiles,
             androidVersion = Build.VERSION.RELEASE,
@@ -148,6 +151,12 @@ class TrimBridge(
             )
         }
         return null
+    }
+
+    private fun realExtension(mediaStoreId: Long, named: String): String = try {
+        resolver.openInputStream(MediaStoreSongFileStore.uriOf(mediaStoreId))?.use { SongFileType.extensionOf(named, it) } ?: named
+    } catch (e: java.io.IOException) {
+        named
     }
 
     private fun isAacOnly(mediaStoreId: Long): Boolean {

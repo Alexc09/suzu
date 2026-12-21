@@ -2,12 +2,15 @@ package dev.musicplayer.music_player.bridge
 
 import android.content.ContentResolver
 import android.os.Build
+import android.os.ParcelFileDescriptor
+import dev.musicplayer.music_player.songwrite.SongFileType
 import dev.musicplayer.music_player.system.PickerBusyException
 import dev.musicplayer.music_player.tageditor.CoverPicker
 import dev.musicplayer.music_player.tageditor.CoverPicture
 import dev.musicplayer.music_player.tageditor.MediaRescan
 import dev.musicplayer.music_player.tageditor.MediaStoreSongFileStore
 import dev.musicplayer.music_player.tageditor.SafeTagWrite
+import dev.musicplayer.music_player.tageditor.SongFileInfo
 import dev.musicplayer.music_player.tageditor.SongFileStore
 import dev.musicplayer.music_player.tageditor.TagFileRules
 import dev.musicplayer.music_player.tageditor.TagLibTagWriter
@@ -15,6 +18,7 @@ import dev.musicplayer.music_player.tageditor.TagWriteAccess
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** Flutter's tag editor calls: read a song's tags, ask for write access, write one file safely. */
 class TagEditorBridge(
@@ -25,6 +29,8 @@ class TagEditorBridge(
     private val access: TagWriteAccess,
     private val rescan: MediaRescan,
     private val coverPicker: CoverPicker? = null,
+    /** Where a song whose name hides its type is copied for TagLib to read; null reads in place. */
+    private val readDir: File? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : TagEditorHostApi {
 
@@ -37,7 +43,7 @@ class TagEditorBridge(
             return SongFileTags(id, emptyMap(), it, 0)
         }
         val tags = try {
-            resolver.openFileDescriptor(MediaStoreSongFileStore.uriOf(id), "r")?.use(tagLib::readEditable)
+            readFile(song, tagLib::readEditable)
         } catch (e: Exception) {
             // Any failure to open or parse the file means "can't read", shown per song.
             null
@@ -52,10 +58,30 @@ class TagEditorBridge(
 
     /** Every picture in the song's file, read in place. Throws when the file can't be read. */
     override suspend fun readPictures(mediaStoreId: Long): List<FilePicture> = withContext(ioDispatcher) {
-        val pictures = resolver.openFileDescriptor(MediaStoreSongFileStore.uriOf(mediaStoreId), "r")
-            ?.use(tagLib::readPictures)
+        val song = files.find(mediaStoreId) ?: throw BridgeError(READ_FAILED_CODE, "no song $mediaStoreId", null)
+        val pictures = readFile(song, tagLib::readPictures)
             ?: throw BridgeError(READ_FAILED_CODE, "can't open song $mediaStoreId", null)
         pictures.map(::filePictureOf)
+    }
+
+    /**
+     * Gives [read] the song's file. TagLib picks the format by the file's name, so a song whose
+     * name hides what it holds (an M4A named `.mp3`) is read from a copy named by its real type.
+     */
+    private fun <T> readFile(song: SongFileInfo, read: (ParcelFileDescriptor) -> T): T? {
+        val named = TagFileRules.extensionOf(song.displayName)
+        val real = files.open(song).use { SongFileType.extensionOf(named, it) }
+        if (real == named || readDir == null) {
+            return resolver.openFileDescriptor(MediaStoreSongFileStore.uriOf(song.mediaStoreId), "r")?.use(read)
+        }
+        readDir.mkdirs()
+        val copy = File(readDir, "read-${song.mediaStoreId}.$real")
+        try {
+            files.open(song).use { input -> copy.outputStream().use { input.copyTo(it) } }
+            return ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY).use(read)
+        } finally {
+            copy.delete()
+        }
     }
 
     /** Android's photo picker; the picked image as a front cover, or null. */

@@ -4,6 +4,7 @@ import dev.musicplayer.music_player.bridge.TagFileProblem
 import dev.musicplayer.music_player.songwrite.SafeSongWrite
 import dev.musicplayer.music_player.songwrite.SongFileUsers
 import dev.musicplayer.music_player.songwrite.SongWriteResult
+import dev.musicplayer.music_player.songwrite.SongFileType
 import java.io.File
 import java.io.IOException
 
@@ -30,17 +31,20 @@ class SafeTagWrite(
      */
     fun write(mediaStoreId: Long, edits: Map<String, List<String>>, pictures: List<CoverPicture>? = null): Outcome {
         val song = files.find(mediaStoreId) ?: return Outcome(TagFileProblem.FILE_NOT_FOUND)
-        val extension = TagFileRules.extensionOf(song.displayName)
         if (!TagFileRules.isSupportedFileType(song.displayName)) return Outcome(TagFileProblem.UNSUPPORTED_FILE_TYPE)
         if (!files.isStorageWritable(song)) return Outcome(TagFileProblem.STORAGE_NOT_WRITABLE)
         if (!TagFileRules.hasRoomForCopies(freeBytes(), song.sizeBytes)) return Outcome(TagFileProblem.NOT_ENOUGH_SPACE)
         workDir.mkdirs()
-        val work = File(workDir, "work-$mediaStoreId.$extension")
+        var work: File? = null
         var editProblem: TagFileProblem? = null
         try {
             val result = songWrite.write(song, users) { original ->
-                editProblem = editInto(work, original, edits, pictures)
-                work.takeIf { editProblem == null }
+                // TagLib picks the format by name: the work copy is named by what the file really
+                // holds (an M4A named `.mp3` is edited as an M4A).
+                val extension = SongFileType.extensionOf(TagFileRules.extensionOf(song.displayName), original)
+                val copy = File(workDir, "work-$mediaStoreId.$extension").also { work = it }
+                editProblem = editInto(copy, original, edits, pictures)
+                copy.takeIf { editProblem == null }
             }
             return when (result) {
                 SongWriteResult.Saved -> Outcome(null)
@@ -52,7 +56,7 @@ class SafeTagWrite(
                 is SongWriteResult.Broken -> Outcome(TagFileProblem.RESTORE_FAILED, result.rescuedPath)
             }
         } finally {
-            work.delete()
+            work?.delete()
         }
     }
 

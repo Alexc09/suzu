@@ -138,9 +138,12 @@ class SafeTrimTest {
 
     @Test
     fun refusalsBeforeAnyCopy() {
+        // A WMA file (its first bytes are no type the app cuts); an MP3 named .wma would be cut.
         store.displayName = "song.wma"
+        store.bytes = byteArrayOf(0x30, 0x26, 0xB2.toByte(), 0x75) + ByteArray(100)
         assertEquals(TrimProblem.UNSUPPORTED_FILE_TYPE, trim().problem)
         store.displayName = "song.mp3"
+        store.bytes = original
         assertEquals(TrimProblem.BAD_RANGE, trim(2000, 2500).problem)
         store.isWritable = false
         assertEquals(TrimProblem.STORAGE_NOT_WRITABLE, trim().problem)
@@ -188,6 +191,36 @@ class SafeTrimTest {
         }
         assertEquals(0, store.overwriteCount)
         assertTrue(workDir.listFiles().isNullOrEmpty())
+    }
+
+    @Test
+    fun anM4aNamedMp3IsCutAsAnM4aAndKeepsItsName() {
+        // As some download sites save songs: AAC in an MP4 file whose name ends in .mp3.
+        val m4a = byteArrayOf(0, 0, 0, 0x18) + "ftypM4A ".toByteArray() + ByteArray(4000) { 1 }
+        store.bytes = m4a
+        val asked = mutableListOf<String>()
+        val cutter = SongCutter { source, target, _ ->
+            // The MP4 cutter reads tags with TagLib, which goes by the file name.
+            assertTrue(source.name.endsWith(".m4a"))
+            target.writeBytes(source.readBytes().copyOf(3000))
+            CutLength(6000, 0)
+        }
+        val procedure = SafeTrim(
+            store, { asked += it; cutter.takeIf { _ -> it == "m4a" } }, { 6000L }, songWrite, workDir,
+        ) { freeBytes }
+        assertNull(procedure.trim(ID, TrimRange(2000, 8000)).problem)
+        assertEquals(listOf("m4a"), asked)
+        assertEquals("song.mp3", store.displayName)
+        assertArrayEquals(m4a.copyOf(3000), store.bytes)
+        assertTrue(workDir.listFiles().isNullOrEmpty())
+        assertTrue(notesDir.listFiles().isNullOrEmpty())
+    }
+
+    @Test
+    fun anMp3NamedM4aIsCutAsAnMp3() {
+        store.displayName = "song.m4a"
+        assertNull(trim().problem)
+        assertTrue(store.bytes.size < original.size)
     }
 
     private companion object {

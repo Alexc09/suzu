@@ -75,6 +75,16 @@ class SafeTagWriteTest {
     }
 
     @Test
+    fun tagLibGetsACopyNamedByWhatTheFileHolds() {
+        // TagLib picks the format by name: an MP3 named .m4a must be edited as an MP3.
+        store.bytes = "ID3=x\n".toByteArray() + original
+        store.displayName = "song.m4a"
+        assertNull(write())
+        assertEquals(listOf("work-$ID.mp3"), writer.writtenNames)
+        assertEquals("song.m4a", store.displayName)
+    }
+
+    @Test
     fun thePlayerIsOffTheFileOnlyWhileItIsWrittenAndGoesOnWithAWholeOne() {
         assertNull(write())
         assertArrayEquals(original, player.sawBytes[0])
@@ -224,6 +234,7 @@ class SafeTagWriteTest {
         var refuseWrite = false
         var dropOtherKeys = false
         var corruptPictures = false
+        val writtenNames = mutableListOf<String>()
         private val decoder = Base64.getDecoder()
         private val encoder = Base64.getEncoder()
 
@@ -252,6 +263,7 @@ class SafeTagWriteTest {
 
         override fun write(file: File, properties: Map<String, List<String>>, pictures: List<CoverPicture>?): Boolean {
             if (refuseWrite) return false
+            writtenNames += file.name
             val text = String(file.readBytes(), Charsets.ISO_8859_1)
             val tags = headerOf(text)
             val audio = text.substring(tags.sumOf { it.length + 1 })

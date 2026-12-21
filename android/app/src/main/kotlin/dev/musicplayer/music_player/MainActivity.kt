@@ -286,6 +286,7 @@ class MainActivity : FlutterActivity() {
             tagWriteAccess,
             MediaRescan(applicationContext),
             coverPicker = coverPicker,
+            readDir = File(cacheDir, "tag-read"),
         )
     }
 
