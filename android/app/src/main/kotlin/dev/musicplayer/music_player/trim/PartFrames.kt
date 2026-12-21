@@ -40,8 +40,9 @@ class PartFrames(private val fromFrame: Long?, private val toFrame: Long?, priva
         /**
          * The frames of all [parts], in song order. Throws [AudioDecodeException] unless they join
          * with nothing left out between them: each part that has sound began at its start, and the
-         * part before it went on to its end. Parts with no sound may only come last (the song is
-         * shorter than its file said).
+         * part before it went on to its end. Parts with no sound may only come last, and only when
+         * the sound ended inside the last part with sound (the song is shorter than its file
+         * said): when that part went on to its end, the next one's seek failed without a word.
          */
         fun total(parts: List<PartFrames>): Long {
             val heard = parts.indexOfLast { it.count > 0 }
@@ -50,6 +51,9 @@ class PartFrames(private val fromFrame: Long?, private val toFrame: Long?, priva
                 val part = parts[index]
                 if (!part.coversItsStart) throw AudioDecodeException("Part ${index + 1} began too late")
                 if (index < heard && (part.count == 0L || !part.reachesItsEnd)) throw AudioDecodeException("Part ${index + 1} stopped before its end")
+            }
+            if (heard < parts.lastIndex && parts[heard].reachesItsEnd) {
+                throw AudioDecodeException("Part ${heard + 2} has no sound, though the song goes on")
             }
             return parts.sumOf { it.count }
         }

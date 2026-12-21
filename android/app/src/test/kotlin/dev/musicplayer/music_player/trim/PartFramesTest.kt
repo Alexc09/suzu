@@ -85,6 +85,17 @@ class PartFramesTest {
     }
 
     @Test
+    fun aSilentPartAfterOneThatWentOnToItsEndIsNotCounted() {
+        // Part 2's seek failed without a word: it gave no sound, so it never learned its range.
+        val first = PartFrames(null, 48_000).apply { add(0, 48_000) }
+        val second = PartFrames(48_000, 96_000).apply { add(48_000 - 4800, 4800 + 48_000) }
+        assertThrows(AudioDecodeException::class.java) { PartFrames.total(listOf(first, second, PartFrames(null, null))) }
+        // The sound ended inside part 2, so part 3 truly lies past it.
+        val endsInside = PartFrames(48_000, 96_000).apply { add(48_000 - 4800, 4800 + 20_000) }
+        assertEquals(68_000, PartFrames.total(listOf(first, endsInside, PartFrames(null, null))))
+    }
+
+    @Test
     fun framesBeforeTimeZeroCountInTheFirstPart() {
         val first = PartFrames(null, 4096)
         first.add(-1024, 1024) // an AAC decoder's priming frames
