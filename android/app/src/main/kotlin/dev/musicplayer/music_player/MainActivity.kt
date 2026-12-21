@@ -46,6 +46,7 @@ import dev.musicplayer.music_player.bridge.TrimHostApi
 import dev.musicplayer.music_player.analysis.AudioDecoder
 import dev.musicplayer.music_player.analysis.job.AppOnScreen
 import dev.musicplayer.music_player.trim.DecoderTrimAudio
+import dev.musicplayer.music_player.trim.PartDecoder
 import dev.musicplayer.music_player.trim.Mp4AudioCutter
 import dev.musicplayer.music_player.trim.SafeTrim
 import dev.musicplayer.music_player.trim.TrimFileTypes
@@ -298,7 +299,7 @@ class MainActivity : FlutterActivity() {
 
     private fun trimBridge(events: TrimEvents): TrimBridge {
         val resolver = applicationContext.contentResolver
-        val audio = DecoderTrimAudio(AudioDecoder(applicationContext))
+        val audio = DecoderTrimAudio(AudioDecoder(applicationContext), PartDecoder(applicationContext))
         val mp4 = Mp4AudioCutter(applicationContext, TagLibTagWriter())
         val safeTrim = SafeTrim(
             songFiles,

@@ -179,7 +179,7 @@ open class AudioDecoder(
     }
 
     /** How one decoded buffer is laid out: interleaved channels, 16-bit, 32-bit or float. */
-    private class OutputLayout(val sampleRate: Int, val channels: Int, val encoding: Int) {
+    internal class OutputLayout(val sampleRate: Int, val channels: Int, val encoding: Int) {
         val bytesPerSample = when (encoding) {
             AudioFormat.ENCODING_PCM_16BIT -> 2
             AudioFormat.ENCODING_PCM_FLOAT, AudioFormat.ENCODING_PCM_32BIT -> 4
