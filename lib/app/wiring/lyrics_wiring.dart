@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
+import '../../core/shuffle/list_source.dart';
 import '../../data/lyrics/lyrics_cache.dart';
 import '../../data/lyrics/lyrics_providers.dart';
 import '../../data/lyrics/lyrics_repository.dart';
@@ -65,7 +66,7 @@ class RepositorySearchLyrics implements SearchLyricsSource {
 }
 
 /// A Lyrics result in Search: plays the song from that line (from the start when the lyrics
-/// have no times) and opens Now playing in lyrics mode.
+/// have no times) and opens Now playing in lyrics mode. It plays from Search, as a Songs result.
 Future<void> playFromLyricLine(
   Ref ref,
   int songId,
@@ -74,7 +75,12 @@ Future<void> playFromLyricLine(
 }) async {
   await ref
       .read(playerControllerProvider.notifier)
-      .playSongs([songId], listName: listName, startPositionMs: startMs ?? 0);
+      .playSongs(
+        [songId],
+        listName: listName,
+        startPositionMs: startMs ?? 0,
+        source: ListSource.search,
+      );
   final navigator = ref.read(rootNavigatorKeyProvider).currentState;
   await navigator?.push(NowPlayingPage.route(startsInLyrics: true));
 }

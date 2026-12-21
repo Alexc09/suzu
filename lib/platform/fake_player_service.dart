@@ -392,6 +392,24 @@ class FakePlayerService implements PlayerService {
     return _buildState();
   }
 
+  /// Test helper: the queue the playback service saved before Android ended the app, which
+  /// [restoreSavedQueue] puts back.
+  ({List<QueueItem> items, int index, int positionMs, RepeatMode repeatMode})? savedQueue;
+
+  @override
+  Future<bool> restoreSavedQueue() async {
+    final saved = savedQueue;
+    if (saved == null || _queue.isNotEmpty) return false;
+    _repeatMode = saved.repeatMode;
+    await setQueue(
+      saved.items,
+      startIndex: saved.index,
+      startPositionMs: saved.positionMs,
+      playWhenReady: false,
+    );
+    return true;
+  }
+
   @override
   void dispose() {
     _ticker?.cancel();

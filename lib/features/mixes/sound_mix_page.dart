@@ -105,10 +105,21 @@ class SoundMixPage extends ConsumerWidget {
             songCount: songList.length,
             onPlay: songIds.isEmpty
                 ? null
-                : () => host.playSongs(songIds, listName: listName, listId: mixIndex),
+                : () => host.playSongs(
+                    songIds,
+                    listName: listName,
+                    source: ListSource.mix,
+                    listId: mixIndex,
+                  ),
             onShuffle: songIds.isEmpty
                 ? null
-                : () => host.shuffleSongs(context, songIds, listName: listName, listId: mixIndex),
+                : () => host.shuffleSongs(
+                    context,
+                    songIds,
+                    listName: listName,
+                    source: ListSource.mix,
+                    listId: mixIndex,
+                  ),
             onShuffleOptions: songIds.isEmpty
                 ? null
                 : () => host.shuffleSongs(
@@ -116,6 +127,7 @@ class SoundMixPage extends ConsumerWidget {
                     songIds,
                     listName: listName,
                     withOptions: true,
+                    source: ListSource.mix,
                     listId: mixIndex,
                   ),
           ),
@@ -134,6 +146,7 @@ class SoundMixPage extends ConsumerWidget {
                   songIds,
                   listName: listName,
                   startIndex: index,
+                  source: ListSource.mix,
                   listId: mixIndex,
                 ),
               );

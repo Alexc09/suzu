@@ -3755,6 +3755,13 @@ interface PlayerHostApi {
   suspend fun setRepeatMode(mode: RepeatMode)
   suspend fun getState(): PlayerState
   /**
+   * Puts back, paused, the queue the playback service saved before Android ended the app (its
+   * songs, the song it was on, the position and the repeat mode), when the player holds no queue.
+   * Songs deleted since are left out. False when nothing was put back: a queue plays already, or
+   * none was saved, or none of its songs is left. Never starts the sound.
+   */
+  suspend fun restoreSavedQueue(): Boolean
+  /**
    * Sets the playback speed (1.0 = normal) and pitch in semitones (0 = normal) for the whole
    * session: the current song and every song after it, until changed again. Pitch does not
    * change the speed. One call per change. A pitch that is not whole is a ready-made sound's
@@ -4087,6 +4094,23 @@ interface PlayerHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.getState())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlayerHostApi.restoreSavedQueue$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.restoreSavedQueue())
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }

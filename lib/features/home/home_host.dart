@@ -8,12 +8,13 @@ import '../../core/shuffle/list_source.dart';
 /// Features never import each other, so this seam stands in (CODING_STANDARDS §1).
 abstract interface class HomeHost {
   /// [source] is the list's kind, for the shuffle message ("6 songs from Recently played");
-  /// [listId] says which mix it is, so "Playing from" can open its page.
+  /// [listId] says which mix it is, so "Playing from" can open its page. [source] has no default:
+  /// the app's host also serves the mix pages, and Dart uses the implementing method's default.
   Future<void> playSongs(
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
-    ListSource source = ListSource.other,
+    required ListSource source,
     int? listId,
   });
 
@@ -45,7 +46,7 @@ class UnwiredHomeHost implements HomeHost {
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
-    ListSource source = ListSource.other,
+    required ListSource source,
     int? listId,
   }) async => _unwired();
 

@@ -22,6 +22,7 @@ import dev.musicplayer.music_player.playback.KnownSongs
 import dev.musicplayer.music_player.playback.PlaybackFailures
 import dev.musicplayer.music_player.playback.PlayHistoryInbox
 import dev.musicplayer.music_player.playback.PlaybackService
+import dev.musicplayer.music_player.playback.SavedQueueRestoreLink
 import dev.musicplayer.music_player.playback.SleepControlsLink
 import dev.musicplayer.music_player.playback.SpeedAndPitch
 import dev.musicplayer.music_player.playback.SpeedAndPitchStore
@@ -196,6 +197,13 @@ class PlayerBridge(
     }
 
     override suspend fun getState(): PlayerState = QueueItemMapping.toPlayerState(controller())
+
+    override suspend fun restoreSavedQueue(): Boolean {
+        // Connected, so the service runs and has linked itself.
+        val player = controller()
+        if (player.currentMediaItem != null) return false
+        return SavedQueueRestoreLink.inThisProcess.restorePaused().await()
+    }
 
     /**
      * ExoPlayer keeps playback parameters across songs, so one call covers the session. Saved

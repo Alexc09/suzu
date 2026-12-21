@@ -3953,6 +3953,28 @@ class PlayerHostApi {
     return pigeonVar_replyValue! as PlayerState;
   }
 
+  /// Puts back, paused, the queue the playback service saved before Android ended the app (its
+  /// songs, the song it was on, the position and the repeat mode), when the player holds no queue.
+  /// Songs deleted since are left out. False when nothing was put back: a queue plays already, or
+  /// none was saved, or none of its songs is left. Never starts the sound.
+  Future<bool> restoreSavedQueue() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.restoreSavedQueue$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
   /// Sets the playback speed (1.0 = normal) and pitch in semitones (0 = normal) for the whole
   /// session: the current song and every song after it, until changed again. Pitch does not
   /// change the speed. One call per change. A pitch that is not whole is a ready-made sound's

@@ -67,12 +67,18 @@ class PlayerController extends Notifier<PlaybackSession> {
   }
 
   /// Puts back the saved session when the player still holds a queue from it, unless something
-  /// was played meanwhile.
+  /// was played meanwhile. After Android ended the app the player starts empty: the queue the
+  /// playback service saved comes back first, paused, so the app shows what played last.
   Future<void> _restoreSaved() async {
+    var playerState = await _player.getState();
+    if (!ref.mounted) return;
+    if (!playerState.hasQueue && await _player.restoreSavedQueue()) {
+      if (!ref.mounted) return;
+      playerState = await _player.getState();
+    }
     final saved = await _store.read();
     if (saved == null || !ref.mounted) return;
-    final playerState = await _player.getState();
-    if (!ref.mounted || state.listName != null || !playerState.hasQueue) return;
+    if (state.listName != null || !playerState.hasQueue) return;
     final savedSongIds = {
       ...saved.listSongIds,
       ...saved.addedByYouSongIds,

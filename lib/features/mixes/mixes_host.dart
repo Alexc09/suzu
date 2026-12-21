@@ -5,13 +5,15 @@ import '../../core/shuffle/list_source.dart';
 /// What the sound mix pages need from the player, filled in by the app (an adapter over the
 /// player bar's `PlayerController`). Features never import each other, so this seam stands in.
 abstract interface class MixesHost {
-  /// Plays [songIds] as a new queue named [listName]; [listId] is the mix's index, so "Playing
-  /// from" can open its page.
+  /// Plays [songIds] as a new queue named [listName]; [source] (always [ListSource.mix]) and
+  /// [listId] (the mix's index) let "Playing from" open its page. [source] has no default: the
+  /// app's host also serves Home, and a default here would not apply to it (Dart uses the
+  /// implementing method's own default), so a page that left it out played from "other".
   Future<void> playSongs(
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
-    ListSource source = ListSource.mix,
+    required ListSource source,
     int? listId,
   });
 
@@ -22,7 +24,7 @@ abstract interface class MixesHost {
     List<int> songIds, {
     required String listName,
     bool withOptions = false,
-    ListSource source = ListSource.mix,
+    required ListSource source,
     int? listId,
   });
 
@@ -52,7 +54,7 @@ class UnwiredMixesHost implements MixesHost {
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
-    ListSource source = ListSource.mix,
+    required ListSource source,
     int? listId,
   }) async => _unwired();
 
@@ -62,7 +64,7 @@ class UnwiredMixesHost implements MixesHost {
     List<int> songIds, {
     required String listName,
     bool withOptions = false,
-    ListSource source = ListSource.mix,
+    required ListSource source,
     int? listId,
   }) async => _unwired();
 
