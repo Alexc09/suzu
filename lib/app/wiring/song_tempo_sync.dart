@@ -11,7 +11,8 @@ import '../../platform/providers.dart';
 import '../../platform/sound_service.dart';
 
 /// Gives the playback service every song's BPM (the analysis' or the user's own), for the delay
-/// effect: at the start, and when an analysis or a correction changes one.
+/// effect: at the start, and when an analysis or a correction changes one, or when Android gives a
+/// song a new MediaStore id (the player keeps its copy by that id).
 class SongTempoSync {
   SongTempoSync(this._db, this._sound);
 
@@ -47,7 +48,7 @@ final songTempoSyncProvider = Provider<SongTempoSync>((ref) {
   final db = ref.watch(databaseProvider);
   final sync = SongTempoSync(db, ref.watch(soundServiceProvider));
   final changes = db
-      .tableUpdates(TableUpdateQuery.onAllTables([db.songAnalysis, db.labelFixes]))
+      .tableUpdates(TableUpdateQuery.onAllTables([db.songs, db.songAnalysis, db.labelFixes]))
       .listen((_) => unawaited(sync.send()));
   ref.onDispose(changes.cancel);
   unawaited(sync.send());

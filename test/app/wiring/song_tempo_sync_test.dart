@@ -54,4 +54,32 @@ void main() {
     await fix(LabelFixAction.clear, null);
     expect(sound.sentTempos.last, {mediaStoreIds[1]: 120.5});
   });
+
+  /// Android rebuilt its index: the song keeps its row and BPM, under a new MediaStore id. The
+  /// player's copy is by MediaStore id, so the delay effect lost the beat until the next start.
+  test('a song whose MediaStore id changed keeps its tempo in the player', () async {
+    final db = inMemoryDatabase();
+    final sound = FakeSoundService();
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        soundServiceProvider.overrideWithValue(sound),
+      ],
+    );
+    addTearDown(() async {
+      container.dispose();
+      sound.dispose();
+      await db.close();
+    });
+    final ids = await seedSongs(db, [scannedSong(1)]);
+    await seedAnalysis(db, ids.single, embedding: Float32List(400), bpm: 120.5);
+    container.read(songTempoSyncProvider);
+    await pumpEventQueue();
+
+    await (db.update(db.songs)..where((s) => s.id.equals(ids.single))).write(
+      const SongsCompanion(mediaStoreId: Value(9001)),
+    );
+    await pumpEventQueue();
+    expect(sound.sentTempos.last, {9001: 120.5});
+  });
 }
