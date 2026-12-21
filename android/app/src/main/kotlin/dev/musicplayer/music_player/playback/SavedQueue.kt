@@ -69,14 +69,27 @@ data class SavedQueue(
  * than they can be written, only the last is.
  */
 class SavedQueueStore(private val file: File, private val background: ListeningExecutorService) {
-    private class Change(val queue: SavedQueue?)
+    private val waiting = AtomicReference<SavedQueue?>()
 
-    private val waiting = AtomicReference<Change?>()
+    /** Held while the file changes, so a write of an older queue can't follow a forget. */
+    private val changing = Any()
 
-    /** Null forgets the saved queue. */
+    /**
+     * Null forgets the saved queue at once, before this returns: Android may end the app right
+     * after the card is swiped away, and the next start must not bring the queue back. It waits
+     * only for a write already running; a queue is written on the store's thread.
+     */
     fun save(queue: SavedQueue?) {
-        if (waiting.getAndSet(Change(queue)) != null) return
-        background.execute { waiting.getAndSet(null)?.let { write(it.queue) } }
+        if (queue == null) return forget()
+        if (waiting.getAndSet(queue) != null) return
+        background.execute { synchronized(changing) { waiting.getAndSet(null)?.let(::write) } }
+    }
+
+    private fun forget() {
+        synchronized(changing) {
+            waiting.set(null)
+            file.delete()
+        }
     }
 
     /** What [use] makes of the saved queue (null: there is none to read), on the store's thread. */
@@ -90,20 +103,18 @@ class SavedQueueStore(private val file: File, private val background: ListeningE
         null
     }
 
-    private fun write(queue: SavedQueue?) {
+    private fun write(queue: SavedQueue) {
         val temporary = File(file.path + TEMPORARY_SUFFIX)
         try {
-            if (queue != null) {
-                temporary.writeText(queue.toJson())
-                if (temporary.renameTo(file)) return
-                throw IOException("Could not rename $temporary")
-            }
+            temporary.writeText(queue.toJson())
+            if (temporary.renameTo(file)) return
+            throw IOException("Could not rename $temporary")
         } catch (e: IOException) {
             // A full disk must not stop the music.
             Log.w(TAG, "Queue not saved", e)
             temporary.delete()
         }
-        // Nothing to keep, or not possible: an older queue must not come back instead.
+        // Not possible: an older queue must not come back instead.
         file.delete()
     }
 

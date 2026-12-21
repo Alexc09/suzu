@@ -32,6 +32,7 @@ import dev.musicplayer.music_player.widget.WidgetActionReceiver
 import dev.musicplayer.music_player.widget.WidgetStartToken
 import java.io.File
 import java.io.FileNotFoundException
+import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
@@ -157,6 +158,48 @@ class SavedQueueTest {
         player.clearMediaItems()
         mainLooper.idle()
         assertNull("queue emptied", saved())
+    }
+
+    /** Tasks that run only when a test says so, as when the store's thread has not got to them. */
+    private class HeldTasks : AbstractExecutorService() {
+        private val tasks = ArrayDeque<Runnable>()
+
+        fun runAll() {
+            while (tasks.isNotEmpty()) tasks.removeFirst().run()
+        }
+
+        override fun execute(command: Runnable) {
+            tasks += command
+        }
+
+        override fun shutdown() {}
+
+        override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
+
+        override fun isShutdown() = false
+
+        override fun isTerminated() = false
+
+        override fun awaitTermination(timeout: Long, unit: TimeUnit) = true
+    }
+
+    @Test
+    fun aForgottenQueueIsGoneBeforeTheServiceEnds() {
+        // Android may end the app right after the card is swiped away, before the store's thread runs.
+        val held = HeldTasks()
+        val store = SavedQueueStore(file, MoreExecutors.listeningDecorator(held))
+        val queue = SavedQueue(listOf(1, 2), 0, 0, Player.REPEAT_MODE_OFF)
+        store.save(queue)
+        held.runAll()
+        assertTrue(file.exists())
+        store.save(queue.copy(currentIndex = 1))
+        store.save(null)
+        assertFalse("forgotten at once", file.exists())
+        held.runAll()
+        assertFalse("the queue waiting to be written does not come back", file.exists())
+        store.save(queue)
+        held.runAll()
+        assertTrue("saves go on", file.exists())
     }
 
     /** Android starts the ended service again by itself, and may end it while the card shows. */
