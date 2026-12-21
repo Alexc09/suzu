@@ -118,6 +118,11 @@ abstract interface class PlayerService {
   /// Asks the player for its state now (also updates [state]).
   Future<PlayerState> getState();
 
+  /// Puts back, paused, the queue the playback service saved before Android ended the app (songs,
+  /// current song, position, repeat mode) when the player holds no queue. Songs deleted since are
+  /// left out. False when nothing was put back. Never starts the sound.
+  Future<bool> restoreSavedQueue();
+
   /// Up to [maxCount] songs the playback service recorded as finished or skipped, oldest
   /// first, including those from while the app was closed. They stay until
   /// [confirmFinishedPlays].

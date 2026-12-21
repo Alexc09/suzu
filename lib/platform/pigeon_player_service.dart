@@ -159,6 +159,9 @@ class PigeonPlayerService implements PlayerService {
   }
 
   @override
+  Future<bool> restoreSavedQueue() => _hostApi.restoreSavedQueue();
+
+  @override
   Future<List<FinishedPlay>> takeFinishedPlays(int maxCount) async => [
     for (final play in await _hostApi.takeFinishedPlays(maxCount)) finishedPlayFromBridge(play),
   ];

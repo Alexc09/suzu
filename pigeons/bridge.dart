@@ -254,6 +254,13 @@ abstract class PlayerHostApi {
   @async
   PlayerState getState();
 
+  /// Puts back, paused, the queue the playback service saved before Android ended the app (its
+  /// songs, the song it was on, the position and the repeat mode), when the player holds no queue.
+  /// Songs deleted since are left out. False when nothing was put back: a queue plays already, or
+  /// none was saved, or none of its songs is left. Never starts the sound.
+  @async
+  bool restoreSavedQueue();
+
   // --- Speed and pitch (milestone 2) ---
   /// Sets the playback speed (1.0 = normal) and pitch in semitones (0 = normal) for the whole
   /// session: the current song and every song after it, until changed again. Pitch does not

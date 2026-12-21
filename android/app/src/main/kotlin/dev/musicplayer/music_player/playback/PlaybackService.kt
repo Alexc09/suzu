@@ -220,6 +220,7 @@ class PlaybackService : MediaLibraryService() {
             save = savedQueue::save,
         ).also(player::addListener)
         val resumeQueue = queueResumption(savedQueue, player).also { this.resumeQueue = it }
+        SavedQueueRestoreLink.inThisProcess.link(restoreForApp)
         val callback = PlaybackSessionCallback(
             guard,
             KnownSongs.inThisProcess::mediaStoreIdOf,
@@ -262,6 +263,26 @@ class PlaybackService : MediaLibraryService() {
                 session?.let(::addSession)
             }.also { it.onFailure { widgetUpdater?.redraw() } } // Without the last song.
         }
+    }
+
+    /**
+     * The app opened with no queue, because Android ended it since: the saved queue comes back
+     * paused, so the app shows what played last ([SavedQueueRestoreLink]).
+     */
+    private val restoreForApp: () -> ListenableFuture<Boolean> = restore@{
+        val resume = resumeQueue
+        val player = session?.player
+        if (resume == null || player == null || player.currentMediaItem != null) {
+            return@restore Futures.immediateFuture(false)
+        }
+        val restored = Futures.transform(resume(), { found ->
+            player.setMediaItems(found.mediaItems, found.startIndex, found.startPositionMs)
+            player.playWhenReady = false
+            player.prepare()
+            true
+        }, MoreExecutors.directExecutor())
+        // None saved, none of its songs left, or another queue came first.
+        Futures.catching(restored, Exception::class.java, { false }, MoreExecutors.directExecutor())
     }
 
     private fun ListenableFuture<*>.onFailure(then: () -> Unit) = Futures.addCallback(
@@ -521,6 +542,7 @@ class PlaybackService : MediaLibraryService() {
         pausedControls = null
         queueKeeper?.end()
         queueKeeper = null
+        SavedQueueRestoreLink.inThisProcess.unlink(restoreForApp)
         resumeQueue = null
         session?.player?.let(::stopNowPlayingExtras)
         fileHold?.let(PlayingFileHoldLink.inThisProcess::unlink)

@@ -261,6 +261,46 @@ class SavedQueueTest {
         assertTrue(player.playWhenReady)
     }
 
+    /** The app opened after Android ended it: the queue comes back paused, ready for Play. */
+    private fun restoreForApp(): Boolean {
+        val restored = SavedQueueRestoreLink.inThisProcess.restorePaused()
+        SavedQueueStore.inThisProcess(context).read {}.get()
+        mainLooper.idle()
+        return restored.get()
+    }
+
+    @Test
+    fun theAppGetsTheSavedQueueBackPausedWithoutPlaying() {
+        startServiceWithSavedQueue()
+        assertTrue(restoreForApp())
+        val player = service!!.get().sessionPlayer()
+        val songIds = List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }
+        assertEquals(listOf("3", "1", "2"), songIds)
+        assertEquals(1, player.currentMediaItemIndex)
+        assertEquals(61_000, player.currentPosition)
+        assertEquals(Player.REPEAT_MODE_ALL, player.repeatMode)
+        assertFalse("never starts the sound", player.playWhenReady)
+        assertFalse("a queue is there already", restoreForApp())
+    }
+
+    @Test
+    fun theAppGetsNothingBackWithNoSavedQueueOrNoService() {
+        assertFalse("no service", restoreForApp())
+        startServiceWithSavedQueue()
+        SavedQueueStore.inThisProcess(context).run {
+            save(null)
+            read {}.get()
+        }
+        assertFalse("nothing saved", restoreForApp())
+        assertEquals(0, service!!.get().sessionPlayer().mediaItemCount)
+        service!!.destroy()
+        service = null
+        assertFalse("the service ended", restoreForApp())
+    }
+
+    private fun PlaybackService.sessionPlayer(): Player =
+        ReflectionHelpers.getField<MediaSession>(this, "session").player
+
     /** Android's Bluetooth starts the service when a car connects; the car may send a play key. */
     @Test
     @Config(sdk = [34])
