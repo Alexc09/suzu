@@ -1,19 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/queries/library_song.dart';
 
+import '../../shared/song_lists/library_songs.dart';
 import 'library_groups.dart';
 
-/// Every present song with the Library columns, live.
-final librarySongsProvider = StreamProvider<List<LibrarySong>>(
-  (ref) => ref.watch(libraryRepositoryProvider).watchLibrarySongs(),
-);
-
-/// Present songs by id, for album, artist and folder pages.
-final librarySongsByIdProvider = Provider<AsyncValue<Map<int, LibrarySong>>>(
-  (ref) => ref.watch(librarySongsProvider).whenData((songs) => {for (final s in songs) s.id: s}),
-);
+export '../../shared/song_lists/library_songs.dart';
 
 /// Albums, artists and folders, grouped in the background.
 @immutable

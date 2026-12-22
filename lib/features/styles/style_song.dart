@@ -5,23 +5,28 @@ import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
-import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/queries/library_song.dart';
-import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/platform/artwork_cache.dart';
 
-/// Present songs of [songIds], by title (ties by id).
-Future<List<LibrarySong>> loadStyleSongs(LibraryRepository library, List<int> songIds) async {
-  final songs = [...await library.librarySongsByIds(songIds.toSet().toList())];
-  return songs..sort((a, b) {
-    final byTitle = a.title.toLowerCase().compareTo(b.title.toLowerCase());
-    return byTitle != 0 ? byTitle : a.id.compareTo(b.id);
+import '../../shared/song_lists/library_songs.dart';
+
+/// The present songs of [songIds] in [byId], by title (ties by id).
+List<LibrarySong> _byTitle(Map<int, LibrarySong> byId, List<int> songIds) {
+  final songs = [
+    for (final id in songIds.toSet())
+      if (byId[id] case final song?) (title: song.title.toLowerCase(), song: song),
+  ];
+  songs.sort((a, b) {
+    final byTitle = a.title.compareTo(b.title);
+    return byTitle != 0 ? byTitle : a.song.id.compareTo(b.song.id);
   });
+  return [for (final (title: _, :song) in songs) song];
 }
 
-/// Rows for a list of song ids; reloads when the list changes.
-final styleSongsProvider = FutureProvider.autoDispose.family<List<LibrarySong>, StyleSongIds>(
-  (ref, ids) => loadStyleSongs(ref.watch(libraryRepositoryProvider), ids.songIds),
+/// Rows for a list of song ids, taken from the Library's live songs: they follow every change of a
+/// song, and another list of ids has its rows at once, without a frame of loading rows.
+final styleSongsProvider = Provider.autoDispose.family<AsyncValue<List<LibrarySong>>, StyleSongIds>(
+  (ref, ids) => ref.watch(librarySongsByIdProvider).whenData((byId) => _byTitle(byId, ids.songIds)),
 );
 
 /// A list of song ids usable as a provider key (compared by value).
