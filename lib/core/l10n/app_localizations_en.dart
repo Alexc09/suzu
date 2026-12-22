@@ -9297,8 +9297,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Only your $count songs with chords',
-      one: 'Only your 1 song with chords',
+      other: 'Only your $count songs with chords can match.',
+      one: 'Only your 1 song with chords can match.',
     );
     return '$_temp0';
   }
@@ -9308,19 +9308,19 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Only the $count songs with chords in this playlist',
-      one: 'Only the 1 song with chords in this playlist',
+      other: 'Only the $count songs here with chords can match.',
+      one: 'Only the 1 song here with chords can match.',
     );
     return '$_temp0';
   }
 
   @override
   String get progressionNoChords =>
-      'None of your songs have chords yet. Play a song and open Chords to work them out, then you can find it here.';
+      'No songs have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, its progressions show here.';
 
   @override
   String get progressionNoChordsHere =>
-      'No song in this playlist has chords yet. Play a song and open Chords to work them out, then you can find it here.';
+      'No songs in this playlist have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, its progressions show here.';
 
   @override
   String progressionNoneNamed(int count) {

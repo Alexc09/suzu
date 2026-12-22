@@ -186,7 +186,7 @@ class SmartWording {
     SongTagTuning tempoWords = const SongTagTuning(),
   }) => switch (field) {
     SmartField.year => l10n.smartYearHint(library.songsWithYearCount, library.songs.length),
-    SmartField.progression => progressionSongsNote(l10n, library.progressions.songsWithChordsCount),
+    SmartField.progression => _progressionHint(library.progressions.songsWithChordsCount),
     SmartField.plays => library.hasPlays ? '' : l10n.smartNoPlays,
     SmartField.bpm => l10n.smartHintBpm(
       tempoWords.tempoMediumFromBpm.ceil(),
@@ -194,4 +194,9 @@ class SmartWording {
     ),
     _ => l10n.smartHint(field.name),
   };
+
+  /// Empty without songs with chords: the sheet then says how to get them.
+  String _progressionHint(int songsWithChordsCount) => songsWithChordsCount == 0
+      ? ''
+      : progressionSongsNote(l10n, songsWithChordsCount, isInPlaylist: false);
 }

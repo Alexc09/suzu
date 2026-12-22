@@ -78,7 +78,7 @@ void main() {
       tester,
     ) async {
       await openSheet(tester, names, brightness: variant.brightness, textScale: variant.textScale);
-      expect(find.text('Only your 3 songs with chords'), findsOneWidget);
+      expect(find.text('Only your 3 songs with chords can match.'), findsOneWidget);
       List<String> rows() => [
         for (final row in tester.widgetList<OptionRow>(find.byType(OptionRow))) row.title,
       ];
@@ -97,7 +97,7 @@ void main() {
     tester,
   ) async {
     await openSheet(tester, const {});
-    expect(find.textContaining('None of your songs have chords yet'), findsOneWidget);
+    expect(find.textContaining('No songs have chords yet'), findsOneWidget);
     expect(find.byType(OptionRow), findsNothing);
     expect(find.byType(FilterChip), findsNothing);
   });

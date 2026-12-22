@@ -37,22 +37,7 @@ class FilterProgressionGroup extends ConsumerStatefulWidget {
 }
 
 class _FilterProgressionGroupState extends ConsumerState<FilterProgressionGroup> {
-  /// In the order they first showed, so a chip never moves when one is picked. New ones, worked out while the
-  /// sheet is open, come after them.
-  final List<String> _shown = [];
-
-  void _addNew(Map<String, int> counts, String Function(String name) lineOf) {
-    final added = [
-      // A picked one stays, so it can be taken off, also when its last song is gone.
-      for (final name in {...counts.keys, ...widget.selection.progressions})
-        if (!_shown.contains(name)) name,
-    ];
-    added.sort((a, b) {
-      final byCount = (counts[b] ?? 0).compareTo(counts[a] ?? 0);
-      return byCount != 0 ? byCount : lineOf(a).compareTo(lineOf(b));
-    });
-    _shown.addAll(added);
-  }
+  final ProgressionOrder _order = ProgressionOrder();
 
   @override
   Widget build(BuildContext context) {
@@ -61,25 +46,30 @@ class _FilterProgressionGroupState extends ConsumerState<FilterProgressionGroup>
         widget;
     final known = ref.watch(knownProgressionsProvider);
     String lineOf(String name) => progressionLine(l10n, name, known);
-    _addNew(counts.progressionCounts, lineOf);
+    final shown = _order.withNew(
+      // A picked one stays, so it can be taken off, also when its last song is gone.
+      [...counts.progressionCounts.keys, ...selection.progressions],
+      songCounts: progressions.songCountsByName,
+      lineOf: lineOf,
+    );
     final message = progressionStateMessage(
       l10n,
       songsWithChordsCount: counts.songsWithChordsCount,
-      hasProgressions: _shown.isNotEmpty,
+      hasProgressions: shown.isNotEmpty,
       waitingSongCount: progressions.waitingSongIds.length,
       hasFailed: ref.watch(hasProgressionsFailedProvider),
-      isInPlaylist: isInPlaylist,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SheetGroupLabel(l10n.chordProgression),
+        FilterInfoNote(
+          text: progressionSongsNote(l10n, counts.songsWithChordsCount, isInPlaylist: isInPlaylist),
+        ),
         FilterChipWrap(
-          note:
-              message ??
-              progressionSongsNote(l10n, counts.songsWithChordsCount, isInPlaylist: isInPlaylist),
+          note: message,
           children: [
-            for (final name in _shown)
+            for (final name in shown)
               FilterCountChip(
                 label: lineOf(name),
                 count: counts.progressionCounts[name] ?? 0,

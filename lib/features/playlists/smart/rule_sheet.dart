@@ -259,15 +259,18 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     );
     final muted = context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant);
     // The songs' chords change while the app works out their progressions.
-    final progressionsMessage = isProgression && !isLoading
-        ? progressionStateMessage(
+    final songsWithChordsCount = library.progressions.songsWithChordsCount;
+    final progressionsMessage = !isProgression || isLoading
+        ? null
+        : songsWithChordsCount == 0
+        ? l10n.progressionNoChords
+        : progressionStateMessage(
             l10n,
-            songsWithChordsCount: library.progressions.songsWithChordsCount,
+            songsWithChordsCount: songsWithChordsCount,
             hasProgressions: listed.rows.isNotEmpty,
             waitingSongCount: library.progressions.waitingSongIds.length,
             hasFailed: ref.watch(hasProgressionsFailedProvider),
-          )
-        : null;
+          );
     return [
       // The progressions are few: they need no search.
       if (!isProgression)

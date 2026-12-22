@@ -39,7 +39,8 @@ class SheetGroupLabel extends StatelessWidget {
   );
 }
 
-/// The line about running analysis, above the groups (design `.why`).
+/// The line about running analysis above the groups, and what a group can match above its chips (design
+/// `.why`, `.flt-prog-note`).
 class FilterInfoNote extends StatelessWidget {
   const FilterInfoNote({super.key, required this.text});
   final String text;

@@ -17,29 +17,51 @@ String progressionLine(AppLocalizations l10n, String id, List<KnownProgression> 
   return usual == null ? name : l10n.chordProgressionLine(usual.numbers, name);
 }
 
-/// "Only your 42 songs with chords", for the whole library or for one playlist. Empty without any:
-/// [progressionStateMessage] says so.
-String progressionSongsNote(AppLocalizations l10n, int songCount, {bool isInPlaylist = false}) =>
-    songCount == 0
-    ? ''
-    : isInPlaylist
-    ? l10n.progressionSongsWithChordsHere(songCount)
-    : l10n.progressionSongsWithChords(songCount);
+/// The progressions of a sheet to pick from: the one most songs of the library have first. One that
+/// shows never moves, also when it is picked or when others are worked out meanwhile: those come after it.
+class ProgressionOrder {
+  final List<String> _shown = [];
 
-/// What to say besides the progressions to pick from: that there are no songs with chords, that the app
-/// still works on some ([waitingSongCount]) or could not ([hasFailed]), or that no song has one with a
-/// name. Null: nothing.
+  /// All of [names], and those that showed before. [songCounts] are of the whole library, so that every
+  /// list has the same order; [lineOf] decides between equal ones.
+  List<String> withNew(
+    Iterable<String> names, {
+    required Map<String, int> songCounts,
+    required String Function(String name) lineOf,
+  }) {
+    final added = [
+      for (final name in names.toSet())
+        if (!_shown.contains(name)) name,
+    ];
+    added.sort((a, b) {
+      final byCount = (songCounts[b] ?? 0).compareTo(songCounts[a] ?? 0);
+      return byCount != 0 ? byCount : lineOf(a).compareTo(lineOf(b));
+    });
+    _shown.addAll(added);
+    return List.unmodifiable(_shown);
+  }
+}
+
+/// "Only your 42 songs with chords can match.", for the whole library or for one playlist, or that there
+/// are none yet.
+String progressionSongsNote(AppLocalizations l10n, int songCount, {required bool isInPlaylist}) =>
+    switch ((songCount, isInPlaylist)) {
+      (0, false) => l10n.progressionNoChords,
+      (0, true) => l10n.progressionNoChordsHere,
+      (_, false) => l10n.progressionSongsWithChords(songCount),
+      (_, true) => l10n.progressionSongsWithChordsHere(songCount),
+    };
+
+/// What to say besides the progressions of the songs with chords: that the app still works on some
+/// ([waitingSongCount]) or could not ([hasFailed]), or that no song has one with a name. Null: nothing.
 String? progressionStateMessage(
   AppLocalizations l10n, {
   required int songsWithChordsCount,
   required bool hasProgressions,
   required int waitingSongCount,
   required bool hasFailed,
-  bool isInPlaylist = false,
 }) {
-  if (songsWithChordsCount == 0) {
-    return isInPlaylist ? l10n.progressionNoChordsHere : l10n.progressionNoChords;
-  }
+  if (songsWithChordsCount == 0) return null;
   return progressionsWaitMessage(l10n, waitingSongCount, hasFailed: hasFailed) ??
       (hasProgressions ? null : l10n.progressionNoneNamed(songsWithChordsCount));
 }

@@ -12887,25 +12887,25 @@ abstract class AppLocalizations {
   /// Filter songs in the Library and the smart playlist rule 'Chord progression': only songs whose chords were worked out can match.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Only your 1 song with chords} other{Only your {count} songs with chords}}'**
+  /// **'{count, plural, =1{Only your 1 song with chords can match.} other{Only your {count} songs with chords can match.}}'**
   String progressionSongsWithChords(int count);
 
   /// The same in Filter songs of a playlist.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Only the 1 song with chords in this playlist} other{Only the {count} songs with chords in this playlist}}'**
+  /// **'{count, plural, =1{Only the 1 song here with chords can match.} other{Only the {count} songs here with chords can match.}}'**
   String progressionSongsWithChordsHere(int count);
 
   /// Filter songs in the Library and the rule 'Chord progression', in place of the progressions.
   ///
   /// In en, this message translates to:
-  /// **'None of your songs have chords yet. Play a song and open Chords to work them out, then you can find it here.'**
+  /// **'No songs have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, its progressions show here.'**
   String get progressionNoChords;
 
   /// The same in Filter songs of a playlist.
   ///
   /// In en, this message translates to:
-  /// **'No song in this playlist has chords yet. Play a song and open Chords to work them out, then you can find it here.'**
+  /// **'No songs in this playlist have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, its progressions show here.'**
   String get progressionNoChordsHere;
 
   /// In place of the progressions: there are songs with chords, but none repeats a progression that has a name.
