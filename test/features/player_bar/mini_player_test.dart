@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/mini_player.dart';
@@ -56,11 +57,11 @@ void main() {
       expect(viewState()?.title, 'Blue Static');
       expect(viewState()?.artist, 'Imaginary Duo');
       expect(viewState()?.isPlaying, isTrue);
-      expect(viewState()?.progress, 0);
+      expect(viewModel().progress.value, 0);
 
       h.timers.fire(40); // 20 s of the 200 s song.
       await pumpEventQueue();
-      expect(viewState()?.progress, closeTo(0.1, 1e-9));
+      expect(viewModel().progress.value, closeTo(0.1, 1e-9));
     });
 
     test('playPause pauses and plays; skip moves between songs', () async {
@@ -195,5 +196,37 @@ void main() {
         expect(find.byTooltip('Play'), findsOneWidget);
       });
     }
+
+    testWidgets('while music plays, only the light changes, and only by whole pixels', (
+      tester,
+    ) async {
+      // 200 pixels for a song of 200 s: the light moves by half a pixel every 500 ms.
+      usePhoneWindow(tester, size: const Size(200, 400), pixelRatio: 1);
+      final h = await start(tester, playSomething: true);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: h.container,
+          child: themedApp(PlayerBar(onOpen: () {})),
+        ),
+      );
+      await settle(tester);
+      h.timers.fire(160); // Past the round end, where the light keeps its smallest width.
+      await tester.pumpAndSettle();
+
+      final rebuilt = <Type>[];
+      debugOnRebuildDirtyWidget = (element, _) => rebuilt.add(element.widget.runtimeType);
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      var frames = 0;
+      for (var tick = 0; tick < 40; tick++) {
+        h.timers.fire();
+        await tester.idle();
+        if (!tester.binding.hasScheduledFrame) continue;
+        frames++;
+        await tester.pump();
+      }
+      debugOnRebuildDirtyWidget = null;
+      expect(rebuilt, isEmpty);
+      expect(frames, 20);
+    });
   });
 }

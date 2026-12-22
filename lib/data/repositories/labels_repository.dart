@@ -5,6 +5,9 @@ import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../logic/labels.dart';
 
+/// Every present song's labels, and which songs have singing, after the user's fixes.
+typedef LabelsWithSinging = ({LibraryLabels labels, Set<int> singingSongIds});
+
 /// Labels for the Styles tab: counts after the user's fixes, the fixes
 /// themselves, and the pinned labels.
 class LabelsRepository {
@@ -15,15 +18,29 @@ class LabelsRepository {
   final LabelTuning _tuning;
 
   /// Every present song's labels with the counting rules and fixes applied.
-  Future<LibraryLabels> libraryLabels() async {
-    final guesses = await _db.analysisQueries.presentLabelGuesses();
-    final fixes = await _db.labelQueries.allFixes();
-    final familyFixes = await _db.tagFamilyFixQueries.allFixes();
-    return computeLibraryLabels(
-      guesses,
-      [for (final f in fixes) userLabelFixOf(f)],
-      _tuning,
-      familyFixes: [for (final f in familyFixes) tagFamilyFixOf(f)],
+  Future<LibraryLabels> libraryLabels() async => (await _loadLabels(_db, _tuning)).labels;
+
+  /// [libraryLabels] and the songs with singing from one load. The rows are read and the rules run
+  /// in a background isolate, so that a page can open smoothly meanwhile.
+  Future<LabelsWithSinging> labelsWithSingingInBackground() =>
+      _db.computeWithDatabase(computation: _labelsJob(_tuning), connect: AppDatabase.new);
+
+  /// In a method of its own, so that the job takes only [tuning] along to its isolate.
+  static Future<LabelsWithSinging> Function(AppDatabase) _labelsJob(LabelTuning tuning) =>
+      (db) => _loadLabels(db, tuning);
+
+  static Future<LabelsWithSinging> _loadLabels(AppDatabase db, LabelTuning tuning) async {
+    final guesses = await db.analysisQueries.presentLabelGuesses();
+    final fixes = [for (final f in await db.labelQueries.allFixes()) userLabelFixOf(f)];
+    final familyFixes = await db.tagFamilyFixQueries.allFixes();
+    return (
+      labels: computeLibraryLabels(
+        guesses,
+        fixes,
+        tuning,
+        familyFixes: [for (final f in familyFixes) tagFamilyFixOf(f)],
+      ),
+      singingSongIds: singingSongIds(guesses, fixes),
     );
   }
 
@@ -109,11 +126,9 @@ class LabelsRepository {
   /// order). Library-wide "Hide this label" fixes have no song id.
   Future<List<LabelFix>> allFixes() => _db.labelQueries.allFixes();
 
-  Future<List<LabelFix>> fixesForSong(int songId) =>
-      _db.labelQueries.fixesForSong(songId);
+  Future<List<LabelFix>> fixesForSong(int songId) => _db.labelQueries.fixesForSong(songId);
 
-  Stream<List<PinnedLabel>> watchPinnedLabels() =>
-      _db.labelQueries.watchPinnedLabels();
+  Stream<List<PinnedLabel>> watchPinnedLabels() => _db.labelQueries.watchPinnedLabels();
 
   /// Pins a label at the end of the Styles tab (no-op if already pinned).
   Future<void> pin(LabelKind kind, String label) {
@@ -137,18 +152,14 @@ class LabelsRepository {
     return _db.transaction(() async {
       await _db.labelQueries.deletePinned(kind, label);
       final remaining = await _db.labelQueries.pinnedLabelsInOrder();
-      await _db.labelQueries.writePinnedPositions([
-        for (final p in remaining) p.id,
-      ]);
+      await _db.labelQueries.writePinnedPositions([for (final p in remaining) p.id]);
     });
   }
 
   /// Moves the pinned label at [fromIndex] to [toIndex].
   Future<void> movePinned(int fromIndex, int toIndex) {
     return _db.transaction(() async {
-      final ids = [
-        for (final p in await _db.labelQueries.pinnedLabelsInOrder()) p.id,
-      ];
+      final ids = [for (final p in await _db.labelQueries.pinnedLabelsInOrder()) p.id];
       RangeError.checkValidIndex(fromIndex, ids, 'fromIndex');
       RangeError.checkValidIndex(toIndex, ids, 'toIndex');
       ids.insert(toIndex, ids.removeAt(fromIndex));
@@ -158,12 +169,8 @@ class LabelsRepository {
 }
 
 /// A stored fix as the label rules take it.
-UserLabelFix userLabelFixOf(LabelFix row) => UserLabelFix(
-  songId: row.songId,
-  field: row.field,
-  action: row.action,
-  value: row.value,
-);
+UserLabelFix userLabelFixOf(LabelFix row) =>
+    UserLabelFix(songId: row.songId, field: row.field, action: row.action, value: row.value);
 
 /// A stored Mood or Instrument fix as the rules take it.
 TagFamilyFix tagFamilyFixOf(TagFamilyFixRow row) =>

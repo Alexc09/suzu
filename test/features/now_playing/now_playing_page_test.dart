@@ -22,6 +22,7 @@ import 'package:music_player/features/now_playing/now_playing_cover.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/song_info_seams.dart';
 import 'package:music_player/features/now_playing/now_playing_background.dart';
+import 'package:music_player/features/now_playing/now_playing_body.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
 import 'package:music_player/features/now_playing/now_playing_quick_actions.dart';
 import 'package:music_player/platform/fake_library_service.dart';
@@ -667,6 +668,42 @@ void main() {
     await settle(tester);
     expect(find.text('Unknown artist'), findsOneWidget);
     expect(find.text('Unknown Artist'), findsNothing);
+    await finish(tester);
+  });
+
+  // The page was built 3 times in its first 3 frames, which made it open with late frames.
+  testWidgets('while it opens, the page is built once and its parts once more for the tags', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(
+      app(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(NowPlayingPage.route()),
+            child: const Text('Open Now playing'),
+          ),
+        ),
+      ),
+    );
+    var pageBuilds = 0;
+    var bodyBuilds = 0;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget is NowPlayingPage) pageBuilds++;
+      if (element.widget is NowPlayingBody) bodyBuilds++;
+    };
+    try {
+      await tester.tap(find.text('Open Now playing'));
+      await settle(tester);
+    } finally {
+      debugOnRebuildDirtyWidget = null;
+    }
+    expect(find.byType(AiTagChip), findsOneWidget, reason: 'the tags have come in');
+    final background = tester.widget<NowPlayingBackground>(find.byType(NowPlayingBackground));
+    expect(background.art?.title, 'Paper Lanterns', reason: 'the background has the song');
+    expect(pageBuilds, 1);
+    expect(bodyBuilds, 2);
     await finish(tester);
   });
 

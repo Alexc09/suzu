@@ -176,6 +176,7 @@ void main() {
             padding: const EdgeInsets.all(12),
             child: MiniPlayer(
               state: miniPlayerSample,
+              progress: miniPlayerSampleProgress,
               onOpen: () => calls.add('open'),
               onPlayPause: () => calls.add('play'),
               onSkipNext: () => calls.add('next'),
@@ -204,6 +205,7 @@ void main() {
         themedApp(
           MiniPlayer(
             state: miniPlayerSample,
+            progress: miniPlayerSampleProgress,
             onOpen: () {},
             onPlayPause: () {},
             onSkipNext: () => calls.add('next'),
@@ -284,6 +286,7 @@ void main() {
         themedApp(
           MiniPlayer(
             state: miniPlayerSample,
+            progress: miniPlayerSampleProgress,
             onOpen: () => calls.add('open'),
             onPlayPause: () => calls.add('play'),
             onSkipNext: () => calls.add('next'),

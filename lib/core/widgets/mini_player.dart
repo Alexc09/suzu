@@ -1,9 +1,9 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 
 import '../cover_flight/cover_place.dart';
 import '../format/artist_name.dart';
@@ -24,7 +24,6 @@ class MiniPlayerViewState {
     required this.title,
     required this.artist,
     required this.isPlaying,
-    required this.progress,
     this.artworkBytes,
   });
 
@@ -39,9 +38,6 @@ class MiniPlayerViewState {
   final Uint8List? artworkBytes;
   final bool isPlaying;
 
-  /// How far through the song, 0–1.
-  final double progress;
-
   @override
   bool operator ==(Object other) =>
       other is MiniPlayerViewState &&
@@ -49,11 +45,10 @@ class MiniPlayerViewState {
       other.title == title &&
       other.artist == artist &&
       identical(other.artworkBytes, artworkBytes) &&
-      other.isPlaying == isPlaying &&
-      other.progress == progress;
+      other.isPlaying == isPlaying;
 
   @override
-  int get hashCode => Object.hash(songKey, title, artist, artworkBytes, isPlaying, progress);
+  int get hashCode => Object.hash(songKey, title, artist, artworkBytes, isPlaying);
 }
 
 /// The mini player above the bottom bar: a capsule of glass with a round cover, the title, the
@@ -63,6 +58,7 @@ class MiniPlayer extends StatefulWidget {
   const MiniPlayer({
     super.key,
     required this.state,
+    required this.progress,
     required this.onOpen,
     required this.onPlayPause,
     required this.onSkipNext,
@@ -73,6 +69,10 @@ class MiniPlayer extends StatefulWidget {
   });
 
   final MiniPlayerViewState state;
+
+  /// How far through the song, 0–1. On its own, because it changes twice a second while music
+  /// plays: only the light follows it, and nothing here is built again.
+  final ValueListenable<double> progress;
   final VoidCallback onOpen;
   final VoidCallback onPlayPause;
   final VoidCallback onSkipNext;
@@ -221,7 +221,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                 borderRadius: BorderRadius.circular(GlassKind.miniPlayer.radius),
                 child: Stack(
                   children: [
-                    Positioned.fill(child: MiniPlayerGlow(progress: state.progress)),
+                    Positioned.fill(child: MiniPlayerGlow(progress: widget.progress)),
                     _openArea(context, l10n),
                     PositionedDirectional(
                       end: _sidePadding,
@@ -357,27 +357,69 @@ class _ArtistLine extends StatelessWidget {
 
 /// The part already played, as light inside the glass: brightest along the bottom edge, with a
 /// soft end. It is at least as wide as the capsule's round end, or it would not show.
-class MiniPlayerGlow extends StatelessWidget {
+///
+/// It asks for a new frame only when its end moves by a pixel of the screen.
+class MiniPlayerGlow extends LeafRenderObjectWidget {
   const MiniPlayerGlow({super.key, required this.progress});
 
-  final double progress;
+  /// How far through the song, 0–1.
+  final ValueListenable<double> progress;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _GlowPainter(
-      progress: progress.clamp(0.0, 1.0),
+  RenderMiniPlayerGlow createRenderObject(BuildContext context) => RenderMiniPlayerGlow._(
+    _GlowLook(
+      progress: progress,
       color: context.colors.primary,
       isRtl: Directionality.of(context) == TextDirection.rtl,
+      pixelRatio: MediaQuery.devicePixelRatioOf(context),
     ),
   );
+
+  @override
+  void updateRenderObject(BuildContext context, RenderMiniPlayerGlow renderObject) =>
+      renderObject._update(
+        _GlowLook(
+          progress: progress,
+          color: context.colors.primary,
+          isRtl: Directionality.of(context) == TextDirection.rtl,
+          pixelRatio: MediaQuery.devicePixelRatioOf(context),
+        ),
+      );
 }
 
-class _GlowPainter extends CustomPainter {
-  const _GlowPainter({required this.progress, required this.color, required this.isRtl});
+@immutable
+class _GlowLook {
+  const _GlowLook({
+    required this.progress,
+    required this.color,
+    required this.isRtl,
+    required this.pixelRatio,
+  });
 
-  final double progress;
+  final ValueListenable<double> progress;
   final Color color;
   final bool isRtl;
+  final double pixelRatio;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _GlowLook &&
+      other.progress == progress &&
+      other.color == color &&
+      other.isRtl == isRtl &&
+      other.pixelRatio == pixelRatio;
+
+  @override
+  int get hashCode => Object.hash(progress, color, isRtl, pixelRatio);
+}
+
+class RenderMiniPlayerGlow extends RenderBox {
+  RenderMiniPlayerGlow._(this._look);
+
+  _GlowLook _look;
+
+  /// The screen pixel where the light ended when it was last painted.
+  int? _paintedEnd;
 
   static const double _minWidth = 32;
   static const double _endFade = 18;
@@ -388,14 +430,54 @@ class _GlowPainter extends CustomPainter {
   static const List<double> _opacities = [0.46, 0.2, 0.1];
   static const List<double> _stops = [0, 0.34, 1];
 
+  void _update(_GlowLook look) {
+    if (look == _look) return;
+    if (attached) _look.progress.removeListener(_onProgress);
+    _look = look;
+    if (attached) _look.progress.addListener(_onProgress);
+    markNeedsPaint();
+  }
+
   @override
-  void paint(Canvas canvas, Size size) {
-    if (isRtl) {
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _look.progress.addListener(_onProgress);
+  }
+
+  @override
+  void detach() {
+    _look.progress.removeListener(_onProgress);
+    super.detach();
+  }
+
+  void _onProgress() {
+    if (_end != _paintedEnd) markNeedsPaint();
+  }
+
+  double get _width => math.max(_minWidth, size.width * _look.progress.value.clamp(0.0, 1.0));
+
+  int get _end => (_width * _look.pixelRatio).round();
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final width = _width;
+    _paintedEnd = _end;
+    final color = _look.color;
+    final canvas = context.canvas
+      ..save()
+      ..translate(offset.dx, offset.dy);
+    if (_look.isRtl) {
       canvas
         ..translate(size.width, 0)
         ..scale(-1, 1);
     }
-    final box = Offset.zero & Size(math.max(_minWidth, size.width * progress), size.height);
+    final box = Offset.zero & Size(width, size.height);
     canvas.saveLayer(box, Paint());
     canvas.drawRect(
       box,
@@ -408,22 +490,20 @@ class _GlowPainter extends CustomPainter {
         ).createShader(box),
     );
     canvas.drawRect(
-      Rect.fromLTRB(0, size.height - _lineHeight, box.width, size.height),
+      Rect.fromLTRB(0, size.height - _lineHeight, width, size.height),
       Paint()..color = color.withValues(alpha: _lineOpacity),
     );
-    final end = Rect.fromLTRB(box.width - _endFade, 0, box.width, size.height);
-    canvas.drawRect(
-      end,
-      Paint()
-        ..blendMode = BlendMode.dstIn
-        ..shader = const LinearGradient(
-          colors: [Color(0xFF000000), Color(0x00000000)],
-        ).createShader(end),
-    );
-    canvas.restore();
+    final end = Rect.fromLTRB(width - _endFade, 0, width, size.height);
+    canvas
+      ..drawRect(
+        end,
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = const LinearGradient(
+            colors: [Color(0xFF000000), Color(0x00000000)],
+          ).createShader(end),
+      )
+      ..restore()
+      ..restore();
   }
-
-  @override
-  bool shouldRepaint(_GlowPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.color != color || oldDelegate.isRtl != isRtl;
 }
