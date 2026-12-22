@@ -4,8 +4,13 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import java.io.File
+import java.io.FileDescriptor
 import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
 
@@ -22,10 +27,12 @@ class FolderFileReadFailedException(message: String, cause: Throwable? = null) :
  * Binary files in a folder picked with [ExportFolderPicker], through the Storage Access Framework:
  * the backup folder (backups, and files other features keep there). Blocking: call it off the main
  * thread. [hasWriteAccess] says whether the app still holds write access to a tree; tests pass
- * their own, because the real check reads the persisted grants.
+ * their own, because the real check reads the persisted grants. [syncToDisk] waits until a file's
+ * bytes are on the disk.
  */
 class BackupFolderFiles(
     private val resolver: ContentResolver,
+    private val syncToDisk: (FileDescriptor) -> Unit = Os::fsync,
     private val hasWriteAccess: (Uri) -> Boolean = { treeUri ->
         resolver.persistedUriPermissions.any { it.uri == treeUri && it.isWritePermission }
     },
@@ -53,7 +60,11 @@ class BackupFolderFiles(
             // "wt" truncates, so a shorter file leaves no tail of the old one.
             val stream = resolver.openOutputStream(target, TRUNCATE_WRITE_MODE)
                 ?: throw FileNotFoundException("Can't open $fileName for writing")
-            stream.use(writeInto)
+            stream.use {
+                writeInto(it)
+                it.flush()
+                sync(it)
+            }
             halfFile = null
             return displayNameOf(target) ?: fileName
         } catch (e: IOException) {
@@ -62,6 +73,19 @@ class BackupFolderFiles(
             throw ExportWriteFailedException("Could not write $fileName: ${e.message}", emptyList(), e)
         } finally {
             halfFile?.let(::deleteHalf)
+        }
+    }
+
+    /**
+     * Songs are changed right after their tag backup, which must outlive a phone that dies then.
+     * A provider that can't sync (a cloud folder gives a pipe) is left to save the file by itself.
+     */
+    private fun sync(stream: OutputStream) {
+        val descriptor = (stream as? FileOutputStream)?.fd ?: return
+        try {
+            syncToDisk(descriptor)
+        } catch (e: ErrnoException) {
+            if (e.errno in NOT_ON_DISK_ERRORS) throw IOException("The file did not get to the disk", e)
         }
     }
 
@@ -169,5 +193,8 @@ class BackupFolderFiles(
 
     private companion object {
         const val TRUNCATE_WRITE_MODE = "wt"
+
+        /** The bytes are lost, unlike the errors of a provider that has no sync. */
+        val NOT_ON_DISK_ERRORS = setOf(OsConstants.EIO, OsConstants.ENOSPC, OsConstants.EDQUOT)
     }
 }

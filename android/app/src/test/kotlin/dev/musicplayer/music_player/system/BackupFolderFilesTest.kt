@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.system.ErrnoException
+import android.system.OsConstants
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -20,6 +22,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
+import java.io.FileDescriptor
 
 /** Writing, listing, reading and deleting backup files through a stand-in documents provider. */
 @RunWith(RobolectricTestRunner::class)
@@ -29,10 +32,20 @@ class BackupFolderFilesTest {
     private var hasAccess = true
     private lateinit var files: BackupFolderFiles
 
+    /** What a sync does; by default nothing, and each one is counted. */
+    private var onSync: (FileDescriptor) -> Unit = {}
+    private var syncCount = 0
+
     @Before
     fun setUp() {
         provider = Robolectric.setupContentProvider(FakeFolderProvider::class.java, AUTHORITY)
-        files = BackupFolderFiles(RuntimeEnvironment.getApplication().contentResolver) { hasAccess }
+        files = BackupFolderFiles(
+            RuntimeEnvironment.getApplication().contentResolver,
+            syncToDisk = {
+                syncCount++
+                onSync(it)
+            },
+        ) { hasAccess }
     }
 
     @Test
@@ -72,6 +85,33 @@ class BackupFolderFilesTest {
         assertThrows(ExportWriteFailedException::class.java) {
             files.write(treeUri, "backup-2026-12-06-0900.zip", byteArrayOf(1, 2))
         }
+        assertEquals(emptyList<FolderFile>(), files.list(treeUri))
+    }
+
+    @Test
+    fun aFileIsOnTheDiskBeforeTheWriteEnds() {
+        var sizeAtSync = 0L
+        onSync = {
+            assertTrue(it.valid())
+            sizeAtSync = provider.folder.resolve("tags.zip").length()
+        }
+        val source = File.createTempFile("source", ".zip").apply { writeBytes(ByteArray(100_000)) }
+        files.write(treeUri, "tags.zip", source)
+        assertEquals(1, syncCount)
+        assertEquals(100_000L, sizeAtSync)
+    }
+
+    @Test
+    fun aProviderThatCanNotSyncSavesAllTheSame() {
+        onSync = { throw ErrnoException("fsync", OsConstants.EINVAL) }
+        files.write(treeUri, "tags.zip", byteArrayOf(1, 2))
+        assertArrayEquals(byteArrayOf(1, 2), files.read(treeUri, "tags.zip"))
+    }
+
+    @Test
+    fun aFileThatDoesNotReachTheDiskIsAFailedWrite() {
+        onSync = { throw ErrnoException("fsync", OsConstants.EIO) }
+        assertThrows(ExportWriteFailedException::class.java) { files.write(treeUri, "tags.zip", byteArrayOf(1, 2)) }
         assertEquals(emptyList<FolderFile>(), files.list(treeUri))
     }
 
