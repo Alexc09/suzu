@@ -20,6 +20,7 @@ class LibrarySyncPlan {
     this.trimmedSongIds = const {},
     this.settledTrimPaths = const [],
     this.songIdsWithoutLength = const {},
+    this.songIdsWithNewFacts = const {},
   });
 
   final List<ScannedSong> newSongs;
@@ -63,6 +64,10 @@ class LibrarySyncPlan {
   /// Rows whose length may be the old file's, while Android finds none in the new one: it goes, and
   /// the song is analysed again, which measures it.
   final Set<int> songIdsWithoutLength;
+
+  /// Known songs with another title, artist, album or length than before: what a queued song carries
+  /// along. A new MediaStore id gets into the queue in another way (docs/architecture.md).
+  final Set<int> songIdsWithNewFacts;
 }
 
 /// Compares a scan with the songs table.
@@ -101,6 +106,7 @@ LibrarySyncPlan planLibrarySync(
   final trimmedSongIds = <int>{};
   final settledTrimPaths = <String>[];
   final songIdsWithoutLength = <int>{};
+  final songIdsWithNewFacts = <int>{};
   final changedFileIds = <int>{};
   final albumIdsOfChangedFiles = <int>{};
   final knownMediaStoreIds = {for (final row in existing) row.mediaStoreId};
@@ -152,6 +158,7 @@ LibrarySyncPlan planLibrarySync(
       unchanged++;
     } else {
       changed[row.id] = scanned;
+      if (!_hasSameFacts(row, scanned)) songIdsWithNewFacts.add(row.id);
     }
   }
 
@@ -177,6 +184,7 @@ LibrarySyncPlan planLibrarySync(
     trimmedSongIds: trimmedSongIds,
     settledTrimPaths: settledTrimPaths,
     songIdsWithoutLength: songIdsWithoutLength,
+    songIdsWithNewFacts: songIdsWithNewFacts,
   );
 }
 
@@ -376,6 +384,13 @@ bool _areLengthsApart(Song row, ScannedSong scanned, int toleranceMs) => [
 ].every((lengthMs) => (lengthMs - scanned.durationMs).abs() > toleranceMs);
 
 bool _hasSameTitle(Song row, ScannedSong scanned) => row.title.trim() == scanned.title.trim();
+
+/// See [LibrarySyncPlan.songIdsWithNewFacts].
+bool _hasSameFacts(Song row, ScannedSong scanned) =>
+    row.title == scanned.title &&
+    row.artist == scanned.artist &&
+    row.album == scanned.album &&
+    row.durationMs == scanned.durationMs;
 
 String _folderAndName(String relativePath, String fileName) => '$relativePath\u0000$fileName';
 

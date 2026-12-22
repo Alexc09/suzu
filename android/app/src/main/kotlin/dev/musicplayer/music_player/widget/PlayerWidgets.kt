@@ -293,6 +293,8 @@ class PlayerWidgetUpdater(
                 extras.addListener { updater.redraw() }
                 // Also while no song plays: they show the last one.
                 CoverVersions.inThisProcess.addListener { updater.redraw() }
+                // Its title comes from the app's songs then; with a song playing, the service pushes it.
+                CarLibraryStore.inThisProcess(app).addListener { if (!updater.hasSong) updater.redraw() }
                 shared = updater
                 updater
             }

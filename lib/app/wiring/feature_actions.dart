@@ -14,6 +14,7 @@ import '../../features/library/library_groups.dart';
 import '../../features/library/library_page.dart' show LibraryTab, libraryTabRequestProvider;
 import '../../features/library/library_seams.dart';
 import '../../features/library/song_list_page.dart';
+import '../../features/library_scan/library_scan_view_model.dart';
 import '../../features/mixes/mix_wording.dart';
 import '../../features/mixes/mixes_view_model.dart';
 import '../../features/mixes/sound_mix_page.dart';
@@ -173,6 +174,9 @@ List<Override> featureActionOverrides() => [
       chooseBackupFolder: () => ref.read(backupViewModelProvider.notifier).chooseFolder(),
       showNewTags: ref.read(playingFileReleaseProvider).showNewTags,
     ),
+  ),
+  showNewFactsInQueueProvider.overrideWith(
+    (ref) => ref.read(playingFileReleaseProvider).showNewFactsAfterScan,
   ),
   stylesSongActionsProvider.overrideWith(
     (ref) => StylesSongActions(

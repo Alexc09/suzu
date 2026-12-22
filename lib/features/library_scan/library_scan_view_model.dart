@@ -27,6 +27,12 @@ final libraryScanServiceProvider = Provider<LibraryScanService>(
   ),
 );
 
+/// Gives these songs their new title, artist, album and length in the player's queue, if they are in
+/// it. The app fills it in; without a player it does nothing.
+final showNewFactsInQueueProvider = Provider<Future<void> Function(Set<int> songIds)>(
+  (ref) => (_) async {},
+);
+
 /// The app-wide library scan: Settings › Rescan, the Music folders page, onboarding and the app
 /// start all go through [LibraryScanViewModel.scan], so two scans never run at once.
 final libraryScanProvider = NotifierProvider<LibraryScanViewModel, LibraryScanState>(
@@ -100,6 +106,11 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
       }
       if (changedCovers.isNotEmpty) await _showOutsideTheApp(changedCovers);
       if (!ref.mounted) return;
+      final songsWithNewFacts = outcome.report.songIdsWithNewFacts;
+      if (songsWithNewFacts.isNotEmpty) {
+        // The scan is over without it: the player may take long to answer.
+        unawaited(ref.read(showNewFactsInQueueProvider)(songsWithNewFacts));
+      }
       state = LibraryScanFinished(outcome: outcome, finishedAt: ref.read(clockProvider).now());
     } on AudioPermissionDeniedException {
       if (ref.mounted) state = LibraryScanAccessLost(songCount: songCount);

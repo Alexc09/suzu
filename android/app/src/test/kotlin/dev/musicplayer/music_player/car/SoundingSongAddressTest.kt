@@ -160,6 +160,30 @@ class SoundingSongAddressTest {
         assertNull(error)
     }
 
+    /** A scan found new titles, and the file of another queued song under a new id. */
+    @Test
+    fun newFactsLeaveTheSongPlayingWhenAnotherFileMoved() {
+        play(Player.REPEAT_MODE_OFF)
+        val positionMs = player.currentPosition
+        FakeMediaStore.files[902] = FakeMediaStore.files.remove(102)!!
+        ids[2] = 902
+        val changed = listOf(1L, 2L).map { id ->
+            val item = itemOf(id)
+            item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setTitle("New $id").build()).build()
+        }
+
+        addresses.replaceSongs(0, 2, changed)
+        idle(100)
+
+        assertEquals(listOf("New 1", "New 2"), (0..1).map { player.getMediaItemAt(it).mediaMetadata.title })
+        assertEquals("902", player.getMediaItemAt(1).localConfiguration!!.uri.lastPathSegment)
+        assertEquals("1", player.currentMediaItem?.mediaId)
+        assertEquals(emptyList<Int>(), transitions)
+        assertTrue(player.currentPosition >= positionMs)
+        assertEquals("opened once", 1, FakeMediaStore.opened.count { it == 101L })
+        assertNull(error)
+    }
+
     private fun addressId() = player.currentMediaItem!!.localConfiguration!!.uri.lastPathSegment!!.toLong()
 
     private fun itemOf(songId: Long): MediaItem {

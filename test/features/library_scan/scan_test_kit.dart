@@ -11,6 +11,7 @@ SongRecord songRecord(
   int albumId = 7,
   int sizeBytes = 3000000,
   int dateModifiedSec = 1700000000,
+  String? title,
 }) {
   final name = fileName ?? 'Song $mediaStoreId.mp3';
   return SongRecord(
@@ -18,7 +19,7 @@ SongRecord songRecord(
     path: '/storage/emulated/0/$folder$name',
     relativePath: folder,
     fileName: name,
-    title: 'Made-up song $mediaStoreId',
+    title: title ?? 'Made-up song $mediaStoreId',
     artist: 'Test Artist',
     album: 'Test Album',
     albumArtist: 'Test Artist',

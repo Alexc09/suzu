@@ -62,6 +62,13 @@ class PlayingFileRelease {
     );
   }
 
+  /// After a scan: as [showNewTags]. At the app's start the last queue may only be coming back, with
+  /// the titles from before the scan.
+  Future<void> showNewFactsAfterScan(Set<int> songIds) async {
+    await _ref.read(playerControllerProvider.notifier).restored;
+    if (_ref.mounted) await showNewTags(songIds);
+  }
+
   /// After Edit tags: songs of [songIds] in the queue get their new title, artist and album.
   Future<void> showNewTags(Set<int> songIds) async {
     try {

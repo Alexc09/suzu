@@ -23,6 +23,7 @@ class LibrarySyncReport {
     this.haveMediaStoreIdsMoved = false,
     this.changedCoverMediaStoreIds = const {},
     this.settledTrimPaths = const [],
+    this.songIdsWithNewFacts = const {},
   });
 
   final int addedCount;
@@ -42,6 +43,9 @@ class LibrarySyncReport {
 
   /// See [LibrarySyncPlan.settledTrimPaths].
   final List<String> settledTrimPaths;
+
+  /// See [LibrarySyncPlan.songIdsWithNewFacts].
+  final Set<int> songIdsWithNewFacts;
 
   @override
   String toString() =>
@@ -142,6 +146,7 @@ class LibraryRepository {
       haveMediaStoreIdsMoved: plan.haveMediaStoreIdsMoved,
       changedCoverMediaStoreIds: plan.changedCoverMediaStoreIds,
       settledTrimPaths: plan.settledTrimPaths,
+      songIdsWithNewFacts: plan.songIdsWithNewFacts,
     );
   }
 

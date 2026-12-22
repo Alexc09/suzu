@@ -40,22 +40,23 @@ class QueueAddresses(
     }
 
     /**
-     * [Player.replaceMediaItems] for a controller, whose [items] have the addresses of now. The current
-     * song with new facts (Edit tags) keeps the one it sounds from, as in [refresh].
+     * [Player.replaceMediaItems] for a controller, whose [items] have the addresses of now. When the
+     * current song is among them, with new facts (Edit tags, a scan), every song keeps its address first:
+     * with a new one Media3 would put the whole range in anew, and leave the current song. [refresh]
+     * then gives the new ones.
      */
     fun replaceSongs(from: Int, to: Int, items: List<MediaItem>) {
-        val place = player.currentMediaItemIndex - from
-        val current = player.currentMediaItem
-        val item = items.getOrNull(place)
-        val isSameSong = to - from == items.size && item != null && item.mediaId == current?.mediaId
-        val address = current?.let(::addressOf)
-        if (!isSameSong || address == null || address == addressOf(item)) {
-            player.replaceMediaItems(from, to, items)
-            return
-        }
-        val kept = item.buildUpon().setUri(address).build()
-        player.replaceMediaItems(from, to, items.mapIndexed { i, new -> if (i == place) kept else new })
-        refresh()
+        val item = items.getOrNull(player.currentMediaItemIndex - from)
+        val isSameSong = to - from == items.size && item != null && item.mediaId == player.currentMediaItem?.mediaId
+        val kept = if (isSameSong) items.mapIndexed { i, new -> atOldAddress(player.getMediaItemAt(from + i), new) } else items
+        player.replaceMediaItems(from, to, kept)
+        if (kept.map(::addressOf) != items.map(::addressOf)) refresh()
+    }
+
+    private fun atOldAddress(old: MediaItem, new: MediaItem): MediaItem {
+        val address = addressOf(old)
+        val isMoved = address != null && old.mediaId == new.mediaId && address != addressOf(new)
+        return if (isMoved) new.buildUpon().setUri(address).build() else new
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {

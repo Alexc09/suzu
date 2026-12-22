@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.KeyEvent
 import android.widget.RemoteViews
+import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
 import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.car.CarLibrary
@@ -16,6 +17,8 @@ import dev.musicplayer.music_player.extras.ShuffleState
 import dev.musicplayer.music_player.playback.PlaybackService
 import dev.musicplayer.music_player.playback.CoverVersions
 import dev.musicplayer.music_player.playback.PhoneSongs
+import dev.musicplayer.music_player.playback.SavedQueue
+import dev.musicplayer.music_player.playback.SavedQueueStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -391,6 +394,40 @@ class PlayerWidgetTest {
         override val addToFavourites = "Add to Favourites"
         override val removeFromFavourites = "Remove from Favourites"
         override fun songCount(count: Int) = if (count == 1) "1 song" else "$count songs"
+    }
+
+    /** Android ended the app; it is open again with nothing in the player, and sends its songs after a scan. */
+    @Test
+    fun newSongsFromTheAppDrawTheWidgetsAgainWhileNoSongIsInThePlayer() {
+        fun forgetStores() {
+            for (store in listOf(CarLibraryStore::class.java, SavedQueueStore::class.java, PlayerWidgetUpdater::class.java)) {
+                ReflectionHelpers.setStaticField(store, "shared", null)
+            }
+        }
+        forgetStores()
+        try {
+            val app = ApplicationProvider.getApplicationContext<Context>()
+            org.robolectric.Robolectric.buildContentProvider(PhoneSongs::class.java)
+                .create(android.content.pm.ProviderInfo().apply { authority = android.provider.MediaStore.AUTHORITY })
+            shadowOf(android.appwidget.AppWidgetManager.getInstance(app))
+                .createWidget(SmallPlayerWidget::class.java, android.R.layout.simple_list_item_1)
+            SavedQueueStore.inThisProcess(app).save(SavedQueue(listOf(1), 0, 0, Player.REPEAT_MODE_OFF))
+            val updater = PlayerWidgetUpdater.inThisProcess(app)
+
+            /** Each drawing of the saved song looks once which songs are on the phone. */
+            fun drawingsAfter(change: () -> Unit): Int {
+                val before = PhoneSongs.queryCount.get()
+                change()
+                val drawn = java.util.concurrent.CountDownLatch(1)
+                ReflectionHelpers.getField<java.util.concurrent.Executor>(updater, "worker").execute(drawn::countDown)
+                assertTrue(drawn.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                return PhoneSongs.queryCount.get() - before
+            }
+            drawingsAfter {} // The new widget's own.
+            assertEquals(1, drawingsAfter { CarLibraryStore.inThisProcess(app).save(CarTestKit.snapshotJson) })
+        } finally {
+            forgetStores()
+        }
     }
 
     @Test
