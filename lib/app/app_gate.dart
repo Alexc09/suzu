@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/chords/chords_settings.dart';
 import '../data/playback/speed_pitch_controller.dart';
 import '../data/sound/effects_controller.dart';
-import '../features/library_scan/library_scan_view_model.dart';
 import '../features/library_scan/music_folder_picker_step.dart';
 import '../features/library_scan/music_folder_picker_view_model.dart';
 import '../features/now_playing/now_playing_mode.dart';
@@ -40,6 +39,7 @@ import 'wiring/song_loudness_sync.dart';
 import 'wiring/song_tempo_sync.dart';
 import 'wiring/start_page.dart';
 import 'wiring/start_screen_theme.dart';
+import 'wiring/start_up_scan.dart';
 
 /// What a widget's cover or title tap asks for (Kotlin extras/OpenRequests.NOW_PLAYING).
 const String openNowPlayingRequest = 'now_playing';
@@ -163,12 +163,9 @@ class _MainShellState extends ConsumerState<_MainShell> {
   @override
   void initState() {
     super.initState();
-    // Joins the onboarding scan when one still runs (wiring note 6). Started after the first
-    // frame: a provider may not change while the tree builds, and the error was lost in the
-    // unawaited future, so the start-up rescan quietly never ran in debug builds.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => unawaited(ref.read(libraryScanProvider.notifier).scan()),
-    );
+    // Started after the first frame: a provider may not change while the tree builds, and the error
+    // was lost in the unawaited future, so the start-up rescan quietly never ran in debug builds.
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(ref.read(startUpScanProvider)()));
     // On-phone song analysis: saves what the background job analysed while the app was closed
     // and follows the user's choice from now on.
     ref.read(analysisJobRunnerProvider);

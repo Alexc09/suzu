@@ -38,6 +38,11 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     final subscription = ref.read(playerServiceProvider).states.listen(_onPlayerState);
     ref.onDispose(subscription.cancel);
     listenSelf(_save);
+    unawaited(_startRestoring());
+    return const PlaybackSession();
+  }
+
+  Future<void> _startRestoring() {
     late final Future<void> restoring;
     restoring = _restoreSaved()
         .catchError(
@@ -47,11 +52,25 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
         .whenComplete(() {
           if (identical(_restoring, restoring)) _restoring = null;
         });
-    _restoring = restoring;
-    return const PlaybackSession();
+    return _restoring = restoring;
   }
 
   Future<void>? _restoring;
+
+  /// Whether the player is still as empty as it was when the app opened, and nothing was asked for.
+  bool get mayQueueStillComeBack =>
+      _listRequestCount == 0 &&
+      _startingList == null &&
+      state.listName == null &&
+      !player.state.hasQueue;
+
+  /// Asks once more for the queue and the session of the last run, after the start-up scan found
+  /// their songs under the new ids Android gave them. Paused, as at the start. The playback service
+  /// has none left when the user closed the app or dismissed the card.
+  Future<void> restoreAfterScan() async {
+    await restored;
+    if (ref.mounted && mayQueueStillComeBack) await _startRestoring();
+  }
 
   /// Ends when the queue and the session of the last run are back, or there are none.
   Future<void> get restored => _restoring ?? Future.value();

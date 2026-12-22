@@ -790,11 +790,14 @@ hidden are never saved, and while one of them plays nothing is.
 - **Play on the media card or a headset key** finds no queue, so Media3 asks for the saved one
   (`onPlaybackResumption`). `QueueResumption` builds it from the library list the car also uses, because Flutter does
   not run then. Songs that are gone or in the trash are left out; when the current song is gone, the next one starts
-  from its beginning.
+  from its beginning. A song also counts as gone when Android gave its file a new id meanwhile: the old id can be
+  another song's file by now, so the path must match too (`K/playback/SongsOnPhone.kt`).
 - **Opening the app** with no queue in the player puts the saved queue back, paused (`restoreSavedQueue`, through
   `SavedQueueRestoreLink`). The app then puts back "Playing from" and the shuffle from its settings, if the queue holds
   songs of that list (`_restoreSaved` in `PlayerController`). So the app shows the queue, the song, the position and
-  the repeat mode as they were, with the same "Playing from" and shuffle.
+  the repeat mode as they were, with the same "Playing from" and shuffle. When Android gave every file a new id, none
+  of the songs is found at first. The app then asks once more after its start-up scan (`startUpScanProvider`), if
+  nothing was played meanwhile.
 - **Next and Previous** on the media card or a headset bring the saved queue back too, skip in it, and play. With no
   saved queue they do nothing.
 - **Play, Next and Previous on a home-screen widget** go on with the saved queue too (`PlaybackService.goOnForWidget`),
