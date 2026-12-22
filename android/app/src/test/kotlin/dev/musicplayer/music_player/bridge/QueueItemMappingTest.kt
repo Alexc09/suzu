@@ -1,10 +1,12 @@
 package dev.musicplayer.music_player.bridge
 
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -44,6 +46,29 @@ class QueueItemMappingTest {
         assertEquals(34L, state.currentSongId)
         // The index points into queueSongIds, so it skips the dropped item too.
         assertEquals(1L, state.currentIndex)
+    }
+
+    @Test
+    fun playerStateStaysPlayingWhileTheNextSongLoads() {
+        player.setMediaItems(listOf(item("12"), item("34")))
+        player.prepare()
+        player.play()
+        player.seekToNextMediaItem()
+
+        assertEquals(Player.STATE_BUFFERING, player.playbackState)
+        assertFalse("No sound yet", player.isPlaying)
+        assertTrue(QueueItemMapping.toPlayerState(player).isPlaying)
+
+        player.pause()
+        assertFalse("A real pause shows at once", QueueItemMapping.toPlayerState(player).isPlaying)
+    }
+
+    @Test
+    fun playerStateIsNotPlayingBeforeThePlayerIsReadied() {
+        player.setMediaItems(listOf(item("12")))
+        player.play()
+
+        assertFalse(QueueItemMapping.toPlayerState(player).isPlaying)
     }
 
     @Test

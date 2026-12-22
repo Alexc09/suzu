@@ -7,6 +7,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import dev.musicplayer.music_player.playback.KnownSongs
 import dev.musicplayer.music_player.playback.SongArtwork
+import dev.musicplayer.music_player.playback.showsPause
 
 /** Converts between the bridge's queue and player types and Media3's types. */
 object QueueItemMapping {
@@ -49,6 +50,7 @@ object QueueItemMapping {
     fun songIdOf(item: MediaItem): Long? = item.mediaId.toLongOrNull()
 
     /**
+     * isPlaying is what Play/Pause shows ([showsPause]), not whether sound comes out this very moment.
      * Items that are not songs are left out, and currentIndex counts only the songs. The position
      * carries the moment it was read (System.nanoTime, the clock of Dart's Timeline.now), so
      * Flutter can allow for the time the state takes to arrive.
@@ -63,7 +65,7 @@ object QueueItemMapping {
             songIdsByIndex.take(player.currentMediaItemIndex).count { it != null }.toLong()
         }
         return PlayerState(
-            isPlaying = player.isPlaying,
+            isPlaying = player.showsPause,
             currentIndex = currentIndex,
             currentSongId = currentSongId,
             positionAtUs = System.nanoTime() / NANOS_PER_MICRO,

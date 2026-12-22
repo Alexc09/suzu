@@ -366,7 +366,7 @@ class PlaybackService : MediaLibraryService() {
             mediaStoreId = songId.takeIf(OpenedFiles::isOpenedFile) ?: KnownSongs.inThisProcess.mediaStoreIdOf(songId),
             title = ownDetails?.title ?: item.mediaMetadata.title?.toString().orEmpty(),
             artist = ownDetails?.artist ?: item.mediaMetadata.artist?.toString().orEmpty(),
-            isPlaying = player.isPlaying,
+            isPlaying = player.showsPause,
             positionMs = player.currentPosition,
             durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L,
         )

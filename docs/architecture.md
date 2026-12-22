@@ -67,7 +67,7 @@ Player (Flutter → Kotlin):
 - `takeFinishedPlays(maxCount) → List<FinishedPlay{playKey, songId, startedAtMs, playedMs, isCompleted}>` (oldest first) and `confirmFinishedPlays(playKeys)`: the play stats inbox (below).
 
 Player events (Kotlin → Flutter, `PlayerEvents` Flutter API):
-- `onStateChanged(PlayerState)`: `isPlaying`, `currentIndex`, `currentSongId?`, `positionMs`, `positionAtUs?` (when the position was read, `System.nanoTime() / 1000`), `durationMs`, `bufferedMs`, `repeatMode`, `queueSongIds`, `errorMessage?`. Sent on every change, and every 500 ms while playing.
+- `onStateChanged(PlayerState)`: `isPlaying` (what Play/Pause shows, `showsPause`: also true while the next song loads, so the button does not flip; the widgets use the same rule), `currentIndex`, `currentSongId?`, `positionMs`, `positionAtUs?` (when the position was read, `System.nanoTime() / 1000`), `durationMs`, `bufferedMs`, `repeatMode`, `queueSongIds`, `errorMessage?`. Sent on every change, and every 500 ms while playing.
 - `onSongCompleted(int songId, int playedMs)` and `onSongSkipped(int songId, int playedMs)`: a finished song was just put in the play stats inbox.
 - `onSongFailed(int songId, bool isSkipped)`: the player could not play the song. `PlaybackService` logs the error (song, position, format, speed, pitch), moves on to the next song (`SkipAfterFailure`: stops at the end without repeat all, or once every song in a row failed) and reports it through `PlaybackFailures`; Dart's `PlayerService.failures` → `lib/app/wiring/player_failure_messages.dart` shows "Couldn't play “Title”, so it was skipped."
 
@@ -390,6 +390,7 @@ Liquid glass for everything that floats: bars, mini player, menus, sheets, messa
 - A message outlives the page that shows it (4 s, longer with a screen reader), so its action must not need the page. Before the first `await`, read an app-wide provider (a repository, an editor, an actions class) and `Navigator.of(context).context`; the action uses only those. An `autoDispose` notifier, a `WidgetRef` and the page's own context are gone by then: using them throws, and the tap does nothing. An open page shows the change through the database, or is told if `provider.exists` (`MusicPlaceChanges`). Each such action has a test that leaves the page first.
 
 ## Now playing
+- Change of song: title, tags and cover each stay those of the song before until the new song's own is loaded (`shown_song.dart`), so there is never a gap or a default cover in between. The title needs only the song's row (`songRowProvider`) and does not wait for the cover. This is only for drawing: the heart, the buttons and the sheets get the new song's id at once. The mini player does the same (`MiniPlayerViewModel`).
 - Shuffle and Repeat show that they are on only with the icon's colour (`primary`, off `onSurface`): no circle behind it and no press effect; a keyboard's focus still shows.
 - A tap on "Playing from" opens a playlist, a smart playlist or Favourites (`NowPlayingHost.openPlayingList`): the player closes and the page opens in the Playlists tab, unless it is already the page under the player. Playlist pages are opened only with `playlistRoute`, whose route says which page it is.
 - A drag on the length bar ends when another song starts (`NowPlayingSeekBar`), so letting go never moves the new song.
