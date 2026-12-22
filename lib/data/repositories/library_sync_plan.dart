@@ -15,6 +15,8 @@ class LibrarySyncPlan {
     this.haveMediaStoreIdsMoved = false,
     this.otherSoundMediaStoreIds = const [],
     this.changedFileMediaStoreIds = const [],
+    this.trimmedSongIds = const {},
+    this.settledTrimPaths = const [],
   });
 
   final List<ScannedSong> newSongs;
@@ -43,6 +45,13 @@ class LibrarySyncPlan {
 
   /// The other files with another size or length than before.
   final List<int> changedFileMediaStoreIds;
+
+  /// Songs that were trimmed right before the app was closed.
+  final Set<int> trimmedSongIds;
+
+  /// The noted trims whose file has changed, cut or not: their notes can go. While a file looks as
+  /// before its note stays, as Android may not have read the cut file yet.
+  final List<String> settledTrimPaths;
 }
 
 /// Compares a scan with the songs table.
@@ -55,11 +64,15 @@ class LibrarySyncPlan {
 ///
 /// A file that can't be judged now leaves its row's tags, size and length as they are
 /// ([_canBeJudged]), so that a later scan still compares with the whole old file.
+///
+/// A file that a trim cut right before the app was closed ([unfinishedTrims]: its new length by path)
+/// is the song of its row, when its title and about that length say so.
 LibrarySyncPlan planLibrarySync(
   List<Song> existing,
   List<ScannedSong> scan, {
   LibraryTuning tuning = const LibraryTuning(),
   Set<String>? cutOffPaths = const {},
+  Map<String, int> unfinishedTrims = const {},
 }) {
   final toleranceMs = (tuning.sameSongToleranceSeconds * Duration.millisecondsPerSecond).round();
   final rowByScanned = _matchRows(existing, scan, toleranceMs, cutOffPaths ?? const {});
@@ -70,6 +83,8 @@ LibrarySyncPlan planLibrarySync(
   final otherSongIdsWithNewTitle = <int>{};
   final otherSoundMediaStoreIds = <int>[];
   final changedFileMediaStoreIds = <int>[];
+  final trimmedSongIds = <int>{};
+  final settledTrimPaths = <String>[];
   final knownMediaStoreIds = {for (final row in existing) row.mediaStoreId};
   var haveMediaStoreIdsMoved = false;
   var unchanged = 0;
@@ -87,12 +102,21 @@ LibrarySyncPlan planLibrarySync(
         : _withFactsOf(row, found);
     final isMoved = row.mediaStoreId != scanned.mediaStoreId;
     if (isMoved) haveMediaStoreIdsMoved = true;
-    final isOther = _isOtherSong(row, scanned, toleranceMs);
+    final trimmedMs = unfinishedTrims[scanned.path];
+    final isChanged = !_hasSameSize(row, scanned) || row.durationMs != scanned.durationMs;
+    if (trimmedMs != null && isChanged) settledTrimPaths.add(scanned.path);
+    final isTrimmed =
+        trimmedMs != null &&
+        isChanged &&
+        _hasSameTitle(row, scanned) &&
+        (scanned.durationMs - trimmedMs).abs() <= toleranceMs;
+    if (isTrimmed) trimmedSongIds.add(row.id);
+    final isOther = !isTrimmed && _isOtherSong(row, scanned, toleranceMs);
     if (isOther) {
       otherSongIds.add(row.id);
       if (!_hasSameTitle(row, scanned)) otherSongIdsWithNewTitle.add(row.id);
     }
-    if (isOther || (isMoved && knownMediaStoreIds.contains(scanned.mediaStoreId))) {
+    if (isOther || isTrimmed || (isMoved && knownMediaStoreIds.contains(scanned.mediaStoreId))) {
       otherSoundMediaStoreIds.add(scanned.mediaStoreId);
     } else if (row.sizeBytes != scanned.sizeBytes || row.durationMs != scanned.durationMs) {
       changedFileMediaStoreIds.add(scanned.mediaStoreId);
@@ -118,6 +142,8 @@ LibrarySyncPlan planLibrarySync(
     haveMediaStoreIdsMoved: haveMediaStoreIdsMoved,
     otherSoundMediaStoreIds: otherSoundMediaStoreIds,
     changedFileMediaStoreIds: changedFileMediaStoreIds,
+    trimmedSongIds: trimmedSongIds,
+    settledTrimPaths: settledTrimPaths,
   );
 }
 

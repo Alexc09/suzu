@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
 import '../database/tables.dart';
+import 'analysis_queries.dart';
 import 'library_song.dart';
 
 part 'song_queries.g.dart';
@@ -176,6 +177,7 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
     required List<int> missingIds,
     Set<int> staleResultIds = const {},
     Set<int> staleFixIds = const {},
+    Set<int> trimmedIds = const {},
   }) {
     final db = attachedDatabase;
     return transaction(() async {
@@ -194,6 +196,9 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
         for (final id in staleResultIds) {
           b.deleteWhere(db.songAnalysis, (row) => row.songId.equals(id));
           b.deleteWhere(db.songChordResults, (row) => row.songId.equals(id));
+        }
+        for (final id in trimmedIds) {
+          b.update(db.songAnalysis, trimmedSongAnalysis, where: (row) => row.songId.equals(id));
         }
         for (final id in staleFixIds) {
           b.deleteWhere(db.labelFixes, (row) => row.songId.equals(id));

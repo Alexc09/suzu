@@ -17,6 +17,14 @@ class StoredEmbedding {
   final Uint8List bytes;
 }
 
+/// The analysis of a song that was trimmed: BPM/key and loudness are to be measured again from the
+/// cut file. The old loudness goes at once: with the analysis off nothing would ever correct it.
+const trimmedSongAnalysis = SongAnalysisCompanion(
+  tempoKeyVersion: Value(0),
+  loudnessVersion: Value(0),
+  loudnessLufs: Value(null),
+);
+
 @DriftAccessor(tables: [SongAnalysis, Songs])
 class AnalysisQueries extends DatabaseAccessor<AppDatabase> with _$AnalysisQueriesMixin {
   AnalysisQueries(super.attachedDatabase);

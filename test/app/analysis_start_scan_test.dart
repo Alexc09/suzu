@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/analysis/analysis_wiring.dart';
 import 'package:music_player/app/wiring/start_up_scan.dart';
-import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/library_repository.dart';

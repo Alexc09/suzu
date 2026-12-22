@@ -218,6 +218,7 @@ These keys are never saved in a backup, and a restore never replaces them:
 - `musicFolders.unticked`: the music folders the user unticked (folders differ per phone).
 - `musicPlaces.added`: the folders added to "Places to look for music" (paths differ per phone).
 - `musicPlaces.removed`: Music or Download, when the user removed them from those places.
+- `trimSong.unfinished`: trims that the end of the app cut short (path and new length of the file).
 
 The list lives in `lib/features/settings/backup/per_phone_settings.dart`.
 
