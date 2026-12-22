@@ -13,6 +13,7 @@ class LibrarySyncPlan {
     this.otherSongIds = const {},
     this.otherSongIdsWithNewTitle = const {},
     this.haveMediaStoreIdsMoved = false,
+    this.changedCoverMediaStoreIds = const {},
     this.otherSoundMediaStoreIds = const [],
     this.changedFileMediaStoreIds = const [],
     this.trimmedSongIds = const {},
@@ -38,6 +39,10 @@ class LibrarySyncPlan {
 
   /// A known song has another MediaStore id than before.
   final bool haveMediaStoreIdsMoved;
+
+  /// Songs that may show another cover than before: those whose file changed, and the songs of the
+  /// same albums, as a song without a picture of its own shows one from its album.
+  final Set<int> changedCoverMediaStoreIds;
 
   /// Files that hold another song now than the last scan found under their MediaStore id: an
   /// analysis of the old one does not fit.
@@ -88,6 +93,8 @@ LibrarySyncPlan planLibrarySync(
   final changedFileMediaStoreIds = <int>[];
   final trimmedSongIds = <int>{};
   final settledTrimPaths = <String>[];
+  final changedFileIds = <int>{};
+  final albumIdsOfChangedFiles = <int>{};
   final knownMediaStoreIds = {for (final row in existing) row.mediaStoreId};
   var haveMediaStoreIdsMoved = false;
   var unchanged = 0;
@@ -97,10 +104,17 @@ LibrarySyncPlan planLibrarySync(
       newSongs.add(found);
       if (knownMediaStoreIds.contains(found.mediaStoreId)) {
         otherSoundMediaStoreIds.add(found.mediaStoreId);
+        changedFileIds.add(found.mediaStoreId);
       }
       continue;
     }
     final canBeJudged = _canBeJudged(row, found, toleranceMs, cutOffPaths);
+    // While it can't be judged the row keeps the old size, which then differs in every scan.
+    if (row.dateModifiedSec != found.dateModifiedSec ||
+        (canBeJudged && row.sizeBytes != found.sizeBytes)) {
+      changedFileIds.add(found.mediaStoreId);
+      albumIdsOfChangedFiles.addAll([row.albumId, found.albumId]);
+    }
     final scanned = !canBeJudged
         ? _withFactsOf(row, found)
         : _isUnchangedFile(row, found) && row.durationMs > 0
@@ -146,6 +160,11 @@ LibrarySyncPlan planLibrarySync(
     otherSongIds: otherSongIds,
     otherSongIdsWithNewTitle: otherSongIdsWithNewTitle,
     haveMediaStoreIdsMoved: haveMediaStoreIdsMoved,
+    changedCoverMediaStoreIds: {
+      ...changedFileIds,
+      for (final song in scan)
+        if (albumIdsOfChangedFiles.contains(song.albumId)) song.mediaStoreId,
+    },
     otherSoundMediaStoreIds: otherSoundMediaStoreIds,
     changedFileMediaStoreIds: changedFileMediaStoreIds,
     trimmedSongIds: trimmedSongIds,

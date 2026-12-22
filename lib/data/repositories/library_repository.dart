@@ -20,6 +20,7 @@ class LibrarySyncReport {
     required this.unchangedCount,
     required this.missingCount,
     this.haveMediaStoreIdsMoved = false,
+    this.changedCoverMediaStoreIds = const {},
     this.settledTrimPaths = const [],
   });
 
@@ -34,6 +35,9 @@ class LibrarySyncReport {
 
   /// Android gave a known song another id, so what is kept in memory by id may be another song's.
   final bool haveMediaStoreIdsMoved;
+
+  /// See [LibrarySyncPlan.changedCoverMediaStoreIds].
+  final Set<int> changedCoverMediaStoreIds;
 
   /// See [LibrarySyncPlan.settledTrimPaths].
   final List<String> settledTrimPaths;
@@ -110,13 +114,7 @@ class LibraryRepository {
     Map<String, int> unfinishedTrims = const {},
   }) async {
     final existing = await _db.songQueries.allSongs();
-    final plan = await _planInBackground(
-      existing,
-      scan,
-      _tuning,
-      cutOffPaths,
-      unfinishedTrims,
-    );
+    final plan = await _planInBackground(existing, scan, _tuning, cutOffPaths, unfinishedTrims);
     // Before the rows change: no result of an old file may be saved after that.
     if (plan.otherSoundMediaStoreIds case final ids when ids.isNotEmpty) {
       await _songFilesChanged(ids, isSoundSame: false);
@@ -141,6 +139,7 @@ class LibraryRepository {
       unchangedCount: plan.unchangedCount,
       missingCount: plan.missingSongIds.length,
       haveMediaStoreIdsMoved: plan.haveMediaStoreIdsMoved,
+      changedCoverMediaStoreIds: plan.changedCoverMediaStoreIds,
       settledTrimPaths: plan.settledTrimPaths,
     );
   }

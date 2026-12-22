@@ -90,7 +90,11 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
           );
       if (outcome.hasChanges) ref.read(soundRepositoryProvider).invalidate();
       // Covers are kept by MediaStore id.
-      if (outcome.report.haveMediaStoreIdsMoved) ref.read(artworkCacheProvider).clear();
+      if (outcome.report.haveMediaStoreIdsMoved) {
+        forgetCachedCovers(ref);
+      } else if (outcome.report.changedCoverMediaStoreIds case final ids when ids.isNotEmpty) {
+        forgetCachedCovers(ref, mediaStoreIds: ids);
+      }
       if (!ref.mounted) return;
       state = LibraryScanFinished(outcome: outcome, finishedAt: ref.read(clockProvider).now());
     } on AudioPermissionDeniedException {

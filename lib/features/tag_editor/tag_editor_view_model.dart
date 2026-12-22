@@ -8,6 +8,7 @@ import '../../data/backup/backup_providers.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/tag_edit/song_tag_row.dart';
+import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
 import '../../platform/tag_editor_service.dart';
 import 'edited_song.dart';

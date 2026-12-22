@@ -58,11 +58,4 @@ class TagUndoStore extends Notifier<List<SongTagChange>> {
   }
 }
 
-/// After a cover change the shared cover cache still holds the old pictures: forget them, so
-/// every screen loads the covers again.
-void forgetCachedCovers(Ref ref) {
-  ref.read(artworkCacheProvider).clear();
-  ref.invalidate(artworkProvider);
-}
-
 final tagUndoProvider = NotifierProvider<TagUndoStore, List<SongTagChange>>(TagUndoStore.new);

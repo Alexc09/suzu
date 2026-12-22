@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/features/library_scan/library_scan_view_model.dart';
 import 'package:music_player/features/player_bar/song_queue_items.dart';
+import 'package:music_player/platform/artwork_cache.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_song_rescue_service.dart';
@@ -297,7 +299,7 @@ void main() {
     for (final isPutBack in [true, false]) {
       testWidgets(
         isPutBack
-            ? 'the song that is put back has its length again'
+            ? 'the song that is put back has its length and its cover again'
             : 'a cut-off file that stays is what the library shows',
         (tester) async {
           if (!isPutBack) {
@@ -312,6 +314,12 @@ void main() {
           final gate = phone.gate = Completer<void>();
           unawaited(container.read(libraryScanProvider.notifier).scan());
           await waitUntil(tester, () => phone.scanCount == 1);
+          Uint8List? shownCover;
+          container.listen(artworkProvider((mediaStoreId: 1, sizePx: 96)), (_, cover) {
+            shownCover = cover.value;
+          }, fireImmediately: true);
+          await tester.pump();
+          expect(shownCover, _Phone.otherFilesCover);
           await start(tester);
           await tester.tap(find.text('Put the song back'));
           await tester.pump();
@@ -321,6 +329,8 @@ void main() {
           expect(songs.putBackIds, [1]);
           expect(phone.scanCount, 2);
           expect((await tester.runAsync(song))!.durationMs, isPutBack ? 200000 : 60000);
+          await tester.pump();
+          expect(shownCover, isPutBack ? isNull : _Phone.otherFilesCover);
           expect(analysis.calls, ['songFilesChanged [1], another sound', 'queueSongs']);
           await tester.pumpAndSettle(const Duration(seconds: 10));
         },
@@ -329,7 +339,8 @@ void main() {
   });
 }
 
-/// The media store: song 1 is 60 s long (cut off) until it is put back.
+/// The media store: song 1 is 60 s long (cut off) until it is put back. Only the file in its place has
+/// a cover.
 class _Phone extends FakeLibraryService {
   _Phone(this._rescue) : super(isPermissionGranted: true);
 
@@ -337,6 +348,13 @@ class _Phone extends FakeLibraryService {
   Completer<void>? gate;
   bool staysCutOff = false;
   int scanCount = 0;
+  static final Uint8List otherFilesCover = Uint8List.fromList([1]);
+
+  bool get _isWhole => _rescue.putBackIds.isNotEmpty && !staysCutOff;
+
+  @override
+  Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx) async =>
+      _isWhole ? null : otherFilesCover;
 
   @override
   Future<List<MusicFolder>> listMusicFolders() async => const [
@@ -346,7 +364,7 @@ class _Phone extends FakeLibraryService {
   @override
   Future<List<SongRecord>> scanSongs(List<String> folderPaths) async {
     scanCount++;
-    final isWhole = _rescue.putBackIds.isNotEmpty && !staysCutOff;
+    final isWhole = _isWhole;
     final song = scannedSong(1, title: 'Long drive');
     final listed = [
       SongRecord(
@@ -363,7 +381,7 @@ class _Phone extends FakeLibraryService {
         sizeBytes: isWhole ? song.sizeBytes : 1200000,
         mimeType: song.mimeType,
         dateAddedSec: song.dateAddedSec,
-        dateModifiedSec: song.dateModifiedSec,
+        dateModifiedSec: song.dateModifiedSec + (isWhole ? 2 : 1),
       ),
     ];
     await gate?.future;

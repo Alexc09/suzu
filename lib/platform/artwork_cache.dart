@@ -56,8 +56,12 @@ class ArtworkCache {
     return loading.future;
   }
 
-  /// Forgets every cover, for example after a rescan changed the songs.
+  /// Forgets every cover.
   void clear() => _entries.clear();
+
+  /// Forgets the covers of the songs with these MediaStore ids, in every size.
+  void forget(Set<int> mediaStoreIds) =>
+      _entries.removeWhere((request, _) => mediaStoreIds.contains(request.mediaStoreId));
 
   Future<void> _loadFromLibrary(ArtworkRequest request, Completer<Uint8List?> loading) async {
     try {
@@ -71,7 +75,7 @@ class ArtworkCache {
     }
   }
 
-  /// Removes [request] only if it still holds [future] (not a newer load after [clear]).
+  /// Removes [request] only if it still holds [future] (not a newer load after [clear] or [forget]).
   void _forget(ArtworkRequest request, Future<Uint8List?> future) {
     if (identical(_entries[request], future)) _entries.remove(request);
   }
@@ -86,8 +90,7 @@ class ArtworkCache {
 /// Lets Flutter keep no more decoded covers than [ArtworkCache] keeps covers. Flutter finds a decoded
 /// cover by its very list of bytes, so one whose bytes are forgotten can never be shown again. With
 /// Flutter's own limit (1,000 pictures) a long list left hundreds of those in memory.
-void limitDecodedCovers(ImageCache decoded) =>
-    decoded.maximumSize = ArtworkCache.defaultMaxEntries;
+void limitDecodedCovers(ImageCache decoded) => decoded.maximumSize = ArtworkCache.defaultMaxEntries;
 
 /// The shared cover cache. It lives as long as the app.
 final artworkCacheProvider = Provider<ArtworkCache>(
@@ -99,3 +102,12 @@ final artworkCacheProvider = Provider<ArtworkCache>(
 final artworkProvider = FutureProvider.autoDispose.family<Uint8List?, ArtworkRequest>(
   (ref, request) => ref.watch(artworkCacheProvider).load(request.mediaStoreId, request.sizePx),
 );
+
+/// After covers changed: forgets those of the songs with [mediaStoreIds], or all of them when null,
+/// and has every open screen ask for its covers again. A cover that was not forgotten comes back as
+/// the same bytes, so it is neither loaded nor decoded again.
+void forgetCachedCovers(Ref ref, {Set<int>? mediaStoreIds}) {
+  final cache = ref.read(artworkCacheProvider);
+  mediaStoreIds == null ? cache.clear() : cache.forget(mediaStoreIds);
+  ref.invalidate(artworkProvider);
+}

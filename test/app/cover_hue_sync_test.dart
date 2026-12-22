@@ -11,7 +11,7 @@ import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';
-import 'package:music_player/features/tag_editor/tag_editor_providers.dart';
+import 'package:music_player/platform/artwork_cache.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 
 import '../features/player_bar/player_test_kit.dart';
