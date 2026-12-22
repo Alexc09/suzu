@@ -22,11 +22,10 @@ Future<void> showExportSheet(BuildContext context, ExportSelection selection) {
     selection: selection,
     fallbackFileName: AppLocalizations.of(context).exportFallbackFileName,
   );
+  if (selection is ExportAllPlaylists) return openPlaylistFileSheet(context, request);
   return showAppBottomSheet<void>(
     context: context,
-    builder: (_) => selection is ExportAllPlaylists
-        ? ExportSheet(request: request, pageContext: context)
-        : ExportChoiceSheet(request: request, pageContext: context),
+    builder: (_) => ExportChoiceSheet(request: request, pageContext: context),
   );
 }
 
@@ -69,8 +68,7 @@ class ExportChoiceSheet extends ConsumerWidget {
                 title: l10n.exportChoiceFile,
                 subtitle: l10n.exportChoiceFileHint,
                 trailing: chevron,
-                onTap: () =>
-                    _open(context, ExportSheet(request: request, pageContext: pageContext)),
+                onTap: () => _open(context, () => openPlaylistFileSheet(pageContext, request)),
               ),
               OptionRow(
                 icon: AppIcons.folderZip,
@@ -82,8 +80,13 @@ class ExportChoiceSheet extends ConsumerWidget {
                         fileSizeWords(l10n, contents.songBytes),
                       ),
                 trailing: chevron,
-                onTap: () =>
-                    _open(context, ZipExportSheet(request: request, pageContext: pageContext)),
+                onTap: () => _open(
+                  context,
+                  () => showAppBottomSheet<void>(
+                    context: pageContext,
+                    builder: (_) => ZipExportSheet(request: request, pageContext: pageContext),
+                  ),
+                ),
               ),
             ],
           ),
@@ -94,10 +97,8 @@ class ExportChoiceSheet extends ConsumerWidget {
   }
 
   /// The next sheet takes this one's place.
-  void _open(BuildContext context, Widget sheet) {
+  void _open(BuildContext context, VoidCallback openNext) {
     Navigator.of(context).pop();
-    if (pageContext.mounted) {
-      showAppBottomSheet<void>(context: pageContext, builder: (_) => sheet);
-    }
+    if (pageContext.mounted) openNext();
   }
 }

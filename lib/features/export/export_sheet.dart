@@ -8,11 +8,27 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/sheet_message.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import 'export_parts.dart';
 import 'export_sources.dart';
 import 'export_view_model.dart';
 import 'm3u8_builder.dart';
+
+/// Opens [ExportSheet] over the page of [pageContext]. What goes wrong while it is open shows over
+/// the sheet, and moves to the page when it closes.
+Future<void> openPlaylistFileSheet(BuildContext pageContext, ExportRequest request) async {
+  final page = ScaffoldMessenger.of(pageContext);
+  final message = SheetMessage();
+  await showAppBottomSheet<void>(
+    context: pageContext,
+    builder: (_) => SheetMessageScope(
+      message: message,
+      child: ExportSheet(request: request, pageContext: pageContext),
+    ),
+  );
+  message.moveToPage(page);
+}
 
 /// "Playlist file only", and "Export all playlists" (spec §4.29). [pageContext] is the page's
 /// context: the snackbars after saving show there.
@@ -141,13 +157,12 @@ class ExportSheet extends ConsumerWidget {
 
   Future<void> _changeFolder(BuildContext context, ExportViewModel viewModel) async {
     final outcome = await viewModel.changeFolder();
-    if (pageContext.mounted) _reportProblem(outcome);
+    _reportProblem(context.mounted ? context : null, outcome);
   }
 
   Future<void> _share(BuildContext context, ExportViewModel viewModel) async {
     final outcome = await viewModel.share();
-    if (!pageContext.mounted) return;
-    _reportProblem(outcome);
+    _reportProblem(context.mounted ? context : null, outcome);
   }
 
   Future<void> _save(
@@ -160,7 +175,7 @@ class ExportSheet extends ConsumerWidget {
     final outcome = await viewModel.save();
     if (!pageContext.mounted) return;
     if (outcome != ExportOutcome.done) {
-      _reportProblem(outcome);
+      _reportProblem(context.mounted ? context : null, outcome);
       return;
     }
     // Save may have asked for the folder first, so the folder comes from the state after it.
@@ -178,18 +193,20 @@ class ExportSheet extends ConsumerWidget {
       actionLabel: l10n.exportShare,
       onUndo: () async {
         final shareOutcome = await shareLater();
-        if (pageContext.mounted) _reportProblem(shareOutcome);
+        _reportProblem(null, shareOutcome);
       },
     );
   }
 
-  void _reportProblem(ExportOutcome outcome) {
-    final l10n = AppLocalizations.of(pageContext);
+  /// Over the sheet that [sheetContext] is in; on the page when it is null, as the sheet has closed.
+  void _reportProblem(BuildContext? sheetContext, ExportOutcome outcome) {
+    final context = sheetContext ?? pageContext;
+    if (!context.mounted) return;
     final message = switch (outcome) {
-      ExportOutcome.failed => l10n.exportFailed,
+      ExportOutcome.failed => AppLocalizations.of(context).exportFailed,
       ExportOutcome.done || ExportOutcome.cancelled => null,
     };
-    if (message != null) showAppSnackBar(pageContext, message: message);
+    if (message != null) showSnackBarOverSheet(context, message: message);
   }
 }
 

@@ -154,7 +154,9 @@ void main() {
     await tester.ensureVisible(find.text('Save'));
     await tester.tap(find.text('Save'));
     await settle(tester);
-    expect(find.text("Couldn't save the file. Try again."), findsOneWidget);
+    // The sheet is still open, so the message must not lie behind it.
+    expect(find.text('Export playlist'), findsOneWidget);
+    expect(find.text("Couldn't save the file. Try again.").hitTestable(), findsOneWidget);
     await closeDatabase(tester, db);
   });
 }
