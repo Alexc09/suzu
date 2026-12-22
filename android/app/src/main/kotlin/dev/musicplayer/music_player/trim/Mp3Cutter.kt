@@ -77,6 +77,7 @@ class Mp3Cutter : SongCutter {
             return CutLength(
                 playedMs(layout, if (carrier == null) keptFrames else keptFrames + 1, header),
                 precisionMs = layout.durationMsOf(1) + 1,
+                songMs = layout.durationMsOf(frameCount) - 1000L * (delay + (lame?.padding ?: 0)) / sampleRate,
             )
         }
     }

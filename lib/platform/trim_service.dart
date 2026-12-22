@@ -27,10 +27,13 @@ class TrimFileInfo {
 
 /// A song's waveform as read from its file: one level (0–255, 255 = the loudest) per [blockMs].
 class TrimWaveformLevels {
-  const TrimWaveformLevels({required this.levels, required this.blockMs});
+  const TrimWaveformLevels({required this.levels, required this.blockMs, required this.durationMs});
 
   final Uint8List levels;
   final double blockMs;
+
+  /// The length of the decoded sound; [TrimFileInfo.durationMs] can be far off.
+  final int durationMs;
 }
 
 /// The preview player's sound started or paused at [positionMs] of the song.
@@ -94,12 +97,16 @@ abstract interface class TrimService {
   Future<TrimWaveformLevels> loadWaveform(int mediaStoreId, {required TrimDecoders decoding});
 
   /// Asks for write access (one system prompt at most), then cuts the file to
-  /// [startMs]–[endMs]. An [endMs] at the song's length keeps it to its end.
+  /// [startMs]–[endMs]. [shownMs] is the song's length as the user saw it: an [endMs] there keeps
+  /// the song to its end, and a song that has another length is left as it is. [beforeWrite] runs
+  /// when the cut is made and checked, right before the file changes.
   Future<TrimOutcome> trim(
     int mediaStoreId, {
     required int startMs,
     required int endMs,
+    required int shownMs,
     required TrimDecoders decoding,
+    required Future<void> Function() beforeWrite,
   });
 
   /// Plays [fromMs]–[toMs] on the preview player (not the app's queue).

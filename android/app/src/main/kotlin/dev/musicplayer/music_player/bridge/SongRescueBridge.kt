@@ -1,6 +1,7 @@
 package dev.musicplayer.music_player.bridge
 
 import dev.musicplayer.music_player.songwrite.SafeSongWrite
+import dev.musicplayer.music_player.songwrite.SongFileUsers
 import dev.musicplayer.music_player.songwrite.SongWriteResult
 import dev.musicplayer.music_player.system.PickerBusyException
 import dev.musicplayer.music_player.tageditor.MediaRescan
@@ -14,6 +15,7 @@ class SongRescueBridge(
     private val songWrite: SafeSongWrite,
     private val access: TagWriteAccess,
     private val rescan: MediaRescan,
+    private val users: SongFileUsers,
 ) : SongRescueHostApi {
     override suspend fun findBrokenSongs(): List<BrokenSong> = withContext(Dispatchers.IO) {
         songWrite.findBroken().map { BrokenSong(it.mediaStoreId, it.displayName) }
@@ -23,12 +25,12 @@ class SongRescueBridge(
         // No song: its file is gone, so there is nothing to ask for and the copy is rescued.
         val song = withContext(Dispatchers.IO) { songWrite.songToPutBack(mediaStoreId) }
         if (song != null && !isAllowed(song.mediaStoreId)) return SongPutBackResult(SongPutBackOutcome.ACCESS_DENIED)
-        val result = withContext(Dispatchers.IO) { songWrite.putBack(mediaStoreId) }
+        val (result, otherFilePath) = withContext(Dispatchers.IO) { songWrite.putBack(mediaStoreId, users) }
         song?.let { rescan.rescan(it.dataPath) }
         return when (result) {
-            SongWriteResult.LeftAsItWas -> SongPutBackResult(SongPutBackOutcome.PUT_BACK)
+            SongWriteResult.LeftAsItWas -> SongPutBackResult(SongPutBackOutcome.PUT_BACK, otherFilePath = otherFilePath)
             SongWriteResult.AccessDenied -> SongPutBackResult(SongPutBackOutcome.ACCESS_DENIED)
-            is SongWriteResult.Broken -> SongPutBackResult(SongPutBackOutcome.FAILED, result.rescuedPath)
+            is SongWriteResult.Broken -> SongPutBackResult(SongPutBackOutcome.FAILED, result.rescuedPath, otherFilePath)
             else -> error("putBack does not end in $result")
         }
     }

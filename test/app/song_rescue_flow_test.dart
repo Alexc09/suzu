@@ -11,6 +11,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/features/player_bar/song_queue_items.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_song_rescue_service.dart';
@@ -128,7 +129,11 @@ void main() {
   });
 
   testWidgets('a no to Android’s question keeps the sheet open', (tester) async {
-    songs.nextResults.add((outcome: SongPutBackOutcome.accessDenied, rescuedPath: null));
+    songs.nextResults.add((
+      outcome: SongPutBackOutcome.accessDenied,
+      rescuedPath: null,
+      otherFilePath: null,
+    ));
     await show(tester);
     await start(tester);
     await tester.tap(find.text('Put the song back'));
@@ -136,10 +141,43 @@ void main() {
     expect(find.text('Put the song back'), findsOneWidget);
   });
 
+  testWidgets('a no to Android’s question leaves the player on the song', (tester) async {
+    songs.nextResults.add((
+      outcome: SongPutBackOutcome.accessDenied,
+      rescuedPath: null,
+      otherFilePath: null,
+    ));
+    final rows = await container.read(libraryRepositoryProvider).songsByIds(ids);
+    await player.setQueue([
+      for (final song in songsInOrder(ids, rows)) queueItemForSong(song),
+    ], startPositionMs: 60000);
+    final commandsBefore = player.commandCount;
+    await show(tester);
+    await start(tester);
+    await tester.tap(find.text('Put the song back'));
+    await tester.pumpAndSettle();
+    expect(player.commandCount, commandsBefore);
+    expect((player.state.currentSongId, player.state.isPlaying), (ids[0], true));
+    await player.pause();
+  });
+
+  testWidgets('the player leaves the song before it is put back', (tester) async {
+    final rows = await container.read(libraryRepositoryProvider).songsByIds(ids);
+    await player.setQueue([for (final song in songsInOrder(ids, rows)) queueItemForSong(song)]);
+    await show(tester);
+    await start(tester);
+    await tester.tap(find.text('Put the song back'));
+    await tester.pumpAndSettle();
+    expect(player.state.currentSongId, ids[1]);
+    await player.pause();
+    await tester.pumpAndSettle(const Duration(seconds: 10));
+  });
+
   testWidgets('a song that can’t be put back: says where the old one is', (tester) async {
     songs.nextResults.add((
       outcome: SongPutBackOutcome.failed,
       rescuedPath: 'Music/Rescued songs/one.mp3',
+      otherFilePath: null,
     ));
     await show(tester);
     await start(tester);
@@ -155,12 +193,54 @@ void main() {
   });
 
   testWidgets('a song that is neither put back nor saved: the app keeps it', (tester) async {
-    songs.nextResults.add((outcome: SongPutBackOutcome.failed, rescuedPath: null));
+    songs.nextResults.add((
+      outcome: SongPutBackOutcome.failed,
+      rescuedPath: null,
+      otherFilePath: null,
+    ));
     await show(tester);
     await start(tester);
     await tester.tap(find.text('Put the song back'));
     await tester.pumpAndSettle();
     expect(find.text('Couldn’t put “Long drive” back'), findsOneWidget);
+  });
+
+  testWidgets('a file the user copied to the song’s place: says where it is now', (tester) async {
+    songs.nextResults.add((
+      outcome: SongPutBackOutcome.putBack,
+      rescuedPath: null,
+      otherFilePath: 'Music/Rescued songs/one.mp3',
+    ));
+    usePhoneWindow(tester, size: const Size(360, 780));
+    await show(tester, textScale: 2);
+    await start(tester);
+    await tester.tap(find.text('Put the song back'));
+    await tester.pumpAndSettle();
+    const message =
+        '“Long drive” is as it was before. '
+        'The file that was in its place is in Music/Rescued songs/one.mp3.';
+    expect(find.text(message), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle(const Duration(seconds: 10));
+  });
+
+  testWidgets('a song that can’t be put back also says where the user’s file is', (tester) async {
+    songs.nextResults.add((
+      outcome: SongPutBackOutcome.failed,
+      rescuedPath: 'Music/Rescued songs/one (1).mp3',
+      otherFilePath: 'Music/Rescued songs/one.mp3',
+    ));
+    await show(tester);
+    await start(tester);
+    await tester.tap(find.text('Put the song back'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'It couldn’t go back to its old place. The whole song is in Music/Rescued songs/one (1).mp3.'
+        '\n\nThe file that was in its place is in Music/Rescued songs/one.mp3.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('before a save only the songs it is about are asked for', (tester) async {

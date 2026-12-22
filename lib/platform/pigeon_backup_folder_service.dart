@@ -15,6 +15,10 @@ class PigeonBackupFolderService implements BackupFolderService {
       _asFolderErrors(() => _hostApi.writeFile(treeUri, fileName, bytes));
 
   @override
+  Future<String> writeFileFrom(String treeUri, String fileName, String sourcePath) =>
+      _asFolderErrors(() => _hostApi.writeFileFrom(treeUri, fileName, sourcePath));
+
+  @override
   Future<List<FolderFile>> listFiles(String treeUri) => _asFolderErrors(() async {
     final files = await _hostApi.listFiles(treeUri);
     return [

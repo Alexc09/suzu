@@ -8978,6 +8978,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String songRescueDoneOtherFile(String title, String path) {
+    return '“$title” is as it was before. The file that was in its place is in $path.';
+  }
+
+  @override
   String songRescueFailedTitle(String title) {
     return 'Couldn’t put “$title” back';
   }
@@ -8995,6 +9000,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get songRescueCopyKept =>
       'The app keeps the old song and asks again the next time it opens.';
+
+  @override
+  String songRescueOtherFileAt(String path) {
+    return 'The file that was in its place is in $path.';
+  }
 
   @override
   String get songRescueOk => 'OK';

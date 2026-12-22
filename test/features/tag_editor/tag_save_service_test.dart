@@ -236,6 +236,80 @@ void main() {
     },
   );
 
+  test(
+    'a song that breaks off with an error: the others are saved, shown and can be undone',
+    () async {
+      final ids = await phone.seed([
+        for (var i = 0; i < 3; i++)
+          {
+            'GENRE': ['Old'],
+          },
+      ]);
+      phone.files.throwingWrites.add(2);
+      final editor = await open(ids);
+      editor.type(TagField.genre, 'New');
+      final outcome = await editor.save() as TagSaveDone;
+      expect([for (final change in outcome.saved) change.song.mediaStoreId], [1, 3]);
+      expect(outcome.failed.single.problem, TagFileProblem.writeFailed);
+      final rows = await container.read(libraryRepositoryProvider).songsByIds(ids);
+      expect({for (final row in rows) row.mediaStoreId: row.genre}, containsPair(3, 'New'));
+      await container.read(tagUndoProvider.notifier).undo();
+      expect([for (final tags in phone.files.files.values) tags['GENRE']], everyElement(['Old']));
+    },
+  );
+
+  test('a player that can’t show the new tags does not lose the Undo', () async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+      },
+    ]);
+    final other = ProviderContainer(
+      overrides: [
+        ...phone.overrides,
+        tagEditorSeamsProvider.overrideWithValue(
+          TagEditorSeams(showNewTags: (_) async => throw Exception('no player')),
+        ),
+      ],
+    );
+    addTearDown(other.dispose);
+    final provider = tagEditorViewModelProvider(TagEditorRequest(ids));
+    other.listen(provider, (_, _) {});
+    await pumpEventQueue();
+    other.read(provider.notifier).type(TagField.title, 'Two');
+    expect((await other.read(provider.notifier).save() as TagSaveDone).undo, hasLength(1));
+    expect(other.read(tagUndoProvider), hasLength(1));
+  });
+
+  test('an Undo that failed, as a whole or for one song, can be tried again', () async {
+    final ids = await phone.seed([
+      for (var i = 0; i < 2; i++)
+        {
+          'TITLE': ['Old'],
+        },
+    ]);
+    final editor = await open(ids);
+    editor.type(TagField.title, 'New');
+    await editor.save();
+    final undo = container.read(tagUndoProvider.notifier);
+    List<Object?> titles() => [for (final tags in phone.files.files.values) tags['TITLE']!.single];
+
+    phone.backupFolder.nextWriteFailure = const BackupFolderException(
+      BackupFolderFailure.folderUnavailable,
+      'gone',
+    );
+    expect(await undo.undo(), isA<TagSaveNeedsBackupFolder>());
+    expect(titles(), ['New', 'New']);
+
+    phone.files.nextWriteProblems[2] = TagFileProblem.writeFailed;
+    expect((await undo.undo() as TagSaveDone).saved, hasLength(1));
+    expect(titles(), ['Old', 'New']);
+
+    expect((await undo.undo() as TagSaveDone).saved, hasLength(1));
+    expect(titles(), ['Old', 'Old']);
+    expect(await undo.undo(), isNull);
+  });
+
   test('the user says no to the access prompt: every file is left as it was', () async {
     final ids = await phone.seed([
       {

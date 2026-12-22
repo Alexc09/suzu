@@ -11,6 +11,7 @@ import dev.musicplayer.music_player.system.InvalidFileNameException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** Flutter's backup folder calls: write, list, read and delete files in a picked folder. */
 class BackupFolderBridge(
@@ -21,6 +22,11 @@ class BackupFolderBridge(
     override suspend fun writeFile(treeUri: String, fileName: String, bytes: ByteArray): String {
         val name = sanitised(fileName)
         return onIo { files.write(Uri.parse(treeUri), name, bytes) }
+    }
+
+    override suspend fun writeFileFrom(treeUri: String, fileName: String, sourcePath: String): String {
+        val name = sanitised(fileName)
+        return onIo { files.write(Uri.parse(treeUri), name, File(sourcePath)) }
     }
 
     override suspend fun listFiles(treeUri: String): List<FolderFileInfo> =

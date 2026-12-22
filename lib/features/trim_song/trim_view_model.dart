@@ -118,6 +118,17 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
   /// A preview that stops this close to its end was played to the end.
   static const double _endToleranceMs = 500;
 
+  /// The decoded length and the media store's differ by less than this in a song whose header is
+  /// right. Kotlin's `SafeTrim.SHOWN_TOLERANCE_MS` must be larger.
+  static const int _sameLengthMs = 250;
+
+  /// The length to work with: a media store length that is clearly not the sound's would hide a
+  /// part of the song, which a cut would then remove unseen.
+  static int _lengthOf(TrimFileInfo info, TrimWaveformLevels waveform) =>
+      (waveform.durationMs - info.durationMs).abs() > _sameLengthMs
+      ? waveform.durationMs
+      : info.durationMs;
+
   @override
   TrimSongState build() {
     final service = ref.read(trimServiceProvider);
@@ -155,12 +166,13 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
       }
       final waveform = await _service.loadWaveform(song.mediaStoreId, decoding: _decoding);
       if (!ref.mounted) return;
+      final durationMs = _lengthOf(info, waveform);
       state = state.copyWith(
         view: TrimPageView.ready,
         bars: WaveformBars(waveform),
-        selection: TrimSelection.whole(info.durationMs, stepMs: _tuning.smallStepMs),
+        selection: TrimSelection.whole(durationMs, stepMs: _tuning.smallStepMs),
         viewport: TrimViewport.whole(
-          durationMs: info.durationMs,
+          durationMs: durationMs,
           closestMs: _tuning.closestViewSeconds * Duration.millisecondsPerSecond,
         ),
       );
@@ -319,16 +331,10 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
     try {
       await stopPreview();
       state = state.copyWith(isSaving: true);
-      await seams.releaseSong(songId);
       // No scan between the cut and the row's new length: it would take the shorter file for
       // another song, and one that listed the files before would put the old length back.
       final outcome = await ref.read(libraryRepositoryProvider).oneAtATime(() async {
-        final outcome = await _service.trim(
-          song.mediaStoreId,
-          startMs: selection.startMs,
-          endMs: selection.endMs,
-          decoding: _decoding,
-        );
+        final outcome = await _cut(song, selection, seams);
         if (outcome.isSaved) await seams.afterTrim(songId, outcome);
         return outcome;
       });
@@ -340,6 +346,28 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
     } finally {
       if (ref.mounted) state = state.copyWith(isSaving: false);
       keepAlive.close();
+    }
+  }
+
+  /// Android's question and the cut come first; the player leaves the song only for the write, and
+  /// goes back to it when the file stayed as it was.
+  Future<TrimOutcome> _cut(Song song, TrimSelection selection, TrimSongSeams seams) async {
+    Future<void> Function()? goBack;
+    try {
+      final outcome = await _service.trim(
+        song.mediaStoreId,
+        startMs: selection.startMs,
+        endMs: selection.endMs,
+        shownMs: selection.durationMs,
+        decoding: _decoding,
+        beforeWrite: () async => goBack = await seams.releaseSong(songId),
+      );
+      final isAsItWas = !outcome.isSaved && outcome.problem != TrimProblem.restoreFailed;
+      if (isAsItWas) await goBack?.call();
+      return outcome;
+    } on Exception {
+      await goBack?.call();
+      rethrow;
     }
   }
 }

@@ -316,6 +316,12 @@ void main() {
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(find.text(message), findsOneWidget);
+
+      // The message has an Undo of its own, for the files that are left.
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect([for (final tags in phone.files.files.values) tags['ALBUM']], everyElement(['Old']));
+      expect(find.text('Undo'), findsNothing);
     });
   }
 

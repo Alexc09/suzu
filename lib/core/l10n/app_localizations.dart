@@ -12446,6 +12446,12 @@ abstract class AppLocalizations {
   /// **'“{title}” is as it was before'**
   String songRescueDone(String title);
 
+  /// NEW wording, not in the design. Instead of songRescueDone, when another file (one the user copied there) was in the song's place; path is where the app saved that file.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” is as it was before. The file that was in its place is in {path}.'**
+  String songRescueDoneOtherFile(String title, String path);
+
   /// NEW wording, not in the design. Sheet when the old file couldn't be written back.
   ///
   /// In en, this message translates to:
@@ -12469,6 +12475,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The app keeps the old song and asks again the next time it opens.'**
   String get songRescueCopyKept;
+
+  /// NEW wording, not in the design. A paragraph under songRescueCopyAt or songRescueCopyKept, when another file (one the user copied there) was in the song's place; path is where the app saved that file.
+  ///
+  /// In en, this message translates to:
+  /// **'The file that was in its place is in {path}.'**
+  String songRescueOtherFileAt(String path);
 
   /// NEW wording, not in the design. Button: closes the sheet.
   ///

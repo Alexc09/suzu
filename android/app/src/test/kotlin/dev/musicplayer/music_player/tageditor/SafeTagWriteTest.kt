@@ -15,6 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.FileNotFoundException
 import java.util.Base64
 
 /**
@@ -126,6 +127,20 @@ class SafeTagWriteTest {
     }
 
     @Test
+    fun aWorkCopyThatGoesAwayIsAFailedWriteOfThisSongOnly() {
+        // Android may empty the cache folder while many songs are saved.
+        val vanishing = object : TagWriter {
+            override fun read(file: File): FileTagSnapshot = throw FileNotFoundException(file.name)
+            override fun write(file: File, properties: Map<String, List<String>>, pictures: List<CoverPicture>?) = true
+        }
+        val songWrite = SafeSongWrite(store, SongWriteNotes(File(temp.root, "notes")), rescued)
+        val procedure = SafeTagWrite(store, vanishing, androidReader, songWrite, File(temp.root, "work")) { freeBytes }
+        assertEquals(TagFileProblem.WRITE_FAILED, procedure.write(ID, mapOf("TITLE" to listOf("New"))).problem)
+        assertArrayEquals(original, store.bytes)
+        assertTrue(File(temp.root, "notes").list()!!.isEmpty())
+    }
+
+    @Test
     fun removingTheCoverLeavesNoPictureAndWritingTheOldOneBackRestoresIt() {
         val old = CoverPicture(byteArrayOf(9, 8, 7), "image/jpeg", "Front Cover", "front")
         assertNull(write(emptyMap(), listOf(old)))
@@ -212,6 +227,32 @@ class SafeTagWriteTest {
         assertEquals(TagFileProblem.VERIFY_FAILED, write(mapOf("ARTIST" to listOf("Someone"))))
         assertEquals(0, store.overwriteCount)
         assertArrayEquals(original, store.bytes)
+    }
+
+    /** A song with [before]'s tags that TagLib would write as [after]. */
+    private fun problemWhenReadBackAs(after: Map<String, List<String>>, before: Map<String, List<String>>, edits: Map<String, List<String>>): TagFileProblem? {
+        val scripted = object : TagWriter {
+            private var isWritten = false
+            override fun read(file: File) = FileTagSnapshot(if (isWritten) after else before, 1000, emptyList())
+            override fun write(file: File, properties: Map<String, List<String>>, pictures: List<CoverPicture>?): Boolean {
+                isWritten = true
+                file.appendText("x")
+                return true
+            }
+        }
+        val songWrite = SafeSongWrite(store, SongWriteNotes(File(temp.root, "notes")), rescued)
+        return SafeTagWrite(store, scripted, androidReader, songWrite, File(temp.root, "work")) { freeBytes }.write(ID, edits).problem
+    }
+
+    @Test
+    fun aGenreOrAnotherTagThatIsNotAsItShouldBeLeavesTheSong() {
+        val rock = mapOf("GENRE" to listOf("Rock"))
+        assertEquals(TagFileProblem.VERIFY_FAILED, problemWhenReadBackAs(rock, rock, mapOf("GENRE" to listOf("80"))))
+        val twoComments = mapOf("TITLE" to listOf("Old"), "COMMENT" to listOf("a", "b"))
+        val oneComment = mapOf("TITLE" to listOf("New"), "COMMENT" to listOf("a"))
+        assertEquals(TagFileProblem.VERIFY_FAILED, problemWhenReadBackAs(oneComment, twoComments, mapOf("TITLE" to listOf("New"))))
+        assertArrayEquals(original, store.bytes)
+        assertNull(problemWhenReadBackAs(mapOf("GENRE" to listOf("Folk")), rock, mapOf("GENRE" to listOf("80"))))
     }
 
     @Test

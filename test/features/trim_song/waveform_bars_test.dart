@@ -5,8 +5,13 @@ import 'package:music_player/features/trim_song/waveform_bars.dart';
 import 'package:music_player/platform/trim_service.dart';
 
 void main() {
-  WaveformBars barsOf(List<int> levels, {double blockMs = 25}) =>
-      WaveformBars(TrimWaveformLevels(levels: Uint8List.fromList(levels), blockMs: blockMs));
+  WaveformBars barsOf(List<int> levels, {double blockMs = 25}) => WaveformBars(
+    TrimWaveformLevels(
+      levels: Uint8List.fromList(levels),
+      blockMs: blockMs,
+      durationMs: (levels.length * blockMs).round(),
+    ),
+  );
 
   test('bars are at least 3 dp apart at every zoom, and 5 dp wide at most', () {
     final bars = barsOf(List.filled(155000, 200));

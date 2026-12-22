@@ -14,6 +14,9 @@ class FakeTagEditorService implements TagEditorService {
   /// Files that can't be read or changed, and why (file type, SD card, Android version).
   final Map<int, TagFileProblem> readProblems = {};
 
+  /// Files whose write breaks off with an error that is no [TagFileProblem].
+  final Set<int> throwingWrites = {};
+
   /// Files whose next write fails, and why. Each one fails once.
   final Map<int, TagFileProblem> nextWriteProblems = {};
 
@@ -71,6 +74,7 @@ class FakeTagEditorService implements TagEditorService {
     List<FilePicture>? pictures,
   }) async {
     await writeGate?.future;
+    if (throwingWrites.contains(mediaStoreId)) throw PlatformException(code: 'IOException');
     return (problem: _write(mediaStoreId, newTags, pictures), rescuedPath: rescuedPath);
   }
 

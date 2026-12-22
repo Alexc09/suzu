@@ -2735,20 +2735,27 @@ data class TrimWaveformData (
   /** The loudest sample of each block, 0–255, where 255 is the song's loudest one. */
   val levels: ByteArray,
   /** How long one block is. */
-  val blockMs: Double
+  val blockMs: Double,
+  /**
+   * The length of the decoded sound. The media store's can be far off (an MP3 of changing
+   * bitrate without a header).
+   */
+  val durationMs: Long
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): TrimWaveformData {
       val levels = pigeonVar_list[0] as ByteArray
       val blockMs = pigeonVar_list[1] as Double
-      return TrimWaveformData(levels, blockMs)
+      val durationMs = pigeonVar_list[2] as Long
+      return TrimWaveformData(levels, blockMs, durationMs)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       levels,
       blockMs,
+      durationMs,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -2759,17 +2766,18 @@ data class TrimWaveformData (
       return true
     }
     val other = other as TrimWaveformData
-    return BridgePigeonUtils.deepEquals(this.levels, other.levels) && BridgePigeonUtils.deepEquals(this.blockMs, other.blockMs)
+    return BridgePigeonUtils.deepEquals(this.levels, other.levels) && BridgePigeonUtils.deepEquals(this.blockMs, other.blockMs) && BridgePigeonUtils.deepEquals(this.durationMs, other.durationMs)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + BridgePigeonUtils.deepHash(this.levels)
     result = 31 * result + BridgePigeonUtils.deepHash(this.blockMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.durationMs)
     return result
   }
   override fun toString(): String {
-    return "TrimWaveformData(levels=${levels.contentToString()}, blockMs=$blockMs)"
+    return "TrimWaveformData(levels=${levels.contentToString()}, blockMs=$blockMs, durationMs=$durationMs)"
   }
 }
 
@@ -3029,20 +3037,27 @@ data class BrokenSong (
 data class SongPutBackResult (
   val outcome: SongPutBackOutcome,
   /** As in [SongTagWriteResult]. */
-  val rescuedPath: String? = null
+  val rescuedPath: String? = null,
+  /**
+   * Where the file is now that lay in the song's place and was not the song, such as
+   * `Music/Rescued songs/Song.mp3` (the user copied it there); null when there was none.
+   */
+  val otherFilePath: String? = null
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): SongPutBackResult {
       val outcome = pigeonVar_list[0] as SongPutBackOutcome
       val rescuedPath = pigeonVar_list[1] as String?
-      return SongPutBackResult(outcome, rescuedPath)
+      val otherFilePath = pigeonVar_list[2] as String?
+      return SongPutBackResult(outcome, rescuedPath, otherFilePath)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       outcome,
       rescuedPath,
+      otherFilePath,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -3053,17 +3068,18 @@ data class SongPutBackResult (
       return true
     }
     val other = other as SongPutBackResult
-    return BridgePigeonUtils.deepEquals(this.outcome, other.outcome) && BridgePigeonUtils.deepEquals(this.rescuedPath, other.rescuedPath)
+    return BridgePigeonUtils.deepEquals(this.outcome, other.outcome) && BridgePigeonUtils.deepEquals(this.rescuedPath, other.rescuedPath) && BridgePigeonUtils.deepEquals(this.otherFilePath, other.otherFilePath)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + BridgePigeonUtils.deepHash(this.outcome)
     result = 31 * result + BridgePigeonUtils.deepHash(this.rescuedPath)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.otherFilePath)
     return result
   }
   override fun toString(): String {
-    return "SongPutBackResult(outcome=$outcome, rescuedPath=$rescuedPath)"
+    return "SongPutBackResult(outcome=$outcome, rescuedPath=$rescuedPath, otherFilePath=$otherFilePath)"
   }
 }
 
@@ -5640,6 +5656,11 @@ interface BackupFolderHostApi {
    * file of the same name. Returns the name the file was written under.
    */
   suspend fun writeFile(treeUri: String, fileName: String, bytes: ByteArray): String
+  /**
+   * As [writeFile], with the bytes of the app's own file at [sourcePath]: for files too big to
+   * send in one piece.
+   */
+  suspend fun writeFileFrom(treeUri: String, fileName: String, sourcePath: String): String
   /** The files directly in the folder. */
   suspend fun listFiles(treeUri: String): List<FolderFileInfo>
   /** The bytes of [fileName] in the folder. */
@@ -5667,6 +5688,27 @@ interface BackupFolderHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.writeFile(treeUriArg, fileNameArg, bytesArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.BackupFolderHostApi.writeFileFrom$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val treeUriArg = args[0] as String
+            val fileNameArg = args[1] as String
+            val sourcePathArg = args[2] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.writeFileFrom(treeUriArg, fileNameArg, sourcePathArg))
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }
@@ -6278,9 +6320,10 @@ interface TrimHostApi {
   /**
    * Asks for write access (one system prompt, not again when already granted), cuts the song
    * to [startMs]–[endMs] through a checked copy in the cache, writes it over the file and has
-   * the media store read it again.
+   * the media store read it again. [shownMs] is the song's length as the page showed it: an
+   * [endMs] there keeps the song to its end, and a song of another length is left as it is.
    */
-  suspend fun trimSong(mediaStoreId: Long, startMs: Long, endMs: Long, decoding: TrimDecoding): TrimResult
+  suspend fun trimSong(mediaStoreId: Long, startMs: Long, endMs: Long, shownMs: Long, decoding: TrimDecoding): TrimResult
   /** Plays [fromMs]–[toMs] of the song on a small player of its own (not the app's queue). */
   suspend fun startPreview(mediaStoreId: Long, fromMs: Long, toMs: Long)
   suspend fun stopPreview()
@@ -6346,10 +6389,11 @@ interface TrimHostApi {
             val mediaStoreIdArg = args[0] as Long
             val startMsArg = args[1] as Long
             val endMsArg = args[2] as Long
-            val decodingArg = args[3] as TrimDecoding
+            val shownMsArg = args[3] as Long
+            val decodingArg = args[4] as TrimDecoding
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.trimSong(mediaStoreIdArg, startMsArg, endMsArg, decodingArg))
+                listOf(api.trimSong(mediaStoreIdArg, startMsArg, endMsArg, shownMsArg, decodingArg))
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }
@@ -6462,6 +6506,26 @@ class TrimEvents(private val binaryMessenger: BinaryMessenger, private val messa
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
     return suspendCancellableCoroutine { continuation ->
       val channelName = "dev.flutter.pigeon.music_player.TrimEvents.onPreviewEnded$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(null) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
+  /** The cut is made and checked, and the song's file is written next: the player moves on first. */
+  suspend fun onBeforeWrite()
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.TrimEvents.onBeforeWrite$separatedMessageChannelSuffix"
       val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
       channel.send(null) {
         if (it is List<*>) {
@@ -6681,6 +6745,39 @@ interface SongRescueHostApi {
         } else {
           channel.setMessageHandler(null)
         }
+      }
+    }
+  }
+}
+/**
+ * Kotlin → Flutter, during [SongRescueHostApi.putSongBack].
+ *
+ * Generated class from Pigeon that represents Flutter messages that can be called from Kotlin.
+ */
+class SongRescueEvents(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+  companion object {
+    /** The codec used by SongRescueEvents. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+  }
+  /** The user allowed it, and the song's file is written next: the player moves on first. */
+  suspend fun onBeforePutBack()
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.SongRescueEvents.onBeforePutBack$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(null) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
       }
     }
   }

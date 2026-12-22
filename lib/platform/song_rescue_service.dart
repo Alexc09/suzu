@@ -16,21 +16,36 @@ enum SongPutBackOutcome {
 
 /// `rescuedPath`, after [SongPutBackOutcome.failed]: where the old file is, such as
 /// `Music/Rescued songs/Song.mp3`; null when the app keeps it and offers it again.
-typedef SongPutBackResult = ({SongPutBackOutcome outcome, String? rescuedPath});
+/// `otherFilePath`: where the file is now that lay in the song's place and was not the song; null
+/// when there was none.
+typedef SongPutBackResult = ({
+  SongPutBackOutcome outcome,
+  String? rescuedPath,
+  String? otherFilePath,
+});
 
 /// Finds songs that a trim or a tag save left broken, and puts their old file back (Kotlin
 /// `songwrite/`).
 abstract interface class SongRescueService {
   Future<List<BrokenSong>> findBroken();
 
-  Future<SongPutBackResult> putBack(int mediaStoreId);
+  /// [beforeWrite] runs once the user allowed it, right before the file changes.
+  Future<SongPutBackResult> putBack(
+    int mediaStoreId, {
+    required Future<void> Function() beforeWrite,
+  });
 }
 
 class PigeonSongRescueService implements SongRescueService {
   PigeonSongRescueService({pg.SongRescueHostApi? hostApi})
-    : _hostApi = hostApi ?? pg.SongRescueHostApi();
+    : _hostApi = hostApi ?? pg.SongRescueHostApi() {
+    pg.SongRescueEvents.setUp(_SongRescueEventsReceiver(() async => _beforeWrite?.call()));
+  }
 
   final pg.SongRescueHostApi _hostApi;
+
+  /// Of the song that is put back now.
+  Future<void> Function()? _beforeWrite;
 
   @override
   Future<List<BrokenSong>> findBroken() async => [
@@ -39,8 +54,17 @@ class PigeonSongRescueService implements SongRescueService {
   ];
 
   @override
-  Future<SongPutBackResult> putBack(int mediaStoreId) async {
-    final result = await _hostApi.putSongBack(mediaStoreId);
+  Future<SongPutBackResult> putBack(
+    int mediaStoreId, {
+    required Future<void> Function() beforeWrite,
+  }) async {
+    _beforeWrite = beforeWrite;
+    final pg.SongPutBackResult result;
+    try {
+      result = await _hostApi.putSongBack(mediaStoreId);
+    } finally {
+      _beforeWrite = null;
+    }
     return (
       outcome: switch (result.outcome) {
         pg.SongPutBackOutcome.putBack => SongPutBackOutcome.putBack,
@@ -48,6 +72,16 @@ class PigeonSongRescueService implements SongRescueService {
         pg.SongPutBackOutcome.failed => SongPutBackOutcome.failed,
       },
       rescuedPath: result.rescuedPath,
+      otherFilePath: result.otherFilePath,
     );
   }
+}
+
+class _SongRescueEventsReceiver implements pg.SongRescueEvents {
+  _SongRescueEventsReceiver(this._onBeforePutBack);
+
+  final Future<void> Function() _onBeforePutBack;
+
+  @override
+  Future<void> onBeforePutBack() => _onBeforePutBack();
 }

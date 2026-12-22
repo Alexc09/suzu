@@ -3,6 +3,7 @@ package dev.musicplayer.music_player.bridge
 import android.content.ContentResolver
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import dev.musicplayer.music_player.songwrite.SongFileType
 import dev.musicplayer.music_player.system.PickerBusyException
 import dev.musicplayer.music_player.tageditor.CoverPicker
@@ -112,12 +113,20 @@ class TagEditorBridge(
         }
         val (problem, rescuedPath) = withContext(ioDispatcher) { safeWrite.write(id, edit.newTags, pictures) }
         if (problem == null) {
-            files.find(id)?.let { rescan.rescan(it.dataPath) }
+            val song = try {
+                files.find(id)
+            } catch (e: RuntimeException) {
+                // The file is changed: Flutter must hear that, or the song gets no Undo.
+                Log.w(TAG, "Couldn't look up a song after its tags were saved", e)
+                null
+            }
+            song?.let { rescan.rescan(it.dataPath) }
         }
         return SongTagWriteResult(id, problem, rescuedPath)
     }
 
     private companion object {
+        const val TAG = "TagEditorBridge"
         const val READ_FAILED_CODE = "read-failed"
     }
 }

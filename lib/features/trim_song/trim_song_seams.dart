@@ -8,17 +8,17 @@ import '../../platform/trim_service.dart';
 class TrimSongSeams {
   const TrimSongSeams({this.releaseSong = _ignore, this.afterTrim = _ignoreAfter});
 
-  /// Before the file changes: the player lets go of the song if it is playing it.
-  final Future<void> Function(int songId) releaseSong;
+  /// Right before the file changes: the player lets go of the song if it is playing it. The function
+  /// it returns puts the player back, for a file that stayed as it was.
+  final Future<Future<void> Function()> Function(int songId) releaseSong;
 
   /// After a saved trim: the library row gets the new length, the song is queued for
   /// re-analysis, and the player reloads the song if it still holds it.
   final Future<void> Function(int songId, TrimOutcome outcome) afterTrim;
 }
 
-Future<void> _ignore(int songId) async {
-  // No player wired in (tests, previews).
-}
+// No player wired in (tests, previews).
+Future<Future<void> Function()> _ignore(int songId) async => () async {};
 
 Future<void> _ignoreAfter(int songId, TrimOutcome outcome) async {
   // No library or player wired in (tests, previews).

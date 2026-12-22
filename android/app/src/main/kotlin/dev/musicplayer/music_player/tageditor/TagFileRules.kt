@@ -69,18 +69,25 @@ object TagFileRules {
     }
 
     /**
-     * The written copy is accepted only when each edited key reads back as asked, no other key
-     * was lost, and the audio length did not change. The pictures must be exactly [pictures]
-     * byte for byte when a cover was written, else as many as before.
+     * The written copy is accepted only when each edited key reads back as asked, no value of
+     * another key was lost, and the audio length did not change. A value that the format keeps in
+     * its own way counts as the same ([asReadBack]). The pictures must be exactly [pictures]
+     * byte for byte when a cover was written, else as many as before. [fileName] tells the type.
      */
     fun readsBackAsExpected(
+        fileName: String,
         before: FileTagSnapshot,
         after: FileTagSnapshot,
         edits: Map<String, List<String>>,
         pictures: List<CoverPicture>? = null,
     ): Boolean {
-        val editsMatch = edits.all { (key, values) -> (after.properties[key] ?: emptyList()) == values }
-        val othersKept = before.properties.keys.filter { it !in edits }.all { it in after.properties }
+        val isId3 = extensionOf(fileName) == ID3_EXTENSION
+        val editsMatch = edits.all { (key, values) ->
+            asReadBack(key, values, isId3) == plain(key, after.properties[key].orEmpty())
+        }
+        // A tag without text may go: formats don't keep one.
+        val othersKept = before.properties.filter { (key, values) -> key !in edits && values.any(String::isNotBlank) }
+            .all { (key, values) -> after.properties[key]?.let { isKept(key, values, it, isId3) } ?: false }
         val picturesMatch = if (pictures == null) {
             after.pictureCount == before.pictureCount
         } else {
@@ -88,4 +95,63 @@ object TagFileRules {
         }
         return editsMatch && othersKept && after.audioLengthMs == before.audioLengthMs && picturesMatch
     }
+
+    /**
+     * Whether [found] still has every value of a tag nobody edited. It may have more: in an MP3 with
+     * two comments TagLib adds the one of the old ID3v1 tag again.
+     */
+    private fun isKept(key: String, old: List<String>, found: List<String>, isId3: Boolean): Boolean {
+        // TagLib takes a genre like "(80)Weird" apart when it moves an APE tag to ID3.
+        val comparable = if (isId3 && key == "GENRE") old.filterNot { it.trimStart().startsWith("(") } else old
+        val read = plain(key, found)
+        // As it was, or changed by TagLib: an MP3 can also hold such a tag in a frame it leaves alone.
+        return comparable.map(::listOf).all { value ->
+            read.containsAll(plain(key, value)) || read.containsAll(asReadBack(key, value, isId3))
+        }
+    }
+
+    /**
+     * What a file gives back for [values]. Empty texts, spaces at the ends and the kind of line end
+     * are not kept by every format. An M4A keeps a track number as numbers ("03/12" is 3 of 12).
+     * TagLib changes three more things, only in ID3 tags (MP3): a genre that is a number becomes
+     * that genre's name, or goes when there is none; the T between date and time becomes a space;
+     * and the names of people are split at commas.
+     */
+    private fun asReadBack(key: String, values: List<String>, isId3: Boolean): List<String> = plain(
+        key,
+        when {
+            !isId3 -> values
+            key == "GENRE" -> values.map(::id3Genre)
+            key == "DATE" -> values.map { it.replaceFirst('T', ' ') }
+            key in ID3_PEOPLE_KEYS || key.startsWith(ID3_PERFORMER_PREFIX) -> values.flatMap { it.split(',') }
+            else -> values
+        },
+    )
+
+    private fun id3Genre(text: String): String {
+        if (!ID3_GENRE_NUMBER.matches(text)) return text
+        val number = text.trimStart().toIntOrNull() ?: return text
+        return ID3_GENRE_NAMES.getOrNull(number).orEmpty()
+    }
+
+    private fun plain(key: String, values: List<String>): List<String> =
+        values.map { it.replace("\r\n", "\n").replace('\r', '\n').trim() }.filter(String::isNotEmpty)
+            .map { if (key == "TRACKNUMBER") plainTrackNumber(it) else it }
+
+    private fun plainTrackNumber(text: String): String {
+        val (number, total) = TRACK_NUMBER.matchEntire(text)?.destructured ?: return text
+        val plainTotal = total.trimStart('0')
+        return number.trimStart('0') + if (plainTotal.isEmpty()) "" else "/$plainTotal"
+    }
+
+    private val TRACK_NUMBER = Regex("""(\d+)\s*(?:/\s*(\d*))?""")
+
+    private const val ID3_EXTENSION = "mp3"
+
+    // As TagLib's String::toInt takes it: spaces before the number, none after it.
+    private val ID3_GENRE_NUMBER = Regex("""\s*[+-]?[0-9]+""")
+
+    /** Kept in ID3's lists of people (TIPL and TMCL). */
+    private val ID3_PEOPLE_KEYS = setOf("ARRANGER", "ENGINEER", "PRODUCER", "DJMIXER", "MIXER")
+    private const val ID3_PERFORMER_PREFIX = "PERFORMER:"
 }

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:music_player/core/clock.dart' as core;
 import 'package:music_player/data/backup/backup_providers.dart';
@@ -8,6 +10,7 @@ import 'package:music_player/data/settings/backup_settings_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/tag_editor/edited_song.dart';
+import 'package:music_player/features/tag_editor/tag_editor_providers.dart';
 import 'package:music_player/platform/fake_backup_folder_service.dart';
 import 'package:music_player/platform/fake_tag_editor_service.dart';
 import 'package:music_player/platform/providers.dart';
@@ -63,6 +66,7 @@ class TagEditorPhone {
     backupFolderServiceProvider.overrideWithValue(backupFolder),
     tagEditorServiceProvider.overrideWithValue(files),
     core.clockProvider.overrideWithValue(clock),
+    tagBackupTemporaryFolderProvider.overrideWithValue(() async => Directory.systemTemp),
     backupBackgroundRunnerProvider.overrideWithValue(<R>(work) async => await work()),
   ];
 
