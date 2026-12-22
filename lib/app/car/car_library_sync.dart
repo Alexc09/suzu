@@ -127,11 +127,15 @@ Future<List<CarMixInput>> _mixes(Ref ref) async {
 }
 
 /// The smart playlists in creation order, with the songs their rules match now. The car keeps this list
-/// while the app is closed, so a rule on chord progressions first gets every song's names; until then
-/// the car has its last list.
+/// while the app is closed, so one that lacks chord progressions goes without songs: the car then keeps
+/// its last list of it. A change follows once they are worked out.
 Future<List<CarPlaylistInput>> _smartPlaylists(Ref ref) async => [
-  for (final smart in await readSmartPlaylistsOnce(ref))
-    CarPlaylistInput(id: smart.playlist.id, name: smart.playlist.name, songIds: smart.songIds),
+  for (final smart in await readSmartPlaylistsNow(ref))
+    CarPlaylistInput(
+      id: smart.playlist.id,
+      name: smart.playlist.name,
+      songIds: smart.lacksProgressions ? null : smart.songIds,
+    ),
 ];
 
 /// The app's language (Settings › Look › App language, or the phone's).
@@ -160,11 +164,13 @@ final carLibrarySyncProvider = Provider<CarLibrarySync>((ref) {
   // A smart playlist's songs change with its rules, tags, fixes, ratings and plays. Followed
   // only while the AI features are on: the car shows no smart playlists otherwise, and a
   // listener would keep working out every playlist's songs in the background.
+  // Listened to through the container: nobody listens to this provider itself, so a listener of its own
+  // is paused and would miss the progressions worked out meanwhile.
   ProviderSubscription<AsyncValue<List<SmartPlaylistSongs>>>? smartPlaylistsFollow;
   void followSmartPlaylists({required bool isAiOn}) {
     smartPlaylistsFollow?.close();
     smartPlaylistsFollow = isAiOn
-        ? ref.listen(smartPlaylistSongsProvider, (_, _) => changed())
+        ? ref.container.listen(smartPlaylistSongsProvider, (_, _) => changed())
         : null;
   }
 

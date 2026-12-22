@@ -36,16 +36,20 @@ final _songs = [
   _song(5, 'ほたる', 'Aoi', 'Natsu', 'Music/Anime/OST/', 210000),
 ];
 
-CarSnapshotInputs _inputs({bool isAiOn = true, List<LibrarySong>? songs}) => CarSnapshotInputs(
+CarSnapshotInputs _inputs({
+  bool isAiOn = true,
+  List<LibrarySong>? songs,
+  List<CarPlaylistInput> smartPlaylists = const [
+    CarPlaylistInput(id: 4, name: 'Calm evenings', songIds: [5, 3]),
+  ],
+}) => CarSnapshotInputs(
   songs: songs ?? _songs,
   recentSongIds: const [3, 1],
   favouriteSongIds: const [2],
   playlists: const [
     CarPlaylistInput(id: 9, name: 'Road trip', songIds: [2, 3, 2, 1]),
   ],
-  smartPlaylists: const [
-    CarPlaylistInput(id: 4, name: 'Calm evenings', songIds: [5, 3]),
-  ],
+  smartPlaylists: smartPlaylists,
   mixes: const [
     CarMixInput(title: 'Calm · Glass Harbour, Ember Road & more', songIds: [3, 2]),
   ],
@@ -89,6 +93,15 @@ void main() {
 
     expect(snapshot['mixes'], isEmpty);
     expect(snapshot['smartPlaylists'], isEmpty);
+  });
+
+  test('a smart playlist whose songs are not known now goes without a list', () {
+    final snapshot = _snapshot(
+      _inputs(smartPlaylists: const [CarPlaylistInput(id: 4, name: 'Axis', songIds: null)]),
+    );
+    expect(snapshot['smartPlaylists'], [
+      {'id': 4, 'name': 'Axis'},
+    ]);
   });
 
   test('lists name only songs that are still in the library', () {

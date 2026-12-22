@@ -84,6 +84,10 @@ class SmartPlaylistSongs {
   /// "37 songs so far".
   bool get isSoFar => soFar != null;
 
+  /// Songs may be missing because their chord progressions are not worked out, or could not be.
+  bool get lacksProgressions =>
+      soFar == SmartSoFar.progressions || soFar == SmartSoFar.progressionsFailed;
+
   int get songCount => songIds.length;
 }
 
@@ -140,12 +144,24 @@ final smartPlaylistSongsProvider = FutureProvider<List<SmartPlaylistSongs>>((ref
   ];
 });
 
-/// The smart playlists for something that takes their songs only once (Export, the car's list): waits
-/// until the chord progressions of every song are worked out, if a playlist has a rule on them. When
-/// that fails, now and once more, it does not wait: those playlists are still [SmartSoFar.progressionsFailed] then.
+/// The smart playlists as they are now, also those that still wait for chord progressions
+/// ([SmartPlaylistSongs.lacksProgressions]).
 ///
 /// Listened to while it loads: a provider nobody listens to pauses, so if the songs changed during
 /// the load a plain read's future would never complete.
+Future<List<SmartPlaylistSongs>> readSmartPlaylistsNow(Ref ref) async {
+  final subscription = ref.listen(smartPlaylistSongsProvider.future, (_, _) {});
+  try {
+    return await subscription.read();
+  } finally {
+    subscription.close();
+  }
+}
+
+/// The smart playlists for Export, which takes their songs only once: waits until the chord
+/// progressions of every song are worked out, if a playlist has a rule on them. When that failed, it has
+/// it tried once more; those playlists are still [SmartSoFar.progressionsFailed] when that fails too. Only
+/// for something the user asked for: what calls it again after each change would never stop trying.
 Future<List<SmartPlaylistSongs>> readSmartPlaylistsOnce(Ref ref) async {
   final subscription = ref.listen(smartPlaylistSongsProvider.future, (_, _) {});
   try {
