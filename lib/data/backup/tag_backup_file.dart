@@ -51,37 +51,31 @@ class TagBackup {
   final List<TagBackupSong> songs;
 }
 
-/// [pictureFileNames] gives each picture its entry name in the zip; a picture without a name is
-/// left out of the JSON.
-Map<String, Object?> tagBackupToJson(
-  TagBackup backup, {
-  Map<FilePicture, String> pictureFileNames = const {},
-}) => {
+Map<String, Object?> _backupToJson(DateTime createdAt, List<Map<String, Object?>> songs) => {
   'format': tagBackupFormatId,
   'version': tagBackupFormatVersion,
-  'createdAt': backup.createdAt.toUtc().toIso8601String(),
-  'songs': [
-    for (final song in backup.songs)
-      {
-        'mediaStoreId': song.mediaStoreId,
-        'path': song.path,
-        'tags': {for (final MapEntry(:key, :value) in song.tags.entries) key: value},
-        if (song.pictures.any(pictureFileNames.containsKey))
-          'pictures': [
-            for (final picture in song.pictures)
-              if (pictureFileNames[picture] case final file?)
-                {
-                  'file': file,
-                  'mimeType': picture.mimeType,
-                  'pictureType': picture.pictureType,
-                  'description': picture.description,
-                },
-          ],
-      },
-  ],
+  'createdAt': createdAt.toUtc().toIso8601String(),
+  'songs': songs,
 };
 
-/// Reads [tagBackupToJson]'s output. Throws [FormatException] for anything else. A picture is
+/// [pictureNames]: the entry name in the zip of each of [song]'s pictures.
+Map<String, Object?> _songToJson(TagBackupSong song, List<String> pictureNames) => {
+  'mediaStoreId': song.mediaStoreId,
+  'path': song.path,
+  'tags': song.tags,
+  if (pictureNames.isNotEmpty)
+    'pictures': [
+      for (final (index, picture) in song.pictures.indexed)
+        {
+          'file': pictureNames[index],
+          'mimeType': picture.mimeType,
+          'pictureType': picture.pictureType,
+          'description': picture.description,
+        },
+    ],
+};
+
+/// Reads the JSON of a [TagBackupWriter]. Throws [FormatException] for anything else. A picture is
 /// read with [readEntry] (the bytes of a zip entry, null when it is missing); without it, or
 /// when the entry is missing, the picture is left out and the tags still load.
 TagBackup tagBackupFromJson(Object? json, {Uint8List? Function(String name)? readEntry}) {
@@ -121,20 +115,51 @@ TagBackup tagBackupFromJson(Object? json, {Uint8List? Function(String name)? rea
   );
 }
 
-/// The zip file's bytes. Pure and synchronous: call it in the background. Equal pictures (the
-/// songs of one album) are stored once.
-Uint8List encodeTagBackupZip(TagBackup backup) {
-  final names = <FilePicture, String>{};
-  final archive = Archive();
-  for (final picture in backup.songs.expand((song) => song.pictures)) {
-    if (names.containsKey(picture)) continue;
-    final name = '$tagBackupCoversFolder${names.length + 1}${_extensionOf(picture.mimeType)}';
-    names[picture] = name;
-    archive.add(ArchiveFile.bytes(name, picture.bytes));
+/// Writes a tag backup zip to a file song by song, so only one song's covers are in memory at a
+/// time. Equal pictures (the songs of one album) are stored once.
+class TagBackupWriter {
+  /// Starts the zip at [path]. [digestOf] gives a picture's checksum, worked out in the background.
+  TagBackupWriter(String path, {required this.createdAt, required this._digestOf})
+    : _out = OutputFileStream(path) {
+    _zip.startEncode(_out, modified: createdAt);
   }
-  final json = utf8.encode(jsonEncode(tagBackupToJson(backup, pictureFileNames: names)));
-  archive.addFile(ArchiveFile.bytes(tagBackupEntryName, json));
-  return ZipEncoder().encodeBytes(archive, modified: backup.createdAt);
+
+  final DateTime createdAt;
+  final Future<String> Function(Uint8List bytes) _digestOf;
+  final OutputFileStream _out;
+  final ZipEncoder _zip = ZipEncoder();
+  final List<Map<String, Object?>> _songs = [];
+
+  /// The entry name of each picture that is in the zip.
+  final Map<({String digest, String mimeType}), String> _names = {};
+
+  Future<void> add(TagBackupSong song) async {
+    final names = <String>[];
+    for (final picture in song.pictures) {
+      final key = (digest: await _digestOf(picture.bytes), mimeType: picture.mimeType);
+      var name = _names[key];
+      if (name == null) {
+        name = '$tagBackupCoversFolder${_names.length + 1}${_extensionOf(picture.mimeType)}';
+        // Images are compressed already.
+        _zip.add(ArchiveFile.noCompress(name, picture.bytes.length, picture.bytes));
+        _names[key] = name;
+      }
+      names.add(name);
+    }
+    _songs.add(_songToJson(song, names));
+  }
+
+  /// Writes the tags and closes the file: only now is it a whole zip.
+  void finish() {
+    final json = utf8.encode(jsonEncode(_backupToJson(createdAt, _songs)));
+    _zip
+      ..add(ArchiveFile.bytes(tagBackupEntryName, json))
+      ..endEncode();
+    _out.closeSync();
+  }
+
+  /// Closes a file that will not be finished.
+  void abandon() => _out.closeSync();
 }
 
 /// Reads a tag backup zip, covers included. Throws [FormatException] when it is not one.

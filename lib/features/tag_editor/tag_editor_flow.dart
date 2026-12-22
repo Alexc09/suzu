@@ -76,7 +76,7 @@ Future<void> _showSaveResult(
   );
   if (!context.mounted) return;
   if (isUndo ?? false) {
-    await _undo(context, container, outcome.saved.length);
+    await _undo(context, container);
   } else if (outcome.saved.isNotEmpty) {
     _showSavedSnack(context, container, outcome.saved.length);
   }
@@ -87,11 +87,13 @@ void _showSavedSnack(BuildContext context, ProviderContainer container, int save
   showAppSnackBar(
     context,
     message: savedCount == 1 ? l10n.tagEditorSavedOne : l10n.tagEditorSavedMany(savedCount),
-    onUndo: () => _undo(context, container, savedCount),
+    onUndo: () => _undo(context, container),
   );
 }
 
-Future<void> _undo(BuildContext context, ProviderContainer container, int savedCount) async {
+/// Puts the old tags back. The message about songs that keep their new tags has an Undo of its own.
+Future<void> _undo(BuildContext context, ProviderContainer container) async {
+  final triedCount = container.read(tagUndoProvider).length;
   final outcome = await container.read(tagUndoProvider.notifier).undo();
   if (outcome == null || !context.mounted) return;
   final l10n = AppLocalizations.of(context);
@@ -103,7 +105,12 @@ Future<void> _undo(BuildContext context, ProviderContainer container, int savedC
       saved.length,
       total,
     ),
-    _ => l10n.tagEditorUndoFailed(savedCount),
+    _ => l10n.tagEditorUndoFailed(triedCount),
   };
-  showAppSnackBar(context, message: message);
+  final isSomeLeft = container.read(tagUndoProvider).isNotEmpty;
+  showAppSnackBar(
+    context,
+    message: message,
+    onUndo: isSomeLeft ? () => _undo(context, container) : null,
+  );
 }

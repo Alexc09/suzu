@@ -55,6 +55,9 @@ class SafeTagWrite(
                 SongWriteResult.BrokenEarlier -> Outcome(TagFileProblem.BROKEN_EARLIER)
                 is SongWriteResult.Broken -> Outcome(TagFileProblem.RESTORE_FAILED, result.rescuedPath)
             }
+        } catch (e: IOException) {
+            // The work copy went away under the edit (Android empties a full cache); the song is untouched.
+            return Outcome(TagFileProblem.WRITE_FAILED)
         } finally {
             work?.delete()
         }

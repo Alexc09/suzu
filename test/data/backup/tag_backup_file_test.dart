@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/backup/tag_backup_file.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -23,8 +25,31 @@ void main() {
     ],
   );
 
-  test('tags.json: format, version, time and every value of each tag', () {
-    expect(tagBackupToJson(backup), {
+  late Directory folder;
+  setUp(() => folder = Directory.systemTemp.createTempSync('tag-backup-test-'));
+  tearDown(() => folder.deleteSync(recursive: true));
+
+  Future<Uint8List> zipOf(TagBackup backup) async {
+    final path = '${folder.path}/tags.zip';
+    final writer = TagBackupWriter(
+      path,
+      createdAt: backup.createdAt,
+      digestOf: (bytes) async => sha256.convert(bytes).toString(),
+    );
+    for (final song in backup.songs) {
+      await writer.add(song);
+    }
+    writer.finish();
+    return File(path).readAsBytesSync();
+  }
+
+  Future<Map<String, Object?>> jsonOf(TagBackup backup) async {
+    final entry = ZipDecoder().decodeBytes(await zipOf(backup)).findFile('tags.json')!;
+    return jsonDecode(utf8.decode(entry.readBytes()!)) as Map<String, Object?>;
+  }
+
+  test('tags.json: format, version, time and every value of each tag', () async {
+    expect(await jsonOf(backup), {
       'format': 'dev.musicplayer.music_player-tags',
       'version': 1,
       'createdAt': '2026-12-06T08:30:00.000Z',
@@ -41,8 +66,8 @@ void main() {
     });
   });
 
-  test('the zip holds tags.json, which reads back the same', () {
-    final zip = ZipDecoder().decodeBytes(encodeTagBackupZip(backup));
+  test('the zip holds tags.json, which reads back the same', () async {
+    final zip = ZipDecoder().decodeBytes(await zipOf(backup));
     expect([for (final f in zip.files) f.name], ['tags.json']);
     final read = tagBackupFromJson(jsonDecode(utf8.decode(zip.files.single.readBytes()!)));
     expect(read.createdAt, backup.createdAt);
@@ -75,8 +100,8 @@ void main() {
       ],
     );
 
-    test('every picture is saved byte for byte and reads back, equal ones stored once', () {
-      final bytes = encodeTagBackupZip(withCovers);
+    test('every picture is saved byte for byte and reads back, equal ones stored once', () async {
+      final bytes = await zipOf(withCovers);
       expect(
         [for (final f in ZipDecoder().decodeBytes(bytes).files) f.name],
         ['covers/1.jpg', 'covers/2.png', 'tags.json'],
@@ -91,19 +116,35 @@ void main() {
       expect(read.songs.first.pictures.last.description, 'made up');
     });
 
-    test('a backup without covers (the older format) still loads', () {
-      final read = decodeTagBackupZip(encodeTagBackupZip(backup));
+    test('each song’s covers are on the disk before the next song is read', () async {
+      final path = '${folder.path}/tags.zip';
+      final writer = TagBackupWriter(
+        path,
+        createdAt: backup.createdAt,
+        digestOf: (bytes) async => sha256.convert(bytes).toString(),
+      );
+      const coverBytes = 2000000;
+      for (var id = 1; id <= 3; id++) {
+        final cover = Uint8List(coverBytes)..fillRange(0, coverBytes, id);
+        await writer.add(song(id, [FilePicture(bytes: cover, mimeType: 'image/jpeg')]));
+        // All but what the output's buffer of 1 MB holds.
+        expect(File(path).lengthSync(), greaterThan(coverBytes * id - 1100000));
+      }
+      writer.finish();
+      final read = decodeTagBackupZip(File(path).readAsBytesSync());
+      expect([for (final song in read.songs) song.pictures.single.bytes.last], [1, 2, 3]);
+    });
+
+    test('a backup without covers (the older format) still loads', () async {
+      final read = decodeTagBackupZip(await zipOf(backup));
       expect(read.songs.single.pictures, isEmpty);
       expect(read.songs.single.tags, backup.songs.single.tags);
     });
 
-    test('a missing picture entry drops that picture, the tags still load', () {
-      final json = tagBackupToJson(
-        withCovers,
-        pictureFileNames: {front: 'covers/1.jpg', back: 'covers/2.png'},
-      );
+    test('a missing picture entry drops that picture, the tags still load', () async {
+      final json = await jsonOf(withCovers);
       final read = tagBackupFromJson(
-        jsonDecode(jsonEncode(json)),
+        json,
         readEntry: (name) => name == 'covers/1.jpg' ? front.bytes : null,
       );
       expect(read.songs.first.pictures, [front]);
@@ -111,8 +152,8 @@ void main() {
     });
   });
 
-  test('a newer version or another file is refused', () {
-    final json = tagBackupToJson(backup);
+  test('a newer version or another file is refused', () async {
+    final json = await jsonOf(backup);
     expect(() => tagBackupFromJson({...json, 'version': 2}), throwsFormatException);
     expect(() => tagBackupFromJson({...json, 'format': 'x'}), throwsFormatException);
     // An unknown key from a later version is ignored.

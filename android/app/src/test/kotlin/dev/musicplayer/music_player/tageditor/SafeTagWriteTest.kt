@@ -15,6 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.FileNotFoundException
 import java.util.Base64
 
 /**
@@ -123,6 +124,20 @@ class SafeTagWriteTest {
         assertEquals(1, pictures.size)
         assertTrue(pictures.single().sameAs(cover))
         assertTrue(String(store.bytes, Charsets.ISO_8859_1).startsWith("TITLE=Old\n"))
+    }
+
+    @Test
+    fun aWorkCopyThatGoesAwayIsAFailedWriteOfThisSongOnly() {
+        // Android may empty the cache folder while many songs are saved.
+        val vanishing = object : TagWriter {
+            override fun read(file: File): FileTagSnapshot = throw FileNotFoundException(file.name)
+            override fun write(file: File, properties: Map<String, List<String>>, pictures: List<CoverPicture>?) = true
+        }
+        val songWrite = SafeSongWrite(store, SongWriteNotes(File(temp.root, "notes")), rescued)
+        val procedure = SafeTagWrite(store, vanishing, androidReader, songWrite, File(temp.root, "work")) { freeBytes }
+        assertEquals(TagFileProblem.WRITE_FAILED, procedure.write(ID, mapOf("TITLE" to listOf("New"))).problem)
+        assertArrayEquals(original, store.bytes)
+        assertTrue(File(temp.root, "notes").list()!!.isEmpty())
     }
 
     @Test
