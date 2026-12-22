@@ -48,6 +48,9 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
   void _onPlayerState(PlayerState playerState) {
     final songId = playerState.currentSongId;
     if (songId == null) {
+      // A cover that is still loading must not bring the mini player back.
+      _loads++;
+      _loadingSongId = null;
       _song = null;
       state = null;
       return;
@@ -119,11 +122,9 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
 
   Future<void> skipNext() => ref.read(playerServiceProvider).skipToNext();
 
-  Future<void> skipPrevious() =>
-      ref.read(playerServiceProvider).skipToPrevious();
+  Future<void> skipPrevious() => ref.read(playerServiceProvider).skipToPrevious();
 }
 
-final miniPlayerViewModelProvider =
-    NotifierProvider<MiniPlayerViewModel, MiniPlayerViewState?>(
-      MiniPlayerViewModel.new,
-    );
+final miniPlayerViewModelProvider = NotifierProvider<MiniPlayerViewModel, MiniPlayerViewState?>(
+  MiniPlayerViewModel.new,
+);
