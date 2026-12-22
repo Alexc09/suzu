@@ -206,9 +206,10 @@ ScannedSong _withFactsOf(Song row, ScannedSong found) => ScannedSong(
 
 /// The row of each scanned song, in scan order; null for a new song. The steps, each for the whole
 /// scan before the next one, so no song takes a row that fits another song better:
-/// 1. The row at its path is clearly another song, and the row with its MediaStore id has exactly
-///    its size and length ([_isExactlyFile]): files that swapped names, or took the name of a
-///    deleted one.
+/// 1. The row with its MediaStore id has exactly its size and length ([_isExactlyFile]), and the row
+///    at its path is clearly another song, or at least another file while the titles say that the
+///    song is the one of the id: files that swapped names, or took the name of a deleted one. Not
+///    when that row's own file is still at its path: this one is a copy then.
 /// 2. The row at its path.
 /// 3. A row with its folder and file name on another storage volume, unless clearly another song.
 /// 4. The row with its MediaStore id, when the file agrees ([_isSameFile]): renamed or moved.
@@ -254,13 +255,27 @@ List<Song?> _matchRows(
 
   bool isOtherSong(Song row, ScannedSong s) => _isOtherSong(row, s, toleranceMs);
   bool isSameFile(Song row, ScannedSong s) => _isSameFile(row, s, toleranceMs);
-  bool isPathOfOtherSong(ScannedSong s) =>
-      !cutOffPaths.contains(s.path) &&
-      (byPath[s.path]?.every((row) => isOtherSong(row, s)) ?? false);
+  final scannedByPath = {for (final scanned in scan) scanned.path: scanned};
+  bool isStillAtItsPath(Song row) {
+    final scanned = scannedByPath[row.path];
+    return scanned != null && _isExactlyFile(row, scanned);
+  }
+
+  bool isFileOfRowElsewhere(Song row, ScannedSong s) {
+    final rowsAtPath = byPath[s.path];
+    if (rowsAtPath == null || cutOffPaths.contains(s.path)) return false;
+    if (!_isExactlyFile(row, s) || isStillAtItsPath(row)) return false;
+    return rowsAtPath.every(
+      (atPath) =>
+          isOtherSong(atPath, s) ||
+          (!_isExactlyFile(atPath, s) && !_hasSameTitle(atPath, s) && _hasSameTitle(row, s)),
+    );
+  }
+
   List<Song>? sameFolderAndName(ScannedSong s) =>
       byFolderAndName[_folderAndName(s.relativePath, s.fileName)];
 
-  match((s) => isPathOfOtherSong(s) ? byMediaStoreId[s.mediaStoreId] : null, _isExactlyFile);
+  match((s) => byMediaStoreId[s.mediaStoreId], isFileOfRowElsewhere);
   match((s) => byPath[s.path], (_, _) => true);
   match(sameFolderAndName, isSameFile);
   match(sameFolderAndName, (row, s) => !isOtherSong(row, s));

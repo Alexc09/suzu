@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
@@ -49,7 +47,13 @@ class SavedTagsImportViewModel extends Notifier<SavedTagsImportState> {
   /// Lets the user pick a file and imports it. Backing out of the picker changes nothing.
   Future<void> pickAndImport() async {
     if (state is SavedTagsImportRunning) return;
-    final file = await ref.read(savedTagsFilePickerProvider).pick();
+    final PickedTagsFile? file;
+    try {
+      file = await ref.read(savedTagsFilePickerProvider).pick();
+    } on Exception catch (error) {
+      debugPrint("Android's file picker failed: $error");
+      return _fail(SavedTagsImportProblem.unreadable);
+    }
     if (file == null || !ref.mounted) return;
     state = const SavedTagsImportRunning();
     // Read before the await so that both stay valid if the page closes meanwhile.
@@ -57,10 +61,7 @@ class SavedTagsImportViewModel extends Notifier<SavedTagsImportState> {
     final analysis = ref.read(analysisControlsProvider);
     final SavedTagsImportReport report;
     try {
-      final path = file.path;
-      report = path != null
-          ? await importer.importFile(path)
-          : await importer.importJsonText(utf8.decode(await file.readBytes()));
+      report = await importer.importBytes(await file.readBytes());
     } on SavedTagsFormatException {
       return _fail(SavedTagsImportProblem.notATagsFile);
     } on FormatException {

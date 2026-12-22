@@ -1,18 +1,25 @@
 import 'dart:convert';
 
-import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/services.dart' show PlatformException, Uint8List;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/settings/saved_tags_file_picker.dart';
 import 'package:music_player/features/settings/saved_tags_import_view_model.dart';
+import 'package:music_player/platform/file_picker_service.dart';
 
 import '../../data/saved_tags_test.dart' show savedTagsFile, songEntry;
 import '../../data/test_kit.dart';
 
 class FakeTagsFilePicker implements SavedTagsFilePicker {
   String? text;
+
+  /// Instead of [text].
+  Uint8List? bytes;
+
+  /// Thrown when Android's picker opens.
+  Exception? pickError;
 
   /// Thrown when the file is read.
   Exception? readError;
@@ -21,12 +28,10 @@ class FakeTagsFilePicker implements SavedTagsFilePicker {
   @override
   Future<PickedTagsFile?> pick() async {
     pickCount++;
-    final content = text;
+    if (pickError != null) throw pickError!;
+    final content = bytes ?? (text == null ? null : utf8.encode(text!));
     if (content == null) return null;
-    return (
-      path: null,
-      readBytes: () async => readError == null ? utf8.encode(content) : throw readError!,
-    );
+    return (readBytes: () async => readError == null ? content : throw readError!);
   }
 }
 
@@ -109,6 +114,30 @@ void main() {
     container.read(savedTagsImportProvider.notifier).dismissResult();
     await container.read(savedTagsImportProvider.notifier).pickAndImport();
     expect(container.read(savedTagsImportProvider), isA<SavedTagsImportDone>());
+  });
+
+  test('a file that is no text is not a saved-tags file', () async {
+    picker.bytes = Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0]);
+    await container.read(savedTagsImportProvider.notifier).pickAndImport();
+    expect(
+      (container.read(savedTagsImportProvider) as SavedTagsImportFailed).problem,
+      SavedTagsImportProblem.notATagsFile,
+    );
+  });
+
+  test('a picker that fails, or a file too big, ends the import with a message', () async {
+    Future<SavedTagsImportProblem> problem() async {
+      await container.read(savedTagsImportProvider.notifier).pickAndImport();
+      return (container.read(savedTagsImportProvider) as SavedTagsImportFailed).problem;
+    }
+
+    picker.pickError = PlatformException(code: 'explorer_not_found');
+    expect(await problem(), SavedTagsImportProblem.unreadable);
+    picker
+      ..pickError = null
+      ..text = ''
+      ..readError = const PickedFileTooBigException('film.mkv');
+    expect(await problem(), SavedTagsImportProblem.unreadable);
   });
 
   test('a file that Android no longer gives ends the import with a message', () async {

@@ -5598,6 +5598,45 @@ class BackupFolderHostApi {
   }
 }
 
+class PickedFileHostApi {
+  /// Constructor for [PickedFileHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  PickedFileHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  /// Copies the picked file at the content address [uri] into the app's cache and returns the copy's
+  /// path; the caller deletes it. Null when the file holds more than [maxBytes], of which nothing
+  /// stays. Error code `picked-file-unreadable`.
+  Future<String?> copyPickedFile(String uri, int maxBytes) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PickedFileHostApi.copyPickedFile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[uri, maxBytes]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as String?;
+  }
+}
+
 /// Called by the app's screen.
 class AutomaticBackupHostApi {
   /// Constructor for [AutomaticBackupHostApi]. The [binaryMessenger] named argument is

@@ -1,6 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -159,11 +157,11 @@ void main() {
     tearDown(() => db.close());
 
     test('writes matched songs as imported and reports counts', () async {
-      final report = await importer.importJsonText(savedTagsFile([
+      final report = await importer.importBytes(utf8.encode(savedTagsFile([
         songEntry('K-Pop/', 'a.mp3'),
         songEntry('', 'b.mp3'),
         songEntry('Elsewhere/', 'x.mp3'),
-      ]));
+      ])));
 
       expect(report.entryCount, 3);
       expect(report.matchedSongCount, 2);
@@ -185,13 +183,13 @@ void main() {
           embedding: Float32List(embeddingSize),
           source: AnalysisSource.phone,
           styles: const [('Rock---Indie', 0.9)]);
-      await importer.importJsonText(
-          savedTagsFile([songEntry('K-Pop/', 'a.mp3', seedValue: 1)]));
+      await importer.importBytes(utf8.encode(
+          savedTagsFile([songEntry('K-Pop/', 'a.mp3', seedValue: 1)])));
 
-      final report = await importer.importJsonText(savedTagsFile([
+      final report = await importer.importBytes(utf8.encode(savedTagsFile([
         songEntry('K-Pop/', 'a.mp3', seedValue: 2),
         songEntry('', 'b.mp3'),
-      ]));
+      ])));
 
       expect(report.matchedSongCount, 1);
       expect(report.keptPhoneTagsCount, 1);
@@ -199,18 +197,6 @@ void main() {
       expect(decodeEmbedding(replaced.embedding)[0], 2);
       final phone = (await db.analysisQueries.analysisFor(songIds[1]))!;
       expect(phone.style1, 'Rock---Indie');
-    });
-
-    test('import runs from a file path too', () async {
-      final random = Random(1);
-      final dir = await Directory.systemTemp.createTemp('saved_tags_test');
-      addTearDown(() => dir.delete(recursive: true));
-      final file = File('${dir.path}/tags.json')
-        ..writeAsStringSync(savedTagsFile([
-          songEntry('', 'c.mp3', seedValue: random.nextDouble() + 1),
-        ]));
-      final report = await importer.importFile(file.path);
-      expect(report.matchedSongCount, 1);
     });
   });
 }

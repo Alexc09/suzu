@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -38,6 +39,7 @@ import 'package:music_player/platform/backup_folder_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/fake_backup_folder_service.dart';
 import 'package:music_player/platform/fake_system_service.dart';
+import 'package:music_player/platform/file_picker_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -51,11 +53,13 @@ const _folderUri = 'content://tree/primary%3AMusic%2FBackups';
 
 class _FakeBackupFilePicker implements BackupFilePicker {
   final List<PickedBackupFile?> picks = [];
+  Exception? error;
   int? lastMaxBytes;
 
   @override
   Future<PickedBackupFile?> pick({required int maxBytes}) async {
     lastMaxBytes = maxBytes;
+    if (error != null) throw error!;
     return picks.isEmpty ? null : picks.removeAt(0);
   }
 }
@@ -994,6 +998,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(await phone.db.select(phone.db.playlists).get(), isEmpty);
     });
+
+    for (final (error, message) in [
+      (
+        const PickedFileUnreadableException('holiday.zip', 'no space left'),
+        'Couldn’t open holiday.zip. Try again.',
+      ),
+      (PlatformException(code: 'explorer_not_found'), 'Couldn’t open this file.'),
+    ]) {
+      testWidgets('a picked file that can’t be read says: $message', (tester) async {
+        phone.picker.error = error;
+        await show(tester, const RestorePage());
+        await tester.tap(find.text('Choose a backup file…'));
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsOneWidget);
+      });
+    }
 
     for (final variant in themeVariants) {
       testWidgets('pages and sheets lay out without overflow in ${variant.name}', (tester) async {

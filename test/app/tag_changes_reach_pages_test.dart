@@ -45,7 +45,7 @@ class _Picker implements SavedTagsFilePicker {
   final String text;
 
   @override
-  Future<PickedTagsFile?> pick() async => (path: null, readBytes: () async => utf8.encode(text));
+  Future<PickedTagsFile?> pick() async => (readBytes: () async => utf8.encode(text));
 }
 
 /// Tag fixes and imported tags reach the pages that are open below, or kept, while they are made.

@@ -1084,6 +1084,18 @@ abstract class BackupFolderHostApi {
 }
 
 // ---------------------------------------------------------------------------
+// A file picked in Android's file picker (lib/platform/android_file_picker_service.dart).
+
+@HostApi()
+abstract class PickedFileHostApi {
+  /// Copies the picked file at the content address [uri] into the app's cache and returns the copy's
+  /// path; the caller deletes it. Null when the file holds more than [maxBytes], of which nothing
+  /// stays. Error code `picked-file-unreadable`.
+  @async
+  String? copyPickedFile(String uri, int maxBytes);
+}
+
+// ---------------------------------------------------------------------------
 // Automatic backup while the app is closed: a daily WorkManager job (Kotlin `backup/`) starts a
 // Flutter engine with no screen that runs `backgroundBackupMain` (lib/main.dart).
 // docs/architecture.md › "Backup and restore".

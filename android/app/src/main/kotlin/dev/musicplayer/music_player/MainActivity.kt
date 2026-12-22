@@ -23,6 +23,8 @@ import dev.musicplayer.music_player.bridge.LibraryBridge
 import dev.musicplayer.music_player.bridge.LibraryHostApi
 import dev.musicplayer.music_player.bridge.LyricsBridge
 import dev.musicplayer.music_player.bridge.LyricsHostApi
+import dev.musicplayer.music_player.bridge.PickedFileBridge
+import dev.musicplayer.music_player.bridge.PickedFileHostApi
 import dev.musicplayer.music_player.bridge.PlayerBridge
 import dev.musicplayer.music_player.bridge.PlayerEvents
 import dev.musicplayer.music_player.bridge.PlayerHostApi
@@ -64,8 +66,10 @@ import dev.musicplayer.music_player.trash.MediaManagement
 import dev.musicplayer.music_player.trash.MediaStoreTrashStore
 import dev.musicplayer.music_player.trash.SongTrash
 import android.graphics.Rect
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import dev.musicplayer.music_player.battery.BatterySettingsOpener
 import dev.musicplayer.music_player.battery.BatteryUseReader
 import dev.musicplayer.music_player.car.CarLibraryStore
@@ -96,6 +100,8 @@ import dev.musicplayer.music_player.system.BackupFolderFiles
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
 import dev.musicplayer.music_player.system.HighContrastText
+import dev.musicplayer.music_player.system.MediaKeys
+import dev.musicplayer.music_player.system.PickedFileCopies
 import dev.musicplayer.music_player.system.TextFileSharer
 import dev.musicplayer.music_player.tageditor.CoverPicker
 import dev.musicplayer.music_player.tageditor.MediaExtractorAudioReader
@@ -113,6 +119,7 @@ import androidx.work.WorkManager
 import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 
 /** Wires the Pigeon bridge to the Kotlin library and playback code. */
@@ -123,6 +130,7 @@ class MainActivity : FlutterActivity() {
     private val lyricsFolderPicker by lazy { LyricsFolderPicker(this, lyricsFolderGrants) }
     private val tagWriteAccess by lazy { TagWriteAccess(this) }
     private val coverPicker by lazy { CoverPicker(this) }
+    private val mediaKeys by lazy { MediaKeys(getSystemService(AudioManager::class.java)) }
     private val trashStore by lazy { MediaStoreTrashStore(this) }
     private val songFiles by lazy {
         MediaStoreSongFileStore(applicationContext.contentResolver, getSystemService(StorageManager::class.java))
@@ -165,6 +173,8 @@ class MainActivity : FlutterActivity() {
         OpenRequests.inThisProcess.onIntent(intent)
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = mediaKeys.handOn(event) || super.dispatchKeyEvent(event)
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
@@ -196,6 +206,9 @@ class MainActivity : FlutterActivity() {
             messenger,
             BackupFolderBridge(BackupFolderFiles(applicationContext.contentResolver)),
         )
+        val pickedFiles = PickedFileCopies(applicationContext.contentResolver, cacheDir)
+        thread(name = "picked-file-leftovers") { pickedFiles.deleteLeftovers() }
+        PickedFileHostApi.setUp(messenger, PickedFileBridge(pickedFiles))
         // The background backup job skips its runs while this engine lives (BackgroundBackupGate).
         BackgroundBackupGate.inThisProcess.onScreenEngineStarted()
         AutomaticBackupHostApi.setUp(
@@ -341,6 +354,7 @@ class MainActivity : FlutterActivity() {
         SleepTimerHostApi.setUp(messenger, null)
         SystemHostApi.setUp(messenger, null)
         BackupFolderHostApi.setUp(messenger, null)
+        PickedFileHostApi.setUp(messenger, null)
         AutomaticBackupHostApi.setUp(messenger, null)
         BackgroundBackupGate.inThisProcess.onScreenEngineStopped()
         AnalysisHostApi.setUp(messenger, null)

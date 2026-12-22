@@ -12,6 +12,7 @@ import '../../../data/lyrics/lyrics_settings.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
 import '../../../data/settings/settings_providers.dart';
 import '../../../platform/backup_folder_service.dart';
+import '../../../platform/file_picker_service.dart';
 import '../app_settings_view_model.dart';
 import '../settings_ports.dart';
 import 'backup_file_picker.dart';
@@ -20,26 +21,30 @@ import 'backup_wiring.dart';
 
 /// What opening a backup file gave.
 sealed class RestoreOpening {
-  const RestoreOpening(this.fileName);
-  final String fileName;
+  const RestoreOpening();
 }
 
 /// A readable backup: show "Restore this backup?".
 class RestoreReady extends RestoreOpening {
-  const RestoreReady(super.fileName, this.document, this.madeAt);
+  const RestoreReady(this.fileName, this.document, this.madeAt);
+  final String fileName;
   final BackupDocument document;
   final DateTime madeAt;
 }
 
 /// Not a backup, damaged, or too new: show the wrong file sheet. Nothing was changed.
 class RestoreWrongFile extends RestoreOpening {
-  const RestoreWrongFile(super.fileName, this.problem);
+  const RestoreWrongFile(this.fileName, this.problem);
+  final String fileName;
   final BackupFileProblem problem;
 }
 
-/// The file could not be read from the folder (it went away, or access was taken back).
+/// The file could not be read (it went away, access was taken back, or the phone's storage is full).
 class RestoreUnreadable extends RestoreOpening {
-  const RestoreUnreadable(super.fileName);
+  const RestoreUnreadable(this.fileName);
+
+  /// Null when Android's file picker itself failed.
+  final String? fileName;
 }
 
 /// Restore from backup: open a backup, restore it, undo the restore. Every write refreshes the
@@ -68,7 +73,16 @@ class RestoreActions {
 
   /// Opens Android's file picker; null when the user backs out.
   Future<RestoreOpening?> pickFile() async {
-    final picked = await _ref.read(backupFilePickerProvider).pick(maxBytes: _service.maxFileBytes);
+    final PickedBackupFile? picked;
+    try {
+      picked = await _ref.read(backupFilePickerProvider).pick(maxBytes: _service.maxFileBytes);
+    } on PickedFileUnreadableException catch (error) {
+      debugPrint('Restore: $error');
+      return RestoreUnreadable(error.fileName);
+    } on Exception catch (error) {
+      debugPrint("Restore: Android's file picker failed: $error");
+      return const RestoreUnreadable(null);
+    }
     if (picked == null) return null;
     final bytes = picked.bytes;
     if (bytes == null) return RestoreWrongFile(picked.name, BackupFileProblem.notABackup);

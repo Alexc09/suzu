@@ -92,6 +92,8 @@ class SkipSilencePlaybackTest {
                 "Still at ${player.currentPosition} ms of song ${player.currentMediaItemIndex} after $seconds s, " +
                     "state ${player.playbackState}, ${player.playerError}"
             }
+            // Files are read on another thread, in real time.
+            if (player.playbackState == Player.STATE_BUFFERING) Thread.sleep(1)
             shadowOf(Looper.getMainLooper()).idleFor(STEP_MS, TimeUnit.MILLISECONDS)
             shadowOf(player.playbackLooper).idle()
             shadowOf(Looper.getMainLooper()).idle()
@@ -268,11 +270,11 @@ class SkipSilencePlaybackTest {
     fun theSettingTurnedOffDuringALongSkipPlaysTheRestOfTheSilence() {
         decodeSpeed = 20.0
         play(listOf(quiet(120.0), Part(10.0, A)))
-        idle(4_500)
+        playTo(30_000)
+        // Read before the change: right after it the player gives an older position for about 0.1 s.
+        val leftMs = 120_000 - player.currentPosition
         isOn = false
         skipper.update()
-        val leftMs = 120_000 - player.currentPosition
-        assertTrue("$leftMs", leftMs in 20_000..100_000)
         playToEnd(leftMs / 1000.0 + 15)
         assertHeard(0f to leftMs / 1000.0 - 2..leftMs / 1000.0 + 3, A to all(10.0))
     }
