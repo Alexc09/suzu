@@ -12,8 +12,11 @@ import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/analysis/analysis_running.dart';
-import '../../../data/providers.dart' show tuningProvider;
+import '../../../data/chords/library_progressions_repository.dart' show progressionsUpdaterProvider;
+import '../../../data/chords/known_progressions.dart' show KnownProgression;
+import '../../../data/providers.dart' show knownProgressionsProvider, tuningProvider;
 import '../../../data/smart_playlist_providers.dart';
+import '../../../shared/song_lists/progression_words.dart';
 import 'rule_draft.dart';
 import 'smart_widgets.dart';
 import 'smart_wording.dart';
@@ -114,10 +117,14 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final wording = SmartWording(l10n);
-    final library = ref.watch(smartLibraryProvider).value ?? SmartLibrary.empty;
+    final loaded = ref.watch(smartLibraryProvider).value;
+    final library = loaded ?? SmartLibrary.empty;
     final hint = wording.hint(_field, library, tempoWords: ref.watch(tuningProvider).songTags);
     final isRunning = ref.watch(isAnalysisRunningProvider);
-    final source = _field.isFromUser ? null : l10n.smartFromFiles;
+    final source = _field.isFromUser || _field == SmartField.progression
+        ? null
+        : l10n.smartFromFiles;
+    final hasValues = _field != SmartField.progression || _valuesOf(library).isNotEmpty;
 
     return BottomSheetFrame(
       title: wording.fieldName(_field),
@@ -146,7 +153,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_field.ai && hint.isNotEmpty) InfoLine(text: hint),
-          if (_field.ops.length > 1)
+          if (_field.ops.length > 1 && hasValues)
             Padding(
               padding: _opsPadding,
               child: Semantics(
@@ -176,7 +183,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
                       : null,
                 ),
             ],
-            SmartValueKind.list => _listValues(wording, library),
+            SmartValueKind.list => _listValues(wording, library, isLoading: loaded == null),
             SmartValueKind.number => [_numbers(l10n)],
           },
         ],
@@ -230,22 +237,45 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     ],
   );
 
-  List<Widget> _listValues(SmartWording wording, SmartLibrary library) {
+  List<Widget> _listValues(
+    SmartWording wording,
+    SmartLibrary library, {
+    required bool isLoading,
+  }) {
     final l10n = wording.l10n;
     final colors = context.colors;
+    final isProgression = _field == SmartField.progression;
+    final known = isProgression ? ref.watch(knownProgressionsProvider) : const <KnownProgression>[];
+    String labelOf(String value) =>
+        isProgression ? progressionLine(l10n, value, known) : wording.valueLabel(_field, value);
     final listed = smartListRows(
       values: _valuesOf(library),
       picked: _draft.rule.values,
       query: _query,
-      labelOf: (value) => wording.valueLabel(_field, value),
+      labelOf: labelOf,
     );
     final muted = context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant);
+    // The songs' chords change while the app works out their progressions.
+    final progressionsMessage = isProgression && !isLoading
+        ? progressionStateMessage(
+            l10n,
+            songsWithChordsCount: library.progressions.songsWithChordsCount,
+            hasProgressions: listed.rows.isNotEmpty,
+            isWorking:
+                library.progressions.waitingSongCount > 0 && ref.watch(progressionsUpdaterProvider),
+          )
+        : null;
     return [
-      _SearchBox(
-        hint: l10n.smartSearchValues(_field.name),
-        onChanged: (query) => setState(() => _query = query),
-      ),
-      if (listed.rows.isEmpty)
+      // The progressions are few: they need no search.
+      if (!isProgression)
+        _SearchBox(
+          hint: l10n.smartSearchValues(_field.name),
+          onChanged: (query) => setState(() => _query = query),
+        ),
+      if (progressionsMessage != null) InfoLine(text: progressionsMessage),
+      if (isProgression && listed.rows.isEmpty)
+        const SizedBox.shrink()
+      else if (listed.rows.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.textSide,
@@ -261,7 +291,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
           children: [
             for (final value in listed.rows)
               _ValueRow(
-                label: wording.valueLabel(_field, value.value),
+                label: labelOf(value.value),
                 sub: switch (_field == SmartField.style
                     ? SmartWording.styleGroup(value.value)
                     : null) {

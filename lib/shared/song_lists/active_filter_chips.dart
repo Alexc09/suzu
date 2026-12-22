@@ -13,10 +13,12 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/soft_buttons.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/logic/labels.dart';
+import '../../data/providers.dart' show knownProgressionsProvider;
 import '../../data/logic/song_filter.dart';
 import 'filter_sheet.dart';
 import 'filter_words.dart';
 import 'library_tags.dart';
+import 'progression_words.dart';
 import 'song_filter_scope.dart';
 
 /// The Filter button above the list of [scope].
@@ -78,6 +80,11 @@ class ActiveFilterChips extends ConsumerWidget {
       for (final t in selection.instruments) (t.label(l10n), () => notifier.toggleInstrument(t)),
       if (selection.bpm case final range?)
         (tempoRangeText(l10n, range, bounds ?? const BpmRange(0, 0)), () => notifier.setBpm(null)),
+      for (final p in selection.progressions)
+        (
+          progressionLine(l10n, p, ref.watch(knownProgressionsProvider)),
+          () => notifier.toggleProgression(p),
+        ),
     ];
     // The chips wrap onto more lines instead of scrolling sideways, so every filter and "Clear
     // all" show with the page's side margin (review R2-G05).
