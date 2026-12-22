@@ -74,6 +74,27 @@ class AnalysisJobRepository(
     }
 
     /**
+     * The running worker found nothing to do and ends, which takes it a moment (it frees the models): songs added
+     * from now on need another worker.
+     */
+    @get:Synchronized
+    var isWorkerEnding = false
+        private set
+
+    @Synchronized
+    fun onWorkerStarted() {
+        isWorkerEnding = false
+    }
+
+    /** The state when it has a next song. Null ends the worker ([isWorkerEnding]); no song can slip in between. */
+    @Synchronized
+    fun stateWithNextOrEnd(): AnalysisJobState? {
+        val state = mutableState.value
+        isWorkerEnding = AnalysisJobPlan.next(state) == null
+        return if (isWorkerEnding) null else state
+    }
+
+    /**
      * Saves one analysed song (a full analysis or a fill-in) and marks it finished. [failedParts]
      * ([SongPart][dev.musicplayer.music_player.analysis.SongPart] mask): parts that failed or came
      * out empty; they are left out of [encoded] and not tried again in this app build. [measured]: what

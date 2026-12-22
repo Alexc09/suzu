@@ -18,8 +18,11 @@ import dev.musicplayer.music_player.analysis.SongTooShortException
 import dev.musicplayer.music_player.analysis.chords.ChordWork
 import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.sound.SongLoudnessStore
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 
@@ -52,6 +55,13 @@ class AnalysisWorker @JvmOverloads constructor(
             Log.w(TAG, "No audio permission: songs stay queued until the app runs again")
             return Result.success()
         }
+        // A stopped worker finishes its song first (pause, another charging rule); its follower waits here, or
+        // it would analyse the same song beside it with a second set of models.
+        return oneAtATime.withLock { analyseQueue() }
+    }
+
+    private suspend fun analyseQueue(): Result {
+        repository.onWorkerStarted()
         var isForeground: Boolean? = null
         val thread = Executors.newSingleThreadExecutor { work -> Thread(work, THREAD_NAME) }
         val dispatcher = thread.asCoroutineDispatcher()
@@ -60,8 +70,8 @@ class AnalysisWorker @JvmOverloads constructor(
             while (!isStopped) {
                 // The user waits for a song's chords, so they go first; a song already being analysed is finished.
                 ChordWork.jobs(applicationContext).isBusy.first { !it }
-                val state = repository.state.value
-                val id = AnalysisJobPlan.next(state) ?: break
+                val state = repository.stateWithNextOrEnd() ?: break
+                val id = AnalysisJobPlan.next(state)!!
                 val parts = AnalysisJobPlan.partsOf(state, id)
                 // Before each song, so the notification names the song being analysed now.
                 val promoted = notification.tryPromote(this, state) { repository.musicLeftMs(state) }
@@ -81,7 +91,8 @@ class AnalysisWorker @JvmOverloads constructor(
                 }
             }
         } finally {
-            withContext(dispatcher) { engine.close() }
+            // Also when the worker was stopped: a cancelled coroutine would skip this and keep the models.
+            withContext(NonCancellable + dispatcher) { engine.close() }
             dispatcher.close()
         }
         return Result.success()
@@ -165,6 +176,9 @@ class AnalysisWorker @JvmOverloads constructor(
     private companion object {
         const val TAG = "AnalysisWorker"
         const val THREAD_NAME = "song-analysis"
+
+        /** Held by the worker that analyses, in the whole process. */
+        val oneAtATime = Mutex()
 
         /**
          * Priority 9: just above [Process.THREAD_PRIORITY_BACKGROUND] (10), the lowest that stays

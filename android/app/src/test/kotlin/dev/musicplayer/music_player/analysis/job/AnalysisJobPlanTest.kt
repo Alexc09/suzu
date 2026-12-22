@@ -90,6 +90,16 @@ class AnalysisJobPlanTest {
     }
 
     @Test
+    fun aRunningWorkerThatFoundNoMoreSongsGetsAFollower() {
+        val run = AnalysisSchedule.Run(requiresCharging = false)
+        val running = ScheduledWork(isRunning = true, startCount = 1)
+        assertEquals(EnqueuePolicy.APPEND, AnalysisJobPlan.enqueuePolicy(false, run, running, isWorkerEnding = true))
+        assertEquals(EnqueuePolicy.KEEP, AnalysisJobPlan.enqueuePolicy(false, run, running, isWorkerEnding = false))
+        assertEquals(EnqueuePolicy.KEEP, AnalysisJobPlan.enqueuePolicy(false, run, null, isWorkerEnding = true))
+        assertEquals(EnqueuePolicy.REPLACE, AnalysisJobPlan.enqueuePolicy(true, run, running, isWorkerEnding = true))
+    }
+
+    @Test
     fun activityTellsRunningFromWaitingForCharging() {
         val waiting = empty.copy(pending = listOf(1L))
         assertEquals(JobActivity.IDLE, AnalysisJobPlan.activity(empty, isWorkRunning = false))

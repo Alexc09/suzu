@@ -59,6 +59,9 @@ enum class EnqueuePolicy {
 
     /** Replace it: the charging rule changed, or the waiting work is held back by a backoff. */
     REPLACE,
+
+    /** Run it after the scheduled work, which is ending and takes no more songs. */
+    APPEND,
 }
 
 /**
@@ -220,15 +223,18 @@ object AnalysisJobPlan {
      * scheduled work was given, or null when nothing is scheduled; [scheduled] is the unfinished
      * work WorkManager holds, or null. Waiting work that was started before is replaced with a fresh
      * request, so the job goes on now instead of after the backoff (up to 5 hours). Running work is
-     * kept, so the worker is not stopped mid-song.
+     * kept, so the worker is not stopped mid-song; one that has found no more songs ([isWorkerEnding])
+     * gets a follower.
      */
     fun enqueuePolicy(
         scheduledWithCharging: Boolean?,
         run: AnalysisSchedule.Run,
         scheduled: ScheduledWork?,
+        isWorkerEnding: Boolean = false,
     ): EnqueuePolicy = when {
         scheduledWithCharging != run.requiresCharging -> EnqueuePolicy.REPLACE
         scheduled != null && !scheduled.isRunning && scheduled.startCount > 0 -> EnqueuePolicy.REPLACE
+        scheduled?.isRunning == true && isWorkerEnding -> EnqueuePolicy.APPEND
         else -> EnqueuePolicy.KEEP
     }
 
