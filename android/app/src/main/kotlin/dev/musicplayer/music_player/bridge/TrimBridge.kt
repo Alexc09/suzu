@@ -137,7 +137,15 @@ class TrimBridge(
             return failed(it, outcome.rescuedPath)
         }
         before.path?.let { rescan.rescan(it) }
-        val after = withContext(Dispatchers.IO) { facts(mediaStoreId) }
+        val after = withContext(Dispatchers.IO) {
+            try {
+                facts(mediaStoreId)
+            } catch (e: RuntimeException) {
+                // The song is cut: Flutter must hear that. The next scan reads its new facts.
+                Log.w(TAG, "Couldn't look up a song after its trim", e)
+                null
+            }
+        }
         return TrimResult(
             null,
             // The media store may not have read the file again yet: then the decoded length.
