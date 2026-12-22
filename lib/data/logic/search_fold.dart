@@ -108,6 +108,7 @@ class _Folder {
       return;
     }
     for (final lower in String.fromCharCode(rune).toLowerCase().runes) {
+      if (isCombiningAccent(lower)) continue; // "İ" in lower case is "i" and a dot.
       final latin = latinFoldOf(lower);
       if (latin == null) {
         _emit(lower, start, end);
@@ -196,7 +197,7 @@ bool _isDropped(int rune) =>
     rune == 0x27 || // '
     rune == 0x2019 || // ’
     rune == 0x02BC || // ʼ
-    (rune >= 0x0300 && rune <= 0x036F) ||
+    isCombiningAccent(rune) ||
     rune == 0x3099 ||
     rune == 0x309A ||
     rune == 0xFF9E ||
