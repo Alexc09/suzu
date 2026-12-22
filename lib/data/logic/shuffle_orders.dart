@@ -23,7 +23,8 @@ List<int> randomOrder(List<int> songIds, Random random) => [...songIds]..shuffle
 /// Twins are kept apart: the same song listed twice, or two recordings that are at least
 /// [twinSimilarity] similar. They play one right after the other only when no other place is left.
 ///
-/// Songs without AI tags go at the end, in random order. Each entry of [songIds] is used once.
+/// Songs without AI tags go at the end, in random order, with a song listed twice kept apart there
+/// too. Each entry of [songIds] is used once.
 List<int> similarityOrder({
   required EmbeddingMatrix matrix,
   required List<int> songIds,
@@ -50,7 +51,7 @@ List<int> similarityOrder({
     (matrix.contains(songId) ? remaining : untagged).add(songId);
   }
   untagged.shuffle(random);
-  if (remaining.isEmpty) return untagged;
+  if (remaining.isEmpty) return _withCopiesApart(untagged, followsSongId, random);
 
   final follows = followsSongId != null && matrix.contains(followsSongId);
   final startIndex = startSongId == null ? -1 : remaining.indexOf(startSongId);
@@ -65,7 +66,35 @@ List<int> similarityOrder({
     if (!path.addSimilar(pickFromTop, random)) break;
   }
   path.fitInRemaining(random, canChangeStart: startIndex < 0 && !follows);
-  return [...path.songIds.skip(follows ? 1 : 0), ...untagged];
+  return [
+    ...path.songIds.skip(follows ? 1 : 0),
+    ..._withCopiesApart(untagged, path.songIds.last, random),
+  ];
+}
+
+/// [songIds], which play after [followsSongId], with each song that comes right after a copy of
+/// itself moved to a random place that has no copy beside it, as long as there is one.
+List<int> _withCopiesApart(List<int> songIds, int? followsSongId, Random random) {
+  final order = [...songIds];
+  var i = 0;
+  while (i < order.length) {
+    final songId = order[i];
+    int? before(int place) => place == 0 ? followsSongId : order[place - 1];
+    if (before(i) != songId) {
+      i++;
+      continue;
+    }
+    order.removeAt(i);
+    final places = [
+      for (var place = 0; place <= order.length; place++)
+        if (before(place) != songId && (place == order.length || order[place] != songId)) place,
+    ];
+    final place = places.isEmpty ? i : places[random.nextInt(places.length)];
+    order.insert(place, songId);
+    // Moved to the front or staying, it leaves the next song to check one place further on.
+    if (place <= i) i++;
+  }
+  return order;
 }
 
 /// The order while [similarityOrder] builds it. Songs are numbered: 0 is the start song, the

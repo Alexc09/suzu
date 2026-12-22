@@ -168,6 +168,63 @@ void main() {
       );
     });
 
+    group('without AI tags', () {
+      const tagged = [1, 2, 4];
+      List<int> orderOf(List<int> list, int seed, {int? followsSongId}) => similarityOrder(
+        matrix: _clusters(),
+        songIds: list,
+        pickFromTop: 3,
+        fitInPercent: 30,
+        twinSimilarity: 0.97,
+        random: Random(seed),
+        followsSongId: followsSongId,
+      );
+      int copiesSideBySide(List<int> order) => [
+        for (var i = 1; i < order.length; i++)
+          if (order[i] == order[i - 1]) i,
+      ].length;
+
+      test('a song listed twice is kept apart, in an order that stays random', () {
+        const list = [...tagged, 500, 500, 501, 502, 503];
+        final firsts = <int>{};
+        for (var seed = 0; seed < 300; seed++) {
+          final order = orderOf(list, seed);
+          expect(order, unorderedEquals(list));
+          expect(order.take(tagged.length), unorderedEquals(tagged));
+          expect(copiesSideBySide(order), 0, reason: 'seed $seed: $order');
+          expect(orderOf(list, seed), order);
+          firsts.add(order[tagged.length]);
+        }
+        expect(firsts, {500, 501, 502, 503});
+      });
+
+      test('a copy of the song that plays does not come next', () {
+        const list = [500, 500, 501, 502, 503];
+        for (var seed = 0; seed < 300; seed++) {
+          final order = orderOf(list, seed, followsSongId: 500);
+          expect(order, unorderedEquals(list));
+          expect(copiesSideBySide([500, ...order]), 0, reason: 'seed $seed: $order');
+        }
+      });
+
+      test('copies are side by side only as often as they have to be', () {
+        for (final (list, follows, least) in [
+          (const [500, 500, 501], null, 0),
+          (const [500, 501, 501], 500, 0),
+          (const [500, 500, 501], 500, 1),
+          (const [500, 500, 500, 501, 501], null, 0),
+          (const [500, 500, 500, 500, 501], null, 2),
+          (const [500, 500, 500], 500, 3),
+        ]) {
+          for (var seed = 0; seed < 50; seed++) {
+            final order = orderOf(list, seed, followsSongId: follows);
+            expect(order, unorderedEquals(list));
+            expect(copiesSideBySide([?follows, ...order]), least, reason: '$list $follows $order');
+          }
+        }
+      });
+    });
+
     test('with no AI tags at all, every song is in random order', () {
       final order = similarityOrder(
         matrix: EmbeddingMatrix.fromEmbeddings(const <int, Float32List>{}),
