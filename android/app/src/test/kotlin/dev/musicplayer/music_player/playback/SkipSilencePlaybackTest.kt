@@ -48,15 +48,19 @@ class SkipSilencePlaybackTest {
     private val outputs = PacedAudioOutputs(context)
     private lateinit var player: ExoPlayer
     private lateinit var skipper: EdgeSilenceSkipper
+    private var isOn = true
+
+    /** How many times faster than it plays a song is decoded; null: at once. */
+    private var decodeSpeed: Double? = null
 
     @Before
     fun setUp() {
         val loudness = SongLoudnessTracker({ _, _ -> SongLoudness(-14.0, LoudnessSource.MEASURED) }, { null })
         val renderers = SoundRenderersFactory(context, SoundAudioProcessor(SoundChainSpec.UNCHANGED), loudness) { sink ->
-            sink.apply { setAudioOutputProvider(outputs) }
+            PacedDecodingSink(sink.apply { setAudioOutputProvider(outputs) }) { decodeSpeed }
         }
         player = ExoPlayer.Builder(context, renderers).build()
-        skipper = EdgeSilenceSkipper(player, Handler(Looper.getMainLooper()), SystemClock::elapsedRealtime) { true }
+        skipper = EdgeSilenceSkipper(player, Handler(Looper.getMainLooper()), SystemClock::elapsedRealtime) { isOn }
         player.addListener(skipper)
     }
 
@@ -218,17 +222,71 @@ class SkipSilencePlaybackTest {
         assertNull(player.playerError)
     }
 
+    // The player loads only 50 s ahead. On a phone the 2 s that are left of a long silence are over
+    // before the silence is worked through, and nothing is left to hear until the music begins.
+
+    @Test
+    fun aQuietStartLongerThanWhatIsLoadedAheadIsSkippedToTheMusic() {
+        for ((seconds, decoding, speed) in listOf(Triple(80.0, 20.0, 1f), Triple(120.0, 5.0, 0.5f), Triple(300.0, 100.0, 2f))) {
+            decodeSpeed = decoding
+            val from = outputs.heard.size
+            play(listOf(quiet(seconds), Part(10.0, A)), listOf(quiet(seconds), Part(10.0, B)), speed = speed)
+            playToEnd(2 * (seconds / decoding + 13 / speed))
+            assertHeard(
+                0f to atMost(2.1 / speed),
+                A to all(10.0 / speed),
+                // Skipping goes on again only after the song has changed: up to half a second later.
+                0f to atMost(2.1 / speed + 0.5),
+                B to all(10.0 / speed),
+                from = from,
+            )
+        }
+    }
+
+    @Test
+    fun aLongSilentSongIsSkippedAsFastAsItIsDecoded() {
+        decodeSpeed = 20.0
+        play(listOf(Part(5.0, A)), listOf(quiet(120.0)), listOf(Part(5.0, B)))
+        playToEnd(5 + 6 + 2 + 5 + 2.0)
+        assertHeard(A to all(5.0), 0f to atMost(2.6), B to all(5.0))
+    }
+
+    @Test
+    fun aPauseDuringALongSkipDoesNotStopTheSongFromGoingOn() {
+        decodeSpeed = 20.0
+        play(listOf(quiet(200.0), Part(10.0, A)))
+        idle(5_000)
+        player.pause()
+        idle(2_000)
+        assertTrue("${player.currentPosition}", player.currentPosition < 200_000)
+        player.play()
+        playToEnd(30.0)
+        assertHeard(0f to atMost(2.1), A to all(10.0))
+    }
+
+    @Test
+    fun theSettingTurnedOffDuringALongSkipPlaysTheRestOfTheSilence() {
+        decodeSpeed = 20.0
+        play(listOf(quiet(120.0), Part(10.0, A)))
+        idle(4_500)
+        isOn = false
+        skipper.update()
+        val leftMs = 120_000 - player.currentPosition
+        assertTrue("$leftMs", leftMs in 20_000..100_000)
+        playToEnd(leftMs / 1000.0 + 15)
+        assertHeard(0f to leftMs / 1000.0 - 2..leftMs / 1000.0 + 3, A to all(10.0))
+    }
+
     /** Mono, 16 bits. */
     private fun wavFile(name: String, parts: List<Part>, rate: Int): File {
-        val samples = parts.flatMap { part ->
-            List((part.seconds * rate).toInt()) { i -> (part.loudness * 32767 * sin(2 * PI * 440 * i / rate)).toInt().toShort() }
-        }
-        val dataSize = samples.size * 2
+        val dataSize = parts.sumOf { (it.seconds * rate).toInt() } * 2
         val bytes = ByteBuffer.allocate(44 + dataSize).order(ByteOrder.LITTLE_ENDIAN)
             .put("RIFF".toByteArray()).putInt(36 + dataSize).put("WAVEfmt ".toByteArray()).putInt(16)
             .putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
             .put("data".toByteArray()).putInt(dataSize)
-        samples.forEach { bytes.putShort(it) }
+        for (part in parts) {
+            repeat((part.seconds * rate).toInt()) { i -> bytes.putShort((part.loudness * 32767 * sin(2 * PI * 440 * i / rate)).toInt().toShort()) }
+        }
         return File(temp.root, name).apply { writeBytes(bytes.array()) }
     }
 

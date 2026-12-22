@@ -5,10 +5,13 @@ import android.media.AudioDeviceInfo
 import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.audio.AudioOutput
 import androidx.media3.exoplayer.audio.AudioOutputProvider
+import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.AudioTrackAudioOutputProvider
 import androidx.media3.exoplayer.audio.ForwardingAudioOutputProvider
+import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import java.nio.ByteBuffer
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
@@ -104,5 +107,38 @@ class PacedAudioOutputs(context: Context) : ForwardingAudioOutputProvider(AudioT
     companion object {
         const val BLOCK_MS = 10
         private const val BUFFER_US = 250_000L
+    }
+}
+
+/**
+ * Takes sound no faster than a phone's decoder gives it: [speed] times as fast as it plays (null: at
+ * once). The tests' own decoding takes no time, so a long silence would be skipped in one go.
+ */
+class PacedDecodingSink(sink: AudioSink, private val speed: () -> Double?) : ForwardingAudioSink(sink) {
+    private var bytesPerMs = 0.0
+    private var decodedAtMs = 0.0
+    private var current: ByteBuffer? = null
+
+    override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
+        val format = audioSinkConfig.format
+        bytesPerMs = Util.getPcmFrameSize(format.pcmEncoding, format.channelCount) * format.sampleRate / 1000.0
+        super.configure(audioSinkConfig)
+    }
+
+    override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
+        val speed = speed()
+        if (speed != null && buffer !== current) {
+            val nowMs = SystemClock.elapsedRealtime().toDouble()
+            if (nowMs < decodedAtMs) return false
+            // The player asks every 10 ms: what was ready in between counts.
+            decodedAtMs = max(decodedAtMs, nowMs - 10) + buffer.remaining() / bytesPerMs / speed
+            current = buffer
+        }
+        return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount).also { isTaken -> if (isTaken) current = null }
+    }
+
+    override fun flush() {
+        current = null
+        super.flush()
     }
 }
