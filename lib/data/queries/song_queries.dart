@@ -154,12 +154,16 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
     ];
   }
 
-  /// Applies a library sync in one transaction.
+  /// Applies a library sync in one transaction. The songs of [staleResultIds] lose their analysis
+  /// and chords, those of [staleFixIds] the user's tag corrections.
   Future<void> applySync({
     required List<SongsCompanion> inserts,
     required Map<int, SongsCompanion> updatesById,
     required List<int> missingIds,
+    Set<int> staleResultIds = const {},
+    Set<int> staleFixIds = const {},
   }) {
+    final db = attachedDatabase;
     return transaction(() async {
       await batch((b) {
         b.insertAll(songs, inserts);
@@ -172,6 +176,14 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
             const SongsCompanion(isMissing: Value(true)),
             where: (s) => s.id.isIn(missingIds),
           );
+        }
+        for (final id in staleResultIds) {
+          b.deleteWhere(db.songAnalysis, (row) => row.songId.equals(id));
+          b.deleteWhere(db.songChordResults, (row) => row.songId.equals(id));
+        }
+        for (final id in staleFixIds) {
+          b.deleteWhere(db.labelFixes, (row) => row.songId.equals(id));
+          b.deleteWhere(db.tagFamilyFixes, (row) => row.songId.equals(id));
         }
       });
     });

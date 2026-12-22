@@ -4,7 +4,7 @@ import '../../platform/models.dart' show ChordModel;
 import 'enums.dart';
 
 /// Songs found by the library scan. Ids stay stable across rescans
-/// (matched by MediaStore id, then by relative path + file name).
+/// (see `planLibrarySync` for how a file finds its row).
 @TableIndex(name: 'songs_media_store_id', columns: {#mediaStoreId})
 @TableIndex(name: 'songs_file_name', columns: {#fileName})
 class Songs extends Table {

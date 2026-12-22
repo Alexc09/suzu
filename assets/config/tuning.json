@@ -239,7 +239,8 @@
     "recentSongCount": 50
   },
   "library": {
-    "rescanOnResumeMinGapSeconds": 30
+    "rescanOnResumeMinGapSeconds": 30,
+    "sameSongToleranceSeconds": 2
   },
   "playback": {
     "pauseFadeMs": 300

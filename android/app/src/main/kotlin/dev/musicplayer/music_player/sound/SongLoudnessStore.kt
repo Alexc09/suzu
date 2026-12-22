@@ -18,7 +18,10 @@ interface SongLoudnessStore {
     /** Saves a measurement; null (silent song) removes any earlier value. */
     fun saveMeasured(mediaStoreId: Long, lufs: Double?)
 
-    /** Saves many measurements at once (a restored backup), on the disk when it returns. Blocking. */
+    /**
+     * Saves many measurements at once (a restored backup), on the disk when it returns; NaN removes a song's
+     * earlier value. Blocking.
+     */
     fun saveAllMeasured(lufsByMediaStoreId: Map<Long, Double>)
 
     /**
@@ -62,7 +65,9 @@ internal class PrefsSongLoudnessStore(private val prefs: SharedPreferences) : So
 
     override fun saveAllMeasured(lufsByMediaStoreId: Map<Long, Double>) {
         val editor = prefs.edit()
-        lufsByMediaStoreId.forEach { (id, lufs) -> editor.putFloat(id.toString(), lufs.toFloat()) }
+        lufsByMediaStoreId.forEach { (id, lufs) ->
+            if (lufs.isNaN()) editor.remove(id.toString()) else editor.putFloat(id.toString(), lufs.toFloat())
+        }
         // The caller marks these songs as measured next, so a write that failed must not pass silently.
         if (!editor.commit()) throw IOException("Could not save the loudness of ${lufsByMediaStoreId.size} songs")
         saveListeners.forEach { it(null) }

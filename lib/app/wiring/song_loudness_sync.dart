@@ -14,7 +14,8 @@ import '../../platform/sound_service.dart';
 /// start, and when an analysis changes one. The player keeps its own copy by MediaStore id, which
 /// the analysis and a restore fill in; when Android gives a song a new MediaStore id, the database
 /// keeps the song's loudness but the player's copy does not have it under the new id, and nothing
-/// measures the song again. Only values that differ from the last ones sent go over.
+/// measures the song again. Only values that differ from the last ones sent go over. An id that no
+/// longer has a loudness is forgotten there: Android may give it to another song.
 class SongLoudnessSync {
   SongLoudnessSync(this._db, this._sound);
 
@@ -35,6 +36,8 @@ class SongLoudnessSync {
         final changed = {
           for (final MapEntry(key: id, value: lufs) in loudness.entries)
             if (_sent[id] != lufs) id: lufs,
+          for (final id in _sent.keys)
+            if (!loudness.containsKey(id)) id: forgottenLoudness,
         };
         if (changed.isEmpty) continue;
         await _sound.saveMeasuredLoudness(changed);

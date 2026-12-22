@@ -46,12 +46,14 @@ ScannedSong scannedSong(
   String album = 'Album A',
   int durationMs = 200000,
   int dateModifiedSec = 1700000000,
+  int sizeBytes = 4000000,
+  String storage = '/storage/emulated/0/',
 }) {
   final folder = relativePath ?? 'Music/Test/';
   final name = fileName ?? 'song $mediaStoreId.mp3';
   return ScannedSong(
     mediaStoreId: mediaStoreId,
-    path: '/storage/emulated/0/$folder$name',
+    path: '$storage$folder$name',
     relativePath: folder,
     fileName: name,
     title: title ?? 'Song $mediaStoreId',
@@ -60,7 +62,7 @@ ScannedSong scannedSong(
     albumArtist: artist,
     albumId: album.hashCode,
     durationMs: durationMs,
-    sizeBytes: 4000000,
+    sizeBytes: sizeBytes,
     mimeType: 'audio/mpeg',
     dateAddedSec: 1700000000,
     dateModifiedSec: dateModifiedSec,

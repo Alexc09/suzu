@@ -1,5 +1,8 @@
 import 'models.dart';
 
+/// Given to [SoundService.saveMeasuredLoudness] for a song whose loudness no longer holds.
+const double forgottenLoudness = double.nan;
+
 /// The sound engine's settings, kept per output by the Kotlin playback service. Dart reads them,
 /// edits a copy and sends each change; Kotlin saves it and applies it at once if that output
 /// plays now.
@@ -28,7 +31,8 @@ abstract interface class SoundService {
   Future<void> importSettings(Map<String, Object?> settings);
 
   /// Gives the player the measured loudness (LUFS) of many songs at once, by MediaStore id (a
-  /// restore). Songs the phone measures itself are saved by Kotlin, without Dart.
+  /// restore). [forgottenLoudness] removes a song's. Songs the phone measures itself are saved by
+  /// Kotlin, without Dart.
   Future<void> saveMeasuredLoudness(Map<int, double> lufsByMediaStoreId);
 
   /// Gives the player every song's BPM by MediaStore id, in place of the ones it had.

@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:drift/drift.dart';
 
 import '../clock.dart';
+import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../queries/library_song.dart';
 import 'library_sync_plan.dart';
@@ -17,6 +18,7 @@ class LibrarySyncReport {
     required this.updatedCount,
     required this.unchangedCount,
     required this.missingCount,
+    this.haveMediaStoreIdsMoved = false,
   });
 
   final int addedCount;
@@ -27,6 +29,9 @@ class LibrarySyncReport {
 
   /// Songs newly marked missing by this scan.
   final int missingCount;
+
+  /// Android gave a known song another id, so what is kept in memory by id may be another song's.
+  final bool haveMediaStoreIdsMoved;
 
   @override
   String toString() =>
@@ -43,12 +48,18 @@ class PickedFolder {
 
 /// The songs table and the picked folders.
 class LibraryRepository {
-  LibraryRepository(this._db, this._clock, {this._openedFileSong = _noOpenedFile});
+  LibraryRepository(
+    this._db,
+    this._clock, {
+    this._openedFileSong = _noOpenedFile,
+    this._tuning = const LibraryTuning(),
+  });
 
   static Future<Song?> _noOpenedFile(int songId) async => null;
 
   final AppDatabase _db;
   final Clock _clock;
+  final LibraryTuning _tuning;
   final Future<Song?> Function(int songId) _openedFileSong;
 
   /// The end of the last job started with [oneAtATime].
@@ -57,7 +68,8 @@ class LibraryRepository {
   /// Runs [job] after every job started here before it has finished, so a scan (from listing
   /// the files to [applyScan]) and Delete from phone or its Undo ([setSongsMissing]) never
   /// overlap: a scan that listed a file before it went to the trash would show the song again,
-  /// and one that listed before an Undo would hide it again. Never call it from inside [job].
+  /// and one that listed before an Undo would hide it again. Trim song runs here too: a scan next
+  /// to it could take the cut file for another song. Never call it from inside [job].
   Future<T> oneAtATime<T>(Future<T> Function() job) {
     final result = _lastJob.then((_) => job());
     _lastJob = result.then<void>((_) {}, onError: (_) {});
@@ -65,10 +77,12 @@ class LibraryRepository {
   }
 
   /// Applies a full scan: new songs are added, changed ones updated, and
-  /// songs not in the scan marked missing (never deleted).
+  /// songs not in the scan marked missing (never deleted). A file that is another song now loses
+  /// what was worked out from the old one, so it is analysed again; favourites, ratings, playlists
+  /// and plays stay with its place in the library (user decision 2026-12-22).
   Future<LibrarySyncReport> applyScan(List<ScannedSong> scan) async {
     final existing = await _db.songQueries.allSongs();
-    final plan = await _planInBackground(existing, scan);
+    final plan = await _planInBackground(existing, scan, _tuning);
     await _db.songQueries.applySync(
       inserts: [for (final song in plan.newSongs) _insertRow(song)],
       updatesById: {
@@ -76,12 +90,15 @@ class LibraryRepository {
           id: _updateRow(song),
       },
       missingIds: plan.missingSongIds,
+      staleResultIds: plan.otherSongIds,
+      staleFixIds: plan.otherSongIdsWithNewTitle,
     );
     return LibrarySyncReport(
       addedCount: plan.newSongs.length,
       updatedCount: plan.changedSongs.length,
       unchangedCount: plan.unchangedCount,
       missingCount: plan.missingSongIds.length,
+      haveMediaStoreIdsMoved: plan.haveMediaStoreIdsMoved,
     );
   }
 
@@ -153,8 +170,11 @@ class LibraryRepository {
 
 /// Top-level so the isolate closure captures only its arguments, never the
 /// repository (which holds the database and cannot be sent).
-Future<LibrarySyncPlan> _planInBackground(List<Song> existing, List<ScannedSong> scan) =>
-    Isolate.run(() => planLibrarySync(existing, scan));
+Future<LibrarySyncPlan> _planInBackground(
+  List<Song> existing,
+  List<ScannedSong> scan,
+  LibraryTuning tuning,
+) => Isolate.run(() => planLibrarySync(existing, scan, tuning: tuning));
 
 SongsCompanion _insertRow(ScannedSong s) => SongsCompanion.insert(
   mediaStoreId: s.mediaStoreId,

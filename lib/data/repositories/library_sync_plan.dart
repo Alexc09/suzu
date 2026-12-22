@@ -1,3 +1,4 @@
+import '../config/tuning.dart';
 import '../database/app_database.dart';
 import 'scanned_song.dart';
 
@@ -9,6 +10,9 @@ class LibrarySyncPlan {
     required this.changedSongs,
     required this.missingSongIds,
     required this.unchangedCount,
+    this.otherSongIds = const {},
+    this.otherSongIdsWithNewTitle = const {},
+    this.haveMediaStoreIdsMoved = false,
   });
 
   final List<ScannedSong> newSongs;
@@ -19,43 +23,59 @@ class LibrarySyncPlan {
   /// Present songs the scan did not find.
   final List<int> missingSongIds;
   final int unchangedCount;
+
+  /// Rows whose file is another song now, under the same name: what was worked out from the old
+  /// file no longer fits.
+  final Set<int> otherSongIds;
+
+  /// Those of [otherSongIds] whose title changed too: the user's tag corrections were surely
+  /// about the old song.
+  final Set<int> otherSongIdsWithNewTitle;
+
+  /// A known song has another MediaStore id than before.
+  final bool haveMediaStoreIdsMoved;
 }
 
 /// Compares a scan with the songs table.
 ///
-/// Ids stay stable: a scanned song takes the row with the same MediaStore
-/// id, else the row with the same relative path and file name (MediaStore
-/// ids change when Android rebuilds its index). Every row not taken is
-/// marked missing; rows are never deleted, so plays, playlists and fixes
-/// survive a file that is away for a while.
-LibrarySyncPlan planLibrarySync(List<Song> existing, List<ScannedSong> scan) {
-  final byMediaStoreId = <int, Song>{};
-  final byPathKey = <String, Song>{};
-  for (final song in existing) {
-    byMediaStoreId[song.mediaStoreId] = song;
-    byPathKey[_pathKey(song.relativePath, song.fileName)] = song;
-  }
+/// The user's favourites, ratings, playlists and plays hang on a row, so a scanned song must find
+/// its own row again. A MediaStore id alone says little: Android numbers the songs again when it
+/// rebuilds its index. The rules are in [_matchRows]; in doubt a song gets a new row. Every row not
+/// taken is marked missing; rows are never deleted, so everything survives a file that is away for
+/// a while.
+LibrarySyncPlan planLibrarySync(
+  List<Song> existing,
+  List<ScannedSong> scan, {
+  LibraryTuning tuning = const LibraryTuning(),
+}) {
+  final toleranceMs = (tuning.sameSongToleranceSeconds * Duration.millisecondsPerSecond).round();
+  final rowByScanned = _matchRows(existing, scan, toleranceMs);
 
-  final takenIds = <int>{};
   final newSongs = <ScannedSong>[];
   final changed = <int, ScannedSong>{};
+  final otherSongIds = <int>{};
+  final otherSongIdsWithNewTitle = <int>{};
+  var haveMediaStoreIdsMoved = false;
   var unchanged = 0;
-  for (final scanned in scan) {
-    var match = byMediaStoreId[scanned.mediaStoreId];
-    if (match != null && takenIds.contains(match.id)) match = null;
-    match ??= byPathKey[_pathKey(scanned.relativePath, scanned.fileName)];
-    if (match == null || takenIds.contains(match.id)) {
+  for (final (index, scanned) in scan.indexed) {
+    final row = rowByScanned[index];
+    if (row == null) {
       newSongs.add(scanned);
       continue;
     }
-    takenIds.add(match.id);
-    if (_isSame(match, scanned)) {
+    if (row.mediaStoreId != scanned.mediaStoreId) haveMediaStoreIdsMoved = true;
+    if (_isOtherSong(row, scanned, toleranceMs)) {
+      otherSongIds.add(row.id);
+      if (!_hasSameTitle(row, scanned)) otherSongIdsWithNewTitle.add(row.id);
+    }
+    if (_isSame(row, scanned)) {
       unchanged++;
     } else {
-      changed[match.id] = scanned;
+      changed[row.id] = scanned;
     }
   }
 
+  final takenIds = {for (final row in rowByScanned) ?row?.id};
   return LibrarySyncPlan(
     newSongs: newSongs,
     changedSongs: changed,
@@ -64,11 +84,111 @@ LibrarySyncPlan planLibrarySync(List<Song> existing, List<ScannedSong> scan) {
         if (!takenIds.contains(song.id) && !song.isMissing) song.id,
     ],
     unchangedCount: unchanged,
+    otherSongIds: otherSongIds,
+    otherSongIdsWithNewTitle: otherSongIdsWithNewTitle,
+    haveMediaStoreIdsMoved: haveMediaStoreIdsMoved,
   );
 }
 
-String _pathKey(String relativePath, String fileName) =>
-    '$relativePath\u0000$fileName';
+/// The row of each scanned song, in scan order; null for a new song. The steps, each for the whole
+/// scan before the next one, so no song takes a row that fits another song better:
+/// 1. The row at its path is clearly another song, and the row with its MediaStore id has exactly
+///    its size and length: files that swapped names, or took the name of a deleted one.
+/// 2. The row at its path.
+/// 3. A row with its folder and file name on another storage volume, unless clearly another song.
+/// 4. The row with its MediaStore id, when the file agrees ([_isSameFile]): renamed or moved.
+List<Song?> _matchRows(List<Song> existing, List<ScannedSong> scan, int toleranceMs) {
+  final byPath = <String, List<Song>>{};
+  final byFolderAndName = <String, List<Song>>{};
+  final byMediaStoreId = <int, List<Song>>{};
+  for (final song in existing) {
+    byPath.putIfAbsent(song.path, () => []).add(song);
+    byFolderAndName
+        .putIfAbsent(_folderAndName(song.relativePath, song.fileName), () => [])
+        .add(song);
+    byMediaStoreId.putIfAbsent(song.mediaStoreId, () => []).add(song);
+  }
+
+  // By path, so the order of the scan never decides who gets a row.
+  final order = [for (var i = 0; i < scan.length; i++) i]
+    ..sort((a, b) => scan[a].path.compareTo(scan[b].path));
+  final rowByScanned = List<Song?>.filled(scan.length, null);
+  final takenIds = <int>{};
+  void match(
+    List<Song>? Function(ScannedSong scanned) rowsOf,
+    bool Function(Song row, ScannedSong scanned) fits,
+  ) {
+    for (final index in order) {
+      if (rowByScanned[index] != null) continue;
+      final scanned = scan[index];
+      final row = _best([
+        for (final row in rowsOf(scanned) ?? const <Song>[])
+          if (!takenIds.contains(row.id) && fits(row, scanned)) row,
+      ], (row) => _isSameFile(row, scanned, toleranceMs));
+      if (row == null) continue;
+      rowByScanned[index] = row;
+      takenIds.add(row.id);
+    }
+  }
+
+  bool isOtherSong(Song row, ScannedSong s) => _isOtherSong(row, s, toleranceMs);
+  bool isSameFile(Song row, ScannedSong s) => _isSameFile(row, s, toleranceMs);
+  bool isPathOfOtherSong(ScannedSong s) =>
+      byPath[s.path]?.every((row) => isOtherSong(row, s)) ?? false;
+  List<Song>? sameFolderAndName(ScannedSong s) =>
+      byFolderAndName[_folderAndName(s.relativePath, s.fileName)];
+
+  match((s) => isPathOfOtherSong(s) ? byMediaStoreId[s.mediaStoreId] : null, _hasSameSizeAndLength);
+  match((s) => byPath[s.path], (_, _) => true);
+  match(sameFolderAndName, isSameFile);
+  match(sameFolderAndName, (row, s) => !isOtherSong(row, s));
+  match((s) => byMediaStoreId[s.mediaStoreId], isSameFile);
+  return rowByScanned;
+}
+
+/// Of several rows: a present one before a missing one, then one that is the same file, then the
+/// newest.
+Song? _best(List<Song> rows, bool Function(Song row) isSameFile) {
+  if (rows.length <= 1) return rows.firstOrNull;
+  int rank(Song row) => (row.isMissing ? 0 : 2) + (isSameFile(row) ? 1 : 0);
+  return rows.reduce((a, b) {
+    final byRank = rank(a).compareTo(rank(b));
+    return (byRank != 0 ? byRank : a.id.compareTo(b.id)) >= 0 ? a : b;
+  });
+}
+
+/// The file has the row's size, or its title and about its length.
+bool _isSameFile(Song row, ScannedSong scanned, int toleranceMs) =>
+    _hasSameSize(row, scanned) ||
+    (_hasSameTitle(row, scanned) &&
+        _areLengthsKnown(row, scanned) &&
+        !_areLengthsApart(row, scanned, toleranceMs));
+
+/// The file has another size and clearly another length. After Trim song the row already holds the
+/// new ones.
+bool _isOtherSong(Song row, ScannedSong scanned, int toleranceMs) =>
+    !_hasSameSize(row, scanned) &&
+    _areLengthsKnown(row, scanned) &&
+    _areLengthsApart(row, scanned, toleranceMs);
+
+bool _hasSameSizeAndLength(Song row, ScannedSong scanned) =>
+    _hasSameSize(row, scanned) &&
+    _areLengthsKnown(row, scanned) &&
+    row.durationMs == scanned.durationMs;
+
+/// Android gives a size or length of 0 while it has not read the file yet.
+bool _hasSameSize(Song row, ScannedSong scanned) =>
+    row.sizeBytes > 0 && row.sizeBytes == scanned.sizeBytes;
+
+bool _areLengthsKnown(Song row, ScannedSong scanned) =>
+    row.durationMs > 0 && scanned.durationMs > 0;
+
+bool _areLengthsApart(Song row, ScannedSong scanned, int toleranceMs) =>
+    (row.durationMs - scanned.durationMs).abs() > toleranceMs;
+
+bool _hasSameTitle(Song row, ScannedSong scanned) => row.title.trim() == scanned.title.trim();
+
+String _folderAndName(String relativePath, String fileName) => '$relativePath\u0000$fileName';
 
 bool _isSame(Song song, ScannedSong scanned) =>
     !song.isMissing &&

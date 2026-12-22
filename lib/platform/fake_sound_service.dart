@@ -135,7 +135,9 @@ class FakeSoundService implements SoundService {
   @override
   Future<void> saveMeasuredLoudness(Map<int, double> lufsByMediaStoreId) async {
     if (isLoudnessRefused) throw PlatformException(code: 'IOException');
-    measuredLoudness.addAll(lufsByMediaStoreId);
+    measuredLoudness
+      ..addAll(lufsByMediaStoreId)
+      ..removeWhere((_, lufs) => lufs.isNaN);
   }
 
   /// Each [replaceSongTempos] call's tempos.
