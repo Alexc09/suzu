@@ -7330,7 +7330,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundTargetLoud => 'Loud';
 
   @override
-  String get soundTargetCaption => 'In LUFS, the unit for how loud a song feels on average.';
+  String get soundTargetCaption => 'In LUFS, the unit for how loud a song sounds on average.';
 
   @override
   String get soundFooter => 'Changes are kept separately for each output.';

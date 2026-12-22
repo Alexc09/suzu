@@ -10217,7 +10217,7 @@ abstract class AppLocalizations {
   /// Caption under the loudness target choice.
   ///
   /// In en, this message translates to:
-  /// **'In LUFS, the unit for how loud a song feels on average.'**
+  /// **'In LUFS, the unit for how loud a song sounds on average.'**
   String get soundTargetCaption;
 
   /// Footer of the Sound page.

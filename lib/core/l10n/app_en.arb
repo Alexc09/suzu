@@ -2626,7 +2626,7 @@
   "@soundTargetNormal": {"description": "Loudness target, about −14 LUFS."},
   "soundTargetLoud": "Loud",
   "@soundTargetLoud": {"description": "Loudness target, about −11 LUFS."},
-  "soundTargetCaption": "In LUFS, the unit for how loud a song feels on average.",
+  "soundTargetCaption": "In LUFS, the unit for how loud a song sounds on average.",
   "@soundTargetCaption": {"description": "Caption under the loudness target choice."},
   "soundFooter": "Changes are kept separately for each output.",
   "@soundFooter": {"description": "Footer of the Sound page."},
