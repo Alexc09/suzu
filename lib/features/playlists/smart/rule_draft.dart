@@ -36,10 +36,10 @@ class SmartRuleDraft {
   /// Ticks or unticks [value]; a one-value field (radio) always picks it.
   SmartRuleDraft toggled(String value) {
     if (field.oneValue) return SmartRuleDraft._(rule.copyWith(values: [value]));
-    final values = rule.values.contains(value)
+    final values = isPicked(value)
         ? [
             for (final v in rule.values)
-              if (v != value) v,
+              if (!isSameSmartValue(field, v, value)) v,
           ]
         : [...rule.values, value];
     return SmartRuleDraft._(rule.copyWith(values: values));
@@ -60,7 +60,7 @@ class SmartRuleDraft {
   /// One mood needs no choice between any and all.
   bool get canPickNeedsAll => showsNeedsAll && rule.values.length > 1;
 
-  bool isPicked(String value) => rule.values.contains(value);
+  bool isPicked(String value) => rule.values.any((v) => isSameSmartValue(field, v, value));
 
   /// The rule to save: a "between" typed high to low is put low to high, so it reads "BPM
   /// between 90 and 100", not "between 100 and 90" (design review B04). "All of these" is

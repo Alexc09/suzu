@@ -122,7 +122,8 @@ Where in the code: `lib/data/logic/labels.dart`, `mood_instrument_tags.dart`, `s
 the numbers are in `assets/config/tuning.json` under `labels`.
 
 - **Style.** The 3 best of the 400 styles are saved (`STYLE_COUNT` in `SongAnalyser.kt`). A song counts under a style
-  when the style is among its 3 best and its score is at least 0.1.
+  when the style is among its 3 best and its score is at least 0.1. 16 style names exist under two groups, such as
+  Disco under Electronic and under Funk / Soul. The app shows each as one style, and every fix covers both.
 - **Voice.** The song "has vocals" when the voice head's best class is `voice`.
 - **Moods.** The six moods each show when the score is at least 0.7. The strongest of relaxed, happy, sad and
   aggressive always shows, even under 0.7.
@@ -521,6 +522,8 @@ Where in the code: `lib/data/logic/smart_rules.dart`, `smart_rule_matching.dart`
 - A rule on AI tags only matches analysed songs, and it uses the tags after the user's fixes. A song with no value for
   a number rule (no BPM, no year) never matches it. A rule on chord progressions only matches songs with chords, also
   with "is not". A progression this app does not know stays in the rule and matches no song.
+- The rule sheet lists every value the rule has, also one that no song has any more (with 0 songs), so it can be
+  unticked.
 - The rules are saved as JSON in the `smart_playlists.rules_json` column: `{"version":1,"rules":[…]}`.
   A rule never names a song by its id: styles are full labels or a whole family, languages are codes, folders are the
   song's `relativePath`. So rules survive rescans and backups. A rule this app cannot read (a newer field) is dropped.

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:music_player/data/logic/labels.dart' show isSameStyle;
 
 import 'tag_fix.dart';
 
@@ -57,9 +58,7 @@ List<int> similarSongCandidates(
     case LanguageChoice() || VoiceChoice():
       final language = fixed.aiLanguageCode;
       if (language == null) return const [];
-      final guessedCount = all
-          .where((s) => s.aiLanguageCode == language)
-          .length;
+      final guessedCount = all.where((s) => s.aiLanguageCode == language).length;
       if (guessedCount >= rareLanguageSongLimit) return const [];
       final onlySung = choice is VoiceChoice;
       return [
@@ -74,9 +73,10 @@ List<int> similarSongCandidates(
       if (style == null) return const [];
       return [
         for (final song in sameMix)
-          if (song.aiTopStyle == style &&
-              song.folder == fixed.folder &&
-              !song.hasStyleFix)
+          if (song.aiTopStyle case final songStyle?
+              when isSameStyle(songStyle, style) &&
+                  song.folder == fixed.folder &&
+                  !song.hasStyleFix)
             song.songId,
       ];
     case TempoChoice() || KeyChoice() || LongFileChoice():

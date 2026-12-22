@@ -145,8 +145,8 @@ final wrongTagDataProvider = FutureProvider.autoDispose.family<WrongTagData, int
     aiMusicalKey: analysis?.musicalKey,
     fixes: fixes,
     shownLanguageCode: labels.languageBySongId[songId],
-    songCountByStyle: _countStyles(labels),
-    songCountByLanguage: _countLanguages(labels),
+    songCountByStyle: _songCounts(labels.allStyleCounts),
+    songCountByLanguage: _songCounts(labels.allLanguageCounts),
     knownStyles: knownStyles,
     labelTuning: tuning.labels,
     tagTuning: tuning.songTags,
@@ -155,26 +155,19 @@ final wrongTagDataProvider = FutureProvider.autoDispose.family<WrongTagData, int
   );
 });
 
-List<StyleGuess> _styleGuesses(SongAnalysisRow row) => [
-  if (row.style1 != null) StyleGuess(row.style1!, row.style1Score ?? 0),
-  if (row.style2 != null) StyleGuess(row.style2!, row.style2Score ?? 0),
-  if (row.style3 != null) StyleGuess(row.style3!, row.style3Score ?? 0),
-];
-
-Map<String, int> _countStyles(LibraryLabels labels) {
-  final counts = <String, int>{};
-  for (final styles in labels.stylesBySongId.values) {
-    for (final style in styles) {
-      counts[style] = (counts[style] ?? 0) + 1;
-    }
-  }
-  return counts;
+/// A style guessed under both of its groups is one guess, with its best score.
+List<StyleGuess> _styleGuesses(SongAnalysisRow row) {
+  final seen = <String>{};
+  return [
+    for (final (label, score) in [
+      (row.style1, row.style1Score),
+      (row.style2, row.style2Score),
+      (row.style3, row.style3Score),
+    ])
+      if (label != null && seen.add(styleIdentity(label))) StyleGuess(label, score ?? 0),
+  ];
 }
 
-Map<String, int> _countLanguages(LibraryLabels labels) {
-  final counts = <String, int>{};
-  for (final language in labels.languageBySongId.values) {
-    counts[language] = (counts[language] ?? 0) + 1;
-  }
-  return counts;
-}
+Map<String, int> _songCounts(List<LabelCount> counts) => {
+  for (final count in counts) count.label: count.songCount,
+};

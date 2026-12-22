@@ -12,15 +12,20 @@ sealed class TagChoice {
   LabelField get field;
 }
 
-/// The right style, or null for "None of these / don't tag".
+/// The right style, or null for "None of these / don't tag". The same style under either of its
+/// groups is the same choice (`isSameStyle`).
 final class StyleChoice extends TagChoice {
   const StyleChoice(this.styleLabel);
   final String? styleLabel;
   @override
-  bool operator ==(Object other) =>
-      other is StyleChoice && other.styleLabel == styleLabel;
+  bool operator ==(Object other) => other is StyleChoice && other._identity == _identity;
   @override
-  int get hashCode => Object.hash(StyleChoice, styleLabel);
+  int get hashCode => Object.hash(StyleChoice, _identity);
+
+  String? get _identity => switch (styleLabel) {
+    final label? => styleIdentity(label),
+    null => null,
+  };
   @override
   LabelField get field => LabelField.style;
 }
@@ -30,8 +35,7 @@ final class LanguageChoice extends TagChoice {
   const LanguageChoice(this.languageCode);
   final String? languageCode;
   @override
-  bool operator ==(Object other) =>
-      other is LanguageChoice && other.languageCode == languageCode;
+  bool operator ==(Object other) => other is LanguageChoice && other.languageCode == languageCode;
   @override
   int get hashCode => Object.hash(LanguageChoice, languageCode);
   @override
@@ -44,8 +48,7 @@ final class VoiceChoice extends TagChoice {
   const VoiceChoice({required this.hasSinging});
   final bool? hasSinging;
   @override
-  bool operator ==(Object other) =>
-      other is VoiceChoice && other.hasSinging == hasSinging;
+  bool operator ==(Object other) => other is VoiceChoice && other.hasSinging == hasSinging;
   @override
   int get hashCode => Object.hash(VoiceChoice, hasSinging);
   @override
@@ -69,8 +72,7 @@ final class KeyChoice extends TagChoice {
   const KeyChoice(this.musicalKey);
   final String? musicalKey;
   @override
-  bool operator ==(Object other) =>
-      other is KeyChoice && other.musicalKey == musicalKey;
+  bool operator ==(Object other) => other is KeyChoice && other.musicalKey == musicalKey;
   @override
   int get hashCode => Object.hash(KeyChoice, musicalKey);
   @override
@@ -116,9 +118,8 @@ bool removesTag(TagChoice choice) => switch (choice) {
 }) {
   UserLabelFix fix(LabelField field, LabelFixAction action, [String? value]) =>
       UserLabelFix(songId: songId, field: field, action: action, value: value);
-  UserLabelFix setOrClear(LabelField field, String? value) => value == null
-      ? fix(field, LabelFixAction.clear)
-      : fix(field, LabelFixAction.set, value);
+  UserLabelFix setOrClear(LabelField field, String? value) =>
+      value == null ? fix(field, LabelFixAction.clear) : fix(field, LabelFixAction.set, value);
 
   switch (choice) {
     case StyleChoice(:final styleLabel):
@@ -137,44 +138,24 @@ bool removesTag(TagChoice choice) => switch (choice) {
             fix(LabelField.vocals, LabelFixAction.set, VocalsValue.voice),
         ],
         // Setting a language may also change the voice; clearing it leaves the voice alone.
-        fields: {
-          LabelField.language,
-          if (languageCode != null) LabelField.vocals,
-        },
+        fields: {LabelField.language, if (languageCode != null) LabelField.vocals},
       );
     case VoiceChoice(:final hasSinging):
       return (
         fixes: [
           switch (hasSinging) {
             null => fix(LabelField.vocals, LabelFixAction.clear),
-            true => fix(
-              LabelField.vocals,
-              LabelFixAction.set,
-              VocalsValue.voice,
-            ),
-            false => fix(
-              LabelField.vocals,
-              LabelFixAction.set,
-              VocalsValue.instrumental,
-            ),
+            true => fix(LabelField.vocals, LabelFixAction.set, VocalsValue.voice),
+            false => fix(LabelField.vocals, LabelFixAction.set, VocalsValue.instrumental),
           },
         ],
         // "Instrumental" and "don't tag" take the language away, so a language fix goes too.
-        fields: {
-          LabelField.vocals,
-          if (hasSinging != true) LabelField.language,
-        },
+        fields: {LabelField.vocals, if (hasSinging != true) LabelField.language},
       );
     case TempoChoice(:final bpm):
-      return (
-        fixes: [setOrClear(LabelField.bpm, bpm?.toString())],
-        fields: {LabelField.bpm},
-      );
+      return (fixes: [setOrClear(LabelField.bpm, bpm?.toString())], fields: {LabelField.bpm});
     case KeyChoice(:final musicalKey):
-      return (
-        fixes: [setOrClear(LabelField.key, musicalKey)],
-        fields: {LabelField.key},
-      );
+      return (fixes: [setOrClear(LabelField.key, musicalKey)], fields: {LabelField.key});
     case LongFileChoice(:final isMix):
       return (
         fixes: [
@@ -203,8 +184,7 @@ TagChoice? currentChoice(LabelField field, List<UserLabelFix> fixes) {
       .where(
         (f) =>
             f.field == field &&
-            (f.action == LabelFixAction.set ||
-                f.action == LabelFixAction.clear),
+            (f.action == LabelFixAction.set || f.action == LabelFixAction.clear),
       )
       .lastOrNull;
   if (last == null) return null;
@@ -213,9 +193,7 @@ TagChoice? currentChoice(LabelField field, List<UserLabelFix> fixes) {
   return switch (field) {
     LabelField.style => StyleChoice(value),
     LabelField.language => LanguageChoice(value),
-    LabelField.vocals => VoiceChoice(
-      hasSinging: value == null ? null : value == VocalsValue.voice,
-    ),
+    LabelField.vocals => VoiceChoice(hasSinging: value == null ? null : value == VocalsValue.voice),
     LabelField.bpm => TempoChoice(value == null ? null : int.tryParse(value)),
     LabelField.key => KeyChoice(value),
     LabelField.longFile => switch (value) {
