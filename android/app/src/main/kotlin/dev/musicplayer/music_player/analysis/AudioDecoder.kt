@@ -24,7 +24,8 @@ typealias InterleavedChunk = (FloatArray, Int, Int) -> Unit
  * that needs every channel (the loudness meter) also gets each chunk before mixing, interleaved.
  *
  * With [sideBySide], several platform decoders read a song at once ([SideBySideReader]). The chunks
- * are those of one read, and a song that can't be read that way is read from start to end.
+ * are those of one read (but for an AAC decoder's made-up noise, see there), and a song that can't be
+ * read that way is read from start to end.
  */
 open class AudioDecoder(
     private val context: Context,

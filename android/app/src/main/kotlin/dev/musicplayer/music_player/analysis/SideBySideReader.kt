@@ -25,6 +25,9 @@ internal fun interface SectionSource {
  * Silence is the same wherever a decoder is, so the stretch goes on until its sound changes, for at
  * most [LONGEST_JOIN_US].
  *
+ * One difference can stay unnoticed: noise that an AAC encoder left for the decoder to make up
+ * depends on where the decoder started. Between the joins it can differ very slightly from one read.
+ *
  * Memory is bounded: at most [decoders] + 2 sections are held, and a section holds a limited number
  * of samples, whatever times a broken file gives them. A file whose times stand still or go back, or
  * whose sample rate or channels change, is not read this way. Nor is one that can't jump: each

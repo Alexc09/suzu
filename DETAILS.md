@@ -59,10 +59,14 @@ Where in the code: `K/analysis/SongAnalyser.kt`, `PatchTagger.kt`, `MelSpectrogr
    for that 0.25 s. Silence proves nothing, so there the overlap goes on until its sound changes, for at most 2 s.
    When a section fails or does not join, or when a jump lands more than a section too early (a file that can only be
    read from its start), the rest of the song comes from one read from start to end.
-   So the later steps get the same chunks either way, and the version numbers of the parts stay as they are. Songs
+   So the later steps get the same chunks either way, with one exception: some AAC encoders (ffmpeg's does) replace
+   noise by a mark, and the decoder then makes up its own noise, which differs a little with where it started. When no
+   such noise falls on a join, the song is read side by side and its results can differ very slightly from one read: on
+   7 songs made with ffmpeg, no score changed by more than 0.0008 and the top 3 styles stayed the same. That is too
+   little to analyse songs again, so the version numbers of the parts stay as they are. Songs
    shorter than two sections, with no declared length or with a sample rate too high for sections of 6 s (at most
    1,000,000 samples each) are read from start to end. So are the songs whose decoders never agree:
-   HE-AAC, and AAC files whose encoder replaced noise by a mark to make new noise (ffmpeg's encoder does so).
+   HE-AAC, and AAC files with such made-up noise on a join.
    Long Opus songs, from about 20 to 30 minutes, also end up with one read: Android keeps only 512 jump points for an
    Ogg file, so its jumps land too far off. Some types always have one read. FLAC and WAV have few, big packets, and
    several decoders were not faster. In Ogg Vorbis, Android gives the first two packets of every page the same time, so
