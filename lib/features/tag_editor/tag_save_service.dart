@@ -68,6 +68,7 @@ class TagSaveService {
     required this._runInBackground,
     required this._temporaryFolder,
     this._showNewTags = _noPlayer,
+    this._songFilesChanged = ignoreSongFilesChanged,
   });
 
   static Future<void> _noPlayer(Set<int> songIds) async {
@@ -85,6 +86,7 @@ class TagSaveService {
 
   /// See `TagEditorSeams.showNewTags`.
   final Future<void> Function(Set<int> songIds) _showNewTags;
+  final SongFilesChanged _songFilesChanged;
 
   /// Saves [changes]. A song that fails, in whatever way, is reported and the next ones go on, so
   /// that what was changed always comes back with its Undo. [onProgress] gets (files done, files to write) after each file.
@@ -117,6 +119,20 @@ class TagSaveService {
       return const TagSaveNeedsBackupFolder(isFolderUnavailable: true);
     }
 
+    // Closing Android's question brings the app to the front, which can start a scan: one that listed
+    // the songs before the write would put their old tags back.
+    return _library.oneAtATime(
+      () => _writeAll(writable, failed, backupFileName, onProgress: onProgress),
+    );
+  }
+
+  /// Asks for access, writes the files and shows the new tags. [failed]: the songs that failed before.
+  Future<TagSaveDone> _writeAll(
+    List<SongTagChange> writable,
+    List<FailedTagChange> failed,
+    String backupFileName, {
+    void Function(int done, int total)? onProgress,
+  }) async {
     final granted = await _requestWriteAccess([
       for (final change in writable) change.song.mediaStoreId,
     ]);
@@ -164,6 +180,9 @@ class TagSaveService {
   Future<void> _showSaved(List<SongTagChange> saved) async {
     if (saved.isEmpty) return;
     try {
+      await _songFilesChanged([
+        for (final change in saved) change.song.mediaStoreId,
+      ], isSoundSame: true);
       await _library.updateSongRows({
         for (final change in saved)
           change.song.songId: songRowFromFileTags(

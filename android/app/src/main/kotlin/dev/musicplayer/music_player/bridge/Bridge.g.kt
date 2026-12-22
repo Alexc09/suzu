@@ -1322,8 +1322,11 @@ data class AnalysisJobStatus (
   val totalCount: Long,
   /** Analysed songs not yet taken by Flutter. */
   val waitingResultCount: Long,
-  /** Songs that could not be analysed, ever (they are not retried). */
-  val failedCount: Long,
+  /**
+   * MediaStore ids of the songs whose analysis failed; not tried again until the app is updated or
+   * their file changes. Also songs that are gone from the phone or have tags of an earlier analysis.
+   */
+  val failedIds: List<Long>,
   /**
    * Songs waiting only for language or BPM/key (they already have their tags). Not counted in
    * [doneCount] or [totalCount].
@@ -1344,11 +1347,11 @@ data class AnalysisJobStatus (
       val doneCount = pigeonVar_list[1] as Long
       val totalCount = pigeonVar_list[2] as Long
       val waitingResultCount = pigeonVar_list[3] as Long
-      val failedCount = pigeonVar_list[4] as Long
+      val failedIds = pigeonVar_list[4] as List<Long>
       val fillInCount = pigeonVar_list[5] as Long
       val waitingFillInCount = pigeonVar_list[6] as Long
       val minutesLeft = pigeonVar_list[7] as Long?
-      return AnalysisJobStatus(activity, doneCount, totalCount, waitingResultCount, failedCount, fillInCount, waitingFillInCount, minutesLeft)
+      return AnalysisJobStatus(activity, doneCount, totalCount, waitingResultCount, failedIds, fillInCount, waitingFillInCount, minutesLeft)
     }
   }
   fun toList(): List<Any?> {
@@ -1357,7 +1360,7 @@ data class AnalysisJobStatus (
       doneCount,
       totalCount,
       waitingResultCount,
-      failedCount,
+      failedIds,
       fillInCount,
       waitingFillInCount,
       minutesLeft,
@@ -1371,7 +1374,7 @@ data class AnalysisJobStatus (
       return true
     }
     val other = other as AnalysisJobStatus
-    return BridgePigeonUtils.deepEquals(this.activity, other.activity) && BridgePigeonUtils.deepEquals(this.doneCount, other.doneCount) && BridgePigeonUtils.deepEquals(this.totalCount, other.totalCount) && BridgePigeonUtils.deepEquals(this.waitingResultCount, other.waitingResultCount) && BridgePigeonUtils.deepEquals(this.failedCount, other.failedCount) && BridgePigeonUtils.deepEquals(this.fillInCount, other.fillInCount) && BridgePigeonUtils.deepEquals(this.waitingFillInCount, other.waitingFillInCount) && BridgePigeonUtils.deepEquals(this.minutesLeft, other.minutesLeft)
+    return BridgePigeonUtils.deepEquals(this.activity, other.activity) && BridgePigeonUtils.deepEquals(this.doneCount, other.doneCount) && BridgePigeonUtils.deepEquals(this.totalCount, other.totalCount) && BridgePigeonUtils.deepEquals(this.waitingResultCount, other.waitingResultCount) && BridgePigeonUtils.deepEquals(this.failedIds, other.failedIds) && BridgePigeonUtils.deepEquals(this.fillInCount, other.fillInCount) && BridgePigeonUtils.deepEquals(this.waitingFillInCount, other.waitingFillInCount) && BridgePigeonUtils.deepEquals(this.minutesLeft, other.minutesLeft)
   }
 
   override fun hashCode(): Int {
@@ -1380,14 +1383,14 @@ data class AnalysisJobStatus (
     result = 31 * result + BridgePigeonUtils.deepHash(this.doneCount)
     result = 31 * result + BridgePigeonUtils.deepHash(this.totalCount)
     result = 31 * result + BridgePigeonUtils.deepHash(this.waitingResultCount)
-    result = 31 * result + BridgePigeonUtils.deepHash(this.failedCount)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.failedIds)
     result = 31 * result + BridgePigeonUtils.deepHash(this.fillInCount)
     result = 31 * result + BridgePigeonUtils.deepHash(this.waitingFillInCount)
     result = 31 * result + BridgePigeonUtils.deepHash(this.minutesLeft)
     return result
   }
   override fun toString(): String {
-    return "AnalysisJobStatus(activity=$activity, doneCount=$doneCount, totalCount=$totalCount, waitingResultCount=$waitingResultCount, failedCount=$failedCount, fillInCount=$fillInCount, waitingFillInCount=$waitingFillInCount, minutesLeft=$minutesLeft)"
+    return "AnalysisJobStatus(activity=$activity, doneCount=$doneCount, totalCount=$totalCount, waitingResultCount=$waitingResultCount, failedIds=$failedIds, fillInCount=$fillInCount, waitingFillInCount=$waitingFillInCount, minutesLeft=$minutesLeft)"
   }
 }
 
@@ -2995,20 +2998,24 @@ data class SongZipRequest (
  */
 data class BrokenSong (
   val mediaStoreId: Long,
-  val fileName: String
+  val fileName: String,
+  /** The file's full path, as in [SongRecord]. */
+  val path: String
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): BrokenSong {
       val mediaStoreId = pigeonVar_list[0] as Long
       val fileName = pigeonVar_list[1] as String
-      return BrokenSong(mediaStoreId, fileName)
+      val path = pigeonVar_list[2] as String
+      return BrokenSong(mediaStoreId, fileName, path)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       mediaStoreId,
       fileName,
+      path,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -3019,17 +3026,18 @@ data class BrokenSong (
       return true
     }
     val other = other as BrokenSong
-    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.fileName, other.fileName)
+    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.fileName, other.fileName) && BridgePigeonUtils.deepEquals(this.path, other.path)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + BridgePigeonUtils.deepHash(this.mediaStoreId)
     result = 31 * result + BridgePigeonUtils.deepHash(this.fileName)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.path)
     return result
   }
   override fun toString(): String {
-    return "BrokenSong(mediaStoreId=$mediaStoreId, fileName=$fileName)"
+    return "BrokenSong(mediaStoreId=$mediaStoreId, fileName=$fileName, path=$path)"
   }
 }
 
@@ -4849,6 +4857,13 @@ interface AnalysisHostApi {
    * Every other waiting song, and a pause, stay as they are.
    */
   suspend fun removeFromJob(mediaStoreIds: List<Long>)
+  /**
+   * The files of these songs changed: what failed on the old files may be tried again, and a song
+   * being analysed right now is analysed once more. [isSoundSame] false (another song, a trim, a
+   * song put back): results of the old files that still wait here are dropped too, and the songs
+   * leave the queue, for Flutter to add them again with what they need now.
+   */
+  suspend fun songFilesChanged(mediaStoreIds: List<Long>, isSoundSame: Boolean)
   suspend fun getJobStatus(): AnalysisJobStatus
   /** Up to [maxCount] analysed songs, oldest first. They stay until [confirmResults]. */
   suspend fun takeResults(maxCount: Long): List<PhoneAnalysisResult>
@@ -5047,6 +5062,27 @@ interface AnalysisHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.removeFromJob(mediaStoreIdsArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.songFilesChanged$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mediaStoreIdsArg = args[0] as List<Long>
+            val isSoundSameArg = args[1] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.songFilesChanged(mediaStoreIdsArg, isSoundSameArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)

@@ -1,8 +1,8 @@
 import 'bridge/bridge.g.dart' as pg;
 
 /// A song whose file is cut off, because the app closed while it wrote it. The app still has the
-/// old file.
-typedef BrokenSong = ({int mediaStoreId, String fileName});
+/// old file. `path`: the file's full path, as in the library.
+typedef BrokenSong = ({int mediaStoreId, String fileName, String path});
 
 enum SongPutBackOutcome {
   putBack,
@@ -50,7 +50,7 @@ class PigeonSongRescueService implements SongRescueService {
   @override
   Future<List<BrokenSong>> findBroken() async => [
     for (final song in await _hostApi.findBrokenSongs())
-      (mediaStoreId: song.mediaStoreId, fileName: song.fileName),
+      (mediaStoreId: song.mediaStoreId, fileName: song.fileName, path: song.path),
   ];
 
   @override

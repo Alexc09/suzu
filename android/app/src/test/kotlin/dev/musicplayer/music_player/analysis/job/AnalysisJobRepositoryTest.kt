@@ -207,4 +207,20 @@ class AnalysisJobRepositoryTest {
         bytes[3] = 99
         SongAnalysisCodec.decode(bytes)
     }
+
+    @Test
+    fun aChangedSoundDropsTheWaitingResultAndTheNoteOfTheProcessThatDiedOnIt() {
+        val storage = MemoryStorage()
+        val repository = AnalysisJobRepository(storage, AnalysisInbox(folder.newFolder("a")), AnalysisInbox(folder.newFolder("b")), appBuild = 1L)
+        repository.saveResult(11L, SongAnalysisCodec.encode(full()), isFillIn = false)
+        repository.saveResult(12L, SongAnalysisCodec.encode(AnalysedSong(null, extras(), 0)), isFillIn = true)
+        storage.songAtWork = SongAtWork(12L, 99, 5L)
+
+        repository.songFilesChanged(listOf(11L, 12L), isSoundSame = true)
+        assertEquals(WaitingResults(1, 1), repository.waiting.value)
+        assertNull(storage.songAtWork)
+
+        repository.songFilesChanged(listOf(11L, 12L), isSoundSame = false)
+        assertEquals(WaitingResults(0, 0), repository.waiting.value)
+    }
 }

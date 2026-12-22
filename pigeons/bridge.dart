@@ -555,6 +555,13 @@ abstract class AnalysisHostApi {
   @async
   void removeFromJob(List<int> mediaStoreIds);
 
+  /// The files of these songs changed: what failed on the old files may be tried again, and a song
+  /// being analysed right now is analysed once more. [isSoundSame] false (another song, a trim, a
+  /// song put back): results of the old files that still wait here are dropped too, and the songs
+  /// leave the queue, for Flutter to add them again with what they need now.
+  @async
+  void songFilesChanged(List<int> mediaStoreIds, bool isSoundSame);
+
   @async
   AnalysisJobStatus getJobStatus();
 
@@ -588,7 +595,7 @@ class AnalysisJobStatus {
     required this.doneCount,
     required this.totalCount,
     required this.waitingResultCount,
-    required this.failedCount,
+    required this.failedIds,
     required this.fillInCount,
     required this.waitingFillInCount,
     required this.minutesLeft,
@@ -605,8 +612,9 @@ class AnalysisJobStatus {
   /// Analysed songs not yet taken by Flutter.
   int waitingResultCount;
 
-  /// Songs that could not be analysed, ever (they are not retried).
-  int failedCount;
+  /// MediaStore ids of the songs whose analysis failed; not tried again until the app is updated or
+  /// their file changes. Also songs that are gone from the phone or have tags of an earlier analysis.
+  List<int> failedIds;
 
   /// Songs waiting only for language or BPM/key (they already have their tags). Not counted in
   /// [doneCount] or [totalCount].
@@ -1651,10 +1659,13 @@ abstract class SongZipEvents {
 
 /// A song that is cut off, whose old file the app still has.
 class BrokenSong {
-  BrokenSong({required this.mediaStoreId, required this.fileName});
+  BrokenSong({required this.mediaStoreId, required this.fileName, required this.path});
 
   int mediaStoreId;
   String fileName;
+
+  /// The file's full path, as in [SongRecord].
+  String path;
 }
 
 enum SongPutBackOutcome {

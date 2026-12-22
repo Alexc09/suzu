@@ -25,7 +25,7 @@ class AnalysisJobStatus {
     required this.doneCount,
     required this.totalCount,
     required this.waitingResultCount,
-    required this.failedCount,
+    required this.failedIds,
     this.fillInCount = 0,
     this.waitingFillInCount = 0,
     this.minutesLeft,
@@ -36,7 +36,7 @@ class AnalysisJobStatus {
     doneCount: 0,
     totalCount: 0,
     waitingResultCount: 0,
-    failedCount: 0,
+    failedIds: {},
   );
 
   final AnalysisJobActivity activity;
@@ -50,8 +50,9 @@ class AnalysisJobStatus {
   /// Analysed songs the app has not taken and saved yet.
   final int waitingResultCount;
 
-  /// Songs that could not be analysed, ever (they are not retried).
-  final int failedCount;
+  /// MediaStore ids of the songs whose analysis failed; not tried again until the app is updated or
+  /// their file changes. Also songs that are gone from the phone or have tags of an earlier analysis.
+  final Set<int> failedIds;
 
   /// Songs that have their tags and wait only for language, BPM/key or loudness. Not part of
   /// [doneCount] or [totalCount].
@@ -77,7 +78,7 @@ class AnalysisJobStatus {
       other.doneCount == doneCount &&
       other.totalCount == totalCount &&
       other.waitingResultCount == waitingResultCount &&
-      other.failedCount == failedCount &&
+      setEquals(other.failedIds, failedIds) &&
       other.fillInCount == fillInCount &&
       other.waitingFillInCount == waitingFillInCount &&
       other.minutesLeft == minutesLeft;
@@ -88,7 +89,7 @@ class AnalysisJobStatus {
     doneCount,
     totalCount,
     waitingResultCount,
-    failedCount,
+    Object.hashAllUnordered(failedIds),
     fillInCount,
     waitingFillInCount,
     minutesLeft,
@@ -97,7 +98,7 @@ class AnalysisJobStatus {
   @override
   String toString() =>
       'AnalysisJobStatus($activity, $doneCount of $totalCount, '
-      '$waitingResultCount waiting, $failedCount failed, '
+      '$waitingResultCount waiting, ${failedIds.length} failed, '
       '$fillInCount fill-ins, $waitingFillInCount fill-ins waiting, $minutesLeft min left)';
 }
 

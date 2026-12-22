@@ -9,17 +9,22 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
-import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/analysis/analysis_running.dart';
+import 'package:music_player/data/database/app_database.dart' hide MusicFolder;
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/repositories/library_repository.dart';
+import 'package:music_player/features/library_scan/library_scan_view_model.dart';
 import 'package:music_player/features/player_bar/song_queue_items.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_song_rescue_service.dart';
+import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 import 'package:music_player/platform/song_rescue_service.dart';
 
 import '../core/ui_test_kit.dart';
 import '../data/test_kit.dart';
+import '../features/analysis_fakes.dart';
 
 void main() {
   setUpAll(loadAppFonts);
@@ -33,7 +38,8 @@ void main() {
   setUp(() async {
     db = inMemoryDatabase();
     player = FakePlayerService();
-    songs = FakeSongRescueService()..broken.add((mediaStoreId: 1, fileName: 'one.mp3'));
+    songs = FakeSongRescueService()
+      ..broken.add((mediaStoreId: 1, fileName: 'one.mp3', path: scannedSong(1).path));
     container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
@@ -253,4 +259,114 @@ void main() {
     await tester.pumpAndSettle();
     expect(await isOneWhole, isFalse);
   });
+
+  group('with a scan that runs meanwhile', () {
+    late _Phone phone;
+    late FakeAnalysis analysis;
+
+    setUp(() async {
+      phone = _Phone(songs);
+      analysis = FakeAnalysis();
+      container.dispose();
+      container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          playerServiceProvider.overrideWithValue(player),
+          libraryServiceProvider.overrideWithValue(phone),
+          songRescueServiceProvider.overrideWithValue(songs),
+          analysisControlsProvider.overrideWithValue(analysis),
+        ],
+      );
+      await container.read(libraryRepositoryProvider).setPickedFolders([
+        const PickedFolder(path: '/storage/emulated/0/Music/Test', relativePath: 'Music/Test/'),
+      ]);
+    });
+
+    Future<Song> song() async =>
+        (await container.read(libraryRepositoryProvider).songsByIds([ids[0]])).single;
+
+    /// Real time passes too: a scan is planned in an isolate.
+    Future<void> waitUntil(WidgetTester tester, bool Function() isDone) async {
+      for (var i = 0; i < 200 && !isDone(); i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(isDone(), isTrue);
+    }
+
+    for (final isPutBack in [true, false]) {
+      testWidgets(
+        isPutBack
+            ? 'the song that is put back has its length again'
+            : 'a cut-off file that stays is what the library shows',
+        (tester) async {
+          if (!isPutBack) {
+            phone.staysCutOff = true;
+            songs.nextResults.add((
+              outcome: SongPutBackOutcome.failed,
+              rescuedPath: 'Music/Rescued songs/one.mp3',
+              otherFilePath: null,
+            ));
+          }
+          await show(tester);
+          final gate = phone.gate = Completer<void>();
+          unawaited(container.read(libraryScanProvider.notifier).scan());
+          await waitUntil(tester, () => phone.scanCount == 1);
+          await start(tester);
+          await tester.tap(find.text('Put the song back'));
+          await tester.pump();
+          expect(songs.putBackIds, isEmpty, reason: 'it waits for the scan');
+          gate.complete();
+          await waitUntil(tester, () => analysis.calls.contains('queueSongs'));
+          expect(songs.putBackIds, [1]);
+          expect(phone.scanCount, 2);
+          expect((await tester.runAsync(song))!.durationMs, isPutBack ? 200000 : 60000);
+          expect(analysis.calls, ['songFilesChanged [1], another sound', 'queueSongs']);
+          await tester.pumpAndSettle(const Duration(seconds: 10));
+        },
+      );
+    }
+  });
+}
+
+/// The media store: song 1 is 60 s long (cut off) until it is put back.
+class _Phone extends FakeLibraryService {
+  _Phone(this._rescue) : super(isPermissionGranted: true);
+
+  final FakeSongRescueService _rescue;
+  Completer<void>? gate;
+  bool staysCutOff = false;
+  int scanCount = 0;
+
+  @override
+  Future<List<MusicFolder>> listMusicFolders() async => const [
+    MusicFolder(path: '/storage/emulated/0/Music/Test', relativePath: 'Music/Test/', songCount: 1),
+  ];
+
+  @override
+  Future<List<SongRecord>> scanSongs(List<String> folderPaths) async {
+    scanCount++;
+    final isWhole = _rescue.putBackIds.isNotEmpty && !staysCutOff;
+    final song = scannedSong(1, title: 'Long drive');
+    final listed = [
+      SongRecord(
+        mediaStoreId: 1,
+        path: song.path,
+        relativePath: song.relativePath,
+        fileName: song.fileName,
+        title: song.title,
+        artist: song.artist,
+        album: song.album,
+        albumArtist: song.albumArtist,
+        albumId: song.albumId,
+        durationMs: isWhole ? song.durationMs : 60000,
+        sizeBytes: isWhole ? song.sizeBytes : 1200000,
+        mimeType: song.mimeType,
+        dateAddedSec: song.dateAddedSec,
+        dateModifiedSec: song.dateModifiedSec,
+      ),
+    ];
+    await gate?.future;
+    return listed;
+  }
 }

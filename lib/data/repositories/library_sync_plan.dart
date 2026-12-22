@@ -13,6 +13,8 @@ class LibrarySyncPlan {
     this.otherSongIds = const {},
     this.otherSongIdsWithNewTitle = const {},
     this.haveMediaStoreIdsMoved = false,
+    this.otherSoundMediaStoreIds = const [],
+    this.changedFileMediaStoreIds = const [],
   });
 
   final List<ScannedSong> newSongs;
@@ -34,6 +36,13 @@ class LibrarySyncPlan {
 
   /// A known song has another MediaStore id than before.
   final bool haveMediaStoreIdsMoved;
+
+  /// Files that hold another song now than the last scan found under their MediaStore id: an
+  /// analysis of the old one does not fit.
+  final List<int> otherSoundMediaStoreIds;
+
+  /// The other files with another size or length than before.
+  final List<int> changedFileMediaStoreIds;
 }
 
 /// Compares a scan with the songs table.
@@ -43,30 +52,50 @@ class LibrarySyncPlan {
 /// rebuilds its index. The rules are in [_matchRows]; in doubt a song gets a new row. Every row not
 /// taken is marked missing; rows are never deleted, so everything survives a file that is away for
 /// a while.
+///
+/// A file that can't be judged now leaves its row's tags, size and length as they are
+/// ([_canBeJudged]), so that a later scan still compares with the whole old file.
 LibrarySyncPlan planLibrarySync(
   List<Song> existing,
   List<ScannedSong> scan, {
   LibraryTuning tuning = const LibraryTuning(),
+  Set<String>? cutOffPaths = const {},
 }) {
   final toleranceMs = (tuning.sameSongToleranceSeconds * Duration.millisecondsPerSecond).round();
-  final rowByScanned = _matchRows(existing, scan, toleranceMs);
+  final rowByScanned = _matchRows(existing, scan, toleranceMs, cutOffPaths ?? const {});
 
   final newSongs = <ScannedSong>[];
   final changed = <int, ScannedSong>{};
   final otherSongIds = <int>{};
   final otherSongIdsWithNewTitle = <int>{};
+  final otherSoundMediaStoreIds = <int>[];
+  final changedFileMediaStoreIds = <int>[];
+  final knownMediaStoreIds = {for (final row in existing) row.mediaStoreId};
   var haveMediaStoreIdsMoved = false;
   var unchanged = 0;
-  for (final (index, scanned) in scan.indexed) {
+  for (final (index, found) in scan.indexed) {
     final row = rowByScanned[index];
     if (row == null) {
-      newSongs.add(scanned);
+      newSongs.add(found);
+      if (knownMediaStoreIds.contains(found.mediaStoreId)) {
+        otherSoundMediaStoreIds.add(found.mediaStoreId);
+      }
       continue;
     }
-    if (row.mediaStoreId != scanned.mediaStoreId) haveMediaStoreIdsMoved = true;
-    if (_isOtherSong(row, scanned, toleranceMs)) {
+    final scanned = _canBeJudged(row, found, toleranceMs, cutOffPaths)
+        ? found
+        : _withFactsOf(row, found);
+    final isMoved = row.mediaStoreId != scanned.mediaStoreId;
+    if (isMoved) haveMediaStoreIdsMoved = true;
+    final isOther = _isOtherSong(row, scanned, toleranceMs);
+    if (isOther) {
       otherSongIds.add(row.id);
       if (!_hasSameTitle(row, scanned)) otherSongIdsWithNewTitle.add(row.id);
+    }
+    if (isOther || (isMoved && knownMediaStoreIds.contains(scanned.mediaStoreId))) {
+      otherSoundMediaStoreIds.add(scanned.mediaStoreId);
+    } else if (row.sizeBytes != scanned.sizeBytes || row.durationMs != scanned.durationMs) {
+      changedFileMediaStoreIds.add(scanned.mediaStoreId);
     }
     if (_isSame(row, scanned)) {
       unchanged++;
@@ -87,8 +116,42 @@ LibrarySyncPlan planLibrarySync(
     otherSongIds: otherSongIds,
     otherSongIdsWithNewTitle: otherSongIdsWithNewTitle,
     haveMediaStoreIdsMoved: haveMediaStoreIdsMoved,
+    otherSoundMediaStoreIds: otherSoundMediaStoreIds,
+    changedFileMediaStoreIds: changedFileMediaStoreIds,
   );
 }
+
+/// Whether what the scan found says something about the song of [row]. Not when Android has not read
+/// the file yet (it gives 0 where the row has a size or length), and not while the save that cut the
+/// file off can be undone; [cutOffPaths] null: that may be so for each file that looks like another
+/// song.
+bool _canBeJudged(Song row, ScannedSong found, int toleranceMs, Set<String>? cutOffPaths) {
+  final isRead =
+      (found.sizeBytes > 0 || row.sizeBytes <= 0) && (found.durationMs > 0 || row.durationMs <= 0);
+  final mayBeCutOff = cutOffPaths?.contains(found.path) ?? _isOtherSong(row, found, toleranceMs);
+  return isRead && !mayBeCutOff;
+}
+
+/// Where the file of [found] is, with the tags, size and length of [row].
+ScannedSong _withFactsOf(Song row, ScannedSong found) => ScannedSong(
+  mediaStoreId: found.mediaStoreId,
+  path: found.path,
+  relativePath: found.relativePath,
+  fileName: found.fileName,
+  title: row.title,
+  artist: row.artist,
+  album: row.album,
+  albumArtist: row.albumArtist,
+  albumId: row.albumId,
+  genre: row.genre,
+  trackNumber: row.trackNumber,
+  year: row.year,
+  durationMs: row.durationMs,
+  sizeBytes: row.sizeBytes,
+  mimeType: found.mimeType,
+  dateAddedSec: found.dateAddedSec,
+  dateModifiedSec: found.dateModifiedSec,
+);
 
 /// The row of each scanned song, in scan order; null for a new song. The steps, each for the whole
 /// scan before the next one, so no song takes a row that fits another song better:
@@ -97,7 +160,13 @@ LibrarySyncPlan planLibrarySync(
 /// 2. The row at its path.
 /// 3. A row with its folder and file name on another storage volume, unless clearly another song.
 /// 4. The row with its MediaStore id, when the file agrees ([_isSameFile]): renamed or moved.
-List<Song?> _matchRows(List<Song> existing, List<ScannedSong> scan, int toleranceMs) {
+/// The song of a cut-off file ([cutOffPaths]) is always the one at its path.
+List<Song?> _matchRows(
+  List<Song> existing,
+  List<ScannedSong> scan,
+  int toleranceMs,
+  Set<String> cutOffPaths,
+) {
   final byPath = <String, List<Song>>{};
   final byFolderAndName = <String, List<Song>>{};
   final byMediaStoreId = <int, List<Song>>{};
@@ -134,7 +203,8 @@ List<Song?> _matchRows(List<Song> existing, List<ScannedSong> scan, int toleranc
   bool isOtherSong(Song row, ScannedSong s) => _isOtherSong(row, s, toleranceMs);
   bool isSameFile(Song row, ScannedSong s) => _isSameFile(row, s, toleranceMs);
   bool isPathOfOtherSong(ScannedSong s) =>
-      byPath[s.path]?.every((row) => isOtherSong(row, s)) ?? false;
+      !cutOffPaths.contains(s.path) &&
+      (byPath[s.path]?.every((row) => isOtherSong(row, s)) ?? false);
   List<Song>? sameFolderAndName(ScannedSong s) =>
       byFolderAndName[_folderAndName(s.relativePath, s.fileName)];
 

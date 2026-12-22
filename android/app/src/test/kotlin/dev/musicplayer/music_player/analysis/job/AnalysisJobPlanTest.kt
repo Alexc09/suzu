@@ -319,4 +319,33 @@ class AnalysisJobPlanTest {
         assertEquals(1, left.fillInTotalCount)
         assertEquals(true, left.isPaused)
     }
+
+    @Test
+    fun aChangedFileForgetsItsFailuresAndLeavesTheQueueOnlyWithAnotherSound() {
+        val state = AnalysisJobState(
+            pending = listOf(1L, 2L, 3L),
+            fillIn = mapOf(2L to SongPart.LOUDNESS.mask),
+            failed = setOf(4L, 5L),
+            failedParts = mapOf(2L to SongPart.LANGUAGE.mask, 6L to SongPart.LANGUAGE.mask),
+            unreadable = setOf(4L, 5L),
+            deaths = mapOf(1L to 1, 3L to 1),
+            totalCount = 2,
+            fillInTotalCount = 1,
+        )
+        val changed = listOf(1L, 2L, 4L)
+        val sameSound = AnalysisJobPlan.songFilesChanged(state, changed, isSoundSame = true)
+        assertEquals(
+            state.copy(
+                failed = setOf(5L),
+                failedParts = mapOf(6L to SongPart.LANGUAGE.mask),
+                unreadable = setOf(5L),
+                deaths = mapOf(3L to 1),
+            ),
+            sameSound,
+        )
+        assertEquals(
+            sameSound.copy(pending = listOf(3L), fillIn = emptyMap(), totalCount = 1, fillInTotalCount = 0),
+            AnalysisJobPlan.songFilesChanged(state, changed, isSoundSame = false),
+        )
+    }
 }

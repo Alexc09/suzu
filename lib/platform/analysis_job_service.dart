@@ -44,6 +44,12 @@ abstract interface class AnalysisJobService {
   /// Every other waiting song, and a pause, stay as they are.
   Future<void> remove(List<int> mediaStoreIds);
 
+  /// The files of these songs changed: what failed on the old files may be tried again, and a song
+  /// being analysed right now is analysed once more. [isSoundSame] false (another song, a trim, a
+  /// song put back): the results of the old files not taken yet are dropped too, and the songs leave
+  /// the queue, to be added again with what they need now.
+  Future<void> songFilesChanged(List<int> mediaStoreIds, {required bool isSoundSame});
+
   Future<AnalysisJobStatus> status();
 
   /// Every status change while the app runs.

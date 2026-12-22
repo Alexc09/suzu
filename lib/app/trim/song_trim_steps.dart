@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
+import '../../data/analysis/analysis_running.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../features/trim_song/trim_song_seams.dart';
@@ -15,6 +16,7 @@ import '../wiring/song_loudness_sync.dart';
 /// back to it when the write fails.
 ///
 /// After a saved trim:
+/// - The analysis job forgets what it found in the uncut file, also a result not saved yet.
 /// - BPM/key and loudness are marked as not worked out yet (version 0), so the analysis job's
 ///   fill-in pass measures them again from the cut file (it follows the user's analysis setting).
 ///   Imported tags keep their BPM/key, as fill-ins never touch them; their loudness is measured.
@@ -33,6 +35,10 @@ class SongTrimSteps {
 
   Future<void> afterTrim(int songId, TrimOutcome outcome) async {
     final db = _ref.read(databaseProvider);
+    final songs = await _ref.read(libraryRepositoryProvider).songsByIds([songId]);
+    await _ref.read(analysisControlsProvider).songFilesChanged([
+      for (final song in songs) song.mediaStoreId,
+    ], isSoundSame: false);
     await db.analysisQueries.updateAll({
       songId: const SongAnalysisCompanion(
         tempoKeyVersion: Value(0),

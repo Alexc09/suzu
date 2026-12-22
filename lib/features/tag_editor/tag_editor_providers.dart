@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../data/analysis/analysis_running.dart';
 import '../../data/backup/backup_providers.dart';
 import '../../data/providers.dart';
 import '../../platform/artwork_cache.dart';
@@ -25,6 +26,7 @@ final tagSaveServiceProvider = Provider<TagSaveService>(
     runInBackground: ref.watch(backupBackgroundRunnerProvider),
     temporaryFolder: ref.watch(tagBackupTemporaryFolderProvider),
     showNewTags: ref.watch(tagEditorSeamsProvider).showNewTags,
+    songFilesChanged: ref.watch(analysisControlsProvider).songFilesChanged,
   ),
 );
 

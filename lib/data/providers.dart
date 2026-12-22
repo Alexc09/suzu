@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/clock.dart' as core;
+import 'analysis/analysis_running.dart';
 import 'clock.dart';
 import 'chords/known_progressions.dart';
 import 'config/tuning.dart';
@@ -47,6 +48,9 @@ final libraryRepositoryProvider = Provider<LibraryRepository>((ref) =>
       ref.watch(clockProvider),
       openedFileSong: ref.watch(openedFileSongProvider),
       tuning: ref.watch(tuningProvider).library,
+      songFilesChanged: (mediaStoreIds, {required isSoundSame}) => ref
+          .read(analysisControlsProvider)
+          .songFilesChanged(mediaStoreIds, isSoundSame: isSoundSame),
     ));
 
 /// The song row of a file that another app opened with this one, which is not in the database. The

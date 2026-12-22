@@ -61,7 +61,7 @@ class FakeAnalysisJobService implements AnalysisJobService {
     doneCount: doneCount,
     totalCount: totalCount,
     waitingResultCount: waitingResults.length,
-    failedCount: failed.length,
+    failedIds: {...failed},
     fillInCount: fillIns.length,
     waitingFillInCount: waitingResults.values
         .where((song) => song.result == null)
@@ -271,6 +271,17 @@ class FakeAnalysisJobService implements AnalysisJobService {
     for (final id in mediaStoreIds) {
       if (!pending.remove(id)) continue;
       if (fillIns.remove(id) == null) totalCount--;
+    }
+    _emit();
+  }
+
+  @override
+  Future<void> songFilesChanged(List<int> mediaStoreIds, {required bool isSoundSame}) async {
+    failed.removeAll(mediaStoreIds);
+    mediaStoreIds.forEach(failedParts.remove);
+    if (!isSoundSame) {
+      mediaStoreIds.forEach(waitingResults.remove);
+      await remove(mediaStoreIds);
     }
     _emit();
   }

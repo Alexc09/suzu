@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:collection/collection.dart';
+
 import '../../platform/models.dart' show SongChord, SongChords;
 import 'beat_grid.dart';
 import 'chord_names.dart';
@@ -53,7 +55,9 @@ class ChordTimeline {
             chord.end > Duration.zero &&
             chord.start < songLength)
           chord,
-    ]..sort((a, b) => a.start.compareTo(b.start));
+    ];
+    // Keeps the order of equal starts: the last chord there is the one shown.
+    mergeSort(chords, compare: (a, b) => a.start.compareTo(b.start));
     if (chords.isEmpty) return null;
     final beatTimes = beatGrid(song.beats, songLength);
     final items = _itemsOf(chords, beatTimes);

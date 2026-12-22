@@ -18,7 +18,7 @@ class SongRescueBridge(
     private val users: SongFileUsers,
 ) : SongRescueHostApi {
     override suspend fun findBrokenSongs(): List<BrokenSong> = withContext(Dispatchers.IO) {
-        songWrite.findBroken().map { BrokenSong(it.mediaStoreId, it.displayName) }
+        songWrite.findBroken().map { BrokenSong(it.mediaStoreId, it.displayName, it.dataPath) }
     }
 
     override suspend fun putSongBack(mediaStoreId: Long): SongPutBackResult {

@@ -118,6 +118,11 @@ class AnalysisBridge(
         scheduler.apply()
     }
 
+    override suspend fun songFilesChanged(mediaStoreIds: List<Long>, isSoundSame: Boolean) = onDisk {
+        job.songFilesChanged(mediaStoreIds, isSoundSame)
+        scheduler.apply()
+    }
+
     override suspend fun getJobStatus(): AnalysisJobStatus {
         val isRunning = scheduler.isRunning().first()
         return onDisk { jobStatus(job.state.value, job.waiting.value, isRunning) }
@@ -164,7 +169,7 @@ class AnalysisBridge(
             doneCount = state.doneCount.toLong(),
             totalCount = state.totalCount.toLong(),
             waitingResultCount = waiting.totalCount.toLong(),
-            failedCount = state.failed.size.toLong(),
+            failedIds = state.failed.toList(),
             fillInCount = AnalysisJobPlan.fillInCount(state).toLong(),
             waitingFillInCount = waiting.fillInCount.toLong(),
             minutesLeft = AnalysisTimeLeft.minutesInApp(state, activity) { job.musicLeftMs(state) }?.toLong(),

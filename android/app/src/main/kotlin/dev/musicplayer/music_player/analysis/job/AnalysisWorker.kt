@@ -100,6 +100,10 @@ class AnalysisWorker @JvmOverloads constructor(
                 } catch (e: ModelsMissingException) {
                     Log.e(TAG, "Analysis models are missing", e)
                     return Result.failure()
+                } catch (e: ResultNotWrittenException) {
+                    // The song stays in the queue. WorkManager waits longer before each new try.
+                    Log.w(TAG, "The result of song $id can't be written (storage full?): tries again later", e)
+                    return Result.retry()
                 }
             }
         } finally {
@@ -123,15 +127,24 @@ class AnalysisWorker @JvmOverloads constructor(
             val measured = song.tags?.let {
                 MeasuredSong.of(workNs / NANOS_PER_MS, it.audioDurationMs, screenBefore, AppOnScreen.inThisProcess.now())
             }
-            // Playback levels songs from this store, also while Flutter is not running.
-            if (song.extras.loudnessVersion > 0) loudnessStore.saveMeasured(mediaStoreId, song.extras.loudnessLufs)
-            repository.saveResult(
-                mediaStoreId,
-                SongAnalysisCodec.encode(song),
-                isFillIn,
-                SongPart.toMask(song.failedParts.keys),
-                measured,
-            )
+            val isSaved = try {
+                repository.saveResult(
+                    mediaStoreId,
+                    SongAnalysisCodec.encode(song),
+                    isFillIn,
+                    SongPart.toMask(song.failedParts.keys),
+                    measured,
+                ) {
+                    // Playback levels songs from this store, also while Flutter is not running.
+                    if (song.extras.loudnessVersion > 0) loudnessStore.saveMeasured(mediaStoreId, song.extras.loudnessLufs)
+                }
+            } catch (e: IOException) {
+                throw ResultNotWrittenException(e)
+            }
+            if (!isSaved) {
+                Log.i(TAG, "Song $mediaStoreId changed while it was analysed: its result is dropped")
+                return
+            }
             if (song.failedParts.isNotEmpty()) {
                 Log.w(TAG, "Song $mediaStoreId: ${song.failedParts.entries.joinToString { "${it.key} ${it.value}" }}; tried again after an app update")
             }
@@ -147,6 +160,8 @@ class AnalysisWorker @JvmOverloads constructor(
                     "loudness ${song.extras.loudnessLufs} LUFS)",
             )
         } catch (e: ModelsMissingException) {
+            throw e
+        } catch (e: ResultNotWrittenException) {
             throw e
         } catch (e: AudioDecodeException) {
             markFailed(mediaStoreId, e)
@@ -169,12 +184,13 @@ class AnalysisWorker @JvmOverloads constructor(
      * A failed full analysis, or every part of a failed fill-in, is not tried again until the app is
      * updated ([AnalysisJobPlan.forgetFailuresOfOtherBuilds]). A failed fill-in saves nothing, so
      * its song keeps its old values. A song whose file can't be opened now (an SD card that is out) is tried
-     * again after the next app start ([AnalysisJobPlan.forgetUnreadable]).
+     * again after the next app start ([AnalysisJobPlan.forgetUnreadable]), a changed one at once
+     * ([AnalysisJobRepository.songFilesChanged]).
      */
     private fun markFailed(mediaStoreId: Long, error: Throwable) {
         val isUnreadable = !canOpen(uriOf(mediaStoreId))
         Log.w(TAG, "Song $mediaStoreId could not be analysed (file opens: ${!isUnreadable}): ${error.javaClass.simpleName} ${error.message}")
-        repository.update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = true, isUnreadable = isUnreadable) }
+        if (!repository.markFailed(mediaStoreId, isUnreadable)) Log.i(TAG, "Song $mediaStoreId changed meanwhile: not counted as failed")
     }
 
     private fun canOpen(uri: Uri): Boolean =
@@ -196,6 +212,9 @@ class AnalysisWorker @JvmOverloads constructor(
         val battery = applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         return (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
     }
+
+    /** The storage did not take a song's result. */
+    private class ResultNotWrittenException(cause: IOException) : Exception(cause)
 
     private companion object {
         const val TAG = "AnalysisWorker"

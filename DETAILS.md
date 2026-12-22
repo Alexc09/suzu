@@ -113,8 +113,9 @@ If a file declares a wrong length, the song is decoded a second time with the re
 Whisper uses 2 threads (`JOB_WHISPER_THREADS`), and tempo and key run on a third thread, so playback keeps room.
 On battery the threads run at background priority. Results are saved 20 songs at a time (`analysis.saveBatchSongCount`),
 so the labels, mixes and Home update in steps. The job's state is kept in a private `SharedPreferences` file.
-A song that fails is not tried again until the app is updated, but a song whose file could not be opened (an SD card
-that was out) is tried again after the next app start. A song the app crashed on twice counts as failed, so it can't
+A song that fails is not tried again until the app is updated or its file changes, but a song whose file could not be
+opened (an SD card that was out) is tried again after the next app start. A result of a file that has changed since, by
+a trim for example, is dropped, and the song is analysed again. When the storage is full, the job tries again later. A song the app crashed on twice counts as failed, so it can't
 close the app at every start (`AnalysisJobPlan.diedOn`; on Android 10 and older, where Android does not say why the app
 ended, after 5 ends during the same song).
 
@@ -507,7 +508,9 @@ Where in the code: `lib/data/logic/fuzzy_search.dart`, `search.dart`, `search_fo
 `typo_distance.dart`; numbers under `search` in `tuning.json`.
 
 - Every typed word must match a word of some field (title, artist, album, folder, playlist or label name, lyric line).
-- Text is folded first: accents and case are ignored.
+- Text is folded first: accents and case are ignored, also an accent stored as a sign of its own after its letter (names
+  from a Mac). Matching files to saved tags and backups ignores only the common accents, so that
+  fewer files with different names look the same.
 - Per typed word, the best match counts: a word start (the start of the whole field scores 4, a word inside the field
   scores 3), then a match inside a word (2), then a word one typo away (1; at the start of a word 0.8).
   The typo rule only applies to typed words of 4 or more letters and allows 1 edit: a wrong, missing, extra or
@@ -520,6 +523,8 @@ Where in the code: `lib/data/logic/fuzzy_search.dart`, `search.dart`, `search_fo
   and text.
 - It is fast because each distinct word of the library is folded once and kept with where it occurs. A query checks
   every distinct word once, not every song. Typo checks run only after a cheap check of the letters.
+- When the library changes while Search is open, the results stay until the new ones are there. Deleted songs leave at
+  once.
 - Lyrics are searched 600 ms after the last key press, and show at most 200 lines.
 
 ### Smart playlist rules

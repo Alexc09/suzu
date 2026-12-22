@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart';
+
 import '../../platform/song_lyrics_service.dart';
 import 'lyrics_config.dart';
 import 'lyrics_models.dart';
@@ -15,7 +17,9 @@ SyncedLyrics? parseSylt(
   LyricsGapConfig gaps = const LyricsGapConfig(),
 }) {
   if (timedLines.isEmpty) return null;
-  final sorted = [...timedLines]..sort((a, b) => a.startMs.compareTo(b.startMs));
+  // Keeps the file's order of equal times: a line comes before its translation.
+  final sorted = [...timedLines];
+  mergeSort(sorted, compare: (a, b) => a.startMs.compareTo(b.startMs));
   final marksNewLines = sorted.skip(1).any((entry) => _startsNewLine(entry.text));
   final entries = marksNewLines
       ? _wordLevelLines(sorted)

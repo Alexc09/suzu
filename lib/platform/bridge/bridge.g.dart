@@ -1217,7 +1217,7 @@ class AnalysisJobStatus {
     required this.doneCount,
     required this.totalCount,
     required this.waitingResultCount,
-    required this.failedCount,
+    required this.failedIds,
     required this.fillInCount,
     required this.waitingFillInCount,
     this.minutesLeft,
@@ -1234,8 +1234,9 @@ class AnalysisJobStatus {
   /// Analysed songs not yet taken by Flutter.
   int waitingResultCount;
 
-  /// Songs that could not be analysed, ever (they are not retried).
-  int failedCount;
+  /// MediaStore ids of the songs whose analysis failed; not tried again until the app is updated or
+  /// their file changes. Also songs that are gone from the phone or have tags of an earlier analysis.
+  List<int> failedIds;
 
   /// Songs waiting only for language or BPM/key (they already have their tags). Not counted in
   /// [doneCount] or [totalCount].
@@ -1254,7 +1255,7 @@ class AnalysisJobStatus {
       doneCount,
       totalCount,
       waitingResultCount,
-      failedCount,
+      failedIds,
       fillInCount,
       waitingFillInCount,
       minutesLeft,
@@ -1271,7 +1272,7 @@ class AnalysisJobStatus {
       doneCount: result[1]! as int,
       totalCount: result[2]! as int,
       waitingResultCount: result[3]! as int,
-      failedCount: result[4]! as int,
+      failedIds: (result[4]! as List<Object?>).cast<int>(),
       fillInCount: result[5]! as int,
       waitingFillInCount: result[6]! as int,
       minutesLeft: result[7] as int?,
@@ -1287,7 +1288,7 @@ class AnalysisJobStatus {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(activity, other.activity) && _deepEquals(doneCount, other.doneCount) && _deepEquals(totalCount, other.totalCount) && _deepEquals(waitingResultCount, other.waitingResultCount) && _deepEquals(failedCount, other.failedCount) && _deepEquals(fillInCount, other.fillInCount) && _deepEquals(waitingFillInCount, other.waitingFillInCount) && _deepEquals(minutesLeft, other.minutesLeft);
+    return _deepEquals(activity, other.activity) && _deepEquals(doneCount, other.doneCount) && _deepEquals(totalCount, other.totalCount) && _deepEquals(waitingResultCount, other.waitingResultCount) && _deepEquals(failedIds, other.failedIds) && _deepEquals(fillInCount, other.fillInCount) && _deepEquals(waitingFillInCount, other.waitingFillInCount) && _deepEquals(minutesLeft, other.minutesLeft);
   }
 
   @override
@@ -1296,7 +1297,7 @@ class AnalysisJobStatus {
 
   @override
   String toString() {
-    return 'AnalysisJobStatus(activity: $activity, doneCount: $doneCount, totalCount: $totalCount, waitingResultCount: $waitingResultCount, failedCount: $failedCount, fillInCount: $fillInCount, waitingFillInCount: $waitingFillInCount, minutesLeft: $minutesLeft)';
+    return 'AnalysisJobStatus(activity: $activity, doneCount: $doneCount, totalCount: $totalCount, waitingResultCount: $waitingResultCount, failedIds: $failedIds, fillInCount: $fillInCount, waitingFillInCount: $waitingFillInCount, minutesLeft: $minutesLeft)';
   }
 }
 
@@ -3115,16 +3116,21 @@ class BrokenSong {
   BrokenSong({
     required this.mediaStoreId,
     required this.fileName,
+    required this.path,
   });
 
   int mediaStoreId;
 
   String fileName;
 
+  /// The file's full path, as in [SongRecord].
+  String path;
+
   List<Object?> _toList() {
     return <Object?>[
       mediaStoreId,
       fileName,
+      path,
     ];
   }
 
@@ -3136,6 +3142,7 @@ class BrokenSong {
     return BrokenSong(
       mediaStoreId: result[0]! as int,
       fileName: result[1]! as String,
+      path: result[2]! as String,
     );
   }
 
@@ -3148,7 +3155,7 @@ class BrokenSong {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(fileName, other.fileName);
+    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(fileName, other.fileName) && _deepEquals(path, other.path);
   }
 
   @override
@@ -3157,7 +3164,7 @@ class BrokenSong {
 
   @override
   String toString() {
-    return 'BrokenSong(mediaStoreId: $mediaStoreId, fileName: $fileName)';
+    return 'BrokenSong(mediaStoreId: $mediaStoreId, fileName: $fileName, path: $path)';
   }
 }
 
@@ -4877,6 +4884,27 @@ class AnalysisHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreIds]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// The files of these songs changed: what failed on the old files may be tried again, and a song
+  /// being analysed right now is analysed once more. [isSoundSame] false (another song, a trim, a
+  /// song put back): results of the old files that still wait here are dropped too, and the songs
+  /// leave the queue, for Flutter to add them again with what they need now.
+  Future<void> songFilesChanged(List<int> mediaStoreIds, bool isSoundSame) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.songFilesChanged$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreIds, isSoundSame]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
         pigeonVar_replyList,
