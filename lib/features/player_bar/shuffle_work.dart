@@ -1,8 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show immutable;
 
-import 'playback_session.dart';
-
 /// What a shuffle puts in order: [songIds], which go into the queue from [firstIndex] on, right
 /// after [followsSongId].
 @immutable
@@ -76,17 +74,54 @@ List<int> adjustedOrder(List<int> order, List<int> songIds) {
 /// Songs the user added to the queue with Play next ([next]) and Add to end of queue ([toEnd]).
 typedef AddedSongs = ({List<int> next, List<int> toEnd});
 
-/// The songs that are marked as added in [now] but were not in [before], in [queue] order.
-AddedSongs songsAddedSince(PlaybackSession before, PlaybackSession now, List<int> queue) {
-  List<int> added(Set<int> marked, Set<int> markedBefore) {
-    final songIds = marked.difference(markedBefore);
-    return {...queue.where(songIds.contains), ...songIds}.toList();
+/// What the user adds to the queue while a shuffled order is worked out. It is written down here
+/// as it happens: the marks of the session also change for other reasons (the session of the last
+/// run comes back), and do not change when a marked song is added again.
+class AddedMeanwhile {
+  final List<_Addition> _additions = [];
+
+  /// Play next. Returns what takes [songIds] out again (the undo).
+  void Function() addNext(Set<int> songIds) => _add(songIds, isNext: true);
+
+  /// Add to end of queue. Returns what takes [songIds] out again (the undo).
+  void Function() addToEnd(Iterable<int> songIds) => _add(songIds, isNext: false);
+
+  void Function() _add(Iterable<int> songIds, {required bool isNext}) {
+    final added = [for (final songId in songIds) _Addition(songId, isNext: isNext)];
+    _additions.addAll(added);
+    return () => _additions.removeWhere(added.contains);
   }
 
-  return (
-    next: added(now.addedByYouSongIds, before.addedByYouSongIds),
-    toEnd: added(now.addedToEndSongIds, before.addedToEndSongIds),
-  );
+  /// [songIds] left the queue, or play now. Returns what puts them back (the undo).
+  void Function() remove(Set<int> songIds) {
+    final removed = [
+      for (final addition in _additions)
+        if (songIds.contains(addition.songId)) addition,
+    ];
+    _additions.removeWhere(removed.contains);
+    return () => _additions.addAll(removed);
+  }
+
+  /// The songs added, in [queue] order. Play next after Add to end moves the song.
+  AddedSongs songs(List<int> queue) {
+    final next = <int>{};
+    final toEnd = <int>{};
+    for (final addition in _additions) {
+      (addition.isNext ? next : toEnd).add(addition.songId);
+      if (addition.isNext) toEnd.remove(addition.songId);
+    }
+    List<int> inQueueOrder(Set<int> songIds) =>
+        {...queue.where(songIds.contains), ...songIds}.toList();
+    return (next: inQueueOrder(next), toEnd: inQueueOrder(toEnd));
+  }
+}
+
+/// One song added once; two of the same song are not equal, so an undo takes out only its own.
+class _Addition {
+  _Addition(this.songId, {required this.isNext});
+
+  final int songId;
+  final bool isNext;
 }
 
 /// [order] with [added]: the first [playedCount] songs stay in front, then the songs to play next

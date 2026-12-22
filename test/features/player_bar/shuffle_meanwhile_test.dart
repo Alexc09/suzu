@@ -207,6 +207,52 @@ void main() {
   });
 
   group('the session of the last run comes back meanwhile', () {
+    /// The app opens again on a queue with song 16 as Play next and song 17 added to the end.
+    Future<void> restart() async {
+      await h.controller.playNext(ids[16]);
+      await h.controller.addToEnd(ids[17]);
+      await pumpEventQueue();
+      h.container.invalidate(playerControllerProvider);
+      expect(h.session.listName, isNull, reason: 'it is not back yet');
+    }
+
+    test('a list played shuffled has only its own songs', () async {
+      await restart();
+      duringTheFirst(() async {
+        await pumpEventQueue();
+        expect(h.session.addedByYouSongIds, {ids[16]}, reason: 'it came back during the wait');
+      });
+      await h.controller.playShuffled(listB, listName: 'Night Drive', kind: ShuffleKind.similarity);
+      expect(h.queue, unorderedEquals(listB));
+      expect(h.session.addedByYouSongIds, isEmpty);
+      expect(h.session.addedToEndSongIds, isEmpty);
+    });
+
+    test('what the user adds then comes along, and only that', () async {
+      await restart();
+      duringTheFirst(() async {
+        await pumpEventQueue();
+        await h.controller.playNext(ids[3]);
+        await h.controller.addToEnd(ids[17]);
+      });
+      await h.controller.playShuffled(listB, listName: 'Night Drive', kind: ShuffleKind.similarity);
+      expect(h.queue, unorderedEquals([...listB, ids[3], ids[17]]));
+      expect(h.queue[1], ids[3]);
+      expect(h.queue.last, ids[17]);
+    });
+
+    test('the whole library has each song once', () async {
+      await restart();
+      duringTheFirst(pumpEventQueue);
+      await h.controller.shuffleWholeLibrary(
+        listName: 'Whole library',
+        kind: ShuffleKind.similarity,
+      );
+      expect(h.queue, unorderedEquals(ids));
+      expect(h.session.addedByYouSongIds, isEmpty);
+      expect(h.session.addedToEndSongIds, isEmpty);
+    });
+
     test('it does not take the place of a list that is just starting', () async {
       player.getStateHold = Completer<void>();
       h.container.invalidate(playerControllerProvider);
@@ -259,6 +305,83 @@ void main() {
       );
       expect(h.queue, unorderedEquals(ids.sublist(15, 20)));
       expect(h.session.addedByYouSongIds, isEmpty);
+    });
+
+    test('a song that was added before and is added again comes along', () async {
+      await h.controller.playNext(ids[16]);
+      await h.controller.addToEnd(ids[17]);
+      duringTheFirst(() async {
+        await h.controller.playNext(ids[16]);
+        await h.controller.addToEnd(ids[17]);
+      });
+      await playListBShuffled();
+      expect(h.queue, unorderedEquals([...listB, ids[16], ids[17]]));
+      expect(h.queue[1], ids[16]);
+      expect(h.queue.last, ids[17]);
+      expect(h.session.addedByYouSongIds, {ids[16]});
+      expect(h.session.addedToEndSongIds, {ids[17]});
+    });
+
+    test('several songs added again come along', () async {
+      final next = [ids[16], ids[17]];
+      final toEnd = [ids[18], ids[19]];
+      Future<void> add() async {
+        await h.controller.playAllNext(next);
+        await h.controller.addAllToEnd(toEnd);
+      }
+
+      await add();
+      duringTheFirst(add);
+      await playListBShuffled();
+      expect(h.queue, unorderedEquals([...listB, ...next, ...toEnd]));
+      expect(h.queue.sublist(1, 3), next);
+      expect(h.queue.sublist(h.queue.length - 2), toEnd);
+    });
+
+    test('songs whose adding is undone, or that are removed, do not come along', () async {
+      await h.controller.playNext(ids[16]);
+      duringTheFirst(() async {
+        await (await h.controller.playNext(ids[16]))();
+        await (await h.controller.addToEnd(ids[17])).$2();
+        await (await h.controller.playAllNext([ids[18]]))!();
+        await (await h.controller.addAllToEnd([ids[18]]))!();
+        await h.controller.addToEnd(ids[19]);
+        await h.controller.removeAt(h.queue.length - 1);
+        await h.controller.playNext(ids[3]);
+        await h.controller.clearAddedByYou();
+      });
+      await playListBShuffled();
+      expect(h.queue, unorderedEquals(listB));
+    });
+
+    test('songs put back by the undo of a removal come along', () async {
+      duringTheFirst(() async {
+        await h.controller.playNext(ids[16]);
+        await (await h.controller.clearAddedByYou()).$2();
+        await h.controller.addToEnd(ids[17]);
+        await (await h.controller.removeAt(h.queue.length - 1))();
+      });
+      await playListBShuffled();
+      expect(h.queue, unorderedEquals([...listB, ids[16], ids[17]]));
+    });
+
+    test('a song that was added and plays by now stays with the list before', () async {
+      duringTheFirst(() async {
+        await h.controller.playNext(ids[16]);
+        await h.player.skipToNext();
+      });
+      await playListBShuffled();
+      expect(h.queue, unorderedEquals(listB));
+    });
+
+    test('Add to end and then Play next is one song, which plays next', () async {
+      duringTheFirst(() async {
+        await h.controller.addToEnd(ids[16]);
+        await h.controller.playNext(ids[16]);
+      });
+      await playListBShuffled();
+      expect(h.queue, unorderedEquals([...listB, ids[16]]));
+      expect(h.queue[1], ids[16]);
     });
 
     test('a list started meanwhile wins', () async {

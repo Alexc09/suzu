@@ -152,6 +152,7 @@ class PlayerController extends Notifier<PlaybackSession> {
   void _onPlayerState(PlayerState playerState) {
     final current = playerState.currentSongId;
     if (current == null) return;
+    _addedMeanwhile.remove({current});
     final leavesAddedGroup = state.addedByYouSongIds.contains(current);
     final leavesEndMarks = state.addedToEndSongIds.contains(current);
     if (!leavesAddedGroup && !leavesEndMarks) return;
@@ -213,10 +214,10 @@ class PlayerController extends Notifier<PlaybackSession> {
     final songs = await _songsToPlay(songIds);
     final listIds = [for (final song in songs) song.id];
     final request = ++_listRequestCount;
-    final before = state;
+    final addedMeanwhile = _addedMeanwhile = AddedMeanwhile();
     final order = await _shuffledOrder(listIds, kind);
     if (_isListReplaced(request)) return false;
-    var added = _addedSince(before);
+    var added = addedMeanwhile.songs(_player.state.queueSongIds);
     // The first song of the list plays now, so it can't be next.
     added = (next: added.next..remove(order.first), toEnd: added.toEnd);
     final rows = await _withRowsOf(added, songs);
@@ -240,9 +241,8 @@ class PlayerController extends Notifier<PlaybackSession> {
 
   bool _isListReplaced(int request) => !ref.mounted || request != _listRequestCount;
 
-  /// The songs the user added since the session was [before].
-  AddedSongs _addedSince(PlaybackSession before) =>
-      songsAddedSince(before, state, _player.state.queueSongIds);
+  /// What the user adds while the order of the list asked for last is worked out.
+  AddedMeanwhile _addedMeanwhile = AddedMeanwhile();
 
   /// [songs] with the rows of [added] that are not among them.
   Future<List<Song>> _withRowsOf(AddedSongs added, List<Song> songs) async {
@@ -460,7 +460,7 @@ class PlayerController extends Notifier<PlaybackSession> {
   /// Songs the user adds meanwhile, and another list asked for meanwhile: as in [playShuffled].
   Future<bool> shuffleWholeLibrary({required String listName, required ShuffleKind kind}) async {
     final request = ++_listRequestCount;
-    final before = state;
+    final addedMeanwhile = _addedMeanwhile = AddedMeanwhile();
     final library = await _librarySongs();
     final playerState = await _player.getState();
     if (_isListReplaced(request)) return false;
@@ -482,7 +482,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       isObsolete: () => _isListReplaced(request),
     );
     if (result == null) return false;
-    final added = _addedSince(before);
+    final added = addedMeanwhile.songs(_player.state.queueSongIds);
     final rows = await _withRowsOf(added, library);
     if (_isListReplaced(request)) return false;
     await _startList(
@@ -527,6 +527,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       await _player.insertNext([queueItemForSong(songs.single)]);
     }
     state = state.copyWith(addedByYouSongIds: {...state.addedByYouSongIds, songId});
+    final forget = _addedMeanwhile.addNext({songId});
     return () async {
       final now = await _player.getState();
       // The song already moved on or played: nothing safe to undo.
@@ -538,6 +539,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       } else {
         await _player.removeItem(target);
       }
+      forget();
       if (!wasAdded) {
         state = state.copyWith(addedByYouSongIds: {...state.addedByYouSongIds}..remove(songId));
       }
@@ -568,12 +570,14 @@ class PlayerController extends Notifier<PlaybackSession> {
     final addedBefore = state.addedByYouSongIds;
     await _player.replaceUpcoming(firstIndex, _queueItems(target, songs));
     state = state.copyWith(addedByYouSongIds: {...state.addedByYouSongIds, ...added});
+    final forget = _addedMeanwhile.addNext(added);
     return _undoUpcoming(
       wasEmpty: !playerState.hasQueue,
       fromIndex: firstIndex,
       before: upcoming,
       after: target,
       newlyAdded: added.difference(addedBefore),
+      forget: forget,
     );
   }
 
@@ -595,6 +599,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     await _player.append(_queueItems(added, songs));
     final endBefore = state.addedToEndSongIds;
     state = state.copyWith(addedToEndSongIds: {...endBefore, ...added});
+    final forget = _addedMeanwhile.addToEnd(added);
     return _undoUpcoming(
       wasEmpty: !playerState.hasQueue,
       fromIndex: playerState.queueSongIds.length,
@@ -602,19 +607,21 @@ class PlayerController extends Notifier<PlaybackSession> {
       after: added,
       newlyAdded: const {},
       newlyAddedToEnd: added.toSet().difference(endBefore),
+      forget: forget,
     );
   }
 
   /// Puts the songs from [fromIndex] on back to [before] (they are [after] now) and takes
-  /// [newlyAdded] out of "added by you". Does nothing when the queue changed since in a way that
-  /// makes it unsafe (the user acted again, or playback moved into the changed part). A queue
-  /// that was empty is cleared again.
+  /// [newlyAdded] out of "added by you"; [forget] takes them out of [_addedMeanwhile]. Does
+  /// nothing when the queue changed since in a way that makes it unsafe (the user acted again, or
+  /// playback moved into the changed part). A queue that was empty is cleared again.
   Future<void> Function() _undoUpcoming({
     required bool wasEmpty,
     required int fromIndex,
     required List<int> before,
     required List<int> after,
     required Set<int> newlyAdded,
+    required void Function() forget,
     Set<int> newlyAddedToEnd = const {},
   }) => () async {
     final now = await _player.getState();
@@ -632,6 +639,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       final songs = await ref.read(libraryRepositoryProvider).songsByIds(before.toSet());
       await _player.replaceUpcoming(fromIndex, _queueItems(before, songs));
     }
+    forget();
     if (newlyAdded.isNotEmpty) {
       state = state.copyWith(
         addedByYouSongIds: {...state.addedByYouSongIds}..removeAll(newlyAdded),
@@ -656,12 +664,14 @@ class PlayerController extends Notifier<PlaybackSession> {
     final index = playerState.queueSongIds.length;
     final wasMarked = state.addedToEndSongIds.contains(songId);
     state = state.copyWith(addedToEndSongIds: {...state.addedToEndSongIds, songId});
+    final forget = _addedMeanwhile.addToEnd({songId});
     return (
       index + 1,
       () async {
         final now = await _player.getState();
         if (index < now.queueSongIds.length && now.queueSongIds[index] == songId) {
           await _player.removeItem(index);
+          forget();
           if (!wasMarked) {
             state = state.copyWith(addedToEndSongIds: {...state.addedToEndSongIds}..remove(songId));
           }
@@ -685,10 +695,12 @@ class PlayerController extends Notifier<PlaybackSession> {
       addedByYouSongIds: state.addedByYouSongIds.difference(songIds),
       addedToEndSongIds: state.addedToEndSongIds.difference(songIds),
     );
+    final putBack = _addedMeanwhile.remove(songIds);
     return (
       songIds.length,
       () async {
         if (!await cleared.undo()) return;
+        putBack();
         state = state.copyWith(
           addedByYouSongIds: {...state.addedByYouSongIds, ...songIds},
           addedToEndSongIds: {...state.addedToEndSongIds, ...wereAddedToEnd},
@@ -710,6 +722,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     final wasAdded = state.addedByYouSongIds.contains(songId);
     final wasAddedToEnd = state.addedToEndSongIds.contains(songId);
     await _player.removeItem(index);
+    final putBack = _addedMeanwhile.remove({songId});
     if (wasAdded || wasAddedToEnd) {
       state = state.copyWith(
         addedByYouSongIds: wasAdded ? ({...state.addedByYouSongIds}..remove(songId)) : null,
@@ -722,6 +735,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       final last = now.queueSongIds.length - 1;
       final target = min(index, last);
       if (target != last) await _player.moveItem(last, target);
+      putBack();
       if (wasAdded || wasAddedToEnd) {
         state = state.copyWith(
           addedByYouSongIds: wasAdded ? {...state.addedByYouSongIds, songId} : null,
