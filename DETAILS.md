@@ -113,6 +113,10 @@ If a file declares a wrong length, the song is decoded a second time with the re
 Whisper uses 2 threads (`JOB_WHISPER_THREADS`), and tempo and key run on a third thread, so playback keeps room.
 On battery the threads run at background priority. Results are saved 20 songs at a time (`analysis.saveBatchSongCount`),
 so the labels, mixes and Home update in steps. The job's state is kept in a private `SharedPreferences` file.
+A song that fails is not tried again until the app is updated, but a song whose file could not be opened (an SD card
+that was out) is tried again after the next app start. A song the app crashed on twice counts as failed, so it can't
+close the app at every start (`AnalysisJobPlan.diedOn`; on Android 10 and older, where Android does not say why the app
+ended, after 5 ends during the same song).
 
 ONNX Runtime telemetry is switched off (`OrtTelemetryOff.kt`).
 
