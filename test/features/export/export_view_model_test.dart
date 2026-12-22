@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
+import 'package:music_player/features/export/export_parts.dart';
 import 'package:music_player/features/export/export_sources.dart';
 import 'package:music_player/features/export/export_view_model.dart';
 import 'package:music_player/features/export/m3u8_builder.dart';
@@ -116,6 +118,7 @@ void main() {
           ),
           songIds: songIds,
           soFar: soFar,
+          waitingSongCount: soFar == null ? 0 : 2,
         );
 
     ProviderContainer containerWith({required bool isAiOn}) => ProviderContainer(
@@ -165,7 +168,13 @@ void main() {
         addTearDown(smartContainer.dispose);
         final sub = smartContainer.listen(exportViewModelProvider(request(selection)), (_, _) {});
         await _settle();
-        expect(sub.read().loadError, isA<StateError>(), reason: '$selection');
+        final error = sub.read().loadError;
+        expect(error, isA<ExportLacksProgressions>(), reason: '$selection');
+        expect(
+          exportEmptyText(AppLocalizationsEn(), error),
+          'Couldn\'t load the songs to export. Suzu couldn’t work out the chord progressions of 2 songs, '
+          'so songs may be missing here. It tries again the next time you open the app.',
+        );
       }
     });
 

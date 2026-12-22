@@ -87,6 +87,16 @@ class ExportList {
   final bool isSnapshot;
 }
 
+/// The chord progressions of [songCount] songs could not be worked out, so songs may be missing: no file
+/// is better than a wrong one.
+class ExportLacksProgressions implements Exception {
+  const ExportLacksProgressions(this.songCount);
+  final int songCount;
+
+  @override
+  String toString() => 'The chord progressions of $songCount songs are not worked out.';
+}
+
 /// Loads the lists for a selection. Songs whose file is gone (marked missing by the last scan)
 /// are left out, since no app could play them.
 class ExportSources {
@@ -165,11 +175,11 @@ class ExportSources {
     }
   }
 
-  /// Some songs' chord progressions could not be worked out, so songs may be missing: no file is better
-  /// than a wrong one.
   void _checkComplete(List<SmartPlaylistSongs> playlists) {
-    if (playlists.any((playlist) => playlist.soFar == SmartSoFar.progressionsFailed)) {
-      throw StateError('The chord progressions are not worked out.');
+    for (final playlist in playlists) {
+      if (playlist.soFar == SmartSoFar.progressionsFailed) {
+        throw ExportLacksProgressions(playlist.waitingSongCount);
+      }
     }
   }
 
