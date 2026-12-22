@@ -9,7 +9,10 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/search.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/settings/key_value_settings.dart';
+import 'package:music_player/data/settings/recent_searches_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/search/search_actions.dart';
 import 'package:music_player/features/search/search_backend.dart';
 import 'package:music_player/features/search/search_blocks.dart';
@@ -464,6 +467,37 @@ void main() {
       viewModel.restoreRecent(cleared);
       await _settle();
       expect(await container.read(savedRecentSearchesProvider).load(), ['glass']);
+    });
+
+    test('a search after a restore keeps the settings changed since the restore', () async {
+      final store = InMemorySettingsStore({'themeMode': 'light'});
+      final phone = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          sharedSettingsStoreProvider.overrideWithValue(store),
+        ],
+      );
+      addTearDown(phone.dispose);
+      final provider = searchViewModelProvider('Favourites');
+      final sub = phone.listen(provider, (_, _) {});
+      await _settle();
+      final viewModel = phone.read(provider.notifier)
+        ..setQuery('before')
+        ..rememberQuery();
+      await _settle();
+
+      // What a restore does while Search stays open below it, then a change in Settings.
+      await SavedRecentSearches(KeyValueSettings(store)).clear();
+      phone.invalidate(keyValueSettingsProvider);
+      await phone.read(keyValueSettingsProvider).write('themeMode', 'dark');
+      await _settle();
+      expect(sub.read().recent, isEmpty, reason: 'the restored list');
+      viewModel
+        ..setQuery('glass')
+        ..rememberQuery();
+      await _settle();
+      expect(store.saved['themeMode'], 'dark');
+      expect(await phone.read(savedRecentSearchesProvider).load(), ['glass']);
     });
 
     test('recent searches clear with Undo', () async {

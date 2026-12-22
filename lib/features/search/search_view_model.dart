@@ -90,6 +90,13 @@ class SearchViewModel extends Notifier<SearchState> {
     _lyrics = null;
     _isRecentChanged = false;
     _recentStore = ref.read(savedRecentSearchesProvider);
+    // A restore replaced the settings file. The earlier store would write its own copy of every
+    // setting over it with the next search.
+    ref.listen(savedRecentSearchesProvider, (_, store) {
+      _recentStore = store;
+      _isRecentChanged = false;
+      _loadRecent();
+    });
     _loadRecent();
     final subscriptions = [
       ref.watch(libraryRepositoryProvider).watchPresentSongs().listen(_onSongs, onError: _onError),

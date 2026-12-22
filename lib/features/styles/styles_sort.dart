@@ -91,7 +91,8 @@ class StylesSortNotifier extends Notifier<StylesSort> {
   @override
   StylesSort build() {
     _isPicked = false;
-    ref.read(stylesSortStoreProvider).read().then((saved) {
+    // Watched: a restore replaces the settings, and the store with them.
+    ref.watch(stylesSortStoreProvider).read().then((saved) {
       if (!_isPicked && ref.mounted) state = saved;
     });
     return StylesSort.mostSongs;
