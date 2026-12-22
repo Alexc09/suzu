@@ -6,6 +6,7 @@ import '../../../core/settings/ai_enabled.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/own_route.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/option_rows.dart';
 import '../../../core/widgets/pill_button.dart';
@@ -41,7 +42,7 @@ class SmartBuilderPage extends ConsumerStatefulWidget {
   ConsumerState<SmartBuilderPage> createState() => _SmartBuilderPageState();
 }
 
-class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> {
+class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneActionAtATime {
   final TextEditingController _name = TextEditingController();
   final FocusNode _nameFocus = FocusNode();
   String? _nameError;
@@ -123,8 +124,10 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> {
       title: state.isNew ? l10n.smartNew : l10n.smartBuilderEditTitle,
       bottomBar: _SaveBar(
         isNew: state.isNew,
-        onSave: state.isLoading || _isSaving ? null : () => _save(matches?.length ?? 0),
-        onDelete: state.isNew ? null : _delete,
+        onSave: state.isLoading || _isSaving
+            ? null
+            : () => runAlone(() => _save(matches?.length ?? 0)),
+        onDelete: state.isNew ? null : () => runAlone(_delete),
       ),
       body: state.isLoading
           ? const SizedBox.shrink()
@@ -284,16 +287,17 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> {
       case SmartSaveNeedsRule():
         showAppSnackBar(context, message: l10n.smartNeedRule);
       case SmartSaved(:final id, :final name, :final before):
-        Navigator.of(
+        closeOwnRoute(
           context,
-        ).pop(SmartBuilderSaved(id: id, name: name, songCount: songCount, before: before));
+          SmartBuilderSaved(id: id, name: name, songCount: songCount, before: before),
+        );
     }
   }
 
   Future<void> _delete() async {
     final deleted = await ref.read(_provider.notifier).delete();
     if (!mounted) return;
-    Navigator.of(context).pop(deleted == null ? null : SmartBuilderDeleted(deleted));
+    closeOwnRoute(context, deleted == null ? null : SmartBuilderDeleted(deleted));
   }
 }
 

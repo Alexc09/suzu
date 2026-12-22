@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/own_route.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../data/providers.dart';
 import '../../data/smart_playlist_providers.dart';
@@ -61,7 +62,7 @@ class PlaylistNameSheet extends ConsumerStatefulWidget {
   ConsumerState<PlaylistNameSheet> createState() => _PlaylistNameSheetState();
 }
 
-class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
+class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> with OneActionAtATime {
   // The name starts selected, so typing replaces it (spec: "preselected").
   late final TextEditingController _name = TextEditingController(text: widget.initialName)
     ..selection = TextSelection(baseOffset: 0, extentOffset: widget.initialName.length);
@@ -109,7 +110,7 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
       setState(() => _clashOnConfirm = check.clashingName);
       return;
     }
-    Navigator.of(context).pop(typed.trim());
+    closeOwnRoute(context, typed.trim());
   }
 
   @override
@@ -138,7 +139,7 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
           ),
           PillButton(
             label: widget.confirmLabel,
-            onPressed: problem == PlaylistNameProblem.taken ? null : _confirm,
+            onPressed: problem == PlaylistNameProblem.taken ? null : () => runAlone(_confirm),
           ),
         ],
       ),
@@ -153,7 +154,7 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
               autofocus: true,
               maxLength: maxPlaylistNameLength,
               textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _confirm(),
+              onSubmitted: (_) => runAlone(_confirm),
               onChanged: (_) => setState(() {
                 _showEmpty = false;
                 _clashOnConfirm = null;

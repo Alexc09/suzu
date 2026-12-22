@@ -26,6 +26,7 @@ import 'styles_providers.dart';
 import 'styles_state.dart';
 import '../../core/navigation/list_place.dart';
 import '../../core/shuffle/list_source.dart';
+import '../../core/widgets/own_route.dart';
 
 /// Label page sizes from the design (tonal-app.css `.large-sub`, `.sec-title`, `.why`;
 /// tonal-styles.css `.sty-actions`, `.sty-pinchip`, `.sty-tip`, `.sty-removed`).
@@ -132,7 +133,7 @@ class LabelPage extends ConsumerWidget {
             message: l10n.stylesHidden(labelName(l10n, labelKey)),
             onUndo: undo,
           );
-          Navigator.of(context).pop();
+          closeOwnRoute(context);
         },
       ),
     ];

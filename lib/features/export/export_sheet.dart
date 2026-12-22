@@ -7,6 +7,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/own_route.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/sheet_message.dart';
 import '../../core/widgets/undo_snackbar.dart';
@@ -186,7 +187,7 @@ class ExportSheet extends ConsumerWidget {
     final message = state.isAll
         ? l10n.exportSavedAll(state.files.length, state.songCount, folder.label)
         : l10n.exportSaved(state.lists.first.name, state.songCount, folder.label);
-    if (context.mounted) Navigator.of(context).pop();
+    if (context.mounted) closeOwnRoute(context);
     showAppSnackBar(
       pageContext,
       message: message,

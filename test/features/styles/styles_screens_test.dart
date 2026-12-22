@@ -32,6 +32,18 @@ import '../delete_test_kit.dart';
 /// While analysis runs, the Styles tab's analysis bar moves, so
 /// `pumpAndSettle` would never return: these tests draw frames with
 /// [settle] instead. The bar stops under "Remove animations".
+/// Hiding a label takes a moment, as in a busy database.
+class _SlowHide implements StylesActions {
+  @override
+  Future<VoidCallback> hide(LabelKey key) async {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    return () {};
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   late AppDatabase db;
   late FakeAnalysis analysis;
@@ -241,6 +253,38 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Hide this label'), findsOneWidget);
+  });
+
+  testWidgets('Back while "Hide this label" still saves leaves the page below open', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => openLabelPage(context, kpop),
+            child: const Text('PAGE BELOW'),
+          ),
+        ),
+        overrides: [stylesActionsProvider.overrideWithValue(_SlowHide())],
+      ),
+    );
+    await tester.tap(find.text('PAGE BELOW'));
+    await settle(tester);
+    final navigator = Navigator.of(tester.element(find.byType(LabelPage)));
+    await tester.tap(find.byTooltip('More options'));
+    await settle(tester);
+    await tester.tap(find.text('Hide this label'));
+    await tester.pump();
+    // The label is hidden while the page still slides away.
+    navigator.pop();
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(find.byType(LabelPage), findsNothing);
+    expect(find.text('PAGE BELOW'), findsOneWidget);
+    expect(find.textContaining('hidden'), findsOneWidget);
   });
 
   testWidgets('label page: "Not K-pop" moves the song to "Removed by you" with Undo', (
