@@ -479,7 +479,8 @@ current song and the songs the user added to play next), and the order goes on f
 Working out the order can take a moment, and the queue can change meanwhile: you add a song, or the next one starts. So
 the app looks at the queue again before it changes it (`shuffle_work.dart`). When the songs still to come are no longer
 the same, it works the order out again, at most 3 times; after that it keeps the last order, leaves out the songs that
-are gone and puts new ones last. Songs you add while a list you play shuffled is being prepared come along into that
+are gone and puts new ones last. The last look and the change happen in one go: anything else that changes the queue waits its
+turn (`queue_edits.dart`), so no edit is lost or hits another song. Songs you add while a list you play shuffled is being prepared come along into that
 list. When you start another list meanwhile, the order is dropped and that list plays.
 
 Turning shuffle off puts the songs still to come back in the list's own order.
@@ -750,6 +751,13 @@ The queue lives in the Kotlin playback service, so it outlives the Flutter scree
 about the queue ("Playing from", the kind of shuffle, the list's own order and the songs the user added) in its
 settings (`PlaybackSessionStore`, key `player.session`). This stays on the phone: a restore does not bring it.
 
+### Lists started from the car
+
+Android Auto and the widget's Shuffle all fill the queue in the service, also while the app is closed. The service then
+tells the app which list it was (`K/extras/QueueReplacements.kt`), so "Playing from" and shuffle work as if you had
+started it in the app. When the app is not running, it gets this at its next start. Until then it is kept in a small
+file, `queue_replacement.json`, because Android can end the service in the meantime.
+
 ### After Android ends the app
 
 Android can end the whole app to free memory while the music is paused, and the media card can stay. So the service
@@ -877,6 +885,7 @@ Where in the code: `lib/data/backup/`, `lib/data/database/tables.dart`. The file
 | Your sounds | the app's settings file (`settings.json`, key `effects.ownSounds`), so they are in backups |
 | "Playing from", the kind of shuffle and the songs the user added | the app's settings file (key `player.session`), kept on this phone only |
 | The queue for a Play after Android ended the app | `saved_queue.json` in `noBackupFilesDir` (`K/playback/SavedQueue.kt`) |
+| The list last started from the car, until the app has it | `queue_replacement.json` in `noBackupFilesDir` (`K/extras/QueueReplacements.kt`) |
 | The analysis job's state | a private `SharedPreferences` file (`K/analysis/job/PrefsAnalysisJobStorage.kt`) |
 | Lyrics found online | a `lyrics/` folder in the app's support folder, not shown to the user |
 | Tuning numbers | the files in `assets/config/`, read once at start; a missing or wrong value falls back to the built-in default |

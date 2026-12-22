@@ -33,6 +33,7 @@ import dev.musicplayer.music_player.BuildConfig
 import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.extras.NowPlayingExtras
+import dev.musicplayer.music_player.extras.QueueReplacements
 import dev.musicplayer.music_player.extras.ResourceSessionButtonWords
 import dev.musicplayer.music_player.extras.SessionButtons
 import dev.musicplayer.music_player.openfile.OpenedFiles
@@ -502,6 +503,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** The car's browse tree, read from the app's last snapshot, off the main thread. */
     private fun carLibrarySession(): CarLibrarySession {
+        QueueReplacements.inThisProcess.keepIn(noBackupFilesDir)
         val store = CarLibraryStore.inThisProcess(this)
         store.addListener(carLibraryChanged)
         carLibraryStore = store

@@ -2582,28 +2582,46 @@ data class PlaybackSettings (
 }
 
 /**
- * A queue the playback service replaced by itself, as the whole library in random order.
+ * A queue the playback service replaced by itself.
  *
  * Generated class from Pigeon that represents data sent in messages.
  */
 data class ServiceQueueReplacement (
   /** The app's song ids in queue order. */
   val songIds: List<Long>,
-  /** `widgetShuffleAll` (the home-screen widget) or `carShuffleAll` (Android Auto). */
-  val source: String
+  /**
+   * `widgetShuffleAll` (the home-screen widget) or `carShuffleAll` (Android Auto): the whole
+   * library in random order. `carList`: a list or song started from Android Auto.
+   */
+  val source: String,
+  /** Which list, for `carList`: the name of a Dart ListSource (`playlist`). */
+  val listKind: String? = null,
+  /** Which playlist, smart playlist or mix (its index) it is. */
+  val listId: Long? = null,
+  /**
+   * The list's name as the app shows it. Null or empty when the app has its own word for it
+   * (Favourites, an unknown artist).
+   */
+  val listName: String? = null
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): ServiceQueueReplacement {
       val songIds = pigeonVar_list[0] as List<Long>
       val source = pigeonVar_list[1] as String
-      return ServiceQueueReplacement(songIds, source)
+      val listKind = pigeonVar_list[2] as String?
+      val listId = pigeonVar_list[3] as Long?
+      val listName = pigeonVar_list[4] as String?
+      return ServiceQueueReplacement(songIds, source, listKind, listId, listName)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       songIds,
       source,
+      listKind,
+      listId,
+      listName,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -2614,17 +2632,20 @@ data class ServiceQueueReplacement (
       return true
     }
     val other = other as ServiceQueueReplacement
-    return BridgePigeonUtils.deepEquals(this.songIds, other.songIds) && BridgePigeonUtils.deepEquals(this.source, other.source)
+    return BridgePigeonUtils.deepEquals(this.songIds, other.songIds) && BridgePigeonUtils.deepEquals(this.source, other.source) && BridgePigeonUtils.deepEquals(this.listKind, other.listKind) && BridgePigeonUtils.deepEquals(this.listId, other.listId) && BridgePigeonUtils.deepEquals(this.listName, other.listName)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + BridgePigeonUtils.deepHash(this.songIds)
     result = 31 * result + BridgePigeonUtils.deepHash(this.source)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.listKind)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.listId)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.listName)
     return result
   }
   override fun toString(): String {
-    return "ServiceQueueReplacement(songIds=$songIds, source=$source)"
+    return "ServiceQueueReplacement(songIds=$songIds, source=$source, listKind=$listKind, listId=$listId, listName=$listName)"
   }
 }
 
@@ -3929,11 +3950,11 @@ interface PlayerHostApi {
   suspend fun readOpenedFile(songId: Long): OpenedFile?
   /**
    * The queue the playback service set up by itself and the app has not heard about: the
-   * widget's "Shuffle all" or Android Auto's Library › Shuffle all pressed while the app was not
-   * running. Asking clears it. The app asks at start-up; while it runs it gets
+   * widget's "Shuffle all" or anything started from Android Auto while the app was not running
+   * (also when Android ended the process since). Asking clears it. The app asks at start-up; while it runs it gets
    * [PlayerEvents.onQueueReplacedByService] instead.
    */
-  fun takeQueueReplacement(): ServiceQueueReplacement?
+  suspend fun takeQueueReplacement(): ServiceQueueReplacement?
   /**
    * Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
    * until [confirmFinishedPlays], so none is lost when Flutter is not running.
@@ -4383,12 +4404,14 @@ interface PlayerHostApi {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlayerHostApi.takeQueueReplacement$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
-            val wrapped: List<Any?> = try {
-              listOf(api.takeQueueReplacement())
-            } catch (exception: Throwable) {
-              BridgePigeonUtils.wrapError(exception)
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.takeQueueReplacement())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
             }
-            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)
@@ -4593,16 +4616,16 @@ class PlayerEvents(private val binaryMessenger: BinaryMessenger, private val mes
     }
   }
   /**
-   * The playback service replaced the queue by itself (the widget's or Android Auto's Shuffle
-   * all): the app shows the new list. [source] is as in [ServiceQueueReplacement].
+   * The playback service replaced the queue by itself (the widget's Shuffle all, or anything
+   * started from Android Auto): the app shows the new list.
    */
-  suspend fun onQueueReplacedByService(songIdsArg: List<Long>, sourceArg: String)
+  suspend fun onQueueReplacedByService(changeArg: ServiceQueueReplacement)
 {
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
     return suspendCancellableCoroutine { continuation ->
       val channelName = "dev.flutter.pigeon.music_player.PlayerEvents.onQueueReplacedByService$separatedMessageChannelSuffix"
       val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
-      channel.send(listOf(songIdsArg, sourceArg)) {
+      channel.send(listOf(changeArg)) {
         if (it is List<*>) {
           if (it.size > 1) {
             continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/platform/bridge/bridge.g.dart' as pg;
 import 'package:music_player/platform/models.dart';
@@ -111,22 +112,44 @@ void main() {
     final changes = <ServiceQueueChange>[];
     player.queueChanges.listen(changes.add);
     await kotlinSends('onQueueReplacedByService', [
-      [3, 1, 2],
-      'widgetShuffleAll',
+      pg.ServiceQueueReplacement(songIds: [3, 1, 2], source: 'widgetShuffleAll'),
     ]);
     await kotlinSends('onQueueReplacedByService', [
-      [5],
-      'carShuffleAll',
+      pg.ServiceQueueReplacement(songIds: [5], source: 'carShuffleAll'),
+    ]);
+    await kotlinSends('onQueueReplacedByService', [
+      pg.ServiceQueueReplacement(
+        songIds: [5, 6],
+        source: 'carList',
+        listKind: 'playlist',
+        listId: 9,
+        listName: 'Road trip',
+      ),
     ]);
     // A source this app version does not know is dropped.
     await kotlinSends('onQueueReplacedByService', [
-      [9],
-      'somethingNew',
+      pg.ServiceQueueReplacement(songIds: [9], source: 'somethingNew'),
     ]);
     expect(changes, [
       const ServiceQueueChange(songIds: [3, 1, 2], source: ServiceQueueSource.widgetShuffleAll),
       const ServiceQueueChange(songIds: [5], source: ServiceQueueSource.carShuffleAll),
+      const ServiceQueueChange(
+        songIds: [5, 6],
+        source: ServiceQueueSource.carList,
+        list: (source: ListSource.playlist, id: 9, name: 'Road trip'),
+      ),
     ]);
+  });
+
+  test('a queue replaced before anybody listens is there at start-up', () async {
+    await kotlinSends('onQueueReplacedByService', [
+      pg.ServiceQueueReplacement(songIds: [5], source: 'carShuffleAll'),
+    ]);
+    expect(
+      await player.takeQueueChange(),
+      const ServiceQueueChange(songIds: [5], source: ServiceQueueSource.carShuffleAll),
+    );
+    expect(await player.takeQueueChange(), isNull);
   });
 
   test('a queue replaced while the app was closed is taken once at start-up', () async {

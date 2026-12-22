@@ -303,6 +303,21 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     );
   }
 
+  /// The playback service replaced the queue with [songIds], a list started from Android Auto. As
+  /// [playSongs], but the player already has the queue.
+  void adoptServiceList(
+    List<int> songIds, {
+    required String listName,
+    required ListSource source,
+    int? listId,
+  }) {
+    _listRequestCount++;
+    _startedListCount++;
+    _showSessionOfQueue(
+      PlaybackSession(listName: listName, listSongIds: songIds, source: source, listId: listId),
+    );
+  }
+
   /// Plays every library song in a [kind] shuffled order, as [listName] (the whole library's
   /// name). Does nothing and returns false for an empty library, or as in [playShuffled].
   Future<bool> playWholeLibraryShuffled({

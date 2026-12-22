@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../core/shuffle/list_source.dart';
 import '../core/shuffle/shuffle_choice.dart';
 import 'bridge/bridge.g.dart' as pg;
 import 'bridge/bridge_converters.dart';
@@ -149,7 +150,11 @@ class PigeonPlayerService implements PlayerService {
   @override
   Future<ServiceQueueChange?> takeQueueChange() async {
     final change = await _hostApi.takeQueueReplacement();
-    return change == null ? null : _queueChangeOf(change.songIds, change.source);
+    // One that came before anybody listened: Kotlin has forgotten it, but it is the newer one unless
+    // Kotlin has another.
+    final unheard = _unheardQueueChange;
+    _unheardQueueChange = null;
+    return change == null ? unheard : _queueChangeOf(change);
   }
 
   @override
@@ -199,14 +204,30 @@ class PigeonPlayerService implements PlayerService {
   }
 
   /// Null for a source this app version does not know.
-  static ServiceQueueChange? _queueChangeOf(List<int> songIds, String sourceName) {
-    final source = ServiceQueueSource.fromWireName(sourceName);
-    return source == null ? null : ServiceQueueChange(songIds: songIds, source: source);
+  static ServiceQueueChange? _queueChangeOf(pg.ServiceQueueReplacement change) {
+    final source = ServiceQueueSource.fromWireName(change.source);
+    if (source == null) return null;
+    final listKind = change.listKind;
+    return ServiceQueueChange(
+      songIds: change.songIds,
+      source: source,
+      list: listKind == null
+          ? null
+          : (
+              source: ListSource.values.asNameMap()[listKind] ?? ListSource.other,
+              id: change.listId,
+              name: change.listName,
+            ),
+    );
   }
 
-  void _publishQueueChange(List<int> songIds, String sourceName) {
-    final change = _queueChangeOf(songIds, sourceName);
-    if (change != null && !_queueChanges.isClosed) _queueChanges.add(change);
+  ServiceQueueChange? _unheardQueueChange;
+
+  void _publishQueueChange(pg.ServiceQueueReplacement replacement) {
+    final change = _queueChangeOf(replacement);
+    if (change == null || _queueChanges.isClosed) return;
+    if (!_queueChanges.hasListener) _unheardQueueChange = change;
+    _queueChanges.add(change);
   }
 
   void _publishOpenRequest() {
@@ -248,6 +269,6 @@ class _PlayerEventsReceiver implements pg.PlayerEvents {
   void onOpenRequested() => _service._publishOpenRequest();
 
   @override
-  void onQueueReplacedByService(List<int> songIds, String source) =>
-      _service._publishQueueChange(songIds, source);
+  void onQueueReplacedByService(pg.ServiceQueueReplacement change) =>
+      _service._publishQueueChange(change);
 }

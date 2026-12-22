@@ -14,6 +14,7 @@ import dev.musicplayer.music_player.extras.ExtrasTap
 import dev.musicplayer.music_player.extras.ExtrasThemeMode
 import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.OpenRequests
+import dev.musicplayer.music_player.extras.QueueReplacement
 import dev.musicplayer.music_player.extras.QueueReplacements
 import dev.musicplayer.music_player.extras.ShuffleState
 import dev.musicplayer.music_player.openfile.OpenedFileReader
@@ -90,9 +91,10 @@ class PlayerBridge(
         // Like and Shuffle taps from the notification, the lock screen and the widgets go to Flutter.
         extras.connect(::sendTap)
         openRequests.onChanged = { send { events.onOpenRequested() } }
+        queueReplacements.keepIn(context.noBackupFilesDir)
         queueReplacements.onChanged = { change ->
             send {
-                events.onQueueReplacedByService(change.songIds, change.source)
+                events.onQueueReplacedByService(bridged(change))
                 // Delivered: a later start must not hand the same change over again.
                 queueReplacements.clear(change)
             }
@@ -266,8 +268,16 @@ class PlayerBridge(
         )
     }
 
-    override fun takeQueueReplacement(): ServiceQueueReplacement? =
-        queueReplacements.take()?.let { ServiceQueueReplacement(it.songIds, it.source) }
+    override suspend fun takeQueueReplacement(): ServiceQueueReplacement? =
+        withContext(Dispatchers.IO) { queueReplacements.take() }?.let(::bridged)
+
+    private fun bridged(change: QueueReplacement) = ServiceQueueReplacement(
+        songIds = change.songIds,
+        source = change.source,
+        listKind = change.list?.kind,
+        listId = change.list?.id,
+        listName = change.list?.name,
+    )
 
     private fun sendTap(tap: ExtrasTap) = send {
         when (tap) {

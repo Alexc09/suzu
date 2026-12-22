@@ -2659,23 +2659,40 @@ class PlaybackSettings {
   }
 }
 
-/// A queue the playback service replaced by itself, as the whole library in random order.
+/// A queue the playback service replaced by itself.
 class ServiceQueueReplacement {
   ServiceQueueReplacement({
     required this.songIds,
     required this.source,
+    this.listKind,
+    this.listId,
+    this.listName,
   });
 
   /// The app's song ids in queue order.
   List<int> songIds;
 
-  /// `widgetShuffleAll` (the home-screen widget) or `carShuffleAll` (Android Auto).
+  /// `widgetShuffleAll` (the home-screen widget) or `carShuffleAll` (Android Auto): the whole
+  /// library in random order. `carList`: a list or song started from Android Auto.
   String source;
+
+  /// Which list, for `carList`: the name of a Dart ListSource (`playlist`).
+  String? listKind;
+
+  /// Which playlist, smart playlist or mix (its index) it is.
+  int? listId;
+
+  /// The list's name as the app shows it. Null or empty when the app has its own word for it
+  /// (Favourites, an unknown artist).
+  String? listName;
 
   List<Object?> _toList() {
     return <Object?>[
       songIds,
       source,
+      listKind,
+      listId,
+      listName,
     ];
   }
 
@@ -2687,6 +2704,9 @@ class ServiceQueueReplacement {
     return ServiceQueueReplacement(
       songIds: (result[0]! as List<Object?>).cast<int>(),
       source: result[1]! as String,
+      listKind: result[2] as String?,
+      listId: result[3] as int?,
+      listName: result[4] as String?,
     );
   }
 
@@ -2699,7 +2719,7 @@ class ServiceQueueReplacement {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(songIds, other.songIds) && _deepEquals(source, other.source);
+    return _deepEquals(songIds, other.songIds) && _deepEquals(source, other.source) && _deepEquals(listKind, other.listKind) && _deepEquals(listId, other.listId) && _deepEquals(listName, other.listName);
   }
 
   @override
@@ -2708,7 +2728,7 @@ class ServiceQueueReplacement {
 
   @override
   String toString() {
-    return 'ServiceQueueReplacement(songIds: $songIds, source: $source)';
+    return 'ServiceQueueReplacement(songIds: $songIds, source: $source, listKind: $listKind, listId: $listId, listName: $listName)';
   }
 }
 
@@ -4234,8 +4254,8 @@ class PlayerHostApi {
   }
 
   /// The queue the playback service set up by itself and the app has not heard about: the
-  /// widget's "Shuffle all" or Android Auto's Library › Shuffle all pressed while the app was not
-  /// running. Asking clears it. The app asks at start-up; while it runs it gets
+  /// widget's "Shuffle all" or anything started from Android Auto while the app was not running
+  /// (also when Android ended the process since). Asking clears it. The app asks at start-up; while it runs it gets
   /// [PlayerEvents.onQueueReplacedByService] instead.
   Future<ServiceQueueReplacement?> takeQueueReplacement() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.takeQueueReplacement$pigeonVar_messageChannelSuffix';
@@ -4320,9 +4340,9 @@ abstract class PlayerEvents {
   /// A tap on a widget asked the app to open something: call [PlayerHostApi.takeOpenRequest].
   void onOpenRequested();
 
-  /// The playback service replaced the queue by itself (the widget's or Android Auto's Shuffle
-  /// all): the app shows the new list. [source] is as in [ServiceQueueReplacement].
-  void onQueueReplacedByService(List<int> songIds, String source);
+  /// The playback service replaced the queue by itself (the widget's Shuffle all, or anything
+  /// started from Android Auto): the app shows the new list.
+  void onQueueReplacedByService(ServiceQueueReplacement change);
 
   static void setUp(PlayerEvents? api, {
     BinaryMessenger? binaryMessenger,
@@ -4485,10 +4505,9 @@ abstract class PlayerEvents {
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           final List<Object?> args = message! as List<Object?>;
-          final List<int> arg_songIds = (args[0]! as List<Object?>).cast<int>();
-          final String arg_source = args[1]! as String;
+          final ServiceQueueReplacement arg_change = args[0]! as ServiceQueueReplacement;
           try {
-            api.onQueueReplacedByService(arg_songIds, arg_source);
+            api.onQueueReplacedByService(arg_change);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

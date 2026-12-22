@@ -309,9 +309,10 @@ abstract class PlayerHostApi {
   OpenedFile? readOpenedFile(int songId);
 
   /// The queue the playback service set up by itself and the app has not heard about: the
-  /// widget's "Shuffle all" or Android Auto's Library › Shuffle all pressed while the app was not
-  /// running. Asking clears it. The app asks at start-up; while it runs it gets
+  /// widget's "Shuffle all" or anything started from Android Auto while the app was not running
+  /// (also when Android ended the process since). Asking clears it. The app asks at start-up; while it runs it gets
   /// [PlayerEvents.onQueueReplacedByService] instead.
+  @async
   ServiceQueueReplacement? takeQueueReplacement();
 
   /// Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
@@ -403,9 +404,9 @@ abstract class PlayerEvents {
   /// A tap on a widget asked the app to open something: call [PlayerHostApi.takeOpenRequest].
   void onOpenRequested();
 
-  /// The playback service replaced the queue by itself (the widget's or Android Auto's Shuffle
-  /// all): the app shows the new list. [source] is as in [ServiceQueueReplacement].
-  void onQueueReplacedByService(List<int> songIds, String source);
+  /// The playback service replaced the queue by itself (the widget's Shuffle all, or anything
+  /// started from Android Auto): the app shows the new list.
+  void onQueueReplacedByService(ServiceQueueReplacement change);
 }
 
 // Async because each call starts or waits on another screen, or writes files.
@@ -1389,15 +1390,32 @@ abstract class PlaybackSettingsHostApi {
   void setPlaybackSettings(PlaybackSettings settings);
 }
 
-/// A queue the playback service replaced by itself, as the whole library in random order.
+/// A queue the playback service replaced by itself.
 class ServiceQueueReplacement {
-  ServiceQueueReplacement({required this.songIds, required this.source});
+  ServiceQueueReplacement({
+    required this.songIds,
+    required this.source,
+    this.listKind,
+    this.listId,
+    this.listName,
+  });
 
   /// The app's song ids in queue order.
   List<int> songIds;
 
-  /// `widgetShuffleAll` (the home-screen widget) or `carShuffleAll` (Android Auto).
+  /// `widgetShuffleAll` (the home-screen widget) or `carShuffleAll` (Android Auto): the whole
+  /// library in random order. `carList`: a list or song started from Android Auto.
   String source;
+
+  /// Which list, for `carList`: the name of a Dart ListSource (`playlist`).
+  String? listKind;
+
+  /// Which playlist, smart playlist or mix (its index) it is.
+  int? listId;
+
+  /// The list's name as the app shows it. Null or empty when the app has its own word for it
+  /// (Favourites, an unknown artist).
+  String? listName;
 }
 
 // ---------------------------------------------------------------------------
