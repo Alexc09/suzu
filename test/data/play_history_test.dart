@@ -44,35 +44,21 @@ void main() {
     test('a play handed over twice is saved once', () async {
       final play = finished('k1', songIds[0], DateTime(2026, 3, 29, 9));
       await history.savePlays([play]);
-      await history.savePlays([
-        play,
-        finished('k2', songIds[1], DateTime(2026, 3, 29, 10)),
-      ]);
+      await history.savePlays([play, finished('k2', songIds[1], DateTime(2026, 3, 29, 10))]);
       final rows = await db.select(db.playEvents).get();
       expect(rows.map((row) => row.playKey), unorderedEquals(['k1', 'k2']));
-      expect(
-        rows.firstWhere((row) => row.playKey == 'k1').startedAt,
-        DateTime(2026, 3, 29, 9),
-      );
+      expect(rows.firstWhere((row) => row.playKey == 'k1').startedAt, DateTime(2026, 3, 29, 9));
     });
 
-    test(
-      'a song no longer in the library is left out, the others are saved',
-      () async {
-        await history.savePlays([
-          finished('gone', 9999, DateTime(2026, 3, 29, 9)),
-          finished(
-            'k3',
-            songIds[2],
-            DateTime(2026, 3, 29, 9),
-            outcome: SongPlayOutcome.skipped,
-          ),
-        ]);
-        final rows = await db.select(db.playEvents).get();
-        expect(rows.single.songId, songIds[2]);
-        expect(rows.single.outcome, PlayOutcome.skipped);
-      },
-    );
+    test('a song no longer in the library is left out, the others are saved', () async {
+      await history.savePlays([
+        finished('gone', 9999, DateTime(2026, 3, 29, 9)),
+        finished('k3', songIds[2], DateTime(2026, 3, 29, 9), outcome: SongPlayOutcome.skipped),
+      ]);
+      final rows = await db.select(db.playEvents).get();
+      expect(rows.single.songId, songIds[2]);
+      expect(rows.single.outcome, PlayOutcome.skipped);
+    });
   });
 
   group('the play rule', () {
@@ -112,47 +98,19 @@ void main() {
       expect(empty.topArtistSongId, isNull);
     });
 
-    test(
-      'time per week counts every second played, skips too; older plays are left out',
-      () async {
-        final now = clock.now;
-        await history.savePlays([
-          finished(
-            'w0',
-            songIds[0],
-            now.subtract(const Duration(days: 1)),
-            playedMs: 60000,
-          ),
-          finished(
-            'w0-skip',
-            songIds[1],
-            now.subtract(const Duration(days: 2)),
-            playedMs: 5000,
-          ),
-          finished(
-            'w1',
-            songIds[0],
-            now.subtract(const Duration(days: 8)),
-            playedMs: 120000,
-          ),
-          finished(
-            'w3',
-            songIds[2],
-            now.subtract(const Duration(days: 27)),
-            playedMs: 30000,
-          ),
-          finished(
-            'too-old',
-            songIds[2],
-            now.subtract(const Duration(days: 29)),
-            playedMs: 999000,
-          ),
-        ]);
-        final listening = await stats();
-        expect(listening.table.msPerWeek, [30000, 0, 120000, 65000]);
-        expect(listening.table.totalMs, 215000);
-      },
-    );
+    test('time per week counts every second played, skips too; older plays are left out', () async {
+      final now = clock.now;
+      await history.savePlays([
+        finished('w0', songIds[0], now.subtract(const Duration(days: 1)), playedMs: 60000),
+        finished('w0-skip', songIds[1], now.subtract(const Duration(days: 2)), playedMs: 5000),
+        finished('w1', songIds[0], now.subtract(const Duration(days: 8)), playedMs: 120000),
+        finished('w3', songIds[2], now.subtract(const Duration(days: 27)), playedMs: 30000),
+        finished('too-old', songIds[2], now.subtract(const Duration(days: 29)), playedMs: 999000),
+      ]);
+      final listening = await stats();
+      expect(listening.table.msPerWeek, [30000, 0, 120000, 65000]);
+      expect(listening.table.totalMs, 215000);
+    });
 
     test('a tag that only says "Unknown Artist" is not a top artist', () async {
       final ids = await seedSongs(db, [scannedSong(90, artist: 'Unknown Artist')]);
@@ -189,5 +147,43 @@ void main() {
       ]);
       expect(listening.topArtistSongId, songIds[0], reason: 'the artist\'s most played song');
     });
+
+    test('spaces around an artist\'s name do not make another artist', () async {
+      final ids = await seedSongs(db, [
+        scannedSong(11, artist: 'Mira'),
+        scannedSong(12, artist: ' Mira '),
+        scannedSong(13, artist: 'Oto'),
+        scannedSong(14, artist: 'Miranda'),
+      ]);
+      var key = 0;
+      Future<void> play(int songId, int times) => history.savePlays([
+        for (var i = 0; i < times; i++)
+          finished('${key++}', songId, clock.now.subtract(Duration(hours: key))),
+      ]);
+      await play(ids[0], 2);
+      await play(ids[1], 3);
+      await play(ids[2], 4);
+      await play(ids[3], 4);
+      final listening = await stats();
+      expect(listening.topArtists, const [
+        ArtistPlayCount('Mira', 5),
+        ArtistPlayCount('Miranda', 4),
+        ArtistPlayCount('Oto', 4),
+      ]);
+      expect(listening.topArtistSongId, ids[1]);
+    });
+  });
+
+  test('a song of unknown length counts as played after 30 s, not at once', () async {
+    // Android gives no length for some files: the scan saves 0.
+    final ids = await seedSongs(db, [
+      scannedSong(21, durationMs: 0),
+      scannedSong(22, durationMs: 0),
+    ]);
+    await history.savePlays([
+      finished('a', ids[0], clock.now, playedMs: 0, outcome: SongPlayOutcome.skipped),
+      finished('b', ids[1], clock.now, playedMs: 30000),
+    ]);
+    expect(await db.playEventQueries.recentlyPlayedSongIds(const PlayTuning(), 10), [ids[1]]);
   });
 }

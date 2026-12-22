@@ -543,9 +543,10 @@ class PlayTuning {
 
   int get countMinMs => countMinSeconds * Duration.millisecondsPerSecond;
 
-  /// The rule for one play of a song [durationMs] long.
+  /// The rule for one play of a song [durationMs] long; 0 when its length is not known, and then
+  /// only [countMinSeconds] counts.
   bool counts({required int playedMs, required int durationMs}) =>
-      playedMs >= countMinMs || playedMs * 100 >= durationMs * countMinPercent;
+      playedMs >= countMinMs || (durationMs > 0 && playedMs * 100 >= durationMs * countMinPercent);
 }
 
 /// Stats › Listening.

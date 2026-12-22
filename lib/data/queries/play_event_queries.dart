@@ -55,11 +55,13 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase> with _$PlayEventQue
   Future<void> insertEvents(List<PlayEventsCompanion> events) =>
       batch((batch) => batch.insertAll(playEvents, events, mode: InsertMode.insertOrIgnore));
 
+  /// [PlayTuning.counts] in SQL.
   Expression<bool> _counts(PlayTuning rule) =>
       playEvents.playedMs.isBiggerOrEqualValue(rule.countMinMs) |
-      (playEvents.playedMs * const Constant(100)).isBiggerOrEqual(
-        songs.durationMs * Constant(rule.countMinPercent),
-      );
+      (songs.durationMs.isBiggerThanValue(0) &
+          (playEvents.playedMs * const Constant(100)).isBiggerOrEqual(
+            songs.durationMs * Constant(rule.countMinPercent),
+          ));
 
   /// Plays of songs whose file is here: a song that is gone can't be shown or played, so it must
   /// take no place in a list with a limit.
@@ -127,7 +129,8 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase> with _$PlayEventQue
   }
 
   /// Plays per artist since [since], most first (ties by name). Songs with no artist, or
-  /// one that only says "Unknown artist", are left out.
+  /// one that only says "Unknown artist", are left out. Spaces around the name don't make another
+  /// artist, as in the Library.
   Future<List<ArtistPlayCount>> artistPlayCountsSince(
     PlayTuning rule,
     DateTime since,
@@ -137,13 +140,20 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase> with _$PlayEventQue
     final query = _countedPlays(rule)
       ..addColumns([songs.artist, count])
       ..where(playEvents.startedAt.isBiggerOrEqualValue(since) & songs.artist.equals('').not())
-      ..groupBy([songs.artist])
-      ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(songs.artist)]);
-    return [
-      for (final row in await query.get())
-        if (!isUnknownArtist(row.read(songs.artist)!))
-          ArtistPlayCount(row.read(songs.artist)!, row.read(count)!),
-    ].take(limit).toList();
+      ..groupBy([songs.artist]);
+    final plays = <String, int>{};
+    for (final row in await query.get()) {
+      final artist = row.read(songs.artist)!.trim();
+      if (isUnknownArtist(artist)) continue;
+      plays[artist] = (plays[artist] ?? 0) + row.read(count)!;
+    }
+    final mostFirst =
+        [for (final MapEntry(:key, :value) in plays.entries) ArtistPlayCount(key, value)]
+          ..sort((a, b) {
+            final byPlays = b.playCount.compareTo(a.playCount);
+            return byPlays != 0 ? byPlays : a.artist.compareTo(b.artist);
+          });
+    return mostFirst.take(limit).toList();
   }
 
   /// Whether anything counted as a play since [since], also of songs whose file is gone since: the
@@ -167,15 +177,18 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase> with _$PlayEventQue
     ];
   }
 
-  /// The song of [artist] with the most plays since [since] (ties by song id), or null.
+  /// The song of [artist], as [artistPlayCountsSince] names them, with the most plays since [since]
+  /// (ties by song id), or null.
   Future<int?> topSongIdOfArtist(PlayTuning rule, String artist, DateTime since) async {
     final count = playEvents.id.count();
     final query = _countedPlays(rule)
-      ..addColumns([playEvents.songId, count])
-      ..where(playEvents.startedAt.isBiggerOrEqualValue(since) & songs.artist.equals(artist))
+      ..addColumns([playEvents.songId, songs.artist, count])
+      ..where(playEvents.startedAt.isBiggerOrEqualValue(since) & songs.artist.contains(artist))
       ..groupBy([playEvents.songId])
-      ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(playEvents.songId)])
-      ..limit(1);
-    return (await query.getSingleOrNull())?.read(playEvents.songId);
+      ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(playEvents.songId)]);
+    for (final row in await query.get()) {
+      if (row.read(songs.artist)!.trim() == artist) return row.read(playEvents.songId);
+    }
+    return null;
   }
 }

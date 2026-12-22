@@ -79,6 +79,13 @@ void main() {
       expect(rule.counts(playedMs: 20000, durationMs: 40000), isTrue);
     });
 
+    test('the play rule for a song whose length is not known: 30 s', () {
+      const rule = PlayTuning();
+      expect(rule.counts(playedMs: 0, durationMs: 0), isFalse);
+      expect(rule.counts(playedMs: 29999, durationMs: 0), isFalse);
+      expect(rule.counts(playedMs: 30000, durationMs: 0), isTrue);
+    });
+
     test('the file matches the built-in defaults', () {
       final t = Tuning.parse(text).tuning;
       const d = Tuning();
