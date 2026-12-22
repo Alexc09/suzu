@@ -33,6 +33,7 @@ import dev.musicplayer.music_player.BuildConfig
 import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.extras.NowPlayingExtras
+import dev.musicplayer.music_player.extras.QueueReplacements
 import dev.musicplayer.music_player.extras.ResourceSessionButtonWords
 import dev.musicplayer.music_player.extras.SessionButtons
 import dev.musicplayer.music_player.openfile.OpenedFiles
@@ -45,6 +46,7 @@ import dev.musicplayer.music_player.car.CarArtwork
 import dev.musicplayer.music_player.car.CarLibrarySession
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.CarMediaId
+import dev.musicplayer.music_player.car.QueueAddresses
 import dev.musicplayer.music_player.car.ResourceCarWords
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.sound.PlayingSongLeveller
@@ -77,8 +79,10 @@ class PlaybackService : MediaLibraryService() {
             val session = session ?: return@execute
             // The new count is not worked out here; the car asks for the rows again anyway.
             REFRESHED_LISTS.forEach { session.notifyChildrenChanged(it.text, Int.MAX_VALUE, null) }
+            queueAddresses?.refresh()
         }
     }
+    private var queueAddresses: QueueAddresses? = null
     private var playStats: PlayStatsTracker? = null
     private var soundProcessor: SoundAudioProcessor? = null
     private var songLeveller: PlayingSongLeveller? = null
@@ -143,6 +147,8 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             secondFreezeRule.onSongStarted()
+            // A new queue: the songs that failed in the one before don't count for it.
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) failuresInARow = 0
         }
     }
     private val playStatsListener = object : Player.Listener {
@@ -210,6 +216,7 @@ class PlaybackService : MediaLibraryService() {
             "Output: ${soundEngine.activeOutputId}"
         }.also(player::addListener)
         songLeveller = PlayingSongLeveller(player, processor, loudnessLookup, bpmOf).also(player::addListener)
+        queueAddresses = QueueAddresses(player, KnownSongs.inThisProcess::mediaStoreIdOf).also(player::addListener)
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         artworkExecutor = executor
         val openedFiles = OpenedFiles.inThisProcess(this)
@@ -231,6 +238,7 @@ class PlaybackService : MediaLibraryService() {
             },
             onCarQueue = { openedFiles.onQueueStarts(emptyList(), openedFileId = null) },
             resumeQueue = resumeQueue,
+            onSkipWithoutQueue = { skip -> goOnWithSavedQueue(skip) },
             onCarConnected = { packageName -> CarArtwork.grantTo(this, packageName) },
         )
         notificationId = shownCardId() ?: NOTIFICATION_IDS.first()
@@ -372,13 +380,15 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * The widgets' "Shuffle all" (nothing played yet), and their Play after Android ended the app.
-     * False for any other intent.
+     * The widgets' "Shuffle all" (nothing played yet), and their Play, Next and Previous after
+     * Android ended the app. False for any other intent.
      */
     private fun startFromWidget(intent: Intent?): Boolean {
-        val start = when (intent?.action) {
+        val start: () -> Unit = when (intent?.action) {
             WidgetActionReceiver.ACTION_SHUFFLE_ALL -> ::shuffleAllForWidget
-            WidgetActionReceiver.ACTION_PLAY -> ::goOnForWidget
+            WidgetActionReceiver.ACTION_PLAY -> ({ goOnForWidget() })
+            WidgetActionReceiver.ACTION_NEXT -> ({ goOnForWidget(QueueSkip.NEXT) })
+            WidgetActionReceiver.ACTION_PREVIOUS -> ({ goOnForWidget(QueueSkip.PREVIOUS) })
             else -> return false
         }
         // The service is exported: only the widget receiver's one-time token counts.
@@ -391,7 +401,10 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** The saved queue goes on; with none (or none of its songs left), Shuffle all. */
-    private fun goOnForWidget() {
+    private fun goOnForWidget(skip: QueueSkip? = null) = goOnWithSavedQueue(skip, orElse = ::shuffleAllForWidget)
+
+    /** Plays the saved queue, after the [skip] if there is one. [orElse]: there is no queue to play. */
+    private fun goOnWithSavedQueue(skip: QueueSkip?, orElse: () -> Unit = {}) {
         val queue = resumeQueue?.invoke() ?: return
         Futures.addCallback(
             queue,
@@ -399,13 +412,15 @@ class PlaybackService : MediaLibraryService() {
                 override fun onSuccess(result: MediaItemsWithStartPosition) {
                     val player = session?.player ?: return
                     player.setMediaItems(result.mediaItems, result.startIndex, result.startPositionMs)
+                    skip?.on(player)
                     player.prepare()
                     player.play()
                 }
 
                 override fun onFailure(t: Throwable) {
+                    val player = session?.player ?: return
                     // A second quick tap finds the queue that the first one started.
-                    if (session?.player?.currentMediaItem == null) shuffleAllForWidget()
+                    if (player.currentMediaItem == null) orElse() else skip?.on(player)
                 }
             },
             MoreExecutors.directExecutor(),
@@ -498,6 +513,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** The car's browse tree, read from the app's last snapshot, off the main thread. */
     private fun carLibrarySession(): CarLibrarySession {
+        QueueReplacements.inThisProcess.keepIn(noBackupFilesDir)
         val store = CarLibraryStore.inThisProcess(this)
         store.addListener(carLibraryChanged)
         carLibraryStore = store
@@ -556,11 +572,13 @@ class PlaybackService : MediaLibraryService() {
             player.removeListener(playStatsListener)
             player.removeListener(failureListener)
             songLeveller?.let(player::removeListener)
+            queueAddresses?.let(player::removeListener)
             player.release()
             release()
         }
         session = null
         songLeveller = null
+        queueAddresses = null
         soundProcessor?.let(SoundEngine.inThisProcess(this)::release)
         soundProcessor = null
         artworkExecutor?.shutdownNow()
@@ -603,7 +621,7 @@ class PlaybackService : MediaLibraryService() {
     /**
      * A song could not be played: log what is needed to find out why, move on to the next song
      * (the player stops in its error state otherwise, with nothing said), and tell Flutter, which
-     * says so in plain words.
+     * says so in plain words. A paused player stays paused, as `prepare` keeps play or pause.
      */
     private fun onSongFailed(player: Player, error: PlaybackException) {
         failuresInARow++
@@ -627,16 +645,15 @@ class PlaybackService : MediaLibraryService() {
         if (next != null) {
             player.seekTo(next, 0)
             player.prepare()
-            player.play()
         }
         if (songId != null) PlaybackFailures.inThisProcess.report(SongFailure(songId, isSkipped = next != null))
     }
 
     /**
      * The watchdog broke a frozen playback thread ([PlaybackWatchdog]): the player failed with
-     * [PlaybackUnfrozenException] and kept the position where the sound stopped. Play on from
-     * there, with the same queue and settings. A second freeze in the same play of a song skips it instead,
-     * so a song that always freezes can't loop.
+     * [PlaybackUnfrozenException] and kept the position where the sound stopped. Go on from there,
+     * playing or paused as before, with the same queue and settings. A second freeze in the same play
+     * of a song skips it instead, so a song that always freezes can't loop.
      */
     private fun onUnfrozen(player: Player, error: PlaybackException) {
         val songId = player.currentMediaItem?.let(::songIdOf)
@@ -644,21 +661,19 @@ class PlaybackService : MediaLibraryService() {
             onSongFailed(player, error)
             return
         }
-        Log.w(TAG, "Playing song $songId on from ${player.currentPosition} ms after the playback thread was unfrozen")
+        Log.w(TAG, "Going on with song $songId at ${player.currentPosition} ms after the playback thread was unfrozen")
         player.seekTo(player.currentMediaItemIndex, player.currentPosition)
         player.prepare()
-        player.play()
     }
 
     /**
      * A decoder sent false float sound before it was heard ([dev.musicplayer.music_player.sound.HiResAudioRenderer]): it now gets
-     * 16-bit, so the song plays on from where it was.
+     * 16-bit, so the song goes on from where it was, playing or paused as before.
      */
     private fun onFalseFloat(player: Player, error: PlaybackException) {
-        Log.w(TAG, "Playing on at ${player.currentPosition} ms with 16-bit decoding", error)
+        Log.w(TAG, "Going on at ${player.currentPosition} ms with 16-bit decoding", error)
         player.seekTo(player.currentMediaItemIndex, player.currentPosition)
         player.prepare()
-        player.play()
     }
 
     /** One line for the watchdog's log. Any thread: each part is safe to read from any thread. */

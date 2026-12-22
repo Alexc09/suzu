@@ -128,11 +128,13 @@ class FakePlayerService implements PlayerService {
     _commandCount++;
     this.openedFileId = openedFileId;
     if (items.isNotEmpty) RangeError.checkValidIndex(startIndex, items);
+    final songIdBefore = _currentItem?.songId;
     _reportCurrentSongLeftQueue();
     _queue
       ..clear()
       ..addAll(items);
     _currentIndex = items.isEmpty ? PlayerState.noIndex : startIndex;
+    if (_currentItem?.songId != songIdBefore) _songOfTheTimerIsOver();
     _positionMs = items.isEmpty ? 0 : startPositionMs;
     _playWhenReady = items.isEmpty ? false : playWhenReady;
     _hasEnded = false;
@@ -148,6 +150,9 @@ class FakePlayerService implements PlayerService {
       _hasEnded = false;
     }
     _playWhenReady = true;
+    // Paused at the end of a song, ExoPlayer is still on it: the next song comes with the next Play.
+    final item = _currentItem;
+    if (item != null && item.durationMs > 0 && _positionMs >= item.durationMs) _goOnAfter(item);
     _changed();
   }
 
@@ -319,24 +324,53 @@ class FakePlayerService implements PlayerService {
     _pitchSemitones = pitchSemitones;
   }
 
-  /// Test helper: the fade lengths asked for through [fadeOutAndPause].
-  final List<int> fadeOutRequests = [];
+  final StreamController<SleepTimerState> _sleepTimers = StreamController.broadcast(sync: true);
+  SleepTimerState _sleepTimer = const SleepTimerOff();
+  Timer? _sleepCountdown;
 
-  /// Whether "pause when this song ends" is on.
-  bool get isPauseAtEndOfSongOn => _isPauseAtEndOfSongOn;
-  bool _isPauseAtEndOfSongOn = false;
-
-  /// The fake has no volume, so the fade is over at once.
   @override
-  Future<void> fadeOutAndPause(int fadeMs) async {
-    fadeOutRequests.add(fadeMs);
-    await pause();
+  SleepTimerState get sleepTimer => _sleepTimer;
+
+  @override
+  Stream<SleepTimerState> get sleepTimers => _sleepTimers.stream;
+
+  @override
+  Future<SleepTimerState> getSleepTimer() async => _sleepTimer;
+
+  /// Counts down here, as in the playback service: it goes on when nobody listens. The fake has no
+  /// volume, so the fade is over at once.
+  @override
+  Future<void> startSleepTimer(int minutes) async {
+    final length = Duration(minutes: minutes);
+    _setSleepTimer(SleepTimerAfterMinutes(minutes, endsAt: _now().add(length)));
+    _sleepCountdown = Timer(length, () {
+      _setSleepTimer(const SleepTimerOff());
+      _playWhenReady = false;
+      _changed();
+    });
   }
 
   @override
-  Future<void> setPauseAtEndOfSong(bool isOn) async {
-    _commandCount++;
-    _isPauseAtEndOfSongOn = isOn;
+  Future<void> startSleepTimerAtEndOfSong() async {
+    if (_currentItem != null) _setSleepTimer(const SleepTimerEndOfSong());
+  }
+
+  @override
+  Future<void> turnOffSleepTimer() async => _setSleepTimer(const SleepTimerOff());
+
+  void _setSleepTimer(SleepTimerState timer) {
+    _sleepCountdown?.cancel();
+    _sleepCountdown = null;
+    _sleepTimer = timer;
+    if (!_sleepTimers.isClosed) _sleepTimers.add(timer);
+  }
+
+  /// The song that the sleep timer waits for ended, was skipped or left the queue: the timer is
+  /// off and the music pauses.
+  void _songOfTheTimerIsOver() {
+    if (_sleepTimer is! SleepTimerEndOfSong) return;
+    _setSleepTimer(const SleepTimerOff());
+    _playWhenReady = false;
   }
 
   @override
@@ -414,6 +448,8 @@ class FakePlayerService implements PlayerService {
   void dispose() {
     _ticker?.cancel();
     _ticker = null;
+    _sleepCountdown?.cancel();
+    _sleepTimers.close();
     _states.close();
     _playEvents.close();
     _failures.close();
@@ -433,12 +469,19 @@ class FakePlayerService implements PlayerService {
   }
 
   void _finishCurrentSong(QueueItem item) {
-    final isPausingHere = _isPauseAtEndOfSongOn;
-    if (isPausingHere) {
-      // Like ExoPlayer's pauseAtEndOfMediaItems: it pauses once and switches itself off.
-      _isPauseAtEndOfSongOn = false;
-      _playWhenReady = false;
+    final isPausingHere = _sleepTimer is SleepTimerEndOfSong;
+    _songOfTheTimerIsOver();
+    final isLast = _repeatMode == RepeatMode.off && _nextIndex(wrapsAround: false) == null;
+    if (isPausingHere && !isLast) {
+      // Like ExoPlayer's pauseAtEndOfMediaItems: it stays at the end of the song until Play.
+      _positionMs = item.durationMs;
+      return;
     }
+    _goOnAfter(item);
+  }
+
+  /// [item] has ended: the next song, the same one again, or the end of the queue.
+  void _goOnAfter(QueueItem item) {
     switch (_repeatMode) {
       case RepeatMode.one:
         _moveTo(_currentIndex, SongPlayOutcome.completed);
@@ -461,6 +504,7 @@ class FakePlayerService implements PlayerService {
     final previous = _currentItem;
     if (previous != null) _emitPlayEvent(previous.songId, previousOutcome);
     _currentIndex = index;
+    if (previousOutcome == SongPlayOutcome.skipped) _songOfTheTimerIsOver();
     _positionMs = 0;
     _hasEnded = false;
   }
@@ -479,6 +523,7 @@ class FakePlayerService implements PlayerService {
     _reportCurrentSongLeftQueue();
     final wasLast = _currentIndex == _queue.length - 1;
     _queue.removeAt(_currentIndex);
+    _songOfTheTimerIsOver();
     _positionMs = 0;
     if (_queue.isEmpty) {
       _currentIndex = PlayerState.noIndex;

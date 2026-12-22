@@ -45,6 +45,8 @@ class AnalysisJobController implements AnalysisProgressSource {
   bool _isDraining = false;
   bool _isDrainWanted = false;
   bool _isDisposed = false;
+
+  /// The end of the last [_serial] work.
   Future<void> _queue = Future.value();
   AnalysisPartVersions? _versions;
 
@@ -247,7 +249,12 @@ class AnalysisJobController implements AnalysisProgressSource {
     _progress.add(next);
   }
 
-  Future<void> _serial(Future<void> Function() work) => _queue = _queue.then((_) => work());
+  /// Runs [work] after every earlier one. The caller gets its error; the next ones still run.
+  Future<void> _serial(Future<void> Function() work) {
+    final run = _queue.then((_) => work());
+    _queue = run.then<void>((_) {}, onError: (_) {});
+    return run;
+  }
 }
 
 /// The screens' view of the job. While a run goes on, every song not still waiting counts as

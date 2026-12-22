@@ -199,7 +199,8 @@ SongTags songTags(
       ? !analysis.hasVocals
       : _isInstrumentalAfter(vocalsFixes.last, analysis.hasVocals);
   final languageSheetFix = _lastSheetFix(fixes, LabelField.language);
-  final isLanguageFixed = fixes.any((f) => f.field == LabelField.language);
+  // "Not Korean" from a label page is no fix that Undo takes away, so it does not mark the row.
+  final isLanguageFixed = languageSheetFix != null;
   final aiShownLanguage = computeLibraryLabels(
     [_guessesOf(analysis, present, scores)],
     const [],
@@ -234,11 +235,7 @@ SongTags songTags(
   final isMix = longFileState.isMix;
 
   final aiBpm = analysis.bpm?.round();
-  final bpm = bpmFix == null
-      ? (isMix ? null : aiBpm)
-      : bpmFix.action == LabelFixAction.set
-      ? int.tryParse(bpmFix.value ?? '')
-      : null;
+  final bpm = tempoInUse(analysis.bpm, userFixes, isMix: isMix)?.round();
   final energy = songEnergy(
     danceability: analysis.danceability,
     moodHappy: analysis.moodHappy,
@@ -247,7 +244,10 @@ SongTags songTags(
   );
   return SongTags(
     styleConfidence: confidence,
-    styleNames: [for (final label in orderedStyles.take(shownStyleCount)) shortStyleName(label)],
+    // A style under two groups is named once.
+    styleNames: {
+      for (final label in orderedStyles) shortStyleName(label),
+    }.take(shownStyleCount).toList(),
     hasVocals: !isInstrumental,
     isVocalsFixed: vocalsFixes.isNotEmpty,
     isVocalsCleared: vocalsFixes.isNotEmpty && vocalsFixes.last.action == LabelFixAction.clear,

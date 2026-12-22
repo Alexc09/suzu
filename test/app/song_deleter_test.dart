@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/delete/song_deleter.dart';
+import 'package:music_player/app/wiring/opened_files.dart';
 import 'package:music_player/data/clock.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
@@ -186,6 +187,36 @@ void main() {
       await failing.undo((outcome as SongsDeleted).deleted);
       expect(trash.trashed, isEmpty);
     });
+  });
+
+  test('with a file opened from another app in the queue: it stays, playing or not', () async {
+    final file = songOfOpenedFile(const OpenedFile(songId: -1, title: 'Voice note'));
+    await h.dispose();
+    h = await PlayerHarness.start(
+      songCount: 6,
+      overrides: [
+        songTrashServiceProvider.overrideWithValue(trash),
+        openedFileSongProvider.overrideWithValue((id) async => id == -1 ? file : null),
+      ],
+    );
+    final [a, b, c, ...] = h.songIds;
+    await h.controller.playSongs([a, -1, b, c], listName: 'Voice note', openedFileId: -1);
+
+    // The song before it plays and is deleted: the file is next.
+    final first = await deleter().delete([a]) as SongsDeleted;
+    expect(h.queue, [-1, b, c]);
+    expect(h.player.state.currentSongId, -1);
+
+    // The file plays on when a song after it is deleted.
+    final second = await deleter().delete([c]) as SongsDeleted;
+    expect(h.queue, [-1, b]);
+    expect(h.player.state.currentSongId, -1);
+
+    await deleter().undo(second.deleted);
+    expect(h.queue, [-1, b, c]);
+    await deleter().undo(first.deleted);
+    expect(h.queue, [a, -1, b, c]);
+    expect(h.player.state.currentSongId, -1);
   });
 }
 

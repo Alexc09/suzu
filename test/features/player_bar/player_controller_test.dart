@@ -50,6 +50,22 @@ void main() {
       expect(h.session.listName, 'Rainy Day Mix');
     });
 
+    test('a song that is in the list twice starts at the row tapped', () async {
+      final [a, b, c, d, e, ...] = h.songIds;
+      await h.controller.playSongs([a, b, c, a, d, e], listName: 'Road trip', startIndex: 3);
+      expect(h.queue, [a, b, c, a, d, e]);
+      expect(h.player.state.currentIndex, 3);
+    });
+
+    test('songs that are gone are left out and the start moves with them', () async {
+      final [a, b, c, ...] = h.songIds;
+      const gone = 9999;
+      await h.controller.playSongs([gone, a, gone, b, c], listName: 'Road trip', startIndex: 3);
+      expect(h.player.state.currentSongId, b);
+      await h.controller.playSongs([a, b, gone], listName: 'Road trip', startIndex: 2);
+      expect(h.player.state.currentSongId, b, reason: 'nothing comes after the song that is gone');
+    });
+
     test('playing a new list clears the Added by you marks', () async {
       await h.controller.playSongs(
         ids.sublist(0, 4),

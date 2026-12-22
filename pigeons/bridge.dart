@@ -269,17 +269,6 @@ abstract class PlayerHostApi {
   @async
   void setSpeedAndPitch(double speed, double pitchSemitones);
 
-  /// Sleep timer: eases the volume down to nothing over [fadeMs], then pauses. Play or pause
-  /// while it runs turns it back, and the volume returns for the next play.
-  @async
-  void fadeOutAndPause(int fadeMs);
-
-  /// Sleep timer "End of this song": while on, the player pauses when the song playing now
-  /// ends (ExoPlayer pauseAtEndOfMediaItems). It turns itself off after it pauses; call it with
-  /// false to cancel.
-  @async
-  void setPauseAtEndOfSong(bool isOn);
-
   /// What only the app knows about the song playing now, for the media notification, the lock
   /// screen and the home-screen widgets: [songId] is null with nothing playing; [isFavourite] is
   /// the heart; [shuffle] is the shuffle that is on, and [shuffleAfterTap] the one a tap on Shuffle
@@ -309,9 +298,10 @@ abstract class PlayerHostApi {
   OpenedFile? readOpenedFile(int songId);
 
   /// The queue the playback service set up by itself and the app has not heard about: the
-  /// widget's "Shuffle all" or Android Auto's Library › Shuffle all pressed while the app was not
-  /// running. Asking clears it. The app asks at start-up; while it runs it gets
+  /// widget's "Shuffle all" or anything started from Android Auto while the app was not running
+  /// (also when Android ended the process since). Asking clears it. The app asks at start-up; while it runs it gets
   /// [PlayerEvents.onQueueReplacedByService] instead.
+  @async
   ServiceQueueReplacement? takeQueueReplacement();
 
   /// Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
@@ -403,9 +393,9 @@ abstract class PlayerEvents {
   /// A tap on a widget asked the app to open something: call [PlayerHostApi.takeOpenRequest].
   void onOpenRequested();
 
-  /// The playback service replaced the queue by itself (the widget's or Android Auto's Shuffle
-  /// all): the app shows the new list. [source] is as in [ServiceQueueReplacement].
-  void onQueueReplacedByService(List<int> songIds, String source);
+  /// The playback service replaced the queue by itself (the widget's Shuffle all, or anything
+  /// started from Android Auto): the app shows the new list.
+  void onQueueReplacedByService(ServiceQueueReplacement change);
 }
 
 // Async because each call starts or waits on another screen, or writes files.
@@ -1390,15 +1380,32 @@ abstract class PlaybackSettingsHostApi {
   void setPlaybackSettings(PlaybackSettings settings);
 }
 
-/// A queue the playback service replaced by itself, as the whole library in random order.
+/// A queue the playback service replaced by itself.
 class ServiceQueueReplacement {
-  ServiceQueueReplacement({required this.songIds, required this.source});
+  ServiceQueueReplacement({
+    required this.songIds,
+    required this.source,
+    this.listKind,
+    this.listId,
+    this.listName,
+  });
 
   /// The app's song ids in queue order.
   List<int> songIds;
 
-  /// `widgetShuffleAll` (the home-screen widget) or `carShuffleAll` (Android Auto).
+  /// `widgetShuffleAll` (the home-screen widget) or `carShuffleAll` (Android Auto): the whole
+  /// library in random order. `carList`: a list or song started from Android Auto.
   String source;
+
+  /// Which list, for `carList`: the name of a Dart ListSource (`playlist`).
+  String? listKind;
+
+  /// Which playlist, smart playlist or mix (its index) it is.
+  int? listId;
+
+  /// The list's name as the app shows it. Null or empty when the app has its own word for it
+  /// (Favourites, an unknown artist).
+  String? listName;
 }
 
 // ---------------------------------------------------------------------------
@@ -1734,4 +1741,47 @@ abstract class ChordEvents {
   void onFinished(int songId, ChordModelChoice model, SongChordsData chords);
 
   void onFailed(int songId, ChordModelChoice model, ChordFailureReason reason);
+}
+
+// ---------------------------------------------------------------------------
+// The sleep timer. It runs in the playback service, so it also stops the music after the app was
+// closed; the app starts it, shows it and turns it off.
+
+enum SleepTimerKind { off, afterMinutes, endOfSong }
+
+class SleepTimerData {
+  SleepTimerData({required this.kind, required this.minutes, required this.remainingMs});
+
+  SleepTimerKind kind;
+
+  /// The choice the timer started with; 0 for the other kinds.
+  int minutes;
+
+  /// How long until the music fades out; 0 for the other kinds.
+  int remainingMs;
+}
+
+@HostApi()
+abstract class SleepTimerHostApi {
+  /// The music fades out and pauses after [minutes]. Replaces a timer that is on.
+  @async
+  void startSleepTimer(int minutes);
+
+  /// The music pauses when the song playing now ends, or at once when it is skipped. Replaces a
+  /// timer that is on. Does nothing without a song.
+  @async
+  void startSleepTimerAtEndOfSong();
+
+  @async
+  void turnOffSleepTimer();
+
+  @async
+  SleepTimerData getSleepTimer();
+}
+
+/// Kotlin → Flutter.
+@FlutterApi()
+abstract class SleepTimerEvents {
+  /// Started, turned off, or over.
+  void onSleepTimerChanged(SleepTimerData timer);
 }

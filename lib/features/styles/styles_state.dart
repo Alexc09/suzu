@@ -5,7 +5,7 @@ import 'package:music_player/data/logic/labels.dart';
 /// A label: a style ("Pop---K-pop"), a language ("ja"), or a Mood or
 /// Instrument tag ("party", "piano"). Its on-screen name comes from
 /// `labelName` (label_row.dart), because Mood and Instrument names are
-/// translated.
+/// translated. A style is the same key under either of its groups (`isSameStyle`).
 @immutable
 class LabelKey {
   const LabelKey(this.kind, this.label);
@@ -33,10 +33,13 @@ class LabelKey {
   };
 
   @override
-  bool operator ==(Object other) => other is LabelKey && other.kind == kind && other.label == label;
+  bool operator ==(Object other) =>
+      other is LabelKey && other.kind == kind && other._identity == _identity;
+
+  String get _identity => labelIdentity(kind, label);
 
   @override
-  int get hashCode => Object.hash(kind, label);
+  int get hashCode => Object.hash(kind, _identity);
 
   @override
   String toString() => 'LabelKey(${kind.name}, $label)';
@@ -66,14 +69,15 @@ class LabelWithCount {
   int get hashCode => Object.hash(key, songCount);
 }
 
-/// A song the user took out of a label ("Not K-pop"), with the fix to undo.
+/// A song the user took out of a label ("Not K-pop"), with the fixes to undo: more than one when
+/// it was taken out of a style under both of its groups.
 /// [family] says the fix is a Mood or Instrument fix (`tag_family_fixes`);
 /// null for a style or language fix.
 @immutable
 class RemovedSong {
-  const RemovedSong({required this.songId, required this.fixId, this.family});
+  const RemovedSong({required this.songId, required this.fixIds, this.family});
   final int songId;
-  final int fixId;
+  final List<int> fixIds;
   final TagFamily? family;
 }
 
@@ -86,7 +90,7 @@ class StylesState {
     required this.labels,
     required this.countByLabel,
     required this.pinned,
-    required this.hiddenFixIdByLabel,
+    required this.hiddenFixIdsByLabel,
     required this.removedByLabel,
   });
 
@@ -103,14 +107,15 @@ class StylesState {
   /// In the user's order.
   final List<LabelKey> pinned;
 
-  /// Labels hidden with "Hide this label", with the fix that hides them.
-  final Map<LabelKey, int> hiddenFixIdByLabel;
+  /// Labels hidden with "Hide this label", with the fixes that hide them (more than
+  /// one when a style was hidden under both of its groups).
+  final Map<LabelKey, List<int>> hiddenFixIdsByLabel;
   final Map<LabelKey, List<RemovedSong>> removedByLabel;
 
   bool get hasAnalysisStarted => analysedSongCount > 0;
 
   bool isPinned(LabelKey key) => pinned.contains(key);
-  bool isHidden(LabelKey key) => hiddenFixIdByLabel.containsKey(key);
+  bool isHidden(LabelKey key) => hiddenFixIdsByLabel.containsKey(key);
   int countOf(LabelKey key) => countByLabel[key] ?? 0;
 
   /// Labels with songs of [kind], not hidden, most songs first, then name.
@@ -136,7 +141,9 @@ class StylesState {
   /// Whether the song with [songId] shows [key] after the user's fixes.
   bool songHasLabel(int songId, LabelKey key) =>
       switch (key.kind) {
-        LabelKind.style => labels.stylesBySongId[songId]?.contains(key.label),
+        LabelKind.style => labels.stylesBySongId[songId]?.any(
+          (style) => isSameStyle(style, key.label),
+        ),
         LabelKind.language => labels.languageBySongId[songId] == key.label,
         LabelKind.mood => labels.families.moodsBySongId[songId]?.contains(key.mood),
         LabelKind.instrument => labels.families.instrumentsBySongId[songId]?.contains(
@@ -170,20 +177,12 @@ int _compareNames(LabelKey a, LabelKey b) {
 
 int _tagIndex(LabelKey key) => key.mood?.index ?? key.instrumentTag?.index ?? -1;
 
-/// Counts every label in [labels], hidden ones included (the counts in
-/// [LibraryLabels] leave hidden labels out, but the picker shows them).
+/// Every label in [labels] with its song count, hidden ones included (the picker shows them).
 Map<LabelKey, int> countAllLabels(LibraryLabels labels) {
-  final counts = <LabelKey, int>{};
-  for (final styles in labels.stylesBySongId.values) {
-    for (final style in styles) {
-      final key = LabelKey(LabelKind.style, style);
-      counts[key] = (counts[key] ?? 0) + 1;
-    }
-  }
-  for (final language in labels.languageBySongId.values) {
-    final key = LabelKey(LabelKind.language, language);
-    counts[key] = (counts[key] ?? 0) + 1;
-  }
+  final counts = <LabelKey, int>{
+    for (final count in [...labels.allStyleCounts, ...labels.allLanguageCounts])
+      LabelKey(count.kind, count.label): count.songCount,
+  };
   final families = labels.families;
   for (final count in [...families.allMoodCounts, ...families.allInstrumentCounts]) {
     final kind = switch (count.family) {

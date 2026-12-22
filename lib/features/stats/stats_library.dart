@@ -53,10 +53,11 @@ List<StatsLabelCount> _top(List<LabelCount> counts, LabelKind kind, int shown) =
     (name: labelDisplayName(kind, count.label), songCount: count.songCount),
 ];
 
-/// Reloads when songs change (a scan, Delete from phone) and when new tags arrive.
+/// Reloads when songs change (a scan, Delete from phone) and, with the AI features on, when their
+/// tags do (new ones, or a fix made in the player above this page).
 final statsLibraryProvider = FutureProvider.autoDispose<StatsLibrary>((ref) async {
-  ref.watch(analysisResultsRevisionProvider);
   final isAiOn = ref.watch(aiEnabledProvider);
+  if (isAiOn) ref.watch(analysisResultsRevisionProvider);
   final library = ref.read(libraryRepositoryProvider);
   final changes = library.watchSongsChanged().listen((_) => ref.invalidateSelf());
   ref.onDispose(changes.cancel);

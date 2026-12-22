@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../core/shuffle/list_source.dart';
 import '../core/shuffle/shuffle_choice.dart';
 import 'bridge/bridge.g.dart' as pg;
 import 'bridge/bridge_converters.dart';
@@ -8,21 +9,29 @@ import 'player_service.dart';
 
 /// [PlayerService] backed by the Kotlin playback service.
 class PigeonPlayerService implements PlayerService {
-  PigeonPlayerService({pg.PlayerHostApi? hostApi, pg.QueueEditHostApi? queueEditApi})
-    : _hostApi = hostApi ?? pg.PlayerHostApi(),
-      _queueEditApi = queueEditApi ?? pg.QueueEditHostApi() {
+  PigeonPlayerService({
+    pg.PlayerHostApi? hostApi,
+    pg.QueueEditHostApi? queueEditApi,
+    pg.SleepTimerHostApi? sleepTimerApi,
+  }) : _hostApi = hostApi ?? pg.PlayerHostApi(),
+       _queueEditApi = queueEditApi ?? pg.QueueEditHostApi(),
+       _sleepTimerApi = sleepTimerApi ?? pg.SleepTimerHostApi() {
     pg.PlayerEvents.setUp(_PlayerEventsReceiver(this));
+    pg.SleepTimerEvents.setUp(_SleepTimerEventsReceiver(this));
   }
 
   final pg.PlayerHostApi _hostApi;
   final pg.QueueEditHostApi _queueEditApi;
+  final pg.SleepTimerHostApi _sleepTimerApi;
   final StreamController<PlayerState> _states = StreamController.broadcast();
   final StreamController<SongPlayEvent> _playEvents = StreamController.broadcast();
   final StreamController<SongFailure> _failures = StreamController.broadcast();
   final StreamController<NowPlayingExtrasTap> _extrasTaps = StreamController.broadcast();
   final StreamController<void> _openRequests = StreamController.broadcast();
   final StreamController<ServiceQueueChange> _queueChanges = StreamController.broadcast();
+  final StreamController<SleepTimerState> _sleepTimers = StreamController.broadcast();
   PlayerState _state = PlayerState.empty;
+  SleepTimerState _sleepTimer = const SleepTimerOff();
 
   @override
   PlayerState get state => _state;
@@ -112,10 +121,25 @@ class PigeonPlayerService implements PlayerService {
       _hostApi.setSpeedAndPitch(speed, pitchSemitones);
 
   @override
-  Future<void> fadeOutAndPause(int fadeMs) => _hostApi.fadeOutAndPause(fadeMs);
+  SleepTimerState get sleepTimer => _sleepTimer;
 
   @override
-  Future<void> setPauseAtEndOfSong(bool isOn) => _hostApi.setPauseAtEndOfSong(isOn);
+  Stream<SleepTimerState> get sleepTimers => _sleepTimers.stream;
+
+  @override
+  Future<SleepTimerState> getSleepTimer() async {
+    _publishSleepTimer(await _sleepTimerApi.getSleepTimer());
+    return _sleepTimer;
+  }
+
+  @override
+  Future<void> startSleepTimer(int minutes) => _sleepTimerApi.startSleepTimer(minutes);
+
+  @override
+  Future<void> startSleepTimerAtEndOfSong() => _sleepTimerApi.startSleepTimerAtEndOfSong();
+
+  @override
+  Future<void> turnOffSleepTimer() => _sleepTimerApi.turnOffSleepTimer();
 
   @override
   Future<void> setNowPlayingExtras({
@@ -149,7 +173,11 @@ class PigeonPlayerService implements PlayerService {
   @override
   Future<ServiceQueueChange?> takeQueueChange() async {
     final change = await _hostApi.takeQueueReplacement();
-    return change == null ? null : _queueChangeOf(change.songIds, change.source);
+    // One that came before anybody listened: Kotlin has forgotten it, but it is the newer one unless
+    // Kotlin has another.
+    final unheard = _unheardQueueChange;
+    _unheardQueueChange = null;
+    return change == null ? unheard : _queueChangeOf(change);
   }
 
   @override
@@ -173,6 +201,8 @@ class PigeonPlayerService implements PlayerService {
   @override
   void dispose() {
     pg.PlayerEvents.setUp(null);
+    pg.SleepTimerEvents.setUp(null);
+    _sleepTimers.close();
     _states.close();
     _playEvents.close();
     _failures.close();
@@ -184,6 +214,11 @@ class PigeonPlayerService implements PlayerService {
   void _publish(PlayerState newState) {
     _state = newState;
     if (!_states.isClosed) _states.add(newState);
+  }
+
+  void _publishSleepTimer(pg.SleepTimerData timer) {
+    _sleepTimer = sleepTimerFromBridge(timer, DateTime.now());
+    if (!_sleepTimers.isClosed) _sleepTimers.add(_sleepTimer);
   }
 
   void _publishPlayEvent(SongPlayEvent event) {
@@ -199,14 +234,30 @@ class PigeonPlayerService implements PlayerService {
   }
 
   /// Null for a source this app version does not know.
-  static ServiceQueueChange? _queueChangeOf(List<int> songIds, String sourceName) {
-    final source = ServiceQueueSource.fromWireName(sourceName);
-    return source == null ? null : ServiceQueueChange(songIds: songIds, source: source);
+  static ServiceQueueChange? _queueChangeOf(pg.ServiceQueueReplacement change) {
+    final source = ServiceQueueSource.fromWireName(change.source);
+    if (source == null) return null;
+    final listKind = change.listKind;
+    return ServiceQueueChange(
+      songIds: change.songIds,
+      source: source,
+      list: listKind == null
+          ? null
+          : (
+              source: ListSource.values.asNameMap()[listKind] ?? ListSource.other,
+              id: change.listId,
+              name: change.listName,
+            ),
+    );
   }
 
-  void _publishQueueChange(List<int> songIds, String sourceName) {
-    final change = _queueChangeOf(songIds, sourceName);
-    if (change != null && !_queueChanges.isClosed) _queueChanges.add(change);
+  ServiceQueueChange? _unheardQueueChange;
+
+  void _publishQueueChange(pg.ServiceQueueReplacement replacement) {
+    final change = _queueChangeOf(replacement);
+    if (change == null || _queueChanges.isClosed) return;
+    if (!_queueChanges.hasListener) _unheardQueueChange = change;
+    _queueChanges.add(change);
   }
 
   void _publishOpenRequest() {
@@ -248,6 +299,15 @@ class _PlayerEventsReceiver implements pg.PlayerEvents {
   void onOpenRequested() => _service._publishOpenRequest();
 
   @override
-  void onQueueReplacedByService(List<int> songIds, String source) =>
-      _service._publishQueueChange(songIds, source);
+  void onQueueReplacedByService(pg.ServiceQueueReplacement change) =>
+      _service._publishQueueChange(change);
+}
+
+class _SleepTimerEventsReceiver implements pg.SleepTimerEvents {
+  _SleepTimerEventsReceiver(this._service);
+
+  final PigeonPlayerService _service;
+
+  @override
+  void onSleepTimerChanged(pg.SleepTimerData timer) => _service._publishSleepTimer(timer);
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide RepeatMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
@@ -9,6 +9,7 @@ import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/features/player_bar/player_controller.dart';
 import 'package:music_player/features/player_bar/song_queue_items.dart';
 import 'package:music_player/features/queue/queue_page.dart';
 import 'package:music_player/platform/models.dart';
@@ -157,5 +158,83 @@ void main() {
 
     expect(h.session.listName, 'Rainy Day Mix');
     expect(h.session.isShuffleOn, isFalse);
+  });
+
+  group('a list started from Android Auto', () {
+    Future<List<QueueItem>> itemsOf(List<int> ids) async {
+      final songs = await h.container.read(libraryRepositoryProvider).songsByIds(ids);
+      return [for (final id in ids) queueItemForSong(songs.firstWhere((song) => song.id == id))];
+    }
+
+    ServiceQueueChange carList(List<int> songIds, ListSource source, {int? id, String? name}) =>
+        ServiceQueueChange(
+          songIds: songIds,
+          source: ServiceQueueSource.carList,
+          list: (source: source, id: id, name: name),
+        );
+
+    testWidgets('is the list that plays in the app, and Shuffle works on it', (tester) async {
+      await start(tester);
+      await tester.runAsync(
+        () => h.controller.playSongs(h.songIds.sublist(0, 3), listName: 'Rainy Day Mix'),
+      );
+      h.container.read(serviceQueueSyncProvider);
+      final ids = h.songIds.sublist(3);
+      final items = (await tester.runAsync(() => itemsOf(ids)))!;
+      h.player.emitQueueChange(
+        carList(ids, ListSource.playlist, id: 9, name: 'Road trip'),
+        items: items,
+      );
+      await settle(tester);
+
+      expect(find.text('Playing from Road trip'), findsOneWidget);
+      expect((h.session.source, h.session.listId), (ListSource.playlist, 9));
+      expect(h.session.isShuffleOn, isFalse);
+      expect(h.queue, ids, reason: 'the queue is left as it is');
+
+      await tester.runAsync(() => h.controller.setShuffle(ShuffleKind.random));
+      expect(h.queue.toSet(), ids.toSet());
+      await tester.runAsync(() => h.controller.setShuffle(ShuffleKind.off));
+      expect(h.queue, ids);
+    });
+
+    testWidgets('has the name it has when it is started in the app', (tester) async {
+      await start(tester);
+      h.container.read(serviceQueueSyncProvider);
+      final ids = h.songIds.sublist(0, 2);
+      final items = (await tester.runAsync(() => itemsOf(ids)))!;
+      for (final (source, name, shown) in [
+        (ListSource.favourites, null, 'Favourites'),
+        (ListSource.recentlyPlayed, null, 'Recently played'),
+        (ListSource.folder, 'Anime/OST', 'Anime/OST'),
+        (ListSource.folder, '', '(Music root)'),
+        (ListSource.artist, '', 'Unknown artist'),
+        (ListSource.search, null, 'Search'),
+        (ListSource.search, 'glass harbour', 'Search “glass harbour”'),
+        (ListSource.other, 'Ember Road', 'Ember Road'),
+      ]) {
+        h.player.emitQueueChange(carList(ids, source, name: name), items: items);
+        await settle(tester);
+        expect((h.session.source, h.session.listName), (source, shown));
+      }
+    });
+
+    testWidgets('while the app was closed and Android ended it: right after the saved queue is '
+        'back, without the songs that are gone', (tester) async {
+      await start(tester);
+      final ids = h.songIds.sublist(2, 6);
+      final left = [ids[0], ids[2], ids[3]];
+      final items = (await tester.runAsync(() => itemsOf(left)))!;
+      h.player
+        ..savedQueue = (items: items, index: 1, positionMs: 0, repeatMode: RepeatMode.off)
+        ..leaveQueueChange(carList(ids, ListSource.smartPlaylist, id: 4, name: 'Calm evenings'));
+      h.container.invalidate(playerControllerProvider);
+      h.container.read(serviceQueueSyncProvider);
+      await settle(tester);
+
+      expect(h.queue, left);
+      expect(h.session.listName, 'Calm evenings');
+      expect((h.session.source, h.session.listId), (ListSource.smartPlaylist, 4));
+    });
   });
 }
