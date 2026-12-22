@@ -143,6 +143,8 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             secondFreezeRule.onSongStarted()
+            // A new queue: the songs that failed in the one before don't count for it.
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) failuresInARow = 0
         }
     }
     private val playStatsListener = object : Player.Listener {
@@ -603,7 +605,7 @@ class PlaybackService : MediaLibraryService() {
     /**
      * A song could not be played: log what is needed to find out why, move on to the next song
      * (the player stops in its error state otherwise, with nothing said), and tell Flutter, which
-     * says so in plain words.
+     * says so in plain words. A paused player stays paused, as `prepare` keeps play or pause.
      */
     private fun onSongFailed(player: Player, error: PlaybackException) {
         failuresInARow++
@@ -627,16 +629,15 @@ class PlaybackService : MediaLibraryService() {
         if (next != null) {
             player.seekTo(next, 0)
             player.prepare()
-            player.play()
         }
         if (songId != null) PlaybackFailures.inThisProcess.report(SongFailure(songId, isSkipped = next != null))
     }
 
     /**
      * The watchdog broke a frozen playback thread ([PlaybackWatchdog]): the player failed with
-     * [PlaybackUnfrozenException] and kept the position where the sound stopped. Play on from
-     * there, with the same queue and settings. A second freeze in the same play of a song skips it instead,
-     * so a song that always freezes can't loop.
+     * [PlaybackUnfrozenException] and kept the position where the sound stopped. Go on from there,
+     * playing or paused as before, with the same queue and settings. A second freeze in the same play
+     * of a song skips it instead, so a song that always freezes can't loop.
      */
     private fun onUnfrozen(player: Player, error: PlaybackException) {
         val songId = player.currentMediaItem?.let(::songIdOf)
@@ -644,21 +645,19 @@ class PlaybackService : MediaLibraryService() {
             onSongFailed(player, error)
             return
         }
-        Log.w(TAG, "Playing song $songId on from ${player.currentPosition} ms after the playback thread was unfrozen")
+        Log.w(TAG, "Going on with song $songId at ${player.currentPosition} ms after the playback thread was unfrozen")
         player.seekTo(player.currentMediaItemIndex, player.currentPosition)
         player.prepare()
-        player.play()
     }
 
     /**
      * A decoder sent false float sound before it was heard ([dev.musicplayer.music_player.sound.HiResAudioRenderer]): it now gets
-     * 16-bit, so the song plays on from where it was.
+     * 16-bit, so the song goes on from where it was, playing or paused as before.
      */
     private fun onFalseFloat(player: Player, error: PlaybackException) {
-        Log.w(TAG, "Playing on at ${player.currentPosition} ms with 16-bit decoding", error)
+        Log.w(TAG, "Going on at ${player.currentPosition} ms with 16-bit decoding", error)
         player.seekTo(player.currentMediaItemIndex, player.currentPosition)
         player.prepare()
-        player.play()
     }
 
     /** One line for the watchdog's log. Any thread: each part is safe to read from any thread. */
