@@ -20,6 +20,7 @@ import '../../core/widgets/settings_group.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/providers.dart';
 import '../../platform/models.dart';
+import 'dropped_song.dart';
 import 'queue_group_heading.dart';
 import 'queue_history.dart';
 import 'queue_host.dart';
@@ -215,7 +216,8 @@ class _ShuffleRow extends StatelessWidget {
 
 /// One reorderable group; a song moves only inside its group (spec §4.17). While a finger holds a
 /// song the group shows the songs as they were when the drag began: the next song may start
-/// meanwhile, and its rows would then hold other songs than the finger took and passed.
+/// meanwhile, and its rows would then hold other songs than the finger took and passed. A dropped
+/// song stays where it was dropped while the player still moves it.
 class _Group extends ConsumerStatefulWidget {
   const _Group({super.key, required this.entries});
 
@@ -228,6 +230,12 @@ class _Group extends ConsumerStatefulWidget {
 class _GroupState extends ConsumerState<_Group> {
   /// Null while no song is dragged.
   List<QueueEntry>? _entriesAtDragStart;
+
+  /// Counts the drags, so the end of one does not end the next.
+  int _drag = 0;
+
+  /// The songs the player still moves, in the order they were dropped.
+  final List<DroppedSong> _dropped = [];
 
   Future<void> _withUndo(Future<QueueUndo> Function() change, String message) async {
     final host = ref.read(queueHostProvider);
@@ -243,18 +251,30 @@ class _GroupState extends ConsumerState<_Group> {
     }
   }
 
-  void _drop(List<QueueEntry> entries, int from, int to) {
+  Future<void> _drop(List<QueueEntry> entries, int from, int to) async {
     if (to == from) return;
     final others = [...entries]..removeAt(from);
-    unawaited(
-      ref
-          .read(queueViewModelProvider.notifier)
-          .move(entries[from], above: others.sublist(0, to), below: others.sublist(to)),
+    final song = DroppedSong(
+      entries[from],
+      above: others.sublist(0, to),
+      below: others.sublist(to),
     );
+    setState(() {
+      _entriesAtDragStart = null;
+      _dropped.add(song);
+    });
+    try {
+      await ref
+          .read(queueViewModelProvider.notifier)
+          .move(song.entry, above: song.above, below: song.below);
+    } finally {
+      // Moved or not, the queue itself is right now.
+      if (mounted) setState(() => _dropped.remove(song));
+    }
   }
 
-  void _onDragOver() {
-    if (mounted) setState(() => _entriesAtDragStart = null);
+  void _onDragOver(int drag) {
+    if (mounted && drag == _drag) setState(() => _entriesAtDragStart = null);
   }
 
   @override
@@ -262,12 +282,20 @@ class _GroupState extends ConsumerState<_Group> {
     final l10n = AppLocalizations.of(context);
     final viewModel = ref.read(queueViewModelProvider.notifier);
     final deleteSongs = ref.watch(deleteSongsProvider);
-    final entries = _entriesAtDragStart ?? widget.entries;
+    final entries =
+        _entriesAtDragStart ??
+        _dropped.fold<List<QueueEntry>>(widget.entries, (shown, song) => song.placedIn(shown));
     return SliverReorderableList(
       itemCount: entries.length,
-      onReorderStart: (_) => _entriesAtDragStart = entries,
-      proxyDecorator: (row, _, _) => _DraggedRow(onGone: _onDragOver, child: row),
-      onReorderItem: (from, to) => _drop(entries, from, to),
+      onReorderStart: (_) {
+        _drag++;
+        _entriesAtDragStart = entries;
+      },
+      proxyDecorator: (row, _, _) {
+        final drag = _drag;
+        return _DraggedRow(onGone: () => _onDragOver(drag), child: row);
+      },
+      onReorderItem: (from, to) => unawaited(_drop(entries, from, to)),
       itemBuilder: (context, index) {
         final entry = entries[index];
         return QueueRow(

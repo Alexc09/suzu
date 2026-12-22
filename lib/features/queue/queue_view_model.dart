@@ -228,18 +228,26 @@ class QueueViewModel extends Notifier<QueueViewState?> {
   Future<void> playAt(QueueEntry entry) =>
       ref.read(playerServiceProvider).skipToIndex(entry.queueIndex);
 
-  /// Moves a song inside its group, to between the songs [above] and [below] it there.
+  /// Moves a song inside its group, to between the songs [above] and [below] it there. When this
+  /// is done, the page's state has the song in its new place.
   Future<void> move(
     QueueEntry entry, {
     required List<QueueEntry> above,
     required List<QueueEntry> below,
-  }) => ref
-      .read(queueHostProvider)
-      .moveSong(
-        entry.place,
-        above: [for (final other in above) other.place],
-        below: [for (final other in below) other.place],
-      );
+  }) async {
+    final player = ref.read(playerServiceProvider);
+    await ref
+        .read(queueHostProvider)
+        .moveSong(
+          entry.place,
+          above: [for (final other in above) other.place],
+          below: [for (final other in below) other.place],
+        );
+    final playerState = await player.getState();
+    if (!ref.mounted) return;
+    _playerState = playerState;
+    await _loadMissingSongs();
+  }
 
   Future<QueueUndo> remove(QueueEntry entry) =>
       ref.read(queueHostProvider).removeAt(entry.queueIndex);

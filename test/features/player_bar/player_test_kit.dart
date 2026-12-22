@@ -33,17 +33,9 @@ const harnessArtists = ['Made-up Band', 'Imaginary Duo', 'Pretend Singer'];
 /// An in-memory library, a [FakePlayerService] on hand-fired timers, and a container with
 /// [PlayerController] already listening to the player. Dispose in `tearDown`.
 class PlayerHarness {
-  PlayerHarness._(
-    this.db,
-    this.timers,
-    this.player,
-    this.container,
-    this.songIds,
-  ) {
+  PlayerHarness._(this.db, this.timers, this.player, this.container, this.songIds) {
     player.playEvents.listen(playEvents.add);
-    container.read(
-      playerControllerProvider.notifier,
-    ); // Starts following the player.
+    container.read(playerControllerProvider.notifier); // Starts following the player.
   }
 
   /// Seeds [songCount] made-up songs. [library] replaces the plain fake (no covers); [player]
@@ -61,9 +53,7 @@ class PlayerHarness {
       for (var i = 0; i < songCount; i++)
         scannedSong(
           i + 1,
-          title: i < harnessTitles.length
-              ? harnessTitles[i]
-              : 'Made-up Song ${i + 1}',
+          title: i < harnessTitles.length ? harnessTitles[i] : 'Made-up Song ${i + 1}',
           artist: harnessArtists[i % harnessArtists.length],
           album: 'Album ${i % harnessArtists.length}',
         ),
@@ -90,8 +80,7 @@ class PlayerHarness {
   /// Every play event (skipped / completed) the player sent.
   final List<SongPlayEvent> playEvents = [];
 
-  PlayerController get controller =>
-      container.read(playerControllerProvider.notifier);
+  PlayerController get controller => container.read(playerControllerProvider.notifier);
   PlaybackSession get session => container.read(playerControllerProvider);
   List<int> get queue => player.state.queueSongIds;
 
@@ -147,7 +136,8 @@ List<int> clustersOf(PlayerHarness h, List<int> songIds, int clusterCount) => [
 
 /// The fake player, with [replaceUpcoming] held back until [hold] completes, or failing with
 /// [failure]; [setQueue] is held back by [setQueueHold] or fails with [setQueueFailure],
-/// [getState] by [getStateHold] and [restoreSavedQueue] by [restoreHold].
+/// [getState] by [getStateHold] and [restoreSavedQueue] by [restoreHold]. [moveItem] waits for
+/// [moveHold], or fails with [moveFailure]; [states] tells of changes only after [statesHold].
 class HeldQueuePlayer extends FakePlayerService {
   HeldQueuePlayer({super.periodicTimer});
 
@@ -157,12 +147,29 @@ class HeldQueuePlayer extends FakePlayerService {
   Object? setQueueFailure;
   Completer<void>? getStateHold;
   Completer<void>? restoreHold;
+  Completer<void>? moveHold;
+  Object? moveFailure;
+  Completer<void>? statesHold;
   int replaceCount = 0;
 
   @override
   Future<bool> restoreSavedQueue() async {
     await restoreHold?.future;
     return super.restoreSavedQueue();
+  }
+
+  @override
+  Stream<PlayerState> get states => super.states.asyncMap((state) async {
+    await statesHold?.future;
+    return state;
+  });
+
+  @override
+  Future<void> moveItem(int from, int to) async {
+    await moveHold?.future;
+    final error = moveFailure;
+    if (error != null) throw error;
+    return super.moveItem(from, to);
   }
 
   @override
