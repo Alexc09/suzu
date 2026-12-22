@@ -84,7 +84,7 @@ final _savedChordsProvider = StreamProvider.autoDispose.family<SongChords?, Chor
   job,
 ) async* {
   final durationMs = await ref.watch(
-    nowPlayingSongProvider(job.songId).selectAsync((details) => details.song.durationMs),
+    songRowProvider(job.songId).selectAsync((song) => song.durationMs),
   );
   yield* ref
       .watch(chordsRepositoryProvider)
@@ -100,7 +100,7 @@ final _workProvider = Provider.autoDispose.family<ChordWork?, ChordJob>((ref, jo
   final saved = ref.watch(_savedChordsProvider(job));
   if (saved.value != null) return (stage: ChordWorkStage.ready, progress: 1);
   final durationMs = ref.watch(
-    nowPlayingSongProvider(job.songId).select((details) => details.value?.song.durationMs),
+    songRowProvider(job.songId).select((song) => song.value?.durationMs),
   );
   final isWaiting = ref.watch(chordAnalysisProvider.select((jobs) => isChordJobWaiting(jobs, job)));
   return switch (ref.watch(chordAnalysisProvider.select((jobs) => jobs[job]))) {
@@ -137,7 +137,7 @@ final songChordChoiceProvider = Provider.autoDispose.family<SongChordChoice?, in
 final _timelineProvider = Provider.autoDispose.family<ChordsViewState?, ChordJob>((ref, job) {
   final chords = ref.watch(_savedChordsProvider(job).select((saved) => saved.value));
   final durationMs = ref.watch(
-    nowPlayingSongProvider(job.songId).select((details) => details.value?.song.durationMs),
+    songRowProvider(job.songId).select((song) => song.value?.durationMs),
   );
   if (chords == null || durationMs == null) return null;
   final timeline = ChordTimeline.of(chords, Duration(milliseconds: durationMs));

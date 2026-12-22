@@ -9,7 +9,6 @@ import '../../data/logic/similarity.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/labels_repository.dart' show tagFamilyFixOf;
 import '../../platform/models.dart';
-import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
 import 'song_tags.dart';
 
@@ -34,19 +33,26 @@ final nowPlayingSongIdProvider = Provider.autoDispose<int?>((ref) {
   );
 });
 
+/// One song's row, kept up to date. Apart from [nowPlayingSongProvider], whose tags take longer.
+final songRowProvider = FutureProvider.autoDispose.family<Song, int>((ref, songId) async {
+  final db = ref.watch(databaseProvider);
+  reloadOnTableUpdates(ref, db, [db.songs]);
+  final rows = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
+  if (rows.isEmpty) throw StateError('Song $songId is not in the library.');
+  return rows.single;
+});
+
 /// One song's details for Now playing and Song info.
 @immutable
 class NowPlayingSong {
   const NowPlayingSong({
     required this.song,
-    required this.artwork,
     required this.tags,
     this.longFile = LongFileState.short,
     this.isLoudnessMeasured = false,
   });
 
   final Song song;
-  final Uint8List? artwork;
 
   /// Null when the song has no sound tags yet.
   final SongTags? tags;
@@ -65,14 +71,8 @@ final nowPlayingSongProvider = FutureProvider.autoDispose.family<NowPlayingSong,
 ) async {
   // Edit tags, new tags and the user's fixes show at once in Now playing and Song info.
   final db = ref.watch(databaseProvider);
-  reloadOnTableUpdates(ref, db, [db.songs, db.songAnalysis, db.labelFixes, db.tagFamilyFixes]);
-  final rows = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
-  if (rows.isEmpty) throw StateError('Song $songId is not in the library.');
-  final song = rows.single;
-  // The shared cache gives null without music access; Home's banner says why.
-  final artwork = await ref.watch(
-    artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: nowPlayingArtworkPx)).future,
-  );
+  reloadOnTableUpdates(ref, db, [db.songAnalysis, db.labelFixes, db.tagFamilyFixes]);
+  final song = await ref.watch(songRowProvider(songId).future);
   final labels = ref.read(labelsRepositoryProvider);
   final analysis = await db.analysisQueries.analysisFor(songId);
   // "Hide this label" on a language is library-wide: Song info says "Not shown".
@@ -105,7 +105,6 @@ final nowPlayingSongProvider = FutureProvider.autoDispose.family<NowPlayingSong,
         );
   return NowPlayingSong(
     song: song,
-    artwork: artwork,
     tags: tags,
     isLoudnessMeasured: analysis?.loudnessLufs != null,
     longFile: LongFileState(
@@ -118,12 +117,15 @@ final nowPlayingSongProvider = FutureProvider.autoDispose.family<NowPlayingSong,
   );
 });
 
-/// Whether a song is in Favourites, kept live.
-final nowPlayingIsFavouriteProvider = StreamProvider.autoDispose.family<bool, int>(
-  (ref, songId) => ref
-      .read(favouritesRepositoryProvider)
-      .watchFavouriteSongIds()
-      .map((ids) => ids.contains(songId)),
+final _favouriteSongIdsProvider = StreamProvider.autoDispose<List<int>>(
+  (ref) => ref.watch(favouritesRepositoryProvider).watchFavouriteSongIds(),
+);
+
+/// Whether a song is in Favourites, kept live. One list for every song, so that the heart is right
+/// in the very frame in which the next song starts.
+final nowPlayingIsFavouriteProvider = Provider.autoDispose.family<bool, int>(
+  (ref, songId) =>
+      ref.watch(_favouriteSongIdsProvider.select((ids) => ids.value?.contains(songId) ?? false)),
 );
 
 /// The song's star rating, or null.

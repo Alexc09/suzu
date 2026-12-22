@@ -69,7 +69,7 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
     // a few ms shorter, so a 40 s song read 0:39 here and 0:40 there).
     final libraryMs = songId == null
         ? null
-        : ref.watch(nowPlayingSongProvider(songId).select((s) => s.value?.song.durationMs));
+        : ref.watch(songRowProvider(songId).select((song) => song.value?.durationMs));
     final duration = formatSongDuration(
       Duration(milliseconds: (libraryMs ?? 0) > 0 ? libraryMs! : durationMs),
     );

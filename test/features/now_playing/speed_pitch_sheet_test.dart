@@ -14,6 +14,7 @@ import 'package:music_player/data/settings/speed_pitch_store.dart';
 import 'package:music_player/features/now_playing/speed_pitch_badge.dart';
 import 'package:music_player/features/now_playing/speed_pitch_sheet.dart';
 import 'package:music_player/core/widgets/mini_player.dart';
+import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -280,7 +281,7 @@ void main() {
           Scaffold(
             body: MiniPlayer(
               state: const MiniPlayerViewState(
-                songKey: '1',
+                cover: CoverArt(seedKey: '1', title: 'Paper Lanterns'),
                 title: 'Paper Lanterns',
                 artist: 'Made-up Band',
                 isPlaying: true,

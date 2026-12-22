@@ -27,9 +27,9 @@ import 'now_playing_head.dart';
 import 'now_playing_mode.dart';
 import 'now_playing_quick_actions.dart';
 import 'now_playing_title.dart';
-import 'now_playing_view_model.dart';
 import 'opening/opening_part.dart';
 import 'pane_mode_layout.dart';
+import 'shown_song.dart';
 import 'snack_bar_place.dart';
 import 'song_info_sheet.dart';
 import 'song_tags_wording.dart';
@@ -186,7 +186,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
   Widget _coverMode(BuildContext context, Widget quickActions) {
     final l10n = AppLocalizations.of(context);
     final songId = widget.songId;
-    final tags = ref.watch(nowPlayingSongProvider(songId)).value?.tags;
+    final tags = ref.watch(shownDetailsProvider.select((details) => details?.tags));
     final isAiOn = ref.watch(aiEnabledProvider);
     final tagChip = isAiOn && tags != null
         ? ClearerBorders(

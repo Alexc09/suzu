@@ -62,14 +62,13 @@ void main() {
 
   group('nowPlayingSongProvider', () {
     test(
-      'a song without analysis has no tags; no music access means no artwork',
+      'a song without analysis has no tags',
       () async {
         final details = await container().kept(
           nowPlayingSongProvider(ids[7]).future,
         );
         expect(details.song.title, 'Iron Gate');
         expect(details.tags, isNull);
-        expect(details.artwork, isNull);
       },
     );
 

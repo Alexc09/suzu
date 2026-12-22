@@ -5,11 +5,11 @@ import '../../core/cover_flight/cover_place.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/song_cover.dart';
-import 'now_playing_view_model.dart';
 import 'opening/opening_part.dart';
+import 'shown_song.dart';
 
-/// The song's cover at [size]. The mini player's small picture of it shows until the big one is
-/// there.
+/// The song's cover at [size]. Until it is there, the cover of the song before it stays; when the page
+/// has just opened, the mini player's small picture shows.
 class NowPlayingCover extends ConsumerWidget {
   const NowPlayingCover({
     super.key,
@@ -24,7 +24,7 @@ class NowPlayingCover extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final details = ref.watch(nowPlayingSongProvider(songId)).value;
+    final art = ref.watch(shownCoverProvider);
     final mini = ref.watch(miniCoverPlaceProvider);
     final miniArt = mini.art;
     final miniSize = mini.drawnSize;
@@ -32,7 +32,7 @@ class NowPlayingCover extends ConsumerWidget {
         miniArt != null &&
         miniSize != null &&
         miniArt.seedKey == '$songId' &&
-        (details == null || details.artwork != null);
+        (art == null || art.seedKey == '$songId' && art.artworkBytes != null);
     return SizedBox.square(
       dimension: size,
       child: Stack(
@@ -42,16 +42,14 @@ class NowPlayingCover extends ConsumerWidget {
             FittedBox(
               child: SongCover(art: miniArt, size: miniSize, radius: radius * miniSize / size),
             ),
-          if (details != null || !hasSmallPicture)
-            SongCover(
-              key: const ValueKey('big picture'),
-              art: CoverArt(
-                seedKey: '$songId',
-                title: details?.song.title ?? '',
-                artworkBytes: details?.artwork,
+          if (art != null)
+            SongCover(key: const ValueKey('big picture'), art: art, size: size, radius: radius)
+          else if (!hasSmallPicture)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: context.colors.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(radius),
               ),
-              size: size,
-              radius: radius,
             ),
         ],
       ),

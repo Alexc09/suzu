@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
@@ -8,6 +9,7 @@ import 'package:music_player/core/widgets/mini_player.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/now_playing/now_playing_view_model.dart';
+import 'package:music_player/features/now_playing/shown_song.dart';
 import 'package:music_player/features/player_bar/player_bar.dart';
 import 'package:music_player/platform/artwork_cache.dart';
 import 'package:music_player/platform/fake_library_service.dart';
@@ -25,6 +27,18 @@ class _CoverLibrary extends FakeLibraryService {
   Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx) async => cover;
 }
 
+/// Song 1 has a cover at once, the others when [later] is completed.
+class _SlowCoverLibrary extends FakeLibraryService {
+  _SlowCoverLibrary() : super(isPermissionGranted: true);
+
+  final Uint8List first = Uint8List.fromList([1]);
+  final Completer<Uint8List?> later = Completer();
+
+  @override
+  Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx) async =>
+      mediaStoreId == 1 ? first : await later.future;
+}
+
 void main() {
   group('MiniPlayerViewModel', () {
     late PlayerHarness h;
@@ -37,10 +51,8 @@ void main() {
     });
     tearDown(() => h.dispose());
 
-    MiniPlayerViewState? viewState() =>
-        h.container.read(miniPlayerViewModelProvider);
-    MiniPlayerViewModel viewModel() =>
-        h.container.read(miniPlayerViewModelProvider.notifier);
+    MiniPlayerViewState? viewState() => h.container.read(miniPlayerViewModelProvider);
+    MiniPlayerViewModel viewModel() => h.container.read(miniPlayerViewModelProvider.notifier);
 
     test('is null while the queue is empty', () async {
       await pumpEventQueue();
@@ -48,11 +60,7 @@ void main() {
     });
 
     test('shows the current song, then its progress', () async {
-      await h.controller.playSongs(
-        ids,
-        listName: 'Rainy Day Mix',
-        startIndex: 1,
-      );
+      await h.controller.playSongs(ids, listName: 'Rainy Day Mix', startIndex: 1);
       await pumpEventQueue();
       expect(viewState()?.title, 'Blue Static');
       expect(viewState()?.artist, 'Imaginary Duo');
@@ -95,6 +103,35 @@ void main() {
       expect(viewState(), isNull);
     });
 
+    for (final cover in [
+      Uint8List.fromList([2]),
+      null,
+    ]) {
+      final kind = cover == null ? 'no cover' : 'a cover';
+      test('Next: the new title does not wait for the song\'s cover ($kind)', () async {
+        final library = _SlowCoverLibrary();
+        final slow = await PlayerHarness.start(songCount: 3, library: library);
+        addTearDown(slow.dispose);
+        slow.container.listen(miniPlayerViewModelProvider, (_, _) {});
+        MiniPlayerViewState mini() => slow.container.read(miniPlayerViewModelProvider)!;
+        await slow.controller.playSongs(slow.songIds, listName: 'Rainy Day Mix');
+        await pumpEventQueue();
+        final before = mini();
+        await slow.container.read(miniPlayerViewModelProvider.notifier).skipNext();
+        await pumpEventQueue();
+        expect(mini().title, 'Blue Static');
+        expect(
+          mini().cover,
+          before.cover,
+          reason: 'the old cover stays until the new one is there',
+        );
+        library.later.complete(cover);
+        await pumpEventQueue();
+        expect(mini().cover.artworkBytes, cover);
+        expect(mini().cover.title, 'Blue Static');
+      });
+    }
+
     test('a changed title and cover of the playing song show here and on Now playing', () async {
       final library = _CoverLibrary();
       final edited = await PlayerHarness.start(songCount: 3, library: library);
@@ -102,6 +139,7 @@ void main() {
       final songId = edited.songIds.first;
       edited.container.listen(miniPlayerViewModelProvider, (_, _) {});
       edited.container.listen(nowPlayingSongProvider(songId), (_, _) {});
+      edited.container.listen(shownCoverProvider, (_, _) {});
       await edited.controller.playSongs(edited.songIds, listName: 'Rainy Day Mix');
       await pumpEventQueue();
 
@@ -119,18 +157,15 @@ void main() {
       edited.container.read(artworkCacheProvider).clear();
       edited.container.invalidate(artworkProvider);
       await pumpEventQueue();
-      expect(mini().artworkBytes, library.cover);
-      expect(page().artwork, library.cover);
+      expect(mini().cover.artworkBytes, library.cover);
+      expect(edited.container.read(shownCoverProvider)?.artworkBytes, library.cover);
     });
   });
 
   group('PlayerBar', () {
     setUpAll(loadAppFonts);
 
-    Future<PlayerHarness> start(
-      WidgetTester tester, {
-      required bool playSomething,
-    }) async {
+    Future<PlayerHarness> start(WidgetTester tester, {required bool playSomething}) async {
       final h = (await tester.runAsync(() async {
         final h = await PlayerHarness.start(songCount: 3);
         if (playSomething) {
@@ -144,9 +179,7 @@ void main() {
 
     Future<void> settle(WidgetTester tester) async {
       for (var i = 0; i < 3; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
         await tester.pump();
       }
     }

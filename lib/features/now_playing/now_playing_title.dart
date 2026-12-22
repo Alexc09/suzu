@@ -10,6 +10,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../platform/models.dart';
 import 'now_playing_view_model.dart';
+import 'shown_song.dart';
 
 /// The title, the artist and the heart.
 class NowPlayingTitle extends ConsumerWidget {
@@ -20,6 +21,7 @@ class NowPlayingTitle extends ConsumerWidget {
     this.isOneLine = false,
   });
 
+  /// The song the heart belongs to. The words may still be those of the song before it, for a moment.
   final int songId;
 
   /// Beside the small cover in lyrics mode.
@@ -35,9 +37,10 @@ class NowPlayingTitle extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final song = ref.watch(nowPlayingSongProvider(songId)).value?.song;
-    final isFavourite = ref.watch(nowPlayingIsFavouriteProvider(songId)).value ?? false;
-    final artist = shownArtist(song?.artist, l10n.unknownArtist);
+    final song = ref.watch(shownSongProvider);
+    final isFavourite = ref.watch(nowPlayingIsFavouriteProvider(songId));
+    // Not "Unknown artist" while the first song's row is still being read.
+    final artist = song == null ? '' : shownArtist(song.artist, l10n.unknownArtist);
     final (titleBase, artistBase, artistGap) = isCompact
         ? (
             isOneLine ? AppLyricsText.slimTitle : AppLyricsText.compactTitle,

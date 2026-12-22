@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/mini_player.dart';
+import '../../core/widgets/song_cover.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../platform/models.dart';
@@ -18,10 +19,12 @@ const int miniPlayerArtworkPx = 144;
 /// when nothing is in the queue (the shell then hides the mini player).
 class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
   Song? _song;
-  Uint8List? _artwork;
+
+  /// The last loaded cover. It stays until the next song's own is loaded, or is known to be missing.
+  CoverArt? _shownCover;
   int? _loadingSongId;
   int _loads = 0;
-  ProviderSubscription<AsyncValue<Uint8List?>>? _cover;
+  ProviderSubscription<AsyncValue<Uint8List?>>? _coverLoad;
 
   /// How far through the song, 0–1. Not part of the state: it changes every 500 ms while music
   /// plays, and what watches the state would be built again each time.
@@ -52,6 +55,8 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
       _loads++;
       _loadingSongId = null;
       _song = null;
+      _shownCover = null;
+      _coverLoad?.close();
       state = null;
       return;
     }
@@ -75,41 +80,39 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
     if (rows.isEmpty) {
       throw StateError('The playing song $songId is not in the library.');
     }
-    final song = rows.single;
-    // The shared cache gives null without music access; the library screens say why.
-    final artwork = await ref
-        .read(artworkCacheProvider)
-        .load(song.mediaStoreId, miniPlayerArtworkPx);
-    if (!ref.mounted || load != _loads) return;
-    _song = song;
-    _artwork = artwork;
+    _song = rows.single;
     _loadingSongId = null;
-    _show(song, ref.read(playerServiceProvider).state);
-    _followCover(song);
+    _show(_song!, ref.read(playerServiceProvider).state);
+    _followCover(_song!);
   }
 
   /// A changed cover is forgotten by the shared cache only after the song's row changed.
   void _followCover(Song song) {
-    _cover?.close();
-    _cover = ref.listen(
+    _coverLoad?.close();
+    _coverLoad = ref.listen(
       artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: miniPlayerArtworkPx)),
       (_, cover) {
-        if (cover.isLoading || !cover.hasValue || _song?.id != song.id) return;
-        _artwork = cover.value;
-        _show(_song!, ref.read(playerServiceProvider).state);
+        // The shared cache gives null without music access; the library screens say why. A cover
+        // that can't be loaded counts as none.
+        if (cover.isLoading && !cover.hasError || _song?.id != song.id) return;
+        _shownCover = CoverArt(seedKey: '${song.id}', title: song.title, artworkBytes: cover.value);
+        _show(song, ref.read(playerServiceProvider).state);
       },
+      fireImmediately: true,
     );
   }
 
   void _show(Song song, PlayerState playerState) {
+    // The first song: the mini player comes with its cover, not with the default one before it.
+    final cover = _shownCover;
+    if (cover == null) return;
     _progress.value = playerState.durationMs <= 0
         ? 0
         : playerState.positionMs / playerState.durationMs;
     final next = MiniPlayerViewState(
-      songKey: '${song.id}',
+      cover: cover,
       title: song.title,
       artist: song.artist,
-      artworkBytes: _artwork,
       isPlaying: playerState.isPlaying,
     );
     if (next != state) state = next;

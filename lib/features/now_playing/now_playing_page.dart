@@ -19,6 +19,7 @@ import 'now_playing_mode.dart';
 import 'now_playing_view_model.dart';
 import 'opening/now_playing_route.dart';
 import 'opening/opening_part.dart';
+import 'shown_song.dart';
 import 'snack_bar_place.dart';
 
 /// Where the page's Scaffold, the cover, and the lyrics or chords are on screen. Now playing's
@@ -203,7 +204,7 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   );
 }
 
-/// Follows the song's details itself, so that they build only the background again, not the page.
+/// Follows the song's cover itself, so that they build only the background again, not the page.
 class _SongBackground extends ConsumerWidget {
   const _SongBackground({required this.songId});
 
@@ -216,13 +217,8 @@ class _SongBackground extends ConsumerWidget {
     if (songId == null || !ref.watch(coloursFollowSongProvider)) {
       return const NowPlayingBackground(art: null);
     }
-    final details = ref.watch(nowPlayingSongProvider(songId)).value;
     return NowPlayingBackground(
-      art: CoverArt(
-        seedKey: '$songId',
-        title: details?.song.title ?? '',
-        artworkBytes: details?.artwork,
-      ),
+      art: ref.watch(shownCoverProvider) ?? CoverArt(seedKey: '$songId', title: ''),
     );
   }
 }

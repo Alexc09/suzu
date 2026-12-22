@@ -20,35 +20,31 @@ import 'song_cover.dart';
 @immutable
 class MiniPlayerViewState {
   const MiniPlayerViewState({
-    required this.songKey,
+    required this.cover,
     required this.title,
     required this.artist,
     required this.isPlaying,
-    this.artworkBytes,
   });
 
-  /// Stable per song (its id); picks the default cover's colour.
-  final String songKey;
+  /// May still be that of the song before, until this song's own is loaded.
+  final CoverArt cover;
   final String title;
 
   /// Null or empty shows "Unknown artist".
   final String? artist;
 
-  /// Embedded or album art, or null for the default cover (spec §6.20).
-  final Uint8List? artworkBytes;
   final bool isPlaying;
 
   @override
   bool operator ==(Object other) =>
       other is MiniPlayerViewState &&
-      other.songKey == songKey &&
+      other.cover == cover &&
       other.title == title &&
       other.artist == artist &&
-      identical(other.artworkBytes, artworkBytes) &&
       other.isPlaying == isPlaying;
 
   @override
-  int get hashCode => Object.hash(songKey, title, artist, artworkBytes, isPlaying);
+  int get hashCode => Object.hash(cover, title, artist, isPlaying);
 }
 
 /// The mini player above the bottom bar: a capsule of glass with a round cover, the title, the
@@ -284,11 +280,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
     final state = widget.state;
     final text = context.appText;
     final onGlass = context.colors.onSurface;
-    final art = CoverArt(
-      seedKey: state.songKey,
-      title: state.title,
-      artworkBytes: state.artworkBytes,
-    );
+    final art = state.cover;
     final cover = SongCover(art: art, size: _coverSize, radius: _coverSize / 2);
     final place = widget.coverPlace;
     return Row(

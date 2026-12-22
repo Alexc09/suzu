@@ -35,7 +35,7 @@ class MoreLikeThisSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final title = ref.watch(nowPlayingSongProvider(songId)).value?.song.title ?? '';
+    final title = ref.watch(songRowProvider(songId)).value?.title ?? '';
     final songs = ref.watch(moreLikeThisProvider(songId));
     final note = context.appText.note.copyWith(color: colors.onSurfaceVariant);
     final host = ref.read(nowPlayingHostProvider);

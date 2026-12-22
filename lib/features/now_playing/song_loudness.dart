@@ -20,9 +20,8 @@ final songLoudnessProvider = FutureProvider.autoDispose.family<LevelledSong?, in
 ) async {
   final sound = ref.watch(soundServiceProvider);
   final file = await ref.watch(
-    nowPlayingSongProvider(songId).selectAsync(
-      (details) =>
-          (mediaStoreId: details.song.mediaStoreId, dateModifiedSec: details.song.dateModifiedSec),
+    songRowProvider(songId).selectAsync(
+      (song) => (mediaStoreId: song.mediaStoreId, dateModifiedSec: song.dateModifiedSec),
     ),
   );
   if (!ref.mounted) return null;

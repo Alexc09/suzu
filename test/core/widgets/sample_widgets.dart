@@ -20,7 +20,7 @@ const longTitle =
     'A very long song title that keeps going and going (Extended Version) feat. Someone';
 
 final miniPlayerSample = MiniPlayerViewState(
-  songKey: 'song-1',
+  cover: sampleCover,
   title: 'Morning Light',
   artist: 'The Example Band',
   isPlaying: false,
