@@ -134,6 +134,14 @@ class BackupNotSaved extends BackupNowResult {
 const String suggestedBackupFolder = 'Music/Backups';
 
 class BackupViewModel extends Notifier<BackupState> {
+  /// How often the user changed a setting, so a slow reading knows that its settings are old.
+  int _changeCount = 0;
+
+  int _refreshCount = 0;
+
+  /// The newest [refresh] on show: an older one that ends after it is out of date.
+  int _shownRefresh = 0;
+
   /// Reads only the settings (for the Settings row); the pages call [refresh] for the rest.
   @override
   BackupState build() {
@@ -142,14 +150,17 @@ class BackupViewModel extends Notifier<BackupState> {
   }
 
   Future<void> _loadSettings() async {
+    final changesBefore = _changeCount;
     final settings = await _store.read();
-    if (ref.mounted) state = state.copyWith(settings: settings);
+    if (ref.mounted) state = state.copyWith(settings: _withChangesSince(changesBefore, settings));
   }
 
   BackupSettingsStore get _store => ref.read(backupSettingsStoreProvider);
 
   /// Reads the settings, lists the folder and counts what a backup holds.
   Future<void> refresh() async {
+    final number = ++_refreshCount;
+    final changesBefore = _changeCount;
     final settings = await _store.read();
     final counts = await ref.read(databaseProvider).backupCounts();
     final ownSounds = await ref.read(effectsStoreProvider).readOwnSounds();
@@ -162,20 +173,40 @@ class BackupViewModel extends Notifier<BackupState> {
         isUnavailable = true;
       }
     }
-    if (!ref.mounted) return;
+    if (!ref.mounted || number < _shownRefresh) return;
+    _shownRefresh = number;
+    final settingsNow = _withChangesSince(changesBefore, settings);
+    // Another folder was picked meanwhile: its own refresh lists it.
+    final isListedFolder = settingsNow.folder == settings.folder;
     state = state.copyWith(
-      settings: settings,
+      settings: settingsNow,
       isLoaded: true,
-      backups: backups,
-      isFolderUnavailable: isUnavailable,
+      backups: isListedFolder ? backups : null,
+      isFolderUnavailable: isListedFolder ? isUnavailable : null,
       counts: counts,
       ownSoundCount: ownSounds.all.length,
     );
   }
 
-  Future<void> _saveSettings(BackupSettings settings) async {
+  /// [read] with the user's choices on show, when one was made after [changesBefore].
+  BackupSettings _withChangesSince(int changesBefore, BackupSettings read) =>
+      _changeCount == changesBefore ? read : _withChoicesOf(state.settings, read);
+
+  /// [saved] with the folder, the switch and the interval of [choices].
+  static BackupSettings _withChoicesOf(BackupSettings choices, BackupSettings saved) =>
+      saved.copyWith(
+        folder: () => choices.folder,
+        isAutomatic: choices.isAutomatic,
+        interval: choices.interval,
+      );
+
+  /// Shows and saves the user's choices. The times of the last backup stay as saved: a backup may
+  /// have been made since [settings] was read.
+  Future<void> _saveSettings(BackupSettings settings, {bool isFailureOver = false}) async {
+    _changeCount++;
     state = state.copyWith(settings: settings);
-    await _store.save(settings);
+    final saved = _withChoicesOf(settings, await _store.read());
+    await _store.save(isFailureOver ? saved.copyWith(lastFailedAt: () => null) : saved);
     await ref.read(automaticBackupScheduleProvider)(isOn: settings.isAutomaticBackupPossible);
   }
 
@@ -195,6 +226,7 @@ class BackupViewModel extends Notifier<BackupState> {
         folder: () => (treeUri: folder.treeUri, label: folder.label),
         lastFailedAt: () => null,
       ),
+      isFailureOver: true,
     );
     await refresh();
     return true;
