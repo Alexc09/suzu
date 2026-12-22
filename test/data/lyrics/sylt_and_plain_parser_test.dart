@@ -36,6 +36,20 @@ void main() {
       expect(lyrics.hasWordTiming, isTrue);
     });
 
+    test('every line of a long song stays before its translation at the same time', () {
+      const lineCount = 40;
+      final lyrics = parseSylt([
+        for (var i = 0; i < lineCount; i++) ...[
+          TimedLyricText(startMs: 1000 + i * 3000, text: 'line $i'),
+          TimedLyricText(startMs: 1000 + i * 3000, text: 'translation $i'),
+        ],
+      ])!;
+      expect(
+        [for (final l in lyrics.lines) (l.text, l.translation)],
+        [for (var i = 0; i < lineCount; i++) ('line $i', 'translation $i')],
+      );
+    });
+
     test('nothing usable gives null', () {
       expect(parseSylt(const []), isNull);
       expect(parseSylt(const [TimedLyricText(startMs: 0, text: '\n  ')]), isNull);
