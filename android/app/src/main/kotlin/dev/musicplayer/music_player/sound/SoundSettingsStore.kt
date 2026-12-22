@@ -49,6 +49,11 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
      */
     @Synchronized
     fun onConnected(output: DetectedOutput) {
+        noteConnected(output)
+        write()
+    }
+
+    private fun noteConnected(output: DetectedOutput) {
         val known = outputs[output.id]
         outputs[output.id] = known?.copy(lastConnectedMs = nowMs()) ?: KnownOutput(
             id = output.id,
@@ -58,7 +63,6 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
             lastConnectedMs = nowMs(),
             sound = DefaultOutputSounds.forOutput(output.id),
         )
-        write()
     }
 
     /** Saves one output's settings (and brings a forgotten device back). It is no longer new. */
@@ -94,14 +98,16 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
 
     /**
      * Replaces every output's settings and the effects with [text] (from [exportJson], maybe on
-     * another phone). Text from before there were effects switches them off.
+     * another phone). Text from before there were effects switches them off. [playingOn], the output
+     * music plays on now, stays known, with its starting settings when [text] does not have it.
      * Throws IllegalArgumentException, changing nothing, when [text] is not a sound settings file.
      */
     @Synchronized
-    fun replaceAll(text: String) {
+    fun replaceAll(text: String, playingOn: DetectedOutput) {
         val restored = SoundSettingsCodec.decodeStrict(text)
         outputs.clear()
         restored.forEach { outputs[it.id] = it }
+        noteConnected(playingOn)
         effects = SoundSettingsCodec.decodeEffects(text)
         forgottenConnectedMs.clear()
         write()
