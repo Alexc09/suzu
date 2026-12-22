@@ -234,11 +234,7 @@ SongTags songTags(
   final isMix = longFileState.isMix;
 
   final aiBpm = analysis.bpm?.round();
-  final bpm = bpmFix == null
-      ? (isMix ? null : aiBpm)
-      : bpmFix.action == LabelFixAction.set
-      ? int.tryParse(bpmFix.value ?? '')
-      : null;
+  final bpm = tempoInUse(analysis.bpm, userFixes, isMix: isMix)?.round();
   final energy = songEnergy(
     danceability: analysis.danceability,
     moodHappy: analysis.moodHappy,
