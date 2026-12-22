@@ -9427,6 +9427,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chordProgressionNone => 'No repeating chords detected in this song.';
 
   @override
+  String chordProgressionOutsideKey(String key) {
+    return 'The same chords repeat, but not all of them fit the key Suzu detected ($key).';
+  }
+
+  @override
   String progressionSongsWithChords(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

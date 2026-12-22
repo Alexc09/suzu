@@ -151,6 +151,29 @@ void main() {
     });
   });
 
+  group('chords that repeat but do not all fit the key', () {
+    test('are told apart from chords that do not repeat', () {
+      for (final (chords, key) in [('Am D G', 2), ('Bm E A', 4)]) {
+        final song = times(8, chords);
+        expect(_find(song, key: key), isEmpty);
+        expect(isOutsideKey(timelineOf(song, key: key)), isTrue, reason: chords);
+      }
+      const noLoop = 'C Dm E♭ F G Am B♭ C D Em F Gm A♭ B♭ C Dm';
+      expect(_find(noLoop), isEmpty);
+      expect(isOutsideKey(timelineOf(noLoop)), isFalse);
+    });
+
+    test('must cover as much of the song as any other', () {
+      const other = 'C F Dm E♭ Gm A♭ C Dm F E♭ Am B♭ G C';
+      expect(isOutsideKey(timelineOf('${times(2, 'Am D G')} $other', key: 2)), isFalse);
+    });
+
+    test('say nothing when a progression shows, or without a key', () {
+      expect(isOutsideKey(timelineOf(times(8, 'C G Am F'))), isFalse);
+      expect(isOutsideKey(timelineOf(times(8, 'Am D G'), key: null)), isFalse);
+    });
+  });
+
   test('each progression says where it plays', () {
     final found = _find(
       '${times(3, 'C Am Dm G')} ${times(2, 'F G Em Am')} ${times(3, 'C Am Dm G')}',

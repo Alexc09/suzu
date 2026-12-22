@@ -67,15 +67,36 @@ List<FoundProgression> findProgressions(
   ChordTimeline timeline, {
   required List<KnownProgression> known,
   required ChordProgressionTuning tuning,
+}) => _progressionsOf(timeline, known: known, tuning: tuning, keepsOutsideKey: false);
+
+/// Whether chords repeat often enough to show, but [findProgressions] leaves them out because not
+/// all of them fit the song's key.
+bool repeatsOnlyOutsideKey(
+  ChordTimeline timeline, {
+  required List<KnownProgression> known,
+  required ChordProgressionTuning tuning,
+}) =>
+    findProgressions(timeline, known: known, tuning: tuning).isEmpty &&
+    _progressionsOf(timeline, known: known, tuning: tuning, keepsOutsideKey: true).isNotEmpty;
+
+List<FoundProgression> _progressionsOf(
+  ChordTimeline timeline, {
+  required List<KnownProgression> known,
+  required ChordProgressionTuning tuning,
+  required bool keepsOutsideKey,
 }) {
   final parts = songStepsOf(timeline, shortestChordBeats: tuning.shortestChordBeats);
   final total = _lengthOf(parts.expand((part) => part));
   if (total == Duration.zero) return const [];
-  final main = _findIn(parts, known, total: total, minShare: tuning.minShare);
+  ({FoundProgression found, List<List<SongStep>> rest})? findIn(
+    List<List<SongStep>> parts,
+    double minShare,
+  ) => _findIn(parts, known, total: total, minShare: minShare, keepsOutsideKey: keepsOutsideKey);
+  final main = findIn(parts, tuning.minShare);
   // A verse and a chorus that share the song: neither is enough alone.
-  final first = main ?? _findIn(parts, known, total: total, minShare: tuning.minSecondShare);
+  final first = main ?? findIn(parts, tuning.minSecondShare);
   if (first == null) return const [];
-  final second = _findIn(first.rest, known, total: total, minShare: tuning.minSecondShare);
+  final second = findIn(first.rest, tuning.minSecondShare);
   final together = first.found.share + (second?.found.share ?? 0);
   if (main == null && (second == null || together < tuning.minShareTogether)) return const [];
   return [first.found, ?second?.found]..sort((a, b) => b.share.compareTo(a.share));
@@ -88,9 +109,10 @@ List<FoundProgression> findProgressions(
   List<KnownProgression> known, {
   required Duration total,
   required double minShare,
+  required bool keepsOutsideKey,
 }) {
   final best = _bestOf(parts, known, minLength: total * minShare);
-  final shown = best?.shown;
+  final shown = best?.shown ?? (keepsOutsideKey ? best?.asHeard : null);
   if (best == null || shown == null) return null;
   final share = best.length.inMicroseconds / total.inMicroseconds;
   if (share < minShare) return null;
@@ -139,6 +161,10 @@ class _Cover {
   /// Null: not a loop to show, because it has no name and does not fit the key. Often the key is wrong
   /// then, and so are the numbers.
   late final ({List<ProgressionStep> steps, String? name, bool isKnown})? shown = _shown();
+
+  /// The loop without a name, also when it does not fit the key.
+  ({List<ProgressionStep> steps, String? name, bool isKnown}) get asHeard =>
+      (steps: _stepsFrom(0), name: null, isKnown: false);
 
   ({List<ProgressionStep> steps, String? name, bool isKnown})? _shown() {
     final count = loop.length;

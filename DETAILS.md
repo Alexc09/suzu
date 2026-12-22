@@ -314,6 +314,9 @@ is worse than none.
   turnaround, the canon, the 12-bar blues and stretches of the circle of fifths (at least 5 chords). One loop can have
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
   likely, only the numbers show.
+- **Outside the key.** A loop without a name shows only when all its chords fit the song's key. When they don't, the key
+  is often wrong, and so would the numbers be. The sheet "Chords of this song" then says that the same chords repeat,
+  but not all of them fit the key.
 
 The progression shows in two places: in the sheet "Chords of this song" (of two, the one heard first is on top), and on
 one line between the two times under the seek bar, where nothing else moves for it. Where the line does not fit, the

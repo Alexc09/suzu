@@ -3568,6 +3568,8 @@
   "@chordProgressionText": {"description": "Sheet 'Chords of this song': under the progression and its chords.", "placeholders": {"note": {"type": "String", "example": "C"}}},
   "chordProgressionNone": "No repeating chords detected in this song.",
   "@chordProgressionNone": {"description": "Sheet 'Chords of this song': no chord progression covers enough of the song. Never 'found': it sounds like a search."},
+  "chordProgressionOutsideKey": "The same chords repeat, but not all of them fit the key Suzu detected ({key}).",
+  "@chordProgressionOutsideKey": {"description": "The same place, when chords repeat but are not named because the key does not fit them. {key} follows Pitch and the capo, as the chords do.", "placeholders": {"key": {"type": "String", "example": "D major"}}},
   "progressionSongsWithChords": "{count, plural, =1{Only your 1 song with chords can match.} other{Only your {count} songs with chords can match.}}",
   "@progressionSongsWithChords": {"description": "Filter songs in the Library, above the progressions, and the smart playlist rule 'Chord progression' (in progressionRuleHint): only songs whose chords were worked out can match.", "placeholders": {"count": {"type": "int"}}},
   "progressionSongsWithChordsHere": "{count, plural, =1{Only the 1 song here with chords can match.} other{Only the {count} songs here with chords can match.}}",

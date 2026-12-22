@@ -5,6 +5,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../data/chords/chord_names.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../data/chords/known_progressions.dart';
 import '../../../data/chords/progression_finder.dart';
@@ -17,7 +18,7 @@ import 'song_progressions.dart';
 import 'spoken_chord.dart';
 
 /// In the sheet "Chords of this song": the chords that repeat in it, by number and by name, or that
-/// there are none (design `tonal-progressions.css`). Nothing while the song has no chords.
+/// there are none to show (design `tonal-progressions.css`). Nothing while the song has no chords.
 class ChordProgressionBlock extends ConsumerWidget {
   const ChordProgressionBlock({super.key, required this.songId});
 
@@ -60,12 +61,7 @@ class ChordProgressionBlock extends ConsumerWidget {
               if (inOrderHeard.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: _noneGap),
-                  child: Text(
-                    l10n.chordProgressionNone,
-                    style: AppChordsText.progressionChords.copyWith(
-                      color: context.colors.onSurface,
-                    ),
-                  ),
+                  child: _NoneNote(songId: songId, songKey: chords.key),
                 )
               else ...[
                 for (final progression in inOrderHeard) ...[
@@ -155,31 +151,71 @@ class _ChordRow extends StatelessWidget {
   }
 }
 
+/// "No repeating chords detected in this song.", or that the ones that repeat don't fit the key.
+class _NoneNote extends ConsumerWidget {
+  const _NoneNote({required this.songId, required this.songKey});
+
+  final int songId;
+
+  /// As the names on the screen are written: moved with Pitch and the capo.
+  final ChordKey songKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final root = songKey.root;
+    final style = _scaled(context, AppChordsText.progressionChords, context.colors.onSurface);
+    if (root == null || !ref.watch(repeatsOnlyOutsideKeyProvider(songId))) {
+      return Text(l10n.chordProgressionNone, style: style, textScaler: TextScaler.noScaling);
+    }
+    // The key of the chords is always Suzu's own: a key the user corrected in Song info is a tag
+    // of the song and does not reach its chords.
+    return _TextWithNote(
+      text: (note) => l10n.chordProgressionOutsideKey(
+        l10n.tagFixKeyValue(note, songKey.isMinor ? 'minor' : 'major'),
+      ),
+      note: songKey.noteName(root),
+      style: style,
+    );
+  }
+}
+
 /// "These chords repeat in this song. …, and 1 is D♭."
 class _StepsNote extends StatelessWidget {
   const _StepsNote({required this.firstNote});
 
   final String firstNote;
 
+  @override
+  Widget build(BuildContext context) => _TextWithNote(
+    text: AppLocalizations.of(context).chordProgressionText,
+    note: firstNote,
+    style: _scaled(context, context.appText.note, context.colors.onSurfaceVariant),
+  );
+}
+
+/// A sentence with a note in it, whose sign is drawn. [style] is [_scaled].
+class _TextWithNote extends StatelessWidget {
+  const _TextWithNote({required this.text, required this.note, required this.style});
+
+  final String Function(String note) text;
+  final String note;
+  final TextStyle style;
+
   /// Stands for the note, to see where the translation has it.
   static const String _notePlace = '\uFFFC';
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final style = _scaled(context, context.appText.note, context.colors.onSurfaceVariant);
-    final parts = l10n.chordProgressionText(_notePlace).split(_notePlace);
-    return _SpokenText(
-      spoken: l10n.chordProgressionText(spokenNote(l10n, firstNote)),
-      style: style,
-      spans: [
-        for (final (index, part) in parts.indexed) ...[
-          if (index > 0) _wholeName(firstNote, style),
-          TextSpan(text: part),
-        ],
+  Widget build(BuildContext context) => _SpokenText(
+    spoken: text(spokenNote(AppLocalizations.of(context), note)),
+    style: style,
+    spans: [
+      for (final (index, part) in text(_notePlace).split(_notePlace).indexed) ...[
+        if (index > 0) _wholeName(note, style),
+        TextSpan(text: part),
       ],
-    );
-  }
+    ],
+  );
 }
 
 /// [style] at the user's text size: signs that are drawn do not grow by themselves.

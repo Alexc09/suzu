@@ -130,6 +130,30 @@ void main() {
     await kit.close();
   });
 
+  testWidgets('chords that repeat outside the key: the sheet says why it names none', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    // Am, D, G all through, with the key taken for D major.
+    await kit.open(
+      chords: madeUpChords([
+        for (var round = 0; round < 12; round++) ...[(9, 'm', 4), (2, '', 4), (7, '', 4)],
+      ], keyPitchClass: 2),
+    );
+    await _openSheet(tester, kit);
+    expect(find.text(_none), findsNothing);
+    Finder says(String key) => find.bySemanticsLabel(
+      'The same chords repeat, but not all of them fit the key Suzu detected ($key).',
+    );
+    expect(says('D major'), findsOneWidget);
+    await kit.container.read(speedPitchProvider.notifier).setPitch(1);
+    await kit.settle();
+    // The key's name moves with the chords' names.
+    expect(says('E flat major'), findsOneWidget);
+    await kit.close();
+  });
+
   testWidgets('the sheet names the chords after pitch and capo, the numbers stay', (tester) async {
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);

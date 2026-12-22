@@ -29,6 +29,18 @@ final songProgressionsProvider = Provider.autoDispose.family<List<FoundProgressi
   );
 });
 
+/// Whether the chords on screen repeat, but don't all fit the key, so that
+/// [songProgressionsProvider] leaves them out.
+final repeatsOnlyOutsideKeyProvider = Provider.autoDispose.family<bool, int>((ref, songId) {
+  final timeline = ref.watch(_shownTimelineProvider(songId));
+  return timeline != null &&
+      repeatsOnlyOutsideKey(
+        timeline,
+        known: ref.watch(knownProgressionsProvider),
+        tuning: ref.watch(tuningProvider).chordProgressions,
+      );
+});
+
 /// Which of them plays when. Null while there are no chords.
 final progressionTimesProvider = Provider.autoDispose.family<ProgressionTimes?, int>((ref, songId) {
   final timeline = ref.watch(_shownTimelineProvider(songId));

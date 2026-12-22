@@ -49,10 +49,13 @@ ChordTimeline timelineOf(String chords, {int? key = 0, bool isMinor = false}) {
   return ChordTimeline.of(song, at)!;
 }
 
-List<FoundProgression> findIn(ChordTimeline timeline) => findProgressions(
-  timeline,
-  known: KnownProgressions.parse(File(KnownProgressions.assetPath).readAsStringSync()).progressions,
-  tuning: const ChordProgressionTuning(),
-);
+List<KnownProgression> get _known =>
+    KnownProgressions.parse(File(KnownProgressions.assetPath).readAsStringSync()).progressions;
+
+List<FoundProgression> findIn(ChordTimeline timeline) =>
+    findProgressions(timeline, known: _known, tuning: const ChordProgressionTuning());
+
+bool isOutsideKey(ChordTimeline timeline) =>
+    repeatsOnlyOutsideKey(timeline, known: _known, tuning: const ChordProgressionTuning());
 
 String times(int count, String chords) => List.filled(count, chords).join(' ');

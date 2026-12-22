@@ -13046,6 +13046,12 @@ abstract class AppLocalizations {
   /// **'No repeating chords detected in this song.'**
   String get chordProgressionNone;
 
+  /// The same place, when chords repeat but are not named because the key does not fit them. {key} follows Pitch and the capo, as the chords do.
+  ///
+  /// In en, this message translates to:
+  /// **'The same chords repeat, but not all of them fit the key Suzu detected ({key}).'**
+  String chordProgressionOutsideKey(String key);
+
   /// Filter songs in the Library, above the progressions, and the smart playlist rule 'Chord progression' (in progressionRuleHint): only songs whose chords were worked out can match.
   ///
   /// In en, this message translates to:
