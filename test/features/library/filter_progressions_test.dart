@@ -12,6 +12,7 @@ import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/models.dart' show ChordModel;
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/shared/song_lists/active_filter_chips.dart';
 import 'package:music_player/shared/song_lists/filter_parts.dart';
 import 'package:music_player/shared/song_lists/filter_progressions.dart';
 import 'package:music_player/shared/song_lists/filter_sheet.dart';
@@ -121,6 +122,31 @@ void main() {
     container.listen(songsTabProvider, (_, _) {});
     await settle(tester);
     expect(container.read(songsTabProvider).value?.shownSongCount, 1);
+  });
+
+  testWidgets('the screen reader hears "flat 7" on the chip', (tester) async {
+    await openSheet(tester, chords: const ['C B♭ F']);
+    expect(find.text('1-♭7-4 · Mixolydian vamp'), findsOneWidget);
+    expect(find.semantics.byLabel(RegExp('1, flat 7, 4, Mixolydian vamp')), findsOne);
+    expect(find.semantics.byLabel(RegExp('♭')), findsNothing);
+  });
+
+  testWidgets('the screen reader hears "flat 7" on the filter that is on', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          knownProgressionsProvider.overrideWithValue(realKnownProgressions),
+          libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
+        ],
+        child: themedApp(ActiveFilterChips(scope: librarySongFilterScope)),
+      ),
+    );
+    ProviderScope.containerOf(
+      tester.element(find.byType(ActiveFilterChips)),
+    ).read(librarySongFilterScope.filter.notifier).toggleProgression('mixolydian');
+    await settle(tester);
+    expect(find.semantics.byLabel('Remove filter 1, flat 7, 4, Mixolydian vamp'), findsOne);
   });
 
   testWidgets('without songs with chords it says how to get them', (tester) async {

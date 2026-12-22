@@ -81,12 +81,8 @@ class ActiveFilterChips extends ConsumerWidget {
       for (final t in selection.instruments) (t.label(l10n), () => notifier.toggleInstrument(t)),
       if (selection.bpm case final range?)
         (tempoRangeText(l10n, range, bounds ?? const BpmRange(0, 0)), () => notifier.setBpm(null)),
-      for (final p in selection.progressions)
-        (
-          progressionLine(l10n, p, ref.watch(knownProgressionsProvider)),
-          () => notifier.toggleProgression(p),
-        ),
     ];
+    final knownProgressions = ref.watch(knownProgressionsProvider);
     // The chips wrap onto more lines instead of scrolling sideways, so every filter and "Clear
     // all" show with the page's side margin (review R2-G05).
     return Padding(
@@ -100,6 +96,14 @@ class ActiveFilterChips extends ConsumerWidget {
               label: label,
               removeLabel: l10n.libraryFilterRemove(label),
               onRemove: onRemove,
+            ),
+          for (final id in selection.progressions)
+            ActiveFilterChip(
+              label: progressionLine(l10n, id, knownProgressions),
+              removeLabel: l10n.libraryFilterRemove(
+                spokenProgressionLine(l10n, id, knownProgressions),
+              ),
+              onRemove: () => notifier.toggleProgression(id),
             ),
           ClearFiltersButton(
             label: l10n.libraryFilterClearAll,

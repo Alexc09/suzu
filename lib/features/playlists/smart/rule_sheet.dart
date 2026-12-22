@@ -60,6 +60,10 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
   List<SmartValueCount> _values = const [];
   final ProgressionOrder _progressionOrder = ProgressionOrder();
 
+  /// The last message under the progressions. Its room stays when it goes: the sheet stands on the bottom
+  /// of the screen, so without it all rows would move down.
+  String? _progressionsMessage;
+
   /// `.sp-ops { padding: 4px 24px 12px }`.
   static const EdgeInsets _opsPadding = EdgeInsets.fromLTRB(
     AppSpacing.xl,
@@ -288,6 +292,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
             waitingSongCount: library.progressions.waitingSongIds.length,
             hasFailed: ref.watch(hasProgressionsFailedProvider),
           );
+    if (progressionsMessage != null) _progressionsMessage = progressionsMessage;
     return [
       // The progressions are few: they need no search.
       if (!isProgression)
@@ -295,7 +300,6 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
           hint: l10n.smartSearchValues(_field.name),
           onChanged: (query) => setState(() => _query = query),
         ),
-      if (progressionsMessage != null) InfoLine(text: progressionsMessage),
       if (isProgression && listed.rows.isEmpty)
         const SizedBox.shrink()
       else if (listed.rows.isEmpty)
@@ -317,6 +321,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
             for (final value in listed.rows)
               _ValueRow(
                 label: labelOf(value.value),
+                spokenLabel: wording.spoken.valueLabel(_field, value.value),
                 sub: switch (_field == SmartField.style
                     ? SmartWording.styleGroup(value.value)
                     : null) {
@@ -332,6 +337,18 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 6, AppSpacing.textSide, 4),
           child: Text(l10n.smartMoreValues(listed.hiddenCount), style: muted),
+        ),
+      // Under the rows, as in Filter songs: they stay in place when it goes.
+      if (_progressionsMessage case final message?)
+        Visibility(
+          visible: progressionsMessage != null,
+          maintainState: true,
+          maintainAnimation: true,
+          maintainSize: true,
+          child: InfoLine(
+            text: message,
+            margin: listed.rows.isEmpty ? null : InfoLine.sheetMargin.copyWith(top: AppSpacing.sm),
+          ),
         ),
     ];
   }
@@ -433,10 +450,14 @@ class _ValueRow extends StatelessWidget {
     required this.isPicked,
     required this.onTap,
     this.sub,
+    this.spokenLabel,
     this.isRadio = false,
   });
 
   final String label;
+
+  /// For the screen reader, in place of [label].
+  final String? spokenLabel;
   final String? sub;
   final bool isPicked;
   final bool isRadio;
@@ -453,6 +474,7 @@ class _ValueRow extends StatelessWidget {
       inMutuallyExclusiveGroup: isRadio ? true : null,
       child: OptionRow(
         title: label,
+        spokenTitle: spokenLabel,
         subtitle: sub,
         isPicked: isRadio && isPicked,
         minHeight: _minHeight,

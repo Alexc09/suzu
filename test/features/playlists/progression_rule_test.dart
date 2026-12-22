@@ -64,6 +64,26 @@ Future<void> _open(
   await tester.pumpAndSettle();
 }
 
+class _Progressions extends Notifier<LibraryProgressions> {
+  static const _names = {
+    1: {'axis'},
+    2: {'turnaround'},
+  };
+
+  @override
+  LibraryProgressions build() =>
+      const LibraryProgressions(namesBySongId: _names, waitingSongIds: {3});
+
+  void finish() => state = const LibraryProgressions(
+    namesBySongId: {
+      ..._names,
+      3: {'axis'},
+    },
+  );
+}
+
+final _progressions = NotifierProvider<_Progressions, LibraryProgressions>(_Progressions.new);
+
 /// The rule sheet of "Chord progression".
 void main() {
   setUpAll(loadAppFonts);
@@ -150,6 +170,84 @@ void main() {
     );
     expect(find.byType(OptionRow), findsNothing);
     expect(find.byType(FilterChip), findsNothing);
+  });
+
+  testWidgets('no row moves when the last names are worked out', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          smartLibraryProvider.overrideWith(
+            (ref) async => SmartLibrary.empty.withProgressions(ref.watch(_progressions)),
+          ),
+          knownProgressionsProvider.overrideWithValue(realKnownProgressions),
+          isAnalysisRunningProvider.overrideWithValue(false),
+          aiEnabledProvider.overrideWithValue(true),
+          hasProgressionsFailedProvider.overrideWithValue(false),
+        ],
+        child: themedApp(
+          Builder(
+            builder: (context) => TextButton(
+              // The real sheet: it stands on the bottom of the screen.
+              onPressed: () => showRuleSheet(
+                context,
+                rule: const SmartRule(
+                  field: SmartField.progression,
+                  op: SmartOp.isAny,
+                  values: ['axis', 'turnaround'],
+                ),
+                isNew: true,
+                otherRules: const [],
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final message = find.textContaining('Suzu is still working out');
+    List<Offset> places() => [
+      for (final row in find.byType(OptionRow).evaluate())
+        tester.getTopLeft(find.byWidget(row.widget)),
+    ];
+    final before = places();
+    expect(before, hasLength(2));
+    expect(tester.getTopLeft(message).dy, greaterThan(before.last.dy));
+
+    ProviderScope.containerOf(
+      tester.element(find.byType(RuleSheet)),
+    ).read(_progressions.notifier).finish();
+    await tester.pumpAndSettle();
+    expect(message.hitTestable(), findsNothing);
+    expect(find.semantics.byLabel(RegExp('still working out')), findsNothing);
+    expect(places(), before);
+  });
+
+  testWidgets('the screen reader hears "flat 7"', (tester) async {
+    await openSheet(tester, const {
+      1: {'mixolydian'},
+    });
+    expect(find.text('1-♭7-4 · Mixolydian vamp'), findsOneWidget);
+    expect(find.semantics.byLabel(RegExp('1, flat 7, 4, Mixolydian vamp')), findsOne);
+    expect(find.semantics.byLabel(RegExp('♭')), findsNothing);
+  });
+
+  test('a rule in plain words for the screen reader', () {
+    final wording = SmartWording(AppLocalizationsEn(), realKnownProgressions);
+    const rule = SmartRule(
+      field: SmartField.progression,
+      op: SmartOp.isNot,
+      values: ['mixolydian'],
+    );
+    const spoken = 'Chord progression is not 1, flat 7, 4, Mixolydian vamp';
+    expect(wording.spoken.ruleText(rule), spoken);
+    expect(wording.ruleSpan(rule).toPlainText(), spoken);
+    expect(
+      wording.ruleSpan(rule).toPlainText(includeSemanticsLabels: false),
+      'Chord progression is not 1-♭7-4 · Mixolydian vamp',
+    );
   });
 
   testWidgets('a name this app does not know can be unticked', (tester) async {

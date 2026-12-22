@@ -39,7 +39,9 @@ typedef SmartRuleParts = ({String name, String op, String value});
 
 /// Smart playlist rules in plain words (design `tonal-rules.js` "rules in plain words").
 class SmartWording {
-  const SmartWording(this.l10n, this.knownProgressions);
+  const SmartWording(this.l10n, this.knownProgressions) : _isSpoken = false;
+
+  const SmartWording._spoken(this.l10n, this.knownProgressions) : _isSpoken = true;
 
   /// While building; elsewhere use the constructor.
   factory SmartWording.of(BuildContext context, WidgetRef ref) =>
@@ -49,6 +51,10 @@ class SmartWording {
 
   /// For the numbers of a chord progression: "4-5-3-6 · Royal road".
   final List<KnownProgression> knownProgressions;
+  final bool _isSpoken;
+
+  /// The same words for the screen reader: "1, flat 7, 4, Mixolydian vamp".
+  SmartWording get spoken => SmartWording._spoken(l10n, knownProgressions);
 
   /// "Tempo (BPM)", "Release year": the Add a rule sheet and the rule sheet's title.
   String fieldName(SmartField field) => l10n.smartFieldName(field.name);
@@ -73,7 +79,10 @@ class SmartWording {
     SmartField.folder => folderLabel(value),
     SmartField.liked => value == SmartYesNo.yes ? l10n.smartLikedYes : l10n.smartLikedNo,
     SmartField.rating => l10n.smartRatingValue(value),
-    SmartField.progression => progressionLine(l10n, value, knownProgressions),
+    SmartField.progression =>
+      _isSpoken
+          ? spokenProgressionLine(l10n, value, knownProgressions)
+          : progressionLine(l10n, value, knownProgressions),
     SmartField.artist => shownArtist(value, l10n.unknownArtist),
     SmartField.key || SmartField.album => value,
     SmartField.bpm || SmartField.year || SmartField.plays => value,
@@ -181,7 +190,12 @@ class SmartWording {
           text: p.op,
           style: TextStyle(fontWeight: FontWeight.w700, color: opColor),
         ),
-        TextSpan(text: ' ${p.value}'),
+        TextSpan(
+          text: ' ${p.value}',
+          semanticsLabel: rule.field == SmartField.progression
+              ? ' ${spoken.parts(rule).value}'
+              : null,
+        ),
       ],
     );
   }

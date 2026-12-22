@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../data/chords/chord_timeline.dart';
-import '../../../data/chords/known_progressions.dart';
 import '../../../data/chords/progression_finder.dart';
 import '../../../data/chords/progression_times.dart';
 import '../../../data/providers.dart';
+import '../../../shared/song_lists/progression_words.dart';
 import 'chords_view_model.dart';
 
 final _shownTimelineProvider = Provider.autoDispose.family<ChordTimeline?, int>(
@@ -54,15 +54,8 @@ extension FoundProgressionWording on FoundProgression {
     null => numbers,
   };
 
-  /// "♭7" is "flat 7".
-  static String _spokenNumber(AppLocalizations l10n, String number) =>
-      number.replaceFirst('♭', '${l10n.chordsSpokenPart('flat')} ');
-
   /// For the screen reader: "Chord progression: 1, 6, 2, 5, Turnaround".
   String spoken(AppLocalizations l10n) => l10n.chordProgressionSpoken(
-    [
-      for (final step in steps) _spokenNumber(l10n, stepNumber(step.semitones)),
-      ?nameIn(l10n),
-    ].join(', '),
+    spokenProgression(l10n, [for (final step in steps) step.semitones], nameIn(l10n)),
   );
 }

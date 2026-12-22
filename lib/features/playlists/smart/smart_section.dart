@@ -179,6 +179,7 @@ class SmartPlaylistCard extends ConsumerWidget {
                         const SizedBox(height: _rulesTop),
                         Text(
                           wording.rulesText(playlist.playlist.rules),
+                          semanticsLabel: wording.spoken.rulesText(playlist.playlist.rules),
                           style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                         ),
                         const SizedBox(height: _countTop),

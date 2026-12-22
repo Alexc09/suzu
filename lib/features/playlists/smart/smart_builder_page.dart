@@ -359,7 +359,7 @@ class _RuleRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final wording = SmartWording.of(context, ref);
-    final ruleText = wording.ruleText(rule);
+    final ruleText = wording.spoken.ruleText(rule);
     final small = Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
     final main = Padding(
       padding: _mainPadding,

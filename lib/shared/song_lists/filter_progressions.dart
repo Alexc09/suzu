@@ -72,6 +72,7 @@ class _FilterProgressionGroupState extends ConsumerState<FilterProgressionGroup>
             for (final name in shown)
               FilterCountChip(
                 label: lineOf(name),
+                spokenLabel: spokenProgressionLine(l10n, name, known),
                 count: counts.progressionCounts[name] ?? 0,
                 isSelected: selection.progressions.contains(name),
                 onTap: () => notifier.toggleProgression(name),

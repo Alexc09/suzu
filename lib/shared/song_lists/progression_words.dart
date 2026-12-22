@@ -17,6 +17,21 @@ String progressionLine(AppLocalizations l10n, String id, List<KnownProgression> 
   return usual == null ? name : l10n.chordProgressionLine(usual.numbers, name);
 }
 
+/// [progressionLine] for the screen reader: "1, flat 7, 4, Mixolydian vamp".
+String spokenProgressionLine(AppLocalizations l10n, String id, List<KnownProgression> known) {
+  final usual = known.where((progression) => progression.name == id).firstOrNull;
+  return spokenProgression(l10n, [
+    for (final step in usual?.steps ?? const <KnownStep>[]) step.semitones,
+  ], progressionName(l10n, id));
+}
+
+/// "1, flat 7, 4, Mixolydian vamp", or only the numbers.
+String spokenProgression(AppLocalizations l10n, Iterable<int> semitones, String? name) => [
+  for (final step in semitones)
+    stepNumber(step).replaceFirst('♭', '${l10n.chordsSpokenPart('flat')} '),
+  ?name,
+].join(', ');
+
 /// The progressions of a sheet to pick from: the one most songs of the library have first. One that
 /// shows never moves, also when it is picked or when others are worked out meanwhile: those come after it.
 class ProgressionOrder {
