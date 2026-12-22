@@ -11,23 +11,16 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import dev.musicplayer.music_player.analysis.AudioDecodeException
-import dev.musicplayer.music_player.analysis.AudioDecoder
-import dev.musicplayer.music_player.analysis.EssentiaModels
 import dev.musicplayer.music_player.analysis.ModelsMissingException
 import dev.musicplayer.music_player.analysis.NonFiniteAnalysisException
-import dev.musicplayer.music_player.analysis.SideBySideSettings
-import dev.musicplayer.music_player.analysis.SongAnalyser
 import dev.musicplayer.music_player.analysis.SongPart
 import dev.musicplayer.music_player.analysis.SongTooShortException
-import dev.musicplayer.music_player.analysis.TempoKeyDetectors
-import dev.musicplayer.music_player.analysis.WhisperLanguageDetector
 import dev.musicplayer.music_player.analysis.chords.ChordWork
 import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.sound.SongLoudnessStore
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
 /**
@@ -45,8 +38,12 @@ import java.util.concurrent.Executors
  * Native threads take the priority of the thread that starts them: whisper.cpp
  * starts its threads for each song, ONNX Runtime once when EffNet loads.
  */
-class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    private val repository = AnalysisJobRepository.get(context)
+class AnalysisWorker @JvmOverloads constructor(
+    context: Context,
+    params: WorkerParameters,
+    private val repository: AnalysisJobRepository = AnalysisJobRepository.get(context),
+    private val engines: SongEngineFactory = SongEngineFactory(::ModelSongEngine),
+) : CoroutineWorker(context, params) {
     private val notification = AnalysisNotification(context)
     private val loudnessStore = SongLoudnessStore.inThisProcess(context)
 
@@ -57,30 +54,9 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
         var isForeground: Boolean? = null
         val thread = Executors.newSingleThreadExecutor { work -> Thread(work, THREAD_NAME) }
-        val tempoKeyThread = Executors.newSingleThreadExecutor { work -> Thread(work, TEMPO_KEY_THREAD_NAME) }
-        // The priority is set again before each piece of work, as the charger comes and goes.
-        val tempoKeyExecutor = Executor { work ->
-            tempoKeyThread.execute {
-                Process.setThreadPriority(priority)
-                work.run()
-            }
-        }
         val dispatcher = thread.asCoroutineDispatcher()
-        // Models load on first use, so a run of fill-ins never loads EffNet.
-        var modelsLoadNs = 0L
-        val models = lazy {
-            val started = System.nanoTime()
-            EssentiaModels(applicationContext.assets, JOB_INTRA_OP_THREADS).also { modelsLoadNs = System.nanoTime() - started }
-        }
-        val language = WhisperLanguageDetector.createIfBundled(applicationContext.assets, JOB_WHISPER_THREADS)
+        val engine = engines.create(applicationContext) { priority }
         try {
-            val analyser = SongAnalyser(
-                AudioDecoder(applicationContext, sideBySide = SideBySideSettings.fromAssets(applicationContext.assets)),
-                models,
-                language,
-                TempoKeyDetectors.create(),
-                tempoKeyExecutor,
-            )
             while (!isStopped) {
                 // The user waits for a song's chords, so they go first; a song already being analysed is finished.
                 ChordWork.jobs(applicationContext).isBusy.first { !it }
@@ -97,7 +73,7 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 try {
                     withContext(dispatcher) {
                         Process.setThreadPriority(priority)
-                        analyseOne(analyser, id, parts) { modelsLoadNs + language.loadNs }
+                        analyseOne(engine, id, parts)
                     }
                 } catch (e: ModelsMissingException) {
                     Log.e(TAG, "Analysis models are missing", e)
@@ -105,27 +81,22 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 }
             }
         } finally {
-            withContext(dispatcher) {
-                language.close()
-                if (models.isInitialized()) models.value.close()
-            }
+            withContext(dispatcher) { engine.close() }
             dispatcher.close()
-            tempoKeyThread.shutdown()
         }
         return Result.success()
     }
 
-    /** [loadNs]: time spent loading models so far in this run. */
-    private fun analyseOne(analyser: SongAnalyser, mediaStoreId: Long, parts: Set<SongPart>, loadNs: () -> Long) {
+    private fun analyseOne(engine: SongEngine, mediaStoreId: Long, parts: Set<SongPart>) {
         val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
         val isFillIn = SongPart.TAGS !in parts
         try {
             val screenBefore = AppOnScreen.inThisProcess.now()
-            val loadNsBefore = loadNs()
+            val loadNsBefore = engine.loadNs
             // nanoTime stands still while the phone is asleep, so a sleep is not counted as work.
             val started = System.nanoTime()
-            val song = analyser.analyse(uri, parts)
-            val workNs = System.nanoTime() - started - (loadNs() - loadNsBefore)
+            val song = engine.analyse(uri, parts)
+            val workNs = System.nanoTime() - started - (engine.loadNs - loadNsBefore)
             // Only full analyses have tags: a fill-in says nothing about their speed.
             val measured = song.tags?.let {
                 MeasuredSong.of(workNs / NANOS_PER_MS, it.audioDurationMs, screenBefore, AppOnScreen.inThisProcess.now())
@@ -194,7 +165,6 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
     private companion object {
         const val TAG = "AnalysisWorker"
         const val THREAD_NAME = "song-analysis"
-        const val TEMPO_KEY_THREAD_NAME = "song-tempo-key"
 
         /**
          * Priority 9: just above [Process.THREAD_PRIORITY_BACKGROUND] (10), the lowest that stays
@@ -202,11 +172,5 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
          */
         const val PLUGGED_IN_PRIORITY = Process.THREAD_PRIORITY_BACKGROUND + Process.THREAD_PRIORITY_MORE_FAVORABLE
         const val NANOS_PER_MS = 1_000_000L
-
-        /** ONNX Runtime threads per model run: 2 of the phone's 8 cores, to leave room for playback. */
-        const val JOB_INTRA_OP_THREADS = 2
-
-        /** whisper.cpp threads, for the same reason. */
-        const val JOB_WHISPER_THREADS = 2
     }
 }
