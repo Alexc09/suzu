@@ -47,17 +47,10 @@ class SongJudge {
   }
 
   TitleMatch? _bestOf(List<LrclibRecord> records) {
-    final tagged = _artist.isEmpty
-        ? null
-        : bestSearchMatch(records, _track, maxDurationDifferenceSec: _maxTimedGapSec);
-    if (tagged != null) {
-      final record = inOriginalScript(tagged, records, _config);
-      return (record: record, timesFit: true, isByNameAlone: false);
-    }
     _songNames.addAll(records.map((record) => songNamesOf(record, _config)));
     for (final reading in _readings) {
       if (_songNames.any((songs) => isSameSong(reading.uncutNames, songs))) continue;
-      final match = bestTitleMatch(
+      final match = _bestTagged(records, reading.parts) ?? bestTitleMatch(
         records,
         reading.parts,
         artist: _artist,
@@ -69,5 +62,18 @@ class SongJudge {
       if (match != null) return match;
     }
     return null;
+  }
+
+  /// The record by the tagged artist, of the song's length, that is closest to its tags.
+  TitleMatch? _bestTagged(List<LrclibRecord> records, TitleParts title) {
+    if (_artist.isEmpty) return null;
+    final sameTitle = [
+      for (final record in records)
+        if (hasSameTitle(record, title, _config)) record,
+    ];
+    final best = bestSearchMatch(sameTitle, _track, maxDurationDifferenceSec: _maxTimedGapSec);
+    if (best == null) return null;
+    final record = inOriginalScript(best, sameTitle, _config);
+    return (record: record, timesFit: true, isByNameAlone: false);
   }
 }

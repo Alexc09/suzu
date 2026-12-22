@@ -120,9 +120,11 @@ class LrclibRecord {
   static bool _hasText(String? text) => text != null && text.trim().isNotEmpty;
 }
 
-/// The best search result for [track], or null when none is close enough. Rules:
-/// - the title must match (same words after [matchKey], or the words of one in a row in the other);
-/// - when the song has an artist, the artist must match the same way;
+/// The best search result for [track], or null when none is close enough. It ranks more than it
+/// checks: "Home" and "Coming Home" are close here, so [records] must have the song's title already
+/// (`hasSameTitle` in `title_match.dart`). Rules:
+/// - the title must be close (same words after [matchKey], or the words of one in a row in the other);
+/// - when the song has an artist, the artist must be close the same way;
 /// - when both lengths are known, they may differ by at most [maxDurationDifferenceSec];
 /// - records with lyrics beat instrumental ones, synced beats plain, then the closer title and
 ///   artist, then word times, then the closer length, then the lower LRCLIB id (so the pick

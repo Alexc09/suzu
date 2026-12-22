@@ -392,7 +392,10 @@ separators, quotes, brackets and words such as "OP". A title can be read in more
 that cuts a name in two ("Stand" by "Me") counts only while no record has the whole name. Names are read up to 300
 letters, so a very long name cannot hold the lookup up.
 
-A record must have the song's exact name and one more thing (`title_match.dart`, `song_judge.dart`):
+A record must have the song's exact name and one more thing (`title_match.dart`, `song_judge.dart`). The name is checked
+the same way with and without an artist tag: "Home" never gets the words of "Coming Home", "Song (Japanese Ver.)" never
+those of "Song", and "Song (Pt. 2)" never those of "Song" or "Song (Pt. 1)" ("Pt. 2", "Part 2" and "Part II" are the same).
+The one more thing is:
 
 - its artist is named in the title or in the artist tag, or its album is the film or game that the title names; its
   length may then differ by up to 90 s, but its times are used only within 3 s;

@@ -366,4 +366,148 @@ void main() {
     final withWords = record('Lantern', 'Velvet Comet', words: 'Title: Lantern\nriver boats');
     expect(await lookUp('Velvet Comet - Lantern', [credits, withWords]), finds(withWords));
   });
+
+  group('an artist tag does not make the title check looser:', () {
+    /// Looks [title] up once with the artist as a tag, once as "Artist - Title".
+    Future<void> expectBoth(String title, List<Json> records, Matcher matcher) async {
+      expect(await lookUp(title, records, artist: 'Oto Vale'), matcher, reason: '$title, tag');
+      expect(await lookUp('Oto Vale - $title', records), matcher, reason: '$title, no tag');
+    }
+
+    Json song(String title, {num duration = 201}) => record(title, 'Oto Vale', duration: duration);
+
+    test('a version in another language is another text', () async {
+      for (final title in ['Paper Moon (Japanese Ver.)', 'Paper Moon - Japanese Ver.']) {
+        final korean = song('Paper Moon');
+        final japanese = song('Paper Moon (Japanese Version)', duration: 203);
+        await expectBoth(title, [korean], findsNothing);
+        await expectBoth(title, [korean, japanese], finds(japanese));
+        await expectBoth('Paper Moon', [japanese], findsNothing);
+        await expectBoth('Paper Moon', [japanese, korean], finds(korean));
+      }
+      final english = song('Paper Moon (English Ver.)', duration: 203);
+      final original = song('Paper Moon', duration: 200);
+      await expectBoth('Paper Moon (English Ver.)', [original, english], finds(english));
+      await expectBoth('Paper Moon (English Ver.)', [original], findsNothing);
+    });
+
+    test('a title inside a longer one is another song', () async {
+      for (final other in ['Coming Home', 'Home Again', 'Home, Sweet Home']) {
+        await expectBoth('Home', [song(other)], findsNothing);
+        await expectBoth(other, [song('Home')], findsNothing);
+      }
+      final home = song('Home', duration: 203);
+      await expectBoth('Home', [song('Coming Home', duration: 200), home], finds(home));
+    });
+
+    test('a part number makes another song, however it is written', () async {
+      for (final title in [
+        'Night Drive (Pt. 2)',
+        'Night Drive, Part 2',
+        'Night Drive [Part II]',
+        'Night Drive - Pt. 2',
+        'Night Drive (Live) (Part Two)',
+      ]) {
+        for (final wrong in [
+          'Night Drive',
+          'Night Drive (Pt. 1)',
+          'Night Drive Part I',
+          'Night Drive, Pt. 3',
+        ]) {
+          await expectBoth(title, [song(wrong)], findsNothing);
+          await expectBoth(wrong, [song(title)], findsNothing);
+        }
+        final right = song(title, duration: 203);
+        await expectBoth(title, [song('Night Drive'), right], finds(right));
+      }
+      for (final same in ['Night Drive (Pt. 2)', 'Night Drive, Part 2', 'Night Drive [Part II]']) {
+        for (final title in ['Night Drive (Part 2)', 'Night Drive (Pt. II)']) {
+          final right = song(same);
+          await expectBoth(title, [right], finds(right));
+        }
+      }
+      final dashed = song('Night Drive - Pt. 2');
+      expect(await lookUp('Night Drive (Part 2)', [dashed], artist: 'Oto Vale'), finds(dashed));
+    });
+
+    test('a part number behind a name in two scripts, and as the whole name', () async {
+      await expectBoth('夜のドライブ Pt. 2', [song('夜のドライブ')], findsNothing);
+      await expectBoth('夜のドライブ (Pt. 2)', [song('Pt. 2')], findsNothing);
+      final both = song('夜のドライブ Night Drive Pt. 2');
+      await expectBoth('夜のドライブ (Pt. 2)', [both], finds(both));
+      final part = song('Part II');
+      await expectBoth('Part II', [part], finds(part));
+      final love = song('The Part I Love');
+      await expectBoth('The Part I Love', [love], finds(love));
+    });
+
+    test('a part number of the film is not one of the song', () async {
+      final fromSeries = record('Lantern', 'Oto Vale', album: 'Harbour Nights Part 4 OST');
+      for (final title in [
+        'Harbour Nights OST Part 4 - Lantern',
+        'Lantern (Harbour Nights OST Part 4)',
+        'Lantern (From "Harbour Nights Part 4")',
+      ]) {
+        expect(await lookUp(title, [fromSeries], artist: 'Oto Vale'), finds(fromSeries), reason: title);
+        expect(await lookUp(title, [fromSeries]), finds(fromSeries), reason: title);
+      }
+    });
+
+    test('additions that change no words are still the same song', () async {
+      for (final written in [
+        'Night Drive (2011 Remaster)',
+        'Night Drive - Remastered 2011',
+        'Night Drive (Live)',
+        'Night Drive - Live',
+        'Night Drive - Single Version',
+        'Night Drive (feat. Hanako)',
+        'Night Drive ft. Hanako',
+        'Night Drive (Single Version)',
+        'Night Drive (Kiro Remix)',
+        'Night Drive (Acoustic)',
+        'Night Drive (夜のドライブ)',
+        'NIGHT-DRIVE',
+        'Night Drive (1)',
+      ]) {
+        // A search with "remastered" or "live" as a word of its own does not reach the plain record.
+        if (!written.contains(' - ')) {
+          await expectBoth(written, [song('Night Drive')], isA<LrclibFound>());
+        }
+        await expectBoth('Night Drive', [song(written)], isA<LrclibFound>());
+      }
+      final japanese = song('夜のドライブ - Yoru no Drive');
+      await expectBoth('Yoru no Drive (夜のドライブ)', [japanese], finds(japanese));
+      final version = song('Paper Moon -Japanese ver.- (Remastered)');
+      await expectBoth('Paper Moon (Japanese Version)', [version], finds(version));
+    });
+
+    test('a title that is itself in brackets', () async {
+      final intro = song('(Intro)');
+      final plain = song('Intro');
+      for (final title in ['(Intro)', '[Intro]', 'Intro']) {
+        expect(await lookUp(title, [intro], artist: 'Oto Vale'), finds(intro), reason: title);
+        expect(await lookUp(title, [plain], artist: 'Oto Vale'), finds(plain), reason: title);
+        expect(await lookUp(title, [song('Home (Outro)')], artist: 'Oto Vale'), findsNothing);
+      }
+    });
+
+    test('an artist tag with guests or several artists, and an artist inside another name', () async {
+      final home = song('Home');
+      for (final artist in ['Oto Vale feat. Mira K', 'Oto Vale, Mira K', 'Mira K & Oto Vale']) {
+        expect(await lookUp('Home', [home], artist: artist), finds(home), reason: artist);
+        expect(await lookUp('Home', [song('Coming Home')], artist: artist), findsNothing);
+      }
+      // "Oto" may be a short form of "Oto Vale", but the artist's own record is first.
+      expect(await lookUp('Home', [home], artist: 'Oto'), finds(home));
+      final own = record('Home', 'Oto');
+      expect(await lookUp('Home', [home, own], artist: 'Oto'), finds(own));
+      expect(await lookUp('Home', [record('Home', 'Otonal')], artist: 'Oto'), findsNothing);
+    });
+
+    test('a synced record with an addition still beats a plain one without', () async {
+      final unsynced = {...song('Night Drive'), 'syncedLyrics': null};
+      final synced = song('Night Drive - Remastered 2011');
+      expect(await lookUp('Night Drive', [unsynced, synced], artist: 'Oto Vale'), finds(synced));
+    });
+  });
 }

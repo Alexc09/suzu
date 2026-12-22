@@ -14,7 +14,8 @@ class TitlePart {
   final String text;
 
   /// Folded for comparing ([nameKey]): the whole name, and the Asian and the Latin half of a name
-  /// written in both ("告白 Confession").
+  /// written in both ("告白 Confession"). Empty for a part number in brackets: the name before it
+  /// holds it.
   final Set<String> names;
 
   /// Says where the song comes from (a film, a game, an opening) rather than who plays it.
@@ -73,6 +74,7 @@ class TitleParts {
     final inOtherScript = [
       for (final part in bracketed)
         if (!part.isContext &&
+            part.names.isNotEmpty &&
             part != names.single &&
             hasAsianLetters(part.text) != hasAsianLetters(names.single.text))
           part,
@@ -84,8 +86,12 @@ class TitleParts {
       parts.followedBy(bracketed).where((part) => part.isContext);
 }
 
-/// A name reduced for comparing: lower case, no accents, punctuation turned into single spaces.
-String nameKey(String name) => foldForMatching(name).text;
+/// A name reduced for comparing: lower case, no accents, punctuation turned into single spaces, and
+/// one spelling of a part number ("Pt. 2", "Part II" and "Part Two" are "part 2").
+String nameKey(String name) => foldForMatching(name).text.replaceAllMapped(
+  _numberedPart,
+  (match) => 'part ${_partNumbers[match[1]] ?? match[1]}',
+);
 
 /// Takes [title] apart. [folder] is the song's album tag, which Android fills with the folder's
 /// name when the file has none: next to another name, a part that names it is where the song comes
@@ -109,20 +115,24 @@ TitleParts splitTitle(
   while (_brackets.hasMatch(text)) {
     text = text.replaceAllMapped(_brackets, (match) {
       final inside = _inside(match).replaceAll(_cut, ' ');
-      final part = _isNoise(inside, config) ? null : _part(inside, config, isBracketed: true);
+      if (_partMarkOf(inside, config) case final mark?) {
+        bracketed.add(TitlePart(text: inside, names: const {}, isContext: false));
+        return '$_cut$_attached$mark$_cut';
+      }
+      final part = isNoise(inside, config) ? null : _part(inside, config, isBracketed: true);
       if (part != null) bracketed.add(part);
       return _cut;
     });
   }
   text = text.replaceAllMapped(
     _quoted,
-    (match) => _isNoise(match[0]!, config) ? _cut : '$_cut${_inside(match)}$_cut',
+    (match) => isNoise(match[0]!, config) ? _cut : '$_cut${_inside(match)}$_cut',
   );
-  final pieces = [
+  final pieces = _withPartMarks([
     for (final piece in text.split(_separator))
       if (nameKey(piece).isNotEmpty)
         if (cutsAtContextWords) ..._cutAtContextWords(piece, config) else piece,
-  ];
+  ], config);
   if (pieces.length > 1 && _trackNumberAlone.hasMatch(pieces.first.trim())) pieces.removeAt(0);
   // "Film - 02 - Song"; with two pieces the number may be the song ("Artist - 22").
   if (pieces.length > 2) pieces.removeWhere((piece) => _trackNumberAlone.hasMatch(piece.trim()));
@@ -171,6 +181,27 @@ TitleParts splitTitle(
   );
 }
 
+/// "part 2" when [text] says only which part of a song this is ("Pt. 2", "Live, Part II").
+String? _partMarkOf(String text, LyricsTitlesConfig config) {
+  final key = nameKey(text)
+      .split(' ')
+      .where((word) => !config.noiseWords.contains(word))
+      .join(' ');
+  return _onlyPart.hasMatch(key) ? key : null;
+}
+
+/// [pieces] with each part number added to the name before it, because another part is another song.
+/// After a dash it also stays a piece of its own: "Artist - Part II" is a song too.
+List<String> _withPartMarks(List<String> pieces, LyricsTitlesConfig config) {
+  final marked = <String>[];
+  for (final piece in pieces) {
+    final mark = _partMarkOf(piece, config);
+    if (mark != null && marked.isNotEmpty) marked.last += '$_attached$mark';
+    if (!piece.startsWith(_attached)) marked.add(piece);
+  }
+  return marked;
+}
+
 /// What [title] holds in brackets and after a dash: "Song (Karaoke)", "Song - Karaoke Version".
 Iterable<String> _asides(String title) {
   final text = _withPlainSigns(title);
@@ -193,7 +224,7 @@ List<String> _cutAtContextWords(String piece, LyricsTitlesConfig config) {
     if (end == start) continue;
     if (end < words.length && _trackNumberAlone.hasMatch(words[end])) end++;
     final after = words.skip(end).join(' ');
-    if (_isNoise(after, config)) return [piece];
+    if (isNoise(after, config)) return [piece];
     return [words.take(end).join(' '), after];
   }
   return [piece];
@@ -325,6 +356,9 @@ String _sortedWords(String name) => (name.split(' ')..sort()).join(' ');
 bool hasAsianLetters(String text) => _asianLetter.hasMatch(text);
 
 const String _cut = '\u0001';
+
+/// Stands before a part number that belongs to the name before it (see [_withPartMarks]).
+const String _attached = '\u0002';
 const String _asian = '[぀-ヿㄱ-ㆎ㐀-䶿一-鿿가-힣々]';
 final _asianLetter = RegExp(_asian);
 
@@ -357,6 +391,19 @@ final _digitsAtEnd = RegExp(r'\d+$');
 final _dash = RegExp(r'\s[-–—―]+\s*|[-–—―]+\s');
 final _asideBrackets = RegExp(r'\([^()]*\)?|\[[^\[\]]*\]?|\{[^{}]*\}?|【[^】]*】?');
 const int _longestContextPhrase = 5;
+
+/// Folded: "pt 2", "part ii", "pts 1".
+final _numberedPart = RegExp(
+  '(?<= |^)(?:pt|part)s? ?(\\d+|${_partNumbers.keys.join('|')})(?= |\$)',
+);
+const Map<String, int> _partNumbers = {
+  'i': 1, 'ii': 2, 'iii': 3, 'iv': 4, 'v': 5, 'vi': 6, 'vii': 7, 'viii': 8, 'ix': 9, 'x': 10, //
+  'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, //
+  'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10,
+};
+
+/// A [nameKey] that is only a part: "part 2", "part b", "part 1 of 3", "part 1 5".
+final _onlyPart = RegExp(r'^part (?:\d+|[a-z])(?: (?:of |and )?\d+)*$');
 final _trackNumberAlone = RegExp(r'^\d{1,3}$');
 
 /// "01 Song", "1. Song", "12) Song"; "7 Rings" may be a name and keeps its number here.
@@ -389,7 +436,9 @@ RegExp _featuring(LyricsTitlesConfig config) => RegExp(
 String _featuringWord(String word) =>
     word.endsWith('.') ? '${RegExp.escape(word)}\\s*' : '${RegExp.escape(word)}(?:\\.\\s*|\\s+)';
 
-bool _isNoise(String text, LyricsTitlesConfig config) {
+/// Whether [text] holds only words that say nothing about the song ([LyricsTitlesConfig.noiseWords])
+/// and numbers.
+bool isNoise(String text, LyricsTitlesConfig config) {
   final words = nameKey(text).split(' ');
   return words.every(
     (word) => word.isEmpty || config.noiseWords.contains(word) || _sizeOrYear.hasMatch(word),
@@ -402,12 +451,21 @@ TitlePart? _part(
   bool isBracketed = false,
   bool isWholeName = false,
 }) {
-  final text = _withoutNoisePhrases(raw.replaceAll(_edgeSigns, ''), config);
-  if (isWholeName) return TitlePart(text: text, names: _namesOf(text), isContext: false);
-  return _namedPart(text, config, isBracketed: isBracketed);
+  final [name, ...marks] = raw.split(_attached);
+  final mark = marks.join(' ');
+  final text = _withoutNoisePhrases(name.replaceAll(_edgeSigns, ''), config);
+  if (isWholeName) return TitlePart(text: text, names: _namesOf('$text $mark'), isContext: false);
+  return _namedPart(text, config, isBracketed: isBracketed, partMark: mark);
 }
 
-TitlePart? _namedPart(String text, LyricsTitlesConfig config, {bool isBracketed = false}) {
+/// [partMark] goes into the names to compare, but not into the text to search: a record may write
+/// it in another way.
+TitlePart? _namedPart(
+  String text,
+  LyricsTitlesConfig config, {
+  bool isBracketed = false,
+  String partMark = '',
+}) {
   final key = nameKey(text);
   if (key.isEmpty) return null;
   final contextWords = [
@@ -417,7 +475,7 @@ TitlePart? _namedPart(String text, LyricsTitlesConfig config, {bool isBracketed 
       for (final word in config.bracketContextWords)
         if (hasWords(key, word)) word,
   ];
-  final names = _namesOf(text);
+  final names = _namesOf(contextWords.isEmpty ? '$text $partMark' : text);
   if (contextWords.isNotEmpty) {
     var place = ' $key ';
     for (final word in contextWords) {
@@ -465,10 +523,18 @@ bool _isOnlyInSmallLetters(String text, String word) => text
 Set<String> _namesOf(String text) {
   final key = nameKey(text);
   final halves = _scriptHalves(text);
+  // Each half is the same part of the song: "紙の船 Paper Boat Pt. 2".
+  final partMark = _numberedPart.firstMatch(key)?[0];
+  String? nameOf(String half) {
+    final name = nameKey(half);
+    if (partMark == null || name.endsWith(' $partMark')) return name;
+    return name == partMark ? null : '$name $partMark';
+  }
+
   return {
     key,
     key.replaceFirst(_maybeTrackNumber, ''),
-    if (halves != null) ...[nameKey(halves.asian), nameKey(halves.latin)],
+    if (halves != null) ...[?nameOf(halves.asian), ?nameOf(halves.latin)],
   };
 }
 
