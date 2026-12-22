@@ -105,6 +105,11 @@ class PlaybackFader(
         startRamp(to = 0f, pausesAtEnd = true, fullDurationMs = fadeMs, isForced = true)
     }
 
+    /** The sleep timer was turned off or set anew: its fade turns back. Another fade goes on. */
+    fun stopSleepFade() {
+        if (ramp?.isForced == true) startRamp(to = 1f, pausesAtEnd = false)
+    }
+
     fun onIsPlayingChanged(isPlaying: Boolean) {
         if (isPlaying && isWaitingToRampIn) {
             isWaitingToRampIn = false

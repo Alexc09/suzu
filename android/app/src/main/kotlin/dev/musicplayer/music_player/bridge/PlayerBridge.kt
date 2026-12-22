@@ -23,7 +23,9 @@ import dev.musicplayer.music_player.playback.PlaybackFailures
 import dev.musicplayer.music_player.playback.PlayHistoryInbox
 import dev.musicplayer.music_player.playback.PlaybackService
 import dev.musicplayer.music_player.playback.SavedQueueRestoreLink
+import dev.musicplayer.music_player.playback.SleepControls
 import dev.musicplayer.music_player.playback.SleepControlsLink
+import dev.musicplayer.music_player.playback.SleepTimerStatus
 import dev.musicplayer.music_player.playback.SpeedAndPitch
 import dev.musicplayer.music_player.playback.SpeedAndPitchStore
 import dev.musicplayer.music_player.widget.ExtrasColourStore
@@ -45,12 +47,13 @@ import kotlinx.coroutines.withContext
 class PlayerBridge(
     context: Context,
     private val events: PlayerEvents,
+    private val sleepTimerEvents: SleepTimerEvents,
     private val extras: NowPlayingExtras = NowPlayingExtras.inThisProcess,
     private val colourStore: ExtrasColourStore = ExtrasColourStore.inThisProcess(context),
     private val openRequests: OpenRequests = OpenRequests.inThisProcess,
     private val queueReplacements: QueueReplacements = QueueReplacements.inThisProcess,
     private val speedStore: SpeedAndPitchStore = SpeedAndPitchStore.inThisProcess(context),
-) : PlayerHostApi, QueueEditHostApi {
+) : PlayerHostApi, QueueEditHostApi, SleepTimerHostApi {
     private val scope: CoroutineScope = MainScope()
     private val controllerFuture = MediaController.Builder(
         context,
@@ -78,6 +81,10 @@ class PlayerBridge(
         send { events.onSongFailed(failure.songId, failure.isSkipped) }
     }
 
+    private val sleepTimerChanged = SleepControlsLink.Listener { status ->
+        send { sleepTimerEvents.onSleepTimerChanged(toData(status)) }
+    }
+
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, changes: Player.Events) = pushState(player)
 
@@ -99,6 +106,7 @@ class PlayerBridge(
         }
         playInbox.addListener(playRecorded)
         PlaybackFailures.inThisProcess.addListener(songFailed)
+        SleepControlsLink.inThisProcess.addListener(sleepTimerChanged)
         scope.launch {
             val player = controller()
             player.addListener(listener)
@@ -214,16 +222,25 @@ class PlayerBridge(
         controller().playbackParameters = SpeedAndPitch.toPlaybackParameters(speed, pitchSemitones)
     }
 
-    /** The service's fader does it; with no service linked yet, a plain pause is the fallback. */
-    override suspend fun fadeOutAndPause(fadeMs: Long) {
-        val player = controller()
-        val sleep = SleepControlsLink.inThisProcess
-        if (sleep.isLinked) sleep.fadeOutAndPause(fadeMs) else player.pause()
+    override suspend fun startSleepTimer(minutes: Long) = sleepTimer().startMinutes(minutes.toInt())
+
+    override suspend fun startSleepTimerAtEndOfSong() = sleepTimer().startEndOfSong()
+
+    override suspend fun turnOffSleepTimer() = sleepTimer().turnOff()
+
+    override suspend fun getSleepTimer(): SleepTimerData = toData(sleepTimer().status)
+
+    /** Connected, so the service runs and has linked its timer. */
+    private suspend fun sleepTimer(): SleepControls {
+        controller()
+        return SleepControlsLink.inThisProcess
     }
 
-    override suspend fun setPauseAtEndOfSong(isOn: Boolean) {
-        controller()
-        SleepControlsLink.inThisProcess.setPauseAtEndOfSong(isOn)
+    private fun toData(status: SleepTimerStatus) = when (status) {
+        SleepTimerStatus.Off -> SleepTimerData(SleepTimerKind.OFF, minutes = 0, remainingMs = 0)
+        is SleepTimerStatus.AfterMinutes ->
+            SleepTimerData(SleepTimerKind.AFTER_MINUTES, status.minutes.toLong(), status.remainingMs)
+        SleepTimerStatus.EndOfSong -> SleepTimerData(SleepTimerKind.END_OF_SONG, minutes = 0, remainingMs = 0)
     }
 
     override fun setNowPlayingExtras(
@@ -293,6 +310,7 @@ class PlayerBridge(
         openRequests.onChanged = null
         playInbox.removeListener(playRecorded)
         PlaybackFailures.inThisProcess.removeListener(songFailed)
+        SleepControlsLink.inThisProcess.removeListener(sleepTimerChanged)
         stopPositionTicks()
         if (controllerFuture.isDone && !controllerFuture.isCancelled) {
             controllerFuture.get().removeListener(listener)

@@ -82,13 +82,24 @@ abstract interface class PlayerService {
   /// call per change.
   Future<void> setSpeedAndPitch(double speed, double pitchSemitones);
 
-  /// Sleep timer: eases the volume down over [fadeMs], then pauses. Play or pause while it
-  /// runs turns it back.
-  Future<void> fadeOutAndPause(int fadeMs);
+  /// The sleep timer as the playback service last told it (off until the first answer). It runs
+  /// there, so it also stops the music after the app was closed.
+  SleepTimerState get sleepTimer;
 
-  /// Sleep timer "End of this song": while on, the player pauses when the song playing now
-  /// ends. It turns itself off after pausing; false cancels it.
-  Future<void> setPauseAtEndOfSong(bool isOn);
+  /// Each change of [sleepTimer]: started, turned off, or over.
+  Stream<SleepTimerState> get sleepTimers;
+
+  /// Asks for the sleep timer now (also updates [sleepTimer]).
+  Future<SleepTimerState> getSleepTimer();
+
+  /// The music fades out and pauses after [minutes]. Replaces a timer that is on.
+  Future<void> startSleepTimer(int minutes);
+
+  /// The music pauses when the song playing now ends, or at once when it is skipped. Replaces a
+  /// timer that is on. Does nothing without a song.
+  Future<void> startSleepTimerAtEndOfSong();
+
+  Future<void> turnOffSleepTimer();
 
   /// What only the app knows about the song playing now, for the notification, the lock screen
   /// and the widgets ([songId] null with nothing playing).

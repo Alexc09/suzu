@@ -12,6 +12,7 @@ import 'package:music_player/features/now_playing/now_playing_page.dart';
 import 'package:music_player/features/now_playing/sleep_timer/sleep_timer.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/models.dart' show SleepTimerOff;
 import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -162,6 +163,7 @@ void main() {
 
     await openMenuItem(tester, 'Sleep timer · on');
     expect(find.text('Turn off the timer'), findsOneWidget);
+    expect(find.text('Music fades out and stops.'), findsNothing);
     await tester.tap(find.text('30 minutes'));
     await settle(tester);
 
@@ -182,6 +184,25 @@ void main() {
     expect(find.text('Sleep timer off'), findsOneWidget);
     await tester.pump(const Duration(minutes: 46));
     expect(player.state.isPlaying, isTrue);
+    await finish(tester);
+  });
+
+  testWidgets('the app opened again shows the timer that still runs, with the time left', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    // Picked 8 minutes ago, before the app was closed; the playback service kept it.
+    player = idlePlayer(now: () => DateTime.now().subtract(const Duration(minutes: 8)));
+    await player.setQueue([queueItem(ids[0], title: madeUpTitles[0])]);
+    await player.startSleepTimer(30);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await openMenuItem(tester, 'Sleep timer · on');
+    expect(find.text('Music stops in 22 minutes'), findsOneWidget);
+    await tester.tap(find.text('Turn off the timer'));
+    await settle(tester);
+    expect(player.sleepTimer, const SleepTimerOff());
     await finish(tester);
   });
 

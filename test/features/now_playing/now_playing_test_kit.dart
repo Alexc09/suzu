@@ -67,8 +67,8 @@ QueueItem queueItem(int songId, {String title = 'Song', int durationMs = 200000}
 );
 
 /// A fake player whose ticks never fire, so no real timer runs in a test.
-FakePlayerService idlePlayer() =>
-    FakePlayerService(periodicTimer: (period, onTick) => _IdleTimer());
+FakePlayerService idlePlayer({DateTime Function()? now}) =>
+    FakePlayerService(periodicTimer: (period, onTick) => _IdleTimer(), now: now);
 
 class _IdleTimer implements Timer {
   @override

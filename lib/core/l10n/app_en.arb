@@ -1187,7 +1187,7 @@
   "sleepTimerTitle": "Sleep timer",
   "sleepTimerMenuOn": "Sleep timer · on",
   "sleepTimerSubtitle": "Music fades out and stops.",
-  "sleepTimerMinutes": "{minutes} minutes",
+  "sleepTimerMinutes": "{minutes, plural, =1{1 minute} other{{minutes} minutes}}",
   "@sleepTimerMinutes": { "placeholders": { "minutes": { "type": "int" } } },
   "sleepTimerOneHour": "1 hour",
   "sleepTimerEndOfSong": "End of this song",
