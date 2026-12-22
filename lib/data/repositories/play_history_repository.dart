@@ -31,8 +31,7 @@ class PlayHistoryRepository {
     return _db.playEventQueries.insertEvent(
       PlayEventsCompanion.insert(
         songId: songId,
-        startedAt:
-            startedAt ?? _clock().subtract(Duration(milliseconds: playedMs)),
+        startedAt: startedAt ?? _clock().subtract(Duration(milliseconds: playedMs)),
         playedMs: playedMs,
         outcome: outcome,
       ),
@@ -44,9 +43,7 @@ class PlayHistoryRepository {
   Future<void> savePlays(List<FinishedPlay> plays) async {
     if (plays.isEmpty) return;
     final known = {
-      for (final song in await _db.songQueries.songsByIds({
-        for (final play in plays) play.songId,
-      }))
+      for (final song in await _db.songQueries.songsByIds({for (final play in plays) play.songId}))
         song.id,
     };
     await _db.playEventQueries.insertEvents([
@@ -80,11 +77,7 @@ class PlayHistoryRepository {
   /// Songs with the most plays since the 1st of this month (local time), most first.
   Future<List<SongPlayCount>> mostPlayedThisMonth(int limit) {
     final now = _clock();
-    return _db.playEventQueries.playCountsSince(
-      _rule,
-      DateTime(now.year, now.month),
-      limit,
-    );
+    return _db.playEventQueries.playCountsSince(_rule, DateTime(now.year, now.month), limit);
   }
 
   /// Stats › Listening over the last [weekCount] × 7 days, today included.
@@ -106,6 +99,7 @@ class PlayHistoryRepository {
         dayCount: dayCount,
       ),
       mostPlayed: await queries.playCountsSince(_rule, since, songCount),
+      hasPlays: await queries.hasPlaysSince(_rule, since),
       topArtists: topArtists,
       topArtistSongId: topArtists.isEmpty
           ? null
@@ -119,6 +113,7 @@ class ListeningStats {
   const ListeningStats({
     required this.table,
     required this.mostPlayed,
+    required this.hasPlays,
     required this.topArtists,
     required this.topArtistSongId,
   });
@@ -131,5 +126,5 @@ class ListeningStats {
   final int? topArtistSongId;
 
   /// Nothing counted as a play in the span: Stats shows its empty card.
-  bool get hasPlays => mostPlayed.isNotEmpty;
+  final bool hasPlays;
 }

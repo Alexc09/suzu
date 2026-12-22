@@ -53,16 +53,13 @@ class StatsListening {
 
   /// All listening is from the last 7 days: the charts show those days instead of the weeks, so
   /// time before the app recorded anything never shows as weeks without music.
-  late final bool isOneWeek =
-      table.lastDays(DateTime.daysPerWeek).totalMs == table.totalMs;
+  late final bool isOneWeek = table.lastDays(DateTime.daysPerWeek).totalMs == table.totalMs;
 }
 
-final statsListeningProvider = FutureProvider.autoDispose<StatsListening>((
-  ref,
-) async {
-  // The page follows new listening while open.
+final statsListeningProvider = FutureProvider.autoDispose<StatsListening>((ref) async {
+  // The page follows new listening, and songs that go or come back, while open.
   final db = ref.watch(databaseProvider);
-  reloadOnTableUpdates(ref, db, [db.playEvents]);
+  reloadOnTableUpdates(ref, db, [db.playEvents, db.songs]);
   final sizes = ref.read(tuningProvider).stats;
   final stats = await ref
       .read(playHistoryRepositoryProvider)
@@ -91,9 +88,7 @@ final statsListeningProvider = FutureProvider.autoDispose<StatsListening>((
 
   return StatsListening(
     table: stats.table,
-    mostPlayed: [
-      for (final played in stats.mostPlayed) ?shown(played.songId, played.playCount),
-    ],
+    mostPlayed: [for (final played in stats.mostPlayed) ?shown(played.songId, played.playCount)],
     topArtists: stats.topArtists,
     topArtistSong: shown(stats.topArtistSongId, 0),
     hasPlays: stats.hasPlays,
