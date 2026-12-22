@@ -32,6 +32,8 @@ import 'playlist_test_kit.dart';
 /// every kind of rule sheet, a smart playlist's page, and the names shared with normal playlists.
 /// Songs are [madeUpSongs]: 0 "Paper Lanterns" and 1 "Glass River" by Made-Up Band are analysed
 /// as relaxed; 4 "Sunday Static" is by The Placeholders.
+final addRule = find.widgetWithText(PillButton, 'Add rule');
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -564,9 +566,10 @@ void main() {
       await tester.enterText(find.widgetWithText(TextField, 'To'), '');
       await tester.pump();
       expect(find.text('Pick a number to see how many songs match'), findsOneWidget);
-      await tester.tap(find.text('Add rule'));
+      expect(tester.widget<PillButton>(addRule).onPressed, isNull);
+      await tester.enterText(find.widgetWithText(TextField, 'To'), '2');
       await tester.pump();
-      expect(find.text('Type a number first'), findsOneWidget);
+      expect(tester.widget<PillButton>(addRule).onPressed, isNotNull, reason: 'at the first digit');
       await tester.tap(find.text('Cancel'));
       await settleSmart(tester);
 
@@ -579,7 +582,7 @@ void main() {
       await closeDatabase(tester, db);
     });
 
-    testWidgets('one value: radio rows; Pick at least one first', (tester) async {
+    testWidgets('one value: radio rows; Add rule waits for a pick', (tester) async {
       usePhoneWindow(tester);
       final (db, _) = await seeded(
         tester,
@@ -594,10 +597,19 @@ void main() {
       expect(find.text('Not liked'), findsOneWidget);
       expect(find.text('From your music files.'), findsNothing, reason: 'the user set it');
       expect(find.byIcon(AppIcons.checkBoxOutlineBlank), findsNothing);
-      await tester.tap(find.text('Add rule'));
-      await tester.pump();
-      expect(find.text('Pick at least one first'), findsOneWidget);
+      final semantics = tester.ensureSemantics();
+      Matcher isSpoken({required bool isEnabled}) => isSemantics(
+        label: 'Add rule',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: isEnabled,
+        hasTapAction: isEnabled,
+      );
+      expect(tester.getSemantics(addRule), isSpoken(isEnabled: false));
       await tester.tap(find.text('Not liked'));
+      await tester.pump();
+      expect(tester.getSemantics(addRule), isSpoken(isEnabled: true));
+      semantics.dispose();
       await tester.tap(find.text('Add rule'));
       await settleSmart(tester);
       expect(find.bySemanticsLabel('Change rule: Favourite is no'), findsOneWidget);

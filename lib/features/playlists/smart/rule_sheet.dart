@@ -10,7 +10,6 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/pill_button.dart';
-import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/analysis/analysis_running.dart';
 import '../../../data/chords/library_progressions_repository.dart'
     show hasProgressionsFailedProvider;
@@ -124,18 +123,6 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     _first.text = _draft.rule.number?.toString() ?? '';
   }
 
-  void _ok() {
-    final l10n = AppLocalizations.of(context);
-    if (!_draft.rule.isReady) {
-      showAppSnackBar(
-        context,
-        message: _field.kind == SmartValueKind.number ? l10n.smartTypeNumber : l10n.smartPickFirst,
-      );
-      return;
-    }
-    Navigator.of(context).pop(_draft.finishedRule);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -167,7 +154,9 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
               ),
               PillButton(
                 label: widget.isNew ? l10n.smartAddRuleButton : l10n.smartDone,
-                onPressed: _ok,
+                onPressed: _draft.rule.isReady
+                    ? () => Navigator.of(context).pop(_draft.finishedRule)
+                    : null,
               ),
             ],
           ),

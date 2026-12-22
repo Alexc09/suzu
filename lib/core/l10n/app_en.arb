@@ -897,8 +897,6 @@
   "smartCancel": "Cancel",
   "smartAddRuleButton": "Add rule",
   "smartDone": "Done",
-  "smartPickFirst": "Pick at least one first",
-  "smartTypeNumber": "Type a number first",
   "smartSongsWith": "Songs with",
   "@smartSongsWith": { "description": "Mood rule sheet, before the choice 'Any of these' or 'All of these'." },
   "smartAnyOfThese": "Any of these",

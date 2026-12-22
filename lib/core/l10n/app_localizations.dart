@@ -3884,18 +3884,6 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get smartDone;
 
-  /// No description provided for @smartPickFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick at least one first'**
-  String get smartPickFirst;
-
-  /// No description provided for @smartTypeNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Type a number first'**
-  String get smartTypeNumber;
-
   /// Mood rule sheet, before the choice 'Any of these' or 'All of these'.
   ///
   /// In en, this message translates to:

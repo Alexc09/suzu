@@ -2870,12 +2870,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smartDone => 'Done';
 
   @override
-  String get smartPickFirst => 'Pick at least one first';
-
-  @override
-  String get smartTypeNumber => 'Type a number first';
-
-  @override
   String get smartSongsWith => 'Songs with';
 
   @override
