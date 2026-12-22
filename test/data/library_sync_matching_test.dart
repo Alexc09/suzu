@@ -85,6 +85,49 @@ final List<_Case> _cases = [
     rows: {'b.mp3': 'Sound 1', 'a.mp3': 'Sound 2'},
   ),
   (
+    name: 'two songs of about the same length swapped names',
+    before: [
+      [_file(1, 'a.mp3', 1), _file(2, 'b.mp3', 2, durationMs: 121000)],
+    ],
+    after: [_file(1, 'b.mp3', 1), _file(2, 'a.mp3', 2, durationMs: 121000)],
+    rows: {'b.mp3': 'Sound 1', 'a.mp3': 'Sound 2'},
+  ),
+  (
+    name: 'a deleted, then b of about the same length renamed to a',
+    before: [
+      [_file(1, 'a.mp3', 1), _file(2, 'b.mp3', 2, durationMs: 120000)],
+    ],
+    after: [_file(2, 'a.mp3', 2, durationMs: 120000)],
+    rows: {'a.mp3': 'Sound 2'},
+  ),
+  (
+    name: 'the same, but the title does not say so: in doubt, the path',
+    before: [
+      [_file(1, 'a.mp3', 1), _file(2, 'b.mp3', 2, durationMs: 121000)],
+    ],
+    after: [_file(2, 'a.mp3', 2, durationMs: 121000, title: 'Sound 1')],
+    rows: {'a.mp3': 'Sound 1'},
+  ),
+  (
+    name: 'a copy of b put over a, and all ids given out anew: b stays with its own file',
+    before: [
+      [_file(1, 'a.mp3', 1), _file(2, 'b.mp3', 2, durationMs: 121000)],
+    ],
+    after: [_file(2, 'a.mp3', 2, durationMs: 121000), _file(1, 'b.mp3', 2, durationMs: 121000)],
+    rows: {'a.mp3': 'Sound 1', 'b.mp3': 'Sound 2'},
+  ),
+  (
+    name: 'ids shifted, songs of the same length, and one got new tags',
+    before: [
+      [_file(1, 'a.mp3', 1, durationMs: 90000), _file(2, 'b.mp3', 2, durationMs: 90000)],
+    ],
+    after: [
+      _file(2, 'a.mp3', 1, durationMs: 90000, title: 'New title', sizeBytes: 1234567),
+      _file(1, 'b.mp3', 2, durationMs: 90000),
+    ],
+    rows: {'a.mp3': 'Sound 1', 'b.mp3': 'Sound 2'},
+  ),
+  (
     name: 'three songs passed their names on',
     before: [
       [_file(1, 'a.mp3', 1), _file(2, 'b.mp3', 2), _file(3, 'c.mp3', 3)],
