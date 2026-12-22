@@ -22,7 +22,8 @@ import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
 import '../analysis_fakes.dart';
 
-/// An open style page follows the library: edited tags, and songs that go and come back.
+/// An open style page follows the library: edited tags, songs that go and come back, and the
+/// number at "Removed by you".
 void main() {
   const kpop = LabelKey(LabelKind.style, 'Pop---K-pop');
   late AppDatabase db;
@@ -74,6 +75,14 @@ void main() {
   Future<void> edit(WidgetTester tester, int songId, SongsCompanion row) async {
     await tester.runAsync(
       () => container.read(libraryRepositoryProvider).updateSongRows({songId: row}),
+    );
+    await settle(tester);
+  }
+
+  Future<void> setMissing(WidgetTester tester, List<int> songIds, {required bool isMissing}) async {
+    await tester.runAsync(
+      () =>
+          container.read(libraryRepositoryProvider).setSongsMissing(songIds, isMissing: isMissing),
     );
     await settle(tester);
   }
@@ -153,5 +162,29 @@ void main() {
     await change(() => container.read(stylesActionsProvider).removeSong(ids[41], kpop));
     await change(() => library.setSongsMissing([ids[42]], isMissing: true));
     await change(() => library.setSongsMissing([ids[42]], isMissing: false));
+  });
+
+  testWidgets('"Removed by you" counts only songs on the phone, and Undo brings them back', (
+    tester,
+  ) async {
+    await open(tester, songCount: 2);
+    await takeOut(tester, ids[0]);
+    await takeOut(tester, ids[1]);
+    expect(find.text('2 songs'), findsOneWidget);
+    expect(find.byType(RemovedSongRow), findsNWidgets(2));
+
+    await setMissing(tester, [ids[0]], isMissing: true);
+    expect(find.text('1 song'), findsOneWidget);
+    expect(find.byType(RemovedSongRow), findsOneWidget);
+    expect(find.text('You took them all out. Put any back below.'), findsOneWidget);
+
+    await setMissing(tester, [ids[1]], isMissing: true);
+    expect(find.text('Removed by you'), findsNothing);
+    expect(find.text('You took them all out. Put any back below.'), findsNothing);
+
+    await setMissing(tester, ids, isMissing: false);
+    expect(find.text('2 songs'), findsOneWidget);
+    expect(find.byType(RemovedSongRow), findsNWidgets(2));
+    expect(rows(tester), isEmpty, reason: 'both are still taken out of K-pop');
   });
 }

@@ -159,9 +159,10 @@ class LabelPage extends ConsumerWidget {
     final songIds = state.songIdsOf(labelKey);
     final removed = state.removedByLabel[labelKey] ?? const <RemovedSong>[];
     final songs = ref.watch(styleSongsProvider(StyleSongIds(songIds)));
-    final removedSongs = ref.watch(
-      styleSongsProvider(StyleSongIds([for (final r in removed) r.songId])),
-    );
+    // The heading's number, the tip and the empty page all go by these rows, so they always agree.
+    final removedSongs =
+        ref.watch(styleSongsProvider(StyleSongIds([for (final r in removed) r.songId]))).value ??
+        const <LibrarySong>[];
     final shownSongs = songs.value ?? const <LibrarySong>[];
     final shownIds = [for (final s in shownSongs) s.id];
     final withStrip = SongListWithStrip.of(ref, listKey, shownIds);
@@ -175,7 +176,7 @@ class LabelPage extends ConsumerWidget {
         child: _ActionsRow(labelKey: labelKey, state: state, songIds: shownIds),
       ),
       const SliverToBoxAdapter(child: StylesAnalysisCard()),
-      if (removed.isEmpty && songIds.isNotEmpty)
+      if (removedSongs.isEmpty && songIds.isNotEmpty)
         SliverToBoxAdapter(child: _TipCard(text: l10n.stylesTip(name))),
       if (songs.isLoading && songs.value == null)
         const SliverToBoxAdapter(child: ListSkeleton())
@@ -184,7 +185,7 @@ class LabelPage extends ConsumerWidget {
           child: EmptyState(
             icon: AppIcons.graphicEq,
             title: isAnalysing ? l10n.stylesEmptyYet : l10n.stylesEmptyNow,
-            message: removed.isEmpty ? null : l10n.stylesEmptyText,
+            message: removedSongs.isEmpty ? null : l10n.stylesEmptyText,
           ),
         )
       else
@@ -213,12 +214,12 @@ class LabelPage extends ConsumerWidget {
             },
           ),
         ),
-      if (removed.isNotEmpty) ...[
-        SliverToBoxAdapter(child: _RemovedHeading(count: removed.length)),
+      if (removedSongs.isNotEmpty) ...[
+        SliverToBoxAdapter(child: _RemovedHeading(count: removedSongs.length)),
         SliverList.builder(
-          itemCount: removedSongs.value?.length ?? 0,
+          itemCount: removedSongs.length,
           itemBuilder: (context, index) {
-            final song = removedSongs.value![index];
+            final song = removedSongs[index];
             final fix = removed.firstWhere((r) => r.songId == song.id);
             return RemovedSongRow(
               song: song,

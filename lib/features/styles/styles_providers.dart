@@ -127,6 +127,7 @@ final stylesStateProvider = FutureProvider<StylesState>((ref) async {
   final pinned = await repository.watchPinnedLabels().first;
   final fixes = await repository.allFixes();
   final familyFixes = await repository.allTagFamilyFixes();
+  final missingSongIds = await ref.watch(libraryRepositoryProvider).missingSongIds();
   return compute(_buildState, (
     songCount: songCount,
     // Every present analysed song has an entry, even with no style shown.
@@ -135,6 +136,7 @@ final stylesStateProvider = FutureProvider<StylesState>((ref) async {
     pinned: pinned,
     fixes: fixes,
     familyFixes: familyFixes,
+    missingSongIds: missingSongIds,
   ));
 });
 
@@ -146,6 +148,7 @@ StylesState _buildState(
     List<PinnedLabel> pinned,
     List<LabelFix> fixes,
     List<TagFamilyFixRow> familyFixes,
+    Set<int> missingSongIds,
   })
   input,
 ) {
@@ -190,9 +193,12 @@ StylesState _buildState(
     hiddenFixIdsByLabel: const {},
     removedByLabel: const {},
   );
-  // A song put back under the label by a later fix no longer counts as removed.
+  // A song put back under the label by a later fix no longer counts as removed. One whose file is
+  // gone is not shown; its fix stays saved, so the song comes back as removed.
   for (final entry in removed.entries) {
-    entry.value.removeWhere((songId, _) => state.songHasLabel(songId, entry.key));
+    entry.value.removeWhere(
+      (songId, _) => input.missingSongIds.contains(songId) || state.songHasLabel(songId, entry.key),
+    );
   }
   return StylesState(
     songCount: input.songCount,

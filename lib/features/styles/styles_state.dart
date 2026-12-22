@@ -110,6 +110,8 @@ class StylesState {
   /// Labels hidden with "Hide this label", with the fixes that hide them (more than
   /// one when a style was hidden under both of its groups).
   final Map<LabelKey, List<int>> hiddenFixIdsByLabel;
+
+  /// Present songs the user took out of each label.
   final Map<LabelKey, List<RemovedSong>> removedByLabel;
 
   bool get hasAnalysisStarted => analysedSongCount > 0;
