@@ -2,7 +2,6 @@ package dev.musicplayer.music_player.playback
 
 import android.content.Context
 import android.net.Uri
-import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -19,7 +18,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -49,7 +47,7 @@ class PlayingFileHoldTest {
 
     @Before
     fun setUp() {
-        player = ExoPlayer.Builder(ApplicationProvider.getApplicationContext<Context>()).build()
+        player = pacedPlayer(ApplicationProvider.getApplicationContext<Context>())
         hold = PlayingFileHold(player, { it + MEDIA_STORE_OFFSET }, keepAwake)
         player.addListener(hold)
     }
@@ -175,9 +173,7 @@ class PlayingFileHoldTest {
         val endAt = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
         while (!condition()) {
             check(System.nanoTime() < endAt) { "Timed out: state ${player.playbackState}, ${player.playerError}" }
-            // Moves the test's clock on for the player's own thread too.
-            shadowOf(Looper.getMainLooper()).idleFor(5, TimeUnit.MILLISECONDS)
-            Thread.sleep(5)
+            player.step(5)
         }
     }
 

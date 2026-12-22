@@ -8,7 +8,6 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import java.nio.ByteBuffer
@@ -65,7 +64,7 @@ class SleepTimerTest {
     private var sleptMs = 0L
     private val told = mutableListOf<SleepTimerStatus>()
     private val fader = PlaybackFader(target, handler, SystemClock::uptimeMillis) { PlaybackChoices() }
-    private val player = ExoPlayer.Builder(context).build()
+    private val player = pacedPlayer(context)
     private val timer = SleepTimer(
         player,
         fader,
@@ -244,8 +243,7 @@ class SleepTimerTest {
         val endAt = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
         while (!condition()) {
             check(System.nanoTime() < endAt) { "Timed out: $what" }
-            mainLooper.idleFor(5, TimeUnit.MILLISECONDS)
-            Thread.sleep(5)
+            player.step(5)
         }
     }
 

@@ -21,7 +21,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -60,7 +59,7 @@ class FreshAudioOutputTest {
 
     @Before
     fun setUp() {
-        player = ExoPlayer.Builder(ApplicationProvider.getApplicationContext<Context>()).build()
+        player = pacedPlayer(ApplicationProvider.getApplicationContext<Context>())
         watched = StandstillPlayer(player)
         output = FreshAudioOutput(watched, Handler(Looper.getMainLooper()), { nowMs }) { "Output: test" }
         player.addListener(output)
@@ -113,26 +112,26 @@ class FreshAudioOutputTest {
     }
 
     @Test
-    fun aPauseTheFrozenAppDidNotNoticeOpensANewOutputToo() = playAfterAFrozenPause()
+    fun aPauseTheFrozenAppDidNotNoticeOpensANewOutputToo() = playAfterAFrozenPause(pauseAndSettle())
 
     @Test
     fun soDoesOneThatBeganWhileTheSongWasLoading() {
-        waitFor { player.playbackState == Player.STATE_BUFFERING }
-        playAfterAFrozenPause()
+        player.seekTo(2 * START_MS)
+        player.pause()
+        assertEquals(Player.STATE_BUFFERING, player.playbackState)
+        playAfterAFrozenPause(pausedAt = 2 * START_MS)
     }
 
-    private fun playAfterAFrozenPause() {
-        val pausedAt = pauseAndSettle()
+    private fun playAfterAFrozenPause(pausedAt: Long) {
         // The phone's clock went on, the app's timers did not.
         nowMs += FreshAudioOutput.RELEASE_AFTER_MS * 10
         player.play()
         // At once, or as soon as the song has loaded if the pause began while it was loading.
         waitFor { watched.stops > 0 }
         assertTrue(player.playWhenReady)
-        // The place it opens at: once it plays, the test's audio output is a minute further at once.
         assertEquals(listOf(pausedAt), watched.preparedAtMs)
         waitFor { player.isPlaying }
-        assertTrue("${player.currentPosition} after $pausedAt", player.currentPosition >= pausedAt)
+        assertTrue("${player.currentPosition} after $pausedAt", player.currentPosition - pausedAt in 0..1_000)
         assertNull(player.playerError)
         idle(1)
         assertEquals(1, watched.stops)
@@ -147,31 +146,27 @@ class FreshAudioOutputTest {
         assertNull(player.playerError)
     }
 
-    /** The test's audio output plays all it is given at once, so the place is known only once it is quiet. */
     private fun pauseAndSettle(): Long {
         player.pause()
-        waitForPlayerThread()
+        settle()
         return player.currentPosition
     }
 
     private fun isAudioOff() = C.TRACK_TYPE_AUDIO in player.trackSelectionParameters.disabledTrackTypes
 
     private fun idle(ms: Long) {
-        shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
-        waitForPlayerThread()
+        player.step(ms)
+        settle()
     }
 
-    private fun waitForPlayerThread() = repeat(20) {
-        Thread.sleep(5)
-        shadowOf(Looper.getMainLooper()).idle()
-    }
+    /** Lets the player's thread and the main one answer each other. */
+    private fun settle() = repeat(20) { player.step(1) }
 
     private fun waitFor(stepMs: Long = 5, condition: () -> Boolean) {
         val endAt = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
         while (!condition()) {
             check(System.nanoTime() < endAt) { "Timed out: state ${player.playbackState}, ${player.playerError}" }
-            shadowOf(Looper.getMainLooper()).idleFor(stepMs, TimeUnit.MILLISECONDS)
-            Thread.sleep(5)
+            player.step(stepMs)
         }
     }
 

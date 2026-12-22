@@ -4,16 +4,16 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ApplicationProvider
 import dev.musicplayer.music_player.playback.SongArtwork
+import dev.musicplayer.music_player.playback.pacedPlayer
+import dev.musicplayer.music_player.playback.step
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -25,7 +25,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import java.io.File
 import java.io.FileNotFoundException
 import java.nio.ByteBuffer
@@ -44,7 +43,7 @@ class SoundingSongAddressTest {
     val temp = TemporaryFolder()
 
     private val ids = mutableMapOf(1L to 101L, 2L to 102L)
-    private val player = ExoPlayer.Builder(ApplicationProvider.getApplicationContext<Context>()).build()
+    private val player = pacedPlayer(ApplicationProvider.getApplicationContext<Context>())
     private val addresses = QueueAddresses(player, ids::get).also(player::addListener)
     private val transitions = mutableListOf<Int>()
     private var error: PlaybackException? = null
@@ -91,8 +90,6 @@ class SoundingSongAddressTest {
 
         waitFor { error != null || transitions.isNotEmpty() }
         idle(2_000)
-        // On a busy computer the next round can still be loading.
-        waitFor { error != null || player.isPlaying }
 
         assertNull(error)
         assertEquals(listOf(Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT), transitions)
@@ -179,17 +176,11 @@ class SoundingSongAddressTest {
             check(System.nanoTime() < endAt) {
                 "Timed out: state ${player.playbackState} at ${player.currentPosition} of ${player.duration}, ${player.playerError}, opened ${FakeMediaStore.opened}"
             }
-            step()
+            player.step(STEP_MS)
         }
     }
 
-    private fun idle(ms: Long) = repeat((ms / STEP_MS).toInt()) { step() }
-
-    /** Moves the test's clock on for the player's own thread too. */
-    private fun step() {
-        shadowOf(Looper.getMainLooper()).idleFor(STEP_MS, TimeUnit.MILLISECONDS)
-        Thread.sleep(2)
-    }
+    private fun idle(ms: Long) = repeat((ms / STEP_MS).toInt()) { player.step(STEP_MS) }
 
     /** Silence: 8 kHz, mono, 16 bits. */
     private fun wav(): ByteArray {
@@ -223,7 +214,8 @@ class SoundingSongAddressTest {
     }
 
     private companion object {
-        const val LENGTH_MS = 300_000L
+        /** Longer than the 50 s the player loads ahead, so the next round is not opened before the test's change. */
+        const val LENGTH_MS = 70_000L
         const val STEP_MS = 20L
     }
 }
