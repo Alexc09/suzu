@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -188,7 +189,8 @@ void main() {
     final stats = container.listen(statsLibraryProvider, (_, _) {});
     container.listen(savedTagsImportProvider, (_, _) {});
     final controller = container.read(analysisJobControllerProvider);
-    await controller.start();
+    // It ends only after the app's start scan, which does not run here.
+    unawaited(controller.start());
     await controller.apply(AnalysisWish.onlyWhileCharging);
     await settle();
     expect(home.read().value!.analysedSongCount, 0);
