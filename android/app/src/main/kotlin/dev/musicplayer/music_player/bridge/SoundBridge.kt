@@ -97,7 +97,7 @@ class SoundBridge(
         }
     }
 
-    override suspend fun saveMeasuredLoudness(lufsByMediaStoreId: Map<Long, Double>) = withContext(Dispatchers.IO) {
+    override suspend fun saveMeasuredLoudness(lufsByMediaStoreId: Map<Long, Double?>) = withContext(Dispatchers.IO) {
         loudnessStore.saveAllMeasured(lufsByMediaStoreId)
     }
 

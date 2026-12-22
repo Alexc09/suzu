@@ -47,6 +47,8 @@ class TagFixActions {
       for (final fix in await _labels.fixesForSong(songId))
         if (plan.fields.contains(fix.field)) fix,
     ];
+    // Saving the same pick again would cut its link to a language (see fixesUndoneWithField).
+    if (_saysTheSame(before, plan.fixes)) return () async {};
     final newFixIds = await _db.transaction(() async {
       for (final fix in before) {
         await _labels.removeFix(fix.id);
@@ -69,11 +71,11 @@ class TagFixActions {
   Future<AsyncCallback> backToAiGuess(int songId, LabelField field) async {
     final analysis = await _db.analysisQueries.analysisFor(songId);
     final aiHasVocals = analysis?.hasVocals ?? true;
-    final removed = [
-      for (final fix in await _labels.fixesForSong(songId))
-        if (isUndoneWithField(field, _asUserFix(fix), aiHasVocals: aiHasVocals))
-          fix,
-    ];
+    final removed = fixesUndoneWithField(
+      field,
+      await _labels.fixesForSong(songId),
+      aiHasVocals: aiHasVocals,
+    );
     await _db.transaction(() async {
       for (final fix in removed) {
         await _labels.removeFix(fix.id);
@@ -87,13 +89,16 @@ class TagFixActions {
   }
 
   /// Applies [choice] to every song of [songIds]; one undo takes them all back.
+  /// In one transaction, so the pages built from tags load again once and not for every song.
   Future<AsyncCallback> applyToAll(List<int> songIds, TagChoice choice) async {
-    final undos = [for (final id in songIds) await apply(id, choice)];
-    return () async {
+    final undos = await _db.transaction(
+      () async => [for (final id in songIds) await apply(id, choice)],
+    );
+    return () => _db.transaction(() async {
       for (final undo in undos.reversed) {
         await undo();
       }
-    };
+    });
   }
 
   /// Songs that probably carry the same wrong tag (spec §6.9), after the fix
@@ -140,12 +145,16 @@ class TagFixActions {
   }
 }
 
-UserLabelFix _asUserFix(LabelFix fix) => UserLabelFix(
-  songId: fix.songId,
-  field: fix.field,
-  action: fix.action,
-  value: fix.value,
-);
+bool _saysTheSame(List<LabelFix> saved, List<UserLabelFix> planned) =>
+    saved.length == planned.length &&
+    saved.indexed.every((entry) {
+      final (index, fix) = entry;
+      final UserLabelFix(:field, :action, :value) = planned[index];
+      return fix.field == field && fix.action == action && fix.value == value;
+    });
+
+UserLabelFix _asUserFix(LabelFix fix) =>
+    UserLabelFix(songId: fix.songId, field: fix.field, action: fix.action, value: fix.value);
 
 final tagFixActionsProvider = Provider<TagFixActions>(
   (ref) => TagFixActions(

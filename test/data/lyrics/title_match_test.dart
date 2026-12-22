@@ -54,9 +54,15 @@ void main() {
       sleep: (_) async {},
     ).lookUp(
       LyricsTrack(
-        songId: 1, mediaStoreId: 1, path: '/x.mp3', title: title,
-        artist: artist, album: album, durationMs: durationSec * 1000,
+        songId: 1,
+        mediaStoreId: 1,
+        path: '/x.mp3',
+        title: title,
+        artist: artist,
+        album: album,
+        durationMs: durationSec * 1000,
       ),
+      isAllowed: () async => true,
     );
   }
 
@@ -83,7 +89,9 @@ void main() {
       expect(await lookUp(title, [record('河上的船', '紙船樂隊')]), isFound());
       expect(
         [for (final request in http.requests) request.uri.queryParameters],
-        [{'q': '紙船樂隊 Paper Band 河上的船 Boats on a River'}],
+        [
+          {'q': '紙船樂隊 Paper Band 河上的船 Boats on a River'},
+        ],
       );
     });
 
@@ -124,16 +132,23 @@ void main() {
 
     test('a title that says nobody sings, also with an artist tag', () async {
       final sung = record('Paper Boats', 'Velvet Comet');
-      for (final title in ['Paper Boats (Instrumental)', 'Paper Boats [Piano]', 'Paper Boats - Piano Cover']) {
-        expect(await lookUp(title, [sung], artist: 'Velvet Comet'), isA<LrclibNothing>(), reason: title);
+      for (final title in [
+        'Paper Boats (Instrumental)',
+        'Paper Boats [Piano]',
+        'Paper Boats - Piano Cover',
+      ]) {
+        expect(
+          await lookUp(title, [sung], artist: 'Velvet Comet'),
+          isA<LrclibNothing>(),
+          reason: title,
+        );
       }
     });
 
     test('an instrumental record says so', () async {
-      final result = await lookUp(
-        'Velvet Comet - Harbour Theme',
-        [record('Harbour Theme', 'Velvet Comet', instrumental: true)],
-      );
+      final result = await lookUp('Velvet Comet - Harbour Theme', [
+        record('Harbour Theme', 'Velvet Comet', instrumental: true),
+      ]);
       expect((result as LrclibNothing).isInstrumental, isTrue);
     });
   });
@@ -207,7 +222,10 @@ void main() {
       const title = 'Paper Boats by Velvet Comet (Full Version)';
       expect(await lookUp(title, [record('Paper Boats', 'Velvet Comet')]), isFound());
       expect(await lookUp(title, [record('Paper Boats', 'Other Band')]), isA<LrclibNothing>());
-      expect(await lookUp('Sailing by Night', [record('Sailing by Night', 'Other Band')]), isFound());
+      expect(
+        await lookUp('Sailing by Night', [record('Sailing by Night', 'Other Band')]),
+        isFound(),
+      );
     });
 
     test('a dash without spaces, half a bracket, and a video id', () async {
@@ -227,7 +245,9 @@ void main() {
       final nested = record('Kami (紙の船 (Kami))', 'Velvet Comet (ベルベット)');
       expect(await lookUp('Velvet Comet - 紙の船', [nested]), isFound());
       expect(
-        await lookUp('Velvet Comet - Paper Boats (Official Vid', [record('Paper Boats', 'Velvet Comet')]),
+        await lookUp('Velvet Comet - Paper Boats (Official Vid', [
+          record('Paper Boats', 'Velvet Comet'),
+        ]),
         isFound(),
       );
       expect(await lookUp('Kami (紙の船の歌', [record('紙の船の歌', 'Velvet Comet')]), isFound());
@@ -272,10 +292,9 @@ void main() {
         await lookUp(title, [fromFilm], album: 'Harbour Nights', durationSec: 210),
         isA<LrclibNothing>(),
       );
-      expect(
-        [for (final request in http.requests) request.uri.queryParameters],
-        contains(equals({'q': 'Boats harbour nights'})),
-      );
+      expect([
+        for (final request in http.requests) request.uri.queryParameters,
+      ], contains(equals({'q': 'Boats harbour nights'})));
     });
 
     test('says nothing when it is another film or only "Music"', () async {
@@ -335,16 +354,25 @@ void main() {
     }
   });
 
-  test('a length too far off keeps the words only, then nothing; an unknown one the words', () async {
-    const title = 'Velvet Comet - Paper Boats (Official Video)';
-    final limit = config.titles.maxDurationDifferenceSec;
-    LrclibLookup? found = await lookUp(title, [record('Paper Boats', 'Velvet Comet')], durationSec: 203);
-    expect(found, isFound());
-    found = await lookUp(title, [record('Paper Boats', 'Velvet Comet')], durationSec: 200 + limit);
-    expect(found, isFound(timesFit: false));
-    found = await lookUp(title, [record('Paper Boats', 'Velvet Comet')], durationSec: 201 + limit);
-    expect(found, isA<LrclibNothing>());
-    found = await lookUp(title, [record('Paper Boats', 'Velvet Comet', duration: null)]);
-    expect(found, isFound(timesFit: false));
-  });
+  test(
+    'a length too far off keeps the words only, then nothing; an unknown one the words',
+    () async {
+      const title = 'Velvet Comet - Paper Boats (Official Video)';
+      final limit = config.titles.maxDurationDifferenceSec;
+      LrclibLookup? found = await lookUp(title, [
+        record('Paper Boats', 'Velvet Comet'),
+      ], durationSec: 203);
+      expect(found, isFound());
+      found = await lookUp(title, [
+        record('Paper Boats', 'Velvet Comet'),
+      ], durationSec: 200 + limit);
+      expect(found, isFound(timesFit: false));
+      found = await lookUp(title, [
+        record('Paper Boats', 'Velvet Comet'),
+      ], durationSec: 201 + limit);
+      expect(found, isA<LrclibNothing>());
+      found = await lookUp(title, [record('Paper Boats', 'Velvet Comet', duration: null)]);
+      expect(found, isFound(timesFit: false));
+    },
+  );
 }

@@ -14,7 +14,7 @@
   "favouriteSongIds": [2],
   "playlists": [{"id": 9, "name": "Road trip", "songIds": [2, 3, 2, 1]}],
   "smartPlaylists": [{"id": 4, "name": "Calm evenings", "songIds": [5, 3]}],
-  "mixes": [{"title": "Calm · Glass Harbour, Ember Road & more", "songIds": [3, 2]}],
+  "mixes": [{"id": 6, "name": "Calm", "title": "Calm · Glass Harbour, Ember Road & more", "songIds": [3, 2]}],
   "folders": [
     {"topFolder": "Music", "path": "Anime/OST", "songIds": [2, 1, 5]},
     {"topFolder": "Music", "path": "", "songIds": [4, 3]}

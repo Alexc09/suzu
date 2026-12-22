@@ -35,13 +35,18 @@ class SoundActions {
   AppLocalizations get _l10n => AppLocalizations.of(context);
   SoundFormat get _format => SoundFormat(_l10n);
 
-  void _snack(String message, {SoundUndo? undo}) {
-    final viewModel = _viewModel;
-    showAppSnackBar(
-      context,
-      message: message,
-      onUndo: undo == null ? null : () => viewModel.undo(undo),
-    );
+  void _snack(String message, {SoundUndo? undo}) =>
+      showAppSnackBar(context, message: message, onUndo: undo == null ? null : () => _undo(undo));
+
+  /// On the page's state of now: the page can have been closed, or opened again, since the message
+  /// came up. Without a page the state lives only until the Undo is saved.
+  Future<void> _undo(SoundUndo undo) async {
+    final pageState = _container.listen(soundViewModelProvider, (_, _) {});
+    try {
+      await _viewModel.undo(undo);
+    } finally {
+      pageState.close();
+    }
   }
 
   /// A short tick when a level lands on 0 (spec "EQ slider": snaps to 0 with a short haptic).
@@ -58,13 +63,12 @@ class SoundActions {
   /// a tap away.
   void choosePreset(String presetId) {
     final before = _state.selectedOutput?.sound.preset;
-    final viewModel = _viewModel;
-    final undo = viewModel.choosePreset(presetId);
+    final undo = _viewModel.choosePreset(presetId);
     if (undo == null || before == null || !SoundTuning.isCustom(before)) return;
     showWaitingUndoSnackBar(
       context,
       message: _l10n.soundPresetReplacedCustom(_format.presetName(presetId)),
-      onUndo: () => viewModel.undo(undo),
+      onUndo: () => _undo(undo),
     );
   }
 

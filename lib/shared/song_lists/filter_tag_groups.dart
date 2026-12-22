@@ -129,7 +129,9 @@ class _FilterTagGroupsState extends State<FilterTagGroups> {
     final counts = widget.counts.styleCounts;
     final allStyles = [
       for (final style in tags.labels.styleCounts)
-        if (widget.counts.stylesInList.contains(style.label)) style.label,
+        if (shortStyleName(style.label) case final name
+            when widget.counts.stylesInList.contains(name))
+          name,
     ];
     final atOpen = _styleChipsAtOpen ??= styleChipsAtOpen(
       allStyles: allStyles,
@@ -148,12 +150,7 @@ class _FilterTagGroupsState extends State<FilterTagGroups> {
       // Picked styles stay among the matches, so picking one does not move it.
       final index = SearchIndex([
         for (final style in allStyles)
-          SearchItem(
-            kind: SearchKind.label,
-            key: style,
-            text: shortStyleName(style),
-            count: counts[style] ?? 0,
-          ),
+          SearchItem(kind: SearchKind.label, key: style, text: style, count: counts[style] ?? 0),
       ]);
       final hits = [for (final hit in index.search(typed)) hit.item.key];
       shown = hits.take(_maxStyleMatchesShown).toList();
@@ -168,7 +165,7 @@ class _FilterTagGroupsState extends State<FilterTagGroups> {
       children: [
         for (final style in styleChipsShown(shown, selection.styles))
           FilterCountChip(
-            label: shortStyleName(style),
+            label: style,
             count: counts[style] ?? 0,
             isSelected: selection.styles.contains(style),
             onTap: () => notifier.toggleStyle(style),

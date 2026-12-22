@@ -25,10 +25,11 @@ class SoundEngine private constructor(
     private val store: SoundSettingsStore,
     audioManager: AudioManager,
 ) {
-    /** The output music plays on now ([OutputRules]). */
     @Volatile
-    var activeOutputId: String = OutputRules.PHONE_ID
-        private set
+    private var playingOn: DetectedOutput = OutputRules.phoneOutput
+
+    /** The output music plays on now ([OutputRules]). */
+    val activeOutputId: String get() = playingOn.id
 
     private val processors = CopyOnWriteArrayList<SoundAudioProcessor>()
     private val stateListeners = CopyOnWriteArrayList<(SoundState) -> Unit>()
@@ -174,7 +175,7 @@ class SoundEngine private constructor(
      * IllegalArgumentException, changing nothing, for text that is not a sound settings file.
      */
     fun importSettings(text: String) {
-        store.replaceAll(text)
+        store.replaceAll(text, playingOn)
         effects = store.effects()
         pushSpec()
         pushEffects()
@@ -183,7 +184,7 @@ class SoundEngine private constructor(
     }
 
     private fun onOutputChanged(output: DetectedOutput) {
-        activeOutputId = output.id
+        playingOn = output
         try {
             store.onConnected(output)
         } catch (e: IOException) {

@@ -128,7 +128,7 @@ SoundMix? _presentPart(SoundMix mix, Set<int> missingIds) {
 class MixesViewModel extends AsyncNotifier<MixesState> {
   @override
   Future<MixesState> build() async {
-    // New on-phone tags arrive in batches: reload with them (the sound data cache is fresh).
+    // New tags and the user's fixes change the mixes' names and guesses.
     ref.watch(analysisResultsRevisionProvider);
     _reloadOnSongChanges(ref);
     final hiddenCodes = await ref.watch(hiddenMixesProvider.future);
@@ -146,11 +146,14 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
     if (mixes.isEmpty) {
       return const MixesState(groupedSongCount: 0, onHome: [], others: []);
     }
-    // The same Row 1 song and "shown yesterday" mixes as Home, so "On Home now" matches Home.
+    // The same Row 1 song, "shown yesterday" mixes and long mixes left out as Home, so "On Home
+    // now" matches Home.
+    final longMixIds = await ref.read(songFactsRepositoryProvider).mixSongIds();
     final pick = await sound.homeMixes(
       shownYesterdayMixIndexes: await ref.read(shownMixesStoreProvider).shownYesterday(),
-      row1SongId: await sound.newestPlayedSongWithSoundTags(),
+      row1SongId: await sound.newestPlayedSongWithSoundTags(excluding: longMixIds),
       hiddenMixCodes: hiddenCodes,
+      excludingPlayed: longMixIds,
     );
     final hiddenCodeByIndex = matchHiddenMixes(await sound.soundMixes(), hiddenCodes);
     final (:labels, :singingSongIds) = await ref
@@ -158,7 +161,7 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
         .labelsWithSingingInBackground();
     final recentIds = await ref
         .read(playHistoryRepositoryProvider)
-        .recentlyPlayedSongIds(tuning.mixes.recentSongsForCloseness);
+        .recentlyPlayedSongIds(tuning.home.row1SearchDepth);
     final hour = ref.read(clockProvider).now().hour;
     final MixReason reason = (
       kind: recentIds.isEmpty
@@ -166,7 +169,13 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
           : tuning.mixes.isLateNight(hour)
           ? MixReasonKind.recentListeningLateNight
           : MixReasonKind.recentListening,
-      recentStyle: recentStyleName(recentIds, labels.stylesBySongId),
+      recentStyle: recentStyleName(
+        recentIds
+            .where((id) => !longMixIds.contains(id))
+            .take(tuning.mixes.recentSongsForCloseness)
+            .toList(),
+        labels.stylesBySongId,
+      ),
       partOfDay: partOfDayAt(hour),
     );
     final exampleIds = {for (final mix in mixes) ...mix.exampleSongIds};

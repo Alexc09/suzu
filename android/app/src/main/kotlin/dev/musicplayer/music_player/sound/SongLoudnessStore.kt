@@ -18,8 +18,11 @@ interface SongLoudnessStore {
     /** Saves a measurement; null (silent song) removes any earlier value. */
     fun saveMeasured(mediaStoreId: Long, lufs: Double?)
 
-    /** Saves many measurements at once (a restored backup), on the disk when it returns. Blocking. */
-    fun saveAllMeasured(lufsByMediaStoreId: Map<Long, Double>)
+    /**
+     * Saves many measurements at once (a restored backup), on the disk when it returns; null removes
+     * one that is no longer right (a trimmed song). Blocking.
+     */
+    fun saveAllMeasured(lufsByMediaStoreId: Map<Long, Double?>)
 
     /**
      * [listener] is called after each save, on the thread that saved, with the song's MediaStore id;
@@ -55,14 +58,18 @@ internal class PrefsSongLoudnessStore(private val prefs: SharedPreferences) : So
     }
 
     override fun saveMeasured(mediaStoreId: Long, lufs: Double?) {
-        val key = mediaStoreId.toString()
-        prefs.edit().apply { if (lufs == null) remove(key) else putFloat(key, lufs.toFloat()) }.apply()
+        prefs.edit().putMeasured(mediaStoreId, lufs).apply()
         saveListeners.forEach { it(mediaStoreId) }
     }
 
-    override fun saveAllMeasured(lufsByMediaStoreId: Map<Long, Double>) {
+    private fun SharedPreferences.Editor.putMeasured(mediaStoreId: Long, lufs: Double?): SharedPreferences.Editor {
+        val key = mediaStoreId.toString()
+        return if (lufs == null) remove(key) else putFloat(key, lufs.toFloat())
+    }
+
+    override fun saveAllMeasured(lufsByMediaStoreId: Map<Long, Double?>) {
         val editor = prefs.edit()
-        lufsByMediaStoreId.forEach { (id, lufs) -> editor.putFloat(id.toString(), lufs.toFloat()) }
+        lufsByMediaStoreId.forEach { (id, lufs) -> editor.putMeasured(id, lufs) }
         // The caller marks these songs as measured next, so a write that failed must not pass silently.
         if (!editor.commit()) throw IOException("Could not save the loudness of ${lufsByMediaStoreId.size} songs")
         saveListeners.forEach { it(null) }

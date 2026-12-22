@@ -448,6 +448,44 @@ void main() {
       ]);
     });
 
+    test('a picked value that no song has any more is listed with 0 songs', () {
+      for (final (field, gone) in const [
+        (SmartField.style, 'Reggae---Ska'),
+        (SmartField.key, 'F# minor'),
+        (SmartField.language, 'fr'),
+        (SmartField.artist, 'Renamed'),
+        (SmartField.album, 'Renamed'),
+        (SmartField.folder, 'Music/Gone/'),
+        (SmartField.progression, 'axis'),
+      ]) {
+        final values = smartValueCounts(field, _library(), picked: [gone]);
+        expect(values.last, SmartValueCount(gone, 0), reason: field.name);
+        expect(
+          values.length,
+          smartValueCounts(field, _library()).length + 1,
+          reason: '${field.name}: the others stay',
+        );
+      }
+    });
+
+    test('a picked value is listed once, as the rule has it, with the songs it matches', () {
+      expect(smartValueCounts(SmartField.style, _library(), picked: ['Electronic---K-pop']), const [
+        SmartValueCount('Electronic---K-pop', 2),
+      ]);
+      expect(
+        smartValueCounts(
+          SmartField.style,
+          _library(),
+          picked: ['Rock---Ska', 'Reggae---Ska', 'Electronic---K-pop', 'Pop---K-pop'],
+        ),
+        const [SmartValueCount('Electronic---K-pop', 2), SmartValueCount('Rock---Ska', 0)],
+      );
+      expect(
+        smartValueCounts(SmartField.artist, _library(), picked: [' Kim']).first,
+        const SmartValueCount(' Kim', 2),
+      );
+    });
+
     test('songs with no artist are one "Unknown artist" value, and the rule finds them (B05)', () {
       final library = SmartLibrary(
         songs: [

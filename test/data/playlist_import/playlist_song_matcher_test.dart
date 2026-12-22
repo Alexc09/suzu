@@ -75,7 +75,7 @@ void main() {
     expect(found([line('../Test/Twin.mp3')]), isEmpty);
   });
 
-  test('missing songs are listed in file order; duplicates are added once; order kept', () {
+  test('missing songs are listed in file order; a song listed twice stays twice; order kept', () {
     final entries = [
       line('Glass River.mp3'),
       line('Not Here.mp3'),
@@ -84,7 +84,7 @@ void main() {
       line('https://example.com/x.mp3'),
     ];
     final match = matchPlaylistEntries(entries, songs, durationToleranceSeconds: 2);
-    expect(match.songIds, [2, 1]);
+    expect(match.songIds, [2, 1, 2]);
     expect(match.missing, [entries[1], entries[4]]);
   });
 

@@ -39,6 +39,11 @@ final class LrclibFailed extends LrclibLookup {
   final String reason;
 }
 
+/// The user turned online lyrics off while the lookup ran.
+final class LrclibTurnedOff extends LrclibLookup {
+  const LrclibTurnedOff();
+}
+
 typedef Sleep = Future<void> Function(Duration duration);
 
 /// Looks lyrics up on LRCLIB (https://lrclib.net/docs), politely:
@@ -76,7 +81,9 @@ class LrclibClient {
   DateTime? _blockedUntil;
 
   /// Looks up [track]. Never throws for network or server trouble: that is [LrclibFailed].
-  Future<LrclibLookup> lookUp(LyricsTrack track) => _oneAtATime(() => _lookUp(_withShortNames(track)));
+  /// [isAllowed] is asked before every request; once it says no, nothing more is sent.
+  Future<LrclibLookup> lookUp(LyricsTrack track, {required Future<bool> Function() isAllowed}) =>
+      _oneAtATime(() => _lookUp(_withShortNames(track), isAllowed));
 
   static LyricsTrack _withShortNames(LyricsTrack track) => LyricsTrack(
     songId: track.songId,
@@ -88,7 +95,7 @@ class LrclibClient {
     durationMs: track.durationMs,
   );
 
-  Future<LrclibLookup> _lookUp(LyricsTrack track) async {
+  Future<LrclibLookup> _lookUp(LyricsTrack track, Future<bool> Function() isAllowed) async {
     final title = track.title.trim();
     final artist = isUnknownArtist(track.artist) ? '' : track.artist.trim();
     if (title.isEmpty) return const LrclibNothing();
@@ -102,7 +109,7 @@ class LrclibClient {
     var requestsLeft = _config.maxRequestsPerLookup;
     if (artist.isNotEmpty) {
       requestsLeft--;
-      final exact = await _getExact(track, title, artist);
+      final exact = await _getExact(track, title, artist, isAllowed);
       if (exact != null) return _unlessInstrumental(exact, parts);
     }
     final folder = track.isAlbumFromFolder ? null : folderKey(track.album, _titles);
@@ -123,7 +130,7 @@ class LrclibClient {
       config: _titles,
     );
     for (final search in searches.take(requestsLeft)) {
-      final answer = await _search(search);
+      final answer = await _search(search, isAllowed);
       if (answer.failure case final failure?) return failure;
       final best = judge.pick(answer.records);
       if (best != null) {
@@ -142,7 +149,12 @@ class LrclibClient {
       lookup is LrclibFound && title.isInstrumental ? const LrclibNothing() : lookup;
 
   /// The `/api/get` answer, or null when the search should be tried.
-  Future<LrclibLookup?> _getExact(LyricsTrack track, String title, String artist) async {
+  Future<LrclibLookup?> _getExact(
+    LyricsTrack track,
+    String title,
+    String artist,
+    Future<bool> Function() isAllowed,
+  ) async {
     final album = track.isAlbumFromFolder ? '' : track.album.trim();
     final durationSec = (track.durationMs / 1000).round();
     final answer = await _send(_config.getPath, {
@@ -150,7 +162,7 @@ class LrclibClient {
       'artist_name': artist,
       if (album.isNotEmpty) 'album_name': album,
       if (durationSec >= 1 && durationSec <= _config.maxDurationSec) 'duration': '$durationSec',
-    });
+    }, isAllowed);
     switch (answer) {
       case _NotAnswered(:final failure):
         return failure;
@@ -168,10 +180,11 @@ class LrclibClient {
   }
 
   /// The records in the `/api/search` answer to [query], or why there are none.
-  Future<({List<LrclibRecord> records, LrclibFailed? failure})> _search(
+  Future<({List<LrclibRecord> records, LrclibLookup? failure})> _search(
     Map<String, String> query,
+    Future<bool> Function() isAllowed,
   ) async {
-    final answer = await _send(_config.searchPath, query);
+    final answer = await _send(_config.searchPath, query, isAllowed);
     switch (answer) {
       case _NotAnswered(:final failure):
         return (records: const <LrclibRecord>[], failure: failure);
@@ -205,7 +218,11 @@ class LrclibClient {
   }
 
   /// One GET, with the waits LRCLIB asks for.
-  Future<_SendResult> _send(String path, Map<String, String> query) async {
+  Future<_SendResult> _send(
+    String path,
+    Map<String, String> query,
+    Future<bool> Function() isAllowed,
+  ) async {
     final uri = Uri.parse('${_config.baseUrl}$path').replace(queryParameters: query);
     for (var attempt = 0; ; attempt++) {
       final blockedFor = _remaining(_blockedUntil);
@@ -217,6 +234,7 @@ class LrclibClient {
       );
       final wait = blockedFor > gapLeft ? blockedFor : gapLeft;
       if (wait > Duration.zero) await _sleep(wait);
+      if (!await isAllowed()) return const _NotAnswered(LrclibTurnedOff());
 
       final LyricsHttpResponse response;
       try {
@@ -233,11 +251,13 @@ class LrclibClient {
 
       final isAskedToWait = response.statusCode == 429 || response.statusCode == 503;
       if (!isAskedToWait) return _Answered(response);
-      final retryAfterSec = response.retryAfterSec ??
-          (response.statusCode == 503 ? 1 : _config.longestRetryWaitSec);
+      final retryAfterSec =
+          response.retryAfterSec ?? (response.statusCode == 503 ? 1 : _config.longestRetryWaitSec);
       final jitteredMs = retryAfterSec * 1000 * (1 + _config.retryAfterJitter * _random());
       _blockedUntil = _clock().add(Duration(milliseconds: jitteredMs.ceil()));
-      final canRetry = attempt == 0 && response.retryAfterSec != null &&
+      final canRetry =
+          attempt == 0 &&
+          response.retryAfterSec != null &&
           retryAfterSec <= _config.longestRetryWaitSec;
       if (!canRetry) {
         return _NotAnswered(
@@ -248,8 +268,7 @@ class LrclibClient {
   }
 
   Duration get _longestWait => Duration(
-    milliseconds:
-        (_config.longestRetryWaitSec * 1000 * (1 + _config.retryAfterJitter)).ceil(),
+    milliseconds: (_config.longestRetryWaitSec * 1000 * (1 + _config.retryAfterJitter)).ceil(),
   );
 
   Duration _remaining(DateTime? until) {
@@ -293,5 +312,5 @@ final class _Answered extends _SendResult {
 
 final class _NotAnswered extends _SendResult {
   const _NotAnswered(this.failure);
-  final LrclibFailed failure;
+  final LrclibLookup failure;
 }

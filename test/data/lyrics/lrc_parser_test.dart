@@ -8,8 +8,9 @@ import 'package:music_player/data/lyrics/lyrics_text_parser.dart';
 SyncedLyrics? lrc(String text, {LyricsGapConfig gaps = const LyricsGapConfig()}) =>
     parseLrc(text, source: LyricsSource.lrcFile, gaps: gaps);
 
-List<String> texts(SyncedLyrics lyrics) =>
-    [for (final line in lyrics.lines) line.isGap ? '<gap>' : line.text];
+List<String> texts(SyncedLyrics lyrics) => [
+  for (final line in lyrics.lines) line.isGap ? '<gap>' : line.text,
+];
 
 void main() {
   group('plain LRC', () {
@@ -58,6 +59,42 @@ void main() {
       expect(lrc('[offset:+5000]\n[00:02.00]Too early\n')!.lines.single.startMs, 0);
     });
 
+    test('lines an offset moves before the start stay lines of their own, in order', () {
+      const file = '[00:01.00]First\n[00:02.00]Second\n[00:02.50]Third\n[00:10.00]Fourth\n';
+      final sooner = lrc('[offset:+3000]\n$file')!;
+      expect(texts(sooner), ['First', 'Second', 'Third', 'Fourth']);
+      expect(
+        [for (final l in sooner.lines) (l.startMs, l.endMs)],
+        [(0, 0), (0, 0), (0, 7000), (7000, null)],
+      );
+      expect(sooner.hasTranslation, isFalse);
+      final later = lrc('[offset:-3000]\n$file')!;
+      final sung = [
+        for (final l in later.lines)
+          if (!l.isGap) l.startMs,
+      ];
+      expect(sung, [4000, 5000, 5500, 13000]);
+    });
+
+    test('translations stay with their lines before the start, repeats too', () {
+      final lyrics = lrc('''
+[offset:+3000]
+[00:01.00][00:20.00]Eins
+[00:01.00][00:20.00]One
+[00:02.00]Zwei
+[00:02.00]Two
+''')!;
+      expect(
+        [for (final l in lyrics.lines) (l.startMs, l.text, l.translation)],
+        [(0, 'Eins', 'One'), (0, 'Zwei', 'Two'), (17000, 'Eins', 'One')],
+      );
+    });
+
+    test('the same time twice before a line is one line, not its own translation', () {
+      final line = lrc('[00:01.00][00:01.00]Once\n')!.lines.single;
+      expect((line.text, line.translation), ('Once', null));
+    });
+
     test('a bracketed word inside the text stays text', () {
       expect(lrc('[00:01.00][Chorus] Lanterns up\n')!.lines.single.text, '[Chorus] Lanterns up');
     });
@@ -78,8 +115,15 @@ void main() {
 [00:04.00]A third line with the same time is dropped
 [00:07.00]Line without a translation
 ''')!;
-      expect(texts(lyrics), ['Les bateaux de papier', 'Sur la rivière', 'Line without a translation']);
-      expect([for (final l in lyrics.lines) l.translation], ['The paper boats', 'On the river', null]);
+      expect(texts(lyrics), [
+        'Les bateaux de papier',
+        'Sur la rivière',
+        'Line without a translation',
+      ]);
+      expect(
+        [for (final l in lyrics.lines) l.translation],
+        ['The paper boats', 'On the river', null],
+      );
       expect(lyrics.hasTranslation, isTrue);
     });
 
@@ -109,7 +153,10 @@ void main() {
       ]);
       expect(first.words.map((w) => w.text).join(), first.text);
       // No end tag and no next line: the last word ends at its own start (nothing says later).
-      expect(lyrics.lines.last.words.last, const LyricWord(text: 'again', startMs: 5400, endMs: 5400));
+      expect(
+        lyrics.lines.last.words.last,
+        const LyricWord(text: 'again', startMs: 5400, endMs: 5400),
+      );
       expect(lyrics.hasWordTiming, isTrue);
     });
 
@@ -122,6 +169,41 @@ void main() {
       final lyrics = lrc('[offset:+1000]\n[00:02.00]<00:02.00>Tick <00:02.50>tock<00:03.00>\n')!;
       expect(lyrics.lines.single.words.map((w) => w.startMs), [1000, 1500]);
       expect(lyrics.lines.single.words.last.endMs, 2000);
+    });
+
+    test('a repeated line fills word by word each time', () {
+      for (final (tags, offset, moved) in [
+        ('[00:10.00][01:10.00]', '', 0),
+        ('[01:10.00][00:10.00]', '', 0),
+        ('[00:10.00][01:10.00]', '[offset:+2000]\n', -2000),
+        ('[00:10.00][01:10.00]', '[offset:-2000]\n', 2000),
+      ]) {
+        final lyrics = lrc(
+          '$offset$tags<00:10.00>Hel<00:10.50>lo<00:11.00>\n${tags}Hallo\n',
+          gaps: const LyricsGapConfig(introMinMs: 999999),
+        )!;
+        final sung = [
+          for (final l in lyrics.lines)
+            if (!l.isGap) l,
+        ];
+        expect([for (final l in sung) l.startMs], [10000 + moved, 70000 + moved]);
+        for (final line in sung) {
+          expect(line.translation, 'Hallo');
+          expect(line.words, [
+            LyricWord(text: 'Hel', startMs: line.startMs, endMs: line.startMs + 500),
+            LyricWord(text: 'lo', startMs: line.startMs + 500, endMs: line.startMs + 1000),
+          ]);
+        }
+      }
+    });
+
+    test('words timed for the second time of a repeated line fit the first too', () {
+      final lyrics = lrc('[00:10.00][01:10.00]<01:09.90>Hel<01:10.50>lo\n')!;
+      final sung = [
+        for (final l in lyrics.lines)
+          if (!l.isGap) l,
+      ];
+      expect([for (final l in sung) l.words.first.startMs], [9900, 69900]);
     });
 
     test('text before the first word tag drops the word timing but keeps the text', () {
@@ -203,6 +285,15 @@ void main() {
       final lyrics = parseLyricsText('Hi\nthere', source: LyricsSource.lrcFile);
       expect(lyrics, isA<PlainLyrics>());
       expect((lyrics! as PlainLyrics).lines, ['Hi', 'there']);
+    });
+
+    test('facts about the file are not lyrics; a part\'s name is', () {
+      final lyrics = parseLyricsText(
+        '[ti:Lanterns [Live]]\n[by:someone]\n[Chorus: Made Up Band]\nLanterns up',
+        source: LyricsSource.lrcFile,
+      );
+      expect((lyrics! as PlainLyrics).lines, ['[Chorus: Made Up Band]', 'Lanterns up']);
+      expect(parseLyricsText('[ti:Lanterns]\n[ar:X]', source: LyricsSource.lrcFile), isNull);
     });
 
     test('blank text gives null', () {

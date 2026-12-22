@@ -10,6 +10,7 @@ import '../../data/database/app_database.dart';
 import '../../data/logic/fuzzy_search.dart';
 import '../../data/logic/labels.dart';
 import '../../data/logic/search.dart';
+import '../../data/logic/sort_text.dart';
 import '../../data/providers.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../data/repositories/playlist_repository.dart';
@@ -59,6 +60,9 @@ class SearchViewModel extends Notifier<SearchState> {
   List<SearchSong> _songs = const [];
   List<PlaylistSummary> _playlists = const [];
   List<SearchLyricLine> _lyricLines = const [];
+
+  /// [_songs] A to Z, sorted when blocks alone first need it.
+  List<SearchSong>? _songsByTitle;
   int _favouriteCount = 0;
   int _rebuildGeneration = 0;
   final Set<String> _loaded = {};
@@ -90,6 +94,13 @@ class SearchViewModel extends Notifier<SearchState> {
     _lyrics = null;
     _isRecentChanged = false;
     _recentStore = ref.read(savedRecentSearchesProvider);
+    // A restore replaced the settings file. The earlier store would write its own copy of every
+    // setting over it with the next search.
+    ref.listen(savedRecentSearchesProvider, (_, store) {
+      _recentStore = store;
+      _isRecentChanged = false;
+      _loadRecent();
+    });
     _loadRecent();
     final subscriptions = [
       ref.watch(libraryRepositoryProvider).watchPresentSongs().listen(_onSongs, onError: _onError),
@@ -131,7 +142,19 @@ class SearchViewModel extends Notifier<SearchState> {
     state = state.copyWith(recent: saved);
   }
 
+  /// In Library's order by title (`sortSongs`).
+  static List<SearchSong> _sortedByTitle(List<SearchSong> songs) {
+    final keyed = [for (final song in songs) (song: song, text: sortText(song.title))];
+    keyed.sort((a, b) {
+      if (a.text.isEmpty != b.text.isEmpty) return a.text.isEmpty ? 1 : -1;
+      final byTitle = compareSortText(a.text, b.text);
+      return byTitle != 0 ? byTitle : a.song.id.compareTo(b.song.id);
+    });
+    return [for (final (:song, text: _) in keyed) song];
+  }
+
   void _onSongs(List<Song> songs) {
+    _songsByTitle = null;
     _songs = [
       for (final s in songs)
         SearchSong(
@@ -327,9 +350,8 @@ class SearchViewModel extends Notifier<SearchState> {
     bool passes(int songId) => blockIds == null || blockIds.contains(songId);
     if (!next.hasQuery) {
       // Blocks alone: the songs that pass them, A to Z by title.
-      final sorted = [..._songs]..sort((a, b) => a.title.compareTo(b.title));
       final songs = [
-        for (final song in sorted)
+        for (final song in _songsByTitle ??= _sortedByTitle(_songs))
           if (passes(song.id))
             FuzzyHit(
               doc: SearchDoc(

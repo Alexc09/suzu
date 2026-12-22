@@ -5,10 +5,12 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/trim/song_trim_steps.dart';
+import 'package:music_player/app/wiring/song_loudness_sync.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/player_bar/song_queue_items.dart';
 import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/providers.dart';
 import 'package:music_player/platform/trim_service.dart';
 
@@ -17,16 +19,19 @@ import '../../data/test_kit.dart';
 void main() {
   late AppDatabase db;
   late FakePlayerService player;
+  late FakeSoundService sound;
   late ProviderContainer container;
   late List<int> ids;
 
   setUp(() async {
     db = inMemoryDatabase();
     player = FakePlayerService();
+    sound = FakeSoundService();
     container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
         playerServiceProvider.overrideWithValue(player),
+        soundServiceProvider.overrideWithValue(sound),
       ],
     );
     ids = await seedSongs(db, [scannedSong(1, durationMs: 200000), scannedSong(2)]);
@@ -34,6 +39,7 @@ void main() {
   tearDown(() async {
     container.dispose();
     player.dispose();
+    sound.dispose();
     await db.close();
   });
 
@@ -94,6 +100,29 @@ void main() {
       expect((analysis.tempoKeyVersion, analysis.loudnessVersion), (0, 0));
       expect(await db.analysisQueries.presentMediaStoreIdsNeedingLoudness(1), [1]);
       expect(await db.analysisQueries.presentPhoneMediaStoreIdsNeedingTempoKey(1), [1]);
+    },
+  );
+
+  test(
+    'after a trim the whole song\'s loudness is gone, before the player reads the file',
+    () async {
+      await seedAnalysis(db, ids[0], embedding: Float32List(4), loudnessLufs: -20);
+      container.read(songLoudnessSyncProvider); // The main shell does.
+      await pumpEventQueue();
+      expect(sound.measuredLoudness, {1: -20});
+      await playQueue(ids, 0);
+      final loudnessAtReload = <Map<int, double>>[];
+      final states = player.states.listen((_) => loudnessAtReload.add({...sound.measuredLoudness}));
+      await steps().afterTrim(
+        ids[0],
+        const TrimOutcome(durationMs: 150000, sizeBytes: 3000000, dateModifiedSec: 1700000500),
+      );
+      await pumpEventQueue();
+      await states.cancel();
+      expect(loudnessAtReload, isNotEmpty);
+      expect(loudnessAtReload, everyElement(isEmpty));
+      expect((await db.analysisQueries.analysisFor(ids[0]))!.loudnessLufs, isNull);
+      expect(await db.analysisQueries.presentMediaStoreIdsNeedingLoudness(1), contains(1));
     },
   );
 }

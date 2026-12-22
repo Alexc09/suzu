@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
@@ -9,7 +10,10 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/search.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/settings/key_value_settings.dart';
+import 'package:music_player/data/settings/recent_searches_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/search/search_actions.dart';
 import 'package:music_player/features/search/search_backend.dart';
 import 'package:music_player/features/search/search_blocks.dart';
@@ -295,6 +299,30 @@ void main() {
       expect(sub.read().groups[SearchKind.song], isNotNull);
     });
 
+    test('blocks alone list songs in the order of Library by title', () async {
+      final provider = searchViewModelProvider('Favourites');
+      final sub = container.listen(provider, (_, _) {});
+      await _settle();
+      container.read(provider.notifier)
+        ..addBlock(korean)
+        ..addBlock(japanese);
+      final library = container.read(libraryRepositoryProvider);
+      Future<List<int>> shownAfter(List<String> titles) async {
+        await library.updateSongRows({
+          songIds[0]: SongsCompanion(title: Value(titles[0])),
+          songIds[1]: SongsCompanion(title: Value(titles[1])),
+          songIds[3]: SongsCompanion(title: Value(titles[2])),
+        });
+        await _settle();
+        return [for (final hit in sub.read().groups[SearchKind.song]!) int.parse(hit.doc.key)];
+      }
+
+      final [first, second, _, third, ...] = songIds;
+      expect(await shownAfter(['zebra', 'Élan', 'Fox']), [second, third, first]);
+      expect(await shownAfter(['Track 10', '"Track 2"', 'apple']), [third, second, first]);
+      expect(await shownAfter(['Same', 'same', 'Same']), [first, second, third]);
+    });
+
     test('blocks join left to right; a block of the same kind joins with "or"', () async {
       final provider = searchViewModelProvider('Favourites');
       final sub = container.listen(provider, (_, _) {});
@@ -464,6 +492,37 @@ void main() {
       viewModel.restoreRecent(cleared);
       await _settle();
       expect(await container.read(savedRecentSearchesProvider).load(), ['glass']);
+    });
+
+    test('a search after a restore keeps the settings changed since the restore', () async {
+      final store = InMemorySettingsStore({'themeMode': 'light'});
+      final phone = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          sharedSettingsStoreProvider.overrideWithValue(store),
+        ],
+      );
+      addTearDown(phone.dispose);
+      final provider = searchViewModelProvider('Favourites');
+      final sub = phone.listen(provider, (_, _) {});
+      await _settle();
+      final viewModel = phone.read(provider.notifier)
+        ..setQuery('before')
+        ..rememberQuery();
+      await _settle();
+
+      // What a restore does while Search stays open below it, then a change in Settings.
+      await SavedRecentSearches(KeyValueSettings(store)).clear();
+      phone.invalidate(keyValueSettingsProvider);
+      await phone.read(keyValueSettingsProvider).write('themeMode', 'dark');
+      await _settle();
+      expect(sub.read().recent, isEmpty, reason: 'the restored list');
+      viewModel
+        ..setQuery('glass')
+        ..rememberQuery();
+      await _settle();
+      expect(store.saved['themeMode'], 'dark');
+      expect(await phone.read(savedRecentSearchesProvider).load(), ['glass']);
     });
 
     test('recent searches clear with Undo', () async {

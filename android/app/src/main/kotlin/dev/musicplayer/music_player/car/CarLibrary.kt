@@ -18,7 +18,8 @@ data class CarSong(
 
 data class CarPlaylist(val id: Long, val name: String, val songIds: List<Long>)
 
-data class CarMix(val title: String, val songIds: List<Long>)
+/** [id] and [name] are the app's own for "Playing from"; null in a snapshot saved before they were sent. */
+data class CarMix(val title: String, val songIds: List<Long>, val id: Long? = null, val name: String? = null)
 
 /** A folder: [path] is below [topFolder] ("Anime/OST"), empty for songs right in it. */
 data class CarFolder(val topFolder: String, val path: String, val songIds: List<Long>)
@@ -149,7 +150,12 @@ class CarLibrary(
                 // Snapshots saved before smart playlists have none.
                 smartPlaylists = root.optJSONArray("smartPlaylists")?.objects()?.map(::playlistOf).orEmpty(),
                 mixes = root.getJSONArray("mixes").objects().map {
-                    CarMix(it.getString("title"), it.getJSONArray("songIds").longs())
+                    CarMix(
+                        title = it.getString("title"),
+                        songIds = it.getJSONArray("songIds").longs(),
+                        id = if (it.has("id")) it.getLong("id") else null,
+                        name = if (it.has("name")) it.getString("name") else null,
+                    )
                 },
                 folders = root.getJSONArray("folders").objects().map {
                     CarFolder(it.getString("topFolder"), it.getString("path"), it.getJSONArray("songIds").longs())

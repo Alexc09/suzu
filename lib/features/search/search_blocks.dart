@@ -14,7 +14,8 @@ import '../../data/logic/song_facts.dart';
 enum SearchBlockKind { voice, style, language, mood, instrument }
 
 /// One label a block stands for: a full style label ("Pop---K-pop"), a language code ("ja"),
-/// [vocalsYes] / [vocalsNo], a [SongMood] name or an [InstrumentTag] name.
+/// [vocalsYes] / [vocalsNo], a [SongMood] name or an [InstrumentTag] name. A style is the same key
+/// under either of its groups (`isSameStyle`).
 @immutable
 class SearchBlockKey {
   const SearchBlockKey(this.kind, this.value);
@@ -38,10 +39,12 @@ class SearchBlockKey {
 
   @override
   bool operator ==(Object other) =>
-      other is SearchBlockKey && other.kind == kind && other.value == value;
+      other is SearchBlockKey && other.kind == kind && other._identity == _identity;
+
+  String get _identity => kind == SearchBlockKind.style ? styleIdentity(value) : value;
 
   @override
-  int get hashCode => Object.hash(kind, value);
+  int get hashCode => Object.hash(kind, _identity);
 
   @override
   String toString() => 'SearchBlockKey(${kind.name}, $value)';
@@ -213,15 +216,9 @@ class SearchLabelSets {
     final ids = <SearchBlockKey, Set<int>>{};
     final offers = <SearchLabelOffer>[];
 
-    // Styles merge by short name (spec §6.7): each merged count's label stands for all of them.
-    final keyByShortName = {
-      for (final count in labels.allStyleCounts)
-        shortStyleName(count.label): SearchBlockKey(SearchBlockKind.style, count.label),
-    };
     for (final MapEntry(key: songId, value: styles) in labels.stylesBySongId.entries) {
       for (final style in styles) {
-        final key = keyByShortName[shortStyleName(style)];
-        if (key != null) (ids[key] ??= {}).add(songId);
+        (ids[SearchBlockKey(SearchBlockKind.style, style)] ??= {}).add(songId);
       }
     }
     void addCounts(SearchBlockKind kind, Iterable<(String, int)> all, Set<String> shown) {

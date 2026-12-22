@@ -26,16 +26,23 @@ class MixGuess {
 
 /// The styles and languages that cover at least [minSongs] of [songIds] (tuning.json
 /// `mixes.guessMinSongs`, spec §6.13 "Mix guesses"), most songs first (ties by label). Uses the
-/// labels after the user's fixes (spec §0).
+/// labels after the user's fixes (spec §0). A style under two groups is one guess, with its
+/// alphabetically first label.
 ({List<MixGuess> styles, List<MixGuess> languages}) mixGuesses(
   List<int> songIds,
   LibraryLabels labels, {
   required int minSongs,
 }) {
   final styleCounts = <String, int>{};
+  final styleLabels = <String, String>{};
   final languageCounts = <String, int>{};
   for (final songId in songIds) {
-    for (final style in labels.stylesBySongId[songId] ?? const <String>{}) {
+    final styles = labels.stylesBySongId[songId] ?? const <String>{};
+    for (final style in styles) {
+      final known = styleLabels[styleIdentity(style)];
+      if (known == null || style.compareTo(known) < 0) styleLabels[styleIdentity(style)] = style;
+    }
+    for (final style in {for (final style in styles) styleIdentity(style)}) {
       styleCounts[style] = (styleCounts[style] ?? 0) + 1;
     }
     final language = labels.languageBySongId[songId];
@@ -52,7 +59,10 @@ class MixGuess {
         return byCount != 0 ? byCount : a.label.compareTo(b.label);
       });
   return (
-    styles: frequent(LabelKind.style, styleCounts),
+    styles: frequent(LabelKind.style, {
+      for (final MapEntry(key: style, value: count) in styleCounts.entries)
+        styleLabels[style]!: count,
+    }),
     languages: frequent(LabelKind.language, languageCounts),
   );
 }
@@ -75,9 +85,11 @@ Map<int, MixGuess> mixStyleWords(Iterable<MixStyleInput> mixes) {
     sameMood.sort((a, b) => a.mixIndex.compareTo(b.mixIndex));
     final taken = <String>{};
     for (final mix in sameMood) {
-      final free = mix.styles.where((style) => !taken.contains(style.label)).firstOrNull;
+      final free = mix.styles
+          .where((style) => !taken.contains(styleIdentity(style.label)))
+          .firstOrNull;
       if (free == null) continue;
-      taken.add(free.label);
+      taken.add(styleIdentity(free.label));
       words[mix.mixIndex] = free;
     }
   }

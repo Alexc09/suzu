@@ -53,7 +53,7 @@ class ForegroundPromiseTest {
 
     @Test
     fun aPlayKeyWithAnEmptyQueueKeepsThePromise() =
-        assertKept(PlayerWidgetIntents.playPauseKey(context))
+        assertKept(PlayerWidgetIntents.mediaButton(context, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
 
     @Test
     fun shuffleAllWithNoSongsKeepsThePromise() =

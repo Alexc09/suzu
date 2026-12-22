@@ -67,6 +67,28 @@ String _withoutExtension(String fileName) {
   return dot > 0 ? fileName.substring(0, dot) : fileName;
 }
 
+/// The tempo of one file, for everything that reads one (Song info, filters, rules, the delay
+/// effect): the user's own from [fixes] (one song's, oldest first), else [analysedBpm]. A long mix
+/// has no single tempo, so the analysis' value does not count for one.
+double? tempoInUse(
+  double? analysedBpm,
+  Iterable<UserLabelFix> fixes, {
+  required bool isMix,
+}) {
+  var bpm = isMix ? null : analysedBpm;
+  for (final fix in fixes.where((f) => f.field == LabelField.bpm)) {
+    switch (fix.action) {
+      case LabelFixAction.set:
+        bpm = double.tryParse(fix.value ?? '') ?? bpm;
+      case LabelFixAction.clear:
+        bpm = null;
+      case LabelFixAction.remove || LabelFixAction.hide:
+        break; // Not for a tempo.
+    }
+  }
+  return bpm;
+}
+
 /// The user's answer in [fixes] (one song's, oldest first): true "This is a mix", false "This is
 /// one piece", null when they never answered.
 bool? userSaysMix(Iterable<UserLabelFix> fixes) {

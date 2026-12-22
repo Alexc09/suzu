@@ -23,7 +23,7 @@ class OwnSoundActions {
     final before = _effects.snapshot;
     final sound = OwnSound(id: _newId(), name: name, content: _effects.content);
     _effects.useSaved(sound);
-    return () => _effects.putBack(before, sounds: _sounds.without(sound.id));
+    return _undoOfSave(before, () => _sounds.without(sound.id));
   }
 
   /// What is set replaces what the sound [id] had.
@@ -32,7 +32,15 @@ class OwnSoundActions {
     final place = _sounds.placeOf(id);
     final old = _sounds.all[place];
     _effects.useSaved(old.withContent(_effects.content));
-    return () => _effects.putBack(before, sounds: _sounds.withAt(place, old));
+    return _undoOfSave(before, () => _sounds.withAt(place, old));
+  }
+
+  /// Saving changed nothing in the ear, so what was set after it stays set.
+  UndoChange _undoOfSave(EffectsSnapshot before, OwnSounds Function() soundsBefore) {
+    final saved = _effects.snapshot;
+    return () => _effects.snapshot == saved
+        ? _effects.putBack(before, sounds: soundsBefore())
+        : _effects.changeOwnSounds(soundsBefore());
   }
 
   UndoChange rename(String id, String name) {

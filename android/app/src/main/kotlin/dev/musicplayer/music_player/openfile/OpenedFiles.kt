@@ -79,7 +79,9 @@ class OpenedFiles(private val access: FileAccess) {
     fun onQueueStarts(songIds: Collection<Long>, openedFileId: Long?) {
         // A file that is already forgotten: nobody knows any more, so it is hidden.
         val isHidden = openedFileId != null && entries[openedFileId]?.hidesDetails != false
-        hiddenSongIds = if (isHidden) songIds.toSet() else emptySet()
+        // In any other queue only the files themselves stay hidden: such a queue can still hold one, as when
+        // the song playing before it was deleted.
+        hiddenSongIds = songIds.filterTo(mutableSetOf()) { isHidden || entries[it]?.hidesDetails == true }
     }
 
     /**

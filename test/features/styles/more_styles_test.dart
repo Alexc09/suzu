@@ -69,6 +69,21 @@ void main() {
     });
   });
 
+  test('the order follows a restore without a restart', () async {
+    final settings = InMemorySettingsStore({StylesSortStore.sortKey: 'aToZ'});
+    final container = ProviderContainer(
+      overrides: [sharedSettingsStoreProvider.overrideWithValue(settings)],
+    );
+    addTearDown(container.dispose);
+    container.listen(stylesSortProvider, (_, _) {});
+    await pumpEventQueue();
+    expect(container.read(stylesSortProvider), StylesSort.aToZ);
+    settings.saved[StylesSortStore.sortKey] = 'byFamily';
+    container.invalidate(keyValueSettingsProvider); // As a restore does.
+    await pumpEventQueue();
+    expect(container.read(stylesSortProvider), StylesSort.byFamily);
+  });
+
   group('Styles tab', () {
     late AppDatabase db;
     late InMemorySettingsStore settings;

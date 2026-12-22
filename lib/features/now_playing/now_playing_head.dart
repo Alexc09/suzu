@@ -44,12 +44,13 @@ class NowPlayingMenuButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Watched, so the playback service has said before the first tap whether a timer runs.
+    final isTimerOn = ref.watch(sleepTimerProvider.select((timer) => timer.isOn));
     return IconButton(
       tooltip: l10n.nowPlayingMenuLabel,
       icon: const Icon(AppIcons.moreVert),
       onPressed: () {
         final isLyricsMode = mode == NowPlayingMode.lyrics;
-        final isTimerOn = ref.read(sleepTimerProvider).isOn;
         final seams = ref.read(nowPlayingMenuSeamsProvider);
         final openTagEditor = seams.openTagEditor;
         final openTrimSong = seams.openTrimSong;
