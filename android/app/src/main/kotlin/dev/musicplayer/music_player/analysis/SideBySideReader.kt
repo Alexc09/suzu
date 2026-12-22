@@ -23,7 +23,9 @@ internal fun interface SectionSource {
  * times and the same samples, bit for bit. So no sample is left out or doubled at a join, a decoder
  * that has not settled is noticed, and the encoder's delay and padding are treated as in one read.
  *
- * Memory is bounded: at most [decoders] + 2 sections are held.
+ * Memory is bounded: at most [decoders] + 2 sections are held, and a section holds a limited number
+ * of samples, whatever times a broken file gives them. A file whose times stand still or go back, or
+ * whose sample rate or channels change, is not read this way.
  */
 internal class SideBySideReader(
     private val source: SectionSource,
@@ -102,21 +104,35 @@ internal class SideBySideReader(
     private fun readSection(index: Int, isLast: Boolean): Section {
         val startUs = index * sectionUs
         val endUs = if (isLast) Long.MAX_VALUE else startUs + sectionUs
-        val mostUs = startUs + LAST_SECTION_MOST * sectionUs
+        val mostSamples = if (isLast) 2 * MOST_SAMPLES else MOST_SAMPLES
         val chunks = ArrayList<Kept>()
         val join = ArrayList<Kept>()
         var reachesSongEnd = true
         val thread = Thread.currentThread()
+        var samplesKept = 0L
+        var lastUs = Long.MIN_VALUE
+        var sampleRate = 0
+        var channels = 0
         source.read((startUs - SETTLE_US).coerceAtLeast(0), thread::isInterrupted) { chunk ->
-            // A file longer than it says must not fill the memory.
-            if (chunk.timeUs > mostUs) throw AudioDecodeException("The song is longer than it says")
+            // The packets inside an Opus song's pre-skip all have the start's time.
+            if (chunk.timeUs <= lastUs && chunk.timeUs > START_US) throw AudioDecodeException("The song's times do not go forward")
+            lastUs = chunk.timeUs
+            // Compared with the decoder's first chunk: an HE-AAC file can declare half the rate that it decodes to.
+            if (sampleRate == 0) {
+                sampleRate = chunk.sampleRate
+                channels = chunk.channels
+            } else if (chunk.sampleRate != sampleRate || chunk.channels != channels) {
+                throw AudioDecodeException("The song's sample rate or channels change")
+            }
             val isInJoin = join.isNotEmpty() || chunk.timeUs >= endUs
             if (isInJoin && chunk.timeUs >= endUs + JOIN_US) {
                 reachesSongEnd = false
                 return@read false
             }
             if (isInJoin || index == 0 || chunks.isNotEmpty() || chunk.timeUs >= startUs) {
-                val kept = with(chunk) { Kept(timeUs, samples.copyOf(frames * channels), frames, channels, sampleRate) }
+                samplesKept += chunk.frames.toLong() * chunk.channels
+                if (samplesKept > mostSamples) throw AudioDecodeException("A section is longer than the song says")
+                val kept = with(chunk) { Kept(timeUs, samples.copyOf(frames * this.channels), frames, this.channels, this.sampleRate) }
                 if (isInJoin) join += kept else chunks += kept
             }
             true
@@ -131,8 +147,14 @@ internal class SideBySideReader(
         /** The stretch that both decoders of a join must make alike. */
         const val JOIN_US = 250_000L
 
-        /** The last section may run to this many sections' length: it is up to 2 long, and a declared length can be short. */
-        private const val LAST_SECTION_MOST = 3
+        /**
+         * Samples (all channels) that a section may keep, 6 MB; the last one, up to two sections long,
+         * twice that. A planned section has at most 1,000,000 ([SideBySidePlan]) and its join.
+         */
+        const val MOST_SAMPLES = 1_500_000L
+
+        /** The latest time of a packet in the pre-skip ([DecoderInputTimes]). */
+        private const val START_US = 1L
         private const val CLOSE_WAIT_SECONDS = 10L
         private const val THREAD_NAME = "song-analysis-read"
     }

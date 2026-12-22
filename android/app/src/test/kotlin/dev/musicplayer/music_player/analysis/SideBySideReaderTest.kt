@@ -35,6 +35,10 @@ class SideBySideReaderTest {
 
         fun timeOf(packet: Int) = packet * FRAMES * 1_000_000L / RATE
 
+        /** The time and the sample rate that the file gives a packet; a broken file gives wrong ones. */
+        open fun saidTimeOf(packet: Int) = timeOf(packet)
+        open fun saidRateOf(packet: Int) = RATE
+
         override fun read(fromUs: Long, isStopped: () -> Boolean, onChunk: (DecodedChunk) -> Boolean) {
             mostOpen.accumulateAndGet(open.incrementAndGet(), ::maxOf)
             try {
@@ -52,7 +56,7 @@ class SideBySideReaderTest {
                     toDrop -= dropped
                     if (dropped == FRAMES) continue
                     all.copyInto(reused, 0, dropped * 2)
-                    if (!onChunk(DecodedChunk(timeOf(packet), reused, FRAMES - dropped, 2, RATE))) return
+                    if (!onChunk(DecodedChunk(saidTimeOf(packet), reused, FRAMES - dropped, 2, saidRateOf(packet)))) return
                 }
             } finally {
                 open.decrementAndGet()
@@ -170,6 +174,61 @@ class SideBySideReaderTest {
         for (declaredUs in listOf(end / 3, end * 3 / 4, end - 1, end + 1, end * 5 / 4, end * 3)) {
             assertSame(song, readSideBySide(song, declaredUs).first)
         }
+    }
+
+    /** [song] is refused side by side with [problem], still read whole, and the next song is read as ever. */
+    private fun assertReadFromStartToEnd(song: FakeSong, problem: String) {
+        val (heard, isWhole) = readSideBySide(song)
+        assertFalse(isWhole)
+        assertTrue("$problems", problems.single().contains(problem))
+        assertSame(song, heard)
+
+        val next = FakeSong(packets = 1700)
+        val (nextHeard, isNextWhole) = readSideBySide(next)
+        assertTrue(isNextWhole)
+        assertSame(next, nextHeard)
+    }
+
+    @Test
+    fun timesThatStandStillAreRefused() = assertReadFromStartToEnd(
+        object : FakeSong(packets = 1700) {
+            override fun saidTimeOf(packet: Int) = timeOf(minOf(packet, 100))
+        },
+        "do not go forward",
+    )
+
+    @Test
+    fun timesThatGoBackAreRefused() = assertReadFromStartToEnd(
+        object : FakeSong(packets = 1700) {
+            override fun saidTimeOf(packet: Int) = timeOf(if (packet < 700) packet else packet - 600)
+        },
+        "do not go forward",
+    )
+
+    @Test
+    fun aSongWhereEveryPacketHasTheStartsTimeDoesNotFillTheMemory() = assertReadFromStartToEnd(
+        object : FakeSong(packets = 1700) {
+            override fun saidTimeOf(packet: Int) = 0L
+        },
+        "longer than the song says",
+    )
+
+    @Test
+    fun aChangeOfTheSampleRateMidSongIsRefused() = assertReadFromStartToEnd(
+        object : FakeSong(packets = 1700) {
+            override fun saidRateOf(packet: Int) = if (packet < 700) RATE else 48_000
+        },
+        "sample rate or channels change",
+    )
+
+    @Test
+    fun severalPacketsInThePreSkipAreFine() {
+        val song = object : FakeSong(packets = 1700) {
+            override fun saidTimeOf(packet: Int) = if (packet == 0) 0L else maxOf(1L, timeOf(packet - 5))
+        }
+        val (heard, isWhole) = readSideBySide(song, declaredUs = song.timeOf(1695))
+        assertTrue("$problems", isWhole)
+        assertSame(song, heard)
     }
 
     @Test
