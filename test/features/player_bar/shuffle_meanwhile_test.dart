@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/data/logic/similarity.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/sound_repository.dart';
+
+import 'package:music_player/features/player_bar/player_controller.dart';
 
 import 'player_test_kit.dart';
 
@@ -149,6 +153,80 @@ void main() {
       await expectLater(second, throwsStateError);
       expect(h.queue, listA);
       expect(h.session.shuffleKind, ShuffleKind.off);
+    });
+  });
+
+  group('another list that fails to start meanwhile', () {
+    setUp(() => player.setQueueFailure = StateError('The player is gone'));
+
+    test('shuffle shows off again, as the queue is', () async {
+      duringTheFirst(
+        () => expectLater(h.controller.playSongs(listB, listName: 'Night Drive'), throwsStateError),
+      );
+      expect(await h.controller.setShuffle(ShuffleKind.similarity), isFalse);
+      expect(h.queue, listA);
+      expect(h.session.listName, 'Rainy Day Mix');
+      expect(h.session.shuffleKind, ShuffleKind.off);
+    });
+
+    test('shuffle shows off again when the list was to play shuffled', () async {
+      duringTheFirst(
+        () => expectLater(
+          h.controller.playShuffled(listB, listName: 'Night Drive', kind: ShuffleKind.random),
+          throwsStateError,
+        ),
+      );
+      await h.controller.setShuffle(ShuffleKind.similarity);
+      expect(h.queue, listA);
+      expect(h.session.shuffleKind, ShuffleKind.off);
+    });
+
+    test('shuffle shows off again when the whole library was to play', () async {
+      player.failure = StateError('The player is gone');
+      duringTheFirst(
+        () => expectLater(
+          h.controller.shuffleWholeLibrary(listName: 'Whole library', kind: ShuffleKind.random),
+          throwsStateError,
+        ),
+      );
+      await h.controller.setShuffle(ShuffleKind.similarity);
+      expect(h.queue, listA);
+      expect(h.session.shuffleKind, ShuffleKind.off);
+    });
+
+    test('a shuffled queue that was to be put in order still shows shuffled', () async {
+      await h.controller.setShuffle(ShuffleKind.random);
+      final shuffled = [...h.queue];
+      duringTheFirst(
+        () => expectLater(h.controller.playSongs(listB, listName: 'Night Drive'), throwsStateError),
+      );
+      await h.controller.setShuffle(ShuffleKind.similarity);
+      expect(h.queue, shuffled);
+      expect(h.session.shuffleKind, ShuffleKind.random);
+    });
+  });
+
+  group('the session of the last run comes back meanwhile', () {
+    test('it does not take the place of a list that is just starting', () async {
+      player.getStateHold = Completer<void>();
+      h.container.invalidate(playerControllerProvider);
+      final names = <String?>[];
+      final sessions = h.container.listen(
+        playerControllerProvider,
+        (_, session) => names.add(session.listName),
+      );
+      addTearDown(sessions.close);
+      await pumpEventQueue();
+      player.setQueueHold = Completer<void>();
+      final start = h.controller.playSongs(listA, listName: 'Night Drive');
+      await pumpEventQueue();
+      expect(h.queue, listA, reason: 'the player has the list, the answer is on its way');
+      player.getStateHold!.complete();
+      await pumpEventQueue();
+      player.setQueueHold!.complete();
+      await start;
+      await pumpEventQueue();
+      expect(names, ['Night Drive']);
     });
   });
 

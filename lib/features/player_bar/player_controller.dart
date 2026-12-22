@@ -87,7 +87,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     }
     final saved = await _store.read();
     if (saved == null || !ref.mounted) return;
-    if (state.listName != null || !playerState.hasQueue) return;
+    if (state.listName != null || _startingList != null || !playerState.hasQueue) return;
     final savedSongIds = {
       ...saved.listSongIds,
       ...saved.addedByYouSongIds,
@@ -95,18 +95,51 @@ class PlayerController extends Notifier<PlaybackSession> {
     };
     // A queue with none of the saved songs came from elsewhere (for example the car).
     if (!playerState.queueSongIds.any(savedSongIds.contains)) return;
-    state = PlaybackSession(
-      listName: saved.listName,
-      shuffleKind: saved.shuffleKind,
-      isWholeLibrary: saved.isWholeLibrary,
-      listSongIds: saved.listSongIds,
-      addedByYouSongIds: saved.addedByYouSongIds.toSet(),
-      addedToEndSongIds: saved.addedToEndSongIds.toSet(),
-      source: saved.source,
-      listId: saved.listId,
-      listKey: saved.listKey,
+    _showSessionOfQueue(
+      PlaybackSession(
+        listName: saved.listName,
+        shuffleKind: saved.shuffleKind,
+        isWholeLibrary: saved.isWholeLibrary,
+        listSongIds: saved.listSongIds,
+        addedByYouSongIds: saved.addedByYouSongIds.toSet(),
+        addedToEndSongIds: saved.addedToEndSongIds.toSet(),
+        source: saved.source,
+        listId: saved.listId,
+        listKey: saved.listKey,
+      ),
     );
   }
+
+  /// Shows [session], whose list is in the player now.
+  void _showSessionOfQueue(PlaybackSession session) {
+    _queueKind = session.shuffleKind;
+    state = session;
+  }
+
+  /// Gives the player another list with [fillQueue] and then shows its [session].
+  ///
+  /// When that fails, the queue before plays on. A reorder still pending for it was dropped, so
+  /// the session goes back to the shuffle kind that queue has.
+  Future<void> _startList(PlaybackSession session, Future<void> Function() fillQueue) async {
+    final list = ++_startedListCount;
+    _startingList = list;
+    try {
+      await fillQueue();
+      _showSessionOfQueue(session);
+    } catch (_) {
+      final isReorderedSince = _pendingReorder != null && _pendingReorderList == list;
+      if (ref.mounted && _startedListCount == list && !isReorderedSince) {
+        state = state.copyWith(shuffleKind: _queueKind);
+      }
+      rethrow;
+    } finally {
+      if (_startingList == list) _startingList = null;
+    }
+  }
+
+  /// The [_startedListCount] of the list that is on its way to the player: the session still is
+  /// the one before.
+  int? _startingList;
 
   /// The playlist the session plays from is [listId] and is called [listName] now: it was renamed,
   /// or the session was saved before ids were kept. Does nothing when another list plays by now.
@@ -145,19 +178,20 @@ class PlayerController extends Notifier<PlaybackSession> {
     final songs = await _songsToPlay(songIds);
     final order = [for (final song in songs) song.id];
     _listRequestCount++;
-    _startedListCount++;
-    await _player.setQueue(
-      [for (final song in songs) queueItemForSong(song)],
-      startIndex: max(0, order.indexOf(songIds[startIndex])),
-      startPositionMs: startPositionMs,
-      openedFileId: openedFileId,
-    );
-    state = PlaybackSession(
-      listName: listName,
-      listSongIds: order,
-      source: source,
-      listId: listId,
-      listKey: listKey,
+    await _startList(
+      PlaybackSession(
+        listName: listName,
+        listSongIds: order,
+        source: source,
+        listId: listId,
+        listKey: listKey,
+      ),
+      () => _player.setQueue(
+        [for (final song in songs) queueItemForSong(song)],
+        startIndex: max(0, order.indexOf(songIds[startIndex])),
+        startPositionMs: startPositionMs,
+        openedFileId: openedFileId,
+      ),
     );
   }
 
@@ -187,18 +221,19 @@ class PlayerController extends Notifier<PlaybackSession> {
     added = (next: added.next..remove(order.first), toEnd: added.toEnd);
     final rows = await _withRowsOf(added, songs);
     if (_isListReplaced(request)) return false;
-    _startedListCount++;
-    await _player.setQueue(_queueItems(withAddedSongs(order, added, playedCount: 1), rows));
-    state = PlaybackSession(
-      listName: listName,
-      shuffleKind: kind,
-      isWholeLibrary: isWholeLibrary,
-      listSongIds: listIds,
-      addedByYouSongIds: added.next.toSet(),
-      addedToEndSongIds: added.toEnd.toSet(),
-      source: isWholeLibrary ? ListSource.library : source,
-      listId: isWholeLibrary ? null : listId,
-      listKey: isWholeLibrary ? null : listKey,
+    await _startList(
+      PlaybackSession(
+        listName: listName,
+        shuffleKind: kind,
+        isWholeLibrary: isWholeLibrary,
+        listSongIds: listIds,
+        addedByYouSongIds: added.next.toSet(),
+        addedToEndSongIds: added.toEnd.toSet(),
+        source: isWholeLibrary ? ListSource.library : source,
+        listId: isWholeLibrary ? null : listId,
+        listKey: isWholeLibrary ? null : listKey,
+      ),
+      () => _player.setQueue(_queueItems(withAddedSongs(order, added, playedCount: 1), rows)),
     );
     return true;
   }
@@ -226,12 +261,14 @@ class PlayerController extends Notifier<PlaybackSession> {
     _startedListCount++;
     final library = await _librarySongs();
     if (_isListReplaced(request)) return;
-    state = PlaybackSession(
-      listName: listName,
-      shuffleKind: ShuffleKind.random,
-      isWholeLibrary: true,
-      listSongIds: [for (final song in library) song.id],
-      source: ListSource.library,
+    _showSessionOfQueue(
+      PlaybackSession(
+        listName: listName,
+        shuffleKind: ShuffleKind.random,
+        isWholeLibrary: true,
+        listSongIds: [for (final song in library) song.id],
+        source: ListSource.library,
+      ),
     );
   }
 
@@ -282,7 +319,6 @@ class PlayerController extends Notifier<PlaybackSession> {
     final list = _startedListCount;
     // One for a list before this one drops itself, so there is no need to wait for it.
     final earlier = _pendingReorderList == list ? _pendingReorder : null;
-    if (earlier == null) _queueKind = state.shuffleKind;
     state = state.copyWith(shuffleKind: kind);
     // With none waiting it starts now, in the caller's zone, as any other queue change.
     final reorder = earlier == null
@@ -303,7 +339,7 @@ class PlayerController extends Notifier<PlaybackSession> {
   /// The [_startedListCount] that [_pendingReorder] is for.
   int _pendingReorderList = 0;
 
-  /// The kind the queue is really in while a reorder is pending.
+  /// The kind the queue is really in; the session is ahead of it while a reorder is pending.
   ShuffleKind _queueKind = ShuffleKind.off;
 
   Future<bool> _reorderForShuffle(ShuffleKind kind, int list) async {
@@ -449,20 +485,21 @@ class PlayerController extends Notifier<PlaybackSession> {
     final added = _addedSince(before);
     final rows = await _withRowsOf(added, library);
     if (_isListReplaced(request)) return false;
-    _startedListCount++;
-    // Songs after the current one are replaced; the songs already played stay as history.
-    await _player.replaceUpcoming(
-      result.part.firstIndex,
-      _queueItems(withAddedSongs(result.order, added, playedCount: 0), rows),
-    );
-    state = PlaybackSession(
-      listName: listName,
-      shuffleKind: kind,
-      isWholeLibrary: true,
-      listSongIds: [for (final song in library) song.id],
-      addedByYouSongIds: added.next.toSet(),
-      addedToEndSongIds: added.toEnd.toSet(),
-      source: ListSource.library,
+    await _startList(
+      PlaybackSession(
+        listName: listName,
+        shuffleKind: kind,
+        isWholeLibrary: true,
+        listSongIds: [for (final song in library) song.id],
+        addedByYouSongIds: added.next.toSet(),
+        addedToEndSongIds: added.toEnd.toSet(),
+        source: ListSource.library,
+      ),
+      // Songs after the current one are replaced; the songs already played stay as history.
+      () => _player.replaceUpcoming(
+        result.part.firstIndex,
+        _queueItems(withAddedSongs(result.order, added, playedCount: 0), rows),
+      ),
     );
     return true;
   }
