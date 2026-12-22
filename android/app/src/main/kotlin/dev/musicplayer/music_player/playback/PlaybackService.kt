@@ -77,7 +77,7 @@ class PlaybackService : MediaLibraryService() {
         // From the bridge's thread: tell connected cars on the session's thread.
         ContextCompat.getMainExecutor(this).execute {
             val session = session ?: return@execute
-            carLibrary?.reloadOpenLists(session)
+            carLibrary?.reloadChangedLists(session)
             queueAddresses?.refresh()
             pushToWidgets()
         }
