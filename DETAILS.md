@@ -41,7 +41,8 @@ history (see [The queue and "Playing from"](#the-queue-and-playing-from)).
 ## Song analysis (the AI tags)
 
 Where in the code: `K/analysis/SongAnalyser.kt`, `PatchTagger.kt`, `MelSpectrogram.kt`, `LinearResampler.kt`,
-`EssentiaModels.kt`, `HeadLabels.kt`, `LanguageDetector.kt`, `AudioDecoder.kt`; the job in `K/analysis/job/`.
+`EssentiaModels.kt`, `HeadLabels.kt`, `LanguageDetector.kt`, `AudioDecoder.kt`, `MediaCodecReader.kt`,
+`SideBySideReader.kt`, `SideBySidePlan.kt`; the job in `K/analysis/job/`.
 
 ### The steps for one song
 
@@ -51,6 +52,15 @@ Where in the code: `K/analysis/SongAnalyser.kt`, `PatchTagger.kt`, `MelSpectrogr
    Only the first packet goes to MediaCodec with time 0 (`DecoderInputTimes.kt`): Android's Opus decoder drops its
    pre-skip again at every packet with time 0, so an Opus song with a long pre-skip would lose part of its start.
    The audio is float and stays at the file's own sample rate.
+   The background job reads a song that MediaCodec decodes in sections of 10 s with 3 decoders side by side
+   (`SideBySideReader.kt`), because one decoder mostly waits while Android passes each packet to another process and
+   back. The sections are handed on in song order, and at most 5 are held. Each decoder starts 1 s before its section and
+   goes on 0.25 s into the next one. The next section is used only when both decoders gave the same samples, bit for bit,
+   for that 0.25 s. When a section fails or does not join, the rest of the song comes from one read from start to end.
+   So the later steps get the same chunks either way, and the version numbers of the parts stay as they are. Songs
+   shorter than two sections, or with no declared length, are read from start to end. Sections of songs with a high
+   sample rate are shorter (at most 1,000,000 samples). Two of Android's decoders are always left for the player.
+   The numbers are `analysis.decoders` and `analysis.sectionSeconds` in `assets/config/tuning.json`.
 2. **Mix to mono.** The channels are averaged, (L+R)/2.
 3. **Resample to 16 kHz.** `LinearResampler` copies Essentia's `MonoLoader` resampler (libsamplerate "linear"):
    straight-line interpolation with no low-pass filter. This is on purpose. The models were trained on audio made
