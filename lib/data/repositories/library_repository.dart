@@ -79,7 +79,7 @@ class LibraryRepository {
   /// Applies a full scan: new songs are added, changed ones updated, and
   /// songs not in the scan marked missing (never deleted). A file that is another song now loses
   /// what was worked out from the old one, so it is analysed again; favourites, ratings, playlists
-  /// and plays stay with its place in the library (user decision 2026-12-22).
+  /// and plays stay with its place in the library.
   Future<LibrarySyncReport> applyScan(List<ScannedSong> scan) async {
     final existing = await _db.songQueries.allSongs();
     final plan = await _planInBackground(existing, scan, _tuning);

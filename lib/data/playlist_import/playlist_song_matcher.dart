@@ -47,7 +47,7 @@ class PlaylistMatch {
 /// Anything else is missing. Names compare without case, Latin accents or Unicode composition
 /// ([fileMatchKey]; Dart has no Unicode normalisation, and files copied from a Mac keep
 /// decomposed names). A song listed twice is added twice, as playlists
-/// and backups keep it (user decision 2026-12-22).
+/// and backups keep it.
 PlaylistMatch matchPlaylistEntries(
   List<PlaylistFileEntry> entries,
   List<ImportableSong> songs, {
