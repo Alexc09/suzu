@@ -14,12 +14,12 @@ import androidx.media3.common.util.UnstableApi
  * The sound step must come last: it sends float, and Media3's own speed and silence steps work on
  * what the file gave. DefaultAudioSink's "custom processors" slot can't be used, because it puts
  * them before Sonic. Silence skipping is [FloatSilenceSkippingAudioProcessor] (Media3's takes only
- * 16-bit); the calls below are those of Media3's DefaultAudioProcessorChain. Only the pipeline sees
+ * 16-bit) with the values of [SkippedSilence]; the calls below are those of Media3's DefaultAudioProcessorChain. Only the pipeline sees
  * Sonic through [EndOnceSonicAudioProcessor], so a drain always ends.
  */
 @OptIn(UnstableApi::class)
 class SoundAudioProcessorChain(private val soundProcessor: SoundAudioProcessor) : AudioProcessorChain {
-    private val silenceSkipping = FloatSilenceSkippingAudioProcessor()
+    private val silenceSkipping = SkippedSilence.newProcessor()
     private val sonic = SonicAudioProcessor()
     private val audioProcessors = arrayOf(silenceSkipping, EndOnceSonicAudioProcessor(sonic), soundProcessor)
 

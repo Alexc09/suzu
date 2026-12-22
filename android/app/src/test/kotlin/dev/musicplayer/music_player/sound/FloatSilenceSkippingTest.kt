@@ -15,6 +15,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.sin
 
 /** Skip silence on float sound: the same cuts as Media3's 16-bit step, and 16-bit sound as before. */
@@ -24,17 +25,17 @@ class FloatSilenceSkippingTest {
     private val channels = 2
 
     /** Made-up music: 0.5 s of tone, then 1 s of near silence, three times, in 16-bit steps. */
-    private val song: ShortArray = run {
+    private val song: FloatArray = run {
         val frames = 3 * (rate / 2 + rate)
-        ShortArray(frames * channels) { i ->
+        FloatArray(frames * channels) { i ->
             val frame = i / channels
             val inTone = frame % (rate / 2 + rate) < rate / 2
-            if (inTone) (8000 * sin(2 * PI * 440.0 * frame / rate)).toInt().toShort() else (frame % 7 - 3).toShort()
+            (if (inTone) (8000 * sin(2 * PI * 440.0 * frame / rate)).toInt() else frame % 7 - 3) / 32768f
         }
     }
 
-    /** Runs [samples] in 1152-frame blocks through [processor] and returns its output bytes. */
-    private fun run(processor: BaseAudioProcessor, encoding: Int): ByteArray {
+    /** Runs [song] in 1152-frame blocks through [processor] and returns its output bytes. */
+    private fun run(processor: BaseAudioProcessor, encoding: Int, song: FloatArray = this.song): ByteArray {
         processor.configure(AudioFormat(rate, channels, encoding))
         processor.flush(AudioProcessor.StreamMetadata.DEFAULT)
         val out = java.io.ByteArrayOutputStream()
@@ -49,7 +50,7 @@ class FloatSilenceSkippingTest {
             val end = minOf(song.size, start + samplesPerBlock)
             val block = ByteBuffer.allocateDirect((end - start) * bytesPerSample).order(ByteOrder.nativeOrder())
             for (i in start until end) {
-                if (encoding == C.ENCODING_PCM_FLOAT) block.putFloat(song[i] / 32768f) else block.putShort(song[i])
+                if (encoding == C.ENCODING_PCM_FLOAT) block.putFloat(song[i]) else block.putShort((song[i] * 32768).toInt().toShort())
             }
             block.flip()
             while (block.hasRemaining()) {
@@ -87,6 +88,27 @@ class FloatSilenceSkippingTest {
         while (sixteenOut.hasRemaining()) worst = maxOf(worst, abs(sixteenOut.short / 32768.0 - floatOut.float))
         // 16-bit fades round down to whole steps; float keeps the fraction.
         assertTrue("largest difference $worst", worst <= 1.0 / 32768)
+    }
+
+    /** A quiet tone of [seconds] with peaks at [dbfs], between two loud ones, through the app's own step: the seconds left out. */
+    private fun skippedSeconds(encoding: Int, dbfs: Double, seconds: Double): Double {
+        val ours = SkippedSilence.newProcessor().apply { setEnabled(true) }
+        val quiet = 10.0.pow(dbfs / 20)
+        val frames = ((1 + seconds) * rate).toInt()
+        run(ours, encoding, FloatArray(frames * channels) { i ->
+            val second = i / channels / rate.toDouble()
+            val loudness = if (second < 0.5 || second >= 0.5 + seconds) 0.25 else quiet
+            (loudness * sin(2 * PI * 440.0 * second)).toFloat()
+        })
+        return ours.skippedFrames / rate.toDouble()
+    }
+
+    @Test
+    fun `the app's step leaves out only what is under -60 dBFS, in 16-bit and float sound`() {
+        for (encoding in listOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT)) {
+            for (dbfs in listOf(-32.0, -50.0, -59.0)) assertEquals("$dbfs dBFS", 0.0, skippedSeconds(encoding, dbfs, 5.0), 0.0)
+            for (dbfs in listOf(-61.0, -90.0)) assertEquals("$dbfs dBFS", 3.92, skippedSeconds(encoding, dbfs, 5.0), 0.01)
+        }
     }
 
     @Test

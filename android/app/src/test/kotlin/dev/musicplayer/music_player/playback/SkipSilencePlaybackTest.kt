@@ -22,7 +22,9 @@ import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.random.Random
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -70,13 +72,25 @@ class SkipSilencePlaybackTest {
         player.release()
     }
 
-    /** A part of a song: [seconds] of a tone this loud (0: quiet). */
-    private class Part(val seconds: Double, val loudness: Float)
+    /**
+     * A part of a song: [seconds] of a tone (or [isNoise]) with peaks this loud (0: digital silence), growing or
+     * fading evenly in dB to [endLoudness].
+     */
+    private class Part(val seconds: Double, val loudness: Float, val endLoudness: Float = loudness, val isNoise: Boolean = false) {
+        fun loudnessAt(share: Double) = if (loudness == endLoudness) loudness.toDouble() else loudness * (endLoudness / loudness).toDouble().pow(share)
+    }
 
     private fun quiet(seconds: Double) = Part(seconds, 0f)
 
-    private fun play(vararg songs: List<Part>, speed: Float = 1f, secondRate: Int = RATE) {
-        val files = songs.mapIndexed { i, parts -> wavFile("$i.wav", parts, if (i == 1) secondRate else RATE) }
+    /** The peak level [dbfs] as a share of the loudest there is. */
+    private fun db(dbfs: Double) = 10.0.pow(dbfs / 20).toFloat()
+
+    /** A clean recording's own noise. */
+    private fun recordedQuiet(seconds: Double) = Part(seconds, db(-66.0), isNoise = true)
+
+    /** [bits] 16: the sound goes through the silence step as 16-bit, 24: as float. */
+    private fun play(vararg songs: List<Part>, speed: Float = 1f, secondRate: Int = RATE, bits: Int = 16) {
+        val files = songs.mapIndexed { i, parts -> wavFile("$i.wav", parts, if (i == 1) secondRate else RATE, bits) }
         player.setMediaItems(files.map { MediaItem.fromUri(Uri.fromFile(it)) })
         player.playbackParameters = PlaybackParameters(speed)
         player.prepare()
@@ -132,6 +146,24 @@ class SkipSilencePlaybackTest {
         assertEquals("$heard", expected.map { it.first }, heard.map { it.first })
         expected.zip(heard).forEach { (wanted, run) -> assertTrue("$run in $heard, not ${wanted.second}", run.second in wanted.second) }
         assertNull(player.playerError)
+    }
+
+    /** The seconds of sound sent to the output since [from], quiet parts too. */
+    private fun heardSeconds(from: Int) = (outputs.heard.size - from) * PacedAudioOutputs.BLOCK_MS / 1000.0
+
+    private fun secondsOf(song: List<Part>) = song.sumOf { it.seconds }
+
+    /** Plays [song] at every speed, as 16-bit and as float sound: nothing of it is left out, and it has no gaps. */
+    private fun assertPlaysInFull(song: List<Part>) {
+        for (bits in listOf(16, 24)) for (speed in SPEEDS) {
+            val from = outputs.heard.size
+            play(song, speed = speed, bits = bits)
+            val seconds = playToEnd(400.0)
+            val expected = secondsOf(song) / speed
+            val name = "$bits bits, speed $speed"
+            assertEquals(name, expected, heardSeconds(from), 0.1)
+            assertEquals("$name, on the clock", expected, seconds, 0.6)
+        }
     }
 
     /** A tone that is heard in full. */
@@ -279,15 +311,58 @@ class SkipSilencePlaybackTest {
         assertHeard(0f to leftMs / 1000.0 - 2..leftMs / 1000.0 + 3, A to all(10.0))
     }
 
-    /** Mono, 16 bits. */
-    private fun wavFile(name: String, parts: List<Part>, rate: Int): File {
-        val dataSize = parts.sumOf { (it.seconds * rate).toInt() } * 2
+    @Test
+    fun aRealQuietStartIsSkippedHoweverLongItIs() {
+        for (bits in listOf(16, 24)) for (seconds in listOf(8.0, 40.0, 300.0)) for (start in listOf(quiet(seconds), recordedQuiet(seconds))) {
+            decodeSpeed = 100.0
+            val from = outputs.heard.size
+            play(listOf(start, Part(10.0, A)), bits = bits)
+            playToEnd(seconds / 100 + 12.5)
+            assertHeard(0f to atMost(2.1), A to all(10.0), from = from)
+        }
+    }
+
+    @Test
+    fun softMusicIsHeardInFull() {
+        assertPlaysInFull(listOf(Part(60.0, db(-32.0))))
+        assertPlaysInFull(listOf(Part(60.0, db(-50.0))))
+    }
+
+    @Test
+    fun aSongThatGrowsSlowlyIsHeardFromItsFirstSound() = assertPlaysInFull(listOf(Part(120.0, db(-50.0), db(-20.0)), Part(20.0, 0.5f)))
+
+    @Test
+    fun aFadeOutIsHeardDownToSilence() {
+        for (bits in listOf(16, 24)) for (speed in SPEEDS) {
+            val from = outputs.heard.size
+            // It reaches -60 dBFS after 32 s; of the 4 s of silence after that, about 1 s stays.
+            play(listOf(Part(20.0, 0.5f), Part(12.0, 0.5f, db(-60.0)), Part(4.0, db(-61.0), db(-80.0))), speed = speed, bits = bits)
+            playToEnd(100.0)
+            assertEquals("$bits bits, speed $speed", (20.0 + 12.0 + 1.0) / speed, heardSeconds(from), 0.4 / speed)
+        }
+    }
+
+    /** Mono. */
+    private fun wavFile(name: String, parts: List<Part>, rate: Int, bits: Int = 16): File {
+        val sampleSize = bits / 8
+        val dataSize = parts.sumOf { (it.seconds * rate).toInt() } * sampleSize
         val bytes = ByteBuffer.allocate(44 + dataSize).order(ByteOrder.LITTLE_ENDIAN)
             .put("RIFF".toByteArray()).putInt(36 + dataSize).put("WAVEfmt ".toByteArray()).putInt(16)
-            .putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
+            .putShort(1).putShort(1).putInt(rate).putInt(rate * sampleSize).putShort(sampleSize.toShort()).putShort(bits.toShort())
             .put("data".toByteArray()).putInt(dataSize)
+        val random = Random(1)
         for (part in parts) {
-            repeat((part.seconds * rate).toInt()) { i -> bytes.putShort((part.loudness * 32767 * sin(2 * PI * 440 * i / rate)).toInt().toShort()) }
+            val count = (part.seconds * rate).toInt()
+            repeat(count) { i ->
+                val wave = if (part.isNoise) random.nextDouble(-1.0, 1.0) else sin(2 * PI * 440 * i / rate)
+                val sample = part.loudnessAt(i.toDouble() / count) * wave
+                if (bits == 16) {
+                    bytes.putShort((sample * 32_767).toInt().toShort())
+                } else {
+                    val steps = (sample * 8_388_607).toInt()
+                    bytes.put(steps.toByte()).put((steps shr 8).toByte()).put((steps shr 16).toByte())
+                }
+            }
         }
         return File(temp.root, name).apply { writeBytes(bytes.array()) }
     }
@@ -298,5 +373,6 @@ class SkipSilencePlaybackTest {
         const val A = 0.25f
         const val B = 0.6f
         val LOUDNESSES = listOf(0f, A, B)
+        val SPEEDS = listOf(0.5f, 1f, 2f)
     }
 }

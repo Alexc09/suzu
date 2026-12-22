@@ -56,7 +56,7 @@ class SpeedChangeDrainTest {
         private var skipsSilence: Boolean,
         private val encoding: Int,
     ) {
-        val silence = FloatSilenceSkippingAudioProcessor()
+        val silence = SkippedSilence.newProcessor()
         val sonic = SonicAudioProcessor()
         val sound = SoundAudioProcessor(
             SoundChainSpec.UNCHANGED,
