@@ -14,6 +14,7 @@ import '../../data/settings/settings_providers.dart';
 import '../../platform/models.dart';
 import '../../platform/player_service.dart';
 import '../../platform/providers.dart';
+import 'list_order.dart';
 import 'playback_session.dart';
 import 'queue_edits.dart';
 import 'queue_song_edits.dart';
@@ -421,7 +422,12 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
       edits: _edits,
       read: read,
       workOut: (part) async => kind == ShuffleKind.off
-          ? _inListOrder(part.songIds)
+          ? inListOrder(
+              part.songIds,
+              listSongIds: state.listSongIds,
+              before: part.songIdsBefore,
+              addedToEndSongIds: state.addedToEndSongIds,
+            )
           : await _shuffledOrder(part.songIds, kind, followsSongId: part.followsSongId),
       isObsolete: isObsolete,
       write: (part, order) async {
@@ -442,6 +448,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
       firstIndex: firstIndex,
       followsSongId: firstIndex > 0 ? queue[firstIndex - 1] : null,
       songIds: queue.sublist(firstIndex),
+      songIdsBefore: queue.sublist(0, firstIndex),
     );
   }
 
@@ -474,21 +481,6 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
 
   /// Seeds for the background shuffle stay below 2^31, which every platform's Random takes.
   static const int _maxRandomSeed = 1 << 31;
-
-  /// Songs from the list in the list's order; songs from elsewhere keep their place after them.
-  List<int> _inListOrder(List<int> songIds) {
-    final listPosition = <int, int>{};
-    for (var i = 0; i < state.listSongIds.length; i++) {
-      listPosition.putIfAbsent(state.listSongIds[i], () => i);
-    }
-    final indexed = [for (var i = 0; i < songIds.length; i++) (i, songIds[i])];
-    indexed.sort((a, b) {
-      final positionA = listPosition[a.$2] ?? state.listSongIds.length + a.$1;
-      final positionB = listPosition[b.$2] ?? state.listSongIds.length + b.$1;
-      return positionA != positionB ? positionA.compareTo(positionB) : a.$1.compareTo(b.$1);
-    });
-    return [for (final (_, id) in indexed) id];
-  }
 
   int _addedRun(PlayerState playerState) => addedByYouRunLength(
     queueSongIds: playerState.queueSongIds,

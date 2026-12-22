@@ -493,7 +493,8 @@ are gone and puts new ones last. The last look and the change happen in one go: 
 turn (`queue_edits.dart`), so no edit is lost or hits another song. Songs you add while a list you play shuffled is being prepared come along into that
 list. When you start another list meanwhile, the order is dropped and that list plays.
 
-Turning shuffle off puts the songs still to come back in the list's own order.
+Turning shuffle off puts the songs still to come back in the list's own order. A song that is in the list twice
+goes back to both of its places; when one of the two was played, the other goes to the later place.
 
 ## Search and smart playlist rules
 

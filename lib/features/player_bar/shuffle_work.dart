@@ -7,22 +7,35 @@ import 'queue_edits.dart';
 /// after [followsSongId].
 @immutable
 class ShufflePart {
-  const ShufflePart({required this.firstIndex, required this.followsSongId, required this.songIds});
+  const ShufflePart({
+    required this.firstIndex,
+    required this.followsSongId,
+    required this.songIds,
+    this.songIdsBefore = const [],
+  });
 
   final int firstIndex;
   final int? followsSongId;
   final List<int> songIds;
+
+  /// The queue before [firstIndex]. Only turning shuffle off needs it.
+  final List<int> songIdsBefore;
 
   @override
   bool operator ==(Object other) =>
       other is ShufflePart &&
       other.firstIndex == firstIndex &&
       other.followsSongId == followsSongId &&
-      const ListEquality<int>().equals(other.songIds, songIds);
+      const ListEquality<int>().equals(other.songIds, songIds) &&
+      const ListEquality<int>().equals(other.songIdsBefore, songIdsBefore);
 
   @override
-  int get hashCode =>
-      Object.hash(firstIndex, followsSongId, const ListEquality<int>().hash(songIds));
+  int get hashCode => Object.hash(
+    firstIndex,
+    followsSongId,
+    const ListEquality<int>().hash(songIds),
+    const ListEquality<int>().hash(songIdsBefore),
+  );
 }
 
 /// How often an order is worked out from the start before the last one is only adjusted.

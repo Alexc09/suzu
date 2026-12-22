@@ -18,6 +18,18 @@ void main() {
   });
   tearDown(() => h.dispose());
 
+  test('shuffle off puts each copy of a song at its own place in the list', () async {
+    final [a, b, c, d, e, ...] = ids;
+    final list = [a, b, c, a, d, e, b];
+    await h.controller.playSongs(list, listName: 'Road trip');
+    for (var round = 0; round < 5; round++) {
+      await h.controller.setShuffle(ShuffleKind.random);
+    }
+    expect(h.queue, isNot(list));
+    await h.controller.setShuffle(ShuffleKind.off);
+    expect(h.queue, list);
+  });
+
   group('playSongs', () {
     test(
       'queues the list in order, starts at the start index and names the list',
