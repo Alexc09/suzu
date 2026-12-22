@@ -97,16 +97,6 @@ class ForegroundPromiseTest {
         assertNotNull("Media3's notification follows it", session.mediaNotificationControllerInfo)
     }
 
-    /** These tests run without the app's resources: every text is the same. */
-    private class WithWords(base: Context) : ContextWrapper(base) {
-        @Suppress("DEPRECATION") // The public way to make a Resources.
-        private val words = object : Resources(base.assets, base.resources.displayMetrics, base.resources.configuration) {
-            override fun getText(id: Int): CharSequence = "Text"
-        }
-
-        override fun getResources(): Resources = words
-    }
-
     private fun shuffleAll(token: String) = Intent(WidgetActionReceiver.ACTION_SHUFFLE_ALL)
         .putExtra(WidgetActionReceiver.EXTRA_TOKEN, token)
 
@@ -127,4 +117,14 @@ class ForegroundPromiseTest {
         assertEquals(ForegroundPromise.NOTIFICATION_ID, shadowOf(service.get()).lastForegroundNotificationId)
         assertTrue("left again", shadowOf(service.get()).isForegroundStopped)
     }
+}
+
+/** These tests run without the app's resources: every text is the same. */
+internal class WithWords(base: Context) : ContextWrapper(base) {
+    @Suppress("DEPRECATION") // The public way to make a Resources.
+    private val words = object : Resources(base.assets, base.resources.displayMetrics, base.resources.configuration) {
+        override fun getText(id: Int): CharSequence = "Text"
+    }
+
+    override fun getResources(): Resources = words
 }

@@ -8,6 +8,7 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -24,6 +25,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
+import androidx.media3.session.PlaybackPendingIntentBuilder
 import com.google.common.util.concurrent.FutureCallback
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -251,13 +253,15 @@ class PlaybackService : MediaLibraryService() {
             onSkipWithoutQueue = { skip -> goOnWithSavedQueue(skip) },
             onCarConnected = { packageName -> CarArtwork.grantTo(this, packageName) },
         )
-        notificationId = shownCardId() ?: NOTIFICATION_IDS.first()
+        val cardOfEndedApp = shownCard()
+        notificationId = cardOfEndedApp?.id ?: NOTIFICATION_IDS.first()
         useBellNotificationIcon()
         session = MediaLibrarySession.Builder(this, startPlaybackExtras(player, playbackChoices, addresses), callback)
             .setSessionActivity(openAppIntent())
             .setBitmapLoader(CacheBitmapLoader(SongArtworkBitmapLoader(ArtworkLoader(this), executor)))
             .build()
         startNowPlayingExtras(player)
+        cardOfEndedApp?.let(::offerPlayOn)
     }
 
     /** Play found no queue, because Android ended the app since: the saved one goes on. */
@@ -507,9 +511,21 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** The card from before Android ended the app may still show: the music goes on in that one. */
-    private fun shownCardId(): Int? =
+    private fun shownCard(): StatusBarNotification? =
         getSystemService(NotificationManager::class.java).activeNotifications
-            .map { it.id }.firstOrNull { it in NOTIFICATION_IDS }
+            .firstOrNull { it.id in NOTIFICATION_IDS }
+
+    /** Nothing plays yet, so a Pause on that card is wrong ([EndedAppCard]). */
+    @OptIn(UnstableApi::class) // PlaybackPendingIntentBuilder
+    private fun offerPlayOn(card: StatusBarNotification) {
+        // As Media3 makes it for paused music.
+        val play = PlaybackPendingIntentBuilder(this, Player.COMMAND_PLAY_PAUSE, javaClass)
+            .setSessionId(session?.id)
+            .setStartAsForegroundService(true)
+            .build()
+        if (!EndedAppCard.offerPlay(this, card.notification, play)) return
+        getSystemService(NotificationManager::class.java).notify(card.id, card.notification)
+    }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         pausedControls?.onAppClosed()
