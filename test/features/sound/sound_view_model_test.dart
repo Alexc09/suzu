@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/data/sound/autoeq_index.dart';
 import 'package:music_player/data/sound/eq_math.dart';
 import 'package:music_player/features/sound/sound_view_model.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
@@ -202,5 +203,82 @@ void main() {
     expect(await visit(), SoundView.advanced);
     expect(await visit(choose: SoundView.simple), SoundView.advanced);
     expect(await visit(), SoundView.simple);
+  });
+
+  group('Undo takes back only its own change:', () {
+    OutputSound phone() => engine.state.outputById(SoundOutput.phoneId)!.sound;
+
+    test('levelling and a level changed after a reset stay', () async {
+      viewModel().setBass(6);
+      final undo = viewModel().resetOutput(SoundOutput.phoneId)!;
+      viewModel()
+        ..setLevelling(false)
+        ..setTarget(-11)
+        ..setTreble(2);
+      await pumpEventQueue();
+      await viewModel().undo(undo);
+      expect((phone().bassDb, phone().trebleDb), (6, 2));
+      expect((phone().isLevellingOn, phone().targetLufs), (false, -11));
+      expect(phone().preset, OutputSound.customPreset);
+      expect(page().selectedOutput!.sound, phone());
+    });
+
+    test('a point moved after another was removed stays where it is', () async {
+      final undo = viewModel().removePoint(0)!;
+      viewModel().movePoint(0, 1500, 5);
+      await pumpEventQueue();
+      await viewModel().undo(undo);
+      expect(phone().points.map((p) => p.frequencyHz), [200, 1500, 4000]);
+      expect(phone().preset, OutputSound.customPreset);
+    });
+
+    test('a ready-made sound that is not as it was is Custom', () async {
+      final undo = viewModel().resetOutput(SoundOutput.wiredId);
+      expect(undo, isNull); // Nothing to reset.
+      final copied = viewModel().copySettings(
+        fromId: SoundOutput.wiredId,
+        toId: SoundOutput.phoneId,
+      )!;
+      viewModel().setTreble(3);
+      await pumpEventQueue();
+      await viewModel().undo(copied);
+      expect(phone().points, FakeSoundService.phoneDefault.points);
+      expect((phone().trebleDb, phone().preset), (3, OutputSound.customPreset));
+    });
+
+    test('a removed headphone correction comes back beside a new preamp', () async {
+      const filter = EqFilter(type: EqFilterType.peak, frequencyHz: 900, gainDb: -2, q: 1);
+      viewModel().applyAutoEq(
+        const AutoEqModel(
+          id: 'made-up',
+          name: 'Made-up',
+          source: '',
+          fit: AutoEqFit.overEar,
+          filters: [filter],
+        ),
+      );
+      final undo = viewModel().removeAutoEq()!;
+      viewModel().setPreamp(-3);
+      await pumpEventQueue();
+      await viewModel().undo(undo);
+      expect((phone().autoEqId, phone().preampDb), ('made-up', -3));
+      expect(phone().autoEqFilters, [filter]);
+    });
+  });
+
+  test('a player that names an output it has no settings for: another one shows', () async {
+    engine.playOn('bt:New Buds');
+    await pumpEventQueue();
+    expect(page().selectedOutput?.id, SoundOutput.phoneId);
+
+    final opened = ProviderContainer(overrides: [soundServiceProvider.overrideWithValue(engine)]);
+    addTearDown(opened.dispose);
+    opened.listen(soundViewModelProvider, (_, _) {});
+    await pumpEventQueue();
+    expect(opened.read(soundViewModelProvider).selectedOutput?.id, SoundOutput.phoneId);
+
+    engine.connect('New Buds');
+    await pumpEventQueue();
+    expect(opened.read(soundViewModelProvider).selectedOutput?.id, 'bt:New Buds');
   });
 }

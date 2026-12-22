@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/platform/bridge/bridge.g.dart' as pg;
 import 'package:music_player/platform/models.dart';
@@ -41,24 +42,52 @@ class _HostApi extends pg.PlayerHostApi {
   }
 }
 
+/// The service's sleep timer, as Kotlin answers.
+class _SleepTimerApi extends pg.SleepTimerHostApi {
+  pg.SleepTimerData timer = pg.SleepTimerData(
+    kind: pg.SleepTimerKind.off,
+    minutes: 0,
+    remainingMs: 0,
+  );
+  final List<String> calls = [];
+
+  @override
+  Future<pg.SleepTimerData> getSleepTimer() async => timer;
+
+  @override
+  Future<void> startSleepTimer(int minutes) async => calls.add('$minutes minutes');
+
+  @override
+  Future<void> startSleepTimerAtEndOfSong() async => calls.add('end of song');
+
+  @override
+  Future<void> turnOffSleepTimer() async => calls.add('off');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late _HostApi host;
+  late _SleepTimerApi sleepTimerApi;
   late PigeonPlayerService player;
 
   setUp(() {
     host = _HostApi();
-    player = PigeonPlayerService(hostApi: host, queueEditApi: pg.QueueEditHostApi());
+    sleepTimerApi = _SleepTimerApi();
+    player = PigeonPlayerService(
+      hostApi: host,
+      queueEditApi: pg.QueueEditHostApi(),
+      sleepTimerApi: sleepTimerApi,
+    );
   });
 
   tearDown(() => player.dispose());
 
   /// What Kotlin's `PlayerEvents` does: a message on the event's Pigeon channel.
-  Future<void> kotlinSends(String event, List<Object?> arguments) {
+  Future<void> kotlinSends(String event, List<Object?> arguments, {String api = 'PlayerEvents'}) {
     final done = Completer<void>();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
-      'dev.flutter.pigeon.music_player.PlayerEvents.$event',
+      'dev.flutter.pigeon.music_player.$api.$event',
       pg.PlayerEvents.pigeonChannelCodec.encodeMessage(arguments),
       (_) => done.complete(),
     );
@@ -111,22 +140,44 @@ void main() {
     final changes = <ServiceQueueChange>[];
     player.queueChanges.listen(changes.add);
     await kotlinSends('onQueueReplacedByService', [
-      [3, 1, 2],
-      'widgetShuffleAll',
+      pg.ServiceQueueReplacement(songIds: [3, 1, 2], source: 'widgetShuffleAll'),
     ]);
     await kotlinSends('onQueueReplacedByService', [
-      [5],
-      'carShuffleAll',
+      pg.ServiceQueueReplacement(songIds: [5], source: 'carShuffleAll'),
+    ]);
+    await kotlinSends('onQueueReplacedByService', [
+      pg.ServiceQueueReplacement(
+        songIds: [5, 6],
+        source: 'carList',
+        listKind: 'playlist',
+        listId: 9,
+        listName: 'Road trip',
+      ),
     ]);
     // A source this app version does not know is dropped.
     await kotlinSends('onQueueReplacedByService', [
-      [9],
-      'somethingNew',
+      pg.ServiceQueueReplacement(songIds: [9], source: 'somethingNew'),
     ]);
     expect(changes, [
       const ServiceQueueChange(songIds: [3, 1, 2], source: ServiceQueueSource.widgetShuffleAll),
       const ServiceQueueChange(songIds: [5], source: ServiceQueueSource.carShuffleAll),
+      const ServiceQueueChange(
+        songIds: [5, 6],
+        source: ServiceQueueSource.carList,
+        list: (source: ListSource.playlist, id: 9, name: 'Road trip'),
+      ),
     ]);
+  });
+
+  test('a queue replaced before anybody listens is there at start-up', () async {
+    await kotlinSends('onQueueReplacedByService', [
+      pg.ServiceQueueReplacement(songIds: [5], source: 'carShuffleAll'),
+    ]);
+    expect(
+      await player.takeQueueChange(),
+      const ServiceQueueChange(songIds: [5], source: ServiceQueueSource.carShuffleAll),
+    );
+    expect(await player.takeQueueChange(), isNull);
   });
 
   test('a queue replaced while the app was closed is taken once at start-up', () async {
@@ -136,5 +187,30 @@ void main() {
       const ServiceQueueChange(songIds: [4, 2], source: ServiceQueueSource.carShuffleAll),
     );
     expect(await player.takeQueueChange(), isNull);
+  });
+
+  test('the sleep timer of the service: asked for, told of, started and turned off', () async {
+    final told = <SleepTimerState>[];
+    player.sleepTimers.listen(told.add);
+    sleepTimerApi.timer = pg.SleepTimerData(
+      kind: pg.SleepTimerKind.afterMinutes,
+      minutes: 30,
+      remainingMs: 22 * 60000,
+    );
+    final timer = await player.getSleepTimer() as SleepTimerAfterMinutes;
+    expect(timer.minutes, 30);
+    expect(timer.minutesLeft(DateTime.now()), 22);
+    expect(player.sleepTimer, timer);
+
+    await kotlinSends('onSleepTimerChanged', [
+      pg.SleepTimerData(kind: pg.SleepTimerKind.endOfSong, minutes: 0, remainingMs: 0),
+    ], api: 'SleepTimerEvents');
+    expect(player.sleepTimer, const SleepTimerEndOfSong());
+    expect(told, [timer, const SleepTimerEndOfSong()]);
+
+    await player.startSleepTimer(15);
+    await player.startSleepTimerAtEndOfSong();
+    await player.turnOffSleepTimer();
+    expect(sleepTimerApi.calls, ['15 minutes', 'end of song', 'off']);
   });
 }

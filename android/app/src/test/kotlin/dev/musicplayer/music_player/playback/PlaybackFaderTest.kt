@@ -183,4 +183,30 @@ class PlaybackFaderTest {
         fader.fadeOutAndPause(1_000)
         assertEquals(1, target.pauses)
     }
+
+    @Test
+    fun pauseDuringTheSleepFadePausesWithTheShortFade() {
+        fader.play()
+        advance(400)
+        fader.fadeOutAndPause(5_000)
+        advance(1_000)
+        fader.pause()
+        assertTrue("the short fade first", target.isPlaying)
+        advance(350)
+        assertFalse(target.isPlaying)
+        assertEquals(1, target.pauses)
+        assertEquals(1f, target.heardVolume, 0f)
+    }
+
+    @Test
+    fun theSleepFadeDoesNotDrawOutAPauseThatHasBegun() {
+        fader.play()
+        advance(400)
+        fader.pause()
+        advance(100)
+        fader.fadeOutAndPause(5_000)
+        advance(350)
+        assertFalse(target.isPlaying)
+        assertEquals(1, target.pauses)
+    }
 }

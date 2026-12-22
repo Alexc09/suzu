@@ -7,6 +7,7 @@ import '../../data/providers.dart';
 import '../../features/trim_song/trim_song_seams.dart';
 import '../../platform/trim_service.dart';
 import '../wiring/playing_file_release.dart';
+import '../wiring/song_loudness_sync.dart';
 
 /// The app's steps around Trim song ([TrimSongSeams]).
 ///
@@ -16,6 +17,8 @@ import '../wiring/playing_file_release.dart';
 /// - BPM/key and loudness are marked as not worked out yet (version 0), so the analysis job's
 ///   fill-in pass measures them again from the cut file (it follows the user's analysis setting).
 ///   Imported tags keep their BPM/key, as fill-ins never touch them; their loudness is measured.
+/// - The old loudness goes, also from the player, before it reads the new file: it was the whole
+///   song's, and with the analysis off nothing would ever correct it.
 /// - The song's row gets the new length, size and date at once, so lists and the queue show the
 ///   new length before the next scan (that row change also wakes the analysis job's queueing).
 /// - A player still on the song reads the new file.
@@ -29,8 +32,13 @@ class SongTrimSteps {
   Future<void> afterTrim(int songId, TrimOutcome outcome) async {
     final db = _ref.read(databaseProvider);
     await db.analysisQueries.updateAll({
-      songId: const SongAnalysisCompanion(tempoKeyVersion: Value(0), loudnessVersion: Value(0)),
+      songId: const SongAnalysisCompanion(
+        tempoKeyVersion: Value(0),
+        loudnessVersion: Value(0),
+        loudnessLufs: Value(null),
+      ),
     });
+    await _ref.read(songLoudnessSyncProvider).send();
     await _ref.read(libraryRepositoryProvider).updateSongRows({
       songId: SongsCompanion(
         durationMs: Value(outcome.durationMs),

@@ -99,5 +99,15 @@ ExportFolder exportFolderFromBridge(pg.ExportFolder folder) => ExportFolder(
   label: folder.label,
 );
 
+/// [now]: when the service sent [timer].
+SleepTimerState sleepTimerFromBridge(pg.SleepTimerData timer, DateTime now) => switch (timer.kind) {
+  pg.SleepTimerKind.off => const SleepTimerOff(),
+  pg.SleepTimerKind.afterMinutes => SleepTimerAfterMinutes(
+    timer.minutes,
+    endsAt: now.add(Duration(milliseconds: timer.remainingMs)),
+  ),
+  pg.SleepTimerKind.endOfSong => const SleepTimerEndOfSong(),
+};
+
 pg.TextFile textFileToBridge(TextFile file) =>
     pg.TextFile(fileName: file.fileName, utf8Text: file.utf8Text);

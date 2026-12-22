@@ -111,7 +111,7 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
       for (final kind in const [LabelKind.mood, LabelKind.instrument])
         ...state.visible(kind).where((l) => !state.isPinned(l.key)),
     ];
-    final hidden = state.hiddenFixIdByLabel.keys.toList()
+    final hidden = state.hiddenFixIdsByLabel.keys.toList()
       ..sort((a, b) => labelName(l10n, a).compareTo(labelName(l10n, b)));
     void open(LabelKey key) => openLabelPage(context, key);
 

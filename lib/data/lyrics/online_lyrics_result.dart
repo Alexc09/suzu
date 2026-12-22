@@ -71,7 +71,7 @@ final class OnlineLyricsUnreachable extends OnlineLyricsResult {
   String toString() => 'OnlineLyricsUnreachable($reason)';
 }
 
-/// Nothing was sent: the user has online lyrics lookups turned off.
+/// The user has online lyrics lookups turned off, or turned them off while one ran.
 final class OnlineLyricsTurnedOff extends OnlineLyricsResult {
   const OnlineLyricsTurnedOff();
 

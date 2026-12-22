@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaConstants
+import dev.musicplayer.music_player.extras.QueueList
 import dev.musicplayer.music_player.playback.RecordedPlay
 import kotlin.random.Random
 
@@ -78,6 +79,37 @@ class CarBrowseTree(
         VoiceMatch.ShuffleAll -> queueFor(CarMediaId.ShuffleAll, random)
         is VoiceMatch.List -> queueFor(match.list, random)
         is VoiceMatch.Songs -> library.songsOf(match.songIds).takeIf { it.isNotEmpty() }?.let { CarQueue(it, 0) }
+    }
+
+    /**
+     * The list that [queueFor] plays for [id], as the app's "Playing from" names it. Null for Shuffle all,
+     * which is the whole library.
+     */
+    fun queueListOf(id: CarMediaId): QueueList? = when (id) {
+        is CarMediaId.Song -> when {
+            // A search row plays on its own, and the car does not say what was typed.
+            id.list == CarMediaId.SearchResults -> QueueList("search")
+            songIdsOf(id.list)?.contains(id.songId) == true -> queueListOf(id.list)
+            // Its list is gone or lost the song, so it plays on its own.
+            else -> QueueList("other", library.song(id.songId)?.title)
+        }
+        CarMediaId.RecentTab -> QueueList("recentlyPlayed")
+        CarMediaId.Favourites -> QueueList("favourites")
+        is CarMediaId.Playlist ->
+            QueueList("playlist", library.playlists.firstOrNull { it.id == id.playlistId }?.name, id.playlistId)
+        is CarMediaId.SmartPlaylist ->
+            QueueList("smartPlaylist", library.smartPlaylists.firstOrNull { it.id == id.smartPlaylistId }?.name, id.smartPlaylistId)
+        is CarMediaId.Mix -> library.mixes.getOrNull(id.index).let { QueueList("mix", it?.name ?: it?.title, it?.id) }
+        is CarMediaId.Folder -> QueueList("folder", library.folders.getOrNull(id.index)?.path)
+        is CarMediaId.Artist -> QueueList("artist", library.artists.getOrNull(id.index)?.name)
+        else -> null
+    }
+
+    /** As above, for the voice request [query]. */
+    fun queueListOf(match: VoiceMatch, query: String): QueueList? = when (match) {
+        VoiceMatch.ShuffleAll -> null
+        is VoiceMatch.List -> queueListOf(match.list)
+        is VoiceMatch.Songs -> QueueList("search", query.trim().ifEmpty { null })
     }
 
     /** Search rows, grouped as songs, artists and playlists (the car shows the group titles). */

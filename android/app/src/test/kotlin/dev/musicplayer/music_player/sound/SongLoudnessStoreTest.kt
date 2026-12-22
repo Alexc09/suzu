@@ -25,10 +25,9 @@ class SongLoudnessStoreTest {
     }
 
     @Test
-    fun aLoudnessThatNoLongerHoldsIsForgotten() {
+    fun aLoudnessThatIsNoLongerRightIsRemoved() {
         store.saveAllMeasured(mapOf(1L to -12.0, 2L to -9.5))
-        store.saveAllMeasured(mapOf(1L to Double.NaN))
-
+        store.saveAllMeasured(mapOf(1L to null))
         assertNull(store.measuredLufs(1L))
         assertEquals(-9.5, store.measuredLufs(2L)!!, 1e-6)
     }

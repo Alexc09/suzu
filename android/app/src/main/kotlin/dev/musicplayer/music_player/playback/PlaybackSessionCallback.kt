@@ -61,6 +61,8 @@ class PlaybackSessionCallback(
     private val resumeQueue: () -> ListenableFuture<MediaItemsWithStartPosition> = {
         Futures.immediateFailedFuture(IllegalStateException("No queue is saved"))
     },
+    /** Next or Previous without a queue: the saved queue comes back first. */
+    private val onSkipWithoutQueue: (QueueSkip) -> Unit = {},
     /** Lets a car's own app read the cover URIs of the browse rows. */
     private val onCarConnected: (packageName: String) -> Unit,
 ) : MediaLibrarySession.Callback {
@@ -241,8 +243,13 @@ class PlaybackSessionCallback(
         val keyEvent = keyEventOf(intent) ?: return false
         // Returning true marks the key as handled, so Media3 does not start playback.
         if (bluetoothGuard.shouldIgnore(keyEvent.keyCode, session.player.isPlaying)) return true
-        return session.player.currentMediaItem == null && !isFromOwnButton(intent) &&
-            bluetoothGuard.shouldIgnoreAfterStart(keyEvent.keyCode)
+        if (session.player.currentMediaItem != null) return false
+        // Media3 brings the queue back for Play only ([onPlaybackResumption]).
+        QueueSkip.of(keyEvent)?.let { skip ->
+            onSkipWithoutQueue(skip)
+            return true
+        }
+        return !isFromOwnButton(intent) && bluetoothGuard.shouldIgnoreAfterStart(keyEvent.keyCode)
     }
 
     /**

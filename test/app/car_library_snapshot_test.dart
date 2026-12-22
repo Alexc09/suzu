@@ -51,7 +51,12 @@ CarSnapshotInputs _inputs({
   ],
   smartPlaylists: smartPlaylists,
   mixes: const [
-    CarMixInput(title: 'Calm · Glass Harbour, Ember Road & more', songIds: [3, 2]),
+    CarMixInput(
+      mixIndex: 6,
+      name: 'Calm',
+      title: 'Calm · Glass Harbour, Ember Road & more',
+      songIds: [3, 2],
+    ),
   ],
   isAiOn: isAiOn,
   playRule: const PlayTuning(),

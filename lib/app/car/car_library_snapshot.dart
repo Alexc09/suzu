@@ -23,7 +23,18 @@ class CarPlaylistInput {
 /// A sound mix as the car lists it.
 @immutable
 class CarMixInput {
-  const CarMixInput({required this.title, required this.songIds});
+  const CarMixInput({
+    required this.mixIndex,
+    required this.name,
+    required this.title,
+    required this.songIds,
+  });
+
+  /// Which mix it is in the app; its place in the car's list is another one.
+  final int mixIndex;
+
+  /// "Energetic": the app's "Playing from" name.
+  final String name;
 
   /// The app's own full mix title ("Energetic · Paper Lanterns, Ember Road & more").
   final String title;
@@ -115,7 +126,13 @@ String buildCarSnapshotJson(CarSnapshotInputs inputs) {
     ],
     'mixes': [
       if (inputs.isAiOn)
-        for (final mix in inputs.mixes) {'title': mix.title, 'songIds': present(mix.songIds)},
+        for (final mix in inputs.mixes)
+          {
+            'id': mix.mixIndex,
+            'name': mix.name,
+            'title': mix.title,
+            'songIds': present(mix.songIds),
+          },
     ],
     'folders': [
       for (final folder in _foldersBySongCount(inputs.songs))

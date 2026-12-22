@@ -1,5 +1,10 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../providers.dart';
 
 /// What on-phone song analysis is doing (design items 8–10).
 enum AnalysisActivity {
@@ -110,8 +115,8 @@ abstract interface class AnalysisControls {
   /// without tags are queued again as usual.
   Future<void> stopReanalysis();
 
-  /// A restored backup brought the tags of these songs (MediaStore ids): they are not analysed
-  /// again, and Home, the mixes and Search reload.
+  /// A restored backup or a saved-tags file brought the tags of these songs (MediaStore ids): they
+  /// are not analysed again, and Home, the mixes and Search reload.
   Future<void> resultsRestored(List<int> mediaStoreIds);
 }
 
@@ -165,8 +170,10 @@ final isAnalysisRunningProvider = Provider<bool>(
   (ref) => ref.watch(analysisProgressProvider).value?.isRunning ?? false,
 );
 
-/// Ticks after each batch of new on-phone tags is saved, so screens that cache sound data (Home,
-/// sound mixes) reload. The sound repository is invalidated before it ticks.
+/// Ticks when the songs' tags change, so everything that is built from them (Home, sound mixes,
+/// Your stats, Search, the car) loads again: after each batch of new on-phone tags, after an import
+/// or a restore (the sound repository is invalidated before those ticks), and after each tag fix of
+/// the user and its Undo.
 final analysisResultsRevisionProvider =
     NotifierProvider<AnalysisResultsRevision, int>(
       AnalysisResultsRevision.new,
@@ -174,7 +181,14 @@ final analysisResultsRevisionProvider =
 
 class AnalysisResultsRevision extends Notifier<int> {
   @override
-  int build() => 0;
+  int build() {
+    final db = ref.watch(databaseProvider);
+    final fixes = db
+        .tableUpdates(TableUpdateQuery.onAllTables([db.labelFixes, db.tagFamilyFixes]))
+        .listen((_) => bump());
+    ref.onDispose(() => unawaited(fixes.cancel()));
+    return 0;
+  }
 
   void bump() => state++;
 }

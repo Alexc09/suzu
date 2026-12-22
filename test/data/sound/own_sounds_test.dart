@@ -251,6 +251,24 @@ void main() {
       expect((names(again), line(again)), ('', 'Slowed + reverb, changed'));
     });
 
+    test('Undo leaves alone what was set after saving', () async {
+      final c = await startWithGym();
+      final gym = idOf(c, 'Gym');
+      final had = effects(c).content;
+      effects(c).toggle(SoundEffect.delay);
+      final undoInto = own(c).saveInto(gym);
+      effects(c).setAmount(SoundEffect.reverb, 40);
+      final heard = effects(c).content;
+      undoInto();
+      expect(effects(c).content, heard);
+      expect(c.read(ownSoundsProvider).byId(gym)!.content, had);
+
+      final undoNew = own(c).saveNew('Late drive');
+      effects(c).setAmount(SoundEffect.reverb, 60);
+      undoNew();
+      expect((names(c), c.read(effectsProvider).effects.reverb), ('Gym', 60));
+    });
+
     test('into an own sound, and Undo gives back what it had', () async {
       final c = await startWithGym();
       final gym = idOf(c, 'Gym');

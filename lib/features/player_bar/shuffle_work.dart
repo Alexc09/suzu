@@ -1,6 +1,8 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show immutable;
 
+import 'queue_edits.dart';
+
 /// What a shuffle puts in order: [songIds], which go into the queue from [firstIndex] on, right
 /// after [followsSongId].
 @immutable
@@ -29,26 +31,35 @@ const int _fullAttempts = 3;
 /// After this many attempts in all, the shuffle fails.
 const int _maxAttempts = 10;
 
-/// Works out an order for [part] and checks with [read] that the queue still is as it was: the
-/// user can add songs, and the next song can start, while a large list is worked out. When it is
-/// not, the order is worked out again for what is there now. Once that happened [_fullAttempts]
-/// times, the last order is adjusted to the songs there are, which takes no time.
+/// Works out an order for [part] and puts it in the queue with [write], if the queue still is as it
+/// was by [read]: the user can add songs, and the next song can start, while a large list is worked
+/// out. When it is not, the order is worked out again for what is there now. Once that happened
+/// [_fullAttempts] times, the last order is adjusted to the songs there are, which takes no time.
 ///
-/// Returns null as soon as [isObsolete] says that nobody needs the order any more. Throws a
+/// The last read and the write run as one queue edit ([edits]), so no other edit gets between them.
+///
+/// Returns false as soon as [isObsolete] says that nobody needs the order any more. Throws a
 /// [StateError] when the queue changes at every one of [_maxAttempts] attempts.
-Future<({ShufflePart part, List<int> order})?> orderForQueueAsItIs(
+Future<bool> orderQueueAsItIs(
   ShufflePart part, {
+  required QueueEdits edits,
   required Future<ShufflePart> Function() read,
   required Future<List<int>> Function(ShufflePart part) workOut,
   required bool Function() isObsolete,
+  required Future<void> Function(ShufflePart part, List<int> order) write,
 }) async {
   var order = const <int>[];
   for (var attempt = 1; attempt <= _maxAttempts; attempt++) {
     order = attempt <= _fullAttempts ? await workOut(part) : adjustedOrder(order, part.songIds);
-    if (isObsolete()) return null;
-    final now = await read();
-    if (isObsolete()) return null;
-    if (now == part) return (part: part, order: order);
+    if (isObsolete()) return false;
+    final now = await edits.run(() async {
+      final now = await read();
+      if (isObsolete()) return null;
+      if (now == part) await write(part, order);
+      return now;
+    });
+    if (now == null) return false;
+    if (now == part) return true;
     part = now;
   }
   throw StateError('The queue changed at each of $_maxAttempts attempts to shuffle it.');
@@ -79,6 +90,10 @@ typedef AddedSongs = ({List<int> next, List<int> toEnd});
 /// run comes back), and do not change when a marked song is added again.
 class AddedMeanwhile {
   final List<_Addition> _additions = [];
+  int _addedCount = 0;
+
+  /// What is added from now on is `since` this number (see [songs]).
+  int get mark => _addedCount;
 
   /// Play next. Returns what takes [songIds] out again (the undo).
   void Function() addNext(Set<int> songIds) => _add(songIds, isNext: true);
@@ -87,7 +102,9 @@ class AddedMeanwhile {
   void Function() addToEnd(Iterable<int> songIds) => _add(songIds, isNext: false);
 
   void Function() _add(Iterable<int> songIds, {required bool isNext}) {
-    final added = [for (final songId in songIds) _Addition(songId, isNext: isNext)];
+    final added = [
+      for (final songId in songIds) _Addition(songId, isNext: isNext, number: _addedCount++),
+    ];
     _additions.addAll(added);
     return () => _additions.removeWhere(added.contains);
   }
@@ -102,11 +119,12 @@ class AddedMeanwhile {
     return () => _additions.addAll(removed);
   }
 
-  /// The songs added, in [queue] order. Play next after Add to end moves the song.
-  AddedSongs songs(List<int> queue) {
+  /// The songs added after [since] was the [mark], in [queue] order. Play next after Add to end
+  /// moves the song.
+  AddedSongs songs(List<int> queue, {required int since}) {
     final next = <int>{};
     final toEnd = <int>{};
-    for (final addition in _additions) {
+    for (final addition in _additions.where((addition) => addition.number >= since)) {
       (addition.isNext ? next : toEnd).add(addition.songId);
       if (addition.isNext) toEnd.remove(addition.songId);
     }
@@ -118,10 +136,11 @@ class AddedMeanwhile {
 
 /// One song added once; two of the same song are not equal, so an undo takes out only its own.
 class _Addition {
-  _Addition(this.songId, {required this.isNext});
+  _Addition(this.songId, {required this.isNext, required this.number});
 
   final int songId;
   final bool isNext;
+  final int number;
 }
 
 /// [order] with [added]: the first [playedCount] songs stay in front, then the songs to play next

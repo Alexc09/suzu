@@ -3824,7 +3824,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String sleepTimerMinutes(int minutes) {
-    return '$minutes minutes';
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
   }
 
   @override

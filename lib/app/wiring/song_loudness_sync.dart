@@ -14,30 +14,34 @@ import '../../platform/sound_service.dart';
 /// start, and when an analysis changes one. The player keeps its own copy by MediaStore id, which
 /// the analysis and a restore fill in; when Android gives a song a new MediaStore id, the database
 /// keeps the song's loudness but the player's copy does not have it under the new id, and nothing
-/// measures the song again. Only values that differ from the last ones sent go over. An id that no
-/// longer has a loudness is forgotten there: Android may give it to another song.
+/// measures the song again. A loudness that is gone from the database (a trimmed song, or an id
+/// that Android may give to another song) goes from the player too. Only values that differ from the
+/// last ones sent go over.
 class SongLoudnessSync {
   SongLoudnessSync(this._db, this._sound);
 
   final AppDatabase _db;
   final SoundService _sound;
   Map<int, double> _sent = const {};
-  bool _isSending = false;
+  Future<void>? _sending;
   bool _isChanged = false;
 
-  Future<void> send() async {
+  /// Done when the player has what the database held at the time of the call.
+  Future<void> send() {
     _isChanged = true;
-    if (_isSending) return;
-    _isSending = true;
+    return _sending ??= _send();
+  }
+
+  Future<void> _send() async {
     try {
       while (_isChanged) {
         _isChanged = false;
         final loudness = await _db.analysisQueries.presentLoudnessByMediaStoreId();
-        final changed = {
+        final changed = <int, double?>{
+          for (final id in _sent.keys)
+            if (!loudness.containsKey(id)) id: null,
           for (final MapEntry(key: id, value: lufs) in loudness.entries)
             if (_sent[id] != lufs) id: lufs,
-          for (final id in _sent.keys)
-            if (!loudness.containsKey(id)) id: forgottenLoudness,
         };
         if (changed.isEmpty) continue;
         await _sound.saveMeasuredLoudness(changed);
@@ -47,7 +51,7 @@ class SongLoudnessSync {
       // Those songs play at the assumed loudness; the next change or start sends them again.
       debugPrint('Song loudness not sent to the player: $error');
     } finally {
-      _isSending = false;
+      _sending = null;
     }
   }
 }

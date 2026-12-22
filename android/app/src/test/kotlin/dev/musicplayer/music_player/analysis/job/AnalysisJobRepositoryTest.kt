@@ -27,6 +27,7 @@ class AnalysisJobRepositoryTest {
             saved = state
         }
         override var scheduledWithCharging: Boolean? = null
+        override var songAtWork: SongAtWork? = null
     }
 
     private fun analysis() = SongAnalysis(

@@ -93,4 +93,23 @@ void main() {
     await pumpEventQueue();
     expect(sound.measuredLoudness, isEmpty);
   });
+
+  test('a loudness that is gone from the database goes from the player', () async {
+    final ids = await seedSongs(db, [scannedSong(1), scannedSong(2)]);
+    await seedAnalysis(db, ids[0], embedding: Float32List(400), loudnessLufs: -20);
+    await seedAnalysis(db, ids[1], embedding: Float32List(400), loudnessLufs: -10);
+    container.read(songLoudnessSyncProvider);
+    await pumpEventQueue();
+
+    const gone = SongAnalysisCompanion(loudnessLufs: Value(null));
+    sound.isLoudnessRefused = true;
+    await db.analysisQueries.updateAll({ids[0]: gone});
+    await pumpEventQueue();
+    expect(sound.measuredLoudness, hasLength(2));
+
+    // The next change tries again.
+    sound.isLoudnessRefused = false;
+    await container.read(songLoudnessSyncProvider).send();
+    expect(sound.measuredLoudness.values, [-10]);
+  });
 }

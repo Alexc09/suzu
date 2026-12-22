@@ -147,7 +147,7 @@ List<int> clustersOf(PlayerHarness h, List<int> songIds, int clusterCount) => [
 
 /// The fake player, with [replaceUpcoming] held back until [hold] completes, or failing with
 /// [failure]; [setQueue] is held back by [setQueueHold] or fails with [setQueueFailure],
-/// and [getState] by [getStateHold].
+/// [getState] by [getStateHold] and [restoreSavedQueue] by [restoreHold].
 class HeldQueuePlayer extends FakePlayerService {
   HeldQueuePlayer({super.periodicTimer});
 
@@ -156,7 +156,14 @@ class HeldQueuePlayer extends FakePlayerService {
   Completer<void>? setQueueHold;
   Object? setQueueFailure;
   Completer<void>? getStateHold;
+  Completer<void>? restoreHold;
   int replaceCount = 0;
+
+  @override
+  Future<bool> restoreSavedQueue() async {
+    await restoreHold?.future;
+    return super.restoreSavedQueue();
+  }
 
   @override
   Future<PlayerState> getState() async {

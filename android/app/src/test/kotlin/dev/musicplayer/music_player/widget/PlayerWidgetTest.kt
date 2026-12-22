@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.widget
 
 import android.content.Context
 import android.content.Intent
+import android.view.KeyEvent
 import android.widget.RemoteViews
 import androidx.test.core.app.ApplicationProvider
 import dev.musicplayer.music_player.R
@@ -277,25 +278,27 @@ class PlayerWidgetTest {
     }
 
     @Test
-    fun playWithTheAppGoneAsksTheServiceToGoOnAndWithAQueuePlaysIt() {
+    fun playNextAndPreviousWithTheAppGoneAskTheServiceToGoOnAndWithAQueueSendTheKey() {
         val app = context as android.app.Application
-        val play = shadowOf(PlayerWidgetIntents(context).playPause(isPlaying = false)).savedIntent
-        assertEquals(WidgetActionReceiver::class.java.name, play.component?.className)
+        val intents = PlayerWidgetIntents(context)
+        val buttons = mapOf(
+            intents.playPause(isPlaying = false) to KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            intents.next() to KeyEvent.KEYCODE_MEDIA_NEXT,
+            intents.previous() to KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+        ).mapKeys { shadowOf(it.key).savedIntent }
         // One of each per process: they may still have the songs, or the files, of an earlier test.
         for (perProcess in listOf(CarLibraryStore::class.java, PlayerWidgetUpdater::class.java)) {
             org.robolectric.util.ReflectionHelpers.setStaticField(perProcess, "shared", null)
         }
         val widgets = PlayerWidgetUpdater.inThisProcess(context)
         // These tests run without the app's manifest.
+        val actions = android.content.IntentFilter().apply { buttons.keys.forEach { addAction(it.action) } }
         androidx.core.content.ContextCompat.registerReceiver(
-            app,
-            WidgetActionReceiver(),
-            android.content.IntentFilter(play.action),
-            androidx.core.content.ContextCompat.RECEIVER_EXPORTED,
+            app, WidgetActionReceiver(), actions, androidx.core.content.ContextCompat.RECEIVER_EXPORTED,
         )
 
-        fun tapPlay(): Intent? {
-            context.sendBroadcast(Intent(play.action))
+        fun tap(button: Intent): Intent? {
+            context.sendBroadcast(Intent(button.action))
             shadowOf(android.os.Looper.getMainLooper()).idle()
             // The widgets are drawn one after another on their own thread.
             java.util.concurrent.CountDownLatch(1).also { drawn -> widgets.redraw { drawn.countDown() } }
@@ -303,16 +306,27 @@ class PlayerWidgetTest {
             return shadowOf(app).nextStartedService
         }
 
-        assertEquals("no songs to play", null, tapPlay())
+        for (button in buttons.keys) {
+            assertEquals(WidgetActionReceiver::class.java.name, button.component?.className)
+            assertEquals("no songs to play", null, tap(button))
+        }
 
         CarLibraryStore.inThisProcess(context).save(CarTestKit.snapshotJson)
-        val goOn = tapPlay()
-        assertEquals(WidgetActionReceiver.ACTION_PLAY, goOn?.action)
-        assertTrue(WidgetStartToken.consume(goOn?.getStringExtra(WidgetActionReceiver.EXTRA_TOKEN)))
+        for (button in buttons.keys) {
+            val goOn = tap(button)
+            assertEquals(button.action, goOn?.action)
+            assertTrue(WidgetStartToken.consume(goOn?.getStringExtra(WidgetActionReceiver.EXTRA_TOKEN)))
+        }
 
         widgets.push(PlayerSnapshot(7, 42, "Paper Lanterns", "Made-Up Band", isPlaying = false, positionMs = 0, durationMs = 1))
         try {
-            assertEquals(Intent.ACTION_MEDIA_BUTTON, tapPlay()?.action)
+            for ((button, keyCode) in buttons) {
+                val started = tap(button)
+                assertEquals(Intent.ACTION_MEDIA_BUTTON, started?.action)
+                @Suppress("DEPRECATION") // The typed overload exists only from Android 13.
+                val key = started?.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
+                assertEquals(keyCode, key?.keyCode)
+            }
         } finally {
             widgets.push(null)
         }

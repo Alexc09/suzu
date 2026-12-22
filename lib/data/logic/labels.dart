@@ -123,19 +123,17 @@ class LibraryLabels {
 
   /// Songs under [style] or any style with the same short name, by id.
   List<int> songIdsWithStyle(String style) {
-    final shortName = shortStyleName(style);
     return [
       for (final entry in stylesBySongId.entries)
-        if (entry.value.any((s) => shortStyleName(s) == shortName)) entry.key,
+        if (entry.value.any((s) => isSameStyle(s, style))) entry.key,
     ]..sort();
   }
 
   /// The merged count that [style] belongs to (hidden ones included), or
   /// null when no song has it. Use it to find a pinned full label's entry.
   LabelCount? styleCountFor(String style) {
-    final shortName = shortStyleName(style);
     for (final count in allStyleCounts) {
-      if (shortStyleName(count.label) == shortName) return count;
+      if (isSameStyle(count.label, style)) return count;
     }
     return null;
   }
@@ -153,7 +151,7 @@ class LibraryLabels {
 ///   guesses with a score of at least `styleMinScore`.
 /// - A language shows only for songs with singing and a language confidence
 ///   of at least `languageMinConfidence`.
-/// - Fixes: "Not X" removes, "pick the right value" adds (style) or replaces
+/// - Fixes: "Not X" removes (a style under each of its groups, see [isSameStyle]), "pick the right value" adds (style) or replaces
 ///   (language), "don't tag" clears, "Instrumental" also clears the
 ///   language, and "Hide this label" leaves the label out of the counts.
 /// - Mood and Instrument tags follow `computeFamilyLabels`, with their own
@@ -171,7 +169,7 @@ LibraryLabels computeLibraryLabels(
     if (fix.action == LabelFixAction.hide) {
       final value = fix.value;
       if (value == null) continue; // A hide without a label hides nothing.
-      if (fix.field == LabelField.style) hiddenStyles.add(value);
+      if (fix.field == LabelField.style) hiddenStyles.add(styleIdentity(value));
       if (fix.field == LabelField.language) hiddenLanguages.add(value);
     } else if (fix.songId != null) {
       (fixesBySong[fix.songId!] ??= []).add(fix);
@@ -242,7 +240,7 @@ class _SongLabelState {
     final value = fix.value;
     switch (fix.action) {
       case LabelFixAction.remove:
-        if (value != null) styles.remove(value);
+        if (value != null) styles.removeWhere((style) => isSameStyle(style, value));
       case LabelFixAction.set:
         if (value != null) styles.add(value);
       case LabelFixAction.clear:
@@ -304,21 +302,20 @@ Set<int> singingSongIds(List<SongLabelGuesses> songs, List<UserLabelFix> fixes) 
 }
 
 /// One count per short style name; each song counts once even when it has
-/// the name under two groups. A merged label is hidden when any of its full
-/// labels is hidden.
+/// the name under two groups. [hidden] holds the hidden styles' [styleIdentity].
 List<LabelCount> _mergedStyleCounts(Map<int, Set<String>> stylesBySongId, Set<String> hidden) {
   final songIdsByShortName = <String, Set<int>>{};
   final fullLabelsByShortName = <String, Set<String>>{};
   for (final MapEntry(key: songId, value: styles) in stylesBySongId.entries) {
     for (final style in styles) {
-      final shortName = shortStyleName(style);
+      final shortName = styleIdentity(style);
       (songIdsByShortName[shortName] ??= {}).add(songId);
       (fullLabelsByShortName[shortName] ??= {}).add(style);
     }
   }
   final counts = <LabelCount>[
     for (final MapEntry(key: shortName, value: fullLabels) in fullLabelsByShortName.entries)
-      if (!fullLabels.any(hidden.contains))
+      if (!hidden.contains(shortName))
         LabelCount(
           LabelKind.style,
           (fullLabels.toList()..sort()).first,
@@ -350,6 +347,19 @@ String shortStyleName(String styleLabel) {
   final at = styleLabel.lastIndexOf(styleGroupSeparator);
   return at < 0 ? styleLabel : styleLabel.substring(at + styleGroupSeparator.length);
 }
+
+/// What makes two stored style labels one style for the user: the short name. The AI has 16 styles
+/// under two groups ("Electronic---Disco", "Funk / Soul---Disco"); the user sees one "Disco".
+/// Fixes, pins and smart rules store full labels, so compare them with this, [isSameStyle] or
+/// [labelIdentity], never with `==`. A whole family ("Electronic---") is only itself.
+String styleIdentity(String styleLabel) =>
+    styleFamilyName(styleLabel) == null ? shortStyleName(styleLabel) : styleLabel;
+
+bool isSameStyle(String a, String b) => styleIdentity(a) == styleIdentity(b);
+
+/// [styleIdentity] for a style; the other kinds have one stored label each.
+String labelIdentity(LabelKind kind, String label) =>
+    kind == LabelKind.style ? styleIdentity(label) : label;
 
 /// The stored smart playlist value for a whole style family ("Electronic---"): every style of
 /// that group. Made only from old "Sound is electronic" rules; the rule sheet offers single styles.
