@@ -18,7 +18,7 @@ class SideBySidePlanTest {
         channels: Int? = 2,
         settings: SideBySideSettings = this.settings,
         instances: Int = 32,
-        mime: String = "audio/flac",
+        mime: String = "audio/mp4a-latm",
     ) = SideBySidePlan.of(settings, TrackFacts(mime, seconds?.times(1_000_000), rate, channels)) { instances }
 
     @Test
@@ -39,10 +39,15 @@ class SideBySidePlanTest {
     fun aShortSongOrOneOfUnknownLengthIsReadFromStartToEnd() {
         assertNull(plan(seconds = 19))
         assertNull(plan(seconds = null))
-        assertNull(plan(mime = "audio/raw"))
         assertNull(plan(rate = null))
         assertNull(plan(channels = null))
         assertNull(plan(settings = SideBySideSettings(decoders = 1)))
+    }
+
+    @Test
+    fun onlyTypesWithManySmallPacketsAreSplit() {
+        for (mime in listOf("audio/mp4a-latm", "audio/opus", "audio/vorbis")) assertEquals(3, plan(mime = mime)!!.decoders)
+        for (mime in listOf("audio/flac", "audio/raw", "audio/mpeg", "audio/alac")) assertNull(plan(mime = mime))
     }
 
     @Test

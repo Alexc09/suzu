@@ -41,13 +41,16 @@ data class SideBySideSettings(val decoders: Int = 3, val sectionSeconds: Int = 1
 /** How one song of [durationUs] is read side by side. */
 internal class SideBySidePlan(val decoders: Int, val sectionUs: Long, val durationUs: Long) {
     companion object {
+        /**
+         * The types with a small packet for every 20 ms or so. FLAC and WAV have few big ones: reading
+         * them side by side was not faster on the emulator.
+         */
+        private val SPLIT_TYPES = setOf(MediaFormat.MIMETYPE_AUDIO_AAC, MediaFormat.MIMETYPE_AUDIO_OPUS, MediaFormat.MIMETYPE_AUDIO_VORBIS)
+
         /** Samples (all channels) in one section at most, 4 MB: sections of songs with a high sample rate are shorter. */
         private const val MOST_SECTION_SAMPLES = 1_000_000L
 
-        /**
-         * Shorter sections than this are not worth starting decoders for: a 96 kHz FLAC song in 5 s
-         * sections took longer than one read.
-         */
+        /** Shorter sections than this would mostly be spent on starting decoders. */
         private const val LEAST_SECTION_US = 6_000_000L
 
         /** Decoders left for the player (two songs at once while they fade into each other). */
@@ -56,7 +59,7 @@ internal class SideBySidePlan(val decoders: Int, val sectionUs: Long, val durati
 
         /** Null: read the song from start to end. [mostInstances]: how many decoders of a type Android can open. */
         fun of(settings: SideBySideSettings, facts: TrackFacts, mostInstances: (String) -> Int = ::mostInstancesOf): SideBySidePlan? {
-            if (facts.mime == MediaFormat.MIMETYPE_AUDIO_RAW) return null // WAV: where its chunks are cut depends on the start
+            if (facts.mime !in SPLIT_TYPES) return null
             val durationUs = facts.durationUs ?: return null
             val samplesPerSecond = (facts.sampleRate ?: return null).toLong() * (facts.channels ?: return null)
             if (settings.decoders < 2 || samplesPerSecond <= 0) return null
