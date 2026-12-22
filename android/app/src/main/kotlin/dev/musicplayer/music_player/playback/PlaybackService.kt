@@ -45,6 +45,7 @@ import dev.musicplayer.music_player.car.CarArtwork
 import dev.musicplayer.music_player.car.CarLibrarySession
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.CarMediaId
+import dev.musicplayer.music_player.car.QueueAddresses
 import dev.musicplayer.music_player.car.ResourceCarWords
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.sound.PlayingSongLeveller
@@ -77,8 +78,10 @@ class PlaybackService : MediaLibraryService() {
             val session = session ?: return@execute
             // The new count is not worked out here; the car asks for the rows again anyway.
             REFRESHED_LISTS.forEach { session.notifyChildrenChanged(it.text, Int.MAX_VALUE, null) }
+            queueAddresses?.refresh()
         }
     }
+    private var queueAddresses: QueueAddresses? = null
     private var playStats: PlayStatsTracker? = null
     private var soundProcessor: SoundAudioProcessor? = null
     private var songLeveller: PlayingSongLeveller? = null
@@ -210,6 +213,7 @@ class PlaybackService : MediaLibraryService() {
             "Output: ${soundEngine.activeOutputId}"
         }.also(player::addListener)
         songLeveller = PlayingSongLeveller(player, processor, loudnessLookup, bpmOf).also(player::addListener)
+        queueAddresses = QueueAddresses(player, KnownSongs.inThisProcess::mediaStoreIdOf).also(player::addListener)
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         artworkExecutor = executor
         val openedFiles = OpenedFiles.inThisProcess(this)
@@ -556,11 +560,13 @@ class PlaybackService : MediaLibraryService() {
             player.removeListener(playStatsListener)
             player.removeListener(failureListener)
             songLeveller?.let(player::removeListener)
+            queueAddresses?.let(player::removeListener)
             player.release()
             release()
         }
         session = null
         songLeveller = null
+        queueAddresses = null
         soundProcessor?.let(SoundEngine.inThisProcess(this)::release)
         soundProcessor = null
         artworkExecutor?.shutdownNow()
