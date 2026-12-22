@@ -80,7 +80,7 @@ class SafeTagWrite(
             return TagFileProblem.WRITE_FAILED
         }
         val after = writer.read(work) ?: return TagFileProblem.VERIFY_FAILED
-        if (!TagFileRules.readsBackAsExpected(before, after, edits, pictures)) return TagFileProblem.VERIFY_FAILED
+        if (!TagFileRules.readsBackAsExpected(work.name, before, after, edits, pictures)) return TagFileProblem.VERIFY_FAILED
         val androidLengthAfterMs = androidReader.audioTrackLengthMs(work)
         return if (TagFileRules.stillPlaysOnAndroid(androidLengthBeforeMs, androidLengthAfterMs)) {
             null
