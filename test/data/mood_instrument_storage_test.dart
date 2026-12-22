@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -71,12 +73,11 @@ void main() {
         scannedSong(1, fileName: 'new.mp3'),
         scannedSong(2, fileName: 'old.mp3'),
       ]);
-      await SavedTagsImporter(db, clock.asClock).importJsonText(
+      await SavedTagsImporter(db, clock.asClock).importBytes(utf8.encode(
         savedTagsFile([
           taggedEntry('new.mp3'),
           songEntry('Test/', 'old.mp3'), // No Party, Acoustic, Electronic or Instrument keys.
-        ]),
-      );
+        ])));
     });
 
     tearDown(() => db.close());
@@ -125,7 +126,7 @@ void main() {
       await SavedTagsImporter(
         db,
         FixedClock(DateTime(2026, 12, 5)).asClock,
-      ).importJsonText(savedTagsFile([taggedEntry('new.mp3')]));
+      ).importBytes(utf8.encode(savedTagsFile([taggedEntry('new.mp3')])));
 
       final byId = (await facts.libraryFacts()).factsBySongId;
       expect(byId[ids[0]]!.moods, isNot(contains(SongMood.party)));

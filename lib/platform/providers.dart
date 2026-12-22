@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'analysis_job_service.dart';
+import 'android_file_picker_service.dart';
 import 'automatic_backup_service.dart';
 import 'backup_folder_service.dart';
 import 'battery_service.dart';
@@ -8,6 +9,7 @@ import 'car_service.dart';
 import 'chord_service.dart';
 import 'contrast_service.dart';
 import 'effects_service.dart';
+import 'file_picker_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
 import 'pigeon_backup_folder_service.dart';
@@ -48,6 +50,9 @@ final playerServiceProvider = Provider<PlayerService>((ref) {
 /// App settings, the export folder and the share sheet. Tests override it
 /// with a `FakeSystemService`.
 final systemServiceProvider = Provider<SystemService>((ref) => PigeonSystemService());
+
+/// Android's file picker, for backups, saved tags and playlists.
+final filePickerServiceProvider = Provider<FilePickerService>((ref) => AndroidFilePickerService());
 
 /// Files in the backup folder. Tests override it with a `FakeBackupFolderService`.
 final backupFolderServiceProvider = Provider<BackupFolderService>(

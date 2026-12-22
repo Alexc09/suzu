@@ -5818,6 +5818,47 @@ interface BackupFolderHostApi {
     }
   }
 }
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface PickedFileHostApi {
+  /**
+   * Copies the picked file at the content address [uri] into the app's cache and returns the copy's
+   * path; the caller deletes it. Null when the file holds more than [maxBytes], of which nothing
+   * stays. Error code `picked-file-unreadable`.
+   */
+  suspend fun copyPickedFile(uri: String, maxBytes: Long): String?
+
+  companion object {
+    /** The codec used by PickedFileHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `PickedFileHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: PickedFileHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PickedFileHostApi.copyPickedFile$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val uriArg = args[0] as String
+            val maxBytesArg = args[1] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.copyPickedFile(uriArg, maxBytesArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
 /**
  * Called by the app's screen.
  *

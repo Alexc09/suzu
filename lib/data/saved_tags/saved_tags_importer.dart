@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:convert';
 import 'dart:isolate';
 
 import 'package:drift/drift.dart';
@@ -66,16 +66,11 @@ class SavedTagsImporter {
   final AppDatabase _db;
   final Clock _clock;
 
-  /// Reads and imports the file at [filePath] (read in the background).
-  Future<SavedTagsImportReport> importFile(String filePath) async {
+  /// Imports a file's bytes. Throws a [FormatException] when they are no UTF-8 text, and a
+  /// [SavedTagsFormatException] when they are no saved tags.
+  Future<SavedTagsImportReport> importBytes(Uint8List bytes) async {
     final songs = await _songLocations();
-    final plan = await _planFileInBackground(filePath, songs);
-    return _write(plan);
-  }
-
-  Future<SavedTagsImportReport> importJsonText(String jsonText) async {
-    final songs = await _songLocations();
-    final plan = await _planTextInBackground(jsonText, songs);
+    final plan = await _planInBackground(bytes, songs);
     return _write(plan);
   }
 
@@ -126,13 +121,10 @@ class _ImportPlan {
   final List<String> invalidReasons;
 }
 
-// Top-level so the isolate closures capture only their arguments, never the
+// Top-level so the isolate closure captures only its arguments, never the
 // importer (which holds the database and cannot be sent).
-Future<_ImportPlan> _planFileInBackground(String filePath, List<SongLocation> songs) =>
-    Isolate.run(() => _planImport(File(filePath).readAsStringSync(), songs));
-
-Future<_ImportPlan> _planTextInBackground(String jsonText, List<SongLocation> songs) =>
-    Isolate.run(() => _planImport(jsonText, songs));
+Future<_ImportPlan> _planInBackground(Uint8List bytes, List<SongLocation> songs) =>
+    Isolate.run(() => _planImport(utf8.decode(bytes), songs));
 
 /// Parses and matches; runs inside the background isolate.
 _ImportPlan _planImport(String jsonText, List<SongLocation> songs) {

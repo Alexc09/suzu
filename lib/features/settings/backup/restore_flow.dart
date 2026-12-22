@@ -27,7 +27,12 @@ Future<void> runRestoreFlow(
     if (opening == null || !context.mounted) return;
     switch (opening) {
       case RestoreUnreadable(:final fileName):
-        showAppSnackBar(context, message: l10n.backupOpenFailedSnack(fileName));
+        showAppSnackBar(
+          context,
+          message: fileName == null
+              ? l10n.openedFileFailedNoName
+              : l10n.backupOpenFailedSnack(fileName),
+        );
         return;
       case RestoreWrongFile(:final fileName, :final problem):
         final action = await showAppBottomSheet<WrongFileAction>(

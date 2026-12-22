@@ -23,6 +23,8 @@ import dev.musicplayer.music_player.bridge.LibraryBridge
 import dev.musicplayer.music_player.bridge.LibraryHostApi
 import dev.musicplayer.music_player.bridge.LyricsBridge
 import dev.musicplayer.music_player.bridge.LyricsHostApi
+import dev.musicplayer.music_player.bridge.PickedFileBridge
+import dev.musicplayer.music_player.bridge.PickedFileHostApi
 import dev.musicplayer.music_player.bridge.PlayerBridge
 import dev.musicplayer.music_player.bridge.PlayerEvents
 import dev.musicplayer.music_player.bridge.PlayerHostApi
@@ -99,6 +101,7 @@ import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
 import dev.musicplayer.music_player.system.HighContrastText
 import dev.musicplayer.music_player.system.MediaKeys
+import dev.musicplayer.music_player.system.PickedFileCopies
 import dev.musicplayer.music_player.system.TextFileSharer
 import dev.musicplayer.music_player.tageditor.CoverPicker
 import dev.musicplayer.music_player.tageditor.MediaExtractorAudioReader
@@ -116,6 +119,7 @@ import androidx.work.WorkManager
 import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 
 /** Wires the Pigeon bridge to the Kotlin library and playback code. */
@@ -202,6 +206,9 @@ class MainActivity : FlutterActivity() {
             messenger,
             BackupFolderBridge(BackupFolderFiles(applicationContext.contentResolver)),
         )
+        val pickedFiles = PickedFileCopies(applicationContext.contentResolver, cacheDir)
+        thread(name = "picked-file-leftovers") { pickedFiles.deleteLeftovers() }
+        PickedFileHostApi.setUp(messenger, PickedFileBridge(pickedFiles))
         // The background backup job skips its runs while this engine lives (BackgroundBackupGate).
         BackgroundBackupGate.inThisProcess.onScreenEngineStarted()
         AutomaticBackupHostApi.setUp(
@@ -347,6 +354,7 @@ class MainActivity : FlutterActivity() {
         SleepTimerHostApi.setUp(messenger, null)
         SystemHostApi.setUp(messenger, null)
         BackupFolderHostApi.setUp(messenger, null)
+        PickedFileHostApi.setUp(messenger, null)
         AutomaticBackupHostApi.setUp(messenger, null)
         BackgroundBackupGate.inThisProcess.onScreenEngineStopped()
         AnalysisHostApi.setUp(messenger, null)

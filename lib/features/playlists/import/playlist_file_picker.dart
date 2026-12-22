@@ -1,8 +1,8 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/files/read_at_most.dart';
 import '../../../data/providers.dart';
+import '../../../platform/file_picker_service.dart';
+import '../../../platform/providers.dart';
 
 /// A playlist file the user picked: its name as Android shows it, and a way to read it.
 typedef PickedPlaylistFile = ({String name, Future<List<int>> Function() readBytes});
@@ -14,7 +14,9 @@ abstract interface class PlaylistFilePicker {
 }
 
 class SystemPlaylistFilePicker implements PlaylistFilePicker {
-  const SystemPlaylistFilePicker({required this.maxBytes});
+  const SystemPlaylistFilePicker(this._files, {required this.maxBytes});
+
+  final FilePickerService _files;
 
   /// A bigger file counts as one that can't be read.
   final int maxBytes;
@@ -23,25 +25,15 @@ class SystemPlaylistFilePicker implements PlaylistFilePicker {
   Future<PickedPlaylistFile?> pick() async {
     // Android's picker still lists other files, but greyed out and not tappable. It filters by
     // file type: audio/x-mpegurl is what Android gives both endings (seen on Android 16).
-    final file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: const ['m3u8', 'm3u'],
-    );
+    final file = await _files.pick(extensions: const ['m3u8', 'm3u']);
     if (file == null) return null;
-    return (
-      name: file.name,
-      readBytes: () async =>
-          await readAtMost(
-            maxBytes: maxBytes,
-            length: await file.length(),
-            openRead: file.readAsByteStream,
-          ) ??
-          (throw const FormatException('Too big for a playlist')),
-    );
+    return (name: file.name, readBytes: () => file.read(maxBytes: maxBytes));
   }
 }
 
 final playlistFilePickerProvider = Provider<PlaylistFilePicker>(
-  (ref) =>
-      SystemPlaylistFilePicker(maxBytes: ref.watch(tuningProvider).playlistImport.maxFileBytes),
+  (ref) => SystemPlaylistFilePicker(
+    ref.watch(filePickerServiceProvider),
+    maxBytes: ref.watch(tuningProvider).playlistImport.maxFileBytes,
+  ),
 );
