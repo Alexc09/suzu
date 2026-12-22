@@ -139,6 +139,29 @@ class SoundingSongAddressTest {
         assertEquals(emptyList<Int>(), transitions)
     }
 
+    /** Edit tags through the bridge, which knows the new id: its items have the new address. */
+    @Test
+    fun newTagsLeaveTheSongPlayingFromItsOldAddress() {
+        play(Player.REPEAT_MODE_OFF)
+        theFileGetsANewId()
+        val positionMs = player.currentPosition
+        val changed = itemOf(1).buildUpon().setMediaMetadata(MediaMetadata.Builder().setTitle("New").build()).build()
+
+        addresses.replaceSongs(0, 2, listOf(changed, itemOf(2)))
+        idle(100)
+
+        assertEquals("New", player.currentMediaItem?.mediaMetadata?.title)
+        assertEquals(101L, addressId())
+        assertEquals(emptyList<Int>(), transitions)
+        assertTrue(player.currentPosition >= positionMs)
+        assertEquals("opened once", listOf(101L), FakeMediaStore.opened.filter { it != 102L })
+
+        player.pause()
+        idle(100)
+        assertEquals(901L, addressId())
+        assertNull(error)
+    }
+
     private fun addressId() = player.currentMediaItem!!.localConfiguration!!.uri.lastPathSegment!!.toLong()
 
     private fun itemOf(songId: Long): MediaItem {

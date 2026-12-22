@@ -39,6 +39,25 @@ class QueueAddresses(
         renewCurrent(current, isReadAgain)
     }
 
+    /**
+     * [Player.replaceMediaItems] for a controller, whose [items] have the addresses of now. The current
+     * song with new facts (Edit tags) keeps the one it sounds from, as in [refresh].
+     */
+    fun replaceSongs(from: Int, to: Int, items: List<MediaItem>) {
+        val place = player.currentMediaItemIndex - from
+        val current = player.currentMediaItem
+        val item = items.getOrNull(place)
+        val isSameSong = to - from == items.size && item != null && item.mediaId == current?.mediaId
+        val address = current?.let(::addressOf)
+        if (!isSameSong || address == null || address == addressOf(item)) {
+            player.replaceMediaItems(from, to, items)
+            return
+        }
+        val kept = item.buildUpon().setUri(address).build()
+        player.replaceMediaItems(from, to, items.mapIndexed { i, new -> if (i == place) kept else new })
+        refresh()
+    }
+
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         if (isCurrentOld) refresh()
     }

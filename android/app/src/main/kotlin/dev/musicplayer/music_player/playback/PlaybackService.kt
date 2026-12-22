@@ -219,7 +219,8 @@ class PlaybackService : MediaLibraryService() {
             "Output: ${soundEngine.activeOutputId}"
         }.also(player::addListener)
         songLeveller = PlayingSongLeveller(player, processor, loudnessLookup, bpmOf).also(player::addListener)
-        queueAddresses = QueueAddresses(player, KnownSongs.inThisProcess::mediaStoreIdOf).also(player::addListener)
+        val addresses = QueueAddresses(player, KnownSongs.inThisProcess::mediaStoreIdOf).also(player::addListener)
+        queueAddresses = addresses
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         artworkExecutor = executor
         val openedFiles = OpenedFiles.inThisProcess(this)
@@ -246,7 +247,7 @@ class PlaybackService : MediaLibraryService() {
         )
         notificationId = shownCardId() ?: NOTIFICATION_IDS.first()
         useBellNotificationIcon()
-        session = MediaLibrarySession.Builder(this, startPlaybackExtras(player, playbackChoices), callback)
+        session = MediaLibrarySession.Builder(this, startPlaybackExtras(player, playbackChoices, addresses), callback)
             .setSessionActivity(openAppIntent())
             .setBitmapLoader(CacheBitmapLoader(SongArtworkBitmapLoader(ArtworkLoader(this), executor)))
             .build()
@@ -452,7 +453,7 @@ class PlaybackService : MediaLibraryService() {
      * Settings › Playback (fades, skip silence, calls, headphones): returns the player the session
      * uses, whose play and pause go through the fade.
      */
-    private fun startPlaybackExtras(player: ExoPlayer, choices: PlaybackChoicesStore): Player {
+    private fun startPlaybackExtras(player: ExoPlayer, choices: PlaybackChoicesStore, addresses: QueueAddresses): Player {
         val dismissed = DismissedNotification(::setShowNotificationForIdlePlayer)
         player.addListener(dismissed)
         val paused = startPausedControls(player)
@@ -465,6 +466,7 @@ class PlaybackService : MediaLibraryService() {
                 paused.onStoppedByController()
                 queueKeeper?.onStoppedByController()
             },
+            replaceSongs = addresses::replaceSongs,
         )
         extras.start()
         playbackExtras = extras
