@@ -64,8 +64,8 @@ class SongAnalysis(
  * grow with the song's length.
  * Then, as tag.py does, the sung language (Whisper on the middle 30 s, only for songs the voice head
  * calls sung) and BPM and key, and the EBU R128 loudness of all channels (measured while decoding,
- * so it costs no second decode). A fill-in works out only some parts, decoding the song once; one
- * that needs only loudness or BPM/key never loads EffNet or Whisper.
+ * so it costs no second decode; BPM/key uses it too, to tell silence). A fill-in works out only some
+ * parts, decoding the song once; one that needs only loudness or BPM/key never loads EffNet or Whisper.
  *
  * BPM/key starts as soon as its window is ready (right after the decode) on [tempoKeyExecutor], so it
  * runs alongside EffNet and Whisper; without one it runs on the calling thread before them. Either
@@ -133,7 +133,7 @@ class SongAnalyser(
                 resampleNs += System.nanoTime() - start
                 window?.push(chunk, count)
             },
-            onInterleaved = if (!wantsLoudness) null else { samples, frames, channels ->
+            onInterleaved = if (!wantsLoudness && !wantsTempoKey) null else { samples, frames, channels ->
                 val start = System.nanoTime()
                 val current = meter ?: R128Loudness(decodedRate, channels).also {
                     meter = it
@@ -158,7 +158,7 @@ class SongAnalyser(
         val samples16k = resampler?.outputCount ?: 0L
         val patchTagger = tagger
         // A window that is already complete goes to BPM/key now, alongside EffNet and Whisper.
-        var tempoKeyRun = window?.takeIf { it.isComplete }?.let { startTempoKey(it, sampleRate) }
+        var tempoKeyRun = window?.takeIf { it.isComplete }?.let { startTempoKey(it, sampleRate, loudnessLufs) }
         try {
             val tags = patchTagger?.let { tagsOf(it, samples16k, sampleRate, decodeMs, resampleNs, clock) }
             clock.lapMs()
@@ -173,7 +173,7 @@ class SongAnalyser(
             } else {
                 null
             }
-            if (tempoKeyRun == null) tempoKeyRun = again?.second?.let { startTempoKey(it, sampleRate) }
+            if (tempoKeyRun == null) tempoKeyRun = again?.second?.let { startTempoKey(it, sampleRate, loudnessLufs) }
             val clip = if (needsClip) again?.first?.clip() ?: clipKeeper?.clip() else null
             clock.lapMs()
             val language = if (needsClip) {
@@ -196,7 +196,7 @@ class SongAnalyser(
                 tempoKeyVersion = versionOf(SongPart.TEMPO_KEY, wantsTempoKey, tempoKeyDetector.version),
                 tempoKey = tempoKey?.value,
                 loudnessVersion = versionOf(SongPart.LOUDNESS, wantsLoudness, R128Loudness.VERSION),
-                loudnessLufs = loudnessLufs,
+                loudnessLufs = loudnessLufs.takeIf { wantsLoudness },
             )
             return AnalysedSong(
                 tags,
@@ -217,13 +217,15 @@ class SongAnalyser(
     /** A detector's answer, why it failed or came out empty (null when it did not), and its own time. */
     private class TimedPart<T : Any>(val value: T?, val failure: String?, val ms: Long)
 
-    /** Runs BPM/key on [tempoKeyExecutor], or now on this thread when there is none. */
-    private fun startTempoKey(window: MiddleWindow, sampleRate: Int): Future<TimedPart<TempoKey>> {
+    /** Runs BPM/key on [tempoKeyExecutor], or now on this thread when there is none. Silence gives an empty answer. */
+    private fun startTempoKey(window: MiddleWindow, sampleRate: Int, loudnessLufs: Double?): Future<TimedPart<TempoKey>> {
         val task = FutureTask(
             Callable {
                 val start = System.nanoTime()
                 val failed = HashMap<SongPart, String>(1)
-                val value = part(SongPart.TEMPO_KEY, failed) { tempoKeyDetector.detect(window.samples(), window.keptFrames, sampleRate) }
+                val value = part(SongPart.TEMPO_KEY, failed) {
+                    tempoKeyDetector.detect(window.samples(), window.keptFrames, sampleRate)?.takeIf { it.isUsable(loudnessLufs) }
+                }
                 TimedPart(value, failed[SongPart.TEMPO_KEY], (System.nanoTime() - start) / NANOS_PER_MS)
             },
         )

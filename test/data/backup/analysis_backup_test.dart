@@ -338,6 +338,29 @@ void main() {
     expect(document.analysis!.songs.length, inInclusiveRange(150, songCount - 1));
   });
 
+  test('a made-up tempo and key in an older backup do not come back', () async {
+    for (final phone in [oldPhone, newPhone]) {
+      await seedSongs(phone.db, [scannedSong(1), scannedSong(2)]);
+    }
+    final ids = [for (final song in await oldPhone.db.select(oldPhone.db.songs).get()) song.id];
+    final silent = fullResult(ids[0]).copyWith(
+      bpm: const Value(738.277),
+      musicalKey: const Value('A minor'),
+      keyStrength: const Value(0),
+      loudnessLufs: const Value(null),
+    );
+    final normal = fullResult(ids[1]);
+    for (final row in [silent, normal]) {
+      await oldPhone.db.into(oldPhone.db.songAnalysis).insert(row);
+    }
+
+    await restoreFile(await backupFileOf(oldPhone));
+
+    final restored = await newPhone.db.select(newPhone.db.songAnalysis).get();
+    expect((restored[0].bpm, restored[0].musicalKey), (null, null));
+    expect((restored[1].bpm, restored[1].musicalKey), (normal.bpm, normal.musicalKey));
+  });
+
   test('a result with an infinite value does not stop the backup', () async {
     final ids = await seedSongs(oldPhone.db, [scannedSong(1), scannedSong(2)]);
     await oldPhone.db

@@ -156,6 +156,10 @@ compiled (`cpp/tempokey/README.md`). It does three things with a mono signal:
 3. `RhythmExtractor2013` with `method="multifeature"` gives the beats ("ticks"), the BPM and a confidence.
    `KeyExtractor` with `profileType="edma"` gives the key and its strength.
 
+It always gives an answer, also for silence (738 BPM, "A minor" with strength 0). So a song analysed on the phone gets
+no tempo when the number is outside 20 to 400 BPM, no key when its strength is 0 (no pitch was heard), and neither
+when it is silent (`TempoKey.isUsable`, `lib/data/queries/unusable_tempo_keys.dart`).
+
 Essentia's [multi-feature beat tracker](https://essentia.upf.edu/reference/std_BeatTrackerMultiFeature.html) listens to the song in several ways, for example for where the sound gets louder and
 where new notes start. Each way gives its own guess of the beats. The tracker keeps the guess that the others agree
 with most.

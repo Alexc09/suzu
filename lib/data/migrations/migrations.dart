@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
 import '../logic/old_sound_tags.dart';
+import '../queries/unusable_tempo_keys.dart';
 
 /// The current schema version. Bump it with every schema change, add a step
 /// below, dump the new schema (see `test/data/migrations/README.md`) and add
@@ -22,7 +23,8 @@ import '../logic/old_sound_tags.dart';
 /// - 9: the `song_chord_results` table.
 /// - 10: the `song_chord_picks` table.
 /// - 11: the `song_progression_results` table. It starts empty: the app fills it in the background.
-const int currentSchemaVersion = 11;
+/// - 12: same tables; tempos and keys the phone made up for silent songs are cleared.
+const int currentSchemaVersion = 12;
 
 /// Builds the migration strategy for [db].
 ///
@@ -46,6 +48,7 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
       if (from < 9) await migrator.createTable(db.songChordResults);
       if (from < 10) await migrator.createTable(db.songChordPicks);
       if (from < 11) await migrator.createTable(db.songProgressionResults);
+      if (from < 12) await clearUnusableTempoKeys(db);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');

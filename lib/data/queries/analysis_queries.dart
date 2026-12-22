@@ -54,11 +54,11 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
       );
 
   /// MediaStore ids of present songs tagged on the phone whose BPM and key were not worked out by
-  /// detector [version] or newer, or came out empty: the BPM/key fill-ins.
+  /// detector [version] or newer, or both came out empty: the BPM/key fill-ins.
   Future<List<int>> presentPhoneMediaStoreIdsNeedingTempoKey(int version) =>
       _presentPhoneMediaStoreIds(
         songAnalysis.tempoKeyVersion.isSmallerThanValue(version) |
-            songAnalysis.bpm.isNull(),
+            (songAnalysis.bpm.isNull() & songAnalysis.musicalKey.isNull()),
       );
 
   /// MediaStore ids of present songs with tags from either source (phone or imported) whose
