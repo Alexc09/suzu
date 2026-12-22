@@ -44,6 +44,16 @@ class MediaStoreScanner(private val contentResolver: ContentResolver) {
         return lengths
     }
 
+    /** Every song's path from the storage root (`Music/K-Pop/song.mp3`) by MediaStore id, in one query. */
+    fun songPaths(): Map<Long, String> {
+        val paths = HashMap<Long, String>()
+        val columns = arrayOf(MediaStore.Audio.Media._ID, DATA_COLUMN, MediaStore.Audio.Media.DISPLAY_NAME)
+        query(columns + relativePathProjection()) { cursor ->
+            paths[cursor.getLong(0)] = relativeFolderOf(cursor, cursor.getString(1)) + cursor.getString(2)
+        }
+        return paths
+    }
+
     private fun query(projection: Array<String>, onRow: (Cursor) -> Unit) {
         val cursor = contentResolver.query(
             audioCollection(),

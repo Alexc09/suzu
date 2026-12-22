@@ -1,7 +1,5 @@
 package dev.musicplayer.music_player.playback
 
-import android.content.ContentResolver
-import android.provider.MediaStore
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
@@ -14,13 +12,12 @@ import java.util.concurrent.Executor
 /**
  * Brings the [SavedQueue] back for a Play that finds no queue, because Android ended the app in the
  * meantime. The songs' details come from the library snapshot the car uses, as Flutter does not run
- * then. Songs that are gone or in the trash are left out.
+ * then. Songs that are gone, in the trash or not at their old address are left out ([SongsOnPhone]).
  */
 class QueueResumption(
     private val store: SavedQueueStore,
     private val library: () -> CarLibrary,
-    /** The MediaStore ids of the songs on the phone now. */
-    private val presentSongs: () -> Set<Long>,
+    private val songsOnPhone: () -> SongsOnPhone,
     private val itemOf: (CarSong) -> MediaItem,
     private val mainThread: Executor,
 ) {
@@ -39,9 +36,9 @@ class QueueResumption(
     private fun find(saved: SavedQueue?): Found {
         checkNotNull(saved) { "No queue is saved" }
         val library = library()
-        val present = presentSongs()
+        val onPhone = songsOnPhone()
         val songs = saved.songIds.map { songId ->
-            library.song(songId)?.takeIf { it.mediaStoreId in present }
+            library.song(songId)?.takeIf(onPhone::has)
         }
         val items = songs.filterNotNull().map(itemOf)
         check(items.isNotEmpty()) { "None of the ${songs.size} saved songs is left" }
@@ -51,16 +48,5 @@ class QueueResumption(
         val start = keptBefore.coerceAtMost(items.lastIndex)
         val positionMs = if (isCurrentLeft) saved.positionMs else C.TIME_UNSET
         return Found(MediaItemsWithStartPosition(items, start, positionMs), saved.repeatMode)
-    }
-
-    companion object {
-        /** MediaStore leaves songs in the trash out by itself. */
-        fun songsOnPhone(resolver: ContentResolver): Set<Long> = buildSet {
-            val id = arrayOf(MediaStore.Audio.Media._ID)
-            val songs = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-            resolver.query(songs, id, null, null, null)?.use { rows ->
-                while (rows.moveToNext()) add(rows.getLong(0))
-            }
-        }
     }
 }

@@ -61,6 +61,13 @@ CarSnapshotInputs _inputs({
   isAiOn: isAiOn,
   playRule: const PlayTuning(),
   recentLimit: 50,
+  songFiles: const {
+    1: (path: 'Music/Anime/OST/lanterns.mp3', modifiedSec: 1700000001),
+    2: (path: 'Music/Anime/OST/ember.mp3', modifiedSec: 1700000002),
+    3: (path: 'Music/harbour.flac', modifiedSec: 1700000003),
+    4: (path: 'Music/cafe.mp3', modifiedSec: 1700000004),
+    5: (path: 'Music/Anime/OST/hotaru.mp3', modifiedSec: 1700000005),
+  },
 );
 
 Map<String, Object?> _snapshot(CarSnapshotInputs inputs) =>

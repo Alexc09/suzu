@@ -5,6 +5,7 @@ import com.google.common.util.concurrent.MoreExecutors
 import dev.musicplayer.music_player.extras.QueueReplacements
 import dev.musicplayer.music_player.playback.KnownSongs
 import dev.musicplayer.music_player.playback.RecordedPlay
+import dev.musicplayer.music_player.playback.SongsOnPhone
 import java.io.File
 import java.nio.file.Files
 import kotlin.random.Random
@@ -12,11 +13,11 @@ import kotlin.random.Random
 /** Made-up songs and lists for the car tests (never the owner's library). */
 object CarTestKit {
     val songs = listOf(
-        CarSong(1, 101, "Paper Lanterns", "Mira Vale", "Night Market", 200_000),
-        CarSong(2, 102, "Ember Road", "Mira Vale", "Night Market", 180_000),
-        CarSong(3, 103, "Glass Harbour", "The Quiet Hours", "Hymns", 240_000),
-        CarSong(4, 104, "Café Noir", "", "", 150_000),
-        CarSong(5, 105, "ほたる", "Aoi", "Natsu", 210_000),
+        CarSong(1, 101, "Paper Lanterns", "Mira Vale", "Night Market", 200_000, "Music/Anime/OST/lanterns.mp3", 1_700_000_001),
+        CarSong(2, 102, "Ember Road", "Mira Vale", "Night Market", 180_000, "Music/Anime/OST/ember.mp3", 1_700_000_002),
+        CarSong(3, 103, "Glass Harbour", "The Quiet Hours", "Hymns", 240_000, "Music/harbour.flac", 1_700_000_003),
+        CarSong(4, 104, "Café Noir", "", "", 150_000, "Music/cafe.mp3", 1_700_000_004),
+        CarSong(5, 105, "ほたる", "Aoi", "Natsu", 210_000, "Music/Anime/OST/hotaru.mp3", 1_700_000_005),
     )
 
     fun library(
@@ -45,6 +46,10 @@ object CarTestKit {
     val snapshotJson: String
         get() = requireNotNull(CarTestKit::class.java.getResource("/car/snapshot_v1.json")).readText()
 
+    /** The phone's MediaStore: these songs, each with its file. */
+    fun songsOnPhone(songs: List<CarSong> = this.songs) =
+        SongsOnPhone(songs.associate { it.mediaStoreId to requireNotNull(it.path) })
+
     fun artworkUri(mediaStoreId: Long): Uri = Uri.parse("content://test.carartwork/song/$mediaStoreId")
 
     fun tree(library: CarLibrary = library(), waitingPlays: List<RecordedPlay> = emptyList()) =
@@ -59,11 +64,13 @@ object CarTestKit {
         store: CarLibraryStore,
         waitingPlays: List<RecordedPlay> = emptyList(),
         replacements: QueueReplacements = QueueReplacements(),
+        onPhone: SongsOnPhone = songsOnPhone(),
     ) = CarLibrarySession(
         store = store,
         words = FakeCarWords,
         waitingPlays = { waitingPlays },
         artworkUriOf = ::artworkUri,
+        songsOnPhone = { onPhone },
         background = MoreExecutors.newDirectExecutorService(),
         mainThread = MoreExecutors.directExecutor(),
         random = Random(1),

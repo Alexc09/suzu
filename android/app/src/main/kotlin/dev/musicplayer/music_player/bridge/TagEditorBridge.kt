@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import dev.musicplayer.music_player.playback.CoverVersions
 import dev.musicplayer.music_player.songwrite.SongFileType
 import dev.musicplayer.music_player.system.PickerBusyException
 import dev.musicplayer.music_player.tageditor.CoverPicker
@@ -121,6 +122,7 @@ class TagEditorBridge(
                 null
             }
             song?.let { rescan.rescan(it.dataPath) }
+            CoverVersions.inThisProcess.onTagsSaved(id)
         }
         return SongTagWriteResult(id, problem, rescuedPath)
     }

@@ -25,7 +25,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.util.concurrent.MoreExecutors
+import dev.musicplayer.music_player.car.CarLibrary
 import dev.musicplayer.music_player.car.CarLibraryStore
+import dev.musicplayer.music_player.car.CarSong
 import dev.musicplayer.music_player.car.CarTestKit
 import dev.musicplayer.music_player.widget.PlayerWidgetUpdater
 import dev.musicplayer.music_player.widget.WidgetActionReceiver
@@ -101,10 +103,13 @@ class SavedQueueTest {
     private fun item(songId: Long) =
         MediaItem.Builder().setMediaId("$songId").setUri("content://media/$songId").build()
 
-    private fun resumption(presentSongs: Set<Long>) = QueueResumption(
+    private fun resumption(presentSongs: Set<Long>) =
+        resumptionOn(CarTestKit.songs.filter { it.mediaStoreId in presentSongs })
+
+    private fun resumptionOn(phone: List<CarSong>, library: CarLibrary = CarTestKit.library()) = QueueResumption(
         store,
-        { CarTestKit.library() },
-        { presentSongs },
+        { library },
+        { CarTestKit.songsOnPhone(phone) },
         { MediaItem.Builder().setMediaId("${it.id}").build() },
         MoreExecutors.directExecutor(),
     )
@@ -228,6 +233,31 @@ class SavedQueueTest {
         assertEquals("from its beginning", C.TIME_UNSET, next.startPositionMs)
     }
 
+    /** Song 1's file got another id while the app was closed, and song 5's file got its old one. */
+    @Test
+    fun aSongWhoseIdIsAnotherFileNowCountsAsGone() {
+        store.save(SavedQueue(listOf(3, 1, 2), 1, 61_000, Player.REPEAT_MODE_OFF))
+        val phone = CarTestKit.songs.map { song ->
+            when (song.id) {
+                1L -> song.copy(mediaStoreId = 901)
+                5L -> song.copy(mediaStoreId = 101)
+                else -> song
+            }
+        }
+        val left = resumptionOn(phone).resume {}.get()
+        assertEquals(listOf("3", "2"), left.mediaItems.map { it.mediaId })
+        assertEquals("the next song", 1, left.startIndex)
+        assertEquals("from its beginning", C.TIME_UNSET, left.startPositionMs)
+    }
+
+    @Test
+    fun aLibraryListWithoutPathsStillBringsTheQueueBack() {
+        store.save(SavedQueue(listOf(3, 1, 2), 1, 61_000, Player.REPEAT_MODE_OFF))
+        val old = CarLibrary.parse(CarTestKit.snapshotJson.replace(Regex(", \"path\": \"Music/.*?\\}"), "}"))
+        assertNull(old.song(1)?.path)
+        assertEquals(3, resumptionOn(CarTestKit.songs, old).resume {}.get().mediaItems.size)
+    }
+
     @Test
     fun nothingLeftOrUnreadableGivesNoQueue() {
         assertNothingToResume()
@@ -242,7 +272,8 @@ class SavedQueueTest {
 
     private fun startServiceWithSavedQueue() {
         CarLibraryStore.inThisProcess(context).save(CarTestKit.snapshotJson)
-        Robolectric.buildContentProvider(SongsOnPhone::class.java)
+        PhoneSongs.songs = CarTestKit.songs
+        Robolectric.buildContentProvider(PhoneSongs::class.java)
             .create(ProviderInfo().apply { authority = MediaStore.AUTHORITY })
         SavedQueueStore.inThisProcess(context).run {
             save(SavedQueue(listOf(3, 1, 2), 1, 61_000, Player.REPEAT_MODE_ALL))
@@ -393,6 +424,28 @@ class SavedQueueTest {
         assertFalse("a queue is there already", restoreForApp())
     }
 
+    /** Every file got a new id while the app was closed; the app's first scan finds the songs again. */
+    @Test
+    fun theAppGetsTheQueueBackAfterItSentTheNewIds() {
+        startServiceWithSavedQueue()
+        PhoneSongs.songs = CarTestKit.songs.map { it.copy(mediaStoreId = it.mediaStoreId + 800) }
+        assertFalse("not found yet", restoreForApp())
+
+        CarLibraryStore.inThisProcess(context)
+            .save(CarTestKit.snapshotJson.replace("\"mediaStoreId\": 10", "\"mediaStoreId\": 90"))
+        mainLooper.idle()
+
+        assertTrue(restoreForApp())
+        val player = service!!.get().sessionPlayer()
+        val files = List(player.mediaItemCount) { player.getMediaItemAt(it).localConfiguration!!.uri.lastPathSegment }
+        assertEquals(listOf("903", "901", "902"), files)
+        assertEquals(1, player.currentMediaItemIndex)
+        assertEquals(61_000, player.currentPosition)
+        assertFalse(player.playWhenReady)
+        // Other tests in this process expect the usual ids.
+        CarLibraryStore.inThisProcess(context).save(CarTestKit.snapshotJson)
+    }
+
     @Test
     fun theAppGetsNothingBackWithNoSavedQueueOrNoService() {
         assertFalse("no service", restoreForApp())
@@ -451,43 +504,5 @@ class SavedQueueTest {
     private companion object {
         /** android.media.AudioPort.ROLE_SINK, which is hidden. */
         const val AUDIO_PORT_ROLE_SINK = 2
-    }
-
-    /** MediaStore with [CarTestKit]'s songs. */
-    class SongsOnPhone : ContentProvider() {
-        override fun onCreate() = true
-
-        override fun query(
-            uri: Uri,
-            columns: Array<String>?,
-            where: String?,
-            args: Array<String>?,
-            order: String?,
-        ): Cursor = MatrixCursor(arrayOf(MediaStore.Audio.Media._ID)).apply {
-            CarTestKit.songs.forEach { addRow(arrayOf(it.mediaStoreId)) }
-        }
-
-        /** Stays loading until the player lets go: a song that fails would skip to the next one. */
-        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
-            try {
-                Thread.sleep(TimeUnit.SECONDS.toMillis(30))
-            } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-            }
-            throw FileNotFoundException("No sound in this test")
-        }
-
-        override fun getType(uri: Uri): String? = null
-
-        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
-
-        override fun delete(uri: Uri, where: String?, args: Array<String>?) = 0
-
-        override fun update(
-            uri: Uri,
-            values: ContentValues?,
-            where: String?,
-            args: Array<String>?,
-        ) = 0
     }
 }

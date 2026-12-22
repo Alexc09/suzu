@@ -16,6 +16,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.ListeningExecutorService
 import dev.musicplayer.music_player.playback.RecordedPlay
+import dev.musicplayer.music_player.playback.SongsOnPhone
 import dev.musicplayer.music_player.extras.QueueList
 import dev.musicplayer.music_player.extras.QueueReplacements
 import java.util.concurrent.Executor
@@ -31,6 +32,7 @@ class CarLibrarySession(
     private val words: CarWords,
     private val waitingPlays: () -> List<RecordedPlay>,
     private val artworkUriOf: (mediaStoreId: Long) -> Uri,
+    private val songsOnPhone: () -> SongsOnPhone,
     private val background: ListeningExecutorService,
     private val mainThread: Executor,
     private val random: Random = Random.Default,
@@ -101,11 +103,20 @@ class CarLibrarySession(
                 list = tree.queueListOf(requireNotNull(carId))
                 tree.queueFor(carId, random)
             }
-            queue ?: throw IllegalArgumentException("Nothing to play for ${searchQuery?.let { "a voice request" } ?: item.mediaId}")
+            val present = queue?.let { onPhone(it, songsOnPhone()) }
+            present ?: throw IllegalArgumentException("Nothing to play for ${searchQuery?.let { "a voice request" } ?: item.mediaId}")
             val source = if (list == null) QueueReplacements.CAR_SHUFFLE_ALL else QueueReplacements.CAR_LIST
-            replacements.report(queue.songs.map { it.id }, source, list)
-            MediaItemsWithStartPosition(queue.songs.map(::queueItemOf), queue.startIndex, C.TIME_UNSET)
+            replacements.report(present.songs.map { it.id }, source, list)
+            MediaItemsWithStartPosition(present.songs.map(::queueItemOf), present.startIndex, C.TIME_UNSET)
         }
+    }
+
+    /** Without the songs that are not there now; the next song starts when the one asked for is not. */
+    private fun onPhone(queue: CarQueue, onPhone: SongsOnPhone): CarQueue? {
+        val songs = queue.songs.filter(onPhone::has)
+        if (songs.isEmpty()) return null
+        val before = queue.songs.take(queue.startIndex).count(onPhone::has)
+        return CarQueue(songs, before.coerceAtMost(songs.lastIndex))
     }
 
     private fun tree() = CarBrowseTree(store.current(), words, artworkUriOf, waitingPlays())

@@ -18,8 +18,10 @@ import dev.musicplayer.music_player.tageditor.SongFileStore
 import dev.musicplayer.music_player.tageditor.TagLibTagWriter
 import dev.musicplayer.music_player.tageditor.TagWriteAccess
 import dev.musicplayer.music_player.tageditor.TagWriter
+import dev.musicplayer.music_player.playback.SongArtwork
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -72,7 +74,9 @@ class TagSaveAnswerTest {
 
     @Test
     fun aScanThatCanNotStartIsStillASavedSong() {
+        val coverBefore = SongArtwork.uriOf(song.mediaStoreId)
         assertNull(save().problem)
+        assertNotEquals("the cover is loaded again", coverBefore, SongArtwork.uriOf(song.mediaStoreId))
         assertEquals(1, song.overwriteCount)
     }
 

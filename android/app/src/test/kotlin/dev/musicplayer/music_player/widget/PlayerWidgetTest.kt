@@ -14,6 +14,8 @@ import dev.musicplayer.music_player.extras.ExtrasTap
 import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.ShuffleState
 import dev.musicplayer.music_player.playback.PlaybackService
+import dev.musicplayer.music_player.playback.CoverVersions
+import dev.musicplayer.music_player.playback.PhoneSongs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -21,6 +23,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 import org.robolectric.Shadows.shadowOf
 
 /** The home-screen widgets: their state, what each size shows, and the heart. */
@@ -386,5 +390,37 @@ class PlayerWidgetTest {
         override val addToFavourites = "Add to Favourites"
         override val removeFromFavourites = "Remove from Favourites"
         override fun songCount(count: Int) = if (count == 1) "1 song" else "$count songs"
+    }
+
+    @Test
+    @org.robolectric.annotation.Config(sdk = [34])
+    fun bothWidgetsReadACoverOnceAndAgainWhenItChanged() {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        org.robolectric.Robolectric.buildContentProvider(PhoneSongs::class.java)
+            .create(android.content.pm.ProviderInfo().apply { authority = android.provider.MediaStore.AUTHORITY })
+        val widgets = PlayerWidgetUpdater(
+            app,
+            NowPlayingExtras(),
+            ExtrasColourStore(app.getSharedPreferences("test_colours", Context.MODE_PRIVATE)),
+            library = { CarLibrary.NOTHING_FROM_APP },
+        )
+
+        /** How often drawing both sizes asks MediaStore for the song's album picture. */
+        fun coversRead(): Int {
+            val before = PhoneSongs.queryCount.get()
+            for (size in PlayerWidgetSize.entries) {
+                ReflectionHelpers.callInstanceMethod<Any?>(
+                    widgets, "coverOf",
+                    ClassParameter.from(Long::class.javaPrimitiveType, 103L),
+                    ClassParameter.from(PlayerWidgetSize::class.java, size),
+                )
+            }
+            return PhoneSongs.queryCount.get() - before
+        }
+        assertEquals("one for each size", 2, coversRead())
+        assertEquals("kept", 0, coversRead())
+        CoverVersions.inThisProcess.onTagsSaved(103)
+        assertEquals("both sizes again", 2, coversRead())
+        assertEquals(0, coversRead())
     }
 }

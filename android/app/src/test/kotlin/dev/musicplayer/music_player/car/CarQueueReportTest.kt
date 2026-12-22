@@ -5,7 +5,9 @@ import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import dev.musicplayer.music_player.extras.QueueList
 import dev.musicplayer.music_player.extras.QueueReplacements
+import dev.musicplayer.music_player.playback.CoverVersions
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -87,5 +89,28 @@ class CarQueueReportTest {
     fun aMixFromASnapshotSavedBeforeAnUpdateHasItsTitleOnly() {
         val old = CarTestKit.library(mixes = listOf(CarMix("Calm · Ember Road", listOf(2))))
         assertEquals(QueueList("mix", "Calm · Ember Road"), CarTestKit.tree(old).queueListOf(CarMediaId.Mix(0)))
+    }
+
+    /** Song 1's old id is another file's now, so it would play another song under its name. */
+    @Test
+    fun aSongThatIsNotAtItsOldAddressIsLeftOut() {
+        val phone = CarTestKit.songsOnPhone(CarTestKit.songs.map { if (it.id == 1L) it.copy(path = "Music/other.mp3") else it })
+        val session = CarTestKit.session(CarTestKit.store().apply { save(CarTestKit.snapshotJson) }, onPhone = phone)
+        // Recently played: 3, then 1.
+        val queue = session.queueFor(listOf(row("song:1@1@recent")))!!.get()
+        assertEquals(listOf("3"), queue.mediaItems.map { it.mediaId })
+        assertEquals(0, queue.startIndex)
+        val road = session.queueFor(listOf(row("song:3@1@playlist:9")))!!.get()
+        assertEquals("playlist 2, 3, 2, 1", listOf("2", "3", "2"), road.mediaItems.map { it.mediaId })
+        assertEquals(1, road.startIndex)
+    }
+
+    @Test
+    fun aChangedCoverHasAnotherAddressInTheCar() {
+        val before = CarArtwork.uriOf("suzu.carartwork", 7_103)
+        CoverVersions.inThisProcess.onTagsSaved(7_103)
+        val after = CarArtwork.uriOf("suzu.carartwork", 7_103)
+        assertNotEquals(before, after)
+        assertEquals(listOf(7_103L, 7_103L), listOf(before, after).map(CarArtwork::mediaStoreIdOf))
     }
 }

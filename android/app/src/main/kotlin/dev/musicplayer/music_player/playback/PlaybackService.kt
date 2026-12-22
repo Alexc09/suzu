@@ -80,6 +80,7 @@ class PlaybackService : MediaLibraryService() {
             // The new count is not worked out here; the car asks for the rows again anyway.
             REFRESHED_LISTS.forEach { session.notifyChildrenChanged(it.text, Int.MAX_VALUE, null) }
             queueAddresses?.refresh()
+            pushToWidgets()
         }
     }
     private var queueAddresses: QueueAddresses? = null
@@ -157,6 +158,8 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // The same song goes on, only from its file's new address.
+            if (queueAddresses?.takeRenewal(mediaItem, reason) == true) return
             playStats?.onSongChanged(mediaItem?.let(::songIdOf), songChangeReason(reason))
         }
 
@@ -258,7 +261,7 @@ class PlaybackService : MediaLibraryService() {
         val resumption = QueueResumption(
             savedQueue,
             library = CarLibraryStore.inThisProcess(this)::current,
-            presentSongs = { QueueResumption.songsOnPhone(contentResolver) },
+            songsOnPhone = { SongsOnPhone.read(contentResolver) },
             itemOf = { LibrarySongItem.of(this, it) },
             mainThread = ContextCompat.getMainExecutor(this),
         )
@@ -432,7 +435,7 @@ class PlaybackService : MediaLibraryService() {
         val executor = carExecutor ?: return
         val store = CarLibraryStore.inThisProcess(this)
         executor.execute {
-            val songs = store.current().songs
+            val songs = store.current().songs.filter(SongsOnPhone.read(contentResolver)::has)
             ContextCompat.getMainExecutor(this).execute {
                 val player = session?.player ?: return@execute
                 WidgetShuffleAll.start(songs, replaceQueue = { shuffled ->
@@ -519,6 +522,8 @@ class PlaybackService : MediaLibraryService() {
         carLibraryStore = store
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         carExecutor = executor
+        // Its songs and cover versions are known before the app sends a new list, so only what changed does.
+        executor.execute { store.current() }
         val inbox = PlayHistoryInbox.inThisProcess(this)
         val artworkAuthority = CarArtwork.authority(this)
         return CarLibrarySession(
@@ -526,6 +531,7 @@ class PlaybackService : MediaLibraryService() {
             words = ResourceCarWords(this),
             waitingPlays = { inbox.waiting(WAITING_PLAYS_FOR_RECENT) },
             artworkUriOf = { mediaStoreId -> CarArtwork.uriOf(artworkAuthority, mediaStoreId) },
+            songsOnPhone = { SongsOnPhone.read(contentResolver) },
             background = executor,
             mainThread = ContextCompat.getMainExecutor(this),
         )

@@ -52,3 +52,6 @@ class LibrarySong {
   @override
   String toString() => 'LibrarySong($id, $title)';
 }
+
+/// A song's file: its path from the storage root (`Music/K-Pop/song.mp3`) and when it last changed.
+typedef SongFile = ({String path, int modifiedSec});

@@ -56,6 +56,7 @@ class CarSnapshotInputs {
     required this.isAiOn,
     required this.playRule,
     required this.recentLimit,
+    this.songFiles = const {},
   });
 
   /// Every present song, in the order Shuffle all may start from.
@@ -76,6 +77,10 @@ class CarSnapshotInputs {
   final bool isAiOn;
   final PlayTuning playRule;
   final int recentLimit;
+
+  /// By song id. The playback service compares the path before it plays a song by the MediaStore id
+  /// here, which another file may have got since, and loads a cover again when its file changed.
+  final Map<int, SongFile> songFiles;
 }
 
 /// The format Kotlin reads (CarLibrary.FORMAT_VERSION in car/CarLibrary.kt).
@@ -115,6 +120,10 @@ String buildCarSnapshotJson(CarSnapshotInputs inputs) {
           'artist': isUnknownArtist(song.artist) ? '' : song.artist.trim(),
           'album': song.album.trim(),
           'durationMs': song.durationMs,
+          if (inputs.songFiles[song.id] case final file?) ...{
+            'path': file.path,
+            'modifiedSec': file.modifiedSec,
+          },
         },
     ],
     'recentSongIds': present(inputs.recentSongIds),

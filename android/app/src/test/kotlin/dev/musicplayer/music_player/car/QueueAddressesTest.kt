@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Looper
 import android.provider.MediaStore
 import androidx.annotation.OptIn
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -12,11 +13,15 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
+import dev.musicplayer.music_player.playback.CoverVersions
 import dev.musicplayer.music_player.playback.PlaybackService
 import dev.musicplayer.music_player.playback.SavedQueueStore
 import dev.musicplayer.music_player.playback.SongArtwork
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -68,6 +73,8 @@ class QueueAddressesTest {
     @Test
     fun theSongPlayingNowGetsItWhenTheNextOneStarts() {
         ids[3] = 903
+        player.prepare()
+        player.play()
         addresses.refresh()
         assertEquals("another address would start it again", 103L, fileIds(player)[2])
 
@@ -76,6 +83,109 @@ class QueueAddressesTest {
 
         assertEquals(903L, fileIds(player)[2])
         assertEquals(3, player.currentMediaItemIndex)
+    }
+
+    @Test
+    fun aPausedSongGetsItAtOnceAtTheSamePlace() {
+        ids[3] = 903
+        for (prepare in listOf(false, true)) {
+            if (prepare) player.prepare()
+            player.seekTo(2, 61_000)
+            ids[3] = ids.getValue(3) + 1
+            addresses.refresh()
+            assertEquals(ids[3], fileIds(player)[2])
+            assertEquals(2, player.currentMediaItemIndex)
+            assertEquals(61_000, player.currentPosition)
+            assertFalse("without any sound", player.playWhenReady)
+            assertEquals("still to be loaded, or loading", prepare, player.playbackState != Player.STATE_IDLE)
+        }
+    }
+
+    @Test
+    fun theSongPlayingNowGetsItWhenItIsPaused() {
+        ids[3] = 903
+        player.seekTo(2, 61_000)
+        player.prepare()
+        player.play()
+        addresses.refresh()
+        assertEquals(103L, fileIds(player)[2])
+
+        player.pause()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(903L, fileIds(player)[2])
+        assertEquals(61_000, player.currentPosition)
+        assertFalse(player.playWhenReady)
+    }
+
+    /** From its end, Play starts the song again by itself; a seek would start it now. */
+    @Test
+    fun aSongThatIsOverGetsItWithoutStarting() {
+        val over = object : ForwardingPlayer(player) {
+            var seeks = 0
+            override fun getPlaybackState() = Player.STATE_ENDED
+            override fun getPlayWhenReady() = true
+            override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
+                seeks++
+            }
+        }
+        ids[3] = 903
+        QueueAddresses(over, ids::get).refresh()
+        assertEquals(903L, fileIds(player)[2])
+        assertEquals(0, over.seeks)
+    }
+
+    /** The play stats would count a new play of the same song. */
+    @Test
+    fun theNewAddressIsToldApartFromANewSong() {
+        val renewals = mutableListOf<Boolean>()
+        player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                renewals += addresses.takeRenewal(mediaItem, reason)
+            }
+        })
+        ids[3] = 903
+        addresses.refresh()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf(true), renewals)
+        player.setMediaItems(items(player), 2, 0)
+        player.seekToNextMediaItem()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf(true, false, false), renewals)
+    }
+
+    @Test
+    fun aChangedCoverGetsANewAddressAlsoWhileTheSongPlays() {
+        val covers = CoverVersions.inThisProcess
+        CarTestKit.songs.forEach { covers.remember(it.mediaStoreId, 1) }
+        addresses.refresh()
+        val hidden = items(player)[4].buildUpon().setMediaMetadata(MediaMetadata.Builder().setTitle("Hidden").build()).build()
+        player.replaceMediaItem(4, hidden)
+        player.prepare()
+        player.play()
+        player.seekTo(2, 61_000)
+        shadowOf(Looper.getMainLooper()).idle()
+        val before = items(player)
+        val transitions = mutableListOf<MediaItem?>()
+        player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                transitions += mediaItem
+            }
+        })
+
+        covers.remember(101, 2) // Found by a scan.
+        covers.onTagsSaved(103)
+        covers.onTagsSaved(105)
+        addresses.refresh()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val after = items(player)
+        assertEquals("only the changed songs, never the hidden one", listOf(0, 2), after.indices.filter { after[it] != before[it] })
+        assertEquals(SongArtwork.uriOf(103), after[2].mediaMetadata.artworkUri)
+        assertNull(after[4].mediaMetadata.artworkUri)
+        assertEquals("the song plays on", emptyList<MediaItem>(), transitions)
+        assertEquals(61_000, player.currentPosition)
+        assertTrue(player.playWhenReady)
     }
 
     @Test
@@ -101,6 +211,13 @@ class QueueAddressesTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(listOf(101L, 102L, 103L, 904L, 105L), fileIds(servicePlayer))
+
+        // The current song too: Play must not read the file that has its old address now.
+        servicePlayer.seekTo(0, 61_000)
+        store.save(CarTestKit.snapshotJson.replace("\"mediaStoreId\": 101", "\"mediaStoreId\": 901"))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(901L, fileIds(servicePlayer)[0])
+        assertEquals(61_000, servicePlayer.currentPosition)
         service.destroy()
         // KnownSongs lives as long as the process: other tests expect the usual ids.
         store.save(CarTestKit.snapshotJson)

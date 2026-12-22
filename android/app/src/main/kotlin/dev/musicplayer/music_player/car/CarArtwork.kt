@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import dev.musicplayer.music_player.library.ArtworkLoader
+import dev.musicplayer.music_player.playback.CoverVersions
 import java.io.FileNotFoundException
 import java.io.IOException
 
@@ -20,14 +21,18 @@ import java.io.IOException
 object CarArtwork {
     private const val AUTHORITY_SUFFIX = ".carartwork"
     private const val SONG_PATH = "song"
+    private const val VERSION_KEY = "v"
 
     /** Big enough for the car's largest rows; the car scales covers down itself. */
     const val COVER_PX = 480
 
     fun authority(context: Context) = context.packageName + AUTHORITY_SUFFIX
 
+    /** With the cover's version ([CoverVersions]), so the car loads a changed one again. */
     fun uriOf(authority: String, mediaStoreId: Long): Uri =
-        Uri.Builder().scheme("content").authority(authority).appendPath(SONG_PATH).appendPath(mediaStoreId.toString()).build()
+        Uri.Builder().scheme("content").authority(authority).appendPath(SONG_PATH).appendPath(mediaStoreId.toString())
+            .apply { CoverVersions.inThisProcess.of(mediaStoreId)?.let { appendQueryParameter(VERSION_KEY, it) } }
+            .build()
 
     /** The MediaStore id in a URI made by [uriOf], or null. */
     fun mediaStoreIdOf(uri: Uri): Long? {

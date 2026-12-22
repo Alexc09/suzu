@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Bitmap
+import android.net.Uri
 import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import dev.musicplayer.music_player.MainActivity
@@ -21,6 +22,8 @@ import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.OpenRequests
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.playback.PlaybackService
+import dev.musicplayer.music_player.playback.SongArtwork
+import java.util.EnumMap
 import java.util.concurrent.Executors
 
 /**
@@ -243,12 +246,14 @@ class PlayerWidgetUpdater(
         }
     }
 
-    private var lastCover: Triple<Long, PlayerWidgetSize, Bitmap?>? = null
+    /** The last cover drawn in each size, under its address, which changes with the cover. */
+    private val lastCovers = EnumMap<PlayerWidgetSize, Pair<Uri, Bitmap?>>(PlayerWidgetSize::class.java)
 
     private fun coverOf(mediaStoreId: Long, size: PlayerWidgetSize): Bitmap? {
-        lastCover?.let { (id, coverSize, bitmap) -> if (id == mediaStoreId && coverSize == size) return bitmap }
+        val address = SongArtwork.uriOf(mediaStoreId)
+        lastCovers[size]?.let { (lastAddress, bitmap) -> if (lastAddress == address) return bitmap }
         val px = (size.coverDp * context.resources.displayMetrics.density).toInt()
-        return artwork.loadBitmap(mediaStoreId, px).also { lastCover = Triple(mediaStoreId, size, it) }
+        return artwork.loadBitmap(mediaStoreId, px).also { lastCovers[size] = address to it }
     }
 
     private fun providerOf(size: PlayerWidgetSize): Class<out PlayerWidgetProvider> = when (size) {

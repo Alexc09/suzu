@@ -11,10 +11,11 @@ import dev.musicplayer.music_player.playback.SongArtwork
 /**
  * Gives queued songs their new MediaStore address after a rescan. Android can give a file a new id
  * (it was moved, or its storage was taken out and put back); the app finds the song again and keeps
- * its own song id, but the queue would still ask for the old address and skip the song.
+ * its own song id, but the queue would still ask for the old address: that song would be skipped,
+ * or be another song's file by now. A song whose file changed gets its cover's new address too.
  *
- * The song playing now keeps its address, because another one would start it again. It gets the new
- * one when the next song starts.
+ * The song that sounds now keeps its address, because another one would start it again. It gets the
+ * new one when it is paused or ends, or when the next song starts.
  */
 class QueueAddresses(
     private val player: Player,
@@ -22,18 +23,65 @@ class QueueAddresses(
 ) : Player.Listener {
     private var isCurrentOld = false
 
+    /** The current song's item from the moment it got its new address until the player tells of it. */
+    private var renewedCurrent: MediaItem? = null
+
     /** The app sent its songs again. Call it on the player's thread. */
     fun refresh() {
         val current = player.currentMediaItemIndex
         if (current == C.INDEX_UNSET || player.mediaItemCount == 0) return
         renew(current + 1, player.mediaItemCount)
         renew(0, current)
-        isCurrentOld = renewed(player.getMediaItemAt(current)) != null
+        renewCurrent(current)
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         if (isCurrentOld) refresh()
     }
+
+    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        if (isCurrentOld && !playWhenReady) refresh()
+    }
+
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        if (isCurrentOld && !isSounding()) refresh()
+    }
+
+    /**
+     * Whether the change to [item] is only the current song's new address, and not a song that
+     * starts. True once.
+     */
+    fun takeRenewal(item: MediaItem?, reason: Int): Boolean {
+        val renewed = renewedCurrent ?: return false
+        renewedCurrent = null
+        return item === renewed && reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
+    }
+
+    private fun renewCurrent(index: Int) {
+        isCurrentOld = false
+        val item = player.getMediaItemAt(index)
+        val renewed = renewed(item) ?: return
+        if (addressOf(renewed) == addressOf(item)) {
+            // Only the cover: Media3 changes it in place, also while the song plays.
+            player.replaceMediaItem(index, renewed)
+        } else if (isSounding()) {
+            isCurrentOld = true
+            if (renewed.mediaMetadata != item.mediaMetadata) {
+                player.replaceMediaItem(index, item.buildUpon().setMediaMetadata(renewed.mediaMetadata).build())
+            }
+        } else {
+            val positionMs = player.currentPosition
+            // After the end, Play starts at the beginning by itself; a seek there would start it now.
+            val isOver = player.playbackState == Player.STATE_ENDED
+            renewedCurrent = renewed
+            player.replaceMediaItem(index, renewed)
+            if (!isOver) player.seekTo(index, positionMs)
+        }
+    }
+
+    /** Playing, or about to as soon as it is loaded or a call ends. */
+    private fun isSounding() = player.playWhenReady &&
+        player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
 
     /** One Media3 call however many songs changed, as in UpcomingQueue. */
     private fun renew(from: Int, to: Int) {
@@ -45,27 +93,25 @@ class QueueAddresses(
         player.replaceMediaItems(from + first, from + last + 1, (first..last).map { renewed[it] ?: items[it] })
     }
 
-    /** [item] with its song's address now, or null when it has it (or is not a library song). */
+    /** [item] with its file's and its cover's address now, or null when it has both (or is not a library song). */
     private fun renewed(item: MediaItem): MediaItem? {
-        val address = item.localConfiguration?.uri ?: return null
+        val address = addressOf(item) ?: return null
+        if (!address.toString().startsWith("$songs/")) return null
         val mediaStoreId = item.mediaId.toLongOrNull()?.let(mediaStoreIdOf) ?: return null
-        val newAddress = addressOf(mediaStoreId)
-        if (address == newAddress || !address.toString().startsWith("$songs/")) return null
+        val newAddress = ContentUris.withAppendedId(songs, mediaStoreId)
+        val cover = item.mediaMetadata.artworkUri
+        // A song with hidden details has no cover address, and must not get one.
+        val newCover = if (cover == null) null else SongArtwork.uriOf(mediaStoreId)
+        if (address == newAddress && cover == newCover) return null
         return item.buildUpon()
             .setUri(newAddress)
-            .setMediaMetadata(item.mediaMetadata.buildUpon().setArtworkUri(artworkOf(item, address, mediaStoreId)).build())
+            .setMediaMetadata(item.mediaMetadata.buildUpon().setArtworkUri(newCover).build())
             .build()
     }
 
-    /** A song with hidden details has no cover address, and must not get one. */
-    private fun artworkOf(item: MediaItem, oldAddress: Uri, mediaStoreId: Long): Uri? {
-        val artwork = item.mediaMetadata.artworkUri
-        return if (artwork == SongArtwork.uriOf(ContentUris.parseId(oldAddress))) SongArtwork.uriOf(mediaStoreId) else artwork
-    }
+    private fun addressOf(item: MediaItem): Uri? = item.localConfiguration?.uri
 
     private companion object {
         val songs: Uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-
-        fun addressOf(mediaStoreId: Long): Uri = ContentUris.withAppendedId(songs, mediaStoreId)
     }
 }

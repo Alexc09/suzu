@@ -3,8 +3,10 @@ package dev.musicplayer.music_player.playback
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.ProviderInfo
 import android.content.res.Resources
 import android.os.Looper
+import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.CarTestKit
@@ -83,6 +85,9 @@ class ForegroundPromiseTest {
         assertAllSongsPlay(shuffleAll(WidgetStartToken.issue()).setAction(WidgetActionReceiver.ACTION_PLAY))
 
     private fun assertAllSongsPlay(intent: Intent) {
+        PhoneSongs.songs = CarTestKit.songs
+        Robolectric.buildContentProvider(PhoneSongs::class.java)
+            .create(ProviderInfo().apply { authority = MediaStore.AUTHORITY })
         CarLibraryStore.inThisProcess(context).save(CarTestKit.snapshotJson)
         start(intent)
 

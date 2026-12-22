@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.car
 
 import android.content.Context
 import android.util.Log
+import dev.musicplayer.music_player.playback.CoverVersions
 import dev.musicplayer.music_player.playback.KnownSongs
 import java.io.File
 import java.io.IOException
@@ -14,7 +15,11 @@ import java.util.concurrent.CopyOnWriteArraySet
  *
  * File reads and writes block: call [current] and [save] off the main thread.
  */
-class CarLibraryStore(private val file: File, private val knownSongs: KnownSongs) {
+class CarLibraryStore(
+    private val file: File,
+    private val knownSongs: KnownSongs,
+    private val covers: CoverVersions = CoverVersions.inThisProcess,
+) {
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
 
     @Volatile
@@ -49,7 +54,10 @@ class CarLibraryStore(private val file: File, private val knownSongs: KnownSongs
     }
 
     private fun use(library: CarLibrary) {
-        library.songs.forEach { knownSongs.remember(it.id, it.mediaStoreId) }
+        library.songs.forEach { song ->
+            knownSongs.remember(song.id, song.mediaStoreId)
+            song.modifiedSec?.let { covers.remember(song.mediaStoreId, it) }
+        }
         cached = library
     }
 

@@ -14,6 +14,10 @@ data class CarSong(
     val artist: String,
     val album: String,
     val durationMs: Long,
+    /** From the storage root, with the file's name; null in a snapshot saved before it was sent. */
+    val path: String? = null,
+    /** When the file last changed; null in a snapshot saved before it was sent. */
+    val modifiedSec: Long? = null,
 )
 
 data class CarPlaylist(val id: Long, val name: String, val songIds: List<Long>)
@@ -138,6 +142,8 @@ class CarLibrary(
                     artist = song.getString("artist"),
                     album = song.getString("album"),
                     durationMs = song.getLong("durationMs"),
+                    path = if (song.has("path")) song.getString("path") else null,
+                    modifiedSec = if (song.has("modifiedSec")) song.getLong("modifiedSec") else null,
                 )
             }
             songs.forEach { require(it.id > 0 && it.mediaStoreId > 0) { "Song ${it.id} has no MediaStore id" } }

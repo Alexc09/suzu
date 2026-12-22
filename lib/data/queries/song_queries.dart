@@ -49,6 +49,20 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
     return query.watch().map((rows) => [for (final r in rows) librarySongOf(r)]);
   }
 
+  /// The file of each present song, by song id: its path from the storage root and when it changed.
+  Future<Map<int, SongFile>> presentSongFiles() async {
+    final query = selectOnly(songs)
+      ..addColumns([songs.id, songs.relativePath, songs.fileName, songs.dateModifiedSec])
+      ..where(songs.isMissing.equals(false));
+    return {
+      for (final row in await query.get())
+        row.read(songs.id)!: (
+          path: '${row.read(songs.relativePath)}${row.read(songs.fileName)}',
+          modifiedSec: row.read(songs.dateModifiedSec)!,
+        ),
+    };
+  }
+
   /// Present songs of [songIds] with the list-row columns, in [songIds]
   /// order (an id given twice comes back twice). Missing files and unknown
   /// ids are left out.

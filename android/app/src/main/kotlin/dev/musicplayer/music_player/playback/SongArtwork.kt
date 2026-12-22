@@ -18,14 +18,23 @@ import dev.musicplayer.music_player.library.ArtworkLoader
  * app's own screens do. A file opened from another app has its song id (below zero) in that place.
  */
 object SongArtwork {
+    private const val VERSION_KEY = "v"
     private val songsUri: Uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
 
-    fun uriOf(mediaStoreId: Long): Uri = ContentUris.withAppendedId(songsUri, mediaStoreId)
+    /** With the cover's version ([CoverVersions]), so a changed cover is loaded again. */
+    fun uriOf(mediaStoreId: Long): Uri {
+        val address = ContentUris.withAppendedId(songsUri, mediaStoreId)
+        val version = CoverVersions.inThisProcess.of(mediaStoreId) ?: return address
+        return address.buildUpon().appendQueryParameter(VERSION_KEY, version).build()
+    }
 
-    /** The MediaStore id in a URI made by [uriOf], or null for any other URI. */
+    /** The MediaStore id in a URI made by [uriOf], now or before the cover changed; null for any other URI. */
     fun mediaStoreIdOf(artworkUri: Uri): Long? {
         val id = artworkUri.lastPathSegment?.toLongOrNull() ?: return null
-        return id.takeIf { it != 0L && uriOf(it) == artworkUri }
+        val address = ContentUris.withAppendedId(songsUri, id)
+        val version = artworkUri.takeIf(Uri::isHierarchical)?.getQueryParameter(VERSION_KEY)
+        val expected = if (version == null) address else address.buildUpon().appendQueryParameter(VERSION_KEY, version).build()
+        return id.takeIf { it != 0L && expected == artworkUri }
     }
 }
 

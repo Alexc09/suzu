@@ -114,6 +114,7 @@ Future<CarSnapshotInputs> readCarSnapshotInputs(Ref ref) async {
     isAiOn: isAiOn,
     playRule: tuning.plays,
     recentLimit: tuning.car.recentSongCount,
+    songFiles: await ref.read(databaseProvider).songQueries.presentSongFiles(),
   );
 }
 
