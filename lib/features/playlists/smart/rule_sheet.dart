@@ -14,8 +14,7 @@ import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/analysis/analysis_running.dart';
 import '../../../data/chords/library_progressions_repository.dart'
     show hasProgressionsFailedProvider;
-import '../../../data/chords/known_progressions.dart' show KnownProgression;
-import '../../../data/providers.dart' show knownProgressionsProvider, tuningProvider;
+import '../../../data/providers.dart' show tuningProvider;
 import '../../../data/smart_playlist_providers.dart';
 import '../../../shared/song_lists/progression_words.dart';
 import 'rule_draft.dart';
@@ -59,6 +58,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
   /// The list values, worked out once per library.
   SmartLibrary? _valuesFrom;
   List<SmartValueCount> _values = const [];
+  final ProgressionOrder _progressionOrder = ProgressionOrder();
 
   /// `.sp-ops { padding: 4px 24px 12px }`.
   static const EdgeInsets _opsPadding = EdgeInsets.fromLTRB(
@@ -95,6 +95,20 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     return _values;
   }
 
+  /// In the order of the Filter sheet; ticked ones stay where they are.
+  List<SmartValueCount> _progressionRows(
+    SmartLibrary library,
+    String Function(String value) labelOf,
+  ) {
+    final songCounts = {for (final value in _valuesOf(library)) value.value: value.songCount};
+    final names = _progressionOrder.withNew(
+      songCounts.keys,
+      songCounts: library.progressions.songCountsByName,
+      lineOf: labelOf,
+    );
+    return [for (final name in names) SmartValueCount(name, songCounts[name] ?? 0)];
+  }
+
   void _setOp(SmartOp op) {
     setState(() => _draft = _draft.withOp(op));
     _second.text = _draft.rule.secondNumber?.toString() ?? '';
@@ -117,7 +131,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final wording = SmartWording(l10n);
+    final wording = SmartWording.of(context, ref);
     final loaded = ref.watch(smartLibraryProvider).value;
     final library = loaded ?? SmartLibrary.empty;
     final hint = wording.hint(_field, library, tempoWords: ref.watch(tuningProvider).songTags);
@@ -248,22 +262,25 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     final l10n = wording.l10n;
     final colors = context.colors;
     final isProgression = _field == SmartField.progression;
-    final known = isProgression ? ref.watch(knownProgressionsProvider) : const <KnownProgression>[];
-    String labelOf(String value) =>
-        isProgression ? progressionLine(l10n, value, known) : wording.valueLabel(_field, value);
-    final listed = smartListRows(
-      values: _valuesOf(library),
-      picked: _draft.rule.values,
-      query: _query,
-      labelOf: labelOf,
-    );
+    String labelOf(String value) => wording.valueLabel(_field, value);
+    final listed = isProgression
+        ? SmartListRows(
+            rows: isLoading ? const [] : _progressionRows(library, labelOf),
+            hiddenCount: 0,
+          )
+        : smartListRows(
+            values: _valuesOf(library),
+            picked: _draft.rule.values,
+            query: _query,
+            labelOf: labelOf,
+          );
     final muted = context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant);
     // The songs' chords change while the app works out their progressions.
     final songsWithChordsCount = library.progressions.songsWithChordsCount;
     final progressionsMessage = !isProgression || isLoading
         ? null
         : songsWithChordsCount == 0
-        ? l10n.progressionNoChords
+        ? l10n.progressionNoChordsRule
         : progressionStateMessage(
             l10n,
             songsWithChordsCount: songsWithChordsCount,

@@ -1,32 +1,36 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format/artist_name.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/language_name.dart';
 import '../../../core/theme/app_icons.dart';
+import '../../../core/widgets/chords_icon.dart';
+import '../../../data/chords/known_progressions.dart';
 import '../../../data/config/tuning.dart' show SongTagTuning;
 import '../../../data/logic/labels.dart' show shortStyleName, styleFamilyName, styleGroupSeparator;
+import '../../../data/providers.dart' show knownProgressionsProvider;
 import '../../../data/smart_playlist_providers.dart';
 import '../../../shared/song_lists/progression_words.dart';
 
 /// Each field's icon (design `tonal-rules.js` FIELDS).
-IconData smartFieldIcon(SmartField field) => switch (field) {
-  SmartField.style => AppIcons.graphicEq,
-  SmartField.mood => AppIcons.mood,
-  SmartField.energy => AppIcons.bolt,
-  SmartField.instrument => AppIcons.piano,
-  SmartField.bpm => AppIcons.speed,
-  SmartField.key => AppIcons.musicNote,
-  SmartField.vocals => AppIcons.mic,
-  SmartField.language => AppIcons.translate,
-  SmartField.artist => AppIcons.person,
-  SmartField.album => AppIcons.album,
-  SmartField.folder => AppIcons.folder,
-  SmartField.progression => AppIcons.repeat,
-  SmartField.year => AppIcons.calendarMonth,
-  SmartField.plays => AppIcons.trendingUp,
-  SmartField.liked => AppIcons.favorite,
-  SmartField.rating => AppIcons.starRate,
+Widget smartFieldIcon(SmartField field) => switch (field) {
+  SmartField.style => const Icon(AppIcons.graphicEq),
+  SmartField.mood => const Icon(AppIcons.mood),
+  SmartField.energy => const Icon(AppIcons.bolt),
+  SmartField.instrument => const Icon(AppIcons.piano),
+  SmartField.bpm => const Icon(AppIcons.speed),
+  SmartField.key => const Icon(AppIcons.musicNote),
+  SmartField.vocals => const Icon(AppIcons.mic),
+  SmartField.language => const Icon(AppIcons.translate),
+  SmartField.artist => const Icon(AppIcons.person),
+  SmartField.album => const Icon(AppIcons.album),
+  SmartField.folder => const Icon(AppIcons.folder),
+  SmartField.progression => const ChordsIcon(),
+  SmartField.year => const Icon(AppIcons.calendarMonth),
+  SmartField.plays => const Icon(AppIcons.trendingUp),
+  SmartField.liked => const Icon(AppIcons.favorite),
+  SmartField.rating => const Icon(AppIcons.starRate),
 };
 
 /// A rule in plain words, in three parts so the operator can be bold: "Mood" **is** "relaxed".
@@ -35,11 +39,16 @@ typedef SmartRuleParts = ({String name, String op, String value});
 
 /// Smart playlist rules in plain words (design `tonal-rules.js` "rules in plain words").
 class SmartWording {
-  SmartWording(this.l10n);
+  const SmartWording(this.l10n, this.knownProgressions);
 
-  factory SmartWording.of(BuildContext context) => SmartWording(AppLocalizations.of(context));
+  /// While building; elsewhere use the constructor.
+  factory SmartWording.of(BuildContext context, WidgetRef ref) =>
+      SmartWording(AppLocalizations.of(context), ref.watch(knownProgressionsProvider));
 
   final AppLocalizations l10n;
+
+  /// For the numbers of a chord progression: "4-5-3-6 · Royal road".
+  final List<KnownProgression> knownProgressions;
 
   /// "Tempo (BPM)", "Release year": the Add a rule sheet and the rule sheet's title.
   String fieldName(SmartField field) => l10n.smartFieldName(field.name);
@@ -64,7 +73,7 @@ class SmartWording {
     SmartField.folder => folderLabel(value),
     SmartField.liked => value == SmartYesNo.yes ? l10n.smartLikedYes : l10n.smartLikedNo,
     SmartField.rating => l10n.smartRatingValue(value),
-    SmartField.progression => progressionName(l10n, value),
+    SmartField.progression => progressionLine(l10n, value, knownProgressions),
     SmartField.artist => shownArtist(value, l10n.unknownArtist),
     SmartField.key || SmartField.album => value,
     SmartField.bpm || SmartField.year || SmartField.plays => value,
@@ -198,5 +207,7 @@ class SmartWording {
   /// Empty without songs with chords: the sheet then says how to get them.
   String _progressionHint(int songsWithChordsCount) => songsWithChordsCount == 0
       ? ''
-      : progressionSongsNote(l10n, songsWithChordsCount, isInPlaylist: false);
+      : l10n.progressionRuleHint(
+          progressionSongsNote(l10n, songsWithChordsCount, isInPlaylist: false),
+        );
 }

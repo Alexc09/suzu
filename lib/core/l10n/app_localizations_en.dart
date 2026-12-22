@@ -2482,7 +2482,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'artist': 'One or more artists',
       'album': 'One or more albums',
       'folder': 'Where the files are',
-      'progression': 'Like 1-5-6-4 or Turnaround',
+      'progression': 'Like 1-5-6-4 · Axis progression',
       'year': 'Like from 2015',
       'plays': 'Like more than 10 times',
       'liked': 'Liked or not',
@@ -2721,6 +2721,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartGroupAi => 'AI tags';
+
+  @override
+  String get smartGroupChords => 'From chords';
 
   @override
   String get smartGroupFiles => 'Your files and listening';
@@ -9321,6 +9324,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get progressionNoChordsHere =>
       'No songs in this playlist have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, its progressions show here.';
+
+  @override
+  String progressionRuleSub(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Only your $count songs with chords',
+      one: 'Only your 1 song with chords',
+    );
+    return 'Like 1-5-6-4 · Axis progression. $_temp0';
+  }
+
+  @override
+  String get progressionNoChordsRule =>
+      'No songs have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, you can use this rule.';
+
+  @override
+  String progressionRuleHint(String songs) {
+    return '$songs Each number is a step of the scale.';
+  }
 
   @override
   String progressionNoneNamed(int count) {

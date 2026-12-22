@@ -128,7 +128,7 @@ class SmartBuilderPreview extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      SmartWording(l10n).noMatchReason(
+                      SmartWording.of(context, ref).noMatchReason(
                             rules,
                             soFar,
                             waitingSongCount: library.progressions.waitingSongIds.length,

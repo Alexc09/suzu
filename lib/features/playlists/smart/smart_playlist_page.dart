@@ -45,7 +45,7 @@ class SmartPlaylistPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final wording = SmartWording(l10n);
+    final wording = SmartWording.of(context, ref);
     final async = ref.watch(smartPageDataProvider(playlistId));
     ref.listen(smartPageDataProvider(playlistId), (_, next) {
       // Deleted (here, from the rule builder or elsewhere): take this page away, even when the

@@ -299,7 +299,8 @@ names are there, neither "is" nor "is not" matches it, and the lists say that mo
 list wait for the names; Play takes the songs on screen, which all match. A song that can't be worked through counts as
 having no name, so it never stops the others. If the whole update fails, nothing waits for it: Export writes no file, and
 the next change or start tries again. A song counts with the chords it shows, Fast or Detailed. Only songs whose chords were already worked out can match, and only progressions
-with a name are listed.
+with a name are listed: the one most songs of the whole library have first, also in a playlist. One that shows never
+moves while the sheet is open.
 
 ## How chords and lyrics follow the playing position
 
@@ -460,8 +461,9 @@ Where in the code: `lib/data/logic/smart_rules.dart`, `smart_rule_matching.dart`
 
 - A smart playlist is a list of rules. A song must match every finished rule. An unfinished rule is ignored. With no
   finished rule every song matches.
-- There are 16 rule fields: the AI tags first (style, mood, energy, instrument, tempo, key, vocals, language), then the
-  user's files and listening (artist, album, folder, chord progression, year, rating, favourite, plays).
+- There are 16 rule fields: the AI tags first (style, mood, energy, instrument, tempo, key, vocals, language), then chord
+  progression, then the user's files and listening (artist, album, folder, year, rating, favourite, plays). While no
+  song has chords, chord progression is greyed in the sheet "Add a rule".
 - Inside one rule, any of its values is enough, unless the rule asks for all of them. "is not", "has no" and "is not in"
   match the songs that have none of the values.
 - A rule on AI tags only matches analysed songs, and it uses the tags after the user's fixes. A song with no value for

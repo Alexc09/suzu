@@ -3455,7 +3455,7 @@ abstract class AppLocalizations {
   /// The line under each field on the Add a rule sheet.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Like K-pop or Baroque} mood{Relaxed, happy, sad, aggressive, party, acoustic} energy{Calm, steady or energetic} instrument{Piano, synth, drums, guitar, violin} bpm{Like below 100, or 120 or more} key{Like C major} vocals{Has singing, or instrumental} language{Language sung, like Japanese} artist{One or more artists} album{One or more albums} folder{Where the files are} progression{Like 1-5-6-4 or Turnaround} year{Like from 2015} plays{Like more than 10 times} liked{Liked or not} other{Like 4 stars or more}}'**
+  /// **'{field, select, style{Like K-pop or Baroque} mood{Relaxed, happy, sad, aggressive, party, acoustic} energy{Calm, steady or energetic} instrument{Piano, synth, drums, guitar, violin} bpm{Like below 100, or 120 or more} key{Like C major} vocals{Has singing, or instrumental} language{Language sung, like Japanese} artist{One or more artists} album{One or more albums} folder{Where the files are} progression{Like 1-5-6-4 · Axis progression} year{Like from 2015} plays{Like more than 10 times} liked{Liked or not} other{Like 4 stars or more}}'**
   String smartFieldSub(String field);
 
   /// No description provided for @smartEnergyValue.
@@ -3727,6 +3727,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI tags'**
   String get smartGroupAi;
+
+  /// No description provided for @smartGroupChords.
+  ///
+  /// In en, this message translates to:
+  /// **'From chords'**
+  String get smartGroupChords;
 
   /// No description provided for @smartGroupFiles.
   ///
@@ -12884,7 +12890,7 @@ abstract class AppLocalizations {
   /// **'No repeating chords found in this song.'**
   String get chordProgressionNone;
 
-  /// Filter songs in the Library and the smart playlist rule 'Chord progression': only songs whose chords were worked out can match.
+  /// Filter songs in the Library, above the progressions, and the smart playlist rule 'Chord progression' (in progressionRuleHint): only songs whose chords were worked out can match.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{Only your 1 song with chords can match.} other{Only your {count} songs with chords can match.}}'**
@@ -12896,7 +12902,7 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Only the 1 song here with chords can match.} other{Only the {count} songs here with chords can match.}}'**
   String progressionSongsWithChordsHere(int count);
 
-  /// Filter songs in the Library and the rule 'Chord progression', in place of the progressions.
+  /// Filter songs in the Library, in place of the progressions.
   ///
   /// In en, this message translates to:
   /// **'No songs have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, its progressions show here.'**
@@ -12907,6 +12913,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No songs in this playlist have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, its progressions show here.'**
   String get progressionNoChordsHere;
+
+  /// Sheet 'Add a rule': under 'Chord progression'. An example, then how many songs the rule can match.
+  ///
+  /// In en, this message translates to:
+  /// **'Like 1-5-6-4 · Axis progression. {count, plural, =1{Only your 1 song with chords} other{Only your {count} songs with chords}}'**
+  String progressionRuleSub(int count);
+
+  /// Under 'Chord progression' in the sheet 'Add a rule', where it is greyed, and in the rule's own sheet in place of the progressions.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, you can use this rule.'**
+  String get progressionNoChordsRule;
+
+  /// The smart playlist rule 'Chord progression', under its title.
+  ///
+  /// In en, this message translates to:
+  /// **'{songs} Each number is a step of the scale.'**
+  String progressionRuleHint(String songs);
 
   /// In place of the progressions: there are songs with chords, but none repeats a progression that has a name.
   ///

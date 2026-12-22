@@ -12,7 +12,7 @@ void main() {
     SmartOp op = SmartOp.isAny,
     SmartSoFar? soFar,
     int waitingSongCount = 0,
-  }) => SmartWording(l10n).noMatchReason(
+  }) => SmartWording(l10n, const []).noMatchReason(
     [SmartRule(field: SmartField.progression, op: op, values: names)],
     soFar,
     waitingSongCount: waitingSongCount,
