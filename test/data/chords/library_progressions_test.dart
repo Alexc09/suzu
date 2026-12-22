@@ -1,0 +1,153 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/chords/chords_settings.dart';
+import 'package:music_player/data/chords/known_progressions.dart';
+import 'package:music_player/data/chords/library_progressions.dart';
+import 'package:music_player/data/chords/library_progressions_repository.dart';
+import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/queries/progression_queries.dart';
+import 'package:music_player/platform/models.dart';
+
+import '../test_kit.dart';
+import 'library_progressions_kit.dart';
+import 'progression_test_kit.dart';
+
+class _FastSetting extends ChordsSettingsController {
+  @override
+  ChordsSettings build() => const ChordsSettings();
+}
+
+const _tuning = ChordProgressionTuning();
+final _axis = times(12, 'C G Am F');
+final _turnaround = times(12, 'C Am Dm G');
+
+void main() {
+  late AppDatabase db;
+  late List<int> ids;
+
+  setUp(() async {
+    db = inMemoryDatabase();
+    ids = await seedSongs(db, [for (var i = 1; i <= 4; i++) scannedSong(i)]);
+  });
+  tearDown(() => db.close());
+
+  LibraryProgressionsRepository repository({
+    List<KnownProgression>? known,
+    ChordProgressionTuning tuning = _tuning,
+  }) => LibraryProgressionsRepository(db, known ?? realKnownProgressions, tuning);
+
+  Future<Map<int, Set<String>>> namesAfterUpdate({ChordModel setting = ChordModel.fast}) async {
+    await repository().bringUpToDate();
+    final loaded = await repository().load(setting);
+    expect(loaded.waitingSongCount, 0);
+    return loaded.namesBySongId;
+  }
+
+  test('songs with chords get their names; a song without detected chords has none', () async {
+    await seedChords(db, ids[0], _axis);
+    await seedChords(db, ids[1], times(12, 'C Dm Em F'));
+    await seedChords(db, ids[2], '');
+    final before = await repository().load(ChordModel.fast);
+    expect((before.songsWithChordsCount, before.waitingSongCount), (3, 3));
+    expect(await namesAfterUpdate(), {
+      ids[0]: {'axis'},
+      ids[1]: <String>{},
+    });
+  });
+
+  test('new chords of the same model take the old names away at once', () async {
+    await seedChords(db, ids[0], _axis);
+    await namesAfterUpdate();
+    await seedChords(db, ids[0], _turnaround);
+    expect(await db.select(db.songProgressionResults).get(), isEmpty);
+    expect(await namesAfterUpdate(), {
+      ids[0]: {'turnaround'},
+    });
+  });
+
+  test('the names are those of the chords the song shows', () async {
+    await seedChords(db, ids[0], _axis);
+    await seedChords(db, ids[0], _turnaround, model: ChordModel.detailed);
+    await seedChords(db, ids[1], _turnaround, model: ChordModel.detailed);
+    const onlyTurnaround = {'turnaround'};
+    // Only Detailed is there for the second song.
+    expect(await namesAfterUpdate(), {
+      ids[0]: {'axis'},
+      ids[1]: onlyTurnaround,
+    });
+    expect((await namesAfterUpdate(setting: ChordModel.detailed))[ids[0]], onlyTurnaround);
+    await db.chordQueries.savePick(ids[0], ChordModel.detailed);
+    expect((await namesAfterUpdate())[ids[0]], onlyTurnaround);
+  });
+
+  test('chords the app no longer shows and missing songs do not count', () async {
+    await seedChords(db, ids[0], _axis, songDurationMs: 100000);
+    await seedChords(db, ids[1], _axis, modelVersion: 0);
+    await seedChords(db, ids[2], _axis);
+    await db.customStatement('UPDATE songs SET is_missing = 1 WHERE id = ${ids[2]}');
+    expect(await namesAfterUpdate(), isEmpty);
+  });
+
+  test('other names or numbers work everything out again', () async {
+    await seedChords(db, ids[0], _axis);
+    await namesAfterUpdate();
+    final renamed = [
+      for (final known in realKnownProgressions)
+        KnownProgression(
+          name: known.name == 'axis' ? 'pop' : known.name,
+          steps: known.steps,
+          isChain: known.isChain,
+          bars: known.bars,
+        ),
+    ];
+    final other = repository(known: renamed);
+    expect((await other.load(ChordModel.fast)).waitingSongCount, 1);
+    await other.bringUpToDate();
+    expect((await other.load(ChordModel.fast)).namesBySongId[ids[0]], {'pop'});
+    expect(await db.select(db.songProgressionResults).get(), hasLength(1));
+    const strict = ChordProgressionTuning(minShare: 0.9);
+    expect((await repository(tuning: strict).load(ChordModel.fast)).waitingSongCount, 1);
+  });
+
+  test('names of chords that were replaced meanwhile are not saved', () async {
+    await seedChords(db, ids[0], _axis);
+    final old = await db.savedChordTexts([ids[0]]);
+    await seedChords(db, ids[0], _turnaround);
+    await db.saveProgressions([
+      (old.single, {'axis'}),
+    ], progressionRulesKey(realKnownProgressions, _tuning));
+    expect(await db.select(db.songProgressionResults).get(), isEmpty);
+  });
+
+  test('the provider follows new chords by itself', () async {
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        knownProgressionsProvider.overrideWithValue(realKnownProgressions),
+        chordsSettingsProvider.overrideWith(_FastSetting.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    LibraryProgressions? seen;
+    container.listen(libraryProgressionsProvider, (_, next) => seen = next.value);
+    Future<void> waitFor(Map<int, Set<String>> names) async {
+      for (var i = 0; i < 200; i++) {
+        if (seen?.waitingSongCount == 0 && '${seen!.namesBySongId}' == '$names') return;
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+      fail('Still ${seen?.namesBySongId}, not $names');
+    }
+
+    await waitFor({});
+    await seedChords(db, ids[0], _axis);
+    await waitFor({
+      ids[0]: {'axis'},
+    });
+    await seedChords(db, ids[0], _turnaround);
+    await waitFor({
+      ids[0]: {'turnaround'},
+    });
+  });
+}

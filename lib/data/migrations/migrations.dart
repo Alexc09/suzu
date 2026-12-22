@@ -21,7 +21,8 @@ import '../logic/old_sound_tags.dart';
 ///   playlist's page).
 /// - 9: the `song_chord_results` table.
 /// - 10: the `song_chord_picks` table.
-const int currentSchemaVersion = 10;
+/// - 11: the `song_progression_results` table. It starts empty: the app fills it in the background.
+const int currentSchemaVersion = 11;
 
 /// Builds the migration strategy for [db].
 ///
@@ -44,6 +45,7 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
       if (from < 8) await _addPlaylistSorts(db, migrator);
       if (from < 9) await migrator.createTable(db.songChordResults);
       if (from < 10) await migrator.createTable(db.songChordPicks);
+      if (from < 11) await migrator.createTable(db.songProgressionResults);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');

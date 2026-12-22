@@ -511,6 +511,33 @@ void main() {
     await db.close();
   });
 
+  test('v10 to v11: saved chords stay; their progressions go with them', () async {
+    final schema = await verifier.schemaAt(10);
+    schema.rawDatabase
+      ..execute(
+        'INSERT INTO songs (id, media_store_id, path, relative_path, file_name, title, artist, '
+        'album, album_artist, album_id, duration_ms, size_bytes, mime_type, date_added_sec, '
+        "date_modified_sec) VALUES (5, 50, '/a.mp3', 'Music/', 'a.mp3', 'Song', 'Artist', 'Album', "
+        "'Artist', 1, 60000, 1, 'audio/mpeg', 1, 1)",
+      )
+      ..execute(
+        'INSERT INTO song_chord_results (song_id, model, model_version, song_duration_ms, '
+        "chords_json, analysed_at) VALUES (5, 'fast', 1, 60000, '{}', 1700000000)",
+      );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, currentSchemaVersion);
+    expect((await db.select(db.songChordResults).get()).single.chordsJson, '{}');
+    expect(await db.select(db.songProgressionResults).get(), isEmpty);
+    await db
+        .into(db.songProgressionResults)
+        .insert(
+          SongProgressionResultsCompanion.insert(songId: 5, model: ChordModel.fast, rulesKey: 'a'),
+        );
+    await db.customStatement('DELETE FROM songs');
+    expect(await db.select(db.songProgressionResults).get(), isEmpty);
+    await db.close();
+  });
+
   for (final from in GeneratedHelper.versions) {
     test('migrates from v$from to v$currentSchemaVersion', () async {
       final connection = await verifier.startAt(from);

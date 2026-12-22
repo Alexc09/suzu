@@ -3,6 +3,10 @@ import 'chord_timeline.dart';
 import 'known_progressions.dart';
 import 'progression_steps.dart';
 
+/// Raise it when a change here or in `progression_steps.dart` can give a song other progressions: the
+/// stored ones are then worked out again (`library_progressions.dart`).
+const int progressionFinderVersion = 1;
+
 /// A part of the song, from its time [start] to [end].
 typedef SongStretch = ({Duration start, Duration end});
 

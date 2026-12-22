@@ -278,3 +278,26 @@ class SongChordPicks extends Table {
   @override
   Set<Column<Object>> get primaryKey => {songId};
 }
+
+/// The named progressions of saved chords (schema v11), worked out from them in the background so a
+/// whole library can be filtered by them. Never in a backup. A row belongs to one row of
+/// [SongChordResults] and goes with it: new chords of the same model delete it, too.
+@DataClassName('SongProgressionsRow')
+class SongProgressionResults extends Table {
+  IntColumn get songId => integer()();
+  TextColumn get model => textEnum<ChordModel>()();
+
+  /// What the names were worked out with (`progressionRulesKey`). Another key: work them out again.
+  TextColumn get rulesKey => text()();
+
+  /// The names' ids as a JSON list; null when no chords were detected in the song.
+  TextColumn get namesJson => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {songId, model};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (song_id, model) REFERENCES song_chord_results (song_id, model) ON DELETE CASCADE',
+  ];
+}
