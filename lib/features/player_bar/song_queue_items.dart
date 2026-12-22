@@ -33,3 +33,9 @@ List<Song> songsInOrder(List<int> songIds, List<Song> rows) {
   final byId = {for (final song in rows) song.id: song};
   return [for (final id in songIds) ?byId[id]];
 }
+
+/// One queue item per id, in order. A queued song whose row is gone from the database can't
+/// be rebuilt, so it is left out.
+List<QueueItem> queueItemsInOrder(List<int> songIds, List<Song> rows) => [
+  for (final song in songsInOrder(songIds, rows)) queueItemForSong(song),
+];
