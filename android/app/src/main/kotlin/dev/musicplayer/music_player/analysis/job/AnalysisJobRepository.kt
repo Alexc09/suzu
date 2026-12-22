@@ -15,6 +15,9 @@ interface AnalysisJobStorage {
 
     /** The charging rule the scheduled work was given; null when none is scheduled. */
     var scheduledWithCharging: Boolean?
+
+    /** The song being analysed; null when none is. Still there after the app died on it. */
+    var songAtWork: SongAtWork?
 }
 
 /** Analysed songs waiting for Flutter: full analyses and fill-ins. */
@@ -41,7 +44,8 @@ class AnalysisJobRepository(
 
     private val mutableState = MutableStateFlow(
         storage.load().let { loaded ->
-            AnalysisJobPlan.forgetFailuresOfOtherBuilds(loaded, appBuild).also { if (it != loaded) storage.save(it) }
+            AnalysisJobPlan.forgetUnreadable(AnalysisJobPlan.forgetFailuresOfOtherBuilds(loaded, appBuild))
+                .also { if (it != loaded) storage.save(it) }
         },
     )
     private val mutableWaiting = MutableStateFlow(waitingCounts())
@@ -71,6 +75,46 @@ class AnalysisJobRepository(
             mutableState.value = next
         }
         return next
+    }
+
+    /** Notes on disk that [song] is being analysed; null: no longer. */
+    @Synchronized
+    fun setSongAtWork(song: SongAtWork?) {
+        storage.songAtWork = song
+    }
+
+    /**
+     * Counts it when an earlier process died on a song ([AnalysisJobPlan.diedOn]). Returns that song and the end,
+     * for the log. Only for the worker, while it analyses nothing.
+     */
+    @Synchronized
+    fun countDeathOnSong(ends: ProcessEnds): Pair<Long, ProcessEnd>? {
+        val song = storage.songAtWork ?: return null
+        val end = ends.endOf(song.pid, song.startedAtMs)
+        update { AnalysisJobPlan.diedOn(it, song.songId, end) }
+        storage.songAtWork = null
+        return song.songId to end
+    }
+
+    /**
+     * The running worker found nothing to do and ends, which takes it a moment (it frees the models): songs added
+     * from now on need another worker.
+     */
+    @get:Synchronized
+    var isWorkerEnding = false
+        private set
+
+    @Synchronized
+    fun onWorkerStarted() {
+        isWorkerEnding = false
+    }
+
+    /** The state when it has a next song. Null ends the worker ([isWorkerEnding]); no song can slip in between. */
+    @Synchronized
+    fun stateWithNextOrEnd(): AnalysisJobState? {
+        val state = mutableState.value
+        isWorkerEnding = AnalysisJobPlan.next(state) == null
+        return if (isWorkerEnding) null else state
     }
 
     /**

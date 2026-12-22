@@ -257,6 +257,40 @@ void main() {
     expect(find.text('Pick at least one to see how many songs match'), findsOneWidget);
   });
 
+  testWidgets('an artist no song has any more shows with 0 songs and can be unticked', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      const RuleSheet(
+        rule: SmartRule(field: SmartField.artist, op: SmartOp.isAny, values: ['Old name']),
+        isNew: false,
+        otherRules: [],
+      ),
+      const {},
+    );
+    expect([for (final row in _rows(tester)) row.title], ['Artist', 'Old name']);
+    expect(_rows(tester).last.subtitle, '0 songs');
+    await tester.tap(find.text('Old name'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Artist').last); // The row, not the title.
+    await tester.pumpAndSettle();
+    expect([for (final row in _rows(tester)) row.title], ['Artist', 'Old name']);
+    await tester.tap(find.text('Done'));
+  });
+
+  test('a rule with a style under both of its groups names it once', () {
+    const rule = SmartRule(
+      field: SmartField.style,
+      op: SmartOp.isAny,
+      values: ['Electronic---Disco', 'Funk / Soul---Disco', 'Pop---K-pop'],
+    );
+    expect(
+      SmartWording(AppLocalizationsEn(), realKnownProgressions).ruleText(rule),
+      'Style is Disco or K-pop',
+    );
+  });
+
   test('the rule in plain words', () {
     const rule = SmartRule(
       field: SmartField.progression,

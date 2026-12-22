@@ -161,9 +161,10 @@ class SmartWording {
     return (
       name: name,
       op: opWord(rule.op),
-      value: [
+      // Each name once: an older rule can hold a style under both of its groups.
+      value: {
         for (final v in rule.values) ruleValue(field, v),
-      ].join(rule.matchesAll ? l10n.smartValuesAnd : l10n.smartValuesOr),
+      }.join(rule.matchesAll ? l10n.smartValuesAnd : l10n.smartValuesOr),
     );
   }
 
