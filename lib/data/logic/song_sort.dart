@@ -155,7 +155,8 @@ final class HeaderEntry extends SongListEntry {
 
 /// Sorts [songs] by [choice] (spec §6.14): songs with no value go last in
 /// either direction; ties sort by title, then by id and place so every sort agrees.
-/// Adds group headers for the sorts that have them.
+/// Adds group headers for the sorts that have them. Names that sort alike but are written
+/// differently ("ABBA", "Abba") each keep their songs together, under one header.
 List<SongListEntry> sortSongs(
   List<LibrarySong> songs,
   SongSortChoice choice, {
@@ -166,11 +167,16 @@ List<SongListEntry> sortSongs(
   }
   final keyed = [for (final (i, song) in songs.indexed) _Keyed(song, choice.key, i)];
   final sign = choice.direction == SortDirection.ascending ? 1 : -1;
+  final hasHeaders = choice.key.hasGroupHeaders(headers);
   keyed.sort((a, b) {
     if (a.isMissing != b.isMissing) return a.isMissing ? 1 : -1;
     if (!a.isMissing) {
       final byValue = a.compareValue(b) * sign;
       if (byValue != 0) return byValue;
+    }
+    if (hasHeaders) {
+      final byName = a.headerName.compareTo(b.headerName) * sign;
+      if (byName != 0) return byName;
     }
     final byTitle = compareSortText(a.titleText, b.titleText);
     if (byTitle != 0) return byTitle;
@@ -182,7 +188,7 @@ List<SongListEntry> sortSongs(
   SongGroupHeader? lastHeader;
   for (var i = 0; i < keyed.length; i++) {
     final song = keyed[i].song;
-    if (choice.key.hasGroupHeaders(headers)) {
+    if (hasHeaders) {
       final header = groupHeaderFor(song, choice.key);
       if (header != lastHeader) {
         entries.add(HeaderEntry(header));
@@ -242,6 +248,13 @@ class _Keyed {
         SongSortKey.album => isUnknownAlbum(song.album) ? '' : sortText(song.album),
         _ => null,
       },
+      headerName = switch (key) {
+        SongSortKey.artist || SongSortKey.album => switch (groupHeaderFor(song, key)) {
+          NamedGroupHeader(:final name) => name,
+          _ => '',
+        },
+        _ => '',
+      },
       _number = switch (key) {
         SongSortKey.dateAdded => song.dateAddedSec,
         SongSortKey.year => song.year ?? 0,
@@ -252,6 +265,9 @@ class _Keyed {
   final LibrarySong song;
   final int sourceIndex;
   final String titleText;
+
+  /// The artist or album name as its header shows it; empty for the other sorts and unknown names.
+  final String headerName;
   final String? _text;
   final int? _number;
 

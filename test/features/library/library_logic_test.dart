@@ -74,6 +74,46 @@ void main() {
       expect((entries[1] as SongEntry).indexInSongs, 0);
     });
 
+    test('names that differ only in case, accents or signs each have one header', () {
+      const spellings = {
+        SongSortKey.artist: ['ABBA', 'Abba', '(Abba'],
+        SongSortKey.album: ['Déjà Vu', 'Deja Vu', 'deja vu'],
+      };
+      for (final MapEntry(key: key, value: names) in spellings.entries) {
+        for (final direction in SortDirection.values) {
+          final entries = sortSongs([
+            for (var i = 0; i < 12; i++)
+              song(
+                i,
+                title: 'Song ${String.fromCharCode(65 + i)}',
+                artist: key == SongSortKey.artist ? names[i % 3] : 'Someone',
+                album: key == SongSortKey.album ? names[i % 3] : 'Something',
+              ),
+            song(12, title: 'Last', artist: '', album: ''),
+          ], SongSortChoice(key, direction));
+          final headers = [for (final entry in entries.whereType<HeaderEntry>()) entry.header];
+          expect(headers, hasLength(4), reason: '$key $direction');
+          expect(headers.toSet(), hasLength(4));
+          // Under each header the titles still go up.
+          expect(ids(entries).last, 12);
+          expect(ids(entries)[0] < ids(entries)[1], isTrue);
+        }
+      }
+    });
+
+    test('a playlist by artist has no headers, so spellings stay mixed by title', () {
+      final entries = sortSongs(
+        [
+          song(1, title: 'A', artist: 'Abba'),
+          song(2, title: 'B', artist: 'ABBA'),
+          song(3, title: 'C', artist: 'Abba'),
+        ],
+        const SongSortChoice(SongSortKey.artist, SortDirection.ascending),
+        headers: SongGroupHeaders.datesOnly,
+      );
+      expect(ids(entries), [1, 2, 3]);
+    });
+
     test('My order keeps the list as it is; a song that is in it twice keeps both places', () {
       final songs = [song(2, title: 'B'), song(1, title: 'A'), song(2, title: 'B')];
       expect(ids(sortSongs(songs, const SongSortChoice.myOrder())), [2, 1, 2]);
