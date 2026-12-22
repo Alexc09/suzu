@@ -148,8 +148,8 @@ class TrimBridge(
         }
         return TrimResult(
             null,
-            // The media store may not have read the file again yet: then the decoded length.
-            after?.durationMs?.takeIf { it > 0 && it != before.durationMs } ?: outcome.durationMs,
+            // Not the media store's: for an MP3 without a length header it only guesses.
+            outcome.durationMs,
             after?.sizeBytes ?: 0,
             after?.dateModifiedSec ?: 0,
         )

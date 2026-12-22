@@ -65,6 +65,9 @@ class LibrarySyncPlan {
 /// A file that can't be judged now leaves its row's tags, size and length as they are
 /// ([_canBeJudged]), so that a later scan still compares with the whole old file.
 ///
+/// An unchanged file keeps its row's length: Trim song measures it, and Android only guesses it for an
+/// MP3 without a length header.
+///
 /// A file that a trim cut right before the app was closed ([unfinishedTrims]: its new length by path)
 /// is the song of its row, when its title and about that length say so.
 LibrarySyncPlan planLibrarySync(
@@ -97,9 +100,12 @@ LibrarySyncPlan planLibrarySync(
       }
       continue;
     }
-    final scanned = _canBeJudged(row, found, toleranceMs, cutOffPaths)
-        ? found
-        : _withFactsOf(row, found);
+    final canBeJudged = _canBeJudged(row, found, toleranceMs, cutOffPaths);
+    final scanned = !canBeJudged
+        ? _withFactsOf(row, found)
+        : _isUnchangedFile(row, found) && row.durationMs > 0
+        ? found.withLength(row.durationMs)
+        : found;
     final isMoved = row.mediaStoreId != scanned.mediaStoreId;
     if (isMoved) haveMediaStoreIdsMoved = true;
     final trimmedMs = unfinishedTrims[scanned.path];
@@ -182,7 +188,8 @@ ScannedSong _withFactsOf(Song row, ScannedSong found) => ScannedSong(
 /// The row of each scanned song, in scan order; null for a new song. The steps, each for the whole
 /// scan before the next one, so no song takes a row that fits another song better:
 /// 1. The row at its path is clearly another song, and the row with its MediaStore id has exactly
-///    its size and length: files that swapped names, or took the name of a deleted one.
+///    its size and length ([_isExactlyFile]): files that swapped names, or took the name of a
+///    deleted one.
 /// 2. The row at its path.
 /// 3. A row with its folder and file name on another storage volume, unless clearly another song.
 /// 4. The row with its MediaStore id, when the file agrees ([_isSameFile]): renamed or moved.
@@ -234,7 +241,7 @@ List<Song?> _matchRows(
   List<Song>? sameFolderAndName(ScannedSong s) =>
       byFolderAndName[_folderAndName(s.relativePath, s.fileName)];
 
-  match((s) => isPathOfOtherSong(s) ? byMediaStoreId[s.mediaStoreId] : null, _hasSameSizeAndLength);
+  match((s) => isPathOfOtherSong(s) ? byMediaStoreId[s.mediaStoreId] : null, _isExactlyFile);
   match((s) => byPath[s.path], (_, _) => true);
   match(sameFolderAndName, isSameFile);
   match(sameFolderAndName, (row, s) => !isOtherSong(row, s));
@@ -267,10 +274,16 @@ bool _isOtherSong(Song row, ScannedSong scanned, int toleranceMs) =>
     _areLengthsKnown(row, scanned) &&
     _areLengthsApart(row, scanned, toleranceMs);
 
-bool _hasSameSizeAndLength(Song row, ScannedSong scanned) =>
+/// The file has the row's size and length. A length measured by Trim song is not Android's: then the
+/// title and the change date say it.
+bool _isExactlyFile(Song row, ScannedSong scanned) =>
     _hasSameSize(row, scanned) &&
     _areLengthsKnown(row, scanned) &&
-    row.durationMs == scanned.durationMs;
+    (row.durationMs == scanned.durationMs ||
+        (_isUnchangedFile(row, scanned) && _hasSameTitle(row, scanned)));
+
+bool _isUnchangedFile(Song row, ScannedSong scanned) =>
+    _hasSameSize(row, scanned) && row.dateModifiedSec == scanned.dateModifiedSec;
 
 /// Android gives a size or length of 0 while it has not read the file yet.
 bool _hasSameSize(Song row, ScannedSong scanned) =>

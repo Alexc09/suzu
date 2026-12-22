@@ -272,6 +272,39 @@ void main() {
     }
   });
 
+  group('a length measured by Trim song', () {
+    late int songId;
+
+    /// Android takes 122 s for the song; the trim decoded 120 s.
+    ScannedSong inAndroid(String name, {int? sizeBytes, int durationMs = 122243}) =>
+        _file(1, name, 1, sizeBytes: sizeBytes, durationMs: durationMs);
+
+    setUp(() async {
+      await repo.applyScan([inAndroid('a.mp3'), _file(2, 'b.mp3', 2)]);
+      songId = (await db.songQueries.allSongs()).first.id;
+      await repo.updateSongRows({songId: const SongsCompanion(durationMs: Value(120000))});
+    });
+
+    Future<int> lengthMs() async => (await db.songQueries.songsByIds([songId])).single.durationMs;
+
+    test('stays while the file is unchanged', () async {
+      final report = await repo.applyScan([inAndroid('a.mp3'), _file(2, 'b.mp3', 2)]);
+      expect(report.unchangedCount, 2);
+      expect(await lengthMs(), 120000);
+    });
+
+    test('goes when the file changes', () async {
+      await repo.applyScan([inAndroid('a.mp3', sizeBytes: 9, durationMs: 121000)]);
+      expect(await lengthMs(), 121000);
+    });
+
+    test('does not keep the song from its row when two songs swap names', () async {
+      await repo.applyScan([inAndroid('b.mp3'), _file(2, 'a.mp3', 2)]);
+      final song = (await db.songQueries.songsByIds([songId])).single;
+      expect((song.fileName, song.title, song.durationMs), ('b.mp3', 'Sound 1', 120000));
+    });
+  });
+
   group('another song under the same file name', () {
     late int songId;
 

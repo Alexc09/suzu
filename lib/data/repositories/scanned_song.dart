@@ -40,4 +40,24 @@ class ScannedSong {
   final String mimeType;
   final int dateAddedSec;
   final int dateModifiedSec;
+
+  ScannedSong withLength(int durationMs) => ScannedSong(
+    mediaStoreId: mediaStoreId,
+    path: path,
+    relativePath: relativePath,
+    fileName: fileName,
+    title: title,
+    artist: artist,
+    album: album,
+    albumArtist: albumArtist,
+    albumId: albumId,
+    genre: genre,
+    trackNumber: trackNumber,
+    year: year,
+    durationMs: durationMs,
+    sizeBytes: sizeBytes,
+    mimeType: mimeType,
+    dateAddedSec: dateAddedSec,
+    dateModifiedSec: dateModifiedSec,
+  );
 }
