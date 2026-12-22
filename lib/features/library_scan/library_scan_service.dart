@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/platform/library_service.dart';
 import 'package:music_player/platform/music_folder_rules.dart';
+import 'package:music_player/platform/song_rescue_service.dart';
 
 import 'music_folder_choices.dart';
 import 'music_places.dart';
@@ -28,12 +30,19 @@ class LibraryScanOutcome {
 ///
 /// Throws [AudioPermissionDeniedException] (from the platform) when music access is off.
 class LibraryScanService {
-  LibraryScanService(this._library, this._repository, this._choices, this._places);
+  LibraryScanService(
+    this._library,
+    this._repository,
+    this._choices,
+    this._places,
+    this._findBrokenSongs,
+  );
 
   final LibraryService _library;
   final LibraryRepository _repository;
   final MusicFolderChoices _choices;
   final MusicPlaces _places;
+  final Future<List<BrokenSong>> Function() _findBrokenSongs;
 
   Future<LibraryScanOutcome> scanPickedFolders({
     void Function(LibraryScanPhase phase)? onPhase,
@@ -55,8 +64,18 @@ class LibraryScanService {
         for (final record in records)
           if (picked.contains(parentFolder(record.path))) scannedSongFromRecord(record),
       ];
-      return _repository.applyScan(songs);
+      return _repository.applyScan(songs, cutOffPaths: await _cutOffPaths());
     });
     return LibraryScanOutcome(report: report, songCount: await _repository.presentSongCount());
+  }
+
+  /// The files whose save was cut off; null when Kotlin can't say.
+  Future<Set<String>?> _cutOffPaths() async {
+    try {
+      return {for (final song in await _findBrokenSongs()) song.path};
+    } on Object catch (error) {
+      debugPrint('Could not look for broken songs before a scan is saved: $error');
+      return null;
+    }
   }
 }

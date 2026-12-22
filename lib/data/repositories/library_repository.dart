@@ -46,6 +46,14 @@ class PickedFolder {
   final String relativePath;
 }
 
+/// Told that the files of the songs with these MediaStore ids changed (see
+/// `AnalysisControls.songFilesChanged`).
+typedef SongFilesChanged =
+    Future<void> Function(List<int> mediaStoreIds, {required bool isSoundSame});
+
+/// For tests without song analysis.
+Future<void> ignoreSongFilesChanged(List<int> mediaStoreIds, {required bool isSoundSame}) async {}
+
 /// The songs table and the picked folders.
 class LibraryRepository {
   LibraryRepository(
@@ -53,6 +61,7 @@ class LibraryRepository {
     this._clock, {
     this._openedFileSong = _noOpenedFile,
     this._tuning = const LibraryTuning(),
+    this._songFilesChanged = ignoreSongFilesChanged,
   });
 
   static Future<Song?> _noOpenedFile(int songId) async => null;
@@ -60,6 +69,7 @@ class LibraryRepository {
   final AppDatabase _db;
   final Clock _clock;
   final LibraryTuning _tuning;
+  final SongFilesChanged _songFilesChanged;
   final Future<Song?> Function(int songId) _openedFileSong;
 
   /// The end of the last job started with [oneAtATime].
@@ -68,8 +78,10 @@ class LibraryRepository {
   /// Runs [job] after every job started here before it has finished, so a scan (from listing
   /// the files to [applyScan]) and Delete from phone or its Undo ([setSongsMissing]) never
   /// overlap: a scan that listed a file before it went to the trash would show the song again,
-  /// and one that listed before an Undo would hide it again. Trim song runs here too: a scan next
-  /// to it could take the cut file for another song. Never call it from inside [job].
+  /// and one that listed before an Undo would hide it again. Trim song, Edit tags and
+  /// "Put the song back" run here too: a scan next to them could take the cut file for another song,
+  /// or write back the length or tags it listed before. Never call it from inside [job], nor from a
+  /// queue edit: a job here may wait for the queue, never the other way round.
   Future<T> oneAtATime<T>(Future<T> Function() job) {
     final result = _lastJob.then((_) => job());
     _lastJob = result.then<void>((_) {}, onError: (_) {});
@@ -80,9 +92,23 @@ class LibraryRepository {
   /// songs not in the scan marked missing (never deleted). A file that is another song now loses
   /// what was worked out from the old one, so it is analysed again; favourites, ratings, playlists
   /// and plays stay with its place in the library.
-  Future<LibrarySyncReport> applyScan(List<ScannedSong> scan) async {
+  ///
+  /// [cutOffPaths]: the files whose save was cut off and that the user can still put back. Their
+  /// songs stay as they are, whatever the file looks like now. Null when that is not known: then a
+  /// song whose file looks like another one stays as it is until a later scan.
+  Future<LibrarySyncReport> applyScan(
+    List<ScannedSong> scan, {
+    Set<String>? cutOffPaths = const {},
+  }) async {
     final existing = await _db.songQueries.allSongs();
-    final plan = await _planInBackground(existing, scan, _tuning);
+    final plan = await _planInBackground(existing, scan, _tuning, cutOffPaths);
+    // Before the rows change: no result of an old file may be saved after that.
+    if (plan.otherSoundMediaStoreIds case final ids when ids.isNotEmpty) {
+      await _songFilesChanged(ids, isSoundSame: false);
+    }
+    if (plan.changedFileMediaStoreIds case final ids when ids.isNotEmpty) {
+      await _songFilesChanged(ids, isSoundSame: true);
+    }
     await _db.songQueries.applySync(
       inserts: [for (final song in plan.newSongs) _insertRow(song)],
       updatesById: {
@@ -174,7 +200,8 @@ Future<LibrarySyncPlan> _planInBackground(
   List<Song> existing,
   List<ScannedSong> scan,
   LibraryTuning tuning,
-) => Isolate.run(() => planLibrarySync(existing, scan, tuning: tuning));
+  Set<String>? cutOffPaths,
+) => Isolate.run(() => planLibrarySync(existing, scan, tuning: tuning, cutOffPaths: cutOffPaths));
 
 SongsCompanion _insertRow(ScannedSong s) => SongsCompanion.insert(
   mediaStoreId: s.mediaStoreId,

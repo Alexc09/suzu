@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/undo_snackbar.dart';
+import '../../data/analysis/analysis_running.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../features/library_scan/library_scan_view_model.dart';
@@ -53,8 +54,10 @@ class SongRescueFlow {
 
   Future<Song?> _rowOf(BrokenSong song) async {
     final db = _ref.read(databaseProvider);
-    final query = db.select(db.songs)..where((row) => row.mediaStoreId.equals(song.mediaStoreId));
-    return (await query.get()).firstOrNull;
+    // By path: Android may have given the noted id to another song since.
+    final query = db.select(db.songs)..where((row) => row.path.equals(song.path));
+    final rows = await query.get();
+    return rows.where((row) => !row.isMissing).firstOrNull ?? rows.firstOrNull;
   }
 
   /// True when the song is whole again.
@@ -86,8 +89,21 @@ class SongRescueFlow {
   }
 
   Future<SongPutBackResult> _putBack(BrokenSong song, Song? row) async {
-    final files = _ref.read(playingFileReleaseProvider);
     final songIds = {?row?.id};
+    final result = await _ref
+        .read(libraryRepositoryProvider)
+        .oneAtATime(() => _write(song, row, songIds));
+    // Settled: the song is whole, or its old file is saved elsewhere and the cut-off one stays.
+    final isPutBack = result.outcome == SongPutBackOutcome.putBack;
+    if (isPutBack || result.rescuedPath != null) {
+      unawaited(_readAgain(songIds, isPutBack: isPutBack));
+    }
+    return result;
+  }
+
+  /// Not next to a scan, which would list the file while it changes.
+  Future<SongPutBackResult> _write(BrokenSong song, Song? row, Set<int> songIds) async {
+    final files = _ref.read(playingFileReleaseProvider);
     Future<void> Function()? goBack;
     final SongPutBackResult result;
     try {
@@ -100,17 +116,20 @@ class SongRescueFlow {
       return (outcome: SongPutBackOutcome.failed, rescuedPath: null, otherFilePath: null);
     }
     if (result.outcome == SongPutBackOutcome.putBack) {
-      unawaited(_readAgain(songIds));
+      await _ref
+          .read(analysisControlsProvider)
+          .songFilesChanged({song.mediaStoreId, ?row?.mediaStoreId}.toList(), isSoundSame: false);
     } else {
       await goBack?.call();
     }
     return result;
   }
 
-  /// The library gets the song's old length and tags back, and the player its file.
-  Future<void> _readAgain(Set<int> songIds) async {
-    await _ref.read(libraryScanProvider.notifier).scan();
-    await _ref.read(playingFileReleaseProvider).reload(songIds);
+  /// The library follows the file as it is now, and the player reads a song that was put back again.
+  Future<void> _readAgain(Set<int> songIds, {required bool isPutBack}) async {
+    await _ref.read(libraryScanProvider.notifier).scanAfterChange();
+    await _ref.read(analysisControlsProvider).queueSongs();
+    if (isPutBack) await _ref.read(playingFileReleaseProvider).reload(songIds);
   }
 }
 

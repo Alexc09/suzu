@@ -19,6 +19,7 @@ final libraryScanServiceProvider = Provider<LibraryScanService>(
     ref.watch(libraryRepositoryProvider),
     ref.watch(musicFolderChoicesProvider),
     ref.watch(musicPlacesProvider),
+    () => ref.read(songRescueServiceProvider).findBroken(),
   ),
 );
 
@@ -65,8 +66,8 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
   /// Scans the picked folders. A call while a scan runs joins that scan.
   Future<void> scan() => _runningScan ??= _scan().whenComplete(() => _runningScan = null);
 
-  /// After the places or the ticked folders changed. A scan that runs now may have read the old
-  /// ones already, so another one follows it.
+  /// After the places, the ticked folders or a file changed. A scan that runs now may have read the
+  /// old ones already, so another one follows it.
   Future<void> scanAfterChange() async {
     await _runningScan;
     await scan();
