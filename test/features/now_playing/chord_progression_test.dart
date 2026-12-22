@@ -62,7 +62,7 @@ String? _shownLine(WidgetTester tester) {
 
 const _line = '1-6-2-5 · Turnaround';
 const _numbers = '1-6-2-5';
-const _none = 'No repeating chords found in this song.';
+const _none = 'No repeating chords detected in this song.';
 
 /// The numbers and names in the sheet, from the top.
 List<String> _inBlock(WidgetTester tester) => [

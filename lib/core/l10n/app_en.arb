@@ -3516,7 +3516,7 @@
   "@chordProgressionSpoken": {"description": "Screen reader: the progression's numbers, and its name when it has one.", "placeholders": {"numbers": {"type": "String", "example": "1, 6, 2, 5, Turnaround"}}},
   "chordProgressionText": "These chords repeat in this song. Each number is a step of the scale, and 1 is {note}.",
   "@chordProgressionText": {"description": "Sheet 'Chords of this song': under the progression and its chords.", "placeholders": {"note": {"type": "String", "example": "C"}}},
-  "chordProgressionNone": "No repeating chords found in this song.",
+  "chordProgressionNone": "No repeating chords detected in this song.",
   "@chordProgressionNone": {"description": "Sheet 'Chords of this song': no chord progression covers enough of the song. Never 'found': it sounds like a search."},
   "progressionSongsWithChords": "{count, plural, =1{Only your 1 song with chords can match.} other{Only your {count} songs with chords can match.}}",
   "@progressionSongsWithChords": {"description": "Filter songs in the Library, above the progressions, and the smart playlist rule 'Chord progression' (in progressionRuleHint): only songs whose chords were worked out can match.", "placeholders": {"count": {"type": "int"}}},

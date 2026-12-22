@@ -9293,7 +9293,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chordProgressionNone => 'No repeating chords found in this song.';
+  String get chordProgressionNone => 'No repeating chords detected in this song.';
 
   @override
   String progressionSongsWithChords(int count) {

@@ -12887,7 +12887,7 @@ abstract class AppLocalizations {
   /// Sheet 'Chords of this song': no chord progression covers enough of the song. Never 'found': it sounds like a search.
   ///
   /// In en, this message translates to:
-  /// **'No repeating chords found in this song.'**
+  /// **'No repeating chords detected in this song.'**
   String get chordProgressionNone;
 
   /// Filter songs in the Library, above the progressions, and the smart playlist rule 'Chord progression' (in progressionRuleHint): only songs whose chords were worked out can match.
