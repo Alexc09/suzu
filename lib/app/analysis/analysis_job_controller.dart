@@ -101,7 +101,7 @@ class AnalysisJobController implements AnalysisProgressSource {
     await _drain(isEverythingWanted: true);
   }
 
-  /// Follows the user's choice: queues the songs without tags, or stops the job.
+  /// Follows the user's choice: queues the songs without tags or length, or stops the job.
   Future<void> apply(AnalysisWish wish) => _serial(() async {
     _wish = wish;
     switch (wish) {
@@ -111,7 +111,10 @@ class AnalysisJobController implements AnalysisProgressSource {
         final onlyWhileCharging = wish == AnalysisWish.onlyWhileCharging;
         final cutOffIds = await _cutOffSongIds();
         await _service.start([
-          for (final id in await _queries.presentMediaStoreIdsWithoutAnalysis())
+          for (final id in [
+            ...await _queries.presentMediaStoreIdsWithoutAnalysis(),
+            ...await _queries.presentAnalysedMediaStoreIdsWithoutLength(),
+          ])
             if (!cutOffIds.contains(id)) id,
         ], onlyWhileCharging: onlyWhileCharging);
         await _queueFillIns(onlyWhileCharging: onlyWhileCharging, without: cutOffIds);

@@ -229,6 +229,27 @@ void main() {
     expect(await db.analysisQueries.analysisFor(ids[1]), isNull);
   });
 
+  test(
+    'another song without a length in Android is analysed again, once, which measures it',
+    () async {
+      final ids = await start(count: 1);
+      job.finishNext();
+      await settle();
+      await library().applyScan([
+        scannedSong(1, title: 'Other', durationMs: 0, sizeBytes: 9, hasNoLength: true),
+      ]);
+      Future<int> lengthMs() async => (await library().songsByIds(ids)).single.durationMs;
+      expect(await lengthMs(), 0);
+
+      job.results[1] = phoneResult('Rock---Indie Rock');
+      await analyseTheRest();
+      expect(await lengthMs(), job.results[1]!.timings.audioDuration.inMilliseconds);
+      expect((await db.analysisQueries.analysisFor(ids[0]))?.style1, 'Rock---Indie Rock');
+      await controller.songsChanged();
+      expect(job.pending, isEmpty);
+    },
+  );
+
   test('a cut-off song gets no result and is not queued until it is put back', () async {
     final ids = await start(count: 1);
     rescue.broken.add((mediaStoreId: 1, fileName: 'song 1.mp3', path: scannedSong(1).path));

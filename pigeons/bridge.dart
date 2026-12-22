@@ -45,6 +45,7 @@ class SongRecord {
     this.trackNumber,
     this.year,
     required this.durationMs,
+    required this.hasNoLength,
     required this.sizeBytes,
     required this.mimeType,
     required this.dateAddedSec,
@@ -64,6 +65,9 @@ class SongRecord {
   int? trackNumber;
   int? year;
   int durationMs;
+
+  /// Android has read the file and found no length in it. False with a length of 0: not read yet.
+  bool hasNoLength;
   int sizeBytes;
   String mimeType;
   int dateAddedSec;

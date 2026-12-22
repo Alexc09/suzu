@@ -356,6 +356,7 @@ class SongRecord {
     this.trackNumber,
     this.year,
     required this.durationMs,
+    required this.hasNoLength,
     required this.sizeBytes,
     required this.mimeType,
     required this.dateAddedSec,
@@ -388,6 +389,9 @@ class SongRecord {
 
   int durationMs;
 
+  /// Android has read the file and found no length in it. False with a length of 0: not read yet.
+  bool hasNoLength;
+
   int sizeBytes;
 
   String mimeType;
@@ -411,6 +415,7 @@ class SongRecord {
       trackNumber,
       year,
       durationMs,
+      hasNoLength,
       sizeBytes,
       mimeType,
       dateAddedSec,
@@ -437,10 +442,11 @@ class SongRecord {
       trackNumber: result[10] as int?,
       year: result[11] as int?,
       durationMs: result[12]! as int,
-      sizeBytes: result[13]! as int,
-      mimeType: result[14]! as String,
-      dateAddedSec: result[15]! as int,
-      dateModifiedSec: result[16]! as int,
+      hasNoLength: result[13]! as bool,
+      sizeBytes: result[14]! as int,
+      mimeType: result[15]! as String,
+      dateAddedSec: result[16]! as int,
+      dateModifiedSec: result[17]! as int,
     );
   }
 
@@ -453,7 +459,7 @@ class SongRecord {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(path, other.path) && _deepEquals(relativePath, other.relativePath) && _deepEquals(fileName, other.fileName) && _deepEquals(title, other.title) && _deepEquals(artist, other.artist) && _deepEquals(album, other.album) && _deepEquals(albumArtist, other.albumArtist) && _deepEquals(albumId, other.albumId) && _deepEquals(genre, other.genre) && _deepEquals(trackNumber, other.trackNumber) && _deepEquals(year, other.year) && _deepEquals(durationMs, other.durationMs) && _deepEquals(sizeBytes, other.sizeBytes) && _deepEquals(mimeType, other.mimeType) && _deepEquals(dateAddedSec, other.dateAddedSec) && _deepEquals(dateModifiedSec, other.dateModifiedSec);
+    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(path, other.path) && _deepEquals(relativePath, other.relativePath) && _deepEquals(fileName, other.fileName) && _deepEquals(title, other.title) && _deepEquals(artist, other.artist) && _deepEquals(album, other.album) && _deepEquals(albumArtist, other.albumArtist) && _deepEquals(albumId, other.albumId) && _deepEquals(genre, other.genre) && _deepEquals(trackNumber, other.trackNumber) && _deepEquals(year, other.year) && _deepEquals(durationMs, other.durationMs) && _deepEquals(hasNoLength, other.hasNoLength) && _deepEquals(sizeBytes, other.sizeBytes) && _deepEquals(mimeType, other.mimeType) && _deepEquals(dateAddedSec, other.dateAddedSec) && _deepEquals(dateModifiedSec, other.dateModifiedSec);
   }
 
   @override
@@ -462,7 +468,7 @@ class SongRecord {
 
   @override
   String toString() {
-    return 'SongRecord(mediaStoreId: $mediaStoreId, path: $path, relativePath: $relativePath, fileName: $fileName, title: $title, artist: $artist, album: $album, albumArtist: $albumArtist, albumId: $albumId, genre: $genre, trackNumber: $trackNumber, year: $year, durationMs: $durationMs, sizeBytes: $sizeBytes, mimeType: $mimeType, dateAddedSec: $dateAddedSec, dateModifiedSec: $dateModifiedSec)';
+    return 'SongRecord(mediaStoreId: $mediaStoreId, path: $path, relativePath: $relativePath, fileName: $fileName, title: $title, artist: $artist, album: $album, albumArtist: $albumArtist, albumId: $albumId, genre: $genre, trackNumber: $trackNumber, year: $year, durationMs: $durationMs, hasNoLength: $hasNoLength, sizeBytes: $sizeBytes, mimeType: $mimeType, dateAddedSec: $dateAddedSec, dateModifiedSec: $dateModifiedSec)';
   }
 }
 

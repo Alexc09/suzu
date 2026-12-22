@@ -17,6 +17,7 @@ class SongRecord {
     this.trackNumber,
     this.year,
     required this.durationMs,
+    this.hasNoLength = false,
     required this.sizeBytes,
     required this.mimeType,
     required this.dateAddedSec,
@@ -46,6 +47,10 @@ class SongRecord {
   final int? trackNumber;
   final int? year;
   final int durationMs;
+
+  /// Android has read the file and found no length in it (a fragmented M4A without an index). False
+  /// with a length of 0: Android has not read the file yet, so its tags say nothing either.
+  final bool hasNoLength;
   final int sizeBytes;
   final String mimeType;
   final int dateAddedSec;
@@ -67,6 +72,7 @@ class SongRecord {
       other.trackNumber == trackNumber &&
       other.year == year &&
       other.durationMs == durationMs &&
+      other.hasNoLength == hasNoLength &&
       other.sizeBytes == sizeBytes &&
       other.mimeType == mimeType &&
       other.dateAddedSec == dateAddedSec &&
@@ -87,6 +93,7 @@ class SongRecord {
     trackNumber,
     year,
     durationMs,
+    hasNoLength,
     sizeBytes,
     mimeType,
     dateAddedSec,

@@ -17,6 +17,7 @@ ScannedSong scannedSongFromRecord(SongRecord record) => ScannedSong(
   trackNumber: record.trackNumber,
   year: record.year,
   durationMs: record.durationMs,
+  hasNoLength: record.hasNoLength,
   sizeBytes: record.sizeBytes,
   mimeType: record.mimeType,
   dateAddedSec: record.dateAddedSec,

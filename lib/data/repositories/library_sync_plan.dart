@@ -18,6 +18,7 @@ class LibrarySyncPlan {
     this.changedFileMediaStoreIds = const [],
     this.trimmedSongIds = const {},
     this.settledTrimPaths = const [],
+    this.songIdsWithoutLength = const {},
   });
 
   final List<ScannedSong> newSongs;
@@ -57,6 +58,10 @@ class LibrarySyncPlan {
   /// The noted trims whose file has changed, cut or not: their notes can go. While a file looks as
   /// before its note stays, as Android may not have read the cut file yet.
   final List<String> settledTrimPaths;
+
+  /// Rows whose length may be the old file's, while Android finds none in the new one: it goes, and
+  /// the song is analysed again, which measures it.
+  final Set<int> songIdsWithoutLength;
 }
 
 /// Compares a scan with the songs table.
@@ -71,7 +76,7 @@ class LibrarySyncPlan {
 /// ([_canBeJudged]), so that a later scan still compares with the whole old file.
 ///
 /// An unchanged file keeps its row's length: Trim song measures it, and Android only guesses it for an
-/// MP3 without a length header.
+/// MP3 without a length header. What a changed file without a length gets: [_lengthOf].
 ///
 /// A file that a trim cut right before the app was closed ([unfinishedTrims]: its new length by path)
 /// is the song of its row, when its title and about that length say so.
@@ -93,6 +98,7 @@ LibrarySyncPlan planLibrarySync(
   final changedFileMediaStoreIds = <int>[];
   final trimmedSongIds = <int>{};
   final settledTrimPaths = <String>[];
+  final songIdsWithoutLength = <int>{};
   final changedFileIds = <int>{};
   final albumIdsOfChangedFiles = <int>{};
   final knownMediaStoreIds = {for (final row in existing) row.mediaStoreId};
@@ -115,14 +121,12 @@ LibrarySyncPlan planLibrarySync(
       changedFileIds.add(found.mediaStoreId);
       albumIdsOfChangedFiles.addAll([row.albumId, found.albumId]);
     }
-    final scanned = !canBeJudged
-        ? _withFactsOf(row, found)
-        : _isUnchangedFile(row, found) && row.durationMs > 0
-        ? found.withLength(row.durationMs)
-        : found;
+    final trimmedMs = unfinishedTrims[found.path];
+    final scanned = canBeJudged
+        ? found.withLength(_lengthOf(row, found, trimmedMs))
+        : _withFactsOf(row, found);
     final isMoved = row.mediaStoreId != scanned.mediaStoreId;
     if (isMoved) haveMediaStoreIdsMoved = true;
-    final trimmedMs = unfinishedTrims[scanned.path];
     final isChanged = !_hasSameSize(row, scanned) || row.durationMs != scanned.durationMs;
     if (trimmedMs != null && isChanged) settledTrimPaths.add(scanned.path);
     final isTrimmed =
@@ -136,7 +140,12 @@ LibrarySyncPlan planLibrarySync(
       otherSongIds.add(row.id);
       if (!_hasSameTitle(row, scanned)) otherSongIdsWithNewTitle.add(row.id);
     }
-    if (isOther || isTrimmed || (isMoved && knownMediaStoreIds.contains(scanned.mediaStoreId))) {
+    final hasLostLength = row.durationMs > 0 && scanned.durationMs <= 0;
+    if (hasLostLength) songIdsWithoutLength.add(row.id);
+    if (isOther ||
+        isTrimmed ||
+        hasLostLength ||
+        (isMoved && knownMediaStoreIds.contains(scanned.mediaStoreId))) {
       otherSoundMediaStoreIds.add(scanned.mediaStoreId);
     } else if (row.sizeBytes != scanned.sizeBytes || row.durationMs != scanned.durationMs) {
       changedFileMediaStoreIds.add(scanned.mediaStoreId);
@@ -169,18 +178,34 @@ LibrarySyncPlan planLibrarySync(
     changedFileMediaStoreIds: changedFileMediaStoreIds,
     trimmedSongIds: trimmedSongIds,
     settledTrimPaths: settledTrimPaths,
+    songIdsWithoutLength: songIdsWithoutLength,
   );
 }
 
 /// Whether what the scan found says something about the song of [row]. Not when Android has not read
-/// the file yet (it gives 0 where the row has a size or length), and not while the save that cut the
-/// file off can be undone; [cutOffPaths] null: that may be so for each file that looks like another
-/// song.
+/// the file yet (it gives 0 where the row has a size or length, and not because the file has none),
+/// and not while the save that cut the file off can be undone; [cutOffPaths] null: that may be so for
+/// each file that looks like another song, or that changed and has no length to tell.
 bool _canBeJudged(Song row, ScannedSong found, int toleranceMs, Set<String>? cutOffPaths) {
   final isRead =
-      (found.sizeBytes > 0 || row.sizeBytes <= 0) && (found.durationMs > 0 || row.durationMs <= 0);
-  final mayBeCutOff = cutOffPaths?.contains(found.path) ?? _isOtherSong(row, found, toleranceMs);
+      (found.sizeBytes > 0 || row.sizeBytes <= 0) &&
+      (found.durationMs > 0 || found.hasNoLength || row.durationMs <= 0);
+  final mayBeCutOff =
+      cutOffPaths?.contains(found.path) ??
+      (_isOtherSong(row, found, toleranceMs) || (found.hasNoLength && !_hasSameSize(row, found)));
   return isRead && !mayBeCutOff;
+}
+
+/// The length for [row] when its file is [found]. An unchanged file keeps the row's. So does a changed
+/// one in which Android finds no length, while its title is the same: then only tags or the cover
+/// changed (Edit tags has put a new title in the row already). After a trim that the app's end cut
+/// short it is the noted [trimmedMs]. With another title it may be another song: 0, not known.
+int _lengthOf(Song row, ScannedSong found, int? trimmedMs) {
+  final hasRowsLength =
+      _isUnchangedFile(row, found) || (found.hasNoLength && _hasSameSize(row, found));
+  if (hasRowsLength && row.durationMs > 0) return row.durationMs;
+  if (!found.hasNoLength || !_hasSameTitle(row, found)) return found.durationMs;
+  return trimmedMs ?? row.durationMs;
 }
 
 /// Where the file of [found] is, with the tags, size and length of [row].

@@ -19,6 +19,7 @@ class ScannedSong {
     this.genre,
     this.trackNumber,
     this.year,
+    this.hasNoLength = false,
   });
 
   final int mediaStoreId;
@@ -36,6 +37,10 @@ class ScannedSong {
   final int? trackNumber;
   final int? year;
   final int durationMs;
+
+  /// Android has read the file and found no length in it (a fragmented M4A without an index). False
+  /// with a length of 0: Android has not read the file yet, so its tags say nothing either.
+  final bool hasNoLength;
   final int sizeBytes;
   final String mimeType;
   final int dateAddedSec;
@@ -59,5 +64,6 @@ class ScannedSong {
     mimeType: mimeType,
     dateAddedSec: dateAddedSec,
     dateModifiedSec: dateModifiedSec,
+    hasNoLength: hasNoLength,
   );
 }

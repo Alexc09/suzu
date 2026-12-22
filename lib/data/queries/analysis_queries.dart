@@ -197,6 +197,11 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase> with _$AnalysisQueri
     return [for (final row in await query.get()) row.read(songs.mediaStoreId)!];
   }
 
+  /// MediaStore ids of present songs that are analysed but have no length: a new full analysis
+  /// measures it.
+  Future<List<int>> presentAnalysedMediaStoreIdsWithoutLength() =>
+      _presentMediaStoreIds(songs.durationMs.equals(0));
+
   /// Present songs with these MediaStore ids, by MediaStore id, with the source of their
   /// analysis row (null when they have none) and whether their length is known.
   Future<Map<int, ({int songId, AnalysisSource? source, bool hasLength})>>

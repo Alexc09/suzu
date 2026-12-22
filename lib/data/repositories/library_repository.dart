@@ -126,7 +126,7 @@ class LibraryRepository {
       inserts: [for (final song in plan.newSongs) _insertRow(song)],
       updatesById: {
         for (final MapEntry(key: id, value: song) in plan.changedSongs.entries)
-          id: _updateRow(song),
+          id: _updateRow(song, hasLostLength: plan.songIdsWithoutLength.contains(id)),
       },
       missingIds: plan.missingSongIds,
       staleResultIds: plan.otherSongIds,
@@ -249,8 +249,8 @@ SongsCompanion _insertRow(ScannedSong s) => SongsCompanion.insert(
 );
 
 /// A length of 0 is one Android does not know: it never replaces the one that the analysis may have
-/// saved since the scan read the rows.
-SongsCompanion _updateRow(ScannedSong s) => _insertRow(s).copyWith(
+/// saved since the scan read the rows, unless that one is an old file's ([hasLostLength]).
+SongsCompanion _updateRow(ScannedSong s, {required bool hasLostLength}) => _insertRow(s).copyWith(
   isMissing: const Value(false),
-  durationMs: s.durationMs > 0 ? Value(s.durationMs) : const Value.absent(),
+  durationMs: s.durationMs > 0 || hasLostLength ? Value(s.durationMs) : const Value.absent(),
 );

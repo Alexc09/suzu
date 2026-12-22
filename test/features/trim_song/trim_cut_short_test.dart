@@ -54,6 +54,7 @@ SongRecord _record(ScannedSong file) => SongRecord(
   mimeType: file.mimeType,
   dateAddedSec: file.dateAddedSec,
   dateModifiedSec: file.dateModifiedSec,
+  hasNoLength: file.hasNoLength,
 );
 
 /// The app is closed after a trim cut the file and before the library knows it. Each app start is
@@ -69,14 +70,16 @@ void main() {
   final whole = scannedSong(1);
 
   /// 200 s cut to 150 s; Android's length is a little off.
-  ScannedSong cut({int durationMs = 149880, String? title, int id = 1}) => scannedSong(
-    id,
-    fileName: 'song 1.mp3',
-    title: title ?? 'Song 1',
-    durationMs: durationMs,
-    sizeBytes: 3000000,
-    dateModifiedSec: 1700000100,
-  );
+  ScannedSong cut({int durationMs = 149880, String? title, int id = 1, bool hasNoLength = false}) =>
+      scannedSong(
+        id,
+        fileName: 'song 1.mp3',
+        title: title ?? 'Song 1',
+        durationMs: durationMs,
+        sizeBytes: 3000000,
+        dateModifiedSec: 1700000100,
+        hasNoLength: hasNoLength,
+      );
 
   setUp(() async {
     db = inMemoryDatabase();
@@ -205,6 +208,17 @@ void main() {
     expect(notes(), isNotNull);
     await scan([cut(), scannedSong(2)]);
     expect(await songOne(), trimmed);
+  });
+
+  test('a cut file in which Android finds no length gets the noted one', () async {
+    await setTempoVersion();
+    await trim(isEndedAfterCut: true);
+    final files = [cut(durationMs: 0, hasNoLength: true), scannedSong(2)];
+    await scan(files);
+    expect(await songOne(), ('Pop---K-pop', 0, null, 150000));
+    expect(notes(), isNull);
+    await scan(files);
+    expect((await songOne()).$4, 150000);
   });
 
   test(

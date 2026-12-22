@@ -585,6 +585,8 @@ data class SongRecord (
   val trackNumber: Long? = null,
   val year: Long? = null,
   val durationMs: Long,
+  /** Android has read the file and found no length in it. False with a length of 0: not read yet. */
+  val hasNoLength: Boolean,
   val sizeBytes: Long,
   val mimeType: String,
   val dateAddedSec: Long,
@@ -606,11 +608,12 @@ data class SongRecord (
       val trackNumber = pigeonVar_list[10] as Long?
       val year = pigeonVar_list[11] as Long?
       val durationMs = pigeonVar_list[12] as Long
-      val sizeBytes = pigeonVar_list[13] as Long
-      val mimeType = pigeonVar_list[14] as String
-      val dateAddedSec = pigeonVar_list[15] as Long
-      val dateModifiedSec = pigeonVar_list[16] as Long
-      return SongRecord(mediaStoreId, path, relativePath, fileName, title, artist, album, albumArtist, albumId, genre, trackNumber, year, durationMs, sizeBytes, mimeType, dateAddedSec, dateModifiedSec)
+      val hasNoLength = pigeonVar_list[13] as Boolean
+      val sizeBytes = pigeonVar_list[14] as Long
+      val mimeType = pigeonVar_list[15] as String
+      val dateAddedSec = pigeonVar_list[16] as Long
+      val dateModifiedSec = pigeonVar_list[17] as Long
+      return SongRecord(mediaStoreId, path, relativePath, fileName, title, artist, album, albumArtist, albumId, genre, trackNumber, year, durationMs, hasNoLength, sizeBytes, mimeType, dateAddedSec, dateModifiedSec)
     }
   }
   fun toList(): List<Any?> {
@@ -628,6 +631,7 @@ data class SongRecord (
       trackNumber,
       year,
       durationMs,
+      hasNoLength,
       sizeBytes,
       mimeType,
       dateAddedSec,
@@ -642,7 +646,7 @@ data class SongRecord (
       return true
     }
     val other = other as SongRecord
-    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.path, other.path) && BridgePigeonUtils.deepEquals(this.relativePath, other.relativePath) && BridgePigeonUtils.deepEquals(this.fileName, other.fileName) && BridgePigeonUtils.deepEquals(this.title, other.title) && BridgePigeonUtils.deepEquals(this.artist, other.artist) && BridgePigeonUtils.deepEquals(this.album, other.album) && BridgePigeonUtils.deepEquals(this.albumArtist, other.albumArtist) && BridgePigeonUtils.deepEquals(this.albumId, other.albumId) && BridgePigeonUtils.deepEquals(this.genre, other.genre) && BridgePigeonUtils.deepEquals(this.trackNumber, other.trackNumber) && BridgePigeonUtils.deepEquals(this.year, other.year) && BridgePigeonUtils.deepEquals(this.durationMs, other.durationMs) && BridgePigeonUtils.deepEquals(this.sizeBytes, other.sizeBytes) && BridgePigeonUtils.deepEquals(this.mimeType, other.mimeType) && BridgePigeonUtils.deepEquals(this.dateAddedSec, other.dateAddedSec) && BridgePigeonUtils.deepEquals(this.dateModifiedSec, other.dateModifiedSec)
+    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.path, other.path) && BridgePigeonUtils.deepEquals(this.relativePath, other.relativePath) && BridgePigeonUtils.deepEquals(this.fileName, other.fileName) && BridgePigeonUtils.deepEquals(this.title, other.title) && BridgePigeonUtils.deepEquals(this.artist, other.artist) && BridgePigeonUtils.deepEquals(this.album, other.album) && BridgePigeonUtils.deepEquals(this.albumArtist, other.albumArtist) && BridgePigeonUtils.deepEquals(this.albumId, other.albumId) && BridgePigeonUtils.deepEquals(this.genre, other.genre) && BridgePigeonUtils.deepEquals(this.trackNumber, other.trackNumber) && BridgePigeonUtils.deepEquals(this.year, other.year) && BridgePigeonUtils.deepEquals(this.durationMs, other.durationMs) && BridgePigeonUtils.deepEquals(this.hasNoLength, other.hasNoLength) && BridgePigeonUtils.deepEquals(this.sizeBytes, other.sizeBytes) && BridgePigeonUtils.deepEquals(this.mimeType, other.mimeType) && BridgePigeonUtils.deepEquals(this.dateAddedSec, other.dateAddedSec) && BridgePigeonUtils.deepEquals(this.dateModifiedSec, other.dateModifiedSec)
   }
 
   override fun hashCode(): Int {
@@ -660,6 +664,7 @@ data class SongRecord (
     result = 31 * result + BridgePigeonUtils.deepHash(this.trackNumber)
     result = 31 * result + BridgePigeonUtils.deepHash(this.year)
     result = 31 * result + BridgePigeonUtils.deepHash(this.durationMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.hasNoLength)
     result = 31 * result + BridgePigeonUtils.deepHash(this.sizeBytes)
     result = 31 * result + BridgePigeonUtils.deepHash(this.mimeType)
     result = 31 * result + BridgePigeonUtils.deepHash(this.dateAddedSec)
@@ -667,7 +672,7 @@ data class SongRecord (
     return result
   }
   override fun toString(): String {
-    return "SongRecord(mediaStoreId=$mediaStoreId, path=$path, relativePath=$relativePath, fileName=$fileName, title=$title, artist=$artist, album=$album, albumArtist=$albumArtist, albumId=$albumId, genre=$genre, trackNumber=$trackNumber, year=$year, durationMs=$durationMs, sizeBytes=$sizeBytes, mimeType=$mimeType, dateAddedSec=$dateAddedSec, dateModifiedSec=$dateModifiedSec)"
+    return "SongRecord(mediaStoreId=$mediaStoreId, path=$path, relativePath=$relativePath, fileName=$fileName, title=$title, artist=$artist, album=$album, albumArtist=$albumArtist, albumId=$albumId, genre=$genre, trackNumber=$trackNumber, year=$year, durationMs=$durationMs, hasNoLength=$hasNoLength, sizeBytes=$sizeBytes, mimeType=$mimeType, dateAddedSec=$dateAddedSec, dateModifiedSec=$dateModifiedSec)"
   }
 }
 

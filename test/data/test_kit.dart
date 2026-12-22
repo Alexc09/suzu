@@ -48,6 +48,7 @@ ScannedSong scannedSong(
   int dateModifiedSec = 1700000000,
   int sizeBytes = 4000000,
   String storage = '/storage/emulated/0/',
+  bool hasNoLength = false,
 }) {
   final folder = relativePath ?? 'Music/Test/';
   final name = fileName ?? 'song $mediaStoreId.mp3';
@@ -66,6 +67,7 @@ ScannedSong scannedSong(
     mimeType: 'audio/mpeg',
     dateAddedSec: 1700000000,
     dateModifiedSec: dateModifiedSec,
+    hasNoLength: hasNoLength,
   );
 }
 

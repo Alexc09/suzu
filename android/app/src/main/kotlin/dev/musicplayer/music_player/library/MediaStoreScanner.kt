@@ -89,11 +89,22 @@ class MediaStoreScanner(private val contentResolver: ContentResolver) {
             trackNumber = (track % DISC_MULTIPLIER).takeIf { it > 0 },
             year = year.takeIf { it > 0 },
             durationMs = long(MediaStore.Audio.Media.DURATION),
+            hasNoLength = hasNoLength(cursor),
             sizeBytes = long(MediaStore.Audio.Media.SIZE),
             mimeType = string(MediaStore.Audio.Media.MIME_TYPE),
             dateAddedSec = long(MediaStore.Audio.Media.DATE_ADDED),
             dateModifiedSec = long(MediaStore.Audio.Media.DATE_MODIFIED),
         )
+    }
+
+    /**
+     * Android's scanner clears the length before it reads a file, and writes 0 when the file it could read
+     * gives none (a fragmented M4A without an index). So an empty length means: not read, or not readable.
+     * Before Android 10 the scanner wrote 0 in both cases.
+     */
+    private fun hasNoLength(cursor: Cursor): Boolean {
+        val index = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !cursor.isNull(index) && cursor.getLong(index) == 0L
     }
 
     private fun songProjection(): Array<String> {

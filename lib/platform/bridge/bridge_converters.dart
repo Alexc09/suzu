@@ -23,6 +23,7 @@ SongRecord songRecordFromBridge(pg.SongRecord song) => SongRecord(
   trackNumber: song.trackNumber,
   year: song.year,
   durationMs: song.durationMs,
+  hasNoLength: song.hasNoLength,
   sizeBytes: song.sizeBytes,
   mimeType: song.mimeType,
   dateAddedSec: song.dateAddedSec,
