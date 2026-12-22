@@ -23,4 +23,18 @@ class SongLoudnessStoreTest {
         assertEquals(-14.25, store.measuredLufs(3L)!!, 1e-6)
         assertNull(store.measuredLufs(4L))
     }
+
+    @Test
+    fun aListenerHearsWhichSongWasSavedUntilItIsRemoved() {
+        val saved = mutableListOf<Long?>()
+        val listener: (Long?) -> Unit = { saved += it }
+        store.addSaveListener(listener)
+        store.saveMeasured(1L, -12.0)
+        store.saveAllMeasured(mapOf(2L to -9.5))
+        assertEquals(listOf(1L, null), saved)
+
+        store.removeSaveListener(listener)
+        store.saveMeasured(1L, null)
+        assertEquals(listOf(1L, null), saved)
+    }
 }

@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import 'app_menu.dart';
 import 'app_top_bar.dart';
 import 'overhang.dart';
+import 'route_opening_builder.dart';
 import 'tab_change.dart';
 import 'top_bar_done.dart';
 
@@ -52,6 +53,7 @@ class TabPageScaffold extends StatefulWidget {
     this.contentKey,
     this.scrollController,
     this.done,
+    this.buildsAheadOnlyOnceOpen = false,
   });
 
   final String? title;
@@ -84,6 +86,10 @@ class TabPageScaffold extends StatefulWidget {
 
   /// Takes the place of Search and ⋮ while the page is in a mode of its own.
   final TopBarDone? done;
+
+  /// For a page whose rows come in while it still slides in: until it is there, only the rows on
+  /// the screen are built, and the ones just below it after that.
+  final bool buildsAheadOnlyOnceOpen;
 
   @override
   State<TabPageScaffold> createState() => _TabPageScaffoldState();
@@ -230,6 +236,22 @@ class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProv
 
   Widget _content(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
+    final slivers = [
+      // Under a header the space stays, so a TabPagePinnedHeader stops below it.
+      if (widget.hero case final hero?)
+        SliverToBoxAdapter(child: hero.child)
+      else if (widget.header != null)
+        PinnedHeaderSliver(child: SizedBox(height: padding.top))
+      else
+        SliverToBoxAdapter(child: SizedBox(height: padding.top)),
+      ...widget.slivers,
+      SliverToBoxAdapter(child: SizedBox(height: padding.bottom + AppSizes.scrollEndGap)),
+    ];
+    CustomScrollView scrollView({ScrollCacheExtent? cache}) => CustomScrollView(
+      controller: widget.scrollController,
+      scrollCacheExtent: cache,
+      slivers: slivers,
+    );
     final list = RepaintBoundary(
       key: _contentBoundary,
       child: NotificationListener<ScrollNotification>(
@@ -241,22 +263,12 @@ class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProv
             removeTop: true,
             child: _TopBarTintScope(
               isScrolled: _isScrolled,
-              child: CustomScrollView(
-                controller: widget.scrollController,
-                slivers: [
-                  // Under a header the space stays, so a TabPagePinnedHeader stops below it.
-                  if (widget.hero case final hero?)
-                    SliverToBoxAdapter(child: hero.child)
-                  else if (widget.header != null)
-                    PinnedHeaderSliver(child: SizedBox(height: padding.top))
-                  else
-                    SliverToBoxAdapter(child: SizedBox(height: padding.top)),
-                  ...widget.slivers,
-                  SliverToBoxAdapter(
-                    child: SizedBox(height: padding.bottom + AppSizes.scrollEndGap),
-                  ),
-                ],
-              ),
+              child: widget.buildsAheadOnlyOnceOpen
+                  ? RouteOpeningBuilder(
+                      builder: (context, isOpening) =>
+                          scrollView(cache: isOpening ? const ScrollCacheExtent.pixels(0) : null),
+                    )
+                  : scrollView(),
             ),
           ),
         ),

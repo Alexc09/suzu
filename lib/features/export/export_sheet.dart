@@ -37,7 +37,7 @@ class ExportSheet extends ConsumerWidget {
           padding: const EdgeInsets.all(AppSpacing.xl),
           child: state.isLoading
               ? Center(child: CircularProgressIndicator(semanticsLabel: l10n.loading))
-              : Text(state.loadError != null ? l10n.exportLoadFailed : l10n.exportNothing),
+              : Text(exportEmptyText(l10n, state.loadError)),
         ),
       );
     }

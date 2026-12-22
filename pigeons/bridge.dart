@@ -882,6 +882,48 @@ class SoundState {
   List<SoundOutput> outputs;
 }
 
+/// Where a song's loudness comes from: the file's ReplayGain tag or the phone's measurement. The
+/// other two have neither, so a typical loudness is assumed: the song was not measured yet, or
+/// measuring it failed (silent, too short or damaged; the analysis job does not keep which).
+enum LoudnessOrigin { tag, measured, notMeasuredYet, cantBeMeasured }
+
+/// How loud a song is and what loudness levelling does to it on the output in use.
+class LevelledSong {
+  LevelledSong({
+    required this.loudnessLufs,
+    required this.origin,
+    required this.isLevellingOn,
+    required this.targetLufs,
+    required this.gainDb,
+    required this.missingDb,
+    required this.isFromNextStart,
+    required this.outputKind,
+    required this.outputName,
+  });
+
+  double loudnessLufs;
+  LoudnessOrigin origin;
+
+  /// The switch and target of the output in use.
+  bool isLevellingOn;
+  double targetLufs;
+
+  /// How much the player turns the song up (above 0) or down; 0 while levelling is off.
+  double gainDb;
+
+  /// What the limits of the gain leave out: above 0 the song stays that much softer than the
+  /// target, below 0 that much louder. 0 when the song reaches the target or levelling is off.
+  double missingDb;
+
+  /// The song is in the player with an older loudness (it was measured since), so this gain comes
+  /// the next time it starts.
+  bool isFromNextStart;
+
+  /// The output in use, named as in [SoundOutput].
+  SoundOutputKind outputKind;
+  String outputName;
+}
+
 @HostApi()
 abstract class SoundHostApi {
   @async
@@ -918,12 +960,22 @@ abstract class SoundHostApi {
   /// Flutter is not running. Returns when it is on the disk.
   @async
   void replaceSongTempos(Map<int, double> bpmByMediaStoreId);
+
+  /// How loud a song is and what levelling does to it, playing or not. Reads the file's tags.
+  /// Null when the file can't be read.
+  @async
+  LevelledSong? getLevelledSong(int songId, int mediaStoreId);
 }
 
 /// Kotlin → Flutter: sent when the output changes or a new device connects.
 @FlutterApi()
 abstract class SoundEvents {
   void onSoundStateChanged(SoundState state);
+
+  /// The answers of [SoundHostApi.getLevelledSong] may be different now: another output, switch,
+  /// target or measurement, or the player started a song. [mediaStoreId]: the only song it is
+  /// about (measured, failed or queued again); null when it may be any song.
+  void onLevellingChanged(int? mediaStoreId);
 }
 
 // Sound effects: one set for every song and output.

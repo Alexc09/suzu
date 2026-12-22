@@ -7,7 +7,8 @@ import 'package:music_player/data/logic/smart_rules.dart';
 import 'package:music_player/data/logic/song_facts.dart';
 import 'package:music_player/data/queries/library_song.dart';
 
-/// Smart playlists' rules: the JSON codec and the matching of all 15 fields (made-up songs).
+/// Smart playlists' rules: the JSON codec and the matching of the fields (chord
+/// progressions: progression_rules_test.dart) (made-up songs).
 
 LibrarySong _song(
   int id,
@@ -409,13 +410,16 @@ void main() {
       final plain = [
         _list(SmartField.artist, ['Kim']),
       ];
-      expect(isSmartCountSoFar(ai, isAnalysisRunning: true), isTrue);
-      expect(isSmartCountSoFar(ai, isAnalysisRunning: false), isFalse);
-      expect(isSmartCountSoFar(plain, isAnalysisRunning: true), isFalse);
-      expect(
-        isSmartCountSoFar([_list(SmartField.mood, const [])], isAnalysisRunning: true),
-        isFalse,
+      SmartSoFar? soFar(List<SmartRule> rules, {bool isRunning = true}) => smartSoFarOf(
+        rules,
+        isAnalysisRunning: isRunning,
+        isWaitingForProgressions: false,
+        hasProgressionsFailed: false,
       );
+      expect(soFar(ai), SmartSoFar.analysis);
+      expect(soFar(ai, isRunning: false), isNull);
+      expect(soFar(plain), isNull);
+      expect(soFar([_list(SmartField.mood, const [])]), isNull);
     });
   });
 

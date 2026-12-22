@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,11 +24,13 @@ import 'package:music_player/features/now_playing/now_playing_cover.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/song_info_seams.dart';
 import 'package:music_player/features/now_playing/now_playing_background.dart';
+import 'package:music_player/features/now_playing/now_playing_body.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
 import 'package:music_player/features/now_playing/now_playing_quick_actions.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/models.dart';
+import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -670,6 +674,42 @@ void main() {
     await finish(tester);
   });
 
+  // The page was built 3 times in its first 3 frames, which made it open with late frames.
+  testWidgets('while it opens, the page is built once and its parts once more for the tags', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(
+      app(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(NowPlayingPage.route()),
+            child: const Text('Open Now playing'),
+          ),
+        ),
+      ),
+    );
+    var pageBuilds = 0;
+    var bodyBuilds = 0;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget is NowPlayingPage) pageBuilds++;
+      if (element.widget is NowPlayingBody) bodyBuilds++;
+    };
+    try {
+      await tester.tap(find.text('Open Now playing'));
+      await settle(tester);
+    } finally {
+      debugOnRebuildDirtyWidget = null;
+    }
+    expect(find.byType(AiTagChip), findsOneWidget, reason: 'the tags have come in');
+    final background = tester.widget<NowPlayingBackground>(find.byType(NowPlayingBackground));
+    expect(background.art?.title, 'Paper Lanterns', reason: 'the background has the song');
+    expect(pageBuilds, 1);
+    expect(bodyBuilds, 2);
+    await finish(tester);
+  });
+
   // Review R2-E03: the snackbar after the heart or shuffle hid the Queue, Sound, Speed and Lyrics
   // buttons for 4 s. Now playing is opened as a page over another one, as in the app.
   const portrait = Size(1080, 2340);
@@ -776,6 +816,55 @@ void main() {
     await settle(tester);
     expect(player.state.positionMs, 0);
     expect(shown(), 0);
+    await finish(tester);
+  });
+
+  testWidgets('Song info shows the loudness and follows a change while it is open', (tester) async {
+    const levelled = LevelledSong(
+      loudnessLufs: -22.5,
+      origin: LoudnessOrigin.measured,
+      isLevellingOn: true,
+      targetLufs: -14,
+      gainDb: 8.5,
+      missingDb: 0,
+      isFromNextStart: false,
+      outputKind: SoundOutputKind.phoneSpeaker,
+      outputName: '',
+    );
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.runAsync(
+      () => db.analysisQueries.updateAll({
+        ids.first: const SongAnalysisCompanion(
+          loudnessVersion: Value(1),
+          loudnessLufs: Value(-22.5),
+        ),
+      }),
+    );
+    final answer = Completer<void>();
+    final sound = FakeSoundService()
+      ..levelledSongs[ids.first] = levelled
+      ..levelledSongDelay = answer.future;
+    addTearDown(sound.dispose);
+    await tester.pumpWidget(app(overrides: [soundServiceProvider.overrideWithValue(sound)]));
+    await settle(tester);
+    await tapText(tester, 'Song info');
+    // The card is there before the file's tag is read, and nothing moves after.
+    expect(find.text('Loudness'), findsOneWidget);
+    final fileRow = tester.getTopLeft(find.text('File'));
+    answer.complete();
+    await settle(tester);
+    expect(find.text('−22.5 LUFS'), findsOneWidget);
+    expect(find.textContaining('makes it 8.5 dB louder on Phone speaker'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('File')), fileRow);
+    expect(
+      tester.getTopLeft(find.text('Loudness')).dy,
+      inExclusiveRange(tester.getTopLeft(find.text('Energy')).dy, fileRow.dy),
+    );
+
+    sound.setLevelledSong(ids.first, levelled.copyWith(targetLufs: -18, gainDb: 4.5));
+    await settle(tester);
+    expect(find.textContaining('4.5 dB louder'), findsOneWidget);
     await finish(tester);
   });
 

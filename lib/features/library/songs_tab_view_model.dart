@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/logic/song_filter.dart';
 import 'package:music_player/data/logic/song_sort.dart';
 import 'package:music_player/data/settings/library_sort_store.dart';
@@ -70,7 +71,7 @@ class SongsTabView {
   final List<int> songIdsInOrder;
   final int totalSongCount;
 
-  /// Filters are on and apply (all but the rating need AI features on and analysis started).
+  /// Filters are on and apply (all but the rating and the chord progression need AI features on and analysis started).
   final bool isFilterActive;
 
   int get shownSongCount => songIdsInOrder.length;
@@ -92,11 +93,21 @@ final songsTabProvider = FutureProvider<SongsTabView>((ref) async {
   final starsBySongId = selection.minStars == null
       ? const <int, int>{}
       : await ref.watch(songRatingsProvider.future);
+  final progressionsBySongId = selection.progressions.isEmpty
+      ? const <int, Set<String>>{}
+      : (await ref.watch(libraryProgressionsProvider.future)).namesBySongId;
   final isFilterActive = !selection.isEmpty;
   final shown = isFilterActive
       ? [
           for (final song in songs)
-            if (passesFilter(song, tagsBySongId[song.id], starsBySongId[song.id], selection)) song,
+            if (passesFilter(
+              song,
+              tagsBySongId[song.id],
+              starsBySongId[song.id],
+              selection,
+              progressions: progressionsBySongId[song.id],
+            ))
+              song,
         ]
       : songs;
   final entries = await sortSongsOffFrame(shown, sort);

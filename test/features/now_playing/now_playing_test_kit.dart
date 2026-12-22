@@ -112,6 +112,11 @@ class RecordingNowPlayingHost implements NowPlayingHost {
   @override
   void openEffects(BuildContext context) => openEffectsCount++;
 
+  int openLevellingCount = 0;
+
+  @override
+  void openLevelling(BuildContext context) => openLevellingCount++;
+
   int openChordSettingsCount = 0;
 
   @override

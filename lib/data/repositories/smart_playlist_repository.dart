@@ -168,7 +168,8 @@ class SmartPlaylistRepository {
   }
 
   /// Everything the rules look at: present songs, their AI tags after fixes (key included),
-  /// favourites, ratings and all-time play counts.
+  /// favourites, ratings and all-time play counts. Without the chord progressions
+  /// ([SmartLibrary.withProgressions]).
   Future<SmartLibrary> loadLibrary() async {
     final songs = await _db.songQueries.watchLibrarySongs().first;
     final facts = await _facts.libraryFacts();

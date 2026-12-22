@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/chords/library_progressions_repository.dart';
 import '../../data/logic/entry_order.dart';
 import '../../data/logic/song_filter.dart';
 import '../../data/logic/song_sort.dart';
@@ -162,9 +163,19 @@ final shownSongsProvider = FutureProvider.autoDispose.family<ShownSongs?, Playli
   if (!selection.isEmpty) {
     final tags = selection.needsTags ? ref.watch(libraryTagsProvider).value?.filterTags : null;
     final stars = selection.minStars == null ? null : ref.watch(songRatingsProvider).value;
+    final progressions = selection.progressions.isEmpty
+        ? null
+        : ref.watch(libraryProgressionsProvider).value?.namesBySongId;
     places = [
       for (final (place, song) in songs.indexed)
-        if (passesFilter(song, tags?[song.id], stars?[song.id], selection)) place,
+        if (passesFilter(
+          song,
+          tags?[song.id],
+          stars?[song.id],
+          selection,
+          progressions: progressions?[song.id],
+        ))
+          place,
     ];
   }
   final passing = places == null ? songs : [for (final place in places) songs[place]];

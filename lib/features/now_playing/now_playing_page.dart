@@ -21,6 +21,10 @@ import 'opening/now_playing_route.dart';
 import 'opening/opening_part.dart';
 import 'snack_bar_place.dart';
 
+/// Where the page's Scaffold, the cover, and the lyrics or chords are on screen. Now playing's
+/// snackbars float over the cover or the lyrics, and their margin counts from the page.
+typedef _ScreenPlaces = ({Rect? page, Rect? cover, Rect? pane});
+
 /// Now playing (spec §4.10): the big cover, its lyrics and chords, and the ⋮ menu.
 class NowPlayingPage extends ConsumerStatefulWidget {
   const NowPlayingPage({super.key, this.startsInLyrics = false, this.startsInChords = false});
@@ -57,27 +61,32 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
     }
   }
 
-  /// Where the cover and the lyrics or chords are on screen; Now playing's snackbars float over
-  /// them.
-  Rect? _coverRect;
-  Rect? _paneRect;
+  /// Only the theme that places the snackbars follows it: building the whole page again when the
+  /// places are first known made its opening stutter.
+  final ValueNotifier<_ScreenPlaces> _places = ValueNotifier((page: null, cover: null, pane: null));
 
-  /// Where the page's Scaffold is on screen; the snackbar margin counts from it.
-  Rect? _pageRect;
+  @override
+  void dispose() {
+    _places.dispose();
+    super.dispose();
+  }
 
   /// While the page is pulled down its messages move with it, so nothing needs a new place.
   bool get _isDragged => NowPlayingOpening.maybeOf(context)?.drag.isActive ?? false;
 
   void _onPageRect(Rect rect) {
-    if (mounted && !_isDragged && rect != _pageRect) setState(() => _pageRect = rect);
+    if (!mounted || _isDragged) return;
+    _places.value = (page: rect, cover: _places.value.cover, pane: _places.value.pane);
   }
 
   void _onCoverRect(Rect rect) {
-    if (mounted && !_isDragged && rect != _coverRect) setState(() => _coverRect = rect);
+    if (!mounted || _isDragged) return;
+    _places.value = (page: _places.value.page, cover: rect, pane: _places.value.pane);
   }
 
   void _onPaneRect(Rect rect) {
-    if (mounted && !_isDragged && rect != _paneRect) setState(() => _paneRect = rect);
+    if (!mounted || _isDragged) return;
+    _places.value = (page: _places.value.page, cover: _places.value.cover, pane: rect);
   }
 
   /// Grey words are darker here, because the cover shows through behind them (tonal-liquid.css
@@ -94,9 +103,9 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   }
 
   /// The theme with Now playing's snackbar place (see [nowPlayingSnackBarMargin]).
-  ThemeData _themeWithSnackBarPlace(BuildContext context, ThemeData theme) {
-    final art = _mode == NowPlayingMode.cover ? _coverRect : _paneRect;
-    final page = _pageRect;
+  ThemeData _themeWithSnackBarPlace(BuildContext context, ThemeData theme, _ScreenPlaces places) {
+    final art = _mode == NowPlayingMode.cover ? places.cover : places.pane;
+    final page = places.page;
     if (art == null || page == null) return theme;
     final base = theme.snackBarTheme.insetPadding ?? EdgeInsets.zero;
     return theme.copyWith(
@@ -142,7 +151,6 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   Widget build(BuildContext context) {
     final songId = ref.watch(nowPlayingSongIdProvider);
     ref.listen(chordsAskedProvider, (_, _) => setState(() => _mode = NowPlayingMode.chords));
-    final hasCoverBehind = songId != null && ref.watch(coloursFollowSongProvider);
     // Back from the lyrics or the chords goes back to the cover first, as Queue and Sound go back to Now playing
     // (review R2-E02).
     return PopScope(
@@ -150,8 +158,12 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) setState(() => _mode = NowPlayingMode.cover);
       },
-      child: Theme(
-        data: _themeWithSnackBarPlace(context, _withDarkerGrey(Theme.of(context))),
+      child: ValueListenableBuilder(
+        valueListenable: _places,
+        builder: (context, places, page) => Theme(
+          data: _themeWithSnackBarPlace(context, _withDarkerGrey(Theme.of(context)), places),
+          child: page!,
+        ),
         child: RectReporter(
           onRect: _onPageRect,
           // Around the Scaffold, because messages are glass too.
@@ -167,7 +179,7 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        NowPlayingBackground(art: hasCoverBehind ? _art(songId) : null),
+                        _SongBackground(songId: songId),
                         SafeArea(child: songId == null ? const _NothingPlaying() : _body(songId)),
                       ],
                     ),
@@ -189,13 +201,28 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
     onCoverRect: _onCoverRect,
     onPaneRect: _onPaneRect,
   );
+}
 
-  CoverArt _art(int songId) {
+/// Follows the song's details itself, so that they build only the background again, not the page.
+class _SongBackground extends ConsumerWidget {
+  const _SongBackground({required this.songId});
+
+  /// Null when nothing plays.
+  final int? songId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final songId = this.songId;
+    if (songId == null || !ref.watch(coloursFollowSongProvider)) {
+      return const NowPlayingBackground(art: null);
+    }
     final details = ref.watch(nowPlayingSongProvider(songId)).value;
-    return CoverArt(
-      seedKey: '$songId',
-      title: details?.song.title ?? '',
-      artworkBytes: details?.artwork,
+    return NowPlayingBackground(
+      art: CoverArt(
+        seedKey: '$songId',
+        title: details?.song.title ?? '',
+        artworkBytes: details?.artwork,
+      ),
     );
   }
 }

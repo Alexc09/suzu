@@ -4,81 +4,217 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../data/chords/known_progressions.dart';
+import '../../../data/chords/progression_finder.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
+import '../../../shared/song_lists/filter_parts.dart' show SheetGroupLabel;
+import 'chord_name_text.dart';
 import 'chords_view_model.dart';
 import 'shown_chords.dart';
 import 'song_progressions.dart';
 import 'spoken_chord.dart';
 
 /// In the sheet "Chords of this song": the chords that repeat in it, by number and by name, or that
-/// there are none. Nothing while the song has no chords.
+/// there are none (design `tonal-progressions.css`). Nothing while the song has no chords.
 class ChordProgressionBlock extends ConsumerWidget {
   const ChordProgressionBlock({super.key, required this.songId});
 
   final int songId;
 
+  /// `.sgroup` and `.ch-prog`: 16 from the sheet's side, and 16 more to the text.
   static const EdgeInsets _padding = EdgeInsets.fromLTRB(
-    AppSpacing.xl,
-    AppSpacing.sm,
-    AppSpacing.xl,
-    AppSpacing.lg,
+    AppSpacing.lg * 2,
+    AppSpacing.xs,
+    AppSpacing.lg * 2,
+    AppSpacing.md + AppSpacing.lg,
   );
+
+  /// Above each progression and the line under them.
+  static const double _gap = 10;
+  static const double _noneGap = 8;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final found = ref.watch(songProgressionsProvider(songId));
+    final progressions = ref.watch(songProgressionsProvider(songId));
     final view = ref.watch(chordsViewProvider(songId));
-    if (found == null || view is! ChordsReady) return const SizedBox.shrink();
+    if (progressions == null || view is! ChordsReady) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
     final chords = ShownChords(
       timeline: view.timeline,
       settings: ref.watch(chordsSettingsProvider),
       pitchSemitones: ref.watch(speedPitchProvider.select((v) => v.pitchHeard.round())),
     );
-    final large = context.appText.rowTitle.copyWith(color: colors.onSurface);
-    final small = Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
-    return Padding(
-      padding: _padding,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.xs,
-        children: [
-          Semantics(header: true, child: Text(l10n.chordProgression, style: small)),
-          for (final progression in found) ...[
-            Text(progression.line(l10n), semanticsLabel: progression.spoken(l10n), style: large),
-            _ChordRow(chords: chords, steps: progression.steps, style: large),
-          ],
-          Text(
-            found.isEmpty
-                ? l10n.chordProgressionNone
-                : l10n.chordProgressionText(chords.firstNoteName ?? ''),
-            style: small,
+    final inOrderHeard = [...progressions]
+      ..sort((a, b) => a.stretches.first.start.compareTo(b.stretches.first.start));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SheetGroupLabel(l10n.chordProgression),
+        Padding(
+          padding: _padding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (inOrderHeard.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: _noneGap),
+                  child: Text(
+                    l10n.chordProgressionNone,
+                    style: AppChordsText.progressionChords.copyWith(
+                      color: context.colors.onSurface,
+                    ),
+                  ),
+                )
+              else ...[
+                for (final progression in inOrderHeard) ...[
+                  const SizedBox(height: _gap),
+                  _NumbersAndName(progression),
+                  _ChordRow(chords: chords, steps: progression.steps),
+                ],
+                const SizedBox(height: _gap),
+                _StepsNote(firstNote: chords.firstNoteName ?? ''),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "1-6-2-5 Turnaround", or only the numbers.
+class _NumbersAndName extends StatelessWidget {
+  const _NumbersAndName(this.progression);
+
+  final FoundProgression progression;
+
+  /// `.ch-prog-n i { padding: 0 1px }`.
+  static const WidgetSpan _besideDash = WidgetSpan(child: SizedBox(width: 1));
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final numbers = _scaled(context, AppChordsText.progressionNumbers, colors.onSurface);
+    final dash = TextSpan(
+      text: '-',
+      style: TextStyle(color: colors.onSurfaceVariant, fontWeight: AppChordsText.progressionDash),
+    );
+    return _SpokenText(
+      spoken: progression.spoken(l10n),
+      style: numbers,
+      spans: [
+        for (final (index, step) in progression.steps.indexed) ...[
+          if (index > 0) ...[_besideDash, dash, _besideDash],
+          ...chordTextSpans(
+            stepNumber(step.semitones),
+            size: numbers.fontSize!,
+            color: colors.onSurface,
           ),
         ],
-      ),
+        if (progression.nameIn(l10n) case final name?) ...[
+          const WidgetSpan(child: SizedBox(width: AppSpacing.md)),
+          TextSpan(
+            text: name,
+            style: _scaled(context, AppChordsText.progressionName, colors.onSurface),
+          ),
+        ],
+      ],
     );
   }
 }
 
 /// "C – Am – Dm – G".
 class _ChordRow extends StatelessWidget {
-  const _ChordRow({required this.chords, required this.steps, required this.style});
+  const _ChordRow({required this.chords, required this.steps});
 
   final ShownChords chords;
   final List<ProgressionStep> steps;
-  final TextStyle style;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final names = chords.namesOfProgression(steps);
-    return Text(
-      [for (final name in names) '${name.root}${name.rest}'].join(' – '),
-      semanticsLabel: [for (final name in names) spokenChord(l10n, name)].join(', '),
+    final style = _scaled(
+      context,
+      AppChordsText.progressionChords,
+      context.colors.onSurfaceVariant,
+    );
+    return _SpokenText(
+      spoken: [for (final name in names) spokenChord(l10n, name)].join(', '),
       style: style,
+      spans: [
+        for (final (index, name) in names.indexed) ...[
+          if (index > 0) const TextSpan(text: ' – '),
+          _wholeName(name.root + name.rest, style),
+        ],
+      ],
     );
   }
+}
+
+/// "These chords repeat in this song. …, and 1 is D♭."
+class _StepsNote extends StatelessWidget {
+  const _StepsNote({required this.firstNote});
+
+  final String firstNote;
+
+  /// Stands for the note, to see where the translation has it.
+  static const String _notePlace = '\uFFFC';
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final style = _scaled(context, context.appText.note, context.colors.onSurfaceVariant);
+    final parts = l10n.chordProgressionText(_notePlace).split(_notePlace);
+    return _SpokenText(
+      spoken: l10n.chordProgressionText(spokenNote(l10n, firstNote)),
+      style: style,
+      spans: [
+        for (final (index, part) in parts.indexed) ...[
+          if (index > 0) _wholeName(firstNote, style),
+          TextSpan(text: part),
+        ],
+      ],
+    );
+  }
+}
+
+/// [style] at the user's text size: signs that are drawn do not grow by themselves.
+TextStyle _scaled(BuildContext context, TextStyle style, Color color) =>
+    style.copyWith(fontSize: MediaQuery.textScalerOf(context).scale(style.fontSize!), color: color);
+
+/// "D♭maj7", which no line end cuts in two.
+WidgetSpan _wholeName(String name, TextStyle style) => WidgetSpan(
+  alignment: PlaceholderAlignment.baseline,
+  baseline: TextBaseline.alphabetic,
+  child: Text.rich(
+    TextSpan(
+      children: chordTextSpans(name, size: style.fontSize!, color: style.color!),
+    ),
+    style: style,
+    textScaler: TextScaler.noScaling,
+  ),
+);
+
+/// Text with drawn signs, in a [_scaled] style, and what the screen reader says for it.
+class _SpokenText extends StatelessWidget {
+  const _SpokenText({required this.spoken, required this.style, required this.spans});
+
+  final String spoken;
+  final TextStyle style;
+  final List<InlineSpan> spans;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: spoken,
+    excludeSemantics: true,
+    child: Text.rich(
+      TextSpan(children: spans),
+      style: style,
+      textScaler: TextScaler.noScaling,
+    ),
+  );
 }

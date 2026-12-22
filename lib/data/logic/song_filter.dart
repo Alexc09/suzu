@@ -1,3 +1,4 @@
+import '../chords/library_progressions.dart';
 import 'package:flutter/foundation.dart';
 
 import '../queries/library_song.dart';
@@ -53,9 +54,9 @@ class AddedYear {
   int get hashCode => Object.hash(year, andOlder);
 }
 
-/// The groups of the Filter sheet whose picks have a live count, in its order. [added] and
-/// [rating] need no AI tags.
-enum FilterGroup { added, rating, style, language, voice, mood, instrument, tempo }
+/// The groups of the Filter sheet whose picks have a live count, in its order. [added], [rating]
+/// and [progression] need no AI tags.
+enum FilterGroup { added, rating, style, language, voice, mood, instrument, tempo, progression }
 
 /// What the user picked in the Filter sheet. Not saved: Library's resets when the app closes
 /// (spec §6.22), a playlist's when the playlist is left.
@@ -71,6 +72,7 @@ class FilterSelection {
     this.moods = const {},
     this.instruments = const {},
     this.bpm,
+    this.progressions = const {},
   });
 
   static const FilterSelection none = FilterSelection();
@@ -91,10 +93,14 @@ class FilterSelection {
   final Set<InstrumentTag> instruments;
   final BpmRange? bpm;
 
+  /// The names' ids of chord progressions; a song matches when it has any picked one.
+  final Set<String> progressions;
+
   bool get hasName => name.trim().isNotEmpty;
 
   /// The picks that need no AI tags.
-  int get _ownPickCount => (hasName ? 1 : 0) + addedYears.length + (minStars == null ? 0 : 1);
+  int get _ownPickCount =>
+      (hasName ? 1 : 0) + addedYears.length + (minStars == null ? 0 : 1) + progressions.length;
 
   /// How many picks are on (the name, the rating and a tempo range count as one each).
   int get pickCount =>
@@ -112,8 +118,14 @@ class FilterSelection {
   bool get needsTags => pickCount > _ownPickCount;
 
   /// What still applies without the AI's tags (AI features off, or no song analysed yet).
-  FilterSelection get withoutTags =>
-      needsTags ? FilterSelection(name: name, addedYears: addedYears, minStars: minStars) : this;
+  FilterSelection get withoutTags => needsTags
+      ? FilterSelection(
+          name: name,
+          addedYears: addedYears,
+          minStars: minStars,
+          progressions: progressions,
+        )
+      : this;
 
   FilterSelection copyWith({
     String? name,
@@ -125,6 +137,7 @@ class FilterSelection {
     Set<SongMood>? moods,
     Set<InstrumentTag>? instruments,
     BpmRange? Function()? bpm,
+    Set<String>? progressions,
   }) => FilterSelection(
     name: name ?? this.name,
     addedYears: addedYears ?? this.addedYears,
@@ -135,6 +148,7 @@ class FilterSelection {
     moods: moods ?? this.moods,
     instruments: instruments ?? this.instruments,
     bpm: bpm == null ? this.bpm : bpm(),
+    progressions: progressions ?? this.progressions,
   );
 
   FilterSelection toggleAddedYear(AddedYear year) =>
@@ -148,6 +162,8 @@ class FilterSelection {
   FilterSelection toggleMood(SongMood mood) => copyWith(moods: _toggle(moods, mood));
   FilterSelection toggleInstrument(InstrumentTag tag) =>
       copyWith(instruments: _toggle(instruments, tag));
+  FilterSelection toggleProgression(String name) =>
+      copyWith(progressions: _toggle(progressions, name));
 
   @override
   bool operator ==(Object other) =>
@@ -160,7 +176,8 @@ class FilterSelection {
       setEquals(other.voices, voices) &&
       setEquals(other.moods, moods) &&
       setEquals(other.instruments, instruments) &&
-      other.bpm == bpm;
+      other.bpm == bpm &&
+      setEquals(other.progressions, progressions);
 
   @override
   int get hashCode => Object.hash(
@@ -173,6 +190,7 @@ class FilterSelection {
     Object.hashAllUnordered(moods),
     Object.hashAllUnordered(instruments),
     bpm,
+    Object.hashAllUnordered(progressions),
   );
 }
 
@@ -204,10 +222,17 @@ bool matchesName(LibrarySong song, String name) {
   return foldForSearch(song.title).contains(wanted) || foldForSearch(song.artist).contains(wanted);
 }
 
-/// Whether [song] with [tags] and [stars] (null: not rated) passes the whole [selection]. Songs
-/// with no tags (not analysed) pass only while nothing is asked for that needs them.
-bool passesFilter(LibrarySong song, SongFacts? tags, int? stars, FilterSelection selection) =>
-    _passesGroups(song, tags, stars, selection) &&
+/// Whether [song] with [tags], [stars] (null: not rated) and chord [progressions] (null: no chords)
+/// passes the whole [selection]. Songs with no tags (not analysed) pass only while nothing is asked
+/// for that needs them.
+bool passesFilter(
+  LibrarySong song,
+  SongFacts? tags,
+  int? stars,
+  FilterSelection selection, {
+  Set<String>? progressions,
+}) =>
+    _passesGroups(song, tags, stars, progressions, selection) &&
     (!selection.hasName || matchesName(song, selection.name));
 
 /// [passesFilter] without the name, leaving out [skip] (used for the live chip counts).
@@ -215,6 +240,7 @@ bool _passesGroups(
   LibrarySong song,
   SongFacts? tags,
   int? stars,
+  Set<String>? progressions,
   FilterSelection selection, {
   FilterGroup? skip,
 }) {
@@ -226,6 +252,11 @@ bool _passesGroups(
   }
   final minStars = selection.minStars;
   if (skip != FilterGroup.rating && minStars != null && (stars == null || stars < minStars)) {
+    return false;
+  }
+  if (skip != FilterGroup.progression &&
+      selection.progressions.isNotEmpty &&
+      !(progressions ?? const {}).any(selection.progressions.contains)) {
     return false;
   }
   if (tags == null) return !selection.needsTags;
@@ -278,6 +309,8 @@ class FilterCounts {
     required this.voiceCounts,
     required this.moodCounts,
     required this.instrumentCounts,
+    required this.songsWithChordsCount,
+    required this.progressionCounts,
   });
 
   /// Songs that pass the whole selection.
@@ -302,6 +335,12 @@ class FilterCounts {
   final Map<SongVoice, int> voiceCounts;
   final Map<SongMood, int> moodCounts;
   final Map<InstrumentTag, int> instrumentCounts;
+
+  /// The songs of the list that have chords, whatever else is picked.
+  final int songsWithChordsCount;
+
+  /// By every named progression a song of the list has, whatever else is picked.
+  final Map<String, int> progressionCounts;
 }
 
 /// Counts over [songs]: every song of the list, also those without tags.
@@ -310,6 +349,7 @@ FilterCounts countFilterChips({
   required Map<int, SongFacts> tagsBySongId,
   required Map<int, int> starsBySongId,
   required FilterSelection selection,
+  LibraryProgressions progressions = LibraryProgressions.none,
 }) {
   final addedCounts = {for (final choice in addedYearChoices(songs)) choice: 0};
   final starCounts = {for (var n = 1; n <= filterMaxStars; n++) n: 0};
@@ -321,17 +361,27 @@ FilterCounts countFilterChips({
   final voiceCounts = {for (final v in SongVoice.values) v: 0};
   final moodCounts = {for (final m in SongMood.values) m: 0};
   final instrumentCounts = {for (final t in InstrumentTag.values) t: 0};
+  var songsWithChordsCount = 0;
+  final progressionCounts = <String, int>{};
   var matchCount = 0;
   for (final song in songs) {
     final tags = tagsBySongId[song.id];
     final stars = starsBySongId[song.id];
+    final names = progressions.namesBySongId[song.id];
     if (stars != null) hasRatedSongs = true;
+    if (progressions.hasChords(song.id)) songsWithChordsCount++;
+    if (names != null) {
+      for (final name in names) {
+        progressionCounts.putIfAbsent(name, () => 0);
+      }
+    }
     if (tags != null) {
       stylesInList.addAll(tags.styles);
       if (tags.languageCode case final language?) languagesInList.add(language);
     }
     if (selection.hasName && !matchesName(song, selection.name)) continue;
-    bool passes({FilterGroup? skip}) => _passesGroups(song, tags, stars, selection, skip: skip);
+    bool passes({FilterGroup? skip}) =>
+        _passesGroups(song, tags, stars, names, selection, skip: skip);
     if (passes()) matchCount++;
     final yearAdded = yearAddedOf(song);
     if (yearAdded != null && passes(skip: FilterGroup.added)) {
@@ -343,6 +393,11 @@ FilterCounts countFilterChips({
         for (var n = 1; n <= stars; n++) {
           starCounts[n] = starCounts[n]! + 1;
         }
+      }
+    }
+    if (names != null && passes(skip: FilterGroup.progression)) {
+      for (final name in names) {
+        progressionCounts[name] = progressionCounts[name]! + 1;
       }
     }
     if (tags == null) continue;
@@ -382,6 +437,8 @@ FilterCounts countFilterChips({
     voiceCounts: voiceCounts,
     moodCounts: moodCounts,
     instrumentCounts: instrumentCounts,
+    songsWithChordsCount: songsWithChordsCount,
+    progressionCounts: progressionCounts,
   );
 }
 

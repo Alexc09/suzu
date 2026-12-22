@@ -75,6 +75,7 @@ class SoundMixPage extends ConsumerWidget {
       return TabPageScaffold(
         title: l10n.mixesOneTitle,
         hasLargeTitle: false,
+        buildsAheadOnlyOnceOpen: true,
         slivers: const [SliverToBoxAdapter(child: ListSkeleton())],
       );
     }
@@ -88,6 +89,7 @@ class SoundMixPage extends ConsumerWidget {
     final undo = ref.watch(inListUndoProvider);
     return TabPageScaffold(
       title: mix.namesTitle(l10n),
+      buildsAheadOnlyOnceOpen: true,
       menuEntries: [
         if (songIds.isNotEmpty)
           AppMenuItem(

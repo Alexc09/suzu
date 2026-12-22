@@ -167,6 +167,24 @@ object AnalysisJobPlan {
         if (state.failuresBuild == build) state
         else state.copy(failed = emptySet(), failedParts = emptyMap(), failuresBuild = build)
 
+    /**
+     * The job tried to measure the song's loudness and got none, and the song does not wait to be
+     * measured again. The state does not keep why: silent, too short, or a file that failed.
+     */
+    fun hasLoudnessFailed(state: AnalysisJobState, id: Long): Boolean {
+        val hasFailed = id in state.failed || (state.failedParts[id] ?: 0) and SongPart.LOUDNESS.mask != 0
+        return hasFailed && !(id in state.pending && SongPart.LOUDNESS in partsOf(state, id))
+    }
+
+    /** The songs whose [hasLoudnessFailed] differs between [before] and [now]. */
+    fun loudnessFailureChanges(before: AnalysisJobState, now: AnalysisJobState): Set<Long> {
+        if (before.failed === now.failed && before.failedParts === now.failedParts && before.pending === now.pending) {
+            return emptySet()
+        }
+        return (before.failed + before.failedParts.keys + now.failed + now.failedParts.keys)
+            .filterTo(HashSet()) { hasLoudnessFailed(now, it) != hasLoudnessFailed(before, it) }
+    }
+
     fun cancel(state: AnalysisJobState): AnalysisJobState =
         state.copy(
             pending = emptyList(),

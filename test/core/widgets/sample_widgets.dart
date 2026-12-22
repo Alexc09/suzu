@@ -24,8 +24,8 @@ final miniPlayerSample = MiniPlayerViewState(
   title: 'Morning Light',
   artist: 'The Example Band',
   isPlaying: false,
-  progress: 0.2,
 );
+const miniPlayerSampleProgress = AlwaysStoppedAnimation<double>(0.2);
 
 /// One builder per shared widget, so every test variant covers all of them.
 final Map<String, Widget Function()> sharedWidgetSamples = {
@@ -104,6 +104,7 @@ final Map<String, Widget Function()> sharedWidgetSamples = {
     padding: const EdgeInsets.all(12),
     child: MiniPlayer(
       state: miniPlayerSample,
+      progress: miniPlayerSampleProgress,
       onOpen: () {},
       onPlayPause: () {},
       onSkipNext: () {},

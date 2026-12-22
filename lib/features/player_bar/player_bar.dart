@@ -30,6 +30,7 @@ class PlayerBar extends ConsumerWidget {
     final speedPitch = ref.watch(speedPitchProvider);
     return MiniPlayer(
       state: viewState,
+      progress: viewModel.progress,
       onOpen: onOpen,
       onPlayPause: viewModel.playPause,
       onSkipNext: viewModel.skipNext,

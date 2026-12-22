@@ -40,6 +40,9 @@ class KnownProgression {
 
   /// How long each step lasts in relation to the others; null: any length.
   final List<int>? bars;
+
+  /// "1-5-6-4".
+  String get numbers => steps.map((step) => stepNumber(step.semitones)).join('-');
 }
 
 /// Reads the known progressions.

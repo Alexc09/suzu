@@ -52,6 +52,7 @@ void main() {
       expect(t.songTags.matchCloseFrom, 0.70);
       expect(t.queue.pageSize, 30);
       expect(t.queue.similarityShuffleTopCount, 3);
+      expect(t.queue.similarityShuffleFitInPercent, 30);
       expect(t.analysis.saveBatchSongCount, 20);
       expect(t.plays.countMinSeconds, 30);
       expect(t.plays.countMinPercent, 50);
@@ -87,6 +88,7 @@ void main() {
       expect(t.songTags.matchCloseFrom, d.songTags.matchCloseFrom);
       expect(t.queue.pageSize, d.queue.pageSize);
       expect(t.queue.similarityShuffleTopCount, d.queue.similarityShuffleTopCount);
+      expect(t.queue.similarityShuffleFitInPercent, d.queue.similarityShuffleFitInPercent);
       expect(t.mixes.guessMinSongs, d.mixes.guessMinSongs);
       expect(t.labels.moodMinScore, d.labels.moodMinScore);
       expect(t.labels.instrumentTopRank, d.labels.instrumentTopRank);

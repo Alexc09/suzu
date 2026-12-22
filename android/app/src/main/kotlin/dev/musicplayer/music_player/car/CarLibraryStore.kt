@@ -31,13 +31,17 @@ class CarLibraryStore(private val file: File, private val knownSongs: KnownSongs
     /** The saved snapshot, or [CarLibrary.NOTHING_FROM_APP] when there is none yet. */
     fun current(): CarLibrary = cached ?: synchronized(this) { cached ?: read().also(::use) }
 
-    /** Checks [snapshotJson], saves it and tells the listeners. Throws [IllegalArgumentException] for a bad one. */
+    /**
+     * Checks [snapshotJson], saves it with the last list of each smart playlist it has no songs for, and
+     * tells the listeners. Throws [IllegalArgumentException] for a bad one.
+     */
     fun save(snapshotJson: String) {
-        val library = CarLibrary.parse(snapshotJson)
         synchronized(this) {
+            val completeJson = CarLibrary.withLastLists(snapshotJson, current().smartPlaylists)
+            val library = CarLibrary.parse(completeJson)
             file.parentFile?.mkdirs()
             val temporary = File(file.path + TEMPORARY_SUFFIX)
-            temporary.writeText(snapshotJson)
+            temporary.writeText(completeJson)
             if (!temporary.renameTo(file)) throw IOException("Could not save the car library to $file")
             use(library)
         }

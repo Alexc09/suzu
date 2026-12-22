@@ -12,11 +12,14 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/soft_buttons.dart';
 import '../../core/widgets/undo_snackbar.dart';
+import '../../data/chords/library_progressions_repository.dart';
 import '../../data/logic/labels.dart';
+import '../../data/providers.dart' show knownProgressionsProvider;
 import '../../data/logic/song_filter.dart';
 import 'filter_sheet.dart';
 import 'filter_words.dart';
 import 'library_tags.dart';
+import 'progression_words.dart';
 import 'song_filter_scope.dart';
 
 /// The Filter button above the list of [scope].
@@ -79,6 +82,7 @@ class ActiveFilterChips extends ConsumerWidget {
       if (selection.bpm case final range?)
         (tempoRangeText(l10n, range, bounds ?? const BpmRange(0, 0)), () => notifier.setBpm(null)),
     ];
+    final knownProgressions = ref.watch(knownProgressionsProvider);
     // The chips wrap onto more lines instead of scrolling sideways, so every filter and "Clear
     // all" show with the page's side margin (review R2-G05).
     return Padding(
@@ -92,6 +96,14 @@ class ActiveFilterChips extends ConsumerWidget {
               label: label,
               removeLabel: l10n.libraryFilterRemove(label),
               onRemove: onRemove,
+            ),
+          for (final id in selection.progressions)
+            ActiveFilterChip(
+              label: progressionLine(l10n, id, knownProgressions),
+              removeLabel: l10n.libraryFilterRemove(
+                spokenProgressionLine(l10n, id, knownProgressions),
+              ),
+              onRemove: () => notifier.toggleProgression(id),
             ),
           ClearFiltersButton(
             label: l10n.libraryFilterClearAll,
@@ -115,10 +127,17 @@ class NoSongsMatchFilters extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final undo = ref.watch(inListUndoProvider);
+    final waitMessage = ref.watch(scope.filter.select((filter) => filter.progressions.isNotEmpty))
+        ? progressionsWaitMessage(
+            l10n,
+            ref.watch(libraryProgressionsProvider).value?.waitingSongIds.length ?? 0,
+            hasFailed: ref.watch(hasProgressionsFailedProvider),
+          )
+        : null;
     final message = EmptyState(
       icon: AppIcons.filterListOff,
       title: l10n.libraryFilterEmptyTitle,
-      message: l10n.libraryFilterEmptyText,
+      message: waitMessage ?? l10n.libraryFilterEmptyText,
       actions: [
         PillButton(
           label: l10n.libraryFilterClearFilters,

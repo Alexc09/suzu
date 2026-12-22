@@ -80,13 +80,15 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   that restores it. A rule is `field` + `op` and either `values` (any of them matches; with
   `"all": true`, on `mood` rules only, all of them must), `number`,
   or `from` and `to` (both included) for `between`. Fields and their operators: `style`, `mood`,
-  `energy`, `language`, `key`, `artist`, `album` (`is`, `isNot`); `instrument` (`has`,
+  `energy`, `language`, `key`, `artist`, `album`, `progression` (`is`, `isNot`); `instrument` (`has`,
   `hasNo`); `folder` (`isIn`, `isNotIn`); `vocals`, `liked`, `rating` (`is`, one value); `bpm`
   (`below`, `orMore`, `between`); `year` (`before`, `from`, `between`); `plays` (`moreThan`,
   `fewerThan`). Values never name a song: styles are full labels (`Classical---Baroque`) or a
   whole family (`Electronic---`), languages
   codes (`ja`), instruments their names (`violin`), moods `relaxed`, `happy`, `sad`,
-  `aggressive`, `party`, `acoustic`, energy `calm`, `steady`, `energetic`, keys like `C major`, folders a
+  `aggressive`, `party`, `acoustic`, energy `calm`, `steady`, `energetic`, keys like `C major`,
+  chord progressions the ids in `assets/config/chord_progressions.json` (`axis`; an unknown one is kept
+  and matches no song), folders a
   song's `relativePath` (`Music/K-Pop/`), `vocals` and `liked` `yes` or `no`, `rating` one of
   `fiveStars`, `fourOrMore`, `threeOrMore`, `twoOrMore`, `rated`, `notRated`. A rule this version
   does not know is dropped; a smart playlist left with no rule is skipped. The same rule JSON is

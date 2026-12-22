@@ -11,6 +11,9 @@ import '../../../core/widgets/option_rows.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/analysis/analysis_running.dart';
+import '../../../data/chords/library_progressions_repository.dart'
+    show hasProgressionsFailedProvider;
+import '../../../data/providers.dart' show knownProgressionsProvider;
 import '../../../data/smart_playlist_providers.dart';
 import '../playlist_names.dart';
 import 'add_rule_sheet.dart';
@@ -202,7 +205,13 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> {
                   SmartBuilderPreview(
                     matches: matches,
                     library: library,
-                    isSoFar: isSmartCountSoFar(state.rules, isAnalysisRunning: isAnalysisRunning),
+                    rules: state.rules,
+                    soFar: smartSoFarOf(
+                      state.rules,
+                      isAnalysisRunning: isAnalysisRunning,
+                      isWaitingForProgressions: library.progressions.waitingSongIds.isNotEmpty,
+                      hasProgressionsFailed: ref.watch(hasProgressionsFailedProvider),
+                    ),
                     listName: state.name.trim().isEmpty ? l10n.smartNew : state.name.trim(),
                   ),
               ],
@@ -247,11 +256,12 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> {
 
   void _removeRule(int index) {
     final l10n = AppLocalizations.of(context);
+    final wording = SmartWording(l10n, ref.read(knownProgressionsProvider));
     final viewModel = ref.read(_provider.notifier);
     final removed = viewModel.removeRule(index);
     showAppSnackBar(
       context,
-      message: l10n.smartRuleRemoved(SmartWording(l10n).ruleText(removed)),
+      message: l10n.smartRuleRemoved(wording.ruleText(removed)),
       onUndo: () {
         if (mounted) viewModel.insertRule(index, removed);
       },
@@ -318,7 +328,7 @@ class _RulesList extends StatelessWidget {
   }
 }
 
-class _RuleRow extends StatelessWidget {
+class _RuleRow extends ConsumerWidget {
   const _RuleRow({
     required this.rule,
     required this.isOff,
@@ -345,11 +355,11 @@ class _RuleRow extends StatelessWidget {
   static const double _removeIconSize = 20;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final wording = SmartWording(l10n);
-    final ruleText = wording.ruleText(rule);
+    final wording = SmartWording.of(context, ref);
+    final ruleText = wording.spoken.ruleText(rule);
     final small = Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
     final main = Padding(
       padding: _mainPadding,
@@ -390,7 +400,7 @@ class _RuleRow extends StatelessWidget {
       padding: OptionRow.padding,
       child: Row(
         children: [
-          OptionIconTile(child: Icon(smartFieldIcon(rule.field))),
+          OptionIconTile(child: smartFieldIcon(rule.field)),
           const SizedBox(width: OptionRow.gap),
           Expanded(
             child: isOff

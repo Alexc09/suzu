@@ -79,7 +79,7 @@ void main() {
           if (loads++ == 0) Timer(const Duration(milliseconds: 5), ref.invalidateSelf);
           await Future<void>.delayed(const Duration(milliseconds: 20));
           return [
-            SmartPlaylistSongs(playlist: playlist, songIds: const [1, 2, 3], isSoFar: false),
+            SmartPlaylistSongs(playlist: playlist, songIds: const [1, 2, 3]),
           ];
         }),
       ],

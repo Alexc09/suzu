@@ -6,8 +6,21 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/option_rows.dart';
+import '../../shared/song_lists/progression_words.dart';
+import 'export_sources.dart';
 
 // What the Export sheets share.
+
+/// In place of the choices when there is nothing to export: why it could not load ([loadError]), or that
+/// there are no songs.
+String exportEmptyText(AppLocalizations l10n, Object? loadError) => switch (loadError) {
+  null => l10n.exportNothing,
+  ExportLacksProgressions(:final songCount) => [
+    l10n.exportLoadFailed,
+    ?progressionsWaitMessage(l10n, songCount, hasFailed: true),
+  ].join(' '),
+  _ => l10n.exportLoadFailed,
+};
 
 /// Design `.xp-fine` and `.xp-files`: 12/17 muted.
 TextStyle exportFineStyle(BuildContext context) => Theme.of(context).textTheme.bodySmall!.copyWith(

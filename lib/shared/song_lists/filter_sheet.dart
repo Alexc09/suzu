@@ -9,8 +9,11 @@ import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/min_touch_target.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../data/analysis/analysis_running.dart';
+import '../../data/chords/library_progressions.dart';
+import '../../data/chords/library_progressions_repository.dart';
 import '../../data/logic/song_filter.dart';
 import 'filter_parts.dart';
+import 'filter_progressions.dart';
 import 'filter_rating.dart';
 import 'filter_tag_groups.dart';
 import 'filter_words.dart';
@@ -25,7 +28,7 @@ Future<void> showFilterSheet(BuildContext context, SongFilterScope scope) =>
 
 /// "Filter songs" (spec §4.28, rules §6.22) for the list of [scope]. What the user knows or set
 /// comes first (on playlists Name and Date added, then Rating), then the groups that use the AI's
-/// tags. Picks apply at once, and the footer says how many songs match.
+/// tags, then the chord progressions. Picks apply at once, and the footer says how many songs match.
 class FilterSheet extends ConsumerStatefulWidget {
   const FilterSheet({super.key, required this.scope});
 
@@ -60,19 +63,25 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
     final hasTagGroups = ref.watch(libraryTagFiltersAvailableProvider);
     final songs = ref.watch(scope.songs).value;
     final stars = ref.watch(songRatingsProvider).value;
+    final loadedProgressions = ref.watch(libraryProgressionsProvider);
     final selection = activeFilterOf(ref.watch, scope.filter);
-    if (hasTagGroups.isLoading && !hasTagGroups.hasValue || songs == null || stars == null) {
+    if (hasTagGroups.isLoading && !hasTagGroups.hasValue ||
+        loadedProgressions.isLoading && !loadedProgressions.hasValue ||
+        songs == null ||
+        stars == null) {
       return BottomSheetFrame(
         title: l10n.libraryFilterSheetTitle,
         child: const ListSkeleton(rowCount: 3),
       );
     }
     final tags = hasTagGroups.value ?? false ? ref.watch(libraryTagsProvider).value : null;
+    final progressions = loadedProgressions.value ?? LibraryProgressions.none;
     final counts = countFilterChips(
       songs: songs,
       tagsBySongId: tags?.filterTags ?? const {},
       starsBySongId: stars,
       selection: selection,
+      progressions: progressions,
     );
     final notifier = ref.read(scope.filter.notifier);
     // "The rest join when analysis finishes" is only true while analysis runs or waits for
@@ -84,7 +93,9 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
     return BottomSheetFrame(
       title: l10n.libraryFilterSheetTitle,
       // It explains how several groups work together.
-      subtitle: scope.hasNameAndDate || tags != null ? l10n.libraryFilterSheetSubtitle : null,
+      subtitle: scope.hasNameAndDate || tags != null || counts.progressionCounts.isNotEmpty
+          ? l10n.libraryFilterSheetSubtitle
+          : null,
       footer: _Footer(
         selection: selection,
         matchCount: counts.matchCount,
@@ -115,6 +126,13 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
             ),
             if (tags != null)
               FilterTagGroups(tags: tags, selection: selection, counts: counts, notifier: notifier),
+            FilterProgressionGroup(
+              selection: selection,
+              counts: counts,
+              progressions: progressions,
+              notifier: notifier,
+              isInPlaylist: scope.hasNameAndDate,
+            ),
           ],
         ),
       ),

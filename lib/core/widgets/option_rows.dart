@@ -79,6 +79,7 @@ class OptionRow extends StatelessWidget {
     this.tileChild,
     this.mark,
     required this.title,
+    this.spokenTitle,
     this.titleLocale,
     this.subtitle,
     this.subtitleSpan,
@@ -103,6 +104,9 @@ class OptionRow extends StatelessWidget {
   /// A round mark or tick box in front. It is no icon, so it gets no tile.
   final Widget? mark;
   final String title;
+
+  /// For the screen reader, in place of [title].
+  final String? spokenTitle;
 
   /// The title's language, for the screen reader (a language's own name).
   final Locale? titleLocale;
@@ -176,6 +180,7 @@ class OptionRow extends StatelessWidget {
             children: [
               Text(
                 title,
+                semanticsLabel: spokenTitle,
                 locale: titleLocale,
                 maxLines: maxLines,
                 overflow: overflow,
@@ -226,10 +231,7 @@ class OptionRow extends StatelessWidget {
           borderRadius: borderRadius,
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: minHeight),
-            child: Padding(
-              padding: padding,
-              child: head,
-            ),
+            child: Padding(padding: padding, child: head),
           ),
         ),
       ),

@@ -272,7 +272,7 @@ class SongInfoRow extends StatelessWidget {
           if (hint != null)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.xs),
-              child: _HintBadge(text: hint!, isStrong: isHintStrong),
+              child: SongInfoHintBadge(text: hint!, isStrong: isHintStrong),
             ),
           if (isFixed)
             SongInfoFixLine(aiSaid: aiSaid ?? '', onUndo: onUndo, isAppGuess: isAppGuess),
@@ -346,8 +346,8 @@ class SongInfoRow extends StatelessWidget {
 }
 
 /// Spec §2 "Hint badge": strong is filled, weak has a dashed border and muted text.
-class _HintBadge extends StatelessWidget {
-  const _HintBadge({required this.text, required this.isStrong});
+class SongInfoHintBadge extends StatelessWidget {
+  const SongInfoHintBadge({super.key, required this.text, required this.isStrong});
 
   final String text;
   final bool isStrong;

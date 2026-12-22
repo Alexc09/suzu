@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
+import 'package:music_player/features/export/export_parts.dart';
 import 'package:music_player/features/export/export_sources.dart';
 import 'package:music_player/features/export/export_view_model.dart';
 import 'package:music_player/features/export/m3u8_builder.dart';
@@ -105,17 +107,19 @@ void main() {
   });
 
   group('smart playlists', () {
-    SmartPlaylistSongs smart(int id, String name, List<int> songIds) => SmartPlaylistSongs(
-      playlist: SmartPlaylist(
-        id: id,
-        name: name,
-        rules: const [],
-        createdAt: DateTime(2026),
-        updatedAt: DateTime(2026),
-      ),
-      songIds: songIds,
-      isSoFar: false,
-    );
+    SmartPlaylistSongs smart(int id, String name, List<int> songIds, {SmartSoFar? soFar}) =>
+        SmartPlaylistSongs(
+          playlist: SmartPlaylist(
+            id: id,
+            name: name,
+            rules: const [],
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+          songIds: songIds,
+          soFar: soFar,
+          waitingSongCount: soFar == null ? 0 : 2,
+        );
 
     ProviderContainer containerWith({required bool isAiOn}) => ProviderContainer(
       overrides: [
@@ -147,6 +151,33 @@ void main() {
       expect(state.hasSnapshots, isFalse);
     });
 
+    test('names that could not be worked out: no file rather than a wrong one', () async {
+      for (final selection in const [ExportSmartPlaylist(1), ExportAllPlaylists()]) {
+        final smartContainer = ProviderContainer(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            playlistFileExporterProvider.overrideWithValue(exporter),
+            aiEnabledProvider.overrideWithValue(true),
+            smartPlaylistSongsProvider.overrideWith(
+              (ref) async => [
+                smart(1, 'Axis', [songIds[0]], soFar: SmartSoFar.progressionsFailed),
+              ],
+            ),
+          ],
+        );
+        addTearDown(smartContainer.dispose);
+        final sub = smartContainer.listen(exportViewModelProvider(request(selection)), (_, _) {});
+        await _settle();
+        final error = sub.read().loadError;
+        expect(error, isA<ExportLacksProgressions>(), reason: '$selection');
+        expect(
+          exportEmptyText(AppLocalizationsEn(), error),
+          'Couldn\'t load the songs to export. Suzu couldn’t work out the chord progressions of 2 songs, '
+          'so songs may be missing here. It tries again the next time you open the app.',
+        );
+      }
+    });
+
     test('a deleted smart playlist fails to load', () async {
       final smartContainer = containerWith(isAiOn: true);
       addTearDown(smartContainer.dispose);
@@ -174,10 +205,10 @@ void main() {
         await _settle();
 
         final state = sub.read();
-        expect([for (final f in state.files) f.fileName], [
-          'Road trip.m3u8',
-          if (isAiOn) 'Calm evenings.m3u8',
-        ]);
+        expect(
+          [for (final f in state.files) f.fileName],
+          ['Road trip.m3u8', if (isAiOn) 'Calm evenings.m3u8'],
+        );
         expect(state.hasSnapshots, isAiOn);
         expect(state.isSnapshot, isFalse);
       });

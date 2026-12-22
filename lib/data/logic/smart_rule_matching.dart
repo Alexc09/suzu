@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../core/format/artist_name.dart';
+import '../chords/library_progressions.dart';
 import '../queries/library_song.dart';
 import 'labels.dart';
 import 'smart_rules.dart';
@@ -14,6 +15,8 @@ import 'sort_text.dart';
 /// - Inside a rule any value is enough, unless it asks for all of them ([SmartRule.matchesAll]). "is not", "has no" and "is not in" match the songs that
 ///   have none of the values.
 /// - A rule on AI tags only matches analysed songs (negative ones too).
+/// - A rule on chord progressions only matches songs that have chords (negative ones too), and only
+///   once their names are worked out.
 /// - A song with no value for a number rule (no BPM, no year) never matches it. Play counts
 ///   start at 0.
 /// - AI tags are the ones after the user's fixes ([SongFacts]).
@@ -28,7 +31,28 @@ class SmartLibrary {
     this.favouriteSongIds = const {},
     this.starsBySongId = const {},
     this.playCountsBySongId = const {},
+    this.progressions = LibraryProgressions.none,
   }) : songs = sortByTitle(songs);
+
+  const SmartLibrary._sorted({
+    required this.songs,
+    required this.labels,
+    required this.factsBySongId,
+    required this.favouriteSongIds,
+    required this.starsBySongId,
+    required this.playCountsBySongId,
+    required this.progressions,
+  });
+
+  SmartLibrary withProgressions(LibraryProgressions progressions) => SmartLibrary._sorted(
+    songs: songs,
+    labels: labels,
+    factsBySongId: factsBySongId,
+    favouriteSongIds: favouriteSongIds,
+    starsBySongId: starsBySongId,
+    playCountsBySongId: playCountsBySongId,
+    progressions: progressions,
+  );
 
   static final SmartLibrary empty = SmartLibrary(
     songs: const [],
@@ -57,6 +81,9 @@ class SmartLibrary {
 
   /// All-time counted plays (the app's play rule); songs never played are missing.
   final Map<int, int> playCountsBySongId;
+
+  /// Of the songs with chords.
+  final LibraryProgressions progressions;
 
   /// "412 of 637 songs have a year in their tags" (the Year rule's hint).
   int get songsWithYearCount => songs.where((s) => _yearOf(s) != null).length;
@@ -112,6 +139,10 @@ class SmartRuleMatcher {
     if (!rule.isReady) return true;
     final facts = library.factsBySongId[song.id];
     if (rule.field.ai && facts == null) return false;
+    if (rule.field == SmartField.progression &&
+        !library.progressions.namesBySongId.containsKey(song.id)) {
+      return false;
+    }
     if (rule.field.kind == SmartValueKind.number) return _numberMatches(song, facts);
     final hit = _hasAnyValue(song, facts);
     return rule.op.isNegative ? !hit : hit;
@@ -144,6 +175,8 @@ class SmartRuleMatcher {
       case SmartField.folder:
         final folder = _folderPrefix(song.relativePath);
         return _folders.any(folder.startsWith);
+      case SmartField.progression:
+        return library.progressions.namesBySongId[song.id]!.any(_wanted.contains);
       case SmartField.liked:
         final liked = library.favouriteSongIds.contains(song.id);
         return _wanted.contains(liked ? SmartYesNo.yes : SmartYesNo.no);
@@ -241,7 +274,8 @@ class SmartValueCount {
 /// only songs where a language shows, empty artists and albums left out.
 /// Number fields have no values. A style family in [picked] comes first, so it can be unticked.
 /// A style or language hidden by the user is offered only while it is in [picked]: as in Search,
-/// hiding takes away the choice, and a saved rule on it keeps its songs.
+/// hiding takes away the choice, and a saved rule on it keeps its songs. A chord progression in
+/// [picked] is offered also when no song has it.
 List<SmartValueCount> smartValueCounts(
   SmartField field,
   SmartLibrary library, {
@@ -268,6 +302,12 @@ List<SmartValueCount> smartValueCounts(
   for (final song in library.songs) {
     for (final value in _valuesOf(field, song, library)) {
       counts[value] = (counts[value] ?? 0) + 1;
+    }
+  }
+  if (field == SmartField.progression) {
+    // So that one no song has any more, or that this app does not know, can be unticked.
+    for (final value in picked) {
+      counts.putIfAbsent(value, () => 0);
     }
   }
   final choices = field.choices;
@@ -325,6 +365,8 @@ Iterable<String> _valuesOf(SmartField field, LibrarySong song, SmartLibrary libr
       if (song.album.trim() case final album when album.isNotEmpty) yield album;
     case SmartField.folder:
       yield song.relativePath;
+    case SmartField.progression:
+      yield* library.progressions.namesBySongId[song.id] ?? const {};
     case SmartField.liked:
       yield library.favouriteSongIds.contains(song.id) ? SmartYesNo.yes : SmartYesNo.no;
     case SmartField.rating:

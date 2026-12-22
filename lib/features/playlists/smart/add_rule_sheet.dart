@@ -30,8 +30,31 @@ class AddRuleSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final isAiOn = ref.watch(aiEnabledProvider);
-    Widget row(SmartField field) =>
-        _FieldRow(field: field, isOff: field.ai && !isAiOn, isInUse: usedFields.contains(field));
+    final wording = SmartWording.of(context, ref);
+    // Null while the library loads: nobody knows yet whether songs have chords.
+    final songsWithChordsCount = ref.watch(
+      smartLibraryProvider.select((library) => library.value?.progressions.songsWithChordsCount),
+    );
+    Widget row(SmartField field) {
+      final offReason = field.ai && !isAiOn
+          ? l10n.smartFieldOffAi
+          : field == SmartField.progression && songsWithChordsCount == 0
+          ? l10n.progressionNoChordsRule
+          : null;
+      return _FieldRow(
+        icon: smartFieldIcon(field),
+        name: wording.fieldName(field),
+        subtitle:
+            offReason ??
+            (usedFields.contains(field)
+                ? l10n.smartFieldInUse
+                : field == SmartField.progression && songsWithChordsCount != null
+                ? l10n.progressionRuleSub(songsWithChordsCount)
+                : l10n.smartFieldSub(field.name)),
+        onTap: offReason == null ? () => Navigator.of(context).pop(field) : null,
+      );
+    }
+
     return BottomSheetFrame(
       title: l10n.smartAddRule,
       subtitle: l10n.smartAddRuleSubtitle,
@@ -47,11 +70,12 @@ class AddRuleSheet extends ConsumerWidget {
                 if (field.ai) row(field),
             ],
           ),
+          _FieldGroup(title: l10n.smartGroupChords, rows: [row(SmartField.progression)]),
           _FieldGroup(
             title: l10n.smartGroupFiles,
             rows: [
               for (final field in SmartField.values)
-                if (!field.ai) row(field),
+                if (!field.ai && field != SmartField.progression) row(field),
             ],
           ),
         ],
@@ -124,37 +148,31 @@ class _FieldGroup extends StatelessWidget {
 }
 
 /// One field (design `.srow.sp-field`): icon, name, and its sub-line; dimmed and not tappable
-/// while it needs the AI features and they are off.
+/// without [onTap], and the sub-line then says why.
 class _FieldRow extends StatelessWidget {
-  const _FieldRow({required this.field, required this.isOff, required this.isInUse});
+  const _FieldRow({
+    required this.icon,
+    required this.name,
+    required this.subtitle,
+    required this.onTap,
+  });
 
-  final SmartField field;
-  final bool isOff;
-  final bool isInUse;
+  final Widget icon;
+  final String name;
+  final String subtitle;
+  final VoidCallback? onTap;
 
-  /// `.srow`: min 64, padding 10 16, gap 16.
   static const double _offOpacity = 0.5;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final wording = SmartWording(l10n);
-    final sub = isOff
-        ? l10n.smartFieldOffAi
-        : isInUse
-        ? l10n.smartFieldInUse
-        : l10n.smartFieldSub(field.name);
+    final isOff = onTap == null;
     return Semantics(
       button: isOff ? null : true,
       enabled: !isOff,
       child: Opacity(
         opacity: isOff ? _offOpacity : 1,
-        child: OptionRow(
-          icon: smartFieldIcon(field),
-          title: wording.fieldName(field),
-          subtitle: sub,
-          onTap: isOff ? null : () => Navigator.of(context).pop(field),
-        ),
+        child: OptionRow(tileChild: icon, title: name, subtitle: subtitle, onTap: onTap),
       ),
     );
   }

@@ -3404,7 +3404,7 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No songs match} =1{1 song} other{{count} songs}}'**
   String smartCardCount(int count);
 
-  /// smartCardCount while analysis runs and a rule uses AI tags.
+  /// smartCardCount while analysis runs and a rule uses AI tags, or while the chord progressions of some songs are not worked out yet and a rule uses them.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =0{No songs match so far} =1{1 song so far} other{{count} songs so far}}'**
@@ -3431,13 +3431,13 @@ abstract class AppLocalizations {
   /// A smart playlist rule's field, as the Add a rule sheet and the rule sheet's title name it.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{Tempo (BPM)} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} year{Release year} plays{Play count} liked{Favourite} other{Rating}}'**
+  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{Tempo (BPM)} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} progression{Chord progression} year{Release year} plays{Play count} liked{Favourite} other{Rating}}'**
   String smartFieldName(String field);
 
   /// A rule's field at the start of the rule in plain words (BPM below 100, Played more than 10 times) and on the operator chips.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{BPM} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} year{Year} plays{Played} liked{Favourite} other{Rating}}'**
+  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{BPM} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} progression{Chord progression} year{Year} plays{Played} liked{Favourite} other{Rating}}'**
   String smartFieldWord(String field);
 
   /// How a rule matches, shown in bold inside the rule (Mood is not sad).
@@ -3455,7 +3455,7 @@ abstract class AppLocalizations {
   /// The line under each field on the Add a rule sheet.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Like K-pop or Baroque} mood{Relaxed, happy, sad, aggressive, party, acoustic} energy{Calm, steady or energetic} instrument{Piano, synth, drums, guitar, violin} bpm{Like below 100, or 120 or more} key{Like C major} vocals{Has singing, or instrumental} language{Language sung, like Japanese} artist{One or more artists} album{One or more albums} folder{Where the files are} year{Like from 2015} plays{Like more than 10 times} liked{Liked or not} other{Like 4 stars or more}}'**
+  /// **'{field, select, style{Like K-pop or Baroque} mood{Relaxed, happy, sad, aggressive, party, acoustic} energy{Calm, steady or energetic} instrument{Piano, synth, drums, guitar, violin} bpm{Like below 100, or 120 or more} key{Like C major} vocals{Has singing, or instrumental} language{Language sung, like Japanese} artist{One or more artists} album{One or more albums} folder{Where the files are} progression{Like 1-5-6-4 · Axis progression} year{Like from 2015} plays{Like more than 10 times} liked{Liked or not} other{Like 4 stars or more}}'**
   String smartFieldSub(String field);
 
   /// No description provided for @smartEnergyValue.
@@ -3727,6 +3727,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI tags'**
   String get smartGroupAi;
+
+  /// No description provided for @smartGroupChords.
+  ///
+  /// In en, this message translates to:
+  /// **'From chords'**
+  String get smartGroupChords;
 
   /// No description provided for @smartGroupFiles.
   ///
@@ -7201,6 +7207,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{label} is wrong? Change it'**
   String songInfoRowWrongLabel(String label);
+
+  /// Song info card: how loud the song is and what loudness levelling does to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness'**
+  String get songInfoLoudnessLabel;
+
+  /// The song's loudness, the big line of the card.
+  ///
+  /// In en, this message translates to:
+  /// **'{loudness} LUFS'**
+  String songInfoLoudnessValue(String loudness);
+
+  /// Instead of the song's loudness.
+  ///
+  /// In en, this message translates to:
+  /// **'Not measured yet'**
+  String get songInfoLoudnessNotMeasured;
+
+  /// Instead of the loudness, for a silent or very short song or one that could not be analysed.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t be measured'**
+  String get songInfoLoudnessCantMeasure;
+
+  /// Chip under the loudness when Suzu did not measure it itself. ReplayGain is a loudness value saved inside the file.
+  ///
+  /// In en, this message translates to:
+  /// **'From the file’s ReplayGain tag'**
+  String get songInfoLoudnessFromTag;
+
+  /// Goes into the sentences below as {change} or {missing}, shown bold.
+  ///
+  /// In en, this message translates to:
+  /// **'{db} dB louder'**
+  String songInfoLoudnessDbLouder(String db);
+
+  /// Goes into the sentences below as {change} or {missing}, shown bold.
+  ///
+  /// In en, this message translates to:
+  /// **'{db} dB quieter'**
+  String songInfoLoudnessDbQuieter(String db);
+
+  /// Goes into the sentences below as {target}.
+  ///
+  /// In en, this message translates to:
+  /// **'your target of {target} LUFS ({name})'**
+  String songInfoLoudnessTarget(String target, String name);
+
+  /// The same for a target that is not Quiet, Normal or Loud.
+  ///
+  /// In en, this message translates to:
+  /// **'your target of {target} LUFS'**
+  String songInfoLoudnessTargetUnnamed(String target);
+
+  /// {when} is 'later' for a song measured while it is in the player.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness levelling {when, select, later{will make} other{makes}} it {change} on {output}, to reach {target}.'**
+  String songInfoLoudnessReaches(String when, String change, String output, String target);
+
+  /// A very quiet song: levelling adds 10 dB at most.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness levelling {when, select, later{will make} other{makes}} it {change} on {output}, the most Suzu adds. It stays {missing} than {target}.'**
+  String songInfoLoudnessMostAdded(
+    String when,
+    String change,
+    String output,
+    String missing,
+    String target,
+  );
+
+  /// An extremely loud song: levelling takes away 20 dB at most.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness levelling {when, select, later{will make} other{makes}} it {change} on {output}, the most Suzu takes away. It stays {missing} than {target}.'**
+  String songInfoLoudnessMostTaken(
+    String when,
+    String change,
+    String output,
+    String missing,
+    String target,
+  );
+
+  /// Levelling is on and changes nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Already at {target}, so loudness levelling leaves it as it is.'**
+  String songInfoLoudnessOnTarget(String target);
+
+  /// The output music plays on now.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness levelling is off for {output}, so it doesn’t change this song.'**
+  String songInfoLoudnessOff(String output);
+
+  /// Under the sentence when the loudness became known while the song is in the player.
+  ///
+  /// In en, this message translates to:
+  /// **'This starts the next time you play the song.'**
+  String get songInfoLoudnessNextStart;
+
+  /// Under Not measured yet and Can’t be measured, levelling on.
+  ///
+  /// In en, this message translates to:
+  /// **'{why, select, failed{The song may be silent, too short or damaged, so} other{Suzu measures it when it analyses the song. Until then}} loudness levelling leaves it as it is.'**
+  String songInfoLoudnessUnknownUnchanged(String why);
+
+  /// Under Not measured yet and Can’t be measured, levelling on with the target Loud or Quiet.
+  ///
+  /// In en, this message translates to:
+  /// **'{why, select, failed{The song may be silent, too short or damaged, so} other{Suzu measures it when it analyses the song. Until then}} loudness levelling makes it {change}, as if it were {loudness} LUFS.'**
+  String songInfoLoudnessUnknownChanged(String why, String change, String loudness);
+
+  /// Under Not measured yet and Can’t be measured, levelling off.
+  ///
+  /// In en, this message translates to:
+  /// **'{why, select, failed{The song may be silent, too short or damaged.} other{Suzu measures it when it analyses the song.}} Loudness levelling is off for {output}, so it doesn’t change this song.'**
+  String songInfoLoudnessUnknownOff(String why, String output);
+
+  /// Small note in the Loudness card, like the caption of the loudness target on the equalizer page.
+  ///
+  /// In en, this message translates to:
+  /// **'LUFS is the unit for how loud a song sounds on average.'**
+  String get songInfoLoudnessUnit;
+
+  /// Start of the loudness scale.
+  ///
+  /// In en, this message translates to:
+  /// **'Quieter'**
+  String get songInfoLoudnessScaleQuieter;
+
+  /// End of the loudness scale.
+  ///
+  /// In en, this message translates to:
+  /// **'Louder'**
+  String get songInfoLoudnessScaleLouder;
+
+  /// Key of the scale: the song as it is in the file.
+  ///
+  /// In en, this message translates to:
+  /// **'The file'**
+  String get songInfoLoudnessKeyFile;
+
+  /// Key of the scale: the song after loudness levelling.
+  ///
+  /// In en, this message translates to:
+  /// **'After levelling'**
+  String get songInfoLoudnessKeyAfter;
+
+  /// The same when it starts the next time the song is played.
+  ///
+  /// In en, this message translates to:
+  /// **'After levelling, from the next play'**
+  String get songInfoLoudnessKeyAfterNextStart;
+
+  /// Key of the scale: the loudness target.
+  ///
+  /// In en, this message translates to:
+  /// **'Your target'**
+  String get songInfoLoudnessKeyTarget;
+
+  /// Link that opens the equalizer page at Loudness levelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness levelling settings'**
+  String get songInfoLoudnessSettings;
 
   /// Snackbar after removing one Mood or Instrument tag, like 'Party removed'.
   ///
@@ -12860,7 +13034,7 @@ abstract class AppLocalizations {
   /// **'{id, select, axis{Axis progression} fifties{50s progression} komuro{Komuro progression} turnaround{Turnaround} circleOfFifths{Circle of fifths} twoFiveOne{Two-five-one} threeChords{Three-chord trick} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us} andalusian{Andalusian cadence} canon{Pachelbel’s Canon} mixolydian{Mixolydian vamp} twelveBarBlues{12-bar blues} other{}}'**
   String chordProgressionName(String id);
 
-  /// Under the chords, between the song's times, and in the sheet 'Chords of this song'.
+  /// Under the chords, between the song's times, in Filter songs and in smart playlist rules.
   ///
   /// In en, this message translates to:
   /// **'{numbers} · {name}'**
@@ -12878,11 +13052,83 @@ abstract class AppLocalizations {
   /// **'These chords repeat in this song. Each number is a step of the scale, and 1 is {note}.'**
   String chordProgressionText(String note);
 
-  /// Sheet 'Chords of this song': no chord progression covers enough of the song.
+  /// Sheet 'Chords of this song': no chord progression covers enough of the song. Never 'found': it sounds like a search.
   ///
   /// In en, this message translates to:
-  /// **'No repeating chords found in this song.'**
+  /// **'No repeating chords detected in this song.'**
   String get chordProgressionNone;
+
+  /// Filter songs in the Library, above the progressions, and the smart playlist rule 'Chord progression' (in progressionRuleHint): only songs whose chords were worked out can match.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Only your 1 song with chords can match.} other{Only your {count} songs with chords can match.}}'**
+  String progressionSongsWithChords(int count);
+
+  /// The same in Filter songs of a playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Only the 1 song here with chords can match.} other{Only the {count} songs here with chords can match.}}'**
+  String progressionSongsWithChordsHere(int count);
+
+  /// Filter songs in the Library, in place of the progressions.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, its progressions show here.'**
+  String get progressionNoChords;
+
+  /// The same in Filter songs of a playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs in this playlist have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, its progressions show here.'**
+  String get progressionNoChordsHere;
+
+  /// Sheet 'Add a rule': under 'Chord progression'. An example, then how many songs the rule can match.
+  ///
+  /// In en, this message translates to:
+  /// **'Like 1-5-6-4 · Axis progression. {count, plural, =1{Only your 1 song with chords} other{Only your {count} songs with chords}}'**
+  String progressionRuleSub(int count);
+
+  /// Under 'Chord progression' in the sheet 'Add a rule', where it is greyed, and in the rule's own sheet in place of the progressions.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, you can use this rule.'**
+  String get progressionNoChordsRule;
+
+  /// The smart playlist rule 'Chord progression', under its title.
+  ///
+  /// In en, this message translates to:
+  /// **'{songs} Each number is a step of the scale.'**
+  String progressionRuleHint(String songs);
+
+  /// In place of the progressions: there are songs with chords, but none repeats a progression that has a name.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{No well-known progression in the 1 song with chords.} other{No well-known progression in the {count} songs with chords.}}'**
+  String progressionNoneNamed(int count);
+
+  /// While the app still works out the chord progressions of some songs with chords (after an update of the app, a restored backup or new chords): in Filter songs, in the rule 'Chord progression', and in place of the songs of a list or smart playlist that no song matches so far.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu is still working out the chord progressions of your songs, so more songs may match in a moment.'**
+  String get progressionWorkingOut;
+
+  /// In place of progressionWorkingOut, when that went wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu couldn’t work out the chord progressions of {count, plural, =1{1 song} other{{count} songs}}, so songs may be missing here. It tries again the next time you open the app.'**
+  String progressionFailed(int count);
+
+  /// In place of the songs of a smart playlist whose rule 'Chord progression is' only names progressions of another version of the app, so that no song can match.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of Suzu doesn’t know the chord progression in the rules. Update Suzu, or pick another one.'**
+  String get progressionUnknownRule;
+
+  /// A chord progression picked in a smart playlist by another version of the app, which this one does not know.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown progression'**
+  String get progressionUnknown;
 
   /// Sheet 'Chords of this song': under the model that is at work.
   ///

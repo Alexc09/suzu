@@ -2411,6 +2411,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'artist': 'Artist',
       'album': 'Album',
       'folder': 'Folder',
+      'progression': 'Chord progression',
       'year': 'Release year',
       'plays': 'Play count',
       'liked': 'Favourite',
@@ -2433,6 +2434,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'artist': 'Artist',
       'album': 'Album',
       'folder': 'Folder',
+      'progression': 'Chord progression',
       'year': 'Year',
       'plays': 'Played',
       'liked': 'Favourite',
@@ -2480,6 +2482,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'artist': 'One or more artists',
       'album': 'One or more albums',
       'folder': 'Where the files are',
+      'progression': 'Like 1-5-6-4 · Axis progression',
       'year': 'Like from 2015',
       'plays': 'Like more than 10 times',
       'liked': 'Liked or not',
@@ -2718,6 +2721,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartGroupAi => 'AI tags';
+
+  @override
+  String get smartGroupChords => 'From chords';
 
   @override
   String get smartGroupFiles => 'Your files and listening';
@@ -5414,6 +5420,137 @@ class AppLocalizationsEn extends AppLocalizations {
   String songInfoRowWrongLabel(String label) {
     return '$label is wrong? Change it';
   }
+
+  @override
+  String get songInfoLoudnessLabel => 'Loudness';
+
+  @override
+  String songInfoLoudnessValue(String loudness) {
+    return '$loudness LUFS';
+  }
+
+  @override
+  String get songInfoLoudnessNotMeasured => 'Not measured yet';
+
+  @override
+  String get songInfoLoudnessCantMeasure => 'Can’t be measured';
+
+  @override
+  String get songInfoLoudnessFromTag => 'From the file’s ReplayGain tag';
+
+  @override
+  String songInfoLoudnessDbLouder(String db) {
+    return '$db dB louder';
+  }
+
+  @override
+  String songInfoLoudnessDbQuieter(String db) {
+    return '$db dB quieter';
+  }
+
+  @override
+  String songInfoLoudnessTarget(String target, String name) {
+    return 'your target of $target LUFS ($name)';
+  }
+
+  @override
+  String songInfoLoudnessTargetUnnamed(String target) {
+    return 'your target of $target LUFS';
+  }
+
+  @override
+  String songInfoLoudnessReaches(String when, String change, String output, String target) {
+    String _temp0 = intl.Intl.selectLogic(when, {'later': 'will make', 'other': 'makes'});
+    return 'Loudness levelling $_temp0 it $change on $output, to reach $target.';
+  }
+
+  @override
+  String songInfoLoudnessMostAdded(
+    String when,
+    String change,
+    String output,
+    String missing,
+    String target,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(when, {'later': 'will make', 'other': 'makes'});
+    return 'Loudness levelling $_temp0 it $change on $output, the most Suzu adds. It stays $missing than $target.';
+  }
+
+  @override
+  String songInfoLoudnessMostTaken(
+    String when,
+    String change,
+    String output,
+    String missing,
+    String target,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(when, {'later': 'will make', 'other': 'makes'});
+    return 'Loudness levelling $_temp0 it $change on $output, the most Suzu takes away. It stays $missing than $target.';
+  }
+
+  @override
+  String songInfoLoudnessOnTarget(String target) {
+    return 'Already at $target, so loudness levelling leaves it as it is.';
+  }
+
+  @override
+  String songInfoLoudnessOff(String output) {
+    return 'Loudness levelling is off for $output, so it doesn’t change this song.';
+  }
+
+  @override
+  String get songInfoLoudnessNextStart => 'This starts the next time you play the song.';
+
+  @override
+  String songInfoLoudnessUnknownUnchanged(String why) {
+    String _temp0 = intl.Intl.selectLogic(why, {
+      'failed': 'The song may be silent, too short or damaged, so',
+      'other': 'Suzu measures it when it analyses the song. Until then',
+    });
+    return '$_temp0 loudness levelling leaves it as it is.';
+  }
+
+  @override
+  String songInfoLoudnessUnknownChanged(String why, String change, String loudness) {
+    String _temp0 = intl.Intl.selectLogic(why, {
+      'failed': 'The song may be silent, too short or damaged, so',
+      'other': 'Suzu measures it when it analyses the song. Until then',
+    });
+    return '$_temp0 loudness levelling makes it $change, as if it were $loudness LUFS.';
+  }
+
+  @override
+  String songInfoLoudnessUnknownOff(String why, String output) {
+    String _temp0 = intl.Intl.selectLogic(why, {
+      'failed': 'The song may be silent, too short or damaged.',
+      'other': 'Suzu measures it when it analyses the song.',
+    });
+    return '$_temp0 Loudness levelling is off for $output, so it doesn’t change this song.';
+  }
+
+  @override
+  String get songInfoLoudnessUnit => 'LUFS is the unit for how loud a song sounds on average.';
+
+  @override
+  String get songInfoLoudnessScaleQuieter => 'Quieter';
+
+  @override
+  String get songInfoLoudnessScaleLouder => 'Louder';
+
+  @override
+  String get songInfoLoudnessKeyFile => 'The file';
+
+  @override
+  String get songInfoLoudnessKeyAfter => 'After levelling';
+
+  @override
+  String get songInfoLoudnessKeyAfterNextStart => 'After levelling, from the next play';
+
+  @override
+  String get songInfoLoudnessKeyTarget => 'Your target';
+
+  @override
+  String get songInfoLoudnessSettings => 'Loudness levelling settings';
 
   @override
   String tagFixFamilyTagRemoved(String tag) {
@@ -9287,7 +9424,90 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chordProgressionNone => 'No repeating chords found in this song.';
+  String get chordProgressionNone => 'No repeating chords detected in this song.';
+
+  @override
+  String progressionSongsWithChords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Only your $count songs with chords can match.',
+      one: 'Only your 1 song with chords can match.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String progressionSongsWithChordsHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Only the $count songs here with chords can match.',
+      one: 'Only the 1 song here with chords can match.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get progressionNoChords =>
+      'No songs have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, its progressions show here.';
+
+  @override
+  String get progressionNoChordsHere =>
+      'No songs in this playlist have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, its progressions show here.';
+
+  @override
+  String progressionRuleSub(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Only your $count songs with chords',
+      one: 'Only your 1 song with chords',
+    );
+    return 'Like 1-5-6-4 · Axis progression. $_temp0';
+  }
+
+  @override
+  String get progressionNoChordsRule =>
+      'No songs have chords yet. Play a song and open Chords on Now playing. Once its chords are ready, you can use this rule.';
+
+  @override
+  String progressionRuleHint(String songs) {
+    return '$songs Each number is a step of the scale.';
+  }
+
+  @override
+  String progressionNoneNamed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No well-known progression in the $count songs with chords.',
+      one: 'No well-known progression in the 1 song with chords.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get progressionWorkingOut =>
+      'Suzu is still working out the chord progressions of your songs, so more songs may match in a moment.';
+
+  @override
+  String progressionFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Suzu couldn’t work out the chord progressions of $_temp0, so songs may be missing here. It tries again the next time you open the app.';
+  }
+
+  @override
+  String get progressionUnknownRule =>
+      'This version of Suzu doesn’t know the chord progression in the rules. Update Suzu, or pick another one.';
+
+  @override
+  String get progressionUnknown => 'Unknown progression';
 
   @override
   String chordsWorkingOnSong(int percent) {

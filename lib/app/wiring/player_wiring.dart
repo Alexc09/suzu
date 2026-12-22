@@ -20,6 +20,7 @@ import '../../features/queue/queue_host.dart';
 import '../../features/queue/queue_page.dart';
 import '../../features/settings/settings_page.dart';
 import '../../features/sound/effects/effects_sheet.dart';
+import '../../features/sound/sound_page.dart';
 import '../../features/tag_fixes/family_fix_flow.dart' as tag_fixes;
 import '../../features/tag_fixes/tag_fix_flow.dart' as tag_fixes;
 import '../../platform/providers.dart';
@@ -125,6 +126,10 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
 
   @override
   void openEffects(BuildContext context) => showEffectsSheet(context);
+
+  @override
+  void openLevelling(BuildContext context) =>
+      Navigator.of(context).push(SoundPage.route(showLevelling: true));
 
   @override
   Future<void> openChordSettings(BuildContext context) => Navigator.of(

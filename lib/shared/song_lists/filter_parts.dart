@@ -39,7 +39,8 @@ class SheetGroupLabel extends StatelessWidget {
   );
 }
 
-/// The line about running analysis, above the groups (design `.why`).
+/// The line about running analysis above the groups, and what a group can match above its chips (design
+/// `.why`, `.flt-prog-note`).
 class FilterInfoNote extends StatelessWidget {
   const FilterInfoNote({super.key, required this.text});
   final String text;
@@ -115,12 +116,16 @@ class FilterCountChip extends StatelessWidget {
   const FilterCountChip({
     super.key,
     required this.label,
+    this.spokenLabel,
     required this.count,
     required this.isSelected,
     required this.onTap,
   });
 
   final String label;
+
+  /// For the screen reader, in place of [label].
+  final String? spokenLabel;
   final int count;
   final bool isSelected;
   final VoidCallback onTap;
@@ -128,6 +133,7 @@ class FilterCountChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SteadyFilterChip(
     label: label,
+    spokenLabel: spokenLabel,
     smallText: '$count',
     isSelected: isSelected,
     onSelected: isSelected || count > 0 ? onTap : null,
@@ -142,12 +148,16 @@ class SteadyFilterChip extends StatelessWidget {
   const SteadyFilterChip({
     super.key,
     required this.label,
+    this.spokenLabel,
     this.smallText,
     required this.isSelected,
     required this.onSelected,
   });
 
   final String label;
+
+  /// For the screen reader, in place of [label].
+  final String? spokenLabel;
 
   /// The count or tempo range after the name, smaller and muted: "K-pop 84", "Slow under 90".
   final String? smallText;
@@ -176,7 +186,7 @@ class SteadyFilterChip extends StatelessWidget {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(child: Text(label)),
+          Flexible(child: Text(label, semanticsLabel: spokenLabel)),
           if (smallText case final smallText?) ...[
             const SizedBox(width: _smallTextGap),
             Text(
