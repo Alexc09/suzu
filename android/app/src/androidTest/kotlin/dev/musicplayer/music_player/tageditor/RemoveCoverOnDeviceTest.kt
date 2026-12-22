@@ -15,7 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * "Remove cover" on a real phone: TagLib writes the file, then Android's own media reader must
+ * New covers and "Remove cover" on a real phone: TagLib writes the file, then Android's own media reader must
  * still find the audio. The made-up test songs (androidTest/assets) are 2-second tones made with
  * ffmpeg; all but the Opus one carry a 64x64 cover.
  */
@@ -40,6 +40,27 @@ class RemoveCoverOnDeviceTest {
         assertTrue(writer.write(song, before.properties, listOf(cover())))
         assertEquals(1, writer.read(song)!!.pictureCount)
         assertHasAudioOfLength(song, TONE_LENGTH_MS)
+    }
+
+    @Test fun m4aCoverPassesTheReadBackCheck() = newCoversPassTheReadBackCheck("m4a")
+
+    @Test fun mp3CoverPassesTheReadBackCheck() = newCoversPassTheReadBackCheck("mp3")
+
+    @Test fun flacCoverPassesTheReadBackCheck() = newCoversPassTheReadBackCheck("flac")
+
+    @Test fun opusCoverPassesTheReadBackCheck() = newCoversPassTheReadBackCheck("opus")
+
+    /** A new cover, one of a kind that an M4A has no name for, and the old pictures back (Undo). */
+    private fun newCoversPassTheReadBackCheck(extension: String) {
+        val song = copyAsset("made-up-tone.$extension")
+        val old = readTags(song)
+        val unnamedInM4a = CoverPicture(byteArrayOf(1, 2, 3, 0, -1), "image/webp")
+        for (pictures in listOf(listOf(cover()), listOf(unnamedInM4a), old.pictures)) {
+            val before = readTags(song)
+            assertTrue(writer.write(song, before.properties, pictures))
+            assertTrue(TagFileRules.readsBackAsExpected(song.name, before, readTags(song), emptyMap(), pictures))
+            assertHasAudioOfLength(song, TONE_LENGTH_MS)
+        }
     }
 
     /** What TagLib alone does: the damage the post-write check must catch. */

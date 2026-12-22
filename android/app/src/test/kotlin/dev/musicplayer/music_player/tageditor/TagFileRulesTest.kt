@@ -63,6 +63,49 @@ class TagFileRulesTest {
         assertTrue(TagFileRules.readsBackAsExpected("a.mp3", before, before.copy(pictures = emptyList()), emptyMap(), emptyList()))
     }
 
+    /** Whether a save of the cover [asked] is accepted when the file gives back [found]. */
+    private fun isCoverAccepted(file: String, asked: CoverPicture, found: CoverPicture): Boolean {
+        val before = FileTagSnapshot(mapOf("TITLE" to listOf("A")), 1000, emptyList())
+        return TagFileRules.readsBackAsExpected(file, before, before.copy(pictures = listOf(found)), emptyMap(), listOf(asked))
+    }
+
+    /** What TagLib reads from an M4A: it has no place for a picture's type or description. */
+    private fun fromM4a(vararg bytes: Byte, mimeType: String) = CoverPicture(bytes, mimeType, pictureType = "", description = "")
+
+    @Test
+    fun anM4aKeepsOnlyTheBytesAndTheKindOfImage() {
+        val asked = CoverPicture(byteArrayOf(3, 4), "image/png", description = "front")
+        for (file in listOf("a.m4a", "a.mp4", "a.M4A")) {
+            assertTrue(file, isCoverAccepted(file, asked, fromM4a(3, 4, mimeType = "image/png")))
+            assertFalse(file, isCoverAccepted(file, asked, fromM4a(3, 5, mimeType = "image/png")))
+            assertFalse(file, isCoverAccepted(file, asked, fromM4a(3, 4, 0, mimeType = "image/png")))
+            assertFalse(file, isCoverAccepted(file, asked, fromM4a(3, 4, mimeType = "image/jpeg")))
+            assertFalse(file, isCoverAccepted(file, asked, fromM4a(3, 4, mimeType = "image/")))
+        }
+    }
+
+    @Test
+    fun anM4aHasNoNameForOtherKindsOfImages() {
+        val webp = CoverPicture(byteArrayOf(3, 4), "image/webp")
+        assertTrue(isCoverAccepted("a.m4a", webp, fromM4a(3, 4, mimeType = "image/")))
+        assertFalse("a wrong name", isCoverAccepted("a.m4a", webp, fromM4a(3, 4, mimeType = "image/jpeg")))
+        // Undo of a cover that had no name in the file.
+        assertTrue(isCoverAccepted("a.m4a", fromM4a(3, 4, mimeType = "image/"), fromM4a(3, 4, mimeType = "image/")))
+    }
+
+    @Test
+    fun theOtherTypesKeepEverythingOfACover() {
+        val asked = CoverPicture(byteArrayOf(3, 4), "image/png", "Back Cover", "text")
+        for (file in listOf("a.mp3", "a.flac", "a.ogg", "a.oga", "a.opus", "a.wav")) {
+            fun isAccepted(mimeType: String = "image/png", type: String = "Back Cover", description: String = "text") =
+                isCoverAccepted(file, asked, CoverPicture(byteArrayOf(3, 4), mimeType, type, description))
+            assertTrue(file, isAccepted())
+            assertFalse(file, isAccepted(mimeType = "image/"))
+            assertFalse(file, isAccepted(type = ""))
+            assertFalse(file, isAccepted(description = ""))
+        }
+    }
+
     @Test
     fun lyricsAreEditable() {
         assertEquals(mapOf("LYRICS" to listOf("la")), TagFileRules.editableOnly(mapOf("LYRICS" to listOf("la"), "COMMENT" to listOf("x"))))

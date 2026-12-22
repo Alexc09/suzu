@@ -17,6 +17,10 @@ object TagFileRules {
 
     private val MP4_EXTENSIONS = setOf("m4a", "mp4")
 
+    /** The images an M4A cover has a number for, as TagLib names them, and TagLib's name for the rest. */
+    private val MP4_IMAGE_TYPES = setOf("image/jpeg", "image/png", "image/gif", "image/bmp")
+    private const val MP4_UNNAMED_IMAGE_TYPE = "image/"
+
     /** Android 11 (API 30): the first version with `MediaStore.createWriteRequest`. */
     const val FIRST_WRITABLE_SDK = 30
 
@@ -72,7 +76,8 @@ object TagFileRules {
      * The written copy is accepted only when each edited key reads back as asked, no value of
      * another key was lost, and the audio length did not change. A value that the format keeps in
      * its own way counts as the same ([asReadBack]). The pictures must be exactly [pictures]
-     * byte for byte when a cover was written, else as many as before. [fileName] tells the type.
+     * byte for byte when a cover was written ([isKeptPicture]), else as many as before. [fileName]
+     * tells the type, so it must be the work copy's, which is named by what the file really holds.
      */
     fun readsBackAsExpected(
         fileName: String,
@@ -91,9 +96,21 @@ object TagFileRules {
         val picturesMatch = if (pictures == null) {
             after.pictureCount == before.pictureCount
         } else {
-            after.pictures.size == pictures.size && after.pictures.zip(pictures).all { (a, b) -> a.sameAs(b) }
+            after.pictures.size == pictures.size &&
+                after.pictures.zip(pictures).all { (found, asked) -> isKeptPicture(fileName, asked, found) }
         }
         return editsMatch && othersKept && after.audioLengthMs == before.audioLengthMs && picturesMatch
+    }
+
+    /**
+     * Whether a file gives back the picture [asked] with everything its type can keep. MP3, FLAC and
+     * Ogg/Opus keep it all. An M4A keeps the bytes and, for four kinds of image, which one it is; it
+     * has no place for a picture type or a description, and TagLib gives another kind back unnamed.
+     */
+    private fun isKeptPicture(fileName: String, asked: CoverPicture, found: CoverPicture): Boolean {
+        if (!isMp4(fileName)) return found.sameAs(asked)
+        val keptMimeType = if (asked.mimeType in MP4_IMAGE_TYPES) asked.mimeType else MP4_UNNAMED_IMAGE_TYPE
+        return found.mimeType == keptMimeType && found.data.contentEquals(asked.data)
     }
 
     /**

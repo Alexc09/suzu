@@ -4,7 +4,7 @@ import java.io.File
 
 /**
  * One picture inside a song file (ID3 APIC, MP4 `covr`, FLAC/Ogg PICTURE), byte for byte.
- * [pictureType] is TagLib's name ("Front Cover", "Back Cover", …).
+ * [pictureType] is TagLib's name ("Front Cover", "Back Cover", …); empty from an M4A, which keeps none.
  */
 class CoverPicture(
     val data: ByteArray,

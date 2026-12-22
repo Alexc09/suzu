@@ -150,6 +150,46 @@ class SafeTagWriteTest {
         assertTrue(picturesInSong().single().sameAs(old))
     }
 
+    /** An M4A by its first bytes, whatever its name says. */
+    private fun useAnM4aNamed(name: String) {
+        store.bytes = "\u0000\u0000\u0000\u0020ftypM4A =x\n".toByteArray(Charsets.ISO_8859_1) + original
+        store.displayName = name
+    }
+
+    private fun picturesInM4a() =
+        writer.read(File(temp.root, "check.m4a").apply { writeBytes(store.bytes) })!!.pictures
+
+    @Test
+    fun anM4aTakesANewCoverAnotherOneNoneAndTheOldOneBack() {
+        for (name in listOf("song.m4a", "song.mp3")) {
+            useAnM4aNamed(name)
+            val first = CoverPicture(byteArrayOf(1, 2, 3), "image/png")
+            assertNull(name, write(emptyMap(), listOf(first)))
+            val inFile = picturesInM4a()
+            assertArrayEquals(first.data, inFile.single().data)
+            assertEquals("an M4A keeps no type", "", inFile.single().pictureType)
+
+            assertNull(name, write(emptyMap(), listOf(CoverPicture(byteArrayOf(4), "image/jpeg"))))
+            assertNull("Undo", write(emptyMap(), inFile))
+            assertArrayEquals(first.data, picturesInM4a().single().data)
+            assertNull("Remove the cover", write(emptyMap(), emptyList()))
+            assertTrue(picturesInM4a().isEmpty())
+            assertNull("Undo", write(emptyMap(), inFile))
+            assertArrayEquals(first.data, picturesInM4a().single().data)
+            assertEquals(setOf("work-$ID.m4a"), writer.writtenNames.toSet())
+        }
+    }
+
+    @Test
+    fun anM4aWhoseCoverIsDamagedIsLeftAsItWas() {
+        useAnM4aNamed("song.m4a")
+        val before = store.bytes
+        writer.corruptPictures = true
+        assertEquals(TagFileProblem.VERIFY_FAILED, write(emptyMap(), listOf(CoverPicture(byteArrayOf(1), "image/png"))))
+        assertEquals(0, store.overwriteCount)
+        assertArrayEquals(before, store.bytes)
+    }
+
     @Test
     fun aCoverThatDoesNotReadBackLeavesTheSong() {
         writer.corruptPictures = true
@@ -315,6 +355,12 @@ class SafeTagWriteTest {
             return FileTagSnapshot(properties, audioLength, pictures)
         }
 
+        /** As TagLib does: an M4A has a number for these images, and nothing else about a picture. */
+        private fun asInAnM4a(cover: CoverPicture): CoverPicture {
+            val isNamed = cover.mimeType in setOf("image/jpeg", "image/png", "image/gif", "image/bmp")
+            return CoverPicture(cover.data, if (isNamed) cover.mimeType else "image/", pictureType = "", description = "")
+        }
+
         override fun write(file: File, properties: Map<String, List<String>>, pictures: List<CoverPicture>?): Boolean {
             if (refuseWrite) return false
             writtenNames += file.name
@@ -325,7 +371,7 @@ class SafeTagWriteTest {
             val propertyLines = kept.entries.map {
                 "${it.key}=${encode(it.value.first())}"
             }
-            val pictureLines = pictures?.map {
+            val pictureLines = pictures?.map(if (file.extension == "m4a") ::asInAnM4a else { cover -> cover })?.map {
                 val data = if (corruptPictures) it.data + 0 else it.data
                 val description = encoder.encodeToString(it.description.toByteArray(Charsets.UTF_8))
                 "PICTURE=${it.pictureType}|${it.mimeType}|$description|${encoder.encodeToString(data)}"
