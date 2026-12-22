@@ -8,7 +8,8 @@ data class AnalysisJobState(
     val pending: List<Long> = emptyList(),
     /**
      * Songs in [pending] that already have their tags and only need some parts filled in
-     * ([SongPart] mask). Every other pending song gets a full analysis.
+     * ([SongPart] mask). A song that needs its length has every part, as only a full analysis measures
+     * it. Every other pending song gets a full analysis for its tags.
      */
     val fillIn: Map<Long, Int> = emptyMap(),
     /** Songs whose full analysis failed in app build [failuresBuild]; not queued again in that build. */
@@ -102,7 +103,8 @@ object AnalysisJobPlan {
     /**
      * Adds fill-ins: songs that have their tags but miss [SongPart.LANGUAGE] ([languageIds]),
      * [SongPart.TEMPO_KEY] ([tempoKeyIds]) or [SongPart.LOUDNESS] ([loudnessIds]; also songs with
-     * imported tags). They do not count in the run's done/total counts. Songs
+     * imported tags). Songs without a length ([lengthIds]) get every part again: that decodes the whole song,
+     * which measures it. Fill-ins do not count in the run's done/total counts. Songs
      * already waiting for a full analysis, analysed but not yet taken, or known to fail are skipped.
      * A song already waiting for a fill-in gets the new parts added, so a new detector version does
      * not wait for the old fill-in queue to finish (it would save the song without the new part).
@@ -115,6 +117,7 @@ object AnalysisJobPlan {
         loudnessIds: List<Long>,
         waitingResults: Set<Long>,
         onlyWhileCharging: Boolean,
+        lengthIds: List<Long> = emptyList(),
     ): AnalysisJobState {
         val waitingFullAnalysis = state.pending.filterNot { it in state.fillIn }
         val known = waitingFullAnalysis.toHashSet() + state.failed + waitingResults
@@ -122,6 +125,9 @@ object AnalysisJobPlan {
         fun addPart(ids: List<Long>, part: SongPart) = ids
             .filter { it !in known && (state.failedParts[it] ?: 0) and part.mask == 0 }
             .forEach { masks[it] = (masks[it] ?: 0) or part.mask }
+        lengthIds
+            .filter { it !in known && (state.failedParts[it] ?: 0) and SongPart.TAGS.mask == 0 }
+            .forEach { masks[it] = SongPart.toMask(SongPart.ALL) }
         addPart(languageIds, SongPart.LANGUAGE)
         addPart(tempoKeyIds, SongPart.TEMPO_KEY)
         addPart(loudnessIds, SongPart.LOUDNESS)
@@ -146,7 +152,7 @@ object AnalysisJobPlan {
     /** Fill-ins still waiting. */
     fun fillInCount(state: AnalysisJobState): Int = state.fillIn.size
 
-    /** Full analyses still waiting. */
+    /** Full analyses of songs without tags (or that the user wants analysed again) still waiting. */
     fun fullCount(state: AnalysisJobState): Int = state.pending.size - state.fillIn.size
 
     /**

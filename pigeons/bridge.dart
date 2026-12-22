@@ -522,9 +522,11 @@ abstract class AnalysisHostApi {
   void startJob(List<int> mediaStoreIds, bool onlyWhileCharging);
 
   /// Adds fill-ins for songs that already have their tags: [languageIds] are sung songs that
-  /// need their language, [tempoKeyIds] need BPM and key. Skips songs as [startJob] does.
+  /// need their language, [tempoKeyIds] need BPM and key. [lengthIds] have no length: only a whole
+  /// analysis measures it, so they get one. Skips songs as [startJob] does.
   @async
   void startFillIn(
+    List<int> lengthIds,
     List<int> languageIds,
     List<int> tempoKeyIds,
     List<int> loudnessIds,
@@ -620,7 +622,7 @@ class AnalysisJobStatus {
   /// their file changes. Also songs that are gone from the phone or have tags of an earlier analysis.
   List<int> failedIds;
 
-  /// Songs waiting only for language or BPM/key (they already have their tags). Not counted in
+  /// Songs waiting that already have their tags (only a part or the length is missing). Not counted in
   /// [doneCount] or [totalCount].
   int fillInCount;
 
@@ -638,7 +640,7 @@ class PhoneAnalysisResult {
 
   int mediaStoreId;
 
-  /// The song's tags; null for a fill-in (the song already has its tags).
+  /// The song's tags; null for a fill-in (the song already has its tags), unless it was for the length.
   SongAnalysisResult? result;
   SongExtras extras;
 }

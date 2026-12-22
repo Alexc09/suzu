@@ -23,11 +23,13 @@ class PigeonAnalysisJobService implements AnalysisJobService {
 
   @override
   Future<void> startFillIn({
+    required List<int> lengthIds,
     required List<int> languageIds,
     required List<int> tempoKeyIds,
     required List<int> loudnessIds,
     required bool onlyWhileCharging,
   }) => _hostApi.startFillIn(
+    lengthIds,
     languageIds,
     tempoKeyIds,
     loudnessIds,

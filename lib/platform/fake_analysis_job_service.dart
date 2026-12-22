@@ -23,7 +23,9 @@ class FakeAnalysisJobService implements AnalysisJobService {
   final List<int> pending = [];
 
   /// Pending songs that only need language ([FillInPart.language]), BPM/key or loudness filled in.
+  /// With [FillInPart.length] the whole song is analysed again.
   final Map<int, Set<FillInPart>> fillIns = {};
+  final Set<int> _waitingFillIns = {};
   final Set<int> failed = {};
 
   /// Parts that came out empty (no [extras] value) in this app build: saved with version 0 and not
@@ -63,9 +65,7 @@ class FakeAnalysisJobService implements AnalysisJobService {
     waitingResultCount: waitingResults.length,
     failedIds: {...failed},
     fillInCount: fillIns.length,
-    waitingFillInCount: waitingResults.values
-        .where((song) => song.result == null)
-        .length,
+    waitingFillInCount: waitingResults.keys.where(_waitingFillIns.contains).length,
     minutesLeft:
         _activity == AnalysisJobActivity.running &&
             pending.length > fillIns.length
@@ -95,6 +95,20 @@ class FakeAnalysisJobService implements AnalysisJobService {
     if (!isRunning) return null;
     final id = pending.removeAt(0);
     final parts = fillIns.remove(id);
+    if (parts == null) {
+      _waitingFillIns.remove(id);
+    } else {
+      _waitingFillIns.add(id);
+    }
+    if (parts != null && parts.contains(FillInPart.length)) {
+      if (results[id] == null) {
+        failedParts[id] = {...FillInPart.values};
+      } else {
+        waitingResults[id] = _wholeSong(id, results[id]!);
+      }
+      _emit();
+      return id;
+    }
     if (parts != null) {
       waitingResults[id] = PhoneAnalysis(
         mediaStoreId: id,
@@ -115,21 +129,23 @@ class FakeAnalysisJobService implements AnalysisJobService {
     if (result == null) {
       failed.add(id);
     } else {
-      waitingResults[id] = PhoneAnalysis(
-        mediaStoreId: id,
-        result: result,
-        extras: _extrasFor(
-          id,
-          isSung: result.hasVocals,
-          language: true,
-          tempoKey: true,
-          loudness: true,
-        ),
-      );
+      waitingResults[id] = _wholeSong(id, result);
     }
     _emit();
     return id;
   }
+
+  PhoneAnalysis _wholeSong(int id, SongAnalysisResult result) => PhoneAnalysis(
+    mediaStoreId: id,
+    result: result,
+    extras: _extrasFor(
+      id,
+      isSung: result.hasVocals,
+      language: true,
+      tempoKey: true,
+      loudness: true,
+    ),
+  );
 
   /// Like the worker: each asked-for part gets the detector's version (0 when there is none) and
   /// the [extras] values. A part without a value (a language only for sung songs) gets version 0
@@ -205,6 +221,7 @@ class FakeAnalysisJobService implements AnalysisJobService {
 
   @override
   Future<void> startFillIn({
+    required List<int> lengthIds,
     required List<int> languageIds,
     required List<int> tempoKeyIds,
     required List<int> loudnessIds,
@@ -221,6 +238,7 @@ class FakeAnalysisJobService implements AnalysisJobService {
       }
     }
 
+    addPart(lengthIds, FillInPart.length);
     addPart(languageIds, FillInPart.language);
     addPart(tempoKeyIds, FillInPart.tempoKey);
     addPart(loudnessIds, FillInPart.loudness);
@@ -309,4 +327,4 @@ class FakeAnalysisJobService implements AnalysisJobService {
 }
 
 /// What a fake fill-in asks for.
-enum FillInPart { language, tempoKey, loudness }
+enum FillInPart { language, tempoKey, loudness, length }

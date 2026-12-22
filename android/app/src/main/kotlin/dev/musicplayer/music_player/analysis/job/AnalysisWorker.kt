@@ -92,7 +92,7 @@ class AnalysisWorker @JvmOverloads constructor(
                         // A crash in native code can't be caught: the next process finds this note.
                         repository.setSongAtWork(SongAtWork(id, Process.myPid(), System.currentTimeMillis()))
                         try {
-                            analyseOne(engine, id, parts)
+                            analyseOne(engine, id, parts, isFillIn = id in state.fillIn)
                         } finally {
                             repository.setSongAtWork(null)
                         }
@@ -114,8 +114,7 @@ class AnalysisWorker @JvmOverloads constructor(
         return Result.success()
     }
 
-    private fun analyseOne(engine: SongEngine, mediaStoreId: Long, parts: Set<SongPart>) {
-        val isFillIn = SongPart.TAGS !in parts
+    private fun analyseOne(engine: SongEngine, mediaStoreId: Long, parts: Set<SongPart>, isFillIn: Boolean) {
         try {
             val screenBefore = AppOnScreen.inThisProcess.now()
             val loadNsBefore = engine.loadNs

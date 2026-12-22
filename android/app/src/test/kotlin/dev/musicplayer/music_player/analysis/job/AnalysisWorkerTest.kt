@@ -240,6 +240,16 @@ class AnalysisWorkerTest {
     }
 
     @Test
+    fun aSongAnalysedForItsLengthWaitsAsAFillInForFlutter() {
+        change { it.copy(onlyWhileCharging = false) }
+        addSongs(1L)
+        change { AnalysisJobPlan.addFillIn(it, emptyList(), emptyList(), emptyList(), repository.waitingIds(), false, lengthIds = listOf(2L)) }
+        waitForTheEnd()
+        assertEquals(listOf(1L, 2L), analysed)
+        assertEquals(WaitingResults(fullCount = 1, fillInCount = 1), repository.waiting.value)
+    }
+
+    @Test
     fun pauseThenResumeDuringASongAnalysesItOnceWithOneSetOfModels() {
         change { it.copy(onlyWhileCharging = false) }
         val mayFinish = CountDownLatch(1)

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/analysis/analysis_job_controller.dart';
@@ -227,6 +228,48 @@ void main() {
     ]);
     expect(job.waitingResults, isEmpty);
     expect(await db.analysisQueries.analysisFor(ids[1]), isNull);
+  });
+
+  for (final fails in [false, true]) {
+    test('songs with tags count as analysed while their length is measured'
+        '${fails ? ', also when that fails' : ''}', () async {
+      await start(count: 4);
+      while (job.finishNext() != null) {}
+      await settle();
+      await (db.update(db.songs)..where((song) => song.mediaStoreId.isIn([1, 2]))).write(
+        const SongsCompanion(durationMs: Value(0)),
+      );
+      if (fails) [1, 2].forEach(job.results.remove);
+      final seen = <AnalysisProgress>[];
+      final progress = controller.watchProgress().listen(seen.add);
+      addTearDown(progress.cancel);
+
+      await controller.songsChanged();
+      expect(job.pending, [1, 2]);
+      await controller.pause();
+      await settle();
+      expect(controller.current.isPausedByUser, isTrue);
+      await controller.resume();
+      job.finishNext();
+      await settle();
+      await controller.songsChanged();
+      expect(job.pending, [2]);
+      await analyseTheRest();
+      expect(job.pending, isEmpty);
+
+      expect({for (final now in seen) (now.analysedCount, now.songCount)}, {(4, 4)});
+      final songs = await db.songQueries.allSongs();
+      expect(songs.where((song) => song.durationMs == 0), hasLength(fails ? 2 : 0));
+    });
+  }
+
+  test('"Re-analyse library" counts every song as not analysed until it is done', () async {
+    await start(count: 3);
+    while (job.finishNext() != null) {}
+    await settle();
+    await controller.reanalyseAll();
+    expect(controller.current.analysedCount, 0);
+    expect(controller.current.activity, AnalysisActivity.running);
   });
 
   test(

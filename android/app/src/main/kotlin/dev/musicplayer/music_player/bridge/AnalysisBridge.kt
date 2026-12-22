@@ -70,13 +70,14 @@ class AnalysisBridge(
     }
 
     override suspend fun startFillIn(
+        lengthIds: List<Long>,
         languageIds: List<Long>,
         tempoKeyIds: List<Long>,
         loudnessIds: List<Long>,
         onlyWhileCharging: Boolean,
     ) = onDisk {
         val waiting = job.waitingIds()
-        job.update { AnalysisJobPlan.addFillIn(it, languageIds, tempoKeyIds, loudnessIds, waiting, onlyWhileCharging) }
+        job.update { AnalysisJobPlan.addFillIn(it, languageIds, tempoKeyIds, loudnessIds, waiting, onlyWhileCharging, lengthIds) }
         scheduler.apply()
     }
 

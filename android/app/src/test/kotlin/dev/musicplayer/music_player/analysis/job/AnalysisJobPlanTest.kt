@@ -136,6 +136,31 @@ class AnalysisJobPlanTest {
     }
 
     @Test
+    fun aSongWithoutALengthIsAnalysedWholeButDoesNotCountInTheRun() {
+        fun ask(state: AnalysisJobState) =
+            AnalysisJobPlan.addFillIn(state, listOf(5L), emptyList(), listOf(6L), emptySet(), true, lengthIds = listOf(5L, 6L))
+        val state = ask(AnalysisJobPlan.add(empty, listOf(1L), emptySet(), true))
+        assertEquals(listOf(1L, 5L, 6L), state.pending)
+        assertEquals(1, state.totalCount)
+        assertEquals(1, AnalysisJobPlan.fullCount(state))
+        for (id in listOf(5L, 6L)) assertEquals(SongPart.ALL, AnalysisJobPlan.partsOf(state, id))
+
+        // One that can't be analysed is not asked for again in this build.
+        val failed = AnalysisJobPlan.finished(state, 5L, hasFailed = true)
+        assertEquals(0, failed.doneCount)
+        assertEquals(listOf(1L, 6L), ask(failed).pending)
+    }
+
+    @Test
+    fun aSongWithoutALengthIsAnalysedWholeAlsoWhenAnotherPartOfItFailed() {
+        val state = AnalysisJobPlan.addFillIn(
+            empty.copy(failedParts = mapOf(5L to SongPart.LOUDNESS.mask)),
+            emptyList(), emptyList(), listOf(5L), emptySet(), true, lengthIds = listOf(5L),
+        )
+        assertEquals(SongPart.ALL, AnalysisJobPlan.partsOf(state, 5L))
+    }
+
+    @Test
     fun addingFullSongsWhileOnlyFillInsWaitStartsANewRun() {
         val previousRun = empty.copy(doneCount = 9, totalCount = 9)
         val fillIns = AnalysisJobPlan.addFillIn(previousRun, listOf(5L), emptyList(), emptyList(), emptySet(), true)

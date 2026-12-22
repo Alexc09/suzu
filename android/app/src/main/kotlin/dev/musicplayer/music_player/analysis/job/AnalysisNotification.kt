@@ -34,7 +34,7 @@ class AnalysisNotification(private val context: Context) {
 
     /**
      * What the notification shows: [done] of [total], the songs of this run.
-     * [isFillIn]: a fill-in run (adding tempo/key, language or loudness to songs that have tags).
+     * [isFillIn]: a fill-in run (adding tempo/key, language, loudness or the length to songs that have tags).
      */
     data class Progress(val done: Int, val total: Int, val isFillIn: Boolean) {
         val percent get() = NotificationWords.percentOf(done, total)

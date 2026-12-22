@@ -1333,7 +1333,7 @@ data class AnalysisJobStatus (
    */
   val failedIds: List<Long>,
   /**
-   * Songs waiting only for language or BPM/key (they already have their tags). Not counted in
+   * Songs waiting that already have their tags (only a part or the length is missing). Not counted in
    * [doneCount] or [totalCount].
    */
   val fillInCount: Long,
@@ -1406,7 +1406,7 @@ data class AnalysisJobStatus (
  */
 data class PhoneAnalysisResult (
   val mediaStoreId: Long,
-  /** The song's tags; null for a fill-in (the song already has its tags). */
+  /** The song's tags; null for a fill-in (the song already has its tags), unless it was for the length. */
   val result: SongAnalysisResult? = null,
   val extras: SongExtras
 )
@@ -4841,9 +4841,10 @@ interface AnalysisHostApi {
   suspend fun startJob(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean)
   /**
    * Adds fill-ins for songs that already have their tags: [languageIds] are sung songs that
-   * need their language, [tempoKeyIds] need BPM and key. Skips songs as [startJob] does.
+   * need their language, [tempoKeyIds] need BPM and key. [lengthIds] have no length: only a whole
+   * analysis measures it, so they get one. Skips songs as [startJob] does.
    */
-  suspend fun startFillIn(languageIds: List<Long>, tempoKeyIds: List<Long>, loudnessIds: List<Long>, onlyWhileCharging: Boolean)
+  suspend fun startFillIn(lengthIds: List<Long>, languageIds: List<Long>, tempoKeyIds: List<Long>, loudnessIds: List<Long>, onlyWhileCharging: Boolean)
   /** Which detectors this build has, without loading any model. */
   suspend fun partVersions(): AnalysisPartVersions
   suspend fun setOnlyWhileCharging(onlyWhileCharging: Boolean)
@@ -4929,13 +4930,14 @@ interface AnalysisHostApi {
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val languageIdsArg = args[0] as List<Long>
-            val tempoKeyIdsArg = args[1] as List<Long>
-            val loudnessIdsArg = args[2] as List<Long>
-            val onlyWhileChargingArg = args[3] as Boolean
+            val lengthIdsArg = args[0] as List<Long>
+            val languageIdsArg = args[1] as List<Long>
+            val tempoKeyIdsArg = args[2] as List<Long>
+            val loudnessIdsArg = args[3] as List<Long>
+            val onlyWhileChargingArg = args[4] as Boolean
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                api.startFillIn(languageIdsArg, tempoKeyIdsArg, loudnessIdsArg, onlyWhileChargingArg)
+                api.startFillIn(lengthIdsArg, languageIdsArg, tempoKeyIdsArg, loudnessIdsArg, onlyWhileChargingArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)

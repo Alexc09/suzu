@@ -54,7 +54,7 @@ class AnalysisJobStatus {
   /// their file changes. Also songs that are gone from the phone or have tags of an earlier analysis.
   final Set<int> failedIds;
 
-  /// Songs that have their tags and wait only for language, BPM/key or loudness. Not part of
+  /// Songs that have their tags and wait only for language, BPM/key, loudness or length. Not part of
   /// [doneCount] or [totalCount].
   final int fillInCount;
 
@@ -103,7 +103,8 @@ class AnalysisJobStatus {
 }
 
 /// One song analysed by the background job: all its tags ([result] set), or only a fill-in of
-/// language, BPM/key or loudness for a song that already has its tags ([result] null).
+/// language, BPM/key or loudness for a song that already has its tags ([result] null). A fill-in of the
+/// length is a whole analysis again.
 @immutable
 class PhoneAnalysis {
   const PhoneAnalysis({

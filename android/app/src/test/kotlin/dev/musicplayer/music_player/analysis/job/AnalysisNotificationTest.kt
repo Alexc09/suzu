@@ -36,6 +36,14 @@ class AnalysisNotificationTest {
     }
 
     @Test
+    fun `a song that only needs its length is updated, not analysed`() {
+        val state = AnalysisJobPlan.addFillIn(
+            AnalysisJobState(), emptyList(), emptyList(), emptyList(), emptySet(), onlyWhileCharging = true, lengthIds = listOf(7L, 8L),
+        )
+        assertEquals(AnalysisNotification.Progress(0, 2, isFillIn = true), AnalysisNotification.progressOf(state))
+    }
+
+    @Test
     fun `cancel keeps the library count`() {
         assertEquals(75, AnalysisJobPlan.cancel(add(AnalysisJobState(librarySongCount = 75), 1)).librarySongCount)
     }

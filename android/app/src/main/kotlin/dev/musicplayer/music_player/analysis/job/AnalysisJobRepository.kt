@@ -33,7 +33,7 @@ class AnalysisJobRepository(
     private val storage: AnalysisJobStorage,
     /** Full analyses waiting for Flutter. */
     val inbox: AnalysisInbox,
-    /** Fill-ins (language, BPM/key of songs that have their tags) waiting for Flutter. */
+    /** Fill-ins (language, BPM/key or the length of songs that have their tags) waiting for Flutter. */
     val fillInInbox: AnalysisInbox,
     /** This app build (its install or update time): failures of other builds are tried again. */
     appBuild: Long,
