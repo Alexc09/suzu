@@ -49,7 +49,8 @@ class CarLibrarySession(
 
     fun onGetChildren(parentId: String, page: Int, pageSize: Int): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
         background.submit<LibraryResult<ImmutableList<MediaItem>>> {
-            val children = CarMediaId.parse(parentId)?.let(tree()::children)
+            val children = rowsOf(tree(), parentId)
+            loadedVersions.getOrPut(parentId, ::mutableSetOf) += fingerprint(children)
             if (children == null) {
                 LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
             } else {
@@ -57,21 +58,43 @@ class CarLibrarySession(
             }
         }
 
-    /** The lists a car opened. Media3 knows who still has one open, but only by its id. */
-    private val openedLists = mutableSetOf<String>()
+    /**
+     * Per list a car opened, the [fingerprint] of each version it loaded since the last check: two when
+     * the library changed between two pages. Only used on [background], one job at a time.
+     */
+    private val loadedVersions = mutableMapOf<String, MutableSet<Int>>()
 
-    /** A car shows the list [parentId] and wants to hear of its changes. On the main thread. */
+    /** A car shows the list [parentId] and wants to hear of its changes. */
     fun onSubscribe(parentId: String) {
-        openedLists += parentId
+        background.execute { loadedVersions.getOrPut(parentId, ::mutableSetOf) }
     }
 
-    /** The library changed: the cars load the lists they have open again. On the main thread. */
+    /**
+     * The library changed: the cars load the lists they have open again, but only those that show
+     * something else now. Every played song changes the library, and a reload can lose the driver's place.
+     * A check that fails leaves the versions as they are, so the next one finds the change.
+     */
     @OptIn(UnstableApi::class) // getSubscribedControllers
-    fun reloadOpenLists(session: MediaLibrarySession) {
-        openedLists.retainAll { session.getSubscribedControllers(it).isNotEmpty() }
-        // The new count is not worked out here; the car asks for the rows again anyway.
-        openedLists.forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
+    fun reloadChangedLists(session: MediaLibrarySession) {
+        background.submit {
+            loadedVersions.keys.retainAll { session.getSubscribedControllers(it).isNotEmpty() }
+            val tree = tree()
+            loadedVersions.forEach { (parentId, versions) ->
+                val now = fingerprint(rowsOf(tree, parentId))
+                if (versions != setOf(now)) {
+                    versions.clear()
+                    versions += now
+                    // The new count is not told; the car asks for the rows again anyway.
+                    mainThread.execute { session.notifyChildrenChanged(parentId, Int.MAX_VALUE, null) }
+                }
+            }
+        }
     }
+
+    private fun rowsOf(tree: CarBrowseTree, parentId: String) = CarMediaId.parse(parentId)?.let(tree::children)
+
+    /** Of all that the rows show: ids, titles, subtitles, covers and their order. */
+    private fun fingerprint(rows: List<MediaItem>?): Int = rows.hashCode()
 
     fun onGetItem(mediaId: String): ListenableFuture<LibraryResult<MediaItem>> =
         background.submit<LibraryResult<MediaItem>> {

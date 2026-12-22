@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.musicplayer.music_player.playback.PlaybackService
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,27 +72,73 @@ class CarOpenListsTest {
 
     private fun open(list: CarMediaId) {
         assertEquals(list.text, LibraryResult.RESULT_SUCCESS, done(browser.subscribe(list.text, null)).resultCode)
+        load(list)
     }
 
-    private fun reloadedAfterAChange(): Set<String> {
+    private fun load(list: CarMediaId) = done(browser.getChildren(list.text, 0, 100, null)).value!!
+
+    /** The pages the car is told to load again when the app sends [snapshotJson]; it loads them. */
+    private fun reloadedAfter(snapshotJson: String, meanwhile: () -> Unit = {}): Set<String> {
         repeat(5) { settle() }
         reloaded.clear()
-        store.save(CarTestKit.snapshotJson)
+        store.save(snapshotJson)
+        meanwhile()
         repeat(5) { settle() }
-        return reloaded.toSet()
+        return reloaded.toSet().onEach { load(requireNotNull(CarMediaId.parse(it))) }
+    }
+
+    private fun changed(vararg changes: Pair<String, String>) = changes.fold(CarTestKit.snapshotJson) { json, (old, new) ->
+        json.replace(old, new).also { assertNotEquals(old, json, it) }
+    }
+
+    private val artist = CarTestKit.library().artists[0].mediaId
+    private val folder = CarTestKit.library().folders[0].mediaId
+    private val played = "\"recentSongIds\": [3, 1]" to "\"recentSongIds\": [1, 3]"
+
+    @Test
+    fun aPlayedSongReloadsOnlyRecentlyPlayed() {
+        listOf(
+            CarMediaId.Root, CarMediaId.RecentTab, CarMediaId.PlaylistsTab, CarMediaId.LibraryTab, CarMediaId.Artists,
+            CarMediaId.Favourites, artist, folder,
+        ).forEach(::open)
+        assertEquals(setOf(CarMediaId.RecentTab.text), reloadedAfter(changed(played)))
+        assertEquals("nothing new", emptySet<String>(), reloadedAfter(changed(played)))
+        assertEquals("back as it was", setOf(CarMediaId.RecentTab.text), reloadedAfter(CarTestKit.snapshotJson))
     }
 
     @Test
-    fun everyOpenPageIsLoadedAgainWhenTheLibraryChanges() {
-        val library = CarTestKit.library()
-        val pages = listOf(
-            CarMediaId.RecentTab, CarMediaId.MixesTab, CarMediaId.Playlist(9), CarMediaId.SmartPlaylist(4),
-            library.folders[0].mediaId, library.artists[0].mediaId,
+    fun aNewOrRenamedSongReloadsEveryOpenPageThatShowsIt() {
+        listOf(CarMediaId.RecentTab, CarMediaId.Playlist(9), CarMediaId.SmartPlaylist(4), CarMediaId.Artists, artist, folder)
+            .forEach(::open)
+        val newSong = "\"Mira Vale\", \"songIds\": [2, 1]" to "\"Mira Vale\", \"songIds\": [2, 1, 4]"
+        assertEquals(setOf(CarMediaId.Artists.text, artist.text), reloadedAfter(changed(newSong)))
+        val renamed = "\"Paper Lanterns\"" to "\"Paper Lamps\""
+        assertEquals(
+            setOf(CarMediaId.RecentTab.text, "playlist:9", artist.text, folder.text),
+            reloadedAfter(changed(newSong, renamed)),
         )
-        pages.forEach(::open)
-        assertEquals(pages.map { it.text }.toSet(), reloadedAfterAChange())
+        done(browser.unsubscribe(artist.text))
+        assertEquals(setOf(CarMediaId.Artists.text), reloadedAfter(changed(renamed)))
+    }
 
-        done(browser.unsubscribe(library.artists[0].mediaId.text))
-        assertEquals(pages.dropLast(1).map { it.text }.toSet(), reloadedAfterAChange())
+    /** The first page came from the old library, and the second from the new one. */
+    @Test
+    fun aLibraryThatArrivesWhileTheCarLoadsAListReloadsIt() {
+        open(CarMediaId.RecentTab)
+        val carLibrary = ReflectionHelpers.getField<CarLibrarySession>(service.get(), "carLibrary")
+        val reloaded = reloadedAfter(changed(played)) { carLibrary.onGetChildren(CarMediaId.RecentTab.text, 1, 1).get() }
+        assertEquals(setOf(CarMediaId.RecentTab.text), reloaded)
+    }
+
+    @Test
+    fun aListThatIsGoneIsToldOnce() {
+        open(CarMediaId.Playlist(9))
+        val gone = changed("{\"id\": 9, \"name\": \"Road trip\", \"songIds\": [2, 3, 2, 1]}" to "")
+        repeat(2) { time ->
+            this.reloaded.clear()
+            store.save(gone)
+            repeat(5) { settle() }
+            assertEquals(if (time == 0) listOf("playlist:9") else emptyList(), reloaded)
+        }
     }
 }
