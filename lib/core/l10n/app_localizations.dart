@@ -7289,19 +7289,19 @@ abstract class AppLocalizations {
   /// Under Not measured yet, levelling on.
   ///
   /// In en, this message translates to:
-  /// **'For now it is played as it is.'**
+  /// **'Now it is played as it is.'**
   String get songInfoLoudnessAssumedUnchanged;
 
   /// Under Not measured yet, levelling on.
   ///
   /// In en, this message translates to:
-  /// **'For now it is played {db} dB louder, as if it were {loudness} LUFS.'**
+  /// **'Now it is played {db} dB louder, as if it were {loudness} LUFS.'**
   String songInfoLoudnessAssumedLouder(String db, String loudness);
 
   /// Under Not measured yet, levelling on.
   ///
   /// In en, this message translates to:
-  /// **'For now it is played {db} dB quieter, as if it were {loudness} LUFS.'**
+  /// **'Now it is played {db} dB quieter, as if it were {loudness} LUFS.'**
   String songInfoLoudnessAssumedQuieter(String db, String loudness);
 
   /// Snackbar after removing one Mood or Instrument tag, like 'Party removed'.

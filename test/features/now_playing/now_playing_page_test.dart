@@ -27,6 +27,7 @@ import 'package:music_player/features/now_playing/now_playing_quick_actions.dart
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/models.dart';
+import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -776,6 +777,33 @@ void main() {
     await settle(tester);
     expect(player.state.positionMs, 0);
     expect(shown(), 0);
+    await finish(tester);
+  });
+
+  testWidgets('Song info shows the loudness and follows a change while it is open', (tester) async {
+    const levelled = LevelledSong(
+      loudnessLufs: -22.5,
+      origin: LoudnessOrigin.measured,
+      isLevellingOn: true,
+      targetLufs: -14,
+      gainDb: 8.5,
+      missingDb: 0,
+      isFromNextStart: false,
+      outputKind: SoundOutputKind.phoneSpeaker,
+      outputName: '',
+    );
+    usePhoneWindow(tester);
+    await start(tester);
+    final sound = FakeSoundService()..levelledSongs[ids.first] = levelled;
+    addTearDown(sound.dispose);
+    await tester.pumpWidget(app(overrides: [soundServiceProvider.overrideWithValue(sound)]));
+    await settle(tester);
+    await tapText(tester, 'Song info');
+    expect(find.text('−22.5 LUFS, played 8.5 dB louder'), findsOneWidget);
+
+    sound.setLevelledSong(ids.first, levelled.copyWith(targetLufs: -18, gainDb: 4.5));
+    await settle(tester);
+    expect(find.text('−22.5 LUFS, played 4.5 dB louder'), findsOneWidget);
     await finish(tester);
   });
 

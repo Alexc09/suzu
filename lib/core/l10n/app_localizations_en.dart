@@ -5471,16 +5471,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get songInfoLoudnessTooQuiet => 'The song is silent or too short.';
 
   @override
-  String get songInfoLoudnessAssumedUnchanged => 'For now it is played as it is.';
+  String get songInfoLoudnessAssumedUnchanged => 'Now it is played as it is.';
 
   @override
   String songInfoLoudnessAssumedLouder(String db, String loudness) {
-    return 'For now it is played $db dB louder, as if it were $loudness LUFS.';
+    return 'Now it is played $db dB louder, as if it were $loudness LUFS.';
   }
 
   @override
   String songInfoLoudnessAssumedQuieter(String db, String loudness) {
-    return 'For now it is played $db dB quieter, as if it were $loudness LUFS.';
+    return 'Now it is played $db dB quieter, as if it were $loudness LUFS.';
   }
 
   @override
