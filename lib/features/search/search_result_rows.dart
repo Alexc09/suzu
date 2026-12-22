@@ -210,12 +210,16 @@ class SearchResultTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final hasArtist = !isUnknownArtist(song.artist);
     final artist = shownArtist(song.artist, l10n.unknownArtist);
-    final artistRanges = hasArtist && hit.doc.fields.length > songArtistField
-        ? matchRanges(hit, songArtistField)
-        : const <(int, int)>[];
-    final albumRanges = hit.doc.fields.length > songAlbumField
-        ? matchRanges(hit, songAlbumField)
-        : const <(int, int)>[];
+    // After a tag edit the old match stays for a moment: its letters are not in the new text.
+    List<(int, int)> rangesIn(String shown, int field) {
+      final fields = hit.doc.fields;
+      return field < fields.length && fields[field].text == shown
+          ? matchRanges(hit, field)
+          : const [];
+    }
+
+    final artistRanges = hasArtist ? rangesIn(song.artist, songArtistField) : const <(int, int)>[];
+    final albumRanges = rangesIn(song.album, songAlbumField);
     final showsAlbum = song.album.trim().isNotEmpty && albumRanges.isNotEmpty;
     final String subtitle;
     final List<(int, int)> subtitleRanges;
@@ -245,7 +249,7 @@ class SearchResultTile extends ConsumerWidget {
         mediaStoreIds: [?song.mediaStoreId],
       ),
       title: song.title,
-      titleRanges: matchRanges(hit, songTitleField),
+      titleRanges: rangesIn(song.title, songTitleField),
       subtitle: subtitle,
       subtitleRanges: subtitleRanges,
       subtitleIsMuted: !hasArtist && !showsAlbum,

@@ -52,6 +52,7 @@ class SearchState {
     this.labelSets,
     this.recent = const [],
     this.groups = const {},
+    this.isAnswered = false,
     this.lyricsSearch = LyricsSearch.idle,
     this.lyricHits = const [],
     this.fixedQuery,
@@ -75,6 +76,10 @@ class SearchState {
 
   /// Results by group, in the page's order, lyrics apart. Empty with no query and no filters.
   final Map<SearchKind, List<FuzzyHit>> groups;
+
+  /// [groups] are for the text and blocks shown now. False while the answer for a new text (or for
+  /// a changed library, when songs left the results) is on its way.
+  final bool isAnswered;
   final LyricsSearch lyricsSearch;
 
   /// The Lyrics group's lines, once [lyricsSearch] is done.
@@ -97,19 +102,21 @@ class SearchState {
 
   /// Songs that pass the blocks and the typed text (the sentence's count).
   int get songCount => groups[SearchKind.song]?.length ?? 0;
-  bool get hasNoResults => showsResults && !isLoading && groups.isEmpty && lyricHits.isEmpty;
+  bool get hasNoResults =>
+      showsResults && !isLoading && isAnswered && groups.isEmpty && lyricHits.isEmpty;
 
   /// The Lyrics group shows (searching, lines, or none) whenever text is typed.
   bool get showsLyrics => hasQuery && !isLoading && loadError == null;
 
   SearchState copyWith({
     bool? isLoading,
-    Object? loadError,
+    Object? Function()? loadError,
     String? query,
     List<SearchBlock>? blocks,
     SearchLabelSets? Function()? labelSets,
     List<String>? recent,
     Map<SearchKind, List<FuzzyHit>>? groups,
+    bool? isAnswered,
     LyricsSearch? lyricsSearch,
     List<FuzzyHit>? lyricHits,
     String? Function()? fixedQuery,
@@ -119,12 +126,13 @@ class SearchState {
     bool? isAiEnabled,
   }) => SearchState(
     isLoading: isLoading ?? this.isLoading,
-    loadError: loadError ?? this.loadError,
+    loadError: loadError == null ? this.loadError : loadError(),
     query: query ?? this.query,
     blocks: blocks ?? this.blocks,
     labelSets: labelSets == null ? this.labelSets : labelSets(),
     recent: recent ?? this.recent,
     groups: groups ?? this.groups,
+    isAnswered: isAnswered ?? this.isAnswered,
     lyricsSearch: lyricsSearch ?? this.lyricsSearch,
     lyricHits: lyricHits ?? this.lyricHits,
     fixedQuery: fixedQuery == null ? this.fixedQuery : fixedQuery(),
