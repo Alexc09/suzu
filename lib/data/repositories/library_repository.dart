@@ -248,4 +248,9 @@ SongsCompanion _insertRow(ScannedSong s) => SongsCompanion.insert(
   dateModifiedSec: s.dateModifiedSec,
 );
 
-SongsCompanion _updateRow(ScannedSong s) => _insertRow(s).copyWith(isMissing: const Value(false));
+/// A length of 0 is one Android does not know: it never replaces the one that the analysis may have
+/// saved since the scan read the rows.
+SongsCompanion _updateRow(ScannedSong s) => _insertRow(s).copyWith(
+  isMissing: const Value(false),
+  durationMs: s.durationMs > 0 ? Value(s.durationMs) : const Value.absent(),
+);

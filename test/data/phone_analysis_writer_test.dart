@@ -136,6 +136,28 @@ void main() {
     );
   });
 
+  test('a full analysis gives a song without a length its own, and no other song', () async {
+    final ids = await seedSongs(db, [
+      scannedSong(1, durationMs: 0),
+      scannedSong(2, durationMs: 200000),
+      scannedSong(3, durationMs: 0),
+      scannedSong(4, durationMs: 0),
+    ]);
+    await PhoneAnalysisWriter(db, FixedClock(DateTime(2026, 12, 22)).asClock).write([
+      for (final id in [1, 2]) PhoneAnalysis(mediaStoreId: id, result: phoneResult('Pop---K-pop')),
+      PhoneAnalysis(mediaStoreId: 3, result: nanResult()),
+      const PhoneAnalysis(
+        mediaStoreId: 4,
+        result: null,
+        extras: SongExtras(loudnessVersion: 1, loudnessLufs: -7),
+      ),
+    ]);
+    final lengthById = {
+      for (final song in await db.songQueries.songsByIds(ids)) song.id: song.durationMs,
+    };
+    expect([for (final id in ids) lengthById[id]], [240000, 200000, 0, 0]);
+  });
+
   group('loudness', () {
     late PhoneAnalysisWriter writer;
 

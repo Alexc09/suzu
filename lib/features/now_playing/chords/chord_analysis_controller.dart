@@ -99,9 +99,11 @@ class ChordAnalysisController extends Notifier<Map<ChordJob, ChordJobState>> {
 
   /// Returns the song's length that was saved with the chords.
   Future<int> _save(ChordJob job, SongChords result) async {
-    final durationMs =
-        _songDurationsMs.remove(job) ??
-        (await ref.read(libraryRepositoryProvider).songsByIds([job.songId])).single.durationMs;
+    final startMs = _songDurationsMs.remove(job) ?? 0;
+    // Not known when it started: it may be by now.
+    final durationMs = startMs > 0
+        ? startMs
+        : (await ref.read(libraryRepositoryProvider).songsByIds([job.songId])).single.durationMs;
     await ref.read(chordsRepositoryProvider).save(job.songId, result, songDurationMs: durationMs);
     return durationMs;
   }

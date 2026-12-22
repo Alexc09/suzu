@@ -47,6 +47,7 @@ void main() {
     expect(gapProgress(lines[0], 2500, songDurationMs: 30000), closeTo(0.25, 1e-9));
     expect(gapProgress(lines[3], 25000, songDurationMs: 30000), closeTo(0.5, 1e-9));
     expect(gapProgress(lines[3], 40000, songDurationMs: 30000), 1);
+    expect(gapProgress(lines[3], 25000, songDurationMs: 0), 0, reason: 'the length is not known');
   });
 
   test('seekTargetMs: 50 ms early for a line, a gap at its start, never below 0', () {

@@ -198,21 +198,21 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase> with _$AnalysisQueri
   }
 
   /// Present songs with these MediaStore ids, by MediaStore id, with the source of their
-  /// analysis row (null when they have none).
-  Future<Map<int, ({int songId, AnalysisSource? source})>> presentSongsByMediaStoreIds(
-    Iterable<int> mediaStoreIds,
-  ) async {
+  /// analysis row (null when they have none) and whether their length is known.
+  Future<Map<int, ({int songId, AnalysisSource? source, bool hasLength})>>
+  presentSongsByMediaStoreIds(Iterable<int> mediaStoreIds) async {
     final query =
         selectOnly(songs).join([
             leftOuterJoin(songAnalysis, songAnalysis.songId.equalsExp(songs.id), useColumns: false),
           ])
-          ..addColumns([songs.id, songs.mediaStoreId, songAnalysis.source])
+          ..addColumns([songs.id, songs.mediaStoreId, songs.durationMs, songAnalysis.source])
           ..where(songs.isMissing.equals(false) & songs.mediaStoreId.isIn(mediaStoreIds));
     return {
       for (final row in await query.get())
         row.read(songs.mediaStoreId)!: (
           songId: row.read(songs.id)!,
           source: row.readWithConverter(songAnalysis.source),
+          hasLength: row.read(songs.durationMs)! > 0,
         ),
     };
   }

@@ -291,6 +291,24 @@ void main() {
     expect(service.started, hasLength(2));
   });
 
+  test('chords stay when the length of their song becomes known, also during the analysis', () async {
+    await db.customUpdate('UPDATE songs SET duration_ms = 0', updates: {db.songs});
+    await analyse();
+    service.finish(songId, _chords());
+    await settle();
+    expect(view(), isA<ChordsReady>());
+    await analyse(ChordModel.detailed);
+    await db.songQueries.fillInLengths({songId: 78000});
+    await settle();
+    expect(view(), isA<ChordsReady>());
+    await finish(ChordModel.detailed);
+    final saved = await db.select(db.songChordResults).get();
+    expect({for (final row in saved) row.model: row.songDurationMs}, {
+      ChordModel.fast: 78000,
+      ChordModel.detailed: 78000,
+    });
+  });
+
   test('chords of a trimmed song or an older model version no longer count', () async {
     await analyse();
     service.finish(songId, _chords());

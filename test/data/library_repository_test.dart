@@ -47,6 +47,23 @@ void main() {
     expect(await repo.presentSongCount(), 3);
   });
 
+  test('a length that Android does not know stays once the analysis has saved it', () async {
+    final ids = await seedSongs(db, [scannedSong(1, durationMs: 0)]);
+    Future<int> lengthMs() async => (await db.songQueries.songById(ids.single))!.durationMs;
+    // The analysis saves the length while a scan that has read the rows is at work.
+    final duringScan = LibraryRepository(
+      db,
+      FixedClock(DateTime(2026, 3, 1)).asClock,
+      songFilesChanged: (_, {required isSoundSame}) =>
+          db.songQueries.fillInLengths({ids.single: 78000}),
+    );
+    await duringScan.applyScan([scannedSong(1, durationMs: 0, title: 'New title', sizeBytes: 5)]);
+    expect((await db.songQueries.songById(ids.single))!.title, 'New title');
+    expect(await lengthMs(), 78000);
+    await repo.applyScan([scannedSong(1, durationMs: 0, title: 'New title', sizeBytes: 5)]);
+    expect(await lengthMs(), 78000);
+  });
+
   test('a new MediaStore id with the same path keeps the song id', () async {
     await repo.applyScan([scannedSong(1, fileName: 'a.mp3')]);
     final oldId = (await db.songQueries.allSongs()).single.id;

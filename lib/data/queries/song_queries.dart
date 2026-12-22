@@ -29,6 +29,21 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
   /// Every song row, missing ones included (the library sync needs them all).
   Future<List<Song>> allSongs() => select(songs).get();
 
+  /// Saves the measured length of the songs whose row has none (0: Android does not know it). Their
+  /// saved chords, made while it was not known, stay usable: they get it too.
+  Future<void> fillInLengths(Map<int, int> lengthMsBySongId) => transaction(() async {
+    final chords = attachedDatabase.songChordResults;
+    for (final MapEntry(key: songId, value: lengthMs) in lengthMsBySongId.entries) {
+      final filled =
+          await (update(songs)..where((s) => s.id.equals(songId) & s.durationMs.equals(0))).write(
+            SongsCompanion(durationMs: Value(lengthMs)),
+          );
+      if (filled == 0) continue;
+      await (update(chords)..where((c) => c.songId.equals(songId) & c.songDurationMs.equals(0)))
+          .write(SongChordResultsCompanion(songDurationMs: Value(lengthMs)));
+    }
+  });
+
   Future<Song?> songById(int songId) =>
       (select(songs)..where((s) => s.id.equals(songId))).getSingleOrNull();
 

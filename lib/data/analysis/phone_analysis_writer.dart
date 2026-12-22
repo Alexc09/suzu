@@ -37,6 +37,8 @@ class PhoneAnalysisWriteReport {
 /// So are a tempo and key that can't be true ([clearUnusableTempoKeys]).
 /// Songs with imported tags keep them, but get the measured loudness (the computer's tagger never
 /// measured it). The user's fixes live in their own tables, so they always win.
+/// A full analysis decodes the whole song, so it also gives the length of a song whose length
+/// Android does not know.
 class PhoneAnalysisWriter {
   PhoneAnalysisWriter(this._db, this._clock);
 
@@ -54,9 +56,14 @@ class PhoneAnalysisWriter {
     final rows = <SongAnalysisCompanion>[];
     final fillIns = <int, SongAnalysisCompanion>{};
     final notFinite = <int>[];
+    final lengthsMs = <int, int>{};
     for (final song in analysed) {
       final match = songs[song.mediaStoreId];
       final result = song.result;
+      final decodedMs = result?.timings.audioDuration.inMilliseconds ?? 0;
+      if (match != null && !match.hasLength && decodedMs > 0 && result!.hasOnlyFiniteValues) {
+        lengthsMs[match.songId] = decodedMs;
+      }
       if (result != null && !result.hasOnlyFiniteValues) {
         notFinite.add(song.mediaStoreId);
       } else if (match == null) {
@@ -83,6 +90,7 @@ class PhoneAnalysisWriter {
     await _db.transaction(() async {
       await _db.analysisQueries.upsertAll(rows);
       await _db.analysisQueries.updateAll(fillIns);
+      await _db.songQueries.fillInLengths(lengthsMs);
       await clearUnusableTempoKeys(
         _db,
         songIds: [for (final row in rows) row.songId.value, ...fillIns.keys],

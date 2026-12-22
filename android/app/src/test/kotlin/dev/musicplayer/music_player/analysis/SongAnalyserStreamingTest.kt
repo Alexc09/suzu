@@ -38,6 +38,8 @@ class SongAnalyserStreamingTest {
         assertEquals(label, labels.positive(Head.DANCEABILITY), tags.danceability, 0.0)
         assertEquals(label, labels.top(Head.STYLES, 3), tags.styles)
         assertEquals(label, labels.all(Head.INSTRUMENTS), tags.instrumentScores)
+        // Flutter saves it for a song whose length Android does not know.
+        assertEquals(label, seconds * 1000, tags.audioDurationMs.toDouble(), 1.0)
     }
 
     @Test

@@ -169,7 +169,7 @@ class FakePlayerService implements PlayerService {
     _commandCount++;
     final item = _currentItem;
     if (item == null) return;
-    _positionMs = positionMs.clamp(0, item.durationMs);
+    _positionMs = item.durationMs > 0 ? positionMs.clamp(0, item.durationMs) : positionMs;
     _hasEnded = false;
     _changed();
   }
@@ -464,7 +464,8 @@ class FakePlayerService implements PlayerService {
     final stepMs = tickInterval.inMilliseconds;
     _positionMs += stepMs;
     _playedMs += stepMs;
-    if (_positionMs >= item.durationMs) _finishCurrentSong(item);
+    // Like ExoPlayer: a song whose length is not known (0) just goes on.
+    if (item.durationMs > 0 && _positionMs >= item.durationMs) _finishCurrentSong(item);
     _changed();
   }
 

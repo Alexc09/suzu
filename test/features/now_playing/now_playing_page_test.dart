@@ -466,6 +466,51 @@ void main() {
     await finish(tester);
   });
 
+  group('a song whose length Android does not know', () {
+    Future<void> startWithoutLength(WidgetTester tester) async {
+      usePhoneWindow(tester);
+      await start(tester);
+      await tester.runAsync(
+        () => db.customStatement('UPDATE songs SET duration_ms = 0 WHERE id = ?', [ids[0]]),
+      );
+      await player.setQueue([
+        queueItem(ids[0], title: madeUpTitles[0], durationMs: 0),
+      ], playWhenReady: false);
+      await player.seekTo(83000);
+      await tester.pumpWidget(app());
+      await settle(tester);
+    }
+
+    testWidgets('its time counts up; the bar stays at the start and can not be dragged', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await startWithoutLength(tester);
+      expect(find.text('1:23'), findsOneWidget);
+      final slider = tester.widget<Slider>(find.byType(Slider));
+      expect(slider.value, slider.min);
+      expect(slider.onChanged, isNull);
+      expect(tester.getSemantics(find.byType(Slider)).getSemanticsData().value, '1:23');
+      await player.seekTo(84000);
+      await settle(tester);
+      expect(find.text('1:24'), findsOneWidget);
+      handle.dispose();
+      await finish(tester);
+    });
+
+    testWidgets('the bar follows the song as soon as its length is saved', (tester) async {
+      await startWithoutLength(tester);
+      await tester.runAsync(() => db.songQueries.fillInLengths({ids[0]: 166000}));
+      await settle(tester);
+      expect(find.text('1:23'), findsOneWidget);
+      expect(find.text('2:46'), findsOneWidget);
+      final slider = tester.widget<Slider>(find.byType(Slider));
+      expect(slider.value / slider.max, closeTo(0.5, 1e-9));
+      expect(slider.onChanged, isNotNull);
+      await finish(tester);
+    });
+  });
+
   testWidgets('an empty queue says nothing is playing', (tester) async {
     usePhoneWindow(tester);
     await start(tester, isEmpty: true);

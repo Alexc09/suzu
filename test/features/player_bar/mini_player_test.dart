@@ -86,6 +86,19 @@ void main() {
       expect(viewModel().progress.value, closeTo(0.1, 1e-9));
     });
 
+    test('no progress while the length is not known, then that of the saved length', () async {
+      await h.db.customUpdate('UPDATE songs SET duration_ms = 0', updates: {h.db.songs});
+      await h.controller.playSongs(ids, listName: 'Rainy Day Mix');
+      h.timers.fire(40); // 20 s
+      await pumpEventQueue();
+      expect(h.player.state.positionMs, 20000);
+      expect(viewModel().progress.value, 0);
+
+      await h.db.songQueries.fillInLengths({ids[0]: 80000});
+      await pumpEventQueue();
+      expect(viewModel().progress.value, closeTo(0.25, 1e-9));
+    });
+
     test('playPause pauses and plays; skip moves between songs', () async {
       await h.controller.playSongs(ids, listName: 'Rainy Day Mix');
       await pumpEventQueue();

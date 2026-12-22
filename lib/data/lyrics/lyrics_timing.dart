@@ -37,9 +37,11 @@ double wordFill(LyricWord word, int positionMs) =>
     _fraction(positionMs, word.startMs, word.endMs);
 
 /// How much of an instrumental [gap] has passed at [positionMs], 0 to 1. A gap without an end
-/// (the last one) runs to [songDurationMs].
-double gapProgress(LyricLine gap, int positionMs, {required int songDurationMs}) =>
-    _fraction(positionMs, gap.startMs, gap.endMs ?? songDurationMs);
+/// (the last one) runs to [songDurationMs]; it stays at 0 while that is not known (0).
+double gapProgress(LyricLine gap, int positionMs, {required int songDurationMs}) {
+  final endMs = gap.endMs ?? songDurationMs;
+  return endMs <= 0 ? 0 : _fraction(positionMs, gap.startMs, endMs);
+}
 
 /// Where to seek when the user taps [line]: [KaraokeConfig.seekLeadMs] before a sung line, so
 /// its first word is heard from the start; a gap's own start.

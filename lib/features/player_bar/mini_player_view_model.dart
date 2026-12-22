@@ -108,9 +108,9 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
     // The first song: the mini player comes with its cover, not with the default one before it.
     final cover = _shownCover;
     if (cover == null) return;
-    _progress.value = playerState.durationMs <= 0
-        ? 0
-        : playerState.positionMs / playerState.durationMs;
+    // As the bar of Now playing: the library may know the length before the player does.
+    final durationMs = playerState.durationMs > 0 ? playerState.durationMs : song.durationMs;
+    _progress.value = durationMs <= 0 ? 0 : playerState.positionMs / durationMs;
     final next = MiniPlayerViewState(
       cover: cover,
       title: song.title,
