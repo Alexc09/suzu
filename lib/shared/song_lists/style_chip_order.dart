@@ -1,5 +1,3 @@
-import 'package:music_player/data/logic/labels.dart';
-
 /// The Style chips of Filter songs with an empty search (spec §4.28), fixed when the sheet opens
 /// so a chip never moves under the finger when another is picked (review R1-B06): the styles
 /// picked before, then the [biggestCount] biggest of the rest by song count, ties by name.
@@ -12,7 +10,7 @@ List<String> styleChipsAtOpen({
   final unpicked = allStyles.where((style) => !picked.contains(style)).toList()
     ..sort((a, b) {
       final byCount = (counts[b] ?? 0).compareTo(counts[a] ?? 0);
-      return byCount != 0 ? byCount : shortStyleName(a).compareTo(shortStyleName(b));
+      return byCount != 0 ? byCount : a.compareTo(b);
     });
   return [...picked, ...unpicked.take(biggestCount)];
 }

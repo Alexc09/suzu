@@ -5,6 +5,7 @@ import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/repositories/labels_repository.dart';
 import 'package:music_player/features/tag_fixes/similar_songs.dart';
 import 'package:music_player/features/tag_fixes/tag_fix.dart';
 import 'package:music_player/features/tag_fixes/tag_fix_actions.dart';
@@ -83,12 +84,15 @@ void main() {
     test('style removed: same mix, same AI style and same folder', () {
       final all = [facts(1), facts(2), facts(3, folder: 'Music/B/')];
       expect(
-        similarSongCandidates(
-          all[0],
-          const StyleChoice(null),
-          all,
-          rareLanguageSongLimit: _limit,
-        ),
+        similarSongCandidates(all[0], const StyleChoice(null), all, rareLanguageSongLimit: _limit),
+        [2],
+      );
+    });
+
+    test('style removed: also songs the AI put under its other group', () {
+      final all = [facts(1, style: 'Electronic---Disco'), facts(2, style: 'Funk / Soul---Disco')];
+      expect(
+        similarSongCandidates(all[0], const StyleChoice(null), all, rareLanguageSongLimit: _limit),
         [2],
       );
     });
@@ -117,9 +121,7 @@ void main() {
       final container = dataTestContainer(db);
       addTearDown(container.dispose);
       actions = container.read(tagFixActionsProvider);
-      songId = (await seedSongs(db, [
-        scannedSong(1, title: 'Made-up Song'),
-      ])).single;
+      songId = (await seedSongs(db, [scannedSong(1, title: 'Made-up Song')])).single;
       await seedAnalysis(
         db,
         songId,
@@ -135,49 +137,111 @@ void main() {
     test(
       'a style pick counts the song only under that style; Undo brings the AI styles back',
       () async {
-        final undo = await actions.apply(
-          songId,
-          const StyleChoice('Electronic---Ambient'),
-        );
-        expect((await labels()).stylesBySongId[songId], {
-          'Electronic---Ambient',
-        });
+        final undo = await actions.apply(songId, const StyleChoice('Electronic---Ambient'));
+        expect((await labels()).stylesBySongId[songId], {'Electronic---Ambient'});
         await undo();
-        expect((await labels()).stylesBySongId[songId], {
-          'Pop---K-pop',
-          'Pop---J-pop',
-        });
+        expect((await labels()).stylesBySongId[songId], {'Pop---K-pop', 'Pop---J-pop'});
       },
     );
 
-    test(
-      'a second fix replaces the first, and its Undo goes back to the first',
-      () async {
-        await actions.apply(songId, const StyleChoice('Electronic---Ambient'));
-        final undo = await actions.apply(
-          songId,
-          const StyleChoice('Rock---Punk'),
+    test('a second fix replaces the first, and its Undo goes back to the first', () async {
+      await actions.apply(songId, const StyleChoice('Electronic---Ambient'));
+      final undo = await actions.apply(songId, const StyleChoice('Rock---Punk'));
+      expect((await labels()).stylesBySongId[songId], {'Rock---Punk'});
+      await undo();
+      expect((await labels()).stylesBySongId[songId], {'Electronic---Ambient'});
+    });
+
+    test('Instrumental also removes the language; Undo brings both back', () async {
+      expect((await labels()).languageBySongId[songId], 'ko');
+      final undo = await actions.apply(songId, const VoiceChoice(hasSinging: false));
+      expect((await labels()).languageBySongId[songId], isNull);
+      await undo();
+      expect((await labels()).languageBySongId[songId], 'ko');
+    });
+
+    group('Undo on Song info ("Back to the AI\'s guess")', () {
+      late LabelsRepository repository;
+      late int instrumentalId;
+
+      setUp(() async {
+        repository = dataTestContainer(db).read(labelsRepositoryProvider);
+        instrumentalId = (await seedSongs(db, [scannedSong(2)])).last;
+        await seedAnalysis(
+          db,
+          instrumentalId,
+          embedding: axisEmbedding(0, Random(2)),
+          hasVocals: false,
+          languageCode: null,
+          languageProbability: null,
         );
+      });
+
+      Future<List<String>> fixesOf(int id) async => [
+        for (final fix in await repository.fixesForSong(id))
+          '${fix.field.name} ${fix.action.name} ${fix.value}',
+      ];
+      Future<bool> isSung(int id) async =>
+          (await repository.labelsWithSingingInBackground()).singingSongIds.contains(id);
+
+      test('on Style takes "Not K-pop" away too; undoing that brings both back', () async {
+        await actions.apply(songId, const StyleChoice('Rock---Punk'));
+        await repository.addFix(
+          UserLabelFix(
+            songId: songId,
+            field: LabelField.style,
+            action: LabelFixAction.remove,
+            value: 'Pop---K-pop',
+          ),
+        );
+        final before = await fixesOf(songId);
+        final undo = await actions.backToAiGuess(songId, LabelField.style);
+        expect((await labels()).stylesBySongId[songId], {'Pop---K-pop', 'Pop---J-pop'});
+        await undo();
+        expect(await fixesOf(songId), before);
         expect((await labels()).stylesBySongId[songId], {'Rock---Punk'});
-        await undo();
-        expect((await labels()).stylesBySongId[songId], {
-          'Electronic---Ambient',
-        });
-      },
-    );
+      });
 
-    test(
-      'Instrumental also removes the language; Undo brings both back',
-      () async {
-        expect((await labels()).languageBySongId[songId], 'ko');
-        final undo = await actions.apply(
-          songId,
-          const VoiceChoice(hasSinging: false),
-        );
-        expect((await labels()).languageBySongId[songId], isNull);
+      test('on Voice takes the language with it that made the song sung', () async {
+        await actions.apply(instrumentalId, const LanguageChoice('ja'));
+        expect(await isSung(instrumentalId), isTrue);
+        final undo = await actions.backToAiGuess(instrumentalId, LabelField.vocals);
+        expect(await isSung(instrumentalId), isFalse);
+        expect((await labels()).languageBySongId[instrumentalId], isNull);
         await undo();
-        expect((await labels()).languageBySongId[songId], 'ko');
-      },
-    );
+        expect(await isSung(instrumentalId), isTrue);
+        expect((await labels()).languageBySongId[instrumentalId], 'ja');
+      });
+
+      test('on Voice still does so after "Has singing" was picked again', () async {
+        await actions.apply(instrumentalId, const LanguageChoice('ja'));
+        await actions.apply(instrumentalId, const VoiceChoice(hasSinging: true));
+        await actions.backToAiGuess(instrumentalId, LabelField.vocals);
+        expect(await fixesOf(instrumentalId), isEmpty);
+      });
+
+      test('on Voice keeps a language that the user set apart from the voice', () async {
+        // Set while the AI said the song is sung, so no "Has singing" came with it.
+        await repository.addFix(
+          UserLabelFix(
+            songId: instrumentalId,
+            field: LabelField.language,
+            action: LabelFixAction.set,
+            value: 'ja',
+          ),
+        );
+        await actions.apply(songId, const TempoChoice(120));
+        await actions.apply(instrumentalId, const VoiceChoice(hasSinging: true));
+        await actions.backToAiGuess(instrumentalId, LabelField.vocals);
+        expect(await fixesOf(instrumentalId), ['language set ja']);
+      });
+
+      test('on Voice keeps the language of a song that the AI calls sung', () async {
+        await actions.apply(songId, const LanguageChoice('ja'));
+        await actions.apply(songId, const VoiceChoice(hasSinging: true));
+        await actions.backToAiGuess(songId, LabelField.vocals);
+        expect(await fixesOf(songId), ['language set ja']);
+      });
+    });
   });
 }
