@@ -4,6 +4,7 @@ import android.util.Log
 import dev.musicplayer.music_player.bridge.LevelledSong
 import dev.musicplayer.music_player.bridge.LoudnessOrigin
 import dev.musicplayer.music_player.bridge.SoundOutput
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -46,7 +47,8 @@ class LevelledSongReader(
             targetLufs = spec.targetLufs,
             gainDb = gainDb,
             missingDb = SongLevelling.missingDb(spec.isLevellingOn, spec.targetLufs, loudness),
-            isFromNextStart = loudnessInPlayer(songId)?.let { spec.levellingGainDb(it) != gainDb } ?: false,
+            isFromNextStart = loudnessInPlayer(songId)
+                ?.let { abs(spec.levellingGainDb(it) - gainDb) >= SMALLEST_SHOWN_DB } ?: false,
             outputKind = output.kind,
             outputName = output.name,
         )
@@ -57,5 +59,8 @@ class LevelledSongReader(
 
     private companion object {
         const val TAG = "LevelledSongReader"
+
+        /** Song info shows one decimal, so it counts a smaller change as none. */
+        const val SMALLEST_SHOWN_DB = 0.05
     }
 }

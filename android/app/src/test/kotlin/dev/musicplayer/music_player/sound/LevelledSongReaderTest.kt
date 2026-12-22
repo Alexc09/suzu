@@ -82,6 +82,11 @@ class LevelledSongReaderTest {
         inPlayer = SongLoudness(-22.5, LoudnessSource.MEASURED)
         assertFalse(read().isFromNextStart)
 
+        // Too small a difference to show: −13.98 now, −14.02 measured.
+        store.saveMeasured(MEDIA_ID, -14.02)
+        inPlayer = SongLoudness(-13.98, LoudnessSource.TAG)
+        assertFalse(read().isFromNextStart)
+
         // With levelling off nothing changes at the next start either.
         inPlayer = SongLevelling.loudnessOf(null, null)
         output = outputWith(isOn = false, targetLufs = -14.0)

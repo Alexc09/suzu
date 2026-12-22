@@ -3,17 +3,23 @@ package dev.musicplayer.music_player.sound
 import android.net.Uri
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
+import java.time.Duration
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.shadows.ShadowSystemClock
 
 /** Reads made-up MP3 files (silent frames) through Media3's own extractors. */
 @RunWith(RobolectricTestRunner::class)
@@ -34,8 +40,22 @@ class ReplayGainReaderTest {
     }
 
     @Test
-    fun aMissingFileThrows() {
-        assertThrows(IOException::class.java) { read(File(folder.root, "gone.mp3")) }
+    fun aMissingFileThrowsAtOnce() {
+        // Media3 looks for a failure in a delayed message, and Robolectric's clock stands still.
+        val isDone = AtomicBoolean()
+        val clock = thread {
+            while (!isDone.get()) {
+                ShadowSystemClock.advanceBy(Duration.ofMillis(100))
+                Thread.sleep(1)
+            }
+        }
+        val error = try {
+            assertThrows(IOException::class.java) { read(File(folder.root, "gone.mp3")) }
+        } finally {
+            isDone.set(true)
+            clock.join()
+        }
+        assertTrue("$error", generateSequence<Throwable>(error) { it.cause }.any { it is FileNotFoundException })
     }
 
     private fun read(file: File): Double? = runBlocking { reader.trackGainDb(Uri.fromFile(file)) }
