@@ -266,7 +266,7 @@ class SoundState {
 /// Where a song's loudness comes from: the file's ReplayGain tag or the phone's measurement. The
 /// other three have neither, so a typical loudness is assumed: the song was not measured yet, the
 /// meter heard nothing it can measure (silent or too short), or the song's analysis failed.
-enum LoudnessOrigin { tag, measured, notMeasuredYet, silentOrTooShort, analysisFailed }
+enum LoudnessOrigin { tag, measured, notMeasuredYet, cantBeMeasured }
 
 /// How loud a song is and what loudness levelling does to it on the output in use. Kotlin works
 /// it out with the player's own rules.

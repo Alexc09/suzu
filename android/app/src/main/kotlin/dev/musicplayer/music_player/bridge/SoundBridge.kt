@@ -48,7 +48,7 @@ class SoundBridge(
         loudnessStore,
         engine::activeOutput,
         engine::loudnessInPlayer,
-        { mediaStoreId -> AnalysisJobPlan.loudnessFailure(analysisState.value, mediaStoreId) },
+        { mediaStoreId -> AnalysisJobPlan.hasLoudnessFailed(analysisState.value, mediaStoreId) },
     )
 
     private val songChanged: (mediaStoreId: Long?) -> Unit = { mediaStoreId ->
@@ -71,7 +71,7 @@ class SoundBridge(
         scope.launch {
             var before = analysisState.value
             analysisState.collect { now ->
-                AnalysisJobPlan.newLoudnessFailures(before, now).forEach(songChanged)
+                AnalysisJobPlan.loudnessFailureChanges(before, now).forEach(songChanged)
                 before = now
             }
         }

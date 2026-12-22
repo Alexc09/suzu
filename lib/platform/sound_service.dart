@@ -39,7 +39,7 @@ abstract interface class SoundService {
   Future<LevelledSong?> levelledSong({required int songId, required int mediaStoreId});
 
   /// Sent when the answers of [levelledSong] may be different: another output, switch, target or
-  /// measurement, or the player started a song. The MediaStore id of the only song it is about (it
-  /// was measured, or can't be); null when it may be any song.
+  /// measurement, or the player started a song. The MediaStore id of the only song it is about
+  /// (measured, failed or queued again); null when it may be any song.
   Stream<int?> get levellingChanges;
 }

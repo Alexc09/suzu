@@ -2,7 +2,9 @@ package dev.musicplayer.music_player.analysis.job
 
 import dev.musicplayer.music_player.analysis.SongPart
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AnalysisJobPlanTest {
@@ -208,14 +210,29 @@ class AnalysisJobPlanTest {
     }
 
     @Test
-    fun onlyNewLoudnessFailuresAreTold() {
+    fun onlyChangedLoudnessFailuresAreTold() {
         val before = empty.copy(failed = setOf(1L), failedParts = mapOf(2L to SongPart.TEMPO_KEY.mask))
         val now = before.copy(
             failed = setOf(1L, 3L),
             failedParts = mapOf(2L to (SongPart.TEMPO_KEY.mask or SongPart.LOUDNESS.mask), 4L to SongPart.LANGUAGE.mask),
         )
-        assertEquals(setOf(2L, 3L), AnalysisJobPlan.newLoudnessFailures(before, now))
-        assertEquals(emptySet<Long>(), AnalysisJobPlan.newLoudnessFailures(now, now.copy(doneCount = 9)))
+        assertEquals(setOf(2L, 3L), AnalysisJobPlan.loudnessFailureChanges(before, now))
+        assertEquals(emptySet<Long>(), AnalysisJobPlan.loudnessFailureChanges(now, now.copy(doneCount = 9)))
+    }
+
+    @Test
+    fun aSongQueuedAgainHasNoLoudnessFailureUntilItIsDone() {
+        val failed = empty.copy(failedParts = mapOf(2L to SongPart.LOUDNESS.mask))
+        assertTrue(AnalysisJobPlan.hasLoudnessFailed(failed, 2L))
+
+        val queued = AnalysisJobPlan.add(failed, listOf(2L), emptySet(), onlyWhileCharging = true)
+        assertFalse(AnalysisJobPlan.hasLoudnessFailed(queued, 2L))
+        assertEquals(setOf(2L), AnalysisJobPlan.loudnessFailureChanges(failed, queued))
+        assertEquals(setOf(2L), AnalysisJobPlan.loudnessFailureChanges(queued, AnalysisJobPlan.cancel(queued)))
+
+        val otherPart = AnalysisJobPlan.addFillIn(failed, listOf(2L), emptyList(), emptyList(), emptySet(), true)
+        assertEquals(listOf(2L), otherPart.pending)
+        assertTrue(AnalysisJobPlan.hasLoudnessFailed(otherPart, 2L))
     }
 
     @Test

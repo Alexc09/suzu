@@ -15,7 +15,8 @@ import 'song_loudness_scale.dart';
 import 'song_loudness_wording.dart';
 
 /// What the card's hidden text is laid out for until the player has answered, so that the card
-/// opens at the height it keeps.
+/// opens at about the height it keeps. Only the answer knows of a ReplayGain tag: a song that has
+/// one but was not measured makes the card grow.
 const _likelyMeasured = LevelledSong(
   loudnessLufs: -22.5,
   origin: LoudnessOrigin.measured,
@@ -41,7 +42,7 @@ class SongLoudnessCard extends ConsumerWidget {
   /// Null until the player has answered: then only the label and the link show.
   final LevelledSong? song;
 
-  /// The database has a loudness for the song: how high the card will be.
+  /// The database has a loudness for the song: how high the card opens.
   final bool isMeasured;
 
   static const double _linkHeight = 40;

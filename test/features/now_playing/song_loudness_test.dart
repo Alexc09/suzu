@@ -113,15 +113,10 @@ void main() {
         'Suzu measures it when it analyses the song. Until then',
         'Suzu measures it when it analyses the song.',
       ),
-      LoudnessOrigin.silentOrTooShort: (
+      LoudnessOrigin.cantBeMeasured: (
         'Can’t be measured',
-        'This song is silent or too short to measure, so',
-        'This song is silent or too short to measure.',
-      ),
-      LoudnessOrigin.analysisFailed: (
-        'Can’t be measured',
-        'Suzu couldn’t analyse this song, so',
-        'Suzu couldn’t analyse this song.',
+        'The song may be silent, too short or damaged, so',
+        'The song may be silent, too short or damaged.',
       ),
     };
     for (final MapEntry(key: origin, value: (value, why, whyAlone)) in reasons.entries) {
@@ -220,19 +215,6 @@ void main() {
       await container.read(songLoudnessProvider(ids[3]).future);
       expect(sound.levelledSongCalls, 3);
     });
-
-    test('a failed analysis of a very short song means it is too short', () async {
-      final failed = _unmeasured.copyWith(origin: LoudnessOrigin.analysisFailed);
-      sound.levelledSongs[ids[3]] = failed;
-      sound.levelledSongs[ids[4]] = failed;
-      await container.read(libraryRepositoryProvider).updateSongRows({
-        ids[3]: const SongsCompanion(durationMs: Value(1500)),
-      });
-      final short = await container.read(songLoudnessProvider(ids[3]).future);
-      final long = await container.read(songLoudnessProvider(ids[4]).future);
-      expect(short!.origin, LoudnessOrigin.silentOrTooShort);
-      expect(long!.origin, LoudnessOrigin.analysisFailed);
-    });
   });
 
   group('the card', () {
@@ -244,7 +226,7 @@ void main() {
       'on target': _onTarget,
       'off': _off,
       'not measured': _unmeasured.copyWith(gainDb: 3, targetLufs: -11),
-      'silent': _unmeasured.copyWith(origin: LoudnessOrigin.silentOrTooShort),
+      'failed': _unmeasured.copyWith(origin: LoudnessOrigin.cantBeMeasured),
     };
     Widget card(LevelledSong? song, {bool isMeasured = true}) =>
         SongLoudnessCard(song: song, isMeasured: isMeasured);

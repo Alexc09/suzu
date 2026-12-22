@@ -160,14 +160,13 @@ enum EqFilterType {
 }
 
 /// Where a song's loudness comes from: the file's ReplayGain tag or the phone's measurement. The
-/// other three have neither, so a typical loudness is assumed: the song was not measured yet, the
-/// meter heard nothing it can measure (silent or too short), or the song's analysis failed.
+/// other two have neither, so a typical loudness is assumed: the song was not measured yet, or
+/// measuring it failed (silent, too short or damaged; the analysis job does not keep which).
 enum LoudnessOrigin {
   tag,
   measured,
   notMeasuredYet,
-  silentOrTooShort,
-  analysisFailed;
+  cantBeMeasured;
 }
 
 enum ReverbRoom {
@@ -5225,7 +5224,7 @@ abstract class SoundEvents {
 
   /// The answers of [SoundHostApi.getLevelledSong] may be different now: another output, switch,
   /// target or measurement, or the player started a song. [mediaStoreId]: the only song it is
-  /// about (it was measured, or can't be); null when it may be any song.
+  /// about (measured, failed or queued again); null when it may be any song.
   void onLevellingChanged(int? mediaStoreId);
 
   static void setUp(SoundEvents? api, {

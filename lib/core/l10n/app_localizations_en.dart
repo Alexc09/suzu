@@ -5498,8 +5498,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String songInfoLoudnessUnknownUnchanged(String why) {
     String _temp0 = intl.Intl.selectLogic(why, {
-      'silent': 'This song is silent or too short to measure, so',
-      'failed': 'Suzu couldn’t analyse this song, so',
+      'failed': 'The song may be silent, too short or damaged, so',
       'other': 'Suzu measures it when it analyses the song. Until then',
     });
     return '$_temp0 loudness levelling leaves it as it is.';
@@ -5508,8 +5507,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String songInfoLoudnessUnknownChanged(String why, String change, String loudness) {
     String _temp0 = intl.Intl.selectLogic(why, {
-      'silent': 'This song is silent or too short to measure, so',
-      'failed': 'Suzu couldn’t analyse this song, so',
+      'failed': 'The song may be silent, too short or damaged, so',
       'other': 'Suzu measures it when it analyses the song. Until then',
     });
     return '$_temp0 loudness levelling makes it $change, as if it were $loudness LUFS.';
@@ -5518,8 +5516,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String songInfoLoudnessUnknownOff(String why, String output) {
     String _temp0 = intl.Intl.selectLogic(why, {
-      'silent': 'This song is silent or too short to measure.',
-      'failed': 'Suzu couldn’t analyse this song.',
+      'failed': 'The song may be silent, too short or damaged.',
       'other': 'Suzu measures it when it analyses the song.',
     });
     return '$_temp0 Loudness levelling is off for $output, so it doesn’t change this song.';

@@ -8,10 +8,6 @@ import '../../platform/models.dart';
 import '../../platform/providers.dart';
 import 'now_playing_view_model.dart';
 
-/// A song shorter than one analysis window (about 2 s) can't be analysed at all, so when the
-/// analysis of a song this short failed, its length is the reason.
-const Duration _tooShortToAnalyse = Duration(milliseconds: 2500);
-
 /// How loud a song is and what loudness levelling does to it, for Song info. Null when the phone
 /// can't read the song's file.
 ///
@@ -25,11 +21,8 @@ final songLoudnessProvider = FutureProvider.autoDispose.family<LevelledSong?, in
   final sound = ref.watch(soundServiceProvider);
   final file = await ref.watch(
     nowPlayingSongProvider(songId).selectAsync(
-      (details) => (
-        mediaStoreId: details.song.mediaStoreId,
-        dateModifiedSec: details.song.dateModifiedSec,
-        durationMs: details.song.durationMs,
-      ),
+      (details) =>
+          (mediaStoreId: details.song.mediaStoreId, dateModifiedSec: details.song.dateModifiedSec),
     ),
   );
   if (!ref.mounted) return null;
@@ -38,11 +31,7 @@ final songLoudnessProvider = FutureProvider.autoDispose.family<LevelledSong?, in
   });
   ref.onDispose(() => unawaited(changes.cancel()));
   try {
-    final song = await sound.levelledSong(songId: songId, mediaStoreId: file.mediaStoreId);
-    final isTooShort = file.durationMs < _tooShortToAnalyse.inMilliseconds;
-    return song?.origin == LoudnessOrigin.analysisFailed && isTooShort
-        ? song?.copyWith(origin: LoudnessOrigin.silentOrTooShort)
-        : song;
+    return await sound.levelledSong(songId: songId, mediaStoreId: file.mediaStoreId);
   } on PlatformException catch (error) {
     // Song info leaves the card out; the rest of the sheet still helps.
     debugPrint('Loudness of song $songId not read: $error');

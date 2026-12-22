@@ -497,9 +497,12 @@ player's sound step, with the equalizer flat, and checks that the gain shown is 
 The player looks a song's loudness up when the song starts, so a song measured while it plays keeps its old gain until
 it starts again, and the card says so when the difference is 0.05 dB or more. "Can’t be measured" comes from the
 analysis job, which remembers the songs and parts that failed in this build of the app (`failed` and `failedParts` in
-`K/analysis/job/AnalysisJobPlan.kt`). The card asks again when the output, the switch or the target changes, and when
-this song is measured, fails or gets another file; not for other songs. It is there before the answer, at the height it
-will have. Its words are in `lib/features/now_playing/song_loudness_wording.dart`, its look in `song_loudness_card.dart`
+`K/analysis/job/AnalysisJobPlan.kt`). It does not remember why, so the card names every reason: silent, too short or
+damaged. A failed song that waits to be measured again shows "Not measured yet". The card asks again when the output,
+the switch or the target changes, and when this song is measured, fails, is queued again after it failed, or gets
+another file; not for other songs. It is there before the answer, at the usual height for a song the phone has measured
+or has not. It still grows for a song that has a ReplayGain tag but was not measured, because only the answer knows of
+the tag. Its words are in `lib/features/now_playing/song_loudness_wording.dart`, its look in `song_loudness_card.dart`
 and `song_loudness_scale.dart`.
 
 **Where the player finds the measured loudness.** The playback service also runs while Flutter does not, so it keeps

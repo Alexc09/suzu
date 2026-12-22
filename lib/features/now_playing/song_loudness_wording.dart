@@ -39,8 +39,7 @@ class SongLoudnessWording {
     LoudnessOrigin.tag ||
     LoudnessOrigin.measured => _l10n.songInfoLoudnessValue(_lufs(_song.loudnessLufs)),
     LoudnessOrigin.notMeasuredYet => _l10n.songInfoLoudnessNotMeasured,
-    LoudnessOrigin.silentOrTooShort ||
-    LoudnessOrigin.analysisFailed => _l10n.songInfoLoudnessCantMeasure,
+    LoudnessOrigin.cantBeMeasured => _l10n.songInfoLoudnessCantMeasure,
   };
 
   LoudnessSentence get sentence => _song.isLoudnessKnown ? _known() : _unknown();
@@ -81,11 +80,7 @@ class SongLoudnessWording {
   }
 
   LoudnessSentence _unknown() {
-    final why = switch (_song.origin) {
-      LoudnessOrigin.silentOrTooShort => 'silent',
-      LoudnessOrigin.analysisFailed => 'failed',
-      _ => 'later',
-    };
+    final why = _song.origin == LoudnessOrigin.cantBeMeasured ? 'failed' : 'later';
     if (!_song.isLevellingOn) {
       return LoudnessSentence(_l10n.songInfoLoudnessUnknownOff(why, _output));
     }

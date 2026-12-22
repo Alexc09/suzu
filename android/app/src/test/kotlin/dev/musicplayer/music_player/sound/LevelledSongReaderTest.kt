@@ -37,7 +37,7 @@ class LevelledSongReaderTest {
         store,
         { output },
         { inPlayer },
-        { AnalysisJobPlan.loudnessFailure(jobState, it) },
+        { AnalysisJobPlan.hasLoudnessFailed(jobState, it) },
     )
 
     @Test
@@ -116,7 +116,7 @@ class LevelledSongReaderTest {
         val song = SongAnalyser(silence, lazy { error("no models") }).analyse(Uri.EMPTY, setOf(SongPart.LOUDNESS))
         assertEquals(0, song.extras.loudnessVersion)
         jobState = AnalysisJobPlan.finished(jobState, MEDIA_ID, false, SongPart.toMask(song.failedParts.keys))
-        assertEquals(LoudnessOrigin.SILENT_OR_TOO_SHORT, read().origin)
+        assertEquals(LoudnessOrigin.CANT_BE_MEASURED, read().origin)
 
         // A tag still gives it a loudness.
         tagGainDb = 4.0
@@ -128,7 +128,17 @@ class LevelledSongReaderTest {
         jobState = AnalysisJobPlan.add(jobState, listOf(MEDIA_ID), emptySet(), true)
         assertEquals(LoudnessOrigin.NOT_MEASURED_YET, read().origin)
         jobState = AnalysisJobPlan.finished(jobState, MEDIA_ID, hasFailed = true)
-        assertEquals(LoudnessOrigin.ANALYSIS_FAILED, read().origin)
+        assertEquals(LoudnessOrigin.CANT_BE_MEASURED, read().origin)
+    }
+
+    @Test
+    fun aFailedLoudnessOnlyRunCantBeMeasuredUntilTheSongIsQueuedAgain() {
+        jobState = AnalysisJobPlan.addFillIn(jobState, emptyList(), emptyList(), listOf(MEDIA_ID), emptySet(), true)
+        jobState = AnalysisJobPlan.finished(jobState, MEDIA_ID, hasFailed = true)
+        assertEquals(LoudnessOrigin.CANT_BE_MEASURED, read().origin)
+
+        jobState = AnalysisJobPlan.add(jobState, listOf(MEDIA_ID), emptySet(), true)
+        assertEquals(LoudnessOrigin.NOT_MEASURED_YET, read().origin)
     }
 
     @Test
@@ -142,7 +152,7 @@ class LevelledSongReaderTest {
 
     @Test
     fun noAnswerForAnUnreadableFileOrAnOutputWithoutSettings() {
-        val unreadable = LevelledSongReader({ throw IOException("gone") }, store, { output }, { null }, { null })
+        val unreadable = LevelledSongReader({ throw IOException("gone") }, store, { output }, { null }, { false })
         assertNull(runBlocking { unreadable.read(SONG_ID, MEDIA_ID) })
         output = null
         assertNull(runBlocking { reader.read(SONG_ID, MEDIA_ID) })

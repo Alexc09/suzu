@@ -1,7 +1,6 @@
 package dev.musicplayer.music_player.sound
 
 import android.util.Log
-import dev.musicplayer.music_player.analysis.job.LoudnessFailure
 import dev.musicplayer.music_player.bridge.LevelledSong
 import dev.musicplayer.music_player.bridge.LoudnessOrigin
 import dev.musicplayer.music_player.bridge.SoundOutput
@@ -17,14 +16,14 @@ import kotlinx.coroutines.CancellationException
  * the player. The player looks a song's loudness up when the song starts, so a song measured while
  * it plays keeps its old gain until it starts again.
  *
- * [loudnessFailure] says why the analysis job has no loudness of a song it was done with.
+ * [hasLoudnessFailed] says that the analysis job tried to measure a song and got no loudness.
  */
 class LevelledSongReader(
     private val replayGain: ReplayGainReader,
     private val store: SongLoudnessStore,
     private val activeOutput: () -> SoundOutput?,
     private val loudnessInPlayer: (songId: Long) -> SongLoudness?,
-    private val loudnessFailure: (mediaStoreId: Long) -> LoudnessFailure?,
+    private val hasLoudnessFailed: (mediaStoreId: Long) -> Boolean,
 ) {
     /** Null when the file can't be read, or a new output's settings are not made yet. */
     suspend fun read(songId: Long, mediaStoreId: Long): LevelledSong? {
@@ -45,11 +44,8 @@ class LevelledSongReader(
             origin = when (loudness.source) {
                 LoudnessSource.TAG -> LoudnessOrigin.TAG
                 LoudnessSource.MEASURED -> LoudnessOrigin.MEASURED
-                LoudnessSource.ASSUMED -> when (loudnessFailure(mediaStoreId)) {
-                    LoudnessFailure.NOT_MEASURABLE -> LoudnessOrigin.SILENT_OR_TOO_SHORT
-                    LoudnessFailure.SONG_FAILED -> LoudnessOrigin.ANALYSIS_FAILED
-                    null -> LoudnessOrigin.NOT_MEASURED_YET
-                }
+                LoudnessSource.ASSUMED ->
+                    if (hasLoudnessFailed(mediaStoreId)) LoudnessOrigin.CANT_BE_MEASURED else LoudnessOrigin.NOT_MEASURED_YET
             },
             isLevellingOn = spec.isLevellingOn,
             targetLufs = spec.targetLufs,

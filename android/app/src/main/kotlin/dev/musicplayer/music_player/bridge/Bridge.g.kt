@@ -303,15 +303,14 @@ enum class EqFilterType(val raw: Int) {
 
 /**
  * Where a song's loudness comes from: the file's ReplayGain tag or the phone's measurement. The
- * other three have neither, so a typical loudness is assumed: the song was not measured yet, the
- * meter heard nothing it can measure (silent or too short), or the song's analysis failed.
+ * other two have neither, so a typical loudness is assumed: the song was not measured yet, or
+ * measuring it failed (silent, too short or damaged; the analysis job does not keep which).
  */
 enum class LoudnessOrigin(val raw: Int) {
   TAG(0),
   MEASURED(1),
   NOT_MEASURED_YET(2),
-  SILENT_OR_TOO_SHORT(3),
-  ANALYSIS_FAILED(4);
+  CANT_BE_MEASURED(3);
 
   companion object {
     private val pigeonValues = values()
@@ -5460,7 +5459,7 @@ class SoundEvents(private val binaryMessenger: BinaryMessenger, private val mess
   /**
    * The answers of [SoundHostApi.getLevelledSong] may be different now: another output, switch,
    * target or measurement, or the player started a song. [mediaStoreId]: the only song it is
-   * about (it was measured, or can't be); null when it may be any song.
+   * about (measured, failed or queued again); null when it may be any song.
    */
   suspend fun onLevellingChanged(mediaStoreIdArg: Long?)
 {

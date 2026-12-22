@@ -7307,19 +7307,19 @@ abstract class AppLocalizations {
   /// Under Not measured yet and Can’t be measured, levelling on.
   ///
   /// In en, this message translates to:
-  /// **'{why, select, silent{This song is silent or too short to measure, so} failed{Suzu couldn’t analyse this song, so} other{Suzu measures it when it analyses the song. Until then}} loudness levelling leaves it as it is.'**
+  /// **'{why, select, failed{The song may be silent, too short or damaged, so} other{Suzu measures it when it analyses the song. Until then}} loudness levelling leaves it as it is.'**
   String songInfoLoudnessUnknownUnchanged(String why);
 
   /// Under Not measured yet and Can’t be measured, levelling on with the target Loud or Quiet.
   ///
   /// In en, this message translates to:
-  /// **'{why, select, silent{This song is silent or too short to measure, so} failed{Suzu couldn’t analyse this song, so} other{Suzu measures it when it analyses the song. Until then}} loudness levelling makes it {change}, as if it were {loudness} LUFS.'**
+  /// **'{why, select, failed{The song may be silent, too short or damaged, so} other{Suzu measures it when it analyses the song. Until then}} loudness levelling makes it {change}, as if it were {loudness} LUFS.'**
   String songInfoLoudnessUnknownChanged(String why, String change, String loudness);
 
   /// Under Not measured yet and Can’t be measured, levelling off.
   ///
   /// In en, this message translates to:
-  /// **'{why, select, silent{This song is silent or too short to measure.} failed{Suzu couldn’t analyse this song.} other{Suzu measures it when it analyses the song.}} Loudness levelling is off for {output}, so it doesn’t change this song.'**
+  /// **'{why, select, failed{The song may be silent, too short or damaged.} other{Suzu measures it when it analyses the song.}} Loudness levelling is off for {output}, so it doesn’t change this song.'**
   String songInfoLoudnessUnknownOff(String why, String output);
 
   /// Small note in the Loudness card, like the caption of the loudness target on the equalizer page.
