@@ -279,16 +279,20 @@ class PlayerController extends Notifier<PlaybackSession> {
             upcoming,
             kind,
             // Similar to the song right before the reordered part.
-            startSongId: firstIndex > 0 ? playerState.queueSongIds[firstIndex - 1] : null,
+            followsSongId: firstIndex > 0 ? playerState.queueSongIds[firstIndex - 1] : null,
           );
     if (!listEquals(target, upcoming)) {
       await _player.replaceUpcoming(firstIndex, _queueItems(target, songs));
     }
   }
 
-  /// [songIds] in a [kind] shuffled order. "Shuffle by similarity" starts from [startSongId]
-  /// and runs in a background isolate.
-  Future<List<int>> _shuffledOrder(List<int> songIds, ShuffleKind kind, {int? startSongId}) async {
+  /// [songIds] in a [kind] shuffled order. "Shuffle by similarity" goes on from
+  /// [followsSongId], the song before them, and runs in a background isolate.
+  Future<List<int>> _shuffledOrder(
+    List<int> songIds,
+    ShuffleKind kind, {
+    int? followsSongId,
+  }) async {
     final random = ref.read(playerRandomProvider);
     switch (kind) {
       case ShuffleKind.off:
@@ -304,7 +308,7 @@ class PlayerController extends Notifier<PlaybackSession> {
           fitInPercent: tuning.queue.similarityShuffleFitInPercent,
           twinSimilarity: tuning.mixes.duplicateSimilarity,
           randomSeed: random.nextInt(_maxRandomSeed),
-          startSongId: startSongId,
+          followsSongId: followsSongId,
         );
     }
   }
@@ -357,7 +361,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     final order = await _shuffledOrder(
       [for (final song in others) song.id],
       kind,
-      startSongId: current,
+      followsSongId: current,
     );
     // Songs after the current one are replaced; the songs already played stay as history.
     await _player.replaceUpcoming(playerState.currentIndex + 1, _queueItems(order, others));

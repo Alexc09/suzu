@@ -10,9 +10,10 @@ List<int> randomOrder(List<int> songIds, Random random) => [...songIds]..shuffle
 
 /// "Shuffle by similarity": [songIds] ordered so each next song is similar to the one before.
 ///
-/// The order starts from [startSongId]: when it is in [songIds] and has AI tags it plays first;
-/// when it is not in the list but has tags (the song playing now), the first pick is similar to
-/// it. Otherwise a random song of the list with tags starts. It is built in two steps:
+/// With [startSongId], that song of the list plays first. With [followsSongId], the order goes on
+/// from that song, which plays right before it and is not part of it: the first pick is similar to
+/// it, and its twins in the list are kept away from it. Without either, or when the song has no AI
+/// tags, a random song of the list with tags starts. The order is built in two steps:
 ///
 /// 1. Each next song is picked at random among the [pickFromTop] remaining songs most similar to
 ///    the last one, until [fitInPercent] % of the songs are left. Those are the songs that fitted
@@ -31,7 +32,11 @@ List<int> similarityOrder({
   required double twinSimilarity,
   required Random random,
   int? startSongId,
+  int? followsSongId,
 }) {
+  if (startSongId != null && followsSongId != null) {
+    throw ArgumentError('An order starts with a song or follows one, not both');
+  }
   if (pickFromTop < 1) {
     throw ArgumentError.value(pickFromTop, 'pickFromTop', 'must be at least 1');
   }
@@ -47,10 +52,10 @@ List<int> similarityOrder({
   untagged.shuffle(random);
   if (remaining.isEmpty) return untagged;
 
+  final follows = followsSongId != null && matrix.contains(followsSongId);
   final startIndex = startSongId == null ? -1 : remaining.indexOf(startSongId);
-  final startsOutside = startIndex < 0 && startSongId != null && matrix.contains(startSongId);
-  final start = startsOutside
-      ? startSongId
+  final start = follows
+      ? followsSongId
       : remaining.removeAt(startIndex >= 0 ? startIndex : random.nextInt(remaining.length));
 
   final path = _SimilarityPath(matrix, start, remaining, twinSimilarity);
@@ -59,8 +64,8 @@ List<int> similarityOrder({
   while (path.remaining.isNotEmpty && (path.length < 2 || path.remaining.length > fitInCount)) {
     if (!path.addSimilar(pickFromTop, random)) break;
   }
-  path.fitInRemaining(random, canChangeStart: startSongId == null);
-  return [...path.songIds.skip(startsOutside ? 1 : 0), ...untagged];
+  path.fitInRemaining(random, canChangeStart: startIndex < 0 && !follows);
+  return [...path.songIds.skip(follows ? 1 : 0), ...untagged];
 }
 
 /// The order while [similarityOrder] builds it. Songs are numbered: 0 is the start song, the
@@ -268,6 +273,7 @@ Future<List<int>> similarityOrderInBackground({
   required double twinSimilarity,
   required int randomSeed,
   int? startSongId,
+  int? followsSongId,
 }) => Isolate.run(
   () => similarityOrder(
     matrix: matrix,
@@ -277,5 +283,6 @@ Future<List<int>> similarityOrderInBackground({
     twinSimilarity: twinSimilarity,
     random: Random(randomSeed),
     startSongId: startSongId,
+    followsSongId: followsSongId,
   ),
 );

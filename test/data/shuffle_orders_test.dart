@@ -128,7 +128,7 @@ void main() {
       expect(order.sublist(0, 5).map((id) => id % 3), everyElement(8 % 3));
     });
 
-    test('a start song outside the list (the one playing) picks a similar first song', () {
+    test('an order that follows a song (the one playing) starts with a similar one', () {
       final order = similarityOrder(
         matrix: _clusters(),
         songIds: [
@@ -139,7 +139,7 @@ void main() {
         fitInPercent: 30,
         twinSimilarity: 0.97,
         random: Random(1),
-        startSongId: 8,
+        followsSongId: 8,
       );
       expect(order.sublist(0, 4).map((id) => id % 3), everyElement(8 % 3));
     });
@@ -217,6 +217,7 @@ void main() {
         int fitInPercent = 30,
         double twinSimilarity = 0.97,
         int? startSongId,
+        int? followsSongId,
       }) => similarityOrder(
         matrix: matrix,
         songIds: list,
@@ -225,6 +226,7 @@ void main() {
         twinSimilarity: twinSimilarity,
         random: Random(seed),
         startSongId: startSongId,
+        followsSongId: followsSongId,
       );
 
       test('a song listed twice and two files of one recording are kept apart', () {
@@ -253,6 +255,19 @@ void main() {
           final order = orderOf(matrix, matrix.songIds, seed);
           expect(order, unorderedEquals(matrix.songIds));
           expect(twinsSideBySide(matrix, order), 0, reason: 'seed $seed');
+        }
+      });
+
+      test('a copy of the song the order follows does not come next', () {
+        final matrix = withCopiesOf([7]);
+        final list = [for (var id = 1; id <= 20; id++) id];
+        for (var seed = 0; seed < 20; seed++) {
+          for (final playing in [7, 1000]) {
+            final order = orderOf(matrix, list, seed, followsSongId: playing);
+            expect(order, unorderedEquals(list));
+            expect(order.first, isNot(7), reason: 'song $playing plays, seed $seed');
+          }
+          expect(orderOf(matrix, list, seed, startSongId: 7).first, 7);
         }
       });
 
@@ -370,6 +385,22 @@ void main() {
           throwsArgumentError,
         );
       }
+    });
+
+    test('an order can not both start with a song and follow one', () {
+      expect(
+        () => similarityOrder(
+          matrix: _clusters(),
+          songIds: songIds,
+          pickFromTop: 3,
+          fitInPercent: 30,
+          twinSimilarity: 0.97,
+          random: Random(1),
+          startSongId: 1,
+          followsSongId: 2,
+        ),
+        throwsArgumentError,
+      );
     });
 
     test('pickFromTop below 1 is refused', () {

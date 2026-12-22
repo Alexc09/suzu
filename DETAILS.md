@@ -409,8 +409,8 @@ Home picks mixes by how close each is to the mean of the last 5 songs played, wi
 
 ### Shuffle by similarity
 
-`similarityOrder`. The order starts at the song you name (or a song similar to the one playing now, or a random song with
-tags). It is built in two steps:
+`similarityOrder`. The order starts with the song you name (`startSongId`), goes on from the song that plays before it
+(`followsSongId`, which is not part of the order), or starts with a random song that has tags. It is built in two steps:
 
 1. Each next song is picked at random among the 3 remaining songs most similar to the one before
    (`similarityShuffleTopCount`; 1 would always take the most similar). This goes on until 30% of the songs are left
@@ -426,7 +426,7 @@ that can be beside another such song.
 The same song listed twice, or two files of one recording, never play one right after the other while there is another
 place. Two songs count as one recording from a similarity of 0.97 (`duplicateSimilarity`, the limit the mixes use too).
 Step 1 leaves such a twin of the last song out before it takes the 3 most similar, and step 2 skips the places beside
-one. In a list of 20 songs, a song listed twice would otherwise play twice in a row in about 6 of 10 shuffles.
+one. A copy of the song playing now does not come next either. In a list of 20 songs, a song listed twice would otherwise play twice in a row in about 6 of 10 shuffles.
 
 Ties go to the earlier song in the list, so one random seed always gives one order. Songs without AI tags go at the end
 in random order. Plain shuffle is a random order with each song once.
@@ -437,7 +437,7 @@ the full embeddings. `tool/shuffle_benchmark.dart` measures how smooth, how vari
 
 The whole order is built once, when shuffle starts, in a background isolate (`similarityOrderInBackground`), and sent
 to the player in one call. Turning shuffle on in the middle of a queue reorders only the songs still to come (after the
-current song and the songs the user added to play next), and the order starts from the song just before them
+current song and the songs the user added to play next), and the order goes on from the song just before them
 (`PlayerController.setShuffle`). Turning shuffle off puts those songs back in the list's own order.
 
 ## Search and smart playlist rules
