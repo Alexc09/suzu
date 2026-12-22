@@ -3,9 +3,11 @@ package dev.musicplayer.music_player.car
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
+import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -54,6 +56,22 @@ class CarLibrarySession(
                 LibraryResult.ofItemList(pageOf(children, page, pageSize), null)
             }
         }
+
+    /** The lists a car opened. Media3 knows who still has one open, but only by its id. */
+    private val openedLists = mutableSetOf<String>()
+
+    /** A car shows the list [parentId] and wants to hear of its changes. On the main thread. */
+    fun onSubscribe(parentId: String) {
+        openedLists += parentId
+    }
+
+    /** The library changed: the cars load the lists they have open again. On the main thread. */
+    @OptIn(UnstableApi::class) // getSubscribedControllers
+    fun reloadOpenLists(session: MediaLibrarySession) {
+        openedLists.retainAll { session.getSubscribedControllers(it).isNotEmpty() }
+        // The new count is not worked out here; the car asks for the rows again anyway.
+        openedLists.forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
+    }
 
     fun onGetItem(mediaId: String): ListenableFuture<LibraryResult<MediaItem>> =
         background.submit<LibraryResult<MediaItem>> {

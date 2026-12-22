@@ -112,6 +112,17 @@ class PlaybackSessionCallback(
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = carLibrary.onGetChildren(parentId, page, pageSize)
 
+    /** Media3 checks that the list is there and keeps the subscription. */
+    override fun onSubscribe(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        parentId: String,
+        params: LibraryParams?,
+    ): ListenableFuture<LibraryResult<Void>> {
+        carLibrary.onSubscribe(parentId)
+        return super.onSubscribe(session, browser, parentId, params)
+    }
+
     override fun onGetItem(
         session: MediaLibrarySession,
         browser: MediaSession.ControllerInfo,
