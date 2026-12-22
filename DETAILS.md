@@ -58,8 +58,9 @@ Where in the code: `K/analysis/SongAnalyser.kt`, `PatchTagger.kt`, `MelSpectrogr
    goes on 0.25 s into the next one. The next section is used only when both decoders gave the same samples, bit for bit,
    for that 0.25 s. When a section fails or does not join, the rest of the song comes from one read from start to end.
    So the later steps get the same chunks either way, and the version numbers of the parts stay as they are. Songs
-   shorter than two sections, or with no declared length, are read from start to end. Sections of songs with a high
-   sample rate are shorter (at most 1,000,000 samples). Two of Android's decoders are always left for the player.
+   shorter than two sections, with no declared length or with a sample rate too high for sections of 6 s (at most
+   1,000,000 samples each), and WAV files, are read from start to end. So are the songs whose decoders never agree:
+   HE-AAC, and AAC files whose encoder replaced noise by a mark to make new noise (ffmpeg's encoder does so). Two of Android's decoders are always left for the player.
    The numbers are `analysis.decoders` and `analysis.sectionSeconds` in `assets/config/tuning.json`.
 2. **Mix to mono.** The channels are averaged, (L+R)/2.
 3. **Resample to 16 kHz.** `LinearResampler` copies Essentia's `MonoLoader` resampler (libsamplerate "linear"):

@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.analysis
 
 import android.content.res.AssetManager
 import android.media.MediaCodecList
+import android.media.MediaFormat
 import java.io.IOException
 import org.json.JSONException
 import org.json.JSONObject
@@ -43,8 +44,11 @@ internal class SideBySidePlan(val decoders: Int, val sectionUs: Long, val durati
         /** Samples (all channels) in one section at most, 4 MB: sections of songs with a high sample rate are shorter. */
         private const val MOST_SECTION_SAMPLES = 1_000_000L
 
-        /** Shorter sections than this would mostly be spent on starting decoders. */
-        private const val LEAST_SECTION_US = 4_000_000L
+        /**
+         * Shorter sections than this are not worth starting decoders for: a 96 kHz FLAC song in 5 s
+         * sections took longer than one read.
+         */
+        private const val LEAST_SECTION_US = 6_000_000L
 
         /** Decoders left for the player (two songs at once while they fade into each other). */
         private const val LEFT_FOR_PLAYBACK = 2
@@ -52,6 +56,7 @@ internal class SideBySidePlan(val decoders: Int, val sectionUs: Long, val durati
 
         /** Null: read the song from start to end. [mostInstances]: how many decoders of a type Android can open. */
         fun of(settings: SideBySideSettings, facts: TrackFacts, mostInstances: (String) -> Int = ::mostInstancesOf): SideBySidePlan? {
+            if (facts.mime == MediaFormat.MIMETYPE_AUDIO_RAW) return null // WAV: where its chunks are cut depends on the start
             val durationUs = facts.durationUs ?: return null
             val samplesPerSecond = (facts.sampleRate ?: return null).toLong() * (facts.channels ?: return null)
             if (settings.decoders < 2 || samplesPerSecond <= 0) return null

@@ -18,7 +18,8 @@ class SideBySidePlanTest {
         channels: Int? = 2,
         settings: SideBySideSettings = this.settings,
         instances: Int = 32,
-    ) = SideBySidePlan.of(settings, TrackFacts("audio/flac", seconds?.times(1_000_000), rate, channels)) { instances }
+        mime: String = "audio/flac",
+    ) = SideBySidePlan.of(settings, TrackFacts(mime, seconds?.times(1_000_000), rate, channels)) { instances }
 
     @Test
     fun anOrdinarySongIsReadInTheSectionsOfTheSettings() {
@@ -30,14 +31,15 @@ class SideBySidePlanTest {
 
     @Test
     fun aHighSampleRateMakesSectionsShorter() {
-        assertEquals(1_000_000L * 1_000_000L / 192_000, plan(rate = 96_000)!!.sectionUs)
-        assertNull("4 MB would hold too little", plan(rate = 192_000))
+        assertEquals(1_000_000L * 1_000_000L / 144_000, plan(rate = 48_000, channels = 3)!!.sectionUs)
+        assertNull("4 MB would hold too little", plan(rate = 96_000))
     }
 
     @Test
     fun aShortSongOrOneOfUnknownLengthIsReadFromStartToEnd() {
         assertNull(plan(seconds = 19))
         assertNull(plan(seconds = null))
+        assertNull(plan(mime = "audio/raw"))
         assertNull(plan(rate = null))
         assertNull(plan(channels = null))
         assertNull(plan(settings = SideBySideSettings(decoders = 1)))

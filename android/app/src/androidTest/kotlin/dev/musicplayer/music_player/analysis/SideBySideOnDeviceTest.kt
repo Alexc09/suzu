@@ -17,12 +17,18 @@ import org.junit.runner.RunWith
  * Reads the songs in `Music/music-test/fast-analysis/` (put there by hand; skipped without them)
  * with one decoder and with several, with the phone's own decoders. The log (tag SideBySide) has the
  * times; the tag AudioDecoder says when a song was read from start to end after all.
+ * `-e decoders 4 -e sectionSeconds 20` tries other numbers than the app's, `-e priority 0` another thread priority.
  */
 @RunWith(AndroidJUnit4::class)
 class SideBySideOnDeviceTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val one = AudioDecoder(context)
-    private val several = AudioDecoder(context, sideBySide = SideBySideSettings.fromAssets(context.assets))
+    private val settings = SideBySideSettings.fromAssets(context.assets).let {
+        SideBySideSettings(numberGiven("decoders") ?: it.decoders, numberGiven("sectionSeconds") ?: it.sectionSeconds)
+    }
+    private val several = AudioDecoder(context, sideBySide = settings)
+
+    private fun numberGiven(name: String): Int? = InstrumentationRegistry.getArguments().getString(name)?.toInt()
 
     private fun songs(): List<Pair<String, Uri>> {
         val songs = ArrayList<Pair<String, Uri>>()
@@ -61,6 +67,7 @@ class SideBySideOnDeviceTest {
     @Test
     fun everySampleIsTheSame() {
         val different = ArrayList<String>()
+        Process.setThreadPriority(numberGiven("priority") ?: JOB_PRIORITY)
         for ((name, uri) in songs()) {
             var started = System.nanoTime()
             val expected = hear(one, uri)
@@ -81,7 +88,7 @@ class SideBySideOnDeviceTest {
         val models = lazy { EssentiaModels(context.assets, THREADS) }
         val language = WhisperLanguageDetector.createIfBundled(context.assets, THREADS)
         fun analyserOf(decoder: AudioDecoder) = SongAnalyser(decoder, models, language, TempoKeyDetectors.create(), tempoKeyThread)
-        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND + Process.THREAD_PRIORITY_MORE_FAVORABLE) // as the job on the charger
+        Process.setThreadPriority(JOB_PRIORITY)
         try {
             val songs = songs()
             analyserOf(one).analyse(songs.first().second, SongPart.ALL) // loads the models
@@ -120,6 +127,9 @@ class SideBySideOnDeviceTest {
         const val TAG = "SideBySide"
         const val HASH_EVERY_FRAMES = 44_100L
         const val NANOS_PER_MS = 1_000_000L
+
+        /** The background job's while the phone charges. */
+        const val JOB_PRIORITY = Process.THREAD_PRIORITY_BACKGROUND + Process.THREAD_PRIORITY_MORE_FAVORABLE
 
         /** As the background job. */
         const val THREADS = 2
