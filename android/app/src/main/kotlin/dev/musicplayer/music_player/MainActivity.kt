@@ -80,6 +80,7 @@ import dev.musicplayer.music_player.bridge.PlaybackSettingsHostApi
 import dev.musicplayer.music_player.playback.PlaybackChoicesStore
 import dev.musicplayer.music_player.playback.PlaybackSettingsBridge
 import dev.musicplayer.music_player.playback.PlayingFileHoldLink
+import dev.musicplayer.music_player.sound.Media3ReplayGainReader
 import dev.musicplayer.music_player.sound.SongLoudnessStore
 import dev.musicplayer.music_player.sound.SongTempoStore
 import dev.musicplayer.music_player.sound.SoundEngine
@@ -226,6 +227,7 @@ class MainActivity : FlutterActivity() {
             SoundEvents(messenger),
             SongLoudnessStore.inThisProcess(applicationContext),
             SongTempoStore.of(applicationContext),
+            Media3ReplayGainReader(applicationContext),
         )
         SoundHostApi.setUp(messenger, sound)
         soundBridge = sound

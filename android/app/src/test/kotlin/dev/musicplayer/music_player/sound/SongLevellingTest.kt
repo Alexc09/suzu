@@ -29,11 +29,22 @@ class SongLevellingTest {
     }
 
     @Test
+    fun `the missing part is what the limits leave out`() {
+        val soft = SongLoudness(-27.3, LoudnessSource.MEASURED)
+        assertEquals(3.3, SongLevelling.missingDb(true, -14.0, soft), 1e-9)
+        assertEquals(0.0, SongLevelling.missingDb(false, -14.0, soft), 0.0)
+        assertEquals(0.0, SongLevelling.missingDb(true, -14.0, SongLoudness(-22.5, LoudnessSource.MEASURED)), 1e-9)
+        assertEquals(-3.0, SongLevelling.missingDb(true, -18.0, SongLoudness(5.0, LoudnessSource.TAG)), 1e-9)
+    }
+
+    @Test
     fun `the lookup reads the measurement only for untagged songs it knows`() {
         val store = object : SongLoudnessStore {
             override fun measuredLufs(mediaStoreId: Long): Double? = if (mediaStoreId == 70L) -8.5 else null
             override fun saveMeasured(mediaStoreId: Long, lufs: Double?) = error("not used")
             override fun saveAllMeasured(lufsByMediaStoreId: Map<Long, Double>) = error("not used")
+            override fun addSaveListener(listener: () -> Unit) = error("not used")
+            override fun removeSaveListener(listener: () -> Unit) = error("not used")
         }
         val lookup = SongLoudnessLookup(mapOf(7L to 70L, 8L to 80L)::get, store)
         assertEquals(SongLoudness(-8.5, LoudnessSource.MEASURED), lookup.loudnessOf(7L, null))

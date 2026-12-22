@@ -1,6 +1,8 @@
 package dev.musicplayer.music_player.bridge
 
 import android.util.Log
+import dev.musicplayer.music_player.sound.LevelledSongReader
+import dev.musicplayer.music_player.sound.ReplayGainReader
 import dev.musicplayer.music_player.sound.SongLoudnessStore
 import dev.musicplayer.music_player.sound.SongTempoStore
 import dev.musicplayer.music_player.sound.SoundEngine
@@ -21,6 +23,7 @@ class SoundBridge(
     private val events: SoundEvents,
     private val loudnessStore: SongLoudnessStore,
     private val tempoStore: SongTempoStore,
+    replayGainReader: ReplayGainReader,
 ) : SoundHostApi {
     private val scope: CoroutineScope = MainScope()
 
@@ -36,8 +39,28 @@ class SoundBridge(
         }
     }
 
+    private val levelledSongs = LevelledSongReader(
+        replayGainReader,
+        loudnessStore,
+        engine::activeOutput,
+        engine::loudnessInPlayer,
+    )
+
+    private val levellingChanged: () -> Unit = {
+        scope.launch {
+            try {
+                events.onLevellingChanged()
+            } catch (e: BridgeError) {
+                // No Dart listener: Song info asks for the song when it opens.
+                Log.w(TAG, "Levelling event not delivered: ${e.message}")
+            }
+        }
+    }
+
     init {
         engine.addStateListener(stateChanged)
+        engine.addLevellingListener(levellingChanged)
+        loudnessStore.addSaveListener(levellingChanged)
     }
 
     override suspend fun getSoundState(): SoundState = withContext(Dispatchers.IO) { engine.soundState() }
@@ -68,9 +91,14 @@ class SoundBridge(
         tempoStore.replaceAll(bpmByMediaStoreId)
     }
 
+    override suspend fun getLevelledSong(songId: Long, mediaStoreId: Long): LevelledSong? =
+        withContext(Dispatchers.IO) { levelledSongs.read(songId, mediaStoreId) }
+
     /** Stops sending events; the engine keeps running for the playback service. */
     fun release() {
         engine.removeStateListener(stateChanged)
+        engine.removeLevellingListener(levellingChanged)
+        loudnessStore.removeSaveListener(levellingChanged)
         scope.cancel()
     }
 

@@ -49,4 +49,11 @@ object SongLevelling {
     /** The gain that brings [loudness] to [targetLufs]; 0 when levelling is off. */
     fun gainDb(isLevellingOn: Boolean, targetLufs: Double, loudness: SongLoudness): Double =
         if (isLevellingOn) (targetLufs - loudness.lufs).coerceIn(MIN_GAIN_DB, MAX_GAIN_DB) else 0.0
+
+    /**
+     * What the limits of [gainDb] leave out: above 0 the song stays that much softer than the
+     * target, below 0 that much louder; 0 when it reaches the target or levelling is off.
+     */
+    fun missingDb(isLevellingOn: Boolean, targetLufs: Double, loudness: SongLoudness): Double =
+        if (isLevellingOn) targetLufs - loudness.lufs - gainDb(true, targetLufs, loudness) else 0.0
 }

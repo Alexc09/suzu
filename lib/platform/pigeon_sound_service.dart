@@ -8,11 +8,12 @@ import 'sound_service.dart';
 /// [SoundService] backed by the Kotlin SoundBridge.
 class PigeonSoundService implements SoundService {
   PigeonSoundService({pg.SoundHostApi? hostApi}) : _hostApi = hostApi ?? pg.SoundHostApi() {
-    pg.SoundEvents.setUp(_SoundEventsReceiver(_states.add));
+    pg.SoundEvents.setUp(_SoundEventsReceiver(_states.add, () => _levellingChanges.add(null)));
   }
 
   final pg.SoundHostApi _hostApi;
   final _states = StreamController<SoundState>.broadcast();
+  final _levellingChanges = StreamController<void>.broadcast();
 
   @override
   Future<SoundState> read() async => soundStateFromBridge(await _hostApi.getSoundState());
@@ -42,20 +43,58 @@ class PigeonSoundService implements SoundService {
   Future<void> replaceSongTempos(Map<int, double> bpmByMediaStoreId) =>
       _hostApi.replaceSongTempos(bpmByMediaStoreId);
 
+  @override
+  Future<LevelledSong?> levelledSong({required int songId, required int mediaStoreId}) async {
+    final song = await _hostApi.getLevelledSong(songId, mediaStoreId);
+    return song == null ? null : levelledSongFromBridge(song);
+  }
+
+  @override
+  Stream<void> get levellingChanges => _levellingChanges.stream;
+
   void dispose() {
     pg.SoundEvents.setUp(null);
     _states.close();
+    _levellingChanges.close();
   }
 }
 
 class _SoundEventsReceiver implements pg.SoundEvents {
-  _SoundEventsReceiver(this._onState);
+  _SoundEventsReceiver(this._onState, this._onLevelling);
 
   final void Function(SoundState) _onState;
+  final void Function() _onLevelling;
 
   @override
   void onSoundStateChanged(pg.SoundState state) => _onState(soundStateFromBridge(state));
+
+  @override
+  void onLevellingChanged() => _onLevelling();
 }
+
+LevelledSong levelledSongFromBridge(pg.LevelledSong song) => LevelledSong(
+  loudnessLufs: song.loudnessLufs,
+  origin: switch (song.origin) {
+    pg.LoudnessOrigin.tag => LoudnessOrigin.tag,
+    pg.LoudnessOrigin.measured => LoudnessOrigin.measured,
+    pg.LoudnessOrigin.assumed => LoudnessOrigin.assumed,
+  },
+  isLevellingOn: song.isLevellingOn,
+  targetLufs: song.targetLufs,
+  gainDb: song.gainDb,
+  missingDb: song.missingDb,
+  isFromNextStart: song.isFromNextStart,
+  outputKind: _outputKindFromBridge(song.outputKind),
+  outputName: song.outputName,
+);
+
+SoundOutputKind _outputKindFromBridge(pg.SoundOutputKind kind) => switch (kind) {
+  pg.SoundOutputKind.phoneSpeaker => SoundOutputKind.phoneSpeaker,
+  pg.SoundOutputKind.wired => SoundOutputKind.wired,
+  pg.SoundOutputKind.usb => SoundOutputKind.usb,
+  pg.SoundOutputKind.bluetooth => SoundOutputKind.bluetooth,
+  pg.SoundOutputKind.other => SoundOutputKind.other,
+};
 
 SoundState soundStateFromBridge(pg.SoundState state) => SoundState(
   activeOutputId: state.activeOutputId,
@@ -65,13 +104,7 @@ SoundState soundStateFromBridge(pg.SoundState state) => SoundState(
 SoundOutput soundOutputFromBridge(pg.SoundOutput output) => SoundOutput(
   id: output.id,
   name: output.name,
-  kind: switch (output.kind) {
-    pg.SoundOutputKind.phoneSpeaker => SoundOutputKind.phoneSpeaker,
-    pg.SoundOutputKind.wired => SoundOutputKind.wired,
-    pg.SoundOutputKind.usb => SoundOutputKind.usb,
-    pg.SoundOutputKind.bluetooth => SoundOutputKind.bluetooth,
-    pg.SoundOutputKind.other => SoundOutputKind.other,
-  },
+  kind: _outputKindFromBridge(output.kind),
   isNew: output.isNew,
   sound: _soundFromBridge(output.sound),
 );

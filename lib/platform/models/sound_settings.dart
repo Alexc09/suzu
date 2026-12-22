@@ -262,3 +262,67 @@ class SoundState {
   @override
   int get hashCode => Object.hash(activeOutputId, Object.hashAll(outputs));
 }
+
+/// Where a song's loudness comes from: the file's ReplayGain tag, the phone's measurement, or
+/// neither (a typical loudness is assumed).
+enum LoudnessOrigin { tag, measured, assumed }
+
+/// How loud a song is and what loudness levelling does to it on the output in use. Kotlin works
+/// it out with the player's own rules.
+@immutable
+class LevelledSong {
+  const LevelledSong({
+    required this.loudnessLufs,
+    required this.origin,
+    required this.isLevellingOn,
+    required this.targetLufs,
+    required this.gainDb,
+    required this.missingDb,
+    required this.isFromNextStart,
+    required this.outputKind,
+    required this.outputName,
+  });
+
+  final double loudnessLufs;
+  final LoudnessOrigin origin;
+
+  /// The switch and target of the output in use.
+  final bool isLevellingOn;
+  final double targetLufs;
+
+  /// How much the player turns the song up (above 0) or down; 0 while levelling is off.
+  final double gainDb;
+
+  /// Above 0: the song stays that much softer than the target, because the gain has a limit.
+  /// Below 0: that much louder. 0 when it reaches the target or levelling is off.
+  final double missingDb;
+
+  /// The song is in the player with an older loudness, so this gain comes the next time it starts.
+  final bool isFromNextStart;
+
+  /// The output in use, named as in [SoundOutput].
+  final SoundOutputKind outputKind;
+  final String outputName;
+
+  LevelledSong copyWith({
+    double? loudnessLufs,
+    LoudnessOrigin? origin,
+    bool? isLevellingOn,
+    double? targetLufs,
+    double? gainDb,
+    double? missingDb,
+    bool? isFromNextStart,
+    SoundOutputKind? outputKind,
+    String? outputName,
+  }) => LevelledSong(
+    loudnessLufs: loudnessLufs ?? this.loudnessLufs,
+    origin: origin ?? this.origin,
+    isLevellingOn: isLevellingOn ?? this.isLevellingOn,
+    targetLufs: targetLufs ?? this.targetLufs,
+    gainDb: gainDb ?? this.gainDb,
+    missingDb: missingDb ?? this.missingDb,
+    isFromNextStart: isFromNextStart ?? this.isFromNextStart,
+    outputKind: outputKind ?? this.outputKind,
+    outputName: outputName ?? this.outputName,
+  );
+}

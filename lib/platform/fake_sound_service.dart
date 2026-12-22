@@ -145,6 +145,24 @@ class FakeSoundService implements SoundService {
   Future<void> replaceSongTempos(Map<int, double> bpmByMediaStoreId) async =>
       sentTempos.add(bpmByMediaStoreId);
 
+  /// What [levelledSong] answers, by song id; a song that is not here can't be read. Kotlin works
+  /// the gain out, so this fake does not: change it with [setLevelledSong].
+  final Map<int, LevelledSong> levelledSongs = {};
+  final _levellingChanges = StreamController<void>.broadcast();
+
+  @override
+  Future<LevelledSong?> levelledSong({required int songId, required int mediaStoreId}) async =>
+      levelledSongs[songId];
+
+  @override
+  Stream<void> get levellingChanges => _levellingChanges.stream;
+
+  /// Kotlin has another answer for [songId] now, and says so.
+  void setLevelledSong(int songId, LevelledSong song) {
+    levelledSongs[songId] = song;
+    _levellingChanges.add(null);
+  }
+
   @override
   Future<void> forget(String outputId) async {
     final index = _outputs.indexWhere((known) => known.id == outputId);
@@ -180,5 +198,8 @@ class FakeSoundService implements SoundService {
 
   int get _fixedCount => _outputs.where((output) => output.isFixed).length;
 
-  void dispose() => _states.close();
+  void dispose() {
+    _states.close();
+    _levellingChanges.close();
+  }
 }

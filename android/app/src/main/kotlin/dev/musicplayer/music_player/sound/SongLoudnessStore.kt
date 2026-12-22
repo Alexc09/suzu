@@ -3,6 +3,7 @@ package dev.musicplayer.music_player.sound
 import android.content.Context
 import android.content.SharedPreferences
 import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Each song's measured loudness (EBU R128 integrated, in LUFS), by MediaStore id. The analysis job
@@ -19,6 +20,11 @@ interface SongLoudnessStore {
 
     /** Saves many measurements at once (a restored backup), on the disk when it returns. Blocking. */
     fun saveAllMeasured(lufsByMediaStoreId: Map<Long, Double>)
+
+    /** [listener] is called after each save, on the thread that saved. */
+    fun addSaveListener(listener: () -> Unit)
+
+    fun removeSaveListener(listener: () -> Unit)
 
     companion object {
         @Volatile
@@ -38,6 +44,8 @@ interface SongLoudnessStore {
 
 /** A few thousand floats: SharedPreferences keeps them in memory, so lookups are cheap. */
 internal class PrefsSongLoudnessStore(private val prefs: SharedPreferences) : SongLoudnessStore {
+    private val saveListeners = CopyOnWriteArrayList<() -> Unit>()
+
     override fun measuredLufs(mediaStoreId: Long): Double? {
         val key = mediaStoreId.toString()
         return if (prefs.contains(key)) prefs.getFloat(key, 0f).toDouble() else null
@@ -46,6 +54,7 @@ internal class PrefsSongLoudnessStore(private val prefs: SharedPreferences) : So
     override fun saveMeasured(mediaStoreId: Long, lufs: Double?) {
         val key = mediaStoreId.toString()
         prefs.edit().apply { if (lufs == null) remove(key) else putFloat(key, lufs.toFloat()) }.apply()
+        saveListeners.forEach { it() }
     }
 
     override fun saveAllMeasured(lufsByMediaStoreId: Map<Long, Double>) {
@@ -53,5 +62,14 @@ internal class PrefsSongLoudnessStore(private val prefs: SharedPreferences) : So
         lufsByMediaStoreId.forEach { (id, lufs) -> editor.putFloat(id.toString(), lufs.toFloat()) }
         // The caller marks these songs as measured next, so a write that failed must not pass silently.
         if (!editor.commit()) throw IOException("Could not save the loudness of ${lufsByMediaStoreId.size} songs")
+        saveListeners.forEach { it() }
+    }
+
+    override fun addSaveListener(listener: () -> Unit) {
+        saveListeners.add(listener)
+    }
+
+    override fun removeSaveListener(listener: () -> Unit) {
+        saveListeners.remove(listener)
     }
 }
