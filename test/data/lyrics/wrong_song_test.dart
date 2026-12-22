@@ -94,9 +94,15 @@ void main() {
       sleep: (_) async {},
     ).lookUp(
       LyricsTrack(
-        songId: 1, mediaStoreId: 1, path: '/storage/emulated/0/Music/$folder/x.mp3', title: title,
-        artist: artist, album: album, durationMs: (durationSec * 1000).round(),
+        songId: 1,
+        mediaStoreId: 1,
+        path: '/storage/emulated/0/Music/$folder/x.mp3',
+        title: title,
+        artist: artist,
+        album: album,
+        durationMs: (durationSec * 1000).round(),
       ),
+      isAllowed: () async => true,
     );
   }
 
@@ -120,8 +126,10 @@ void main() {
         );
         expect(
           await lookUp(
-            'Lantern (From "Harbour Nights")', [other],
-            artist: 'Garage Neighbours', album: album,
+            'Lantern (From "Harbour Nights")',
+            [other],
+            artist: 'Garage Neighbours',
+            album: album,
           ),
           findsNothing,
           reason: album,
@@ -131,9 +139,23 @@ void main() {
 
     test('says nothing with general words, years and numbers', () {
       for (final folder in [
-        'Greatest Hits', 'Best of', 'The Best Of Vol. 2', 'Disc 1', 'CD2', 'Hits', 'Love', 'Party',
-        'Christmas', 'Various Artists', 'New Folder', 'New Folder (2)', 'WhatsApp Audio', '2020',
-        'Now 85', 'Summer 2019', 'Unknown Album',
+        'Greatest Hits',
+        'Best of',
+        'The Best Of Vol. 2',
+        'Disc 1',
+        'CD2',
+        'Hits',
+        'Love',
+        'Party',
+        'Christmas',
+        'Various Artists',
+        'New Folder',
+        'New Folder (2)',
+        'WhatsApp Audio',
+        '2020',
+        'Now 85',
+        'Summer 2019',
+        'Unknown Album',
       ]) {
         expect(folderKey(folder, config.titles), isNull, reason: folder);
       }
@@ -158,7 +180,10 @@ void main() {
         reason: 'the folder still helps to judge the answers',
       );
       await lookUp('Lantern', [], artist: 'Velvet Comet', album: 'Wedding', folder: 'Wedding');
-      expect(http.requests.map((uri) => '$uri'.toLowerCase()), everyElement(isNot(contains('wedding'))));
+      expect(
+        http.requests.map((uri) => '$uri'.toLowerCase()),
+        everyElement(isNot(contains('wedding'))),
+      );
       await lookUp('Lantern', [], artist: 'Velvet Comet', album: 'Harbour Nights');
       expect(http.requests.first.queryParameters['album_name'], 'Harbour Nights');
     });
@@ -169,11 +194,18 @@ void main() {
       final song = record('Kite by Kite', 'Velvet Comet');
       final others = [for (var i = 0; i < 5; i++) record('Kite', 'Kite')];
       for (final title in ['Kite by Kite (Pub Session)', 'Kite by Kite (Remastered 2015)']) {
-        expect(await lookUp(title, [...others, song], artist: 'Velvet Comet'), finds(song), reason: title);
+        expect(
+          await lookUp(title, [...others, song], artist: 'Velvet Comet'),
+          finds(song),
+          reason: title,
+        );
         expect(await lookUp(title, others, artist: 'Velvet Comet'), findsNothing, reason: title);
       }
       final plain = record('Lantern', 'Velvet Comet');
-      expect(await lookUp('Lantern by Velvet Comet', [plain], artist: 'Velvet Comet'), finds(plain));
+      expect(
+        await lookUp('Lantern by Velvet Comet', [plain], artist: 'Velvet Comet'),
+        finds(plain),
+      );
     });
 
     test('without a tag the whole name is tried first', () async {
@@ -306,23 +338,29 @@ void main() {
     expect(await lookUp('Velvet Comet - Full', [full]), finds(full));
   });
 
-  test('names and texts of 100,000 brackets do not hold up the search', () async {
-    final watch = Stopwatch()..start();
-    for (final sign in ['[', '(', '<', '【', '（', ' -', "'"]) {
-      final long = sign * 100000;
-      final hostile = record(long, long, album: long, words: long);
-      final song = record('Lantern', 'Velvet Comet');
-      expect(await lookUp('Lantern', [hostile, song], artist: 'Velvet Comet'), finds(song));
-      await lookUp('Velvet Comet - $long', [hostile], artist: long, album: long);
-      await lookUp('$long Velvet Comet', [hostile]);
-    }
-    // Before the limits, one such text alone took 40 seconds.
-    expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
-  }, timeout: const Timeout(Duration(minutes: 1)));
+  test(
+    'names and texts of 100,000 brackets do not hold up the search',
+    () async {
+      final watch = Stopwatch()..start();
+      for (final sign in ['[', '(', '<', '【', '（', ' -', "'"]) {
+        final long = sign * 100000;
+        final hostile = record(long, long, album: long, words: long);
+        final song = record('Lantern', 'Velvet Comet');
+        expect(await lookUp('Lantern', [hostile, song], artist: 'Velvet Comet'), finds(song));
+        await lookUp('Velvet Comet - $long', [hostile], artist: long, album: long);
+        await lookUp('$long Velvet Comet', [hostile]);
+      }
+      // Before the limits, one such text alone took 40 seconds.
+      expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
+    },
+    timeout: const Timeout(Duration(minutes: 1)),
+  );
 
   test('a text that only says who made the song is no lyrics', () async {
     final credits = record(
-      'Lantern', 'Velvet Comet', words: 'Artist: Velvet Comet\r\nAlbum: Gifts\r\nTitle: Lantern\r\n',
+      'Lantern',
+      'Velvet Comet',
+      words: 'Artist: Velvet Comet\r\nAlbum: Gifts\r\nTitle: Lantern\r\n',
     );
     expect(await lookUp('Velvet Comet - Lantern', [credits]), findsNothing);
     final withWords = record('Lantern', 'Velvet Comet', words: 'Title: Lantern\nriver boats');

@@ -31,7 +31,7 @@ class LyricsRepository {
   final LyricsGapConfig _gaps;
   final StreamController<void> _savedChanges = StreamController<void>.broadcast(sync: true);
 
-  /// Ticks after an online lookup saved lyrics, so Search can read [allStoredLines] again.
+  /// Ticks after an online lookup saved lyrics, so Search can read [storedLinesOf] again.
   Stream<void> get savedChanges => _savedChanges.stream;
 
   /// The song's lyrics from the phone, first found wins:
@@ -45,7 +45,8 @@ class LyricsRepository {
     final lrcFileText = files.lrcFileText;
     final embeddedText = files.embeddedText;
     final embeddedTimedLines = files.embeddedTimedLines;
-    final fromPhone = (lrcFileText == null
+    final fromPhone =
+        (lrcFileText == null
             ? null
             : parseLyricsText(lrcFileText, source: LyricsSource.lrcFile, gaps: _gaps)) ??
         (embeddedText == null
@@ -67,17 +68,18 @@ class LyricsRepository {
   /// Looks [track] up on LRCLIB ("Find lyrics online"). Word times are preferred, then line
   /// times, then plain text. Saved lyrics are answered from the
   /// phone; a remembered "not found" too, unless [bypassNotFound] ("Search again"). Found
-  /// lyrics and "not found" are saved; network trouble is not.
-  Future<OnlineLyricsResult> findOnline(
-    LyricsTrack track, {
-    bool bypassNotFound = false,
-  }) async {
+  /// lyrics and "not found" are saved; network trouble is not. When the user turns online lookups
+  /// off meanwhile, no further request goes out and the answer is [OnlineLyricsTurnedOff].
+  Future<OnlineLyricsResult> findOnline(LyricsTrack track, {bool bypassNotFound = false}) async {
     if (!await _isOnlineLookupOn()) return const OnlineLyricsTurnedOff();
     final saved = await _cache.read(track);
     if (saved is OnlineLyricsFound) return saved;
     if (saved is OnlineLyricsNotFound && !bypassNotFound) return saved;
 
-    switch (await _lrclib.lookUp(track)) {
+    final lookup = await _lrclib.lookUp(track, isAllowed: _isOnlineLookupOn);
+    // Off since the last request went out: that it failed is no news any more.
+    if (lookup is LrclibFailed && !await _isOnlineLookupOn()) return const OnlineLyricsTurnedOff();
+    switch (lookup) {
       case LrclibFound(:final record, :final timesFit):
         for (final lrcText in [
           if (timesFit) ...[?record.wordSyncedLyrics, ?record.syncedLyrics],
@@ -102,6 +104,8 @@ class LyricsRepository {
       case LrclibNothing(:final isInstrumental):
         await _cache.saveNotFound(track, isInstrumental: isInstrumental);
         return OnlineLyricsNotFound(isInstrumental: isInstrumental);
+      case LrclibTurnedOff():
+        return const OnlineLyricsTurnedOff();
       case LrclibFailed(failure: LyricsHttpFailure.noInternet):
         return const OnlineLyricsNoInternet();
       case LrclibFailed(failure: LyricsHttpFailure.unreachable, :final reason):
@@ -120,6 +124,8 @@ class LyricsRepository {
     return lines?.map((line) => line.isGap ? '' : line.text).join('\n');
   }
 
-  /// Every stored online lyrics line (song id, text, start), for Search.
-  Future<List<StoredLyricLine>> allStoredLines() => _cache.allStoredLines();
+  /// Every stored online lyrics line (song id, text, start) of [tracks], for Search. As [lyricsFor],
+  /// it leaves out lyrics found for other tags than the song has now.
+  Future<List<StoredLyricLine>> storedLinesOf(Iterable<LyricsTrack> tracks) =>
+      _cache.storedLinesOf(tracks);
 }

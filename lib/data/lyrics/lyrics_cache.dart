@@ -37,6 +37,8 @@ class StoredLyricLine {
   String toString() => 'StoredLyricLine($songId, $startMs, "$text")';
 }
 
+typedef _StoredLines = ({String signature, List<StoredLyricLine> lines});
+
 /// The default folder: `lyrics/` in the app support folder (not shown to the user, kept until
 /// the app is uninstalled or its data cleared).
 Future<Directory> defaultLyricsCacheFolder() async =>
@@ -73,10 +75,9 @@ class LyricsCache {
   /// 3: songs inside "Film OP Song", by folder, by name and length (2026-12).
   static const int lookupVersion = 3;
 
-  /// Lines per song of every stored found entry; built on the first [allStoredLines] call,
-  /// then kept up to date by [saveFound] and [remove].
-  Map<int, List<StoredLyricLine>>? _linesBySong;
-  List<StoredLyricLine>? _allLines;
+  /// Lines per song of every stored found entry, with the entry's signature; built on the first
+  /// [storedLinesOf] call, then kept up to date by [saveFound] and [remove].
+  Map<int, _StoredLines>? _linesBySong;
   int _changeCount = 0;
 
   /// The stored result for [track]: [OnlineLyricsFound] or [OnlineLyricsNotFound]; null when
@@ -108,7 +109,7 @@ class LyricsCache {
       'text': text,
     };
     await _write(track.songId, entry);
-    _index(track.songId, _lyricsOf(entry));
+    _index(track.songId, _linesOf(track.songId, entry));
   }
 
   Future<void> saveNotFound(LyricsTrack track, {required bool isInstrumental}) async {
@@ -128,51 +129,61 @@ class LyricsCache {
     _index(songId, null);
   }
 
-  /// Every line of every stored lyrics (gaps left out), for Search. The first call reads the
-  /// folder once; later calls answer from memory.
-  Future<List<StoredLyricLine>> allStoredLines() async {
+  /// Every line of the stored lyrics (gaps left out) that [read] gives for [tracks], for Search. The
+  /// first call reads the folder once; later calls answer from memory.
+  Future<List<StoredLyricLine>> storedLinesOf(Iterable<LyricsTrack> tracks) async {
     while (_linesBySong == null) {
       final changesBefore = _changeCount;
       final linesBySong = await _readAllLines();
       // A save or removal while the folder was read may be missing from it: read again.
       if (_changeCount == changesBefore) _linesBySong = linesBySong;
     }
-    return _allLines ??= List.unmodifiable([
-      for (final songId in _linesBySong!.keys.toList()..sort()) ..._linesBySong![songId]!,
-    ]);
+    final linesBySong = _linesBySong!;
+    return [
+      for (final track in tracks)
+        if (linesBySong[track.songId] case final stored? when stored.signature == track.signature)
+          ...stored.lines,
+    ];
   }
 
-  Future<Map<int, List<StoredLyricLine>>> _readAllLines() async {
-    final linesBySong = <int, List<StoredLyricLine>>{};
+  Future<Map<int, _StoredLines>> _readAllLines() async {
+    final linesBySong = <int, _StoredLines>{};
     final folder = await _folder();
     if (!await folder.exists()) return linesBySong;
     await for (final file in folder.list()) {
       final songId = int.tryParse(p.basenameWithoutExtension(file.path));
       if (file is! File || songId == null || p.extension(file.path) != '.json') continue;
       final entry = await _readEntry(file);
-      final lyrics = entry == null ? null : _lyricsOf(entry);
-      if (lyrics != null) linesBySong[songId] = _storedLines(songId, lyrics);
+      final stored = entry == null ? null : _linesOf(songId, entry);
+      if (stored != null) linesBySong[songId] = stored;
     }
     return linesBySong;
   }
 
-  void _index(int songId, SongLyrics? lyrics) {
+  void _index(int songId, _StoredLines? stored) {
     _changeCount++;
     final linesBySong = _linesBySong;
     if (linesBySong == null) return;
-    if (lyrics == null) {
+    if (stored == null) {
       linesBySong.remove(songId);
     } else {
-      linesBySong[songId] = _storedLines(songId, lyrics);
+      linesBySong[songId] = stored;
     }
-    _allLines = null;
   }
 
-  List<StoredLyricLine> _storedLines(int songId, SongLyrics lyrics) => switch (lyrics) {
+  /// Null when [entry] holds no lyrics, or no tags they were found for.
+  _StoredLines? _linesOf(int songId, Map<String, Object?> entry) {
+    final signature = entry['signature'];
+    final lyrics = _lyricsOf(entry);
+    return lyrics == null || signature is! String
+        ? null
+        : (signature: signature, lines: _linesIn(songId, lyrics));
+  }
+
+  List<StoredLyricLine> _linesIn(int songId, SongLyrics lyrics) => switch (lyrics) {
     SyncedLyrics(:final lines) => [
       for (final line in lines)
-        if (!line.isGap)
-          StoredLyricLine(songId: songId, text: line.text, startMs: line.startMs),
+        if (!line.isGap) StoredLyricLine(songId: songId, text: line.text, startMs: line.startMs),
     ],
     PlainLyrics(:final lines) => [
       for (final line in lines)

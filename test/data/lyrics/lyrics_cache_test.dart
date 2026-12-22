@@ -19,6 +19,7 @@ LyricsTrack song(int id, {String title = 'Kettle Song', int durationMs = 180000}
 );
 
 void main() {
+  final songs = [song(1), song(2), song(3)];
   late Directory folder;
   late DateTime now;
   late LyricsCache cache;
@@ -94,30 +95,42 @@ void main() {
     File('${folder.path}/lyrics/2.json').writeAsStringSync('{"format": 99}');
     expect(await cache.read(song(1)), isNull);
     expect(await cache.read(song(2)), isNull);
-    expect(await cache.allStoredLines(), isEmpty);
+    expect(await cache.storedLinesOf(songs), isEmpty);
   });
 
-  test('allStoredLines lists every stored line and follows saves and removals', () async {
-    expect(await cache.allStoredLines(), isEmpty);
-    await cache.saveFound(
-      song(2),
-      text: '[00:01.00]Kettle on\n[00:20.00]\n[00:40.00]Kettle off\n',
-      isSynced: true,
-    );
-    await cache.saveFound(song(1), text: 'Cups\n\nSaucers', isSynced: false);
-    await cache.saveNotFound(song(3), isInstrumental: false);
-    const expected = [
-      StoredLyricLine(songId: 1, text: 'Cups'),
-      StoredLyricLine(songId: 1, text: 'Saucers'),
-      StoredLyricLine(songId: 2, text: 'Kettle on', startMs: 1000),
-      StoredLyricLine(songId: 2, text: 'Kettle off', startMs: 40000),
-    ];
-    expect(await cache.allStoredLines(), expected);
-    expect(await makeCache().allStoredLines(), expected, reason: 'read from the files');
+  test(
+    'storedLinesOf lists the stored lines of the songs and follows saves and removals',
+    () async {
+      expect(await cache.storedLinesOf(songs), isEmpty);
+      await cache.saveFound(
+        song(2),
+        text: '[00:01.00]Kettle on\n[00:20.00]\n[00:40.00]Kettle off\n',
+        isSynced: true,
+      );
+      await cache.saveFound(song(1), text: 'Cups\n\nSaucers', isSynced: false);
+      await cache.saveNotFound(song(3), isInstrumental: false);
+      const expected = [
+        StoredLyricLine(songId: 1, text: 'Cups'),
+        StoredLyricLine(songId: 1, text: 'Saucers'),
+        StoredLyricLine(songId: 2, text: 'Kettle on', startMs: 1000),
+        StoredLyricLine(songId: 2, text: 'Kettle off', startMs: 40000),
+      ];
+      expect(await cache.storedLinesOf(songs), expected);
+      expect(await makeCache().storedLinesOf(songs), expected, reason: 'read from the files');
 
-    await cache.remove(2);
-    expect(await cache.allStoredLines(), expected.take(2));
-    await cache.saveNotFound(song(1), isInstrumental: false);
-    expect(await cache.allStoredLines(), isEmpty);
+      await cache.remove(2);
+      expect(await cache.storedLinesOf(songs), expected.take(2));
+      await cache.saveNotFound(song(1), isInstrumental: false);
+      expect(await cache.storedLinesOf(songs), isEmpty);
+    },
+  );
+
+  test('lines found for other tags are left out until the song has those tags again', () async {
+    await cache.saveFound(song(1), text: 'Steam', isSynced: false);
+    for (final reader in [cache, makeCache()]) {
+      expect(await reader.storedLinesOf([song(1, title: 'Edited')]), isEmpty);
+      expect(await reader.storedLinesOf([song(2)]), isEmpty);
+      expect(await reader.storedLinesOf([song(1)]), hasLength(1));
+    }
   });
 }
