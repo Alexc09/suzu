@@ -284,6 +284,32 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
     });
   }
 
+  /// Moves [song] to right after the nearest song [above] it that still comes in the queue, or else
+  /// right before the nearest one [below] it. The places are those the user saw when the drag
+  /// began: the queue may have changed since. Does nothing when the song plays by now, played
+  /// already or left the queue.
+  Future<void> moveSong(
+    ({int songId, int queueIndex}) song, {
+    required List<({int songId, int queueIndex})> above,
+    required List<({int songId, int queueIndex})> below,
+  }) => editQueue(() async {
+    final playerState = await player.getState();
+    int? upcomingPlaceOf(({int songId, int queueIndex}) shown) {
+      final index = _placeNearest(playerState.queueSongIds, shown.songId, shown.queueIndex);
+      return index > playerState.currentIndex ? index : null;
+    }
+
+    final from = upcomingPlaceOf(song);
+    if (from == null) return;
+    // Counted without the song itself, which leaves its old place.
+    int withoutSong(int index) => index > from ? index - 1 : index;
+    final before = above.reversed.map(upcomingPlaceOf).nonNulls.firstOrNull;
+    final after = before == null ? below.map(upcomingPlaceOf).nonNulls.firstOrNull : null;
+    if (before == null && after == null) return;
+    final to = before != null ? withoutSong(before) + 1 : withoutSong(after!);
+    if (to != from) await player.moveItem(from, to);
+  });
+
   /// The place of [songId] in [queue] that is nearest to [index]; -1 when it is not there. A song
   /// can be in the queue more than once.
   static int _placeNearest(List<int> queue, int songId, int index) {

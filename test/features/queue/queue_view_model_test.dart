@@ -17,11 +17,8 @@ void main() {
   }
 
   QueueViewState state() => h.container.read(queueViewModelProvider)!;
-  QueueViewModel viewModel() =>
-      h.container.read(queueViewModelProvider.notifier);
-  List<int> songIdsOf(List<QueueEntry> entries) => [
-    for (final e in entries) e.song.id,
-  ];
+  QueueViewModel viewModel() => h.container.read(queueViewModelProvider.notifier);
+  List<int> songIdsOf(List<QueueEntry> entries) => [for (final e in entries) e.song.id];
 
   /// Plays 10 songs from the first, then Play next on songs 8 and 7: the queue is
   /// [0, 6, 7, 1, 2, 3, 4, 5, 8, 9] (by seed position) with 6 and 7 "Added by you".
@@ -71,29 +68,27 @@ void main() {
     expect(state().hiddenUpNextCount, 0);
   });
 
-  test(
-    'Up next shows the tuned page size and Show more adds that many',
-    () async {
-      await start(pageSize: 3);
-      expect(viewModel().pageSize, 3);
-      await playWithTwoAdded();
-      expect(songIdsOf(state().upNext), [ids[1], ids[2], ids[3]]);
-      expect(state().hiddenUpNextCount, 4);
+  test('Up next shows the tuned page size and Show more adds that many', () async {
+    await start(pageSize: 3);
+    expect(viewModel().pageSize, 3);
+    await playWithTwoAdded();
+    expect(songIdsOf(state().upNext), [ids[1], ids[2], ids[3]]);
+    expect(state().hiddenUpNextCount, 4);
 
-      viewModel().showMore();
-      expect(state().upNext, hasLength(6));
-      expect(songIdsOf(state().upNext), [
-        for (final i in [1, 2, 3, 4, 5, 8]) ids[i],
-      ]);
-      expect(state().hiddenUpNextCount, 1);
-    },
-  );
+    viewModel().showMore();
+    expect(state().upNext, hasLength(6));
+    expect(songIdsOf(state().upNext), [
+      for (final i in [1, 2, 3, 4, 5, 8]) ids[i],
+    ]);
+    expect(state().hiddenUpNextCount, 1);
+  });
 
   test('playAt and move go to the player', () async {
     await start();
     await playWithTwoAdded();
 
-    await viewModel().move(state().upNext[0], 5);
+    final shown = state().upNext;
+    await viewModel().move(shown[0], above: shown.sublist(1, 3), below: shown.sublist(3));
     await pumpEventQueue();
     expect(h.queue, [
       for (final i in [0, 6, 7, 2, 3, 1, 4, 5, 8, 9]) ids[i],
@@ -227,6 +222,12 @@ void main() {
     addedToEnd.add(ids[9]);
     await playWithTwoAdded();
     expect(state().addedByYou.any((e) => e.hasAddedTag), isFalse);
-    expect([for (final e in state().upNext) if (e.hasAddedTag) e.song.id], [ids[9]]);
+    expect(
+      [
+        for (final e in state().upNext)
+          if (e.hasAddedTag) e.song.id,
+      ],
+      [ids[9]],
+    );
   });
 }

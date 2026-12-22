@@ -40,6 +40,16 @@ class ControllerQueueHost implements QueueHost {
   }
 
   @override
+  bool isSongPlayingError(Object error) => error is SongIsPlayingException;
+
+  @override
+  Future<void> moveSong(
+    QueuedSong song, {
+    required List<QueuedSong> above,
+    required List<QueuedSong> below,
+  }) => _controller.moveSong(song, above: above, below: below);
+
+  @override
   Future<QueueUndo> removeAt(int queueIndex) {
     calls.add('removeAt($queueIndex)');
     return _controller.removeAt(queueIndex);

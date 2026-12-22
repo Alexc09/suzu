@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -114,7 +115,7 @@ class QueuePage extends ConsumerWidget {
                         onAction: () => _clearAddedByYou(context, viewModel),
                       ),
                     ),
-                    _Group(entries: state.addedByYou),
+                    _Group(key: const ValueKey('addedByYou'), entries: state.addedByYou),
                   ],
                   if (state.upNext.isNotEmpty || state.hiddenUpNextCount > 0) ...[
                     SliverToBoxAdapter(
@@ -129,7 +130,7 @@ class QueuePage extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    _Group(entries: state.upNext),
+                    _Group(key: const ValueKey('upNext'), entries: state.upNext),
                   ],
                   if (state.hiddenUpNextCount > 0)
                     SliverToBoxAdapter(
@@ -212,31 +213,61 @@ class _ShuffleRow extends StatelessWidget {
   }
 }
 
-/// One reorderable group; a song moves only inside its group (spec §4.17).
-class _Group extends ConsumerWidget {
-  const _Group({required this.entries});
+/// One reorderable group; a song moves only inside its group (spec §4.17). While a finger holds a
+/// song the group shows the songs as they were when the drag began: the next song may start
+/// meanwhile, and its rows would then hold other songs than the finger took and passed.
+class _Group extends ConsumerStatefulWidget {
+  const _Group({super.key, required this.entries});
 
   final List<QueueEntry> entries;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Group> createState() => _GroupState();
+}
+
+class _GroupState extends ConsumerState<_Group> {
+  /// Null while no song is dragged.
+  List<QueueEntry>? _entriesAtDragStart;
+
+  Future<void> _withUndo(Future<QueueUndo> Function() change, String message) async {
+    final host = ref.read(queueHostProvider);
+    try {
+      final undo = await change();
+      if (mounted) showAppSnackBar(context, message: message, onUndo: undo);
+    } catch (error) {
+      // Another copy of this song plays, or this one started just now.
+      if (!host.isSongPlayingError(error)) rethrow;
+      if (mounted) {
+        showAppSnackBar(context, message: AppLocalizations.of(context).mixesSongIsPlaying);
+      }
+    }
+  }
+
+  void _drop(List<QueueEntry> entries, int from, int to) {
+    if (to == from) return;
+    final others = [...entries]..removeAt(from);
+    unawaited(
+      ref
+          .read(queueViewModelProvider.notifier)
+          .move(entries[from], above: others.sublist(0, to), below: others.sublist(to)),
+    );
+  }
+
+  void _onDragOver() {
+    if (mounted) setState(() => _entriesAtDragStart = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final viewModel = ref.read(queueViewModelProvider.notifier);
     final deleteSongs = ref.watch(deleteSongsProvider);
-
-    Future<void> withUndo(Future<QueueUndo> Function() change, String message) async {
-      final undo = await change();
-      if (context.mounted) {
-        showAppSnackBar(context, message: message, onUndo: undo);
-      }
-    }
-
+    final entries = _entriesAtDragStart ?? widget.entries;
     return SliverReorderableList(
       itemCount: entries.length,
-      onReorderItem: (from, to) {
-        if (to == from) return;
-        viewModel.move(entries[from], entries[to].queueIndex);
-      },
+      onReorderStart: (_) => _entriesAtDragStart = entries,
+      proxyDecorator: (row, _, _) => _DraggedRow(onGone: _onDragOver, child: row),
+      onReorderItem: (from, to) => _drop(entries, from, to),
       itemBuilder: (context, index) {
         final entry = entries[index];
         return QueueRow(
@@ -244,18 +275,43 @@ class _Group extends ConsumerWidget {
           index: index,
           entry: entry,
           onTap: () => viewModel.playAt(entry),
-          onRemove: () => withUndo(
+          onRemove: () => _withUndo(
             () => viewModel.remove(entry),
             l10n.queueRemoved(shortSnackTitle(entry.song.title)),
           ),
           onPlayNext: () =>
-              withUndo(() => viewModel.playNext(entry), l10n.queuePlaysNext(entry.song.title)),
+              _withUndo(() => viewModel.playNext(entry), l10n.queuePlaysNext(entry.song.title)),
           // The queue is not a song list of its own: the Undo floats (no place).
           onDelete: () => deleteSongs(context, [entry.song.id]),
         );
       },
     );
   }
+}
+
+/// The row under the finger. It is gone when the drag is over, however it ended; Flutter's list
+/// does not tell of a cancelled drag.
+class _DraggedRow extends StatefulWidget {
+  const _DraggedRow({required this.onGone, required this.child});
+
+  final VoidCallback onGone;
+  final Widget child;
+
+  @override
+  State<_DraggedRow> createState() => _DraggedRowState();
+}
+
+class _DraggedRowState extends State<_DraggedRow> {
+  @override
+  void dispose() {
+    final onGone = widget.onGone;
+    // The tree is locked now.
+    WidgetsBinding.instance.addPostFrameCallback((_) => onGone());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _EmptyQueue extends ConsumerWidget {

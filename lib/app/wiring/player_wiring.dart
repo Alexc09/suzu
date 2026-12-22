@@ -164,6 +164,13 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
       tag_fixes.backToFamilyAiGuess(context, songId: songId, family: family);
 
   @override
+  Future<void> moveSong(
+    QueuedSong song, {
+    required List<QueuedSong> above,
+    required List<QueuedSong> below,
+  }) => _controller.moveSong(song, above: above, below: below);
+
+  @override
   Future<Future<void> Function()> removeAt(int queueIndex) => _controller.removeAt(queueIndex);
 
   @override

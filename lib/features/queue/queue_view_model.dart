@@ -14,11 +14,7 @@ import 'queue_host.dart';
 /// One song in the queue.
 @immutable
 class QueueEntry {
-  const QueueEntry({
-    required this.queueIndex,
-    required this.song,
-    this.hasAddedTag = false,
-  });
+  const QueueEntry({required this.queueIndex, required this.song, this.hasAddedTag = false});
 
   /// Its place in the whole queue, for the player's commands.
   final int queueIndex;
@@ -27,6 +23,8 @@ class QueueEntry {
   /// An Up next song the user put there with Add to end of queue: its row shows the "Added by
   /// you" tag. Play next songs have no tag; their group heading already says it.
   final bool hasAddedTag;
+
+  QueuedSong get place => (songId: song.id, queueIndex: queueIndex);
 
   @override
   bool operator ==(Object other) =>
@@ -131,13 +129,9 @@ class QueueViewModel extends Notifier<QueueViewState?> {
   }
 
   Future<void> _loadMissingSongs() async {
-    final missing = _playerState.queueSongIds
-        .where((id) => !_songs.containsKey(id))
-        .toSet();
+    final missing = _playerState.queueSongIds.where((id) => !_songs.containsKey(id)).toSet();
     if (missing.isNotEmpty) {
-      final rows = await ref
-          .read(libraryRepositoryProvider)
-          .songsByIds(missing);
+      final rows = await ref.read(libraryRepositoryProvider).songsByIds(missing);
       if (!ref.mounted) return;
       for (final song in rows) {
         _songs[song.id] = song;
@@ -221,9 +215,18 @@ class QueueViewModel extends Notifier<QueueViewState?> {
   Future<void> playAt(QueueEntry entry) =>
       ref.read(playerServiceProvider).skipToIndex(entry.queueIndex);
 
-  /// Moves a song inside its group; [toIndex] is a place in the whole queue.
-  Future<void> move(QueueEntry entry, int toIndex) =>
-      ref.read(playerServiceProvider).moveItem(entry.queueIndex, toIndex);
+  /// Moves a song inside its group, to between the songs [above] and [below] it there.
+  Future<void> move(
+    QueueEntry entry, {
+    required List<QueueEntry> above,
+    required List<QueueEntry> below,
+  }) => ref
+      .read(queueHostProvider)
+      .moveSong(
+        entry.place,
+        above: [for (final other in above) other.place],
+        below: [for (final other in below) other.place],
+      );
 
   Future<QueueUndo> remove(QueueEntry entry) =>
       ref.read(queueHostProvider).removeAt(entry.queueIndex);
@@ -247,18 +250,14 @@ class QueueViewModel extends Notifier<QueueViewState?> {
     final host = ref.read(queueHostProvider);
     final ids = await ref
         .read(soundRepositoryProvider)
-        .moreLikeThisQueue(
-          current,
-          ref.read(tuningProvider).moreLikeThis.emptyQueueSongCount,
-        );
+        .moreLikeThisQueue(current, ref.read(tuningProvider).moreLikeThis.emptyQueueSongCount);
     if (ids.isNotEmpty) await host.playAllNext(ids);
   }
 }
 
-final queueViewModelProvider =
-    NotifierProvider.autoDispose<QueueViewModel, QueueViewState?>(
-      QueueViewModel.new,
-    );
+final queueViewModelProvider = NotifierProvider.autoDispose<QueueViewModel, QueueViewState?>(
+  QueueViewModel.new,
+);
 
 /// Cover size asked from the library for queue rows (64 dp at most, about 3×).
 const int queueArtworkPx = 192;

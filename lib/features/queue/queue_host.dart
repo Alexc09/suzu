@@ -7,6 +7,9 @@ import '../../core/shuffle/shuffle_choice.dart';
 /// Undoes one queue change.
 typedef QueueUndo = Future<void> Function();
 
+/// A song and the place in the whole queue where the page showed it; it may have another one by now.
+typedef QueuedSong = ({int songId, int queueIndex});
+
 /// What the Queue page shows beyond the player: the list name, the shuffle kind, the songs the
 /// user added with Play next and the songs added with Add to end of queue. The app fills it from
 /// the player bar's `PlaybackSession`.
@@ -34,14 +37,8 @@ class QueueSession {
       other is QueueSession &&
       other.listName == listName &&
       other.shuffleKind == shuffleKind &&
-      const SetEquality<int>().equals(
-        other.addedByYouSongIds,
-        addedByYouSongIds,
-      ) &&
-      const SetEquality<int>().equals(
-        other.addedToEndSongIds,
-        addedToEndSongIds,
-      );
+      const SetEquality<int>().equals(other.addedByYouSongIds, addedByYouSongIds) &&
+      const SetEquality<int>().equals(other.addedToEndSongIds, addedToEndSongIds);
 
   @override
   int get hashCode => Object.hash(
@@ -68,6 +65,16 @@ abstract interface class QueueHost {
   /// Puts [songIds] right after the current song, in order.
   Future<void> playAllNext(List<int> songIds);
 
+  /// Whether [error] means that the song is the one playing now ("This song is playing now").
+  bool isSongPlayingError(Object error);
+
+  /// Moves [song] to between the songs [above] and [below] it, each in the order shown.
+  Future<void> moveSong(
+    QueuedSong song, {
+    required List<QueuedSong> above,
+    required List<QueuedSong> below,
+  });
+
   /// Removes the song at [queueIndex]. Returns the undo.
   Future<QueueUndo> removeAt(int queueIndex);
 
@@ -80,9 +87,8 @@ abstract interface class QueueHost {
 class UnwiredQueueHost implements QueueHost {
   const UnwiredQueueHost();
 
-  static Never _unwired() => throw StateError(
-    'queueHostProvider is not wired: override it in lib/app.',
-  );
+  static Never _unwired() =>
+      throw StateError('queueHostProvider is not wired: override it in lib/app.');
 
   @override
   Future<void> chooseShuffle(BuildContext context) async => _unwired();
@@ -97,17 +103,23 @@ class UnwiredQueueHost implements QueueHost {
   Future<void> playAllNext(List<int> songIds) async => _unwired();
 
   @override
+  bool isSongPlayingError(Object error) => false;
+
+  @override
+  Future<void> moveSong(
+    QueuedSong song, {
+    required List<QueuedSong> above,
+    required List<QueuedSong> below,
+  }) async => _unwired();
+
+  @override
   Future<QueueUndo> removeAt(int queueIndex) async => _unwired();
 
   @override
   Future<(int count, QueueUndo undo)> clearAddedByYou() async => _unwired();
 }
 
-final queueHostProvider = Provider<QueueHost>(
-  (ref) => const UnwiredQueueHost(),
-);
+final queueHostProvider = Provider<QueueHost>((ref) => const UnwiredQueueHost());
 
 /// The session; the app overrides it with one that follows the player bar's controller.
-final queueSessionProvider = Provider<QueueSession>(
-  (ref) => const QueueSession(),
-);
+final queueSessionProvider = Provider<QueueSession>((ref) => const QueueSession());
