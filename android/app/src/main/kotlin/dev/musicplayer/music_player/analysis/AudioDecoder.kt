@@ -2,12 +2,9 @@ package dev.musicplayer.music_player.analysis
 
 import android.content.Context
 import android.media.AudioFormat
-import android.media.MediaCodec
-import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.util.Log
-import java.nio.ByteOrder
 
 /** The song could not be decoded (no audio track, unsupported encoding, codec error). */
 class AudioDecodeException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -25,10 +22,15 @@ typealias InterleavedChunk = (FloatArray, Int, Int) -> Unit
  * the platform decoder (MediaExtractor + MediaCodec). It averages the channels (Essentia's MonoMixer "mix": (L+R)/2) and hands each
  * mono chunk to [onMono] as it arrives, so the full-rate song is never held in memory. A caller
  * that needs every channel (the loudness meter) also gets each chunk before mixing, interleaved.
+ *
+ * With [sideBySide], several platform decoders read a song at once ([SideBySideReader]). The chunks
+ * are those of one read (but for an AAC decoder's made-up noise, see there), and a song that can't be
+ * read that way is read from start to end.
  */
 open class AudioDecoder(
     private val context: Context,
     private val mp3: Mp3Opener? = NativeMp3.opener(context),
+    private val sideBySide: SideBySideSettings? = null,
 ) {
 
     /**
@@ -93,88 +95,25 @@ open class AudioDecoder(
         onMono: (FloatArray, Int) -> Unit,
         onInterleaved: InterleavedChunk?,
     ): Int {
-        val extractor = MediaExtractor()
-        var codec: MediaCodec? = null
-        try {
-            extractor.setDataSource(context, uri, null)
-            val track = (0 until extractor.trackCount).firstOrNull {
-                extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith(AUDIO_MIME_PREFIX) == true
-            } ?: throw AudioDecodeException("The file has no audio track")
-            extractor.selectTrack(track)
-            val format = extractor.getTrackFormat(track)
-            val mime = format.getString(MediaFormat.KEY_MIME)!!
-            if (asksForFloat(mime)) format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
-            codec = MediaCodec.createDecoderByType(mime)
-            codec.configure(format, null, null, 0)
-            codec.start()
-            return pump(extractor, codec, format, onFormat, onMono, onInterleaved)
-        } catch (e: AudioDecodeException) {
-            throw e
-        } catch (e: Exception) {
-            throw AudioDecodeException("Could not decode the song: ${e.message}", e)
-        } finally {
-            runCatching { codec?.stop() }
-            runCatching { codec?.release() }
-            extractor.release()
+        val reader = MediaCodecReader(context)
+        val song = ChunkSender(onFormat, onMono, onInterleaved)
+        val plan = sideBySide?.let { SideBySidePlan.of(it, reader.facts(uri)) }
+        if (plan != null) {
+            val source = SectionSource { fromUs, isStopped, onChunk -> reader.read(uri, fromUs, isStopped = isStopped, onChunk = onChunk) }
+            val isWhole = SideBySideReader(source, plan.decoders, plan.sectionUs).read(
+                plan.durationUs,
+                onProblem = { Log.w(TAG, "$it; reading the song from start to end") },
+            ) { chunk ->
+                song.sendFormat(chunk.sampleRate, plan.durationUs)
+                song.send(chunk)
+            }
+            if (isWhole && song.sampleRate > 0) return song.sampleRate
         }
-    }
-
-    private fun pump(
-        extractor: MediaExtractor,
-        codec: MediaCodec,
-        inputFormat: MediaFormat,
-        onFormat: (DecodedFormat) -> Unit,
-        onMono: (FloatArray, Int) -> Unit,
-        onInterleaved: InterleavedChunk?,
-    ): Int {
-        val info = MediaCodec.BufferInfo()
-        var output = OutputLayout.from(codec.outputFormat, inputFormat)
-        var rateSent = false
-        var mono = FloatArray(0)
-        var inputDone = false
-        val inputTimes = DecoderInputTimes()
-        while (true) {
-            // Fill every free input buffer, then wait for decoded audio.
-            while (!inputDone) {
-                val inIndex = codec.dequeueInputBuffer(0)
-                if (inIndex < 0) break
-                val buffer = codec.getInputBuffer(inIndex)!!
-                val size = extractor.readSampleData(buffer, 0)
-                if (size < 0) {
-                    codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                    inputDone = true
-                } else {
-                    codec.queueInputBuffer(inIndex, 0, size, inputTimes.next(extractor.sampleTime), 0)
-                    extractor.advance()
-                }
-            }
-            val outIndex = codec.dequeueOutputBuffer(info, TIMEOUT_US)
-            when {
-                outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> output = OutputLayout.from(codec.outputFormat, inputFormat)
-                outIndex >= 0 -> {
-                    if (!rateSent) {
-                        val durationUs = if (inputFormat.containsKey(MediaFormat.KEY_DURATION)) inputFormat.getLong(MediaFormat.KEY_DURATION) else null
-                        onFormat(DecodedFormat(output.sampleRate, durationUs?.let { it * output.sampleRate / MICROS_PER_SECOND }))
-                        rateSent = true
-                    }
-                    if (info.size > 0) {
-                        val buffer = codec.getOutputBuffer(outIndex)!!.order(ByteOrder.nativeOrder())
-                        buffer.position(info.offset)
-                        buffer.limit(info.offset + info.size)
-                        val frames = info.size / (output.bytesPerSample * output.channels)
-                        if (mono.size < frames) mono = FloatArray(frames)
-                        val interleaved = output.read(buffer, frames)
-                        onInterleaved?.invoke(interleaved, frames, output.channels)
-                        output.mixToMono(interleaved, frames, mono)
-                        onMono(mono, frames)
-                    }
-                    codec.releaseOutputBuffer(outIndex, false)
-                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
-                        if (!rateSent) throw AudioDecodeException("The decoder gave no audio")
-                        return output.sampleRate
-                    }
-                }
-            }
+        // From start to end. What was already sent is decoded again but not sent again.
+        song.skipWhatWasSent()
+        return reader.read(uri, onFormat = { sampleRate, facts -> song.sendFormat(sampleRate, facts.durationUs) }) { chunk ->
+            song.send(chunk)
+            true
         }
     }
 
@@ -209,9 +148,6 @@ open class AudioDecoder(
             }
             return floats
         }
-
-        /** Averages the channels of [floats] (from [read]) into [mono]. */
-        fun mixToMono(floats: FloatArray, frames: Int, mono: FloatArray) = mixToMono(floats, frames, channels, mono)
 
         companion object {
             fun from(format: MediaFormat, fallback: MediaFormat): OutputLayout {
@@ -261,10 +197,6 @@ open class AudioDecoder(
         private const val TAG = "AudioDecoder"
         /** Frames per chunk from the in-app MP3 decoder (about 0.1 s). */
         private const val MP3_CHUNK_FRAMES = 4096
-        private const val AUDIO_MIME_PREFIX = "audio/"
-        /** How long to wait for decoded audio; input buffers are only polled. */
-        private const val TIMEOUT_US = 10_000L
-        private const val MICROS_PER_SECOND = 1_000_000L
         private const val SHORT_SCALE = 32768f
         private const val INT_SCALE = 2147483648.0
     }

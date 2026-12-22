@@ -60,7 +60,9 @@
     "similarityShuffleFitInPercent": 30
   },
   "analysis": {
-    "saveBatchSongCount": 20
+    "saveBatchSongCount": 20,
+    "decoders": 3,
+    "sectionSeconds": 10
   },
   "speedPitch": {
     "minSpeed": 0.5,

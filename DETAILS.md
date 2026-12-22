@@ -41,7 +41,8 @@ history (see [The queue and "Playing from"](#the-queue-and-playing-from)).
 ## Song analysis (the AI tags)
 
 Where in the code: `K/analysis/SongAnalyser.kt`, `PatchTagger.kt`, `MelSpectrogram.kt`, `LinearResampler.kt`,
-`EssentiaModels.kt`, `HeadLabels.kt`, `LanguageDetector.kt`, `AudioDecoder.kt`; the job in `K/analysis/job/`.
+`EssentiaModels.kt`, `HeadLabels.kt`, `LanguageDetector.kt`, `AudioDecoder.kt`, `MediaCodecReader.kt`,
+`SideBySideReader.kt`, `SideBySidePlan.kt`; the job in `K/analysis/job/`.
 
 ### The steps for one song
 
@@ -51,6 +52,27 @@ Where in the code: `K/analysis/SongAnalyser.kt`, `PatchTagger.kt`, `MelSpectrogr
    Only the first packet goes to MediaCodec with time 0 (`DecoderInputTimes.kt`): Android's Opus decoder drops its
    pre-skip again at every packet with time 0, so an Opus song with a long pre-skip would lose part of its start.
    The audio is float and stays at the file's own sample rate.
+   The background job reads M4A (AAC) and Opus songs in sections of 10 s with 3 decoders side by side
+   (`SideBySideReader.kt`), because one decoder mostly waits while Android passes each packet to another process and
+   back. The sections are handed on in song order, and at most 5 are held. Each decoder starts 1 s before its section and
+   goes on 0.25 s into the next one. The next section is used only when both decoders gave the same samples, bit for bit,
+   for that 0.25 s. Silence proves nothing, so there the overlap goes on until its sound changes, for at most 2 s.
+   When a section fails or does not join, or when a jump lands more than a section too early (a file that can only be
+   read from its start), the rest of the song comes from one read from start to end.
+   So the later steps get the same chunks either way, with one exception: some AAC encoders (ffmpeg's does) replace
+   noise by a mark, and the decoder then makes up its own noise, which differs a little with where it started. When no
+   such noise falls on a join, the song is read side by side and its results can differ very slightly from one read: on
+   7 songs made with ffmpeg, no score changed by more than 0.0008 and the top 3 styles stayed the same. That is too
+   little to analyse songs again, so the version numbers of the parts stay as they are. Songs
+   shorter than two sections, with no declared length or with a sample rate too high for sections of 6 s (at most
+   1,000,000 samples each) are read from start to end. So are the songs whose decoders never agree:
+   HE-AAC, and AAC files with such made-up noise on a join.
+   Long Opus songs, from about 20 to 30 minutes, also end up with one read: Android keeps only 512 jump points for an
+   Ogg file, so its jumps land too far off. Some types always have one read. FLAC and WAV have few, big packets, and
+   several decoders were not faster. In Ogg Vorbis, Android gives the first two packets of every page the same time, so
+   sections can't be joined. A raw `.aac` (ADTS) file is scanned whole each time it is opened, so once per section; the
+   app takes AAC side by side only when the file's first bytes say MP4.
+   Two of Android's decoders are always left for the player. The numbers are `analysis.decoders` and `analysis.sectionSeconds` in `assets/config/tuning.json`.
 2. **Mix to mono.** The channels are averaged, (L+R)/2.
 3. **Resample to 16 kHz.** `LinearResampler` copies Essentia's `MonoLoader` resampler (libsamplerate "linear"):
    straight-line interpolation with no low-pass filter. This is on purpose. The models were trained on audio made
