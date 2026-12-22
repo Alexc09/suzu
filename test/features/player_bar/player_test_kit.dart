@@ -47,10 +47,11 @@ class PlayerHarness {
   }
 
   /// Seeds [songCount] made-up songs. [library] replaces the plain fake (no covers); [player]
-  /// replaces the plain fake player, made with the harness's timers.
+  /// replaces the plain fake player, made with the harness's timers; [random] the shuffles' own.
   static Future<PlayerHarness> start({
     int songCount = 8,
     int seed = 7,
+    Random? random,
     LibraryService? library,
     FakePlayerService Function(PeriodicTimerFactory periodicTimer)? player,
     List<Override> overrides = const [],
@@ -71,7 +72,7 @@ class PlayerHarness {
     final fake = player?.call(timers.create) ?? FakePlayerService(periodicTimer: timers.create);
     final container = ProviderContainer(
       overrides: [
-        ...playerOverrides(db, fake, seed: seed, library: library),
+        ...playerOverrides(db, fake, seed: seed, random: random, library: library),
         ...overrides,
       ],
     );
@@ -107,6 +108,7 @@ List<Override> playerOverrides(
   AppDatabase db,
   FakePlayerService player, {
   int seed = 7,
+  Random? random,
   LibraryService? library,
 }) => [
   databaseProvider.overrideWithValue(db),
@@ -114,7 +116,7 @@ List<Override> playerOverrides(
   libraryServiceProvider.overrideWithValue(
     library ?? FakeLibraryService(isPermissionGranted: true),
   ),
-  playerRandomProvider.overrideWithValue(Random(seed)),
+  playerRandomProvider.overrideWithValue(random ?? Random(seed)),
 ];
 
 /// Gives every song of [h] made-up AI tags whose embedding points along axis `index %

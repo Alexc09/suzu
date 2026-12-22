@@ -95,7 +95,7 @@ void main() {
 
     test('another list started meanwhile plays as it is, with shuffle off', () async {
       duringTheFirst(() => h.controller.playSongs(listB, listName: 'Night Drive'));
-      await h.controller.setShuffle(ShuffleKind.similarity);
+      expect(await h.controller.setShuffle(ShuffleKind.similarity), isFalse);
       expect(h.queue, listB);
       expect(h.session.listName, 'Night Drive');
       expect(h.session.shuffleKind, ShuffleKind.off);
@@ -153,7 +153,7 @@ void main() {
   });
 
   group('playing a list shuffled', () {
-    Future<void> playListBShuffled() =>
+    Future<bool> playListBShuffled() =>
         h.controller.playShuffled(listB, listName: 'Night Drive', kind: ShuffleKind.similarity);
 
     test('songs added meanwhile come along', () async {
@@ -161,7 +161,7 @@ void main() {
         await h.controller.playNext(ids[3]);
         await addSongs();
       });
-      await playListBShuffled();
+      expect(await playListBShuffled(), isTrue);
       // Songs 25 and 26 are in the list too: Play next moves, Add to end adds, as always.
       expect(h.queue, unorderedEquals([...listB, ids[3], ids[26]]));
       expect(h.queue.last, ids[26]);
@@ -186,7 +186,7 @@ void main() {
     test('a list started meanwhile wins', () async {
       final listC = ids.sublist(15, 20);
       duringTheFirst(() => h.controller.playSongs(listC, listName: 'Slow Morning'));
-      await playListBShuffled();
+      expect(await playListBShuffled(), isFalse);
       expect(h.queue, listC);
       expect(h.session.listName, 'Slow Morning');
       expect(h.session.shuffleKind, ShuffleKind.off);
@@ -210,12 +210,12 @@ void main() {
   });
 
   group('shuffling the whole library', () {
-    Future<void> shuffleLibrary() =>
+    Future<bool> shuffleLibrary() =>
         h.controller.shuffleWholeLibrary(listName: 'Whole library', kind: ShuffleKind.similarity);
 
     test('songs added meanwhile stay', () async {
       duringTheFirst(addSongs);
-      await shuffleLibrary();
+      expect(await shuffleLibrary(), isTrue);
       expect(h.queue, unorderedEquals([...ids, ids[26]]));
       expect(h.queue.take(2), [listA.first, ids[25]]);
       expect(h.queue.last, ids[26]);
@@ -234,7 +234,7 @@ void main() {
 
     test('a list started meanwhile wins', () async {
       duringTheFirst(() => h.controller.playSongs(listB, listName: 'Night Drive'));
-      await shuffleLibrary();
+      expect(await shuffleLibrary(), isFalse);
       expect(h.queue, listB);
       expect(h.session.listName, 'Night Drive');
       expect(h.session.isWholeLibrary, isFalse);

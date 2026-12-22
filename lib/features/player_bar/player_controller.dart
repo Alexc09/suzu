@@ -166,8 +166,8 @@ class PlayerController extends Notifier<PlaybackSession> {
   /// [isWholeLibrary] says the list holds every song (kept for the Shuffle sheet's note).
   ///
   /// Songs the user adds while the order is worked out come along. When another list was asked
-  /// for meanwhile, that one plays and this does nothing.
-  Future<void> playShuffled(
+  /// for meanwhile, that one plays, and this does nothing and returns false.
+  Future<bool> playShuffled(
     List<int> songIds, {
     required String listName,
     required ShuffleKind kind,
@@ -181,12 +181,12 @@ class PlayerController extends Notifier<PlaybackSession> {
     final request = ++_listRequestCount;
     final before = state;
     final order = await _shuffledOrder(listIds, kind);
-    if (_isListReplaced(request)) return;
+    if (_isListReplaced(request)) return false;
     var added = _addedSince(before);
     // The first song of the list plays now, so it can't be next.
     added = (next: added.next..remove(order.first), toEnd: added.toEnd);
     final rows = await _withRowsOf(added, songs);
-    if (_isListReplaced(request)) return;
+    if (_isListReplaced(request)) return false;
     _startedListCount++;
     await _player.setQueue(_queueItems(withAddedSongs(order, added, playedCount: 1), rows));
     state = PlaybackSession(
@@ -200,6 +200,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       listId: isWholeLibrary ? null : listId,
       listKey: isWholeLibrary ? null : listKey,
     );
+    return true;
   }
 
   bool _isListReplaced(int request) => !ref.mounted || request != _listRequestCount;
@@ -235,14 +236,14 @@ class PlayerController extends Notifier<PlaybackSession> {
   }
 
   /// Plays every library song in a [kind] shuffled order, as [listName] (the whole library's
-  /// name). Does nothing for an empty library.
-  Future<void> playWholeLibraryShuffled({
+  /// name). Does nothing and returns false for an empty library, or as in [playShuffled].
+  Future<bool> playWholeLibraryShuffled({
     required String listName,
     required ShuffleKind kind,
   }) async {
     final library = await _librarySongs();
-    if (library.isEmpty) return;
-    await playShuffled(
+    if (library.isEmpty) return false;
+    return playShuffled(
       [for (final song in library) song.id],
       listName: listName,
       kind: kind,
@@ -274,8 +275,10 @@ class PlayerController extends Notifier<PlaybackSession> {
   /// future ends when the queue is reordered. Quick changes reorder one after another, and one
   /// that a later change or another list replaced is dropped. When the reorder fails, the session
   /// goes back to the kind the queue has.
-  Future<void> setShuffle(ShuffleKind kind) {
-    if (kind == ShuffleKind.off && !state.isShuffleOn) return Future.value();
+  ///
+  /// Returns whether the queue is in that order now: false when the reorder was dropped.
+  Future<bool> setShuffle(ShuffleKind kind) {
+    if (kind == ShuffleKind.off && !state.isShuffleOn) return Future.value(true);
     final list = _startedListCount;
     // One for a list before this one drops itself, so there is no need to wait for it.
     final earlier = _pendingReorderList == list ? _pendingReorder : null;
@@ -303,12 +306,14 @@ class PlayerController extends Notifier<PlaybackSession> {
   /// The kind the queue is really in while a reorder is pending.
   ShuffleKind _queueKind = ShuffleKind.off;
 
-  Future<void> _reorderForShuffle(ShuffleKind kind, int list) async {
+  Future<bool> _reorderForShuffle(ShuffleKind kind, int list) async {
     // Another list plays, or a later change took its place: that one reorders.
     bool isObsolete() => !ref.mounted || _startedListCount != list || state.shuffleKind != kind;
-    if (isObsolete()) return;
+    if (isObsolete()) return false;
     try {
-      if (await _reorderUpcoming(kind, isObsolete)) _queueKind = kind;
+      final isReordered = await _reorderUpcoming(kind, isObsolete);
+      if (isReordered) _queueKind = kind;
+      return isReordered;
     } catch (_) {
       if (!isObsolete()) state = state.copyWith(shuffleKind: _queueKind);
       rethrow;
@@ -417,15 +422,14 @@ class PlayerController extends Notifier<PlaybackSession> {
   /// order, and plays from [listName] (the whole library's name). With nothing playing, plays
   /// the whole library shuffled. Turning shuffle off later puts the songs in library order.
   /// Songs the user adds meanwhile, and another list asked for meanwhile: as in [playShuffled].
-  Future<void> shuffleWholeLibrary({required String listName, required ShuffleKind kind}) async {
+  Future<bool> shuffleWholeLibrary({required String listName, required ShuffleKind kind}) async {
     final request = ++_listRequestCount;
     final before = state;
     final library = await _librarySongs();
     final playerState = await _player.getState();
-    if (_isListReplaced(request)) return;
+    if (_isListReplaced(request)) return false;
     if (!playerState.hasQueue || playerState.currentSongId == null) {
-      await playWholeLibraryShuffled(listName: listName, kind: kind);
-      return;
+      return playWholeLibraryShuffled(listName: listName, kind: kind);
     }
     ShufflePart othersThan(PlayerState now) => ShufflePart(
       firstIndex: now.currentIndex + 1,
@@ -441,10 +445,10 @@ class PlayerController extends Notifier<PlaybackSession> {
       workOut: (part) => _shuffledOrder(part.songIds, kind, followsSongId: part.followsSongId),
       isObsolete: () => _isListReplaced(request),
     );
-    if (result == null) return;
+    if (result == null) return false;
     final added = _addedSince(before);
     final rows = await _withRowsOf(added, library);
-    if (_isListReplaced(request)) return;
+    if (_isListReplaced(request)) return false;
     _startedListCount++;
     // Songs after the current one are replaced; the songs already played stay as history.
     await _player.replaceUpcoming(
@@ -460,6 +464,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       addedToEndSongIds: added.toEnd.toSet(),
       source: ListSource.library,
     );
+    return true;
   }
 
   /// Puts [songId] right after the current song and marks it "added by you"; a song already in
