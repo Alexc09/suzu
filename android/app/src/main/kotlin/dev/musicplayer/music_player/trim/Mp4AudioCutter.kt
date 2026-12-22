@@ -38,7 +38,7 @@ class Mp4AudioCutter(private val context: Context, private val tags: TagWriter) 
         export(EditedMediaItem.Builder(item).setRemoveVideo(true).build(), target)
         // No pictures: pass null, as an empty list makes TagLib write an empty `covr` box, and
         // Android's MP4 reader then finds no audio track in the file (seen on Android 16).
-        if (!tags.write(target, oldTags.properties, oldTags.pictures.ifEmpty { null })) {
+        if (!tags.write(target, stillTrueAfterCut(oldTags.properties), oldTags.pictures.ifEmpty { null })) {
             Log.w(TAG, "Couldn't copy the tags back")
             throw TrimCutException("Can't copy the tags back")
         }
@@ -83,6 +83,15 @@ class Mp4AudioCutter(private val context: Context, private val tags: TagWriter) 
 
         /** One AAC frame at each end: the longest usual ones (HE-AAC, 2048 samples) last 46 ms. */
         private const val PRECISION_MS = 100L
+
+        /**
+         * The tags without iTunes' note of the silence to skip at both ends (`iTunSMPB`): it is
+         * about the old ends, so players would skip sound of the new ones.
+         */
+        internal fun stillTrueAfterCut(properties: Map<String, List<String>>): Map<String, List<String>> =
+            properties.filterKeys { !it.endsWith(GAPLESS_NOTE, ignoreCase = true) }
+
+        private const val GAPLESS_NOTE = "iTunSMPB"
 
         /** Whether [extractor]'s file holds exactly one track, AAC audio. */
         fun isAacOnly(extractor: MediaExtractor): Boolean =
