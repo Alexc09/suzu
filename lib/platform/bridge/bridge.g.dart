@@ -3933,6 +3933,25 @@ class LibraryHostApi {
     ;
     return pigeonVar_replyValue as Uint8List?;
   }
+
+  /// These songs may show another cover now, although their own files need not have changed (it can
+  /// be another file's of the album). The notification, widgets and car load only these again.
+  Future<void> coversChanged(List<int> mediaStoreIds) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.LibraryHostApi.coversChanged$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreIds]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
 }
 
 class PlayerHostApi {

@@ -423,5 +423,10 @@ class PlayerWidgetTest {
         CoverVersions.inThisProcess.onTagsSaved(103)
         assertEquals("both sizes again", 2, coversRead())
         assertEquals(0, coversRead())
+        CoverVersions.inThisProcess.onCoversChanged(listOf(104))
+        assertEquals("another song's cover", 0, coversRead())
+        CoverVersions.inThisProcess.onCoversChanged(listOf(103, 104))
+        assertEquals("the picture of its album changed", 2, coversRead())
+        assertEquals(0, coversRead())
     }
 }

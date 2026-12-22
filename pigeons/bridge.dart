@@ -199,6 +199,10 @@ abstract class LibraryHostApi {
 
   @async
   Uint8List? loadArtwork(int mediaStoreId, int sizePx);
+
+  /// These songs may show another cover now, although their own files need not have changed (it can
+  /// be another file's of the album). The notification, widgets and car load only these again.
+  void coversChanged(List<int> mediaStoreIds);
 }
 
 // Every player call is async because the Kotlin side first has to connect

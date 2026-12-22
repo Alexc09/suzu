@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/clock.dart';
 import 'package:music_player/data/providers.dart' hide clockProvider;
@@ -90,11 +92,13 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
           );
       if (outcome.hasChanges) ref.read(soundRepositoryProvider).invalidate();
       // Covers are kept by MediaStore id.
+      final changedCovers = outcome.report.changedCoverMediaStoreIds;
       if (outcome.report.haveMediaStoreIdsMoved) {
         forgetCachedCovers(ref);
-      } else if (outcome.report.changedCoverMediaStoreIds case final ids when ids.isNotEmpty) {
-        forgetCachedCovers(ref, mediaStoreIds: ids);
+      } else if (changedCovers.isNotEmpty) {
+        forgetCachedCovers(ref, mediaStoreIds: changedCovers);
       }
+      if (changedCovers.isNotEmpty) await _showOutsideTheApp(changedCovers);
       if (!ref.mounted) return;
       state = LibraryScanFinished(outcome: outcome, finishedAt: ref.read(clockProvider).now());
     } on AudioPermissionDeniedException {
@@ -104,6 +108,16 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
       if (ref.mounted) {
         state = LibraryScanFailed(error: error, songCount: songCount);
       }
+    }
+  }
+
+  /// The notification, the widgets and the car load these covers again. The library is up to date
+  /// also when that fails.
+  Future<void> _showOutsideTheApp(Set<int> mediaStoreIds) async {
+    try {
+      await ref.read(libraryServiceProvider).coversChanged(mediaStoreIds.toList());
+    } on PlatformException catch (error) {
+      debugPrint('Could not show the new covers outside the app: $error');
     }
   }
 

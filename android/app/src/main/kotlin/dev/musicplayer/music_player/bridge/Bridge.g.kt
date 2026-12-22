@@ -3839,6 +3839,11 @@ interface LibraryHostApi {
    */
   suspend fun pickMusicPlace(): String?
   suspend fun loadArtwork(mediaStoreId: Long, sizePx: Long): ByteArray?
+  /**
+   * These songs may show another cover now, although their own files need not have changed (it can
+   * be another file's of the album). The notification, widgets and car load only these again.
+   */
+  fun coversChanged(mediaStoreIds: List<Long>)
 
   companion object {
     /** The codec used by LibraryHostApi. */
@@ -3981,6 +3986,24 @@ interface LibraryHostApi {
               }
               reply.reply(wrapped)
             }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.LibraryHostApi.coversChanged$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mediaStoreIdsArg = args[0] as List<Long>
+            val wrapped: List<Any?> = try {
+              api.coversChanged(mediaStoreIdsArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              BridgePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)

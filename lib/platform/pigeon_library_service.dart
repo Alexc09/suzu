@@ -54,6 +54,9 @@ class PigeonLibraryService implements LibraryService {
   Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx) =>
       _withPermission(() => _hostApi.loadArtwork(mediaStoreId, sizePx));
 
+  @override
+  Future<void> coversChanged(List<int> mediaStoreIds) => _hostApi.coversChanged(mediaStoreIds);
+
   Future<T> _withPermission<T>(Future<T> Function() call) async {
     try {
       return await call();

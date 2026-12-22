@@ -69,9 +69,14 @@ class TagSaveService {
     required this._temporaryFolder,
     this._showNewTags = _noPlayer,
     this._songFilesChanged = ignoreSongFilesChanged,
+    this._coversChanged = _noCovers,
   });
 
   static Future<void> _noPlayer(Set<int> songIds) async {
+    // No player wired in (tests).
+  }
+
+  static Future<void> _noCovers(List<int> mediaStoreIds) async {
     // No player wired in (tests).
   }
 
@@ -87,6 +92,9 @@ class TagSaveService {
   /// See `TagEditorSeams.showNewTags`.
   final Future<void> Function(Set<int> songIds) _showNewTags;
   final SongFilesChanged _songFilesChanged;
+
+  /// See `LibraryService.coversChanged`.
+  final Future<void> Function(List<int> mediaStoreIds) _coversChanged;
 
   /// Saves [changes]. A song that fails, in whatever way, is reported and the next ones go on, so
   /// that what was changed always comes back with its Undo. [onProgress] gets (files done, files to write) after each file.
@@ -190,10 +198,23 @@ class TagSaveService {
             fileName: change.song.fileName,
           ),
       });
+      await _showNewCovers(saved);
       await _showNewTags({for (final change in saved) change.song.songId});
     } on Exception catch (error) {
       debugPrint('Could not show the new tags: $error');
     }
+  }
+
+  /// A song without a cover of its own shows one of its album. Kotlin knows of the saved songs already.
+  Future<void> _showNewCovers(List<SongTagChange> saved) async {
+    final withNewCover = [
+      for (final change in saved)
+        if (change.newPictures != null) change.song.mediaStoreId,
+    ];
+    if (withNewCover.isEmpty) return;
+    final savedIds = {for (final change in saved) change.song.mediaStoreId};
+    final others = (await _library.mediaStoreIdsOnAlbumsOf(withNewCover)).difference(savedIds);
+    if (others.isNotEmpty) await _coversChanged(others.toList());
   }
 
   /// Writes one file. With a cover change, its old pictures are read first and returned for

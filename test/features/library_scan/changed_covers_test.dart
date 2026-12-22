@@ -111,6 +111,49 @@ void main() {
     expect(library.loadedCovers, unorderedEquals([1, 2]));
   });
 
+  group('the notification, the widgets and the car hear in one call of', () {
+    for (final (name, file) in [
+      ('a file of the same date and another size', songRecord(1, sizeBytes: 9)),
+      ('a file of another date', songRecord(1, dateModifiedSec: 1700000009)),
+    ]) {
+      test('$name, with the songs of its album', () async {
+        await open();
+        library.changedCovers.clear();
+        library.songs = [file, ...library.songs.skip(1)];
+        await scan();
+        expect(library.changedCovers, [
+          unorderedEquals([1, 2]),
+        ]);
+      });
+    }
+
+    test('a song that was put back: the same size as before, another date', () async {
+      await open();
+      library.changedCovers.clear();
+      rescue.broken.add((mediaStoreId: 1, fileName: 'Song 1.mp3', path: songRecord(1).path));
+      library.songs = [
+        songRecord(1, sizeBytes: 9, dateModifiedSec: 1700000005),
+        ...library.songs.skip(1),
+      ];
+      await scan();
+      rescue.broken.clear();
+      library
+        ..changedCovers.clear()
+        ..songs = [songRecord(1, dateModifiedSec: 1700000009), ...library.songs.skip(1)];
+      await scan();
+      expect(library.changedCovers, [
+        unorderedEquals([1, 2]),
+      ]);
+    });
+
+    test('no song when no file changed', () async {
+      await open();
+      library.changedCovers.clear();
+      await scan();
+      expect(library.changedCovers, isEmpty);
+    });
+  });
+
   test('a scan with no changed file loads no cover and changes nothing on screen', () async {
     final shown = await open();
     final before = [for (final covers in shown) covers.length];

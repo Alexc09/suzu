@@ -22,6 +22,7 @@ import dev.musicplayer.music_player.extras.ExtrasThemeMode
 import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.OpenRequests
 import dev.musicplayer.music_player.library.ArtworkLoader
+import dev.musicplayer.music_player.playback.CoverVersions
 import dev.musicplayer.music_player.playback.PlaybackService
 import dev.musicplayer.music_player.playback.SongArtwork
 import java.util.EnumMap
@@ -290,6 +291,8 @@ class PlayerWidgetUpdater(
                 )
                 // A new heart or new colours from the app: draw again.
                 extras.addListener { updater.redraw() }
+                // Also while no song plays: they show the last one.
+                CoverVersions.inThisProcess.addListener { updater.redraw() }
                 shared = updater
                 updater
             }

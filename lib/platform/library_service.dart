@@ -37,4 +37,8 @@ abstract interface class LibraryService {
   /// The cover as JPEG bytes, longer side at most [sizePx]; null when the song
   /// has no cover.
   Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx);
+
+  /// Tells the notification, the widgets and the car that these songs may show another cover now
+  /// (the app's own screens: `forgetCachedCovers`). They load only these again; the music plays on.
+  Future<void> coversChanged(List<int> mediaStoreIds);
 }

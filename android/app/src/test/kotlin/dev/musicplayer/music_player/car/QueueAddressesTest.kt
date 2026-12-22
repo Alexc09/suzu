@@ -188,6 +188,38 @@ class QueueAddressesTest {
         assertTrue(player.playWhenReady)
     }
 
+    /** As a scan or Edit tags tells it: the picture came from another file of the album, or the date stayed. */
+    @Test
+    fun theServiceGivesOnlySongsWithAnotherCoverANewAddressAndPlaysOn() {
+        ReflectionHelpers.setStaticField(SavedQueueStore::class.java, "shared", null)
+        ReflectionHelpers.setStaticField(CarLibraryStore::class.java, "shared", null)
+        CarLibraryStore.inThisProcess(context).save(CarTestKit.snapshotJson)
+        val service = Robolectric.buildService(PlaybackService::class.java).create()
+        shadowOf(Looper.getMainLooper()).idle()
+        val servicePlayer = ReflectionHelpers.getField<MediaSession>(service.get(), "session").player
+        servicePlayer.setMediaItems(CarTestKit.songs.map { itemOf(it) }, 2, 61_000)
+        shadowOf(Looper.getMainLooper()).idle()
+        val before = items(servicePlayer)
+        val transitions = mutableListOf<MediaItem?>()
+        servicePlayer.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                transitions += mediaItem
+            }
+        })
+
+        CoverVersions.inThisProcess.onCoversChanged(listOf(103, 104))
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val after = items(servicePlayer)
+        assertEquals(listOf(2, 3), after.indices.filter { after[it] != before[it] })
+        assertEquals(SongArtwork.uriOf(103), after[2].mediaMetadata.artworkUri)
+        assertEquals(fileIds(player), fileIds(servicePlayer))
+        assertEquals("the song plays on", emptyList<MediaItem>(), transitions)
+        assertEquals(61_000, servicePlayer.currentPosition)
+        service.destroy()
+        ReflectionHelpers.setStaticField(CarLibraryStore::class.java, "shared", null)
+    }
+
     @Test
     fun aFileOpenedFromAnotherAppAndSongsThatDidNotChangeStayAsTheyAre() {
         player.addMediaItem(MediaItem.Builder().setMediaId("-1").setUri("content://com.example.files/1").build())

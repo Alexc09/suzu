@@ -27,6 +27,7 @@ final tagSaveServiceProvider = Provider<TagSaveService>(
     temporaryFolder: ref.watch(tagBackupTemporaryFolderProvider),
     showNewTags: ref.watch(tagEditorSeamsProvider).showNewTags,
     songFilesChanged: ref.watch(analysisControlsProvider).songFilesChanged,
+    coversChanged: ref.watch(libraryServiceProvider).coversChanged,
   ),
 );
 

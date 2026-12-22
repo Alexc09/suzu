@@ -162,6 +162,11 @@ class LibraryRepository {
       if (isOpenedFile(id)) ?await _openedFileSong(id),
   ];
 
+  /// The MediaStore ids of the present songs on the albums of the songs with [mediaStoreIds],
+  /// themselves included. A song without a cover of its own shows one of its album.
+  Future<Set<int>> mediaStoreIdsOnAlbumsOf(Iterable<int> mediaStoreIds) =>
+      _db.songQueries.mediaStoreIdsOnAlbumsOf(mediaStoreIds);
+
   /// The library song that [file] is: the same MediaStore id, else the same name and size (most
   /// file managers and chat apps give an address of their own). Null when it is not in the library.
   Future<Song?> presentSongOfFile(OpenedFile file) => _db.songQueries.presentSongOfFile(

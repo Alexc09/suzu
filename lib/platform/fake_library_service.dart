@@ -111,6 +111,13 @@ class FakeLibraryService implements LibraryService {
     return _artworkByMediaStoreId[mediaStoreId];
   }
 
+  /// The songs of each [coversChanged] call, in order.
+  final List<List<int>> changedCovers = [];
+
+  @override
+  Future<void> coversChanged(List<int> mediaStoreIds) async =>
+      changedCovers.add(List.unmodifiable(mediaStoreIds));
+
   void _requirePermission() {
     if (!isPermissionGranted) throw const AudioPermissionDeniedException();
   }

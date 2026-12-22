@@ -5,6 +5,7 @@ import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.library.MediaStoreScanner
 import dev.musicplayer.music_player.library.MusicPlacePath
 import dev.musicplayer.music_player.openfile.OpenedFiles
+import dev.musicplayer.music_player.playback.CoverVersions
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.PickerBusyException
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +53,9 @@ class LibraryBridge(
         if (!OpenedFiles.isOpenedFile(mediaStoreId)) requirePermission()
         return withContext(Dispatchers.IO) { artworkLoader.load(mediaStoreId, sizePx.toInt()) }
     }
+
+    override fun coversChanged(mediaStoreIds: List<Long>) =
+        CoverVersions.inThisProcess.onCoversChanged(mediaStoreIds)
 
     /** Without the permission MediaStore quietly returns nothing, which would look like an empty library. */
     private fun requirePermission() {

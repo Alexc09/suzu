@@ -115,6 +115,18 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
   Future<List<Song>> songsByIds(Iterable<int> songIds) =>
       (select(songs)..where((s) => s.id.isIn(songIds))).get();
 
+  /// The MediaStore ids of the present songs on the albums of the songs with [mediaStoreIds],
+  /// themselves included.
+  Future<Set<int>> mediaStoreIdsOnAlbumsOf(Iterable<int> mediaStoreIds) async {
+    final albums = selectOnly(songs)
+      ..addColumns([songs.albumId])
+      ..where(songs.mediaStoreId.isIn(mediaStoreIds) & songs.isMissing.equals(false));
+    final query = selectOnly(songs)
+      ..addColumns([songs.mediaStoreId])
+      ..where(songs.albumId.isInQuery(albums) & songs.isMissing.equals(false));
+    return {for (final row in await query.get()) row.read(songs.mediaStoreId)!};
+  }
+
   /// The present song with [mediaStoreId], else one with this name and size (0: size not known).
   Future<Song?> presentSongOfFile({
     required int? mediaStoreId,

@@ -73,7 +73,8 @@ class PlaybackService : MediaLibraryService() {
     private var carExecutor: ListeningExecutorService? = null
     private var carLibraryStore: CarLibraryStore? = null
     private var carLibrary: CarLibrarySession? = null
-    private val carLibraryChanged: () -> Unit = {
+    /** The app sent its songs again, or covers changed ([CoverVersions]). */
+    private val songsOrCoversChanged: () -> Unit = {
         // From the bridge's thread: tell connected cars on the session's thread.
         ContextCompat.getMainExecutor(this).execute {
             val session = session ?: return@execute
@@ -519,7 +520,8 @@ class PlaybackService : MediaLibraryService() {
     private fun carLibrarySession(): CarLibrarySession {
         QueueReplacements.inThisProcess.keepIn(noBackupFilesDir)
         val store = CarLibraryStore.inThisProcess(this)
-        store.addListener(carLibraryChanged)
+        store.addListener(songsOrCoversChanged)
+        CoverVersions.inThisProcess.addListener(songsOrCoversChanged)
         carLibraryStore = store
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         carExecutor = executor
@@ -590,7 +592,8 @@ class PlaybackService : MediaLibraryService() {
         soundProcessor = null
         artworkExecutor?.shutdownNow()
         artworkExecutor = null
-        carLibraryStore?.removeListener(carLibraryChanged)
+        CoverVersions.inThisProcess.removeListener(songsOrCoversChanged)
+        carLibraryStore?.removeListener(songsOrCoversChanged)
         carLibraryStore = null
         carLibrary = null
         carExecutor?.shutdownNow()

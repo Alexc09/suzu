@@ -10,17 +10,24 @@ import 'package:music_player/features/tag_editor/tag_editor_view_model.dart';
 import 'package:music_player/features/tag_editor/tag_field.dart';
 import 'package:music_player/features/tag_editor/tag_save_service.dart';
 import 'package:music_player/platform/backup_folder_service.dart';
+import 'package:music_player/platform/fake_library_service.dart';
+import 'package:music_player/platform/providers.dart';
 import 'package:music_player/platform/tag_editor_service.dart';
 
+import '../../data/test_kit.dart';
 import 'tag_editor_test_kit.dart';
 
 void main() {
   late TagEditorPhone phone;
+  late FakeLibraryService library;
   late ProviderContainer container;
 
   setUp(() {
     phone = TagEditorPhone();
-    container = ProviderContainer(overrides: phone.overrides);
+    library = FakeLibraryService();
+    container = ProviderContainer(
+      overrides: [...phone.overrides, libraryServiceProvider.overrideWithValue(library)],
+    );
   });
   tearDown(() async {
     container.dispose();
@@ -385,6 +392,38 @@ void main() {
       expect(phone.files.pictures[1], [oldFront, oldBack]);
       expect(phone.files.pictures[2], isEmpty);
     });
+
+    test(
+      'the other songs of the album show a new cover outside the app too; after Undo as well',
+      () async {
+        final ids = await seedSongs(phone.db, [
+          scannedSong(1),
+          scannedSong(2),
+          scannedSong(3, album: 'Album B'),
+        ]);
+        for (final id in [1, 2, 3]) {
+          phone.files.addFile(id, {
+            'TITLE': ['Song $id'],
+          });
+        }
+        phone.files.nextPickedImage = picked;
+        final editor = await open([ids.first]);
+        editor.type(TagField.title, 'New title');
+        await editor.save();
+        expect(library.changedCovers, isEmpty, reason: 'only the title changed');
+
+        await editor.pickCover();
+        await editor.save();
+        expect(library.changedCovers, [
+          [2],
+        ]);
+        await container.read(tagUndoProvider.notifier).undo();
+        expect(library.changedCovers, [
+          [2],
+          [2],
+        ]);
+      },
+    );
 
     test('the tag backup keeps each song’s covers, even when only a tag changes', () async {
       final ids = await phone.seed([
