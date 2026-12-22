@@ -22,6 +22,8 @@ internal fun interface SectionSource {
  * decoders make the chunks of that stretch. The next section follows only when these have the same
  * times and the same samples, bit for bit. So no sample is left out or doubled at a join, a decoder
  * that has not settled is noticed, and the encoder's delay and padding are treated as in one read.
+ * Silence is the same wherever a decoder is, so the stretch goes on until its sound changes, for at
+ * most [LONGEST_JOIN_US].
  *
  * Memory is bounded: at most [decoders] + 2 sections are held, and a section holds a limited number
  * of samples, whatever times a broken file gives them. A file whose times stand still or go back, or
@@ -36,6 +38,9 @@ internal class SideBySideReader(
     private class Kept(val timeUs: Long, val samples: FloatArray, val frames: Int, val channels: Int, val sampleRate: Int) {
         fun isSameAs(other: Kept) = timeUs == other.timeUs && frames == other.frames && channels == other.channels &&
             sampleRate == other.sampleRate && samples.contentEquals(other.samples)
+
+        /** Whether a sample changes, so that sound given one chunk too late is noticed. */
+        fun soundsUnlike(other: Kept) = (0 until minOf(samples.size, other.samples.size)).any { samples[it] != other.samples[it] }
 
         fun asChunk() = DecodedChunk(timeUs, samples, frames, channels, sampleRate)
     }
@@ -108,6 +113,7 @@ internal class SideBySideReader(
         val mostSamples = if (isLast) 2 * MOST_SAMPLES else MOST_SAMPLES
         val chunks = ArrayList<Kept>()
         val join = ArrayList<Kept>()
+        var joinHasSound = false
         var reachesSongEnd = true
         val thread = Thread.currentThread()
         var samplesKept = 0L
@@ -129,15 +135,21 @@ internal class SideBySideReader(
                 throw AudioDecodeException("The song's sample rate or channels change")
             }
             val isInJoin = join.isNotEmpty() || chunk.timeUs >= endUs
-            if (isInJoin && chunk.timeUs >= endUs + JOIN_US) {
+            if (isInJoin && joinHasSound && chunk.timeUs >= endUs + JOIN_US) {
                 reachesSongEnd = false
                 return@read false
             }
+            if (isInJoin && chunk.timeUs >= endUs + LONGEST_JOIN_US) throw AudioDecodeException("Its end is silent for too long to check the join")
             if (isInJoin || index == 0 || chunks.isNotEmpty() || chunk.timeUs >= startUs) {
                 samplesKept += chunk.frames.toLong() * chunk.channels
                 if (samplesKept > mostSamples) throw AudioDecodeException("A section is longer than the song says")
                 val kept = with(chunk) { Kept(timeUs, samples.copyOf(frames * this.channels), frames, this.channels, this.sampleRate) }
-                if (isInJoin) join += kept else chunks += kept
+                if (isInJoin) {
+                    joinHasSound = joinHasSound || join.lastOrNull()?.soundsUnlike(kept) == true
+                    join += kept
+                } else {
+                    chunks += kept
+                }
             }
             true
         }
@@ -150,6 +162,12 @@ internal class SideBySideReader(
 
         /** The stretch that both decoders of a join must make alike. */
         const val JOIN_US = 250_000L
+
+        /**
+         * How long that stretch may get while it is silent. In sections of at least 6 s with 1,000,000
+         * samples this is a third of a million samples, so [MOST_SAMPLES] holds it.
+         */
+        const val LONGEST_JOIN_US = 2_000_000L
 
         /**
          * Samples (all channels) that a section may keep, 6 MB; the last one, up to two sections long,

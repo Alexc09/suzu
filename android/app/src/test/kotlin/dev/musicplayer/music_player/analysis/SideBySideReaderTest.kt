@@ -178,6 +178,48 @@ class SideBySideReaderTest {
     }
 
     @Test
+    fun aLateDecoderIsNoticedAlsoWhenTheJoinIsSilent() {
+        val song = FakeSong(packets = 1000, lateByPackets = 1, silenceUs = SECTION_US - 500_000..SECTION_US + 500_000)
+        val (heard, isWhole) = readSideBySide(song)
+
+        assertFalse(isWhole)
+        assertEquals(listOf("Section 2 of 5 does not join the one before"), problems)
+        assertSame(song, heard)
+    }
+
+    @Test
+    fun aShortSilenceAtAJoinKeepsTheSongSideBySide() {
+        val song = FakeSong(packets = 1000, silenceUs = SECTION_US - 500_000..SECTION_US + 1_500_000)
+        val (heard, isWhole) = readSideBySide(song)
+
+        assertTrue("$problems", isWhole)
+        assertSame(song, heard)
+    }
+
+    @Test
+    fun aLongSilenceAtAJoinIsNoProofAndTheRestComesFromOneRead() {
+        for (lateByPackets in 0..1) {
+            problems.clear()
+            val silenceUs = SECTION_US - 500_000..SECTION_US + SideBySideReader.LONGEST_JOIN_US + 500_000
+            val song = FakeSong(packets = 1000, lateByPackets = lateByPackets, silenceUs = silenceUs)
+            val (heard, isWhole) = readSideBySide(song)
+
+            assertFalse(isWhole)
+            assertTrue("$problems", problems.single().contains("silent"))
+            assertSame(song, heard)
+        }
+    }
+
+    @Test
+    fun aSongThatEndsInSilenceIsReadWhole() {
+        val song = FakeSong(packets = 1000, silenceUs = 18_000_000L..Long.MAX_VALUE)
+        val (heard, isWhole) = readSideBySide(song)
+
+        assertTrue("$problems", isWhole)
+        assertSame(song, heard)
+    }
+
+    @Test
     fun aSectionThatFailsGivesTheRestFromOneRead() {
         val song = FakeSong(packets = 1700, brokenPacket = 900)
         val (heard, isWhole) = readSideBySide(song)
