@@ -233,7 +233,7 @@ The list lives in `lib/features/settings/backup/per_phone_settings.dart`.
   Names compare without case or accents. When a step finds several songs, the one whose file is
   present wins if there is exactly one; otherwise the next step is tried. All steps are tried for
   songs that are present first, and only then for rows of missing files (a moved file leaves such a
-  row at its old path). Undo restore takes the rows by path first, so it gets the old ones. Entries whose song is
+  row at its old path). Undo restore does not look for songs again: it puts the same rows back. Entries whose song is
   not found are left out and listed in "Backup restored".
 - A file that is not a zip, has no `backup.json`, or has another `format` is "not a backup from
   this app"; a cut-short zip, bad JSON or a broken entry is "damaged". In both cases nothing is

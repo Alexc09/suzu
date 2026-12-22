@@ -10,6 +10,7 @@ import 'package:music_player/core/clock.dart' as core;
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/data/backup/backup_document.dart';
+import 'package:music_player/data/backup/backup_file_exception.dart';
 import 'package:music_player/data/backup/backup_providers.dart';
 import 'package:music_player/data/backup/backup_zip.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
@@ -33,6 +34,7 @@ import 'package:music_player/features/settings/backup/backup_wording.dart';
 import 'package:music_player/features/settings/backup/restore_actions.dart';
 import 'package:music_player/features/settings/backup/restore_page.dart';
 import 'package:music_player/features/settings/backup/restore_sheets.dart';
+import 'package:music_player/platform/backup_folder_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/fake_backup_folder_service.dart';
 import 'package:music_player/platform/fake_system_service.dart';
@@ -49,9 +51,13 @@ const _folderUri = 'content://tree/primary%3AMusic%2FBackups';
 
 class _FakeBackupFilePicker implements BackupFilePicker {
   final List<PickedBackupFile?> picks = [];
+  int? lastMaxBytes;
 
   @override
-  Future<PickedBackupFile?> pick() async => picks.isEmpty ? null : picks.removeAt(0);
+  Future<PickedBackupFile?> pick({required int maxBytes}) async {
+    lastMaxBytes = maxBytes;
+    return picks.isEmpty ? null : picks.removeAt(0);
+  }
 }
 
 /// One phone for the screens: an in-memory database and settings file, a fake folder, picker
@@ -159,6 +165,21 @@ void main() {
         expect(container.read(lyricsSettingsProvider).isOnlineLookupOn, isFalse);
       },
     );
+
+    test('a file too big for a backup is refused without reading it', () async {
+      final container = ProviderContainer(overrides: phone.overrides);
+      addTearDown(container.dispose);
+      final actions = container.read(restoreActionsProvider);
+      phone.picker.picks.add((name: 'film.mkv', bytes: null));
+      final picked = await actions.pickFile();
+      expect(picked, isA<RestoreWrongFile>());
+      expect(phone.picker.lastMaxBytes, container.read(backupServiceProvider).maxFileBytes);
+      // Not in the folder: reading it would give RestoreUnreadable.
+      final opened = await actions.openFromFolder(
+        FolderFile(name: 'huge.zip', sizeBytes: phone.picker.lastMaxBytes! + 1),
+      );
+      expect((opened as RestoreWrongFile).problem, BackupFileProblem.notABackup);
+    });
 
     test('so do the chord settings, with no default in between', () async {
       // Both phones have Detailed; only the style differs.
