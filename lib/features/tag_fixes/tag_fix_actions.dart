@@ -87,13 +87,16 @@ class TagFixActions {
   }
 
   /// Applies [choice] to every song of [songIds]; one undo takes them all back.
+  /// In one transaction, so the pages built from tags load again once and not for every song.
   Future<AsyncCallback> applyToAll(List<int> songIds, TagChoice choice) async {
-    final undos = [for (final id in songIds) await apply(id, choice)];
-    return () async {
+    final undos = await _db.transaction(
+      () async => [for (final id in songIds) await apply(id, choice)],
+    );
+    return () => _db.transaction(() async {
       for (final undo in undos.reversed) {
         await undo();
       }
-    };
+    });
   }
 
   /// Songs that probably carry the same wrong tag (spec §6.9), after the fix

@@ -410,7 +410,8 @@ models cannot be compared.
 
 All embeddings are loaded into one flat block (`EmbeddingMatrix`). Each row is scaled to length 1, so the dot product of
 two rows is their cosine similarity. One pass over the block gives a song's similarity to every other song. Heavy work
-runs in a background isolate, so the screen stays smooth.
+runs in a background isolate, so the screen stays smooth. The block is kept in memory. It is loaded again when it does
+not hold exactly the songs that are present, so a deleted song is never offered and comes back with Undo.
 
 ### More like this
 
@@ -735,7 +736,8 @@ longer than 20 minutes (`minMinutes`) and its title or file name also has a mix 
 forms ("mix" covers "mixes"). The word "ost" counts only as a whole word, because it hides in "most" and "ghost".
 The user's answer to "Mix or one piece?" in "Wrong tag?" always wins over the rule.
 
-For a mix, Tempo and Key show "Mix". Tempo and key filters and smart rules skip it, and Home rows never use it.
+For a mix, Tempo and Key show "Mix". Tempo and key filters and smart rules skip it, the delay effect uses its usual
+120 BPM, and Home rows never use it.
 
 The analysis keeps memory flat for long files: tags use the streaming patch tagger, tempo and key use only the middle
 600 s, the language uses the middle 30 s, and loudness streams.
