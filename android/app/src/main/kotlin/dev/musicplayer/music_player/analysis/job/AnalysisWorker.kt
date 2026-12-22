@@ -15,6 +15,7 @@ import dev.musicplayer.music_player.analysis.AudioDecoder
 import dev.musicplayer.music_player.analysis.EssentiaModels
 import dev.musicplayer.music_player.analysis.ModelsMissingException
 import dev.musicplayer.music_player.analysis.NonFiniteAnalysisException
+import dev.musicplayer.music_player.analysis.SideBySideSettings
 import dev.musicplayer.music_player.analysis.SongAnalyser
 import dev.musicplayer.music_player.analysis.SongPart
 import dev.musicplayer.music_player.analysis.SongTooShortException
@@ -74,7 +75,7 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val language = WhisperLanguageDetector.createIfBundled(applicationContext.assets, JOB_WHISPER_THREADS)
         try {
             val analyser = SongAnalyser(
-                AudioDecoder(applicationContext),
+                AudioDecoder(applicationContext, sideBySide = SideBySideSettings.fromAssets(applicationContext.assets)),
                 models,
                 language,
                 TempoKeyDetectors.create(),
