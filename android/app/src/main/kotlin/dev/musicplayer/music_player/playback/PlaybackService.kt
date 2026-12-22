@@ -18,6 +18,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
@@ -90,6 +91,8 @@ class PlaybackService : MediaLibraryService() {
     private var playbackExtras: PlaybackExtras? = null
     private var fileHold: PlayingFileHold? = null
     private val failedSongRule = FailedSongRule()
+    private var fileStamps: SongFileStamps? = null
+    private var placeInNewFile: PlaceInNewFile? = null
     private var watchdog: PlaybackWatchdog? = null
     private var freshOutput: FreshAudioOutput? = null
     private var pausedControls: PausedControls? = null
@@ -133,6 +136,9 @@ class PlaybackService : MediaLibraryService() {
                 onUnfrozen(player, error)
             } else if (causes.any { it is FalseFloatException }) {
                 onFalseFloat(player, error)
+            } else if (hasFileChanged(player) && failedSongRule.mayOpenNewFile()) {
+                Log.w(TAG, "The song's file is another one now; opening it after ${error.errorCodeName}", error)
+                placeInNewFile?.openAgain()
             } else if (failedSongRule.mayTryAgain(error.errorCode)) {
                 Log.w(TAG, "Opening the song again at ${player.currentPosition} ms after ${error.errorCodeName}", error)
                 playOnFromSamePlace(player)
@@ -182,7 +188,8 @@ class PlaybackService : MediaLibraryService() {
         val renderers = SoundRenderersFactory(this, processor, loudnessTracker) { sink ->
             GaplessChoiceAudioSink(sink) { playbackChoices.choices().isGapless }
         }
-        val player = ExoPlayer.Builder(this, renderers)
+        val stamps = SongFileStamps(this).also { fileStamps = it }
+        val player = ExoPlayer.Builder(this, renderers, DefaultMediaSourceFactory(stamps.dataSources))
             .setAudioAttributes(musicAttributes(), /* handleAudioFocus= */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -203,6 +210,7 @@ class PlaybackService : MediaLibraryService() {
         startPlayStats(player)
         playerParameters = player.playbackParameters
         player.addListener(failureListener)
+        placeInNewFile = PlaceInNewFile(player).also(player::addListener)
         watchdog = PlaybackWatchdog(
             player.playbackLooper,
             describeState = { describePlayback(soundEngine, playbackChoices, processor) },
@@ -679,6 +687,11 @@ class PlaybackService : MediaLibraryService() {
     private fun onFalseFloat(player: Player, error: PlaybackException) {
         Log.w(TAG, "Going on at ${player.currentPosition} ms with 16-bit decoding", error)
         playOnFromSamePlace(player)
+    }
+
+    private fun hasFileChanged(player: Player): Boolean {
+        val address = player.currentMediaItem?.localConfiguration?.uri ?: return false
+        return fileStamps?.hasChanged(address) == true
     }
 
     /** Opens the current song's file, decoder and output again. Play or pause, the queue and the settings stay. */

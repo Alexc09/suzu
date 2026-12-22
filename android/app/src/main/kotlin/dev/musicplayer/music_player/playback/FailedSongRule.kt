@@ -5,7 +5,8 @@ import androidx.media3.common.Player
 
 /**
  * What to do when a song fails: the first error of a decoder or an audio output in a play of the song
- * opens it again at the same place ([mayTryAgain]); after a second one it is skipped ([nextIndex]).
+ * opens it again at the same place ([mayTryAgain]), and so does any error once its file is another one
+ * than the player opened ([mayOpenNewFile]); after a second error it is skipped ([nextIndex]).
  * Counts the skipped songs in a row, so a queue of broken files stops once each was tried.
  */
 class FailedSongRule {
@@ -16,11 +17,13 @@ class FailedSongRule {
     private var isSkipping = false
 
     /** True once in each play of a song, for an error that a new decoder or output can mend. */
-    fun mayTryAgain(errorCode: Int): Boolean {
-        if (isTriedAgain || errorCode !in MENDED_BY_OPENING_AGAIN) return false
-        isTriedAgain = true
-        return true
-    }
+    fun mayTryAgain(errorCode: Int): Boolean = errorCode in MENDED_BY_OPENING_AGAIN && takeTry()
+
+    /** True once in each play of a song, whose file was changed since the player opened it. */
+    fun mayOpenNewFile(): Boolean = takeTry()
+
+    /** One try for both reasons together, so a broken song never goes round. */
+    private fun takeTry(): Boolean = !isTriedAgain.also { isTriedAgain = true }
 
     /** The index to go on with after the song at [failedIndex], or null to stop there. */
     fun nextIndex(failedIndex: Int, songCount: Int, isRepeatAll: Boolean): Int? {
