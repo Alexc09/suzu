@@ -33,6 +33,7 @@ import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/search/search_page.dart';
 import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/platform/fake_analysis_job_service.dart';
+import 'package:music_player/platform/fake_chord_service.dart';
 import 'package:music_player/platform/fake_contrast_service.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
@@ -82,6 +83,8 @@ class _App {
 
   final FakeCarService car = FakeCarService();
 
+  final FakeChordService chords = FakeChordService();
+
   final FakeAutomaticBackupService automaticBackup = FakeAutomaticBackupService();
 
   final FakeContrastService contrast = FakeContrastService();
@@ -105,6 +108,7 @@ class _App {
           systemServiceProvider.overrideWithValue(FakeSystemService()),
           contrastServiceProvider.overrideWithValue(contrast),
           carServiceProvider.overrideWithValue(car),
+          chordServiceProvider.overrideWithValue(chords),
           automaticBackupServiceProvider.overrideWithValue(automaticBackup),
           playbackSettingsServiceProvider.overrideWithValue(FakePlaybackSettingsService()),
           analysisJobServiceProvider.overrideWithValue(FakeAnalysisJobService()),
@@ -294,6 +298,27 @@ void main() {
       expect(find.text('the cover'), findsNothing);
       expect(find.byType(NowPlayingPage, skipOffstage: false), findsOneWidget);
     });
+  });
+
+  testWidgets('chords of two songs that finished while the app was closed are saved at its start', (
+    tester,
+  ) async {
+    final app = _App(isOnboardingFinished: true);
+    final songIds = (await tester.runAsync(
+      () => seedSongs(app.db, [scannedSong(1), scannedSong(2)]),
+    ))!;
+    const chords = SongChords(
+      model: ChordModel.detailed,
+      chords: [SongChord(start: Duration.zero, end: Duration(minutes: 3), rootPitchClass: 5)],
+    );
+    for (final songId in songIds) {
+      app.chords.finishedWhileClosed.add((songId: songId, result: chords));
+    }
+    await app.pump(tester);
+    final saved = await tester.runAsync(app.db.select(app.db.songChordResults).get);
+    expect(saved!.map((row) => (row.songId, row.model)), [
+      for (final songId in songIds) (songId, ChordModel.detailed),
+    ]);
   });
 
   testWidgets('the chords notification shows the chords in the Now playing that is open', (

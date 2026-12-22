@@ -6666,6 +6666,25 @@ class ChordHostApi {
   final String pigeonVar_messageChannelSuffix;
 
 
+  /// The app listens to [ChordEvents] from now on. Chords finished before, while nothing listened
+  /// (the app was closed, the work went on), are sent now, each once.
+  Future<void> startEvents() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.ChordHostApi.startEvents$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
   /// Returns at once; the events tell the rest. One song at a time, in the order asked. Again for
   /// the same song and model while it waits or runs does nothing. [title] is for the notification.
   Future<void> analyse(int songId, String uri, String title, ChordModelChoice model) async {

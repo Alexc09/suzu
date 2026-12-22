@@ -1783,6 +1783,10 @@ enum ChordFailureReason { modelMissing, unreadableSong, notEnoughMemory, other }
 
 @HostApi()
 abstract class ChordHostApi {
+  /// The app listens to [ChordEvents] from now on. Chords finished before, while nothing listened
+  /// (the app was closed, the work went on), are sent now, each once.
+  void startEvents();
+
   /// Returns at once; the events tell the rest. One song at a time, in the order asked. Again for
   /// the same song and model while it waits or runs does nothing. [title] is for the notification.
   void analyse(int songId, String uri, String title, ChordModelChoice model);

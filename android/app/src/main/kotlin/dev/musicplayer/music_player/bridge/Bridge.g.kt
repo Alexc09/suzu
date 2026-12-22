@@ -6930,6 +6930,11 @@ class ContrastEvents(private val binaryMessenger: BinaryMessenger, private val m
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface ChordHostApi {
   /**
+   * The app listens to [ChordEvents] from now on. Chords finished before, while nothing listened
+   * (the app was closed, the work went on), are sent now, each once.
+   */
+  fun startEvents()
+  /**
    * Returns at once; the events tell the rest. One song at a time, in the order asked. Again for
    * the same song and model while it waits or runs does nothing. [title] is for the notification.
    */
@@ -6946,6 +6951,22 @@ interface ChordHostApi {
     @JvmOverloads
     fun setUp(binaryMessenger: BinaryMessenger, api: ChordHostApi?, messageChannelSuffix: String = "") {
       val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.ChordHostApi.startEvents$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.startEvents()
+              listOf(null)
+            } catch (exception: Throwable) {
+              BridgePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
       run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.ChordHostApi.analyse$separatedMessageChannelSuffix", codec)
         if (api != null) {

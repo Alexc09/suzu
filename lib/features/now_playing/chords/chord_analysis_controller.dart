@@ -44,13 +44,24 @@ final class ChordJobSaved extends ChordJobState {
 }
 
 /// Starts analyses and saves their results. App-wide, so an analysis goes on and is saved when the
-/// user leaves the chords or another song starts.
+/// user leaves the chords or another song starts. Read at the app's start: it then also gets and
+/// saves the chords that finished while the app was closed.
 class ChordAnalysisController extends Notifier<Map<ChordJob, ChordJobState>> {
   @override
   Map<ChordJob, ChordJobState> build() {
-    final events = ref.watch(chordServiceProvider).events.listen(_onEvent);
+    final service = ref.watch(chordServiceProvider);
+    final events = service.events.listen(_onEvent);
     ref.onDispose(events.cancel);
+    unawaited(_startEvents(service));
     return const {};
+  }
+
+  Future<void> _startEvents(ChordService service) async {
+    try {
+      await service.startEvents();
+    } on Object catch (error, stack) {
+      debugPrint('Chords: could not ask for the events: $error\n$stack');
+    }
   }
 
   /// The length of each song when its analysis started.

@@ -38,6 +38,10 @@ final class ChordAnalysisFailed extends ChordAnalysisEvent {
 abstract interface class ChordService {
   Stream<ChordAnalysisEvent> get events;
 
+  /// Asks for the [events], once someone listens to them. Chords that finished while the app was
+  /// closed come first.
+  Future<void> startEvents();
+
   /// Starts the analysis. It goes on when the screen closes or another song starts. Asked again
   /// for the same song and model while it runs, it starts no second job. [title] names the song in
   /// the notification.

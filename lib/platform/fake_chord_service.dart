@@ -16,6 +16,19 @@ class FakeChordService implements ChordService {
   @override
   Stream<ChordAnalysisEvent> get events => _events.stream;
 
+  /// Chords that finished while the app was closed: sent once the app asks for the events.
+  final List<({int songId, SongChords result})> finishedWhileClosed = [];
+
+  @override
+  Future<void> startEvents() async {
+    // The answer of the phone never comes at once.
+    await Future<void>.value();
+    for (final (:songId, :result) in finishedWhileClosed) {
+      finish(songId, result);
+    }
+    finishedWhileClosed.clear();
+  }
+
   @override
   Future<void> analyse({
     required int songId,

@@ -48,8 +48,9 @@ sealed interface ChordEvent {
 
 /**
  * The songs whose chords the user asked for: one at a time, in the order asked, but Fast (seconds) before Detailed
- * (minutes): a detailed song that is running pauses for it and then goes on. They live only in memory; if Android
- * ends the app they are gone and the user's next press starts again.
+ * (minutes): a detailed song that is running pauses for it and then goes on. Songs and results live only in memory: if
+ * Android ends the app's process, the songs not done and the results the app has not taken yet are gone, and the
+ * user's next press starts again.
  *
  * [schedule] makes someone call [runAll] on a background thread ([ChordWorker]). Thread-safe.
  */
@@ -74,8 +75,8 @@ class ChordJobs(
     private var running: Job? = null
     @Volatile private var isFastWaiting = false
 
-    /** Finished while no screen was listening; given to the next one that asks for the same song and model. */
-    private var unheard: ChordEvent.Finished? = null
+    /** Finished while nothing listened, oldest first; the next [listener] gets them all. Changed with [lock]. */
+    private val unheard = LinkedHashMap<Pair<Long, ChordModel>, ChordEvent.Finished>()
     private val mutableIsBusy = MutableStateFlow(false)
 
     /** A song is waiting or running: the library analysis waits before its next song. */
@@ -93,27 +94,42 @@ class ChordJobs(
      */
     val status: StateFlow<ChordRun> = mutableStatus.asStateFlow()
 
-    /** Gets every event, on the thread that works. Returns false when Flutter can't be told. */
-    @Volatile var listener: ((ChordEvent) -> Boolean)? = null
+    /**
+     * Gets every event, on the thread that works. A new one first gets, on the caller's thread and each once, the
+     * chords that finished while there was none.
+     */
+    var listener: ((ChordEvent) -> Unit)? = null
+        get() = synchronized(lock) { field }
+        set(value) {
+            val missed = synchronized(lock) {
+                field = value
+                if (value == null) emptyList() else unheard.values.toList().also { unheard.clear() }
+            }
+            missed.forEach { value?.invoke(it) }
+        }
+
+    /** [from] could not hand [event] to the app: it is kept, or goes to the listener that has come since. */
+    fun giveBack(event: ChordEvent.Finished, from: (ChordEvent) -> Unit) {
+        val next = synchronized(lock) {
+            listener.takeIf { it !== from }.also { if (it == null) keepUnheard(event) }
+        }
+        next?.invoke(event)
+    }
 
     /** Again for a song and model that is already waiting or running: no second job. */
     fun add(request: ChordRequest) {
-        val ready = synchronized(lock) {
-            val known = unheard?.takeIf { it.request == request }
-            unheard = null
-            if (known == null) {
-                if (allJobs().any { it.request.songId == request.songId && it.request.model == request.model && !it.isCancelled }) return
-                val job = Job(request)
-                if (request.model == ChordModel.FAST) waiting.add(waitingFast(), job) else waiting.addLast(job)
-                updateBusy()
-            }
-            known
+        synchronized(lock) {
+            if (allJobs().any { it.request.songId == request.songId && it.request.model == request.model && !it.isCancelled }) return
+            val job = Job(request)
+            if (request.model == ChordModel.FAST) waiting.add(waitingFast(), job) else waiting.addLast(job)
+            updateBusy()
         }
-        if (ready != null) send(ready) else schedule()
+        schedule()
     }
 
     /** Both models of the song. Nothing is sent for a cancelled song. */
     fun cancel(songId: Long) = synchronized(lock) {
+        unheard.keys.removeAll { it.first == songId }
         allJobs().filter { it.request.songId == songId }.forEach { it.isCancelled = true }
         waiting.removeAll { it.isCancelled }
         updateBusy()
@@ -174,8 +190,18 @@ class ChordJobs(
     }
 
     private fun send(event: ChordEvent) {
-        val isHeard = listener?.invoke(event) ?: false
-        if (!isHeard && event is ChordEvent.Finished) synchronized(lock) { unheard = event }
+        val told = synchronized(lock) {
+            listener.also { if (it == null && event is ChordEvent.Finished) keepUnheard(event) }
+        }
+        told?.invoke(event)
+    }
+
+    /** Called with [lock]. */
+    private fun keepUnheard(event: ChordEvent.Finished) {
+        val key = event.request.songId to event.request.model
+        unheard.remove(key)
+        unheard[key] = event
+        if (unheard.size > MAX_UNHEARD) unheard.remove(unheard.keys.first())
     }
 
     /** How many fast songs wait; they stand first in line. */
@@ -207,5 +233,13 @@ class ChordJobs(
         }
         if (jobs.isEmpty()) doneInRun = 0
         mutableStatus.value = ChordRun(jobs, doneInRun)
+    }
+
+    private companion object {
+        /**
+         * Results kept while nothing listens; past it the oldest goes and is worked out again when asked for. One is
+         * well under 100 KB (some hundred chords and beats), and Detailed takes minutes a song: this is hours of work.
+         */
+        const val MAX_UNHEARD = 200
     }
 }

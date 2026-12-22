@@ -12,22 +12,31 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-/** Flutter's way to [ChordJobs]. The jobs go on when this bridge is closed with its screen. */
+/**
+ * Flutter's way to [ChordJobs]. The jobs go on when this bridge is closed with its screen. Until Flutter has said that
+ * it listens ([startEvents]) nothing is sent: a message sent earlier would be lost.
+ */
 class ChordBridge(private val jobs: ChordJobs, private val events: ChordEvents) : ChordHostApi {
     private val scope: CoroutineScope = MainScope()
-    private val listener: (ChordEvent) -> Boolean = { event ->
+    private val listener: (ChordEvent) -> Unit = ::sendOrGiveBack
+
+    override fun startEvents() {
+        jobs.listener = listener
+    }
+
+    private fun sendOrGiveBack(event: ChordEvent) {
+        var isTaken = false
         scope.launch {
             try {
                 send(event)
+                isTaken = true
             } catch (e: BridgeError) {
                 Log.w(TAG, "Chord event not delivered: ${e.message}")
             }
+        }.invokeOnCompletion {
+            // Also when [close] came before Flutter had answered.
+            if (!isTaken && event is ChordEvent.Finished) jobs.giveBack(event, listener)
         }
-        true
-    }
-
-    init {
-        jobs.listener = listener
     }
 
     override fun analyse(songId: Long, uri: String, title: String, model: ChordModelChoice) = jobs.add(

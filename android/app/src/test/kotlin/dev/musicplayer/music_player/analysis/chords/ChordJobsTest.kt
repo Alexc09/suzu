@@ -115,6 +115,41 @@ class ChordJobsTest {
     }
 
     @Test
+    fun everySongFinishedWhileTheAppWasClosedIsHandedOverOnceWhenItIsBack() {
+        jobs.add(song(1, ChordModel.DETAILED))
+        jobs.add(song(2, ChordModel.DETAILED))
+        jobs.add(song(2))
+        jobs.listener = null
+        jobs.runAll { false }
+        val finished = listOf(song(2), song(1, ChordModel.DETAILED), song(2, ChordModel.DETAILED)).map { ChordEvent.Finished(it, none) }
+        jobs.listener = { event -> events.add(event) }
+        assertEquals(finished, events)
+        jobs.listener = null
+        jobs.listener = { event -> events.add(event) }
+        assertEquals(finished, events)
+        assertEquals(3, analysed.size)
+    }
+
+    @Test
+    fun aCancelledSongFinishedWhileTheAppWasClosedIsNotHandedOver() {
+        jobs.listener = null
+        jobs.add(song(1))
+        jobs.runAll { false }
+        jobs.cancel(1)
+        jobs.listener = { event -> events.add(event) }
+        assertEquals(emptyList<ChordEvent>(), events)
+    }
+
+    @Test
+    fun onlyTheLast200ResultsAreKept() {
+        jobs.listener = null
+        for (id in 1L..203L) jobs.add(song(id))
+        jobs.runAll { false }
+        jobs.listener = { event -> events.add(event) }
+        assertEquals((4L..203L).toList(), events.map { it.request.songId })
+    }
+
+    @Test
     fun aStoppedSongKeepsWhatItHasForTheNextRun() {
         val given = ArrayList<UnfinishedSong>()
         var isStopped = false

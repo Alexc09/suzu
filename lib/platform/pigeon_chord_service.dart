@@ -16,6 +16,9 @@ class PigeonChordService implements ChordService {
   Stream<ChordAnalysisEvent> get events => _events.stream;
 
   @override
+  Future<void> startEvents() => _hostApi.startEvents();
+
+  @override
   Future<void> analyse({
     required int songId,
     required String uri,

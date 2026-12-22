@@ -8,6 +8,7 @@ import '../data/playback/speed_pitch_controller.dart';
 import '../data/sound/effects_controller.dart';
 import '../features/library_scan/music_folder_picker_step.dart';
 import '../features/library_scan/music_folder_picker_view_model.dart';
+import '../features/now_playing/chords/chord_analysis_controller.dart';
 import '../features/now_playing/now_playing_mode.dart';
 import '../features/now_playing/now_playing_page.dart';
 import '../features/now_playing/now_playing_view_model.dart';
@@ -208,6 +209,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(lastTabRecorderProvider);
     // Read before the first press on Chords, so a saved Detailed does not start Fast chords.
     ref.read(chordsSettingsProvider);
+    // Chords asked for before the app was closed: saves those that finished meanwhile.
+    ref.read(chordAnalysisProvider);
   }
 
   @override
