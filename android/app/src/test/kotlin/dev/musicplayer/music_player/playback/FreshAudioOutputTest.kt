@@ -39,16 +39,22 @@ class FreshAudioOutputTest {
     private var nowMs = 0L
     private val states = mutableListOf<Int>()
 
-    /** Counts the stops, and can report a position that stands still. */
+    /** Counts the stops, keeps the places it was prepared at, and can report a position that stands still. */
     private class StandstillPlayer(player: Player) : ForwardingPlayer(player) {
         var stoodAtMs: Long? = null
         var stops = 0
+        val preparedAtMs = mutableListOf<Long>()
 
         override fun getCurrentPosition(): Long = stoodAtMs ?: super.getCurrentPosition()
 
         override fun stop() {
             stops++
             super.stop()
+        }
+
+        override fun prepare() {
+            preparedAtMs.add(currentPosition)
+            super.prepare()
         }
     }
 
@@ -107,15 +113,28 @@ class FreshAudioOutputTest {
     }
 
     @Test
-    fun aPauseTheFrozenAppDidNotNoticeOpensANewOutputToo() {
+    fun aPauseTheFrozenAppDidNotNoticeOpensANewOutputToo() = playAfterAFrozenPause()
+
+    @Test
+    fun soDoesOneThatBeganWhileTheSongWasLoading() {
+        waitFor { player.playbackState == Player.STATE_BUFFERING }
+        playAfterAFrozenPause()
+    }
+
+    private fun playAfterAFrozenPause() {
         val pausedAt = pauseAndSettle()
         // The phone's clock went on, the app's timers did not.
         nowMs += FreshAudioOutput.RELEASE_AFTER_MS * 10
         player.play()
-        assertEquals(1, watched.stops)
+        // At once, or as soon as the song has loaded if the pause began while it was loading.
+        waitFor { watched.stops > 0 }
         assertTrue(player.playWhenReady)
+        // The place it opens at: once it plays, the test's audio output is a minute further at once.
+        assertEquals(listOf(pausedAt), watched.preparedAtMs)
         waitFor { player.isPlaying }
-        assertTrue("${player.currentPosition} after $pausedAt", player.currentPosition - pausedAt in 0..1_000)
+        assertTrue("${player.currentPosition} after $pausedAt", player.currentPosition >= pausedAt)
+        assertNull(player.playerError)
+        idle(1)
         assertEquals(1, watched.stops)
     }
 
