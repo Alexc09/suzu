@@ -51,6 +51,9 @@ class PlaybackFader(
     private var appliedVolume = Float.NaN
     private val tick = Runnable { onTick() }
 
+    /** The short fade of a pause that the user asked for is under way. */
+    private val isPauseFading: Boolean get() = ramp?.let { it.pausesAtEnd && !it.isForced } == true
+
     /** Play, easing the volume in when "Fade on pause and play" is on. */
     fun play() {
         val fadeMs = choices().pauseFadeMs
@@ -80,17 +83,19 @@ class PlaybackFader(
             target.pause()
             return
         }
-        if (ramp?.pausesAtEnd == true) return
+        // The sleep timer's long fade gives way to the short one.
+        if (isPauseFading) return
         isWaitingToRampIn = false
         startRamp(to = 0f, pausesAtEnd = true)
     }
 
     /**
      * Sleep timer: eases the volume out over [fadeMs] whatever "Fade on pause and play" says,
-     * then pauses. Nothing playing: pauses at once. [play] or [pause] while it runs works as
-     * for a pause fade (play turns it back).
+     * then pauses. Nothing playing: pauses at once. While it runs, [play] turns it back and
+     * [pause] pauses with its own short fade, or at once with that off.
      */
     fun fadeOutAndPause(fadeMs: Long) {
+        if (isPauseFading) return
         if (fadeMs <= 0 || !target.isPlaying) {
             stopPauseFade()
             target.pause()
