@@ -6,6 +6,7 @@ import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/mix_card.dart' show MixCard;
+import 'package:music_player/core/widgets/song_row.dart';
 import 'package:music_player/features/mixes/all_sound_mixes_page.dart';
 import 'package:music_player/features/mixes/mixes_host.dart';
 import 'package:music_player/core/format/mix_reason.dart';
@@ -190,6 +191,7 @@ void main() {
     Widget page, {
     MixesState? state,
     bool songsFail = false,
+    List<Song>? songs,
     Brightness brightness = Brightness.light,
     double textScale = 1,
     List<Override> overrides = const [],
@@ -199,7 +201,7 @@ void main() {
       mixesViewModelProvider.overrideWith(() => _FixedMixes(state, builds)),
       soundMixSongsProvider.overrideWith((ref, mixIndex) async {
         if (songsFail) throw StateError('made-up load failure');
-        return mixIndex == 0 ? _energeticSongs : _calmSongs;
+        return songs ?? (mixIndex == 0 ? _energeticSongs : _calmSongs);
       }),
       mixesHostProvider.overrideWithValue(host),
       playerServiceProvider.overrideWithValue(player),
@@ -291,6 +293,40 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('while a mix slides in only the rows on the screen are built, then the next ones', (
+    tester,
+  ) async {
+    const screenHeight = 900.0;
+    usePhoneWindow(tester, size: const Size(412, screenHeight));
+    final songs = [for (var i = 1; i <= 40; i++) _song(i, 'Made-up title $i')];
+    await tester.pumpWidget(
+      app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(soundMixRoute(0)),
+            child: const Text('Open the mix'),
+          ),
+        ),
+        state: _twoMixes,
+        songs: songs,
+      ),
+    );
+    await tester.tap(find.text('Open the mix'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final rows = find.byType(SongRow, skipOffstage: false);
+    double lowest() => tester.getRect(rows.last).bottom;
+    final builtWhileOpening = tester.widgetList(rows).length;
+    expect(builtWhileOpening, greaterThan(2));
+    expect(tester.getRect(rows.last).top, lessThan(screenHeight));
+    expect(lowest(), greaterThanOrEqualTo(screenHeight), reason: 'the screen is full');
+
+    await tester.pumpAndSettle();
+    expect(tester.widgetList(rows).length, greaterThan(builtWhileOpening));
+    expect(lowest(), greaterThan(screenHeight + 200));
+  });
 
   testWidgets('Sound mixes lists On Home first, then the others with a count', (tester) async {
     usePhoneWindow(tester);
