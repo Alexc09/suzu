@@ -12866,7 +12866,7 @@ abstract class AppLocalizations {
   /// **'{id, select, axis{Axis progression} fifties{50s progression} komuro{Komuro progression} turnaround{Turnaround} circleOfFifths{Circle of fifths} twoFiveOne{Two-five-one} threeChords{Three-chord trick} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us} andalusian{Andalusian cadence} canon{Pachelbel’s Canon} mixolydian{Mixolydian vamp} twelveBarBlues{12-bar blues} other{}}'**
   String chordProgressionName(String id);
 
-  /// Under the chords, between the song's times, and in the sheet 'Chords of this song'.
+  /// Under the chords, between the song's times, in Filter songs and in smart playlist rules.
   ///
   /// In en, this message translates to:
   /// **'{numbers} · {name}'**
@@ -12884,7 +12884,7 @@ abstract class AppLocalizations {
   /// **'These chords repeat in this song. Each number is a step of the scale, and 1 is {note}.'**
   String chordProgressionText(String note);
 
-  /// Sheet 'Chords of this song': no chord progression covers enough of the song.
+  /// Sheet 'Chords of this song': no chord progression covers enough of the song. Never 'found': it sounds like a search.
   ///
   /// In en, this message translates to:
   /// **'No repeating chords found in this song.'**

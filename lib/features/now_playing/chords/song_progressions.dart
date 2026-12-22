@@ -43,13 +43,13 @@ final progressionTimesProvider = Provider.autoDispose.family<ProgressionTimes?, 
 
 extension FoundProgressionWording on FoundProgression {
   /// Null: the progression has no usual name, or it is not sure.
-  String? _nameIn(AppLocalizations l10n) {
+  String? nameIn(AppLocalizations l10n) {
     final words = name == null ? '' : l10n.chordProgressionName(name!);
     return words.isEmpty ? null : words;
   }
 
   /// "1-6-2-5 · Turnaround", or only the numbers.
-  String line(AppLocalizations l10n) => switch (_nameIn(l10n)) {
+  String line(AppLocalizations l10n) => switch (nameIn(l10n)) {
     final name? => l10n.chordProgressionLine(numbers, name),
     null => numbers,
   };
@@ -62,7 +62,7 @@ extension FoundProgressionWording on FoundProgression {
   String spoken(AppLocalizations l10n) => l10n.chordProgressionSpoken(
     [
       for (final step in steps) _spokenNumber(l10n, stepNumber(step.semitones)),
-      ?_nameIn(l10n),
+      ?nameIn(l10n),
     ].join(', '),
   );
 }

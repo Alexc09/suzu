@@ -284,11 +284,11 @@ is worse than none.
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
   likely, only the numbers show.
 
-The progression shows in two places: in the sheet "Chords of this song", and on one line between the two times under
-the seek bar, where nothing else moves for it. Where the line does not fit, the name goes
-first, then the whole line. It follows the song (`ProgressionTimes`): other chords for up to 12 beats (`longestBreakBeats`) keep the progression before them (at the
-start of the song, the one after them); a longer part with other chords shows none. The chords view tells the line
-which chord plays now, so the two change in the same frame.
+The progression shows in two places: in the sheet "Chords of this song" (of two, the one heard first is on top), and on
+one line between the two times under the seek bar, where nothing else moves for it. Where the line does not fit, the
+name goes first, then the whole line. It follows the song (`ProgressionTimes`): other chords for up to 12 beats
+(`longestBreakBeats`) keep the progression before them (at the start of the song, the one after them); a longer part
+with other chords shows none. The chords view tells the line which chord plays now, so the two change in the same frame.
 
 **Finding songs by progression.** Filter songs and the smart playlist rule "Chord progression" need the names of every
 song with chords. Working them out for 650 made-up songs takes about 0.7 s on a laptop, reading stored ones about 0.01 s,

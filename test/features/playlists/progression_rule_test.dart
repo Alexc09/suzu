@@ -7,6 +7,7 @@ import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/chords/library_progressions.dart';
+import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/logic/song_filter.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
@@ -55,6 +56,7 @@ Future<void> _open(
         knownProgressionsProvider.overrideWithValue(realKnownProgressions),
         isAnalysisRunningProvider.overrideWithValue(false),
         aiEnabledProvider.overrideWithValue(true),
+        hasProgressionsFailedProvider.overrideWithValue(false),
       ],
       child: themedApp(sheet, brightness: brightness, textScale: textScale),
     ),
