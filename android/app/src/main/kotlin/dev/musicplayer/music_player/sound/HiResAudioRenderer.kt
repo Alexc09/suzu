@@ -9,6 +9,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
@@ -31,7 +32,7 @@ class HiResAudioRenderer(
     enableDecoderFallback: Boolean,
     eventHandler: Handler?,
     eventListener: AudioRendererEventListener?,
-    audioSink: AudioSink,
+    private val audioSink: AudioSink,
     private val rule: FloatDecoderRule,
 ) : MediaCodecAudioRenderer(
     context,
@@ -42,6 +43,19 @@ class HiResAudioRenderer(
     eventListener,
     audioSink,
 ) {
+    /**
+     * The song's position. Media3 keeps it still while the player is loading ("buffering"), and loads
+     * only about 50 s past it. In a long silence that "Skip silence" leaves out, nothing is left to
+     * hear, so the player goes to loading: it then worked through what was loaded and waited for good.
+     * So here the position follows the skipped silence whenever nothing is left to hear.
+     */
+    override fun getPositionUs(): Long {
+        val positionUs = super.getPositionUs()
+        if (state == Renderer.STATE_STARTED || !audioSink.skipSilenceEnabled || audioSink.hasPendingData()) return positionUs
+        // CURRENT_POSITION_NOT_SET is below every position.
+        return maxOf(positionUs, audioSink.getCurrentPositionUs(isEnded))
+    }
+
     /** The decoder now in use was asked for float (its name), else null. */
     private var floatDecoderName: String? = null
 
