@@ -130,6 +130,7 @@ void main() {
   Future<void> trim({
     int id = 1,
     int lengthMs = 200000,
+    int? decodedMs,
     int seconds = 50,
     TrimProblem? problem,
     bool isEndedAfterCut = false,
@@ -137,6 +138,7 @@ void main() {
     final trims = FakeTrimService(
       files: {id: TrimFileInfo(fileType: 'mp3', isSupported: true, durationMs: lengthMs)},
     )..nextProblem = problem;
+    if (decodedMs != null) trims.decodedMs[id] = decodedMs;
     final container = await open(const [], trims: trims, isEndedAfterCut: isEndedAfterCut);
     final page = trimSongViewModelProvider(ids[id - 1]);
     container.listen(page, (_, _) {});
@@ -220,6 +222,22 @@ void main() {
     await scan(files);
     expect((await songOne()).$4, 150000);
   });
+
+  for (final rowMs in [200000, 0]) {
+    test('a song in which Android found no length (row: $rowMs) has one once it is cut', () async {
+      await db.songQueries.updateSongRows({ids[0]: SongsCompanion(durationMs: Value(rowMs))});
+      await trim(lengthMs: 0, decodedMs: 200000, isEndedAfterCut: true);
+      expect(notes(), {
+        whole.path: {'lengthMs': 150000, 'isLengthGuessed': true},
+      });
+      final files = [cut(), scannedSong(2)];
+      await scan(files);
+      expect(await songOne(), ('Pop---K-pop', 0, null, 150000));
+      expect(notes(), isNull);
+      await scan(files);
+      expect((await songOne()).$4, 150000);
+    });
+  }
 
   test(
     'the note waits while the write was cut off, and does nothing once it is put back',

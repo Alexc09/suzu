@@ -35,10 +35,16 @@ class SafeTrim(
     /**
      * What [trim] did: null [problem] when saved, with the length the cut file decodes to.
      * [rescuedPath] is where the old song is after RESTORE_FAILED; null when the app keeps it.
+     * [reason] is what the cutter said when it failed, for the log.
      */
-    data class Outcome(val problem: TrimProblem?, val durationMs: Long = 0, val rescuedPath: String? = null)
+    data class Outcome(
+        val problem: TrimProblem?,
+        val durationMs: Long = 0,
+        val rescuedPath: String? = null,
+        val reason: String? = null,
+    )
 
-    private class Cut(val durationMs: Long = 0, val problem: TrimProblem? = null)
+    private class Cut(val durationMs: Long = 0, val problem: TrimProblem? = null, val reason: String? = null)
 
     /**
      * [shownMs] is the length of the song as the user saw it when they chose [range]. [songMs] gives the song's decoded length when it is already known for the file as it is
@@ -68,7 +74,7 @@ class SafeTrim(
             }
             return when (result) {
                 SongWriteResult.Saved -> Outcome(null, cut.durationMs)
-                SongWriteResult.NotMade -> Outcome(cut.problem)
+                SongWriteResult.NotMade -> Outcome(cut.problem, reason = cut.reason)
                 SongWriteResult.ReadFailed -> Outcome(TrimProblem.FILE_NOT_FOUND)
                 SongWriteResult.AccessDenied -> Outcome(TrimProblem.ACCESS_DENIED)
                 SongWriteResult.LeftAsItWas -> Outcome(TrimProblem.WRITE_FAILED)
@@ -100,19 +106,20 @@ class SafeTrim(
         shownMs: Long,
         knownSongMs: () -> Long?,
     ): Cut {
+        val decodedSongMs by lazy { knownSongMs() ?: decodedLength.durationMsOf(original) }
         val expected = try {
-            cutter.cut(original, work, range)
+            cutter.cut(original, work, range) { decodedSongMs }
         } catch (e: TrimTooShortException) {
             return Cut(problem = TrimProblem.BAD_RANGE)
         } catch (e: TrimCutException) {
-            return Cut(problem = TrimProblem.CUT_FAILED)
+            return Cut(problem = TrimProblem.CUT_FAILED, reason = e.message)
         } catch (e: IOException) {
-            return Cut(problem = TrimProblem.CUT_FAILED)
+            return Cut(problem = TrimProblem.CUT_FAILED, reason = e.message)
         } catch (e: OutOfMemoryError) {
             // A file with millions of tiny frames: its tables don't fit, and the song is untouched.
             return Cut(problem = TrimProblem.CUT_FAILED)
         }
-        val songMs = knownSongMs() ?: decodedLength.durationMsOf(original)
+        val songMs = decodedSongMs
         if (songMs == null || !wasAllShown(shownMs, songMs, expected.songMs, range)) {
             return Cut(problem = TrimProblem.VERIFY_FAILED)
         }

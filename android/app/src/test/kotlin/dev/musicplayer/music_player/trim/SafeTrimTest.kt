@@ -200,6 +200,44 @@ class SafeTrimTest {
         assertEquals(TrimProblem.VERIFY_FAILED, trimKnowing(5500, 10_000, TrimRange(2000, 8000)))
     }
 
+    /** A cutter for files that don't say how long they are; [losesMs] of the sound it keeps are lost. */
+    private class MeasuringCutter(private val losesMs: Long = 0) : SongCutter {
+        var keptMs = 0L
+
+        override fun cut(source: File, target: File, range: TrimRange): CutLength = error("not asked for the length")
+
+        override fun cut(source: File, target: File, range: TrimRange, songMs: () -> Long?): CutLength {
+            val length = songMs() ?: throw TrimCutException("made up: no length")
+            source.copyTo(target, overwrite = true)
+            keptMs = minOf(range.endMs ?: length, length) - range.startMs - losesMs
+            return CutLength(keptMs, 0)
+        }
+    }
+
+    @Test
+    fun aCutterThatNeedsTheLengthGetsTheDecodedOneAndIsCheckedAsStrictly() {
+        fun trimWith(cutter: MeasuringCutter, songMs: Long?, range: TrimRange): SafeTrim.Outcome {
+            store.bytes = original
+            val decoder = DecodedLength { file ->
+                decodeCalls++
+                if (file.parentFile == workDir) cutter.keptMs else songMs
+            }
+            return SafeTrim(store, { cutter }, decoder, songWrite, workDir) { freeBytes }.trim(ID, range, 10_000)
+        }
+        assertEquals(SafeTrim.Outcome(null, 8000), trimWith(MeasuringCutter(), 10_000, TrimRange(2000, null)))
+        assertEquals("the song and the cut copy, once each", 2, decodeCalls)
+        assertNull(trimWith(MeasuringCutter(), 10_000, TrimRange(2000, 8000)).problem)
+        // Sound lost at either end, and a song that is longer than the user saw.
+        assertEquals(TrimProblem.VERIFY_FAILED, trimWith(MeasuringCutter(losesMs = 200), 10_000, TrimRange(2000, null)).problem)
+        assertEquals(TrimProblem.VERIFY_FAILED, trimWith(MeasuringCutter(losesMs = 200), 10_000, TrimRange(2000, 8000)).problem)
+        assertEquals(TrimProblem.VERIFY_FAILED, trimWith(MeasuringCutter(), 20_000, TrimRange(2000, 8000)).problem)
+        assertEquals(
+            SafeTrim.Outcome(TrimProblem.CUT_FAILED, reason = "made up: no length"),
+            trimWith(MeasuringCutter(), null, TrimRange(2000, null)),
+        )
+        assertUntouchedAndClean()
+    }
+
     @Test
     fun aCutCopyThatDoesNotDecodeLeavesTheSong() {
         val procedure = SafeTrim(store, { Mp3Cutter() }, { null }, songWrite, workDir) { freeBytes }

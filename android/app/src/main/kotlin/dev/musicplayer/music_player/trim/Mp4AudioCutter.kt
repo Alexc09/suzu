@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.source.ClippingMediaSource.IllegalClippingException
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.ExportException
@@ -27,15 +28,20 @@ import java.util.concurrent.TimeUnit
  */
 class Mp4AudioCutter(private val context: Context, private val tags: TagWriter) : SongCutter {
 
-    override fun cut(source: File, target: File, range: TrimRange): CutLength {
-        val sourceMs = durationMsOf(source) ?: throw TrimCutException("No AAC track")
+    override fun cut(source: File, target: File, range: TrimRange): CutLength = cut(source, target, range) { null }
+
+    override fun cut(source: File, target: File, range: TrimRange, songMs: () -> Long?): CutLength {
+        // A file in fragments does not say how long it is.
+        val sourceMs = declaredMsOf(source) ?: songMs() ?: throw TrimCutException("The song's length is not known")
         val endMs = (range.endMs ?: sourceMs).coerceAtMost(sourceMs)
         if (endMs - range.startMs < TrimRange.MIN_KEPT_MS) throw TrimTooShortException()
         val oldTags = tags.read(source) ?: throw TrimCutException("Can't read the tags")
-        val clipping = MediaItem.ClippingConfiguration.Builder().setStartPositionMs(range.startMs)
-        if (range.endMs != null) clipping.setEndPositionMs(endMs)
-        val item = MediaItem.Builder().setUri(android.net.Uri.fromFile(source)).setClippingConfiguration(clipping.build()).build()
-        export(EditedMediaItem.Builder(item).setRemoveVideo(true).build(), target)
+        val kept = TrimRange(range.startMs, range.endMs?.let { endMs })
+        try {
+            export(source, target, kept)
+        } catch (e: NotSeekableException) {
+            exportFromPlainCopy(source, target, kept)
+        }
         // No pictures: pass null, as an empty list makes TagLib write an empty `covr` box, and
         // Android's MP4 reader then finds no audio track in the file (seen on Android 16).
         if (!tags.write(target, stillTrueAfterCut(oldTags.properties), oldTags.pictures.ifEmpty { null })) {
@@ -45,7 +51,27 @@ class Mp4AudioCutter(private val context: Context, private val tags: TagWriter) 
         return CutLength(endMs - range.startMs, PRECISION_MS)
     }
 
-    private fun export(item: EditedMediaItem, target: File) {
+    /**
+     * Cuts a file in fragments without a list of them, where Media3 finds no place but the start: a
+     * copy of all its frames in one piece comes first, and the cut is made from that. (Media3's
+     * `setAllowUnseekableMedia` would leave the sound before the start in the cut file, only hidden.)
+     */
+    private fun exportFromPlainCopy(source: File, target: File, kept: TrimRange) {
+        val plain = File(target.path + PLAIN_COPY_SUFFIX)
+        try {
+            export(source, plain, TrimRange(0, null))
+            export(plain, target, kept)
+        } finally {
+            plain.delete()
+        }
+    }
+
+    /** Copies the frames of [source] in [kept] to [target]. */
+    private fun export(source: File, target: File, kept: TrimRange) {
+        val clipping = MediaItem.ClippingConfiguration.Builder().setStartPositionMs(kept.startMs)
+        kept.endMs?.let(clipping::setEndPositionMs)
+        val media = MediaItem.Builder().setUri(android.net.Uri.fromFile(source)).setClippingConfiguration(clipping.build()).build()
+        val item = EditedMediaItem.Builder(media).setRemoveVideo(true).build()
         val done = CountDownLatch(1)
         var error: ExportException? = null
         var transformer: Transformer? = null
@@ -71,13 +97,18 @@ class Mp4AudioCutter(private val context: Context, private val tags: TagWriter) 
             throw TrimCutException("Transformer took too long")
         }
         error?.let {
+            if (isNotSeekable(it)) throw NotSeekableException()
             Log.w(TAG, "Transformer failed: ${it.errorCodeName}", it)
             throw TrimCutException("Transformer failed: ${it.errorCodeName}")
         }
     }
 
+    /** Media3 can start only at the beginning of the file. */
+    private class NotSeekableException : TrimCutException("Media3 can't seek in the file")
+
     companion object {
         private const val TAG = "Mp4AudioCutter"
+        private const val PLAIN_COPY_SUFFIX = ".plain"
         private const val AAC_MIME = "audio/mp4a-latm"
         private const val EXPORT_TIMEOUT_MINUTES = 10L
 
@@ -93,19 +124,22 @@ class Mp4AudioCutter(private val context: Context, private val tags: TagWriter) 
 
         private const val GAPLESS_NOTE = "iTunSMPB"
 
+        private fun isNotSeekable(error: ExportException): Boolean = generateSequence<Throwable>(error) { it.cause }
+            .any { it is IllegalClippingException && it.reason == IllegalClippingException.REASON_NOT_SEEKABLE_TO_START }
+
         /** Whether [extractor]'s file holds exactly one track, AAC audio. */
         fun isAacOnly(extractor: MediaExtractor): Boolean =
             extractor.trackCount == 1 && extractor.getTrackFormat(0).getString(MediaFormat.KEY_MIME) == AAC_MIME
 
-        private fun durationMsOf(file: File): Long? {
+        /** The length that [file] itself says; null when it says none. */
+        private fun declaredMsOf(file: File): Long? {
             val extractor = MediaExtractor()
             return try {
                 extractor.setDataSource(file.path)
-                if (!isAacOnly(extractor)) return null
+                if (!isAacOnly(extractor)) throw TrimCutException("Not one AAC track")
                 val format = extractor.getTrackFormat(0)
-                if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) / 1000 else null
-            } catch (e: java.io.IOException) {
-                null
+                if (!format.containsKey(MediaFormat.KEY_DURATION)) return null
+                (format.getLong(MediaFormat.KEY_DURATION) / 1000).takeIf { it > 0 }
             } finally {
                 extractor.release()
             }

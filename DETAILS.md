@@ -868,6 +868,7 @@ The file is cut without changing its type, and the sound is not encoded again (`
 
 - MP3 and WAV, always, by the app's own code;
 - M4A and MP4 with one AAC audio track and no video, through Media3 Transformer, which copies the AAC frames;
+  An M4A in fragments that does not say how long it is can be cut too: the app measures it by decoding it;
 - FLAC and Ogg (`.ogg`, `.oga`, `.opus`), by the app's own code, after a check of the file, because some of these files
   can't be cut safely.
 

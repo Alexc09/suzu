@@ -26,6 +26,12 @@ fun interface SongCutter {
      * [TrimCutException] when the file can't be cut.
      */
     fun cut(source: File, target: File, range: TrimRange): CutLength
+
+    /**
+     * As the other [cut]. [songMs] gives the song's decoded length (null: it can't be decoded), for a
+     * cutter that may find no length in the file.
+     */
+    fun cut(source: File, target: File, range: TrimRange, songMs: () -> Long?): CutLength = cut(source, target, range)
 }
 
 /** A cutter for a type that also has files it can't cut safely: it looks at the file first. */

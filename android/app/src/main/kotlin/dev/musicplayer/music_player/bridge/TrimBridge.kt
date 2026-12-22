@@ -133,7 +133,7 @@ class TrimBridge(
             }
         }
         outcome.problem?.let {
-            Log.w(TAG, "Trim of song $mediaStoreId failed: $it")
+            Log.w(TAG, "Trim of song $mediaStoreId failed: $it${outcome.reason?.let { reason -> " ($reason)" } ?: ""}")
             return failed(it, outcome.rescuedPath)
         }
         before.path?.let { rescan.rescan(it) }
