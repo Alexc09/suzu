@@ -1,3 +1,4 @@
+import 'joined_letters.dart';
 import 'text_fold.dart';
 
 /// Folding for the Search tab (spec §6.6 "Normalising"), close to Unicode NFKC + lower case:
@@ -42,30 +43,9 @@ FoldedText foldForMatching(String input, {bool withOffsets = false}) {
       }
     }
     rune = _widthFolded(rune);
-    if (i < length) {
-      final composed = _composeKana(rune, input.codeUnitAt(i));
-      if (composed != null) {
-        rune = composed;
-        i++;
-      }
-    }
-    if (rune >= _jamoLeadFirst && rune <= _jamoLeadLast && i < length) {
-      final vowel = input.codeUnitAt(i);
-      if (vowel >= _jamoVowelFirst && vowel <= _jamoVowelLast) {
-        i++;
-        var tail = 0;
-        if (i < length) {
-          final t = input.codeUnitAt(i);
-          if (t >= _jamoTailFirst && t <= _jamoTailLast) {
-            tail = t - _jamoTailFirst + 1;
-            i++;
-          }
-        }
-        rune =
-            hangulFirst +
-            ((rune - _jamoLeadFirst) * 21 + (vowel - _jamoVowelFirst)) * 28 +
-            tail;
-      }
+    if (joinedLetter(rune, input, i) case final joined?) {
+      rune = joined.rune;
+      i = joined.end;
     }
     folder.add(rune, start, i);
   }
@@ -95,8 +75,8 @@ class _Folder {
       }
       return;
     }
-    if (rune >= _katakanaFirst && rune <= _katakanaLast) {
-      _emit(rune - _katakanaToHiragana, start, end);
+    if (rune >= katakanaFirst && rune <= katakanaLast) {
+      _emit(rune - katakanaToHiragana, start, end);
       return;
     }
     if (_isUncasedLetter(rune)) {
@@ -144,10 +124,6 @@ class _Folder {
 bool _isHighSurrogate(int unit) => unit >= 0xD800 && unit <= 0xDBFF;
 bool _isLowSurrogate(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
 
-const int _katakanaFirst = 0x30A1; // ァ
-const int _katakanaLast = 0x30F6; // ヶ
-const int _katakanaToHiragana = 0x60;
-
 /// Half-width katakana U+FF61–U+FF9D as full-width (NFKC).
 const String _halfWidthKana =
     '。「」、・ヲァィゥェォャュョッーアイウエオカキクケコサシスセソタチツテトナニヌネノ'
@@ -162,34 +138,6 @@ int _widthFolded(int rune) {
   }
   return rune;
 }
-
-/// Kana that take the voiced mark (か → が); the last five also take the semi-voiced one (は → ぱ).
-const String _voicedBases = 'かきくけこさしすせそたちつてとはひふへほ';
-const String _semiVoicedBases = 'はひふへほ';
-const int _hiraganaU = 0x3046; // う
-const int _hiraganaVu = 0x3094; // ゔ
-
-/// [base] with the (semi-)voiced [mark] that follows it composed in, or null.
-int? _composeKana(int base, int mark) {
-  final isVoiced = mark == 0x3099 || mark == 0xFF9E;
-  final isSemiVoiced = mark == 0x309A || mark == 0xFF9F;
-  if (!isVoiced && !isSemiVoiced) return null;
-  final isKatakana = base >= _katakanaFirst && base <= _katakanaLast;
-  final hiragana = isKatakana ? base - _katakanaToHiragana : base;
-  final shift = isKatakana ? _katakanaToHiragana : 0;
-  final kana = String.fromCharCode(hiragana);
-  if (isVoiced && hiragana == _hiraganaU) return _hiraganaVu + shift;
-  if (isVoiced && _voicedBases.contains(kana)) return base + 1;
-  if (isSemiVoiced && _semiVoicedBases.contains(kana)) return base + 2;
-  return null;
-}
-
-const int _jamoLeadFirst = 0x1100;
-const int _jamoLeadLast = 0x1112;
-const int _jamoVowelFirst = 0x1161;
-const int _jamoVowelLast = 0x1175;
-const int _jamoTailFirst = 0x11A8;
-const int _jamoTailLast = 0x11C2;
 
 /// Dropped without leaving a space: apostrophes, combining accents and kana marks, and the
 /// long-vowel mark "ー".
@@ -225,7 +173,6 @@ bool _isWordRune(int rune) {
 
 // ---------- Hangul ----------
 
-const int hangulFirst = 0xAC00; // 가
 const int hangulLast = 0xD7A3; // 힣
 
 /// The 19 initial consonants as compatibility jamo (what a keyboard types alone).

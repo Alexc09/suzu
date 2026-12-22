@@ -87,8 +87,6 @@ void main() {
 
   test('signs that change a letter of another script stay', () {
     const names = [
-      '\u304B\u3099', // Japanese か with a voicing mark
-      '\u1112\u1161\u11AB', // Korean 한 in its parts
       '\u0939\u093F\u0928\u094D\u0926\u0940', // Hindi
       '\u0E17\u0E35\u0E48', // Thai
       '\u0628\u064E', // Arabic
@@ -99,6 +97,34 @@ void main() {
       expect(foldForSearch(name), name);
       expect(foldForSearch('Cafe$_acute $name'), 'cafe $name');
     }
+  });
+
+  // Each name whole and in parts, as a Mac stores it.
+  const inParts = {
+    '하늘': '\u1112\u1161\u1102\u1173\u11AF',
+    'ガラス': 'カ\u3099ラス',
+    'がっこう': 'か\u3099っこう',
+    'パン': 'ハ\u309Aン',
+  };
+
+  test('Korean and Japanese letters stored in parts are the whole letters', () {
+    for (final MapEntry(key: whole, value: parts) in inParts.entries) {
+      expect(foldForSearch(parts), whole);
+      expect(foldForSearch('Cafe$_acute $parts'), 'cafe $whole');
+      expect(foldForMatching(parts).text, foldForMatching(whole).text);
+      expect(matchesName(_song(1, parts), whole), isTrue, reason: 'filter');
+      expect(matchesName(_song(1, whole), parts), isTrue, reason: 'filter');
+    }
+    expect(foldForSearch('か'), isNot(foldForSearch('か\u3099')));
+    expect(matchesName(_song(1, 'か\u3099っこう'), 'か'), isFalse);
+  });
+
+  test('a Korean title in parts sorts next to the same title', () {
+    final titles = ['가을', inParts['하늘']!, '나무', '호수', '하늘'];
+    final sorted = sortSongs([
+      for (final (i, title) in titles.indexed) _song(i, title),
+    ], const SongSortChoice.initial());
+    expect([for (final entry in sorted) (entry as SongEntry).song.id], [0, 2, 1, 4, 3]);
   });
 
   test('files that differ in a Vietnamese accent are never taken for each other', () {
