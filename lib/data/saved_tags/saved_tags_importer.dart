@@ -20,6 +20,7 @@ class SavedTagsImportReport {
     required this.keptPhoneTagsCount,
     required this.unmatchedExamples,
     required this.invalidReasons,
+    this.matchedMediaStoreIds = const [],
   });
 
   /// Song entries in the file.
@@ -27,6 +28,9 @@ class SavedTagsImportReport {
 
   /// Songs that got tags from the file.
   final int matchedSongCount;
+
+  /// The MediaStore ids of those songs, for the analysis job.
+  final List<int> matchedMediaStoreIds;
 
   /// Entries that fit no song on the phone.
   final int unmatchedEntryCount;
@@ -77,27 +81,23 @@ class SavedTagsImporter {
 
   Future<List<SongLocation>> _songLocations() async => [
     for (final key in await _db.songQueries.presentSongFileKeys())
-      SongLocation(
-        songId: key.songId,
-        relativePath: key.relativePath,
-        fileName: key.fileName,
-      ),
+      SongLocation(songId: key.songId, relativePath: key.relativePath, fileName: key.fileName),
   ];
 
   Future<SavedTagsImportReport> _write(_ImportPlan plan) async {
-    final phoneTagged = await _db.analysisQueries.songIdsWithSource(
-      AnalysisSource.phone,
-    );
+    final phoneTagged = await _db.analysisQueries.songIdsWithSource(AnalysisSource.phone);
     final now = _clock();
     final rows = [
-      for (final MapEntry(key: songId, value: tags)
-          in plan.tagsBySongId.entries)
+      for (final MapEntry(key: songId, value: tags) in plan.tagsBySongId.entries)
         if (!phoneTagged.contains(songId)) _analysisRow(songId, tags, now),
     ];
+    final matched = await _db.songQueries.songsByIds([for (final row in rows) row.songId.value]);
+    // Last, so that an error before it means that nothing was changed.
     await _db.analysisQueries.upsertAll(rows);
     return SavedTagsImportReport(
       entryCount: plan.entryCount,
       matchedSongCount: rows.length,
+      matchedMediaStoreIds: [for (final song in matched) song.mediaStoreId],
       unmatchedEntryCount: plan.unmatchedEntryCount,
       ambiguousEntryCount: plan.ambiguousEntryCount,
       invalidEntryCount: plan.invalidReasons.length,
@@ -128,15 +128,11 @@ class _ImportPlan {
 
 // Top-level so the isolate closures capture only their arguments, never the
 // importer (which holds the database and cannot be sent).
-Future<_ImportPlan> _planFileInBackground(
-  String filePath,
-  List<SongLocation> songs,
-) => Isolate.run(() => _planImport(File(filePath).readAsStringSync(), songs));
+Future<_ImportPlan> _planFileInBackground(String filePath, List<SongLocation> songs) =>
+    Isolate.run(() => _planImport(File(filePath).readAsStringSync(), songs));
 
-Future<_ImportPlan> _planTextInBackground(
-  String jsonText,
-  List<SongLocation> songs,
-) => Isolate.run(() => _planImport(jsonText, songs));
+Future<_ImportPlan> _planTextInBackground(String jsonText, List<SongLocation> songs) =>
+    Isolate.run(() => _planImport(jsonText, songs));
 
 /// Parses and matches; runs inside the background isolate.
 _ImportPlan _planImport(String jsonText, List<SongLocation> songs) {
@@ -148,8 +144,7 @@ _ImportPlan _planImport(String jsonText, List<SongLocation> songs) {
   return _ImportPlan(
     entryCount: parsed.songs.length + parsed.invalidSongReasons.length,
     tagsBySongId: {
-      for (final MapEntry(key: songId, value: entryIndex)
-          in match.entryIndexBySongId.entries)
+      for (final MapEntry(key: songId, value: entryIndex) in match.entryIndexBySongId.entries)
         songId: parsed.songs[entryIndex],
     },
     unmatchedEntryCount: match.unmatchedEntryIndexes.length,
@@ -162,11 +157,7 @@ _ImportPlan _planImport(String jsonText, List<SongLocation> songs) {
   );
 }
 
-SongAnalysisCompanion _analysisRow(
-  int songId,
-  SavedSongTags tags,
-  DateTime now,
-) {
+SongAnalysisCompanion _analysisRow(int songId, SavedSongTags tags, DateTime now) {
   StyleGuess? style(int i) => i < tags.styles.length ? tags.styles[i] : null;
   return SongAnalysisCompanion.insert(
     songId: Value(songId),

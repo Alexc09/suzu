@@ -5,19 +5,22 @@ import 'package:flutter/foundation.dart' show debugPrint, mapEquals;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../platform/providers.dart';
 import '../../platform/sound_service.dart';
 
-/// Gives the playback service every song's BPM (the analysis' or the user's own), for the delay
+/// Gives the playback service every song's BPM (the analysis' or the user's own; none for a long
+/// mix, which has no single tempo), for the delay
 /// effect: at the start, and when an analysis or a correction changes one, or when Android gives a
 /// song a new MediaStore id (the player keeps its copy by that id).
 class SongTempoSync {
-  SongTempoSync(this._db, this._sound);
+  SongTempoSync(this._db, this._sound, this._longMixes);
 
   final AppDatabase _db;
   final SoundService _sound;
+  final LongMixTuning _longMixes;
   Map<int, double>? _sent;
   bool _isSending = false;
   bool _isChanged = false;
@@ -29,7 +32,7 @@ class SongTempoSync {
     try {
       while (_isChanged) {
         _isChanged = false;
-        final tempos = await _db.analysisQueries.presentBpmByMediaStoreId();
+        final tempos = await _db.analysisQueries.presentBpmByMediaStoreId(_longMixes);
         if (mapEquals(tempos, _sent)) continue;
         await _sound.replaceSongTempos(tempos);
         _sent = tempos;
@@ -46,7 +49,11 @@ class SongTempoSync {
 /// Read once by the main shell.
 final songTempoSyncProvider = Provider<SongTempoSync>((ref) {
   final db = ref.watch(databaseProvider);
-  final sync = SongTempoSync(db, ref.watch(soundServiceProvider));
+  final sync = SongTempoSync(
+    db,
+    ref.watch(soundServiceProvider),
+    ref.watch(tuningProvider).longMixes,
+  );
   final changes = db
       .tableUpdates(TableUpdateQuery.onAllTables([db.songs, db.songAnalysis, db.labelFixes]))
       .listen((_) => unawaited(sync.send()));

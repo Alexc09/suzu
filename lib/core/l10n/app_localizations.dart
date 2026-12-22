@@ -5069,7 +5069,7 @@ abstract class AppLocalizations {
   /// No description provided for @sleepTimerMinutes.
   ///
   /// In en, this message translates to:
-  /// **'{minutes} minutes'**
+  /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
   String sleepTimerMinutes(int minutes);
 
   /// No description provided for @sleepTimerOneHour.

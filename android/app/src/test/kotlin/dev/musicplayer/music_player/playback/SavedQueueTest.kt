@@ -253,15 +253,14 @@ class SavedQueueTest {
     }
 
     /** As Android sends a button of the card. */
-    private fun playKey() = Intent(Intent.ACTION_MEDIA_BUTTON)
-        .setClass(context, PlaybackService::class.java)
-        .putExtra(
-            Intent.EXTRA_KEY_EVENT,
-            KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY),
-        )
+    private fun playKey() = key(KeyEvent.KEYCODE_MEDIA_PLAY)
 
-    private fun widgetPlay(token: String = WidgetStartToken.issue()) =
-        Intent(WidgetActionReceiver.ACTION_PLAY).putExtra(WidgetActionReceiver.EXTRA_TOKEN, token)
+    private fun key(keyCode: Int, action: Int = KeyEvent.ACTION_DOWN) = Intent(Intent.ACTION_MEDIA_BUTTON)
+        .setClass(context, PlaybackService::class.java)
+        .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(action, keyCode))
+
+    private fun widgetPlay(token: String = WidgetStartToken.issue(), action: String = WidgetActionReceiver.ACTION_PLAY) =
+        Intent(action).putExtra(WidgetActionReceiver.EXTRA_TOKEN, token)
 
     private fun pressPlay(intent: Intent = playKey()): Player {
         service!!.withIntent(intent).startCommand(0, 1)
@@ -283,6 +282,74 @@ class SavedQueueTest {
         startServiceWithSavedQueue()
         assertTheQueueGoesOn(pressPlay(widgetPlay()))
         assertTheQueueGoesOn(pressPlay(widgetPlay())) // A second tap.
+    }
+
+    @Test
+    fun nextOnTheCardAfterAndroidEndedTheAppPlaysTheNextSongOfTheQueue() {
+        startServiceWithSavedQueue()
+        val player = pressPlay(key(KeyEvent.KEYCODE_MEDIA_NEXT))
+        assertTheQueuePlaysFrom(player, index = 2)
+
+        // A headset sends the key's release too, and the queue is there now.
+        pressPlay(key(KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.ACTION_UP))
+        assertTheQueuePlaysFrom(player, index = 2)
+    }
+
+    @Test
+    fun previousOnTheCardAfterAndroidEndedTheAppStartsTheSongAgain() {
+        startServiceWithSavedQueue()
+        // As always when more than 3 s of the song have played.
+        assertTheQueuePlaysFrom(pressPlay(key(KeyEvent.KEYCODE_MEDIA_PREVIOUS)), index = 1)
+    }
+
+    @Test
+    fun nextOnTheCardWithNothingSavedStartsNothing() {
+        startServiceWithSavedQueue()
+        SavedQueueStore.inThisProcess(context).save(null)
+        service!!.withIntent(key(KeyEvent.KEYCODE_MEDIA_NEXT)).startCommand(0, 1)
+        SavedQueueStore.inThisProcess(context).read {}.get()
+        mainLooper.idle()
+        assertEquals(0, service!!.get().sessionPlayer().mediaItemCount)
+    }
+
+    @Test
+    fun nextAndPreviousOnAWidgetAfterAndroidEndedTheApp() {
+        startServiceWithSavedQueue()
+        val player = pressPlay(widgetPlay(action = WidgetActionReceiver.ACTION_NEXT))
+        assertTheQueuePlaysFrom(player, index = 2)
+        // A second quick tap, sent before the widget knew of the queue.
+        pressPlay(widgetPlay(action = WidgetActionReceiver.ACTION_PREVIOUS))
+        assertTheQueuePlaysFrom(player, index = 1)
+    }
+
+    @Test
+    fun nextOnAWidgetWithNothingSavedShufflesAllSongs() {
+        startServiceWithSavedQueue()
+        SavedQueueStore.inThisProcess(context).save(null)
+        // The words for an unknown artist are not there in these tests.
+        val json = CarTestKit.snapshotJson.replace(Regex("\"artist\": *\"\""), "\"artist\":\"Nobody\"")
+        CarLibraryStore.inThisProcess(context).save(json)
+        val player = pressPlay(widgetPlay(action = WidgetActionReceiver.ACTION_NEXT))
+        waitForQueue(player)
+        assertEquals(CarTestKit.songs.size, player.mediaItemCount)
+        assertTrue(player.playWhenReady)
+    }
+
+    /** The library is read on a thread of its own. */
+    private fun waitForQueue(player: Player) {
+        val endAt = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (player.mediaItemCount == 0 && System.nanoTime() < endAt) {
+            Thread.sleep(5)
+            mainLooper.idle()
+        }
+    }
+
+    private fun assertTheQueuePlaysFrom(player: Player, index: Int) {
+        assertEquals(3, player.mediaItemCount)
+        assertEquals(index, player.currentMediaItemIndex)
+        assertEquals(0, player.currentPosition)
+        assertEquals(Player.REPEAT_MODE_ALL, player.repeatMode)
+        assertTrue(player.playWhenReady)
     }
 
     @Test

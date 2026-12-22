@@ -75,6 +75,20 @@ class _FailingWriter extends PhoneAnalysisWriter {
   }
 }
 
+/// Its first [failures] starts throw, like an error of the bridge to Android.
+class _FailingStartService extends FakeAnalysisJobService {
+  int failures = 1;
+
+  @override
+  Future<void> start(List<int> mediaStoreIds, {required bool onlyWhileCharging}) async {
+    if (failures > 0) {
+      failures--;
+      throw StateError('no answer from Android');
+    }
+    await super.start(mediaStoreIds, onlyWhileCharging: onlyWhileCharging);
+  }
+}
+
 void main() {
   late AppDatabase db;
   late FakeAnalysisJobService job;
@@ -120,6 +134,31 @@ void main() {
       c.current,
       const AnalysisProgress(activity: AnalysisActivity.running, analysedCount: 1, songCount: 8),
     );
+    await c.dispose();
+  });
+
+  test('one failed call tells its caller, and the next calls still run', () async {
+    job = _FailingStartService();
+    final c = controller();
+    await c.start();
+    await expectLater(c.apply(AnalysisWish.now), throwsStateError);
+
+    await c.songsChanged();
+    expect(job.pending, [101, 102, 103, 104, 105, 106, 107, 108]);
+    await c.apply(AnalysisWish.notNow);
+    expect(job.pending, isEmpty);
+    await c.dispose();
+  });
+
+  test('a call asked for while another one fails still runs', () async {
+    job = _FailingStartService();
+    final c = controller();
+    await c.start();
+    final failing = expectLater(c.apply(AnalysisWish.now), throwsStateError);
+    final next = c.apply(AnalysisWish.now);
+    await failing;
+    await next;
+    expect(job.pending, hasLength(8));
     await c.dispose();
   });
 

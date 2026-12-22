@@ -149,12 +149,14 @@ StylesState _buildState(
   })
   input,
 ) {
-  final hidden = <LabelKey, int>{};
-  final removed = <LabelKey, List<RemovedSong>>{};
+  final hidden = <LabelKey, List<int>>{};
+  final removed = <LabelKey, Map<int, RemovedSong>>{};
   void note(LabelKey key, LabelFixAction action, int? songId, int fixId, [TagFamily? family]) {
-    if (action == LabelFixAction.hide) hidden[key] = fixId;
+    if (action == LabelFixAction.hide) (hidden[key] ??= []).add(fixId);
     if (action == LabelFixAction.remove && songId != null) {
-      (removed[key] ??= []).add(RemovedSong(songId: songId, fixId: fixId, family: family));
+      final songs = removed[key] ??= {};
+      final song = songs[songId] ??= RemovedSong(songId: songId, fixIds: [], family: family);
+      song.fixIds.add(fixId);
     }
   }
 
@@ -185,12 +187,12 @@ StylesState _buildState(
     labels: labels,
     countByLabel: countAllLabels(labels),
     pinned: const [],
-    hiddenFixIdByLabel: const {},
+    hiddenFixIdsByLabel: const {},
     removedByLabel: const {},
   );
   // A song put back under the label by a later fix no longer counts as removed.
   for (final entry in removed.entries) {
-    entry.value.removeWhere((r) => state.songHasLabel(r.songId, entry.key));
+    entry.value.removeWhere((songId, _) => state.songHasLabel(songId, entry.key));
   }
   return StylesState(
     songCount: input.songCount,
@@ -198,10 +200,10 @@ StylesState _buildState(
     labels: labels,
     countByLabel: state.countByLabel,
     pinned: [for (final p in input.pinned) LabelKey(p.kind, p.label)],
-    hiddenFixIdByLabel: hidden,
+    hiddenFixIdsByLabel: hidden,
     removedByLabel: {
       for (final entry in removed.entries)
-        if (entry.value.isNotEmpty) entry.key: entry.value,
+        if (entry.value.isNotEmpty) entry.key: entry.value.values.toList(),
     },
   );
 }
@@ -216,8 +218,7 @@ class StylesActions {
 
   /// Pins [key] at the end. Pinning a hidden label shows it again (spec §6.7).
   Future<void> pin(LabelKey key) async {
-    final hiddenFixId = (await _readState()).hiddenFixIdByLabel[key];
-    if (hiddenFixId != null) await _removeFix(key, hiddenFixId);
+    await showAgain(key);
     await _labels.pin(key.kind, key.label);
   }
 
@@ -258,8 +259,10 @@ class StylesActions {
   }
 
   Future<void> showAgain(LabelKey key) async {
-    final fixId = (await _readState()).hiddenFixIdByLabel[key];
-    if (fixId != null) await _removeFix(key, fixId);
+    final fixIds = (await _readState()).hiddenFixIdsByLabel[key] ?? const <int>[];
+    for (final fixId in fixIds) {
+      await _removeFix(key, fixId);
+    }
   }
 
   /// "Not K-pop" or "Not Piano": takes the song out of this label only.
@@ -269,9 +272,11 @@ class StylesActions {
   }
 
   /// "Put back": undoes a "Not K-pop".
-  Future<void> putBack(RemovedSong removed) => removed.family == null
-      ? _labels.removeFix(removed.fixId)
-      : _labels.removeTagFamilyFix(removed.fixId);
+  Future<void> putBack(RemovedSong removed) async {
+    for (final fixId in removed.fixIds) {
+      await (removed.family == null ? _labels.removeFix(fixId) : _labels.removeTagFamilyFix(fixId));
+    }
+  }
 }
 
 final stylesActionsProvider = Provider<StylesActions>(

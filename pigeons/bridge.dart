@@ -269,17 +269,6 @@ abstract class PlayerHostApi {
   @async
   void setSpeedAndPitch(double speed, double pitchSemitones);
 
-  /// Sleep timer: eases the volume down to nothing over [fadeMs], then pauses. Play or pause
-  /// while it runs turns it back, and the volume returns for the next play.
-  @async
-  void fadeOutAndPause(int fadeMs);
-
-  /// Sleep timer "End of this song": while on, the player pauses when the song playing now
-  /// ends (ExoPlayer pauseAtEndOfMediaItems). It turns itself off after it pauses; call it with
-  /// false to cancel.
-  @async
-  void setPauseAtEndOfSong(bool isOn);
-
   /// What only the app knows about the song playing now, for the media notification, the lock
   /// screen and the home-screen widgets: [songId] is null with nothing playing; [isFavourite] is
   /// the heart; [shuffle] is the shuffle that is on, and [shuffleAfterTap] the one a tap on Shuffle
@@ -1751,4 +1740,47 @@ abstract class ChordEvents {
   void onFinished(int songId, ChordModelChoice model, SongChordsData chords);
 
   void onFailed(int songId, ChordModelChoice model, ChordFailureReason reason);
+}
+
+// ---------------------------------------------------------------------------
+// The sleep timer. It runs in the playback service, so it also stops the music after the app was
+// closed; the app starts it, shows it and turns it off.
+
+enum SleepTimerKind { off, afterMinutes, endOfSong }
+
+class SleepTimerData {
+  SleepTimerData({required this.kind, required this.minutes, required this.remainingMs});
+
+  SleepTimerKind kind;
+
+  /// The choice the timer started with; 0 for the other kinds.
+  int minutes;
+
+  /// How long until the music fades out; 0 for the other kinds.
+  int remainingMs;
+}
+
+@HostApi()
+abstract class SleepTimerHostApi {
+  /// The music fades out and pauses after [minutes]. Replaces a timer that is on.
+  @async
+  void startSleepTimer(int minutes);
+
+  /// The music pauses when the song playing now ends, or at once when it is skipped. Replaces a
+  /// timer that is on. Does nothing without a song.
+  @async
+  void startSleepTimerAtEndOfSong();
+
+  @async
+  void turnOffSleepTimer();
+
+  @async
+  SleepTimerData getSleepTimer();
+}
+
+/// Kotlin → Flutter.
+@FlutterApi()
+abstract class SleepTimerEvents {
+  /// Started, turned off, or over.
+  void onSleepTimerChanged(SleepTimerData timer);
 }

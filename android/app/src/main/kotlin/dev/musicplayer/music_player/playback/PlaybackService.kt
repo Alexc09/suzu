@@ -147,6 +147,8 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             secondFreezeRule.onSongStarted()
+            // A new queue: the songs that failed in the one before don't count for it.
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) failuresInARow = 0
         }
     }
     private val playStatsListener = object : Player.Listener {
@@ -236,6 +238,7 @@ class PlaybackService : MediaLibraryService() {
             },
             onCarQueue = { openedFiles.onQueueStarts(emptyList(), openedFileId = null) },
             resumeQueue = resumeQueue,
+            onSkipWithoutQueue = { skip -> goOnWithSavedQueue(skip) },
             onCarConnected = { packageName -> CarArtwork.grantTo(this, packageName) },
         )
         notificationId = shownCardId() ?: NOTIFICATION_IDS.first()
@@ -377,13 +380,15 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * The widgets' "Shuffle all" (nothing played yet), and their Play after Android ended the app.
-     * False for any other intent.
+     * The widgets' "Shuffle all" (nothing played yet), and their Play, Next and Previous after
+     * Android ended the app. False for any other intent.
      */
     private fun startFromWidget(intent: Intent?): Boolean {
-        val start = when (intent?.action) {
+        val start: () -> Unit = when (intent?.action) {
             WidgetActionReceiver.ACTION_SHUFFLE_ALL -> ::shuffleAllForWidget
-            WidgetActionReceiver.ACTION_PLAY -> ::goOnForWidget
+            WidgetActionReceiver.ACTION_PLAY -> ({ goOnForWidget() })
+            WidgetActionReceiver.ACTION_NEXT -> ({ goOnForWidget(QueueSkip.NEXT) })
+            WidgetActionReceiver.ACTION_PREVIOUS -> ({ goOnForWidget(QueueSkip.PREVIOUS) })
             else -> return false
         }
         // The service is exported: only the widget receiver's one-time token counts.
@@ -396,7 +401,10 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** The saved queue goes on; with none (or none of its songs left), Shuffle all. */
-    private fun goOnForWidget() {
+    private fun goOnForWidget(skip: QueueSkip? = null) = goOnWithSavedQueue(skip, orElse = ::shuffleAllForWidget)
+
+    /** Plays the saved queue, after the [skip] if there is one. [orElse]: there is no queue to play. */
+    private fun goOnWithSavedQueue(skip: QueueSkip?, orElse: () -> Unit = {}) {
         val queue = resumeQueue?.invoke() ?: return
         Futures.addCallback(
             queue,
@@ -404,13 +412,15 @@ class PlaybackService : MediaLibraryService() {
                 override fun onSuccess(result: MediaItemsWithStartPosition) {
                     val player = session?.player ?: return
                     player.setMediaItems(result.mediaItems, result.startIndex, result.startPositionMs)
+                    skip?.on(player)
                     player.prepare()
                     player.play()
                 }
 
                 override fun onFailure(t: Throwable) {
+                    val player = session?.player ?: return
                     // A second quick tap finds the queue that the first one started.
-                    if (session?.player?.currentMediaItem == null) shuffleAllForWidget()
+                    if (player.currentMediaItem == null) orElse() else skip?.on(player)
                 }
             },
             MoreExecutors.directExecutor(),
@@ -611,7 +621,7 @@ class PlaybackService : MediaLibraryService() {
     /**
      * A song could not be played: log what is needed to find out why, move on to the next song
      * (the player stops in its error state otherwise, with nothing said), and tell Flutter, which
-     * says so in plain words.
+     * says so in plain words. A paused player stays paused, as `prepare` keeps play or pause.
      */
     private fun onSongFailed(player: Player, error: PlaybackException) {
         failuresInARow++
@@ -635,16 +645,15 @@ class PlaybackService : MediaLibraryService() {
         if (next != null) {
             player.seekTo(next, 0)
             player.prepare()
-            player.play()
         }
         if (songId != null) PlaybackFailures.inThisProcess.report(SongFailure(songId, isSkipped = next != null))
     }
 
     /**
      * The watchdog broke a frozen playback thread ([PlaybackWatchdog]): the player failed with
-     * [PlaybackUnfrozenException] and kept the position where the sound stopped. Play on from
-     * there, with the same queue and settings. A second freeze in the same play of a song skips it instead,
-     * so a song that always freezes can't loop.
+     * [PlaybackUnfrozenException] and kept the position where the sound stopped. Go on from there,
+     * playing or paused as before, with the same queue and settings. A second freeze in the same play
+     * of a song skips it instead, so a song that always freezes can't loop.
      */
     private fun onUnfrozen(player: Player, error: PlaybackException) {
         val songId = player.currentMediaItem?.let(::songIdOf)
@@ -652,21 +661,19 @@ class PlaybackService : MediaLibraryService() {
             onSongFailed(player, error)
             return
         }
-        Log.w(TAG, "Playing song $songId on from ${player.currentPosition} ms after the playback thread was unfrozen")
+        Log.w(TAG, "Going on with song $songId at ${player.currentPosition} ms after the playback thread was unfrozen")
         player.seekTo(player.currentMediaItemIndex, player.currentPosition)
         player.prepare()
-        player.play()
     }
 
     /**
      * A decoder sent false float sound before it was heard ([dev.musicplayer.music_player.sound.HiResAudioRenderer]): it now gets
-     * 16-bit, so the song plays on from where it was.
+     * 16-bit, so the song goes on from where it was, playing or paused as before.
      */
     private fun onFalseFloat(player: Player, error: PlaybackException) {
-        Log.w(TAG, "Playing on at ${player.currentPosition} ms with 16-bit decoding", error)
+        Log.w(TAG, "Going on at ${player.currentPosition} ms with 16-bit decoding", error)
         player.seekTo(player.currentMediaItemIndex, player.currentPosition)
         player.prepare()
-        player.play()
     }
 
     /** One line for the watchdog's log. Any thread: each part is safe to read from any thread. */

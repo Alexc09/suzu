@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -12,6 +13,9 @@ import '../../data/test_kit.dart';
 
 class FakeTagsFilePicker implements SavedTagsFilePicker {
   String? text;
+
+  /// Thrown when the file is read.
+  Exception? readError;
   int pickCount = 0;
 
   @override
@@ -19,7 +23,10 @@ class FakeTagsFilePicker implements SavedTagsFilePicker {
     pickCount++;
     final content = text;
     if (content == null) return null;
-    return (path: null, readBytes: () async => utf8.encode(content));
+    return (
+      path: null,
+      readBytes: () async => readError == null ? utf8.encode(content) : throw readError!,
+    );
   }
 }
 
@@ -30,10 +37,7 @@ void main() {
 
   setUp(() async {
     db = inMemoryDatabase();
-    await seedSongs(db, [
-      scannedSong(1, fileName: 'a.mp3'),
-      scannedSong(2, fileName: 'b.mp3'),
-    ]);
+    await seedSongs(db, [scannedSong(1, fileName: 'a.mp3'), scannedSong(2, fileName: 'b.mp3')]);
     picker = FakeTagsFilePicker();
     container = ProviderContainer(
       overrides: [
@@ -70,22 +74,47 @@ void main() {
     expect(await db.select(db.songAnalysis).get(), hasLength(2));
   });
 
-  test(
-    'a file that is not a saved-tags file fails clearly and writes nothing',
-    () async {
-      picker.text = '{"hello": 1}';
+  test('a file that is not a saved-tags file fails clearly and writes nothing', () async {
+    picker.text = '{"hello": 1}';
 
-      await container.read(savedTagsImportProvider.notifier).pickAndImport();
+    await container.read(savedTagsImportProvider.notifier).pickAndImport();
 
-      expect(
-        container.read(savedTagsImportProvider),
-        isA<SavedTagsImportFailed>().having(
-          (s) => s.problem,
-          'problem',
-          SavedTagsImportProblem.notATagsFile,
-        ),
-      );
-      expect(await db.select(db.songAnalysis).get(), isEmpty);
-    },
-  );
+    expect(
+      container.read(savedTagsImportProvider),
+      isA<SavedTagsImportFailed>().having(
+        (s) => s.problem,
+        'problem',
+        SavedTagsImportProblem.notATagsFile,
+      ),
+    );
+    expect(await db.select(db.songAnalysis).get(), isEmpty);
+  });
+
+  test('a database error ends the import with a message and saves nothing', () async {
+    picker.text = savedTagsFile([songEntry('Music/Test/', 'a.mp3')]);
+    await db.customStatement('ALTER TABLE song_analysis RENAME TO away');
+
+    await container.read(savedTagsImportProvider.notifier).pickAndImport();
+    expect(
+      container.read(savedTagsImportProvider),
+      isA<SavedTagsImportFailed>().having(
+        (s) => s.problem,
+        'problem',
+        SavedTagsImportProblem.unreadable,
+      ),
+    );
+
+    await db.customStatement('ALTER TABLE away RENAME TO song_analysis');
+    expect(await db.select(db.songAnalysis).get(), isEmpty);
+    container.read(savedTagsImportProvider.notifier).dismissResult();
+    await container.read(savedTagsImportProvider.notifier).pickAndImport();
+    expect(container.read(savedTagsImportProvider), isA<SavedTagsImportDone>());
+  });
+
+  test('a file that Android no longer gives ends the import with a message', () async {
+    picker.readError = PlatformException(code: 'gone');
+    picker.text = '';
+    await container.read(savedTagsImportProvider.notifier).pickAndImport();
+    expect(container.read(savedTagsImportProvider), isA<SavedTagsImportFailed>());
+  });
 }

@@ -19,7 +19,8 @@ import java.util.concurrent.TimeUnit
 class AnalysisJobScheduler(context: Context, private val repository: AnalysisJobRepository) {
     private val workManager = WorkManager.getInstance(context.applicationContext)
 
-    /** Schedules, keeps or cancels the work to match the current state. */
+    /** Schedules, keeps or cancels the work to match the current state. One call at a time, so the newest state wins. */
+    @Synchronized
     fun apply() {
         when (val schedule = AnalysisJobPlan.schedule(repository.state.value)) {
             AnalysisSchedule.None -> {
@@ -27,7 +28,12 @@ class AnalysisJobScheduler(context: Context, private val repository: AnalysisJob
                 repository.scheduledWithCharging = null
             }
             is AnalysisSchedule.Run -> {
-                val policy = AnalysisJobPlan.enqueuePolicy(repository.scheduledWithCharging, schedule, scheduledWork())
+                val policy = AnalysisJobPlan.enqueuePolicy(
+                    repository.scheduledWithCharging,
+                    schedule,
+                    scheduledWork(),
+                    repository.isWorkerEnding,
+                )
                 val request = OneTimeWorkRequestBuilder<AnalysisWorker>()
                     .setConstraints(Constraints.Builder().setRequiresCharging(schedule.requiresCharging).build())
                     // Android stops long background runs often; each stop adds to the backoff. The
@@ -39,6 +45,7 @@ class AnalysisJobScheduler(context: Context, private val repository: AnalysisJob
                     when (policy) {
                         EnqueuePolicy.KEEP -> ExistingWorkPolicy.KEEP
                         EnqueuePolicy.REPLACE -> ExistingWorkPolicy.REPLACE
+                        EnqueuePolicy.APPEND -> ExistingWorkPolicy.APPEND_OR_REPLACE
                     },
                     request,
                 )

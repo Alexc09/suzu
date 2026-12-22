@@ -14,6 +14,7 @@ export 'models/opened_file.dart';
 export 'models/player_state.dart';
 export 'models/queue_item.dart';
 export 'models/service_queue_change.dart';
+export 'models/sleep_timer_state.dart';
 export 'models/song_analysis_result.dart';
 export 'models/song_chords.dart';
 export 'models/song_failure.dart';

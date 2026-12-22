@@ -113,6 +113,10 @@ If a file declares a wrong length, the song is decoded a second time with the re
 Whisper uses 2 threads (`JOB_WHISPER_THREADS`), and tempo and key run on a third thread, so playback keeps room.
 On battery the threads run at background priority. Results are saved 20 songs at a time (`analysis.saveBatchSongCount`),
 so the labels, mixes and Home update in steps. The job's state is kept in a private `SharedPreferences` file.
+A song that fails is not tried again until the app is updated, but a song whose file could not be opened (an SD card
+that was out) is tried again after the next app start. A song the app crashed on twice counts as failed, so it can't
+close the app at every start (`AnalysisJobPlan.diedOn`; on Android 10 and older, where Android does not say why the app
+ended, after 5 ends during the same song).
 
 ONNX Runtime telemetry is switched off (`OrtTelemetryOff.kt`).
 
@@ -122,7 +126,8 @@ Where in the code: `lib/data/logic/labels.dart`, `mood_instrument_tags.dart`, `s
 the numbers are in `assets/config/tuning.json` under `labels`.
 
 - **Style.** The 3 best of the 400 styles are saved (`STYLE_COUNT` in `SongAnalyser.kt`). A song counts under a style
-  when the style is among its 3 best and its score is at least 0.1.
+  when the style is among its 3 best and its score is at least 0.1. 16 style names exist under two groups, such as
+  Disco under Electronic and under Funk / Soul. The app shows each as one style, and every fix covers both.
 - **Voice.** The song "has vocals" when the voice head's best class is `voice`.
 - **Moods.** The six moods each show when the score is at least 0.7. The strongest of relaxed, happy, sad and
   aggressive always shows, even under 0.7.
@@ -410,7 +415,8 @@ models cannot be compared.
 
 All embeddings are loaded into one flat block (`EmbeddingMatrix`). Each row is scaled to length 1, so the dot product of
 two rows is their cosine similarity. One pass over the block gives a song's similarity to every other song. Heavy work
-runs in a background isolate, so the screen stays smooth.
+runs in a background isolate, so the screen stays smooth. The block is kept in memory. It is loaded again when it does
+not hold exactly the songs that are present, so a deleted song is never offered and comes back with Undo.
 
 ### More like this
 
@@ -522,6 +528,8 @@ Where in the code: `lib/data/logic/smart_rules.dart`, `smart_rule_matching.dart`
 - A rule on AI tags only matches analysed songs, and it uses the tags after the user's fixes. A song with no value for
   a number rule (no BPM, no year) never matches it. A rule on chord progressions only matches songs with chords, also
   with "is not". A progression this app does not know stays in the rule and matches no song.
+- The rule sheet lists every value the rule has, also one that no song has any more (with 0 songs), so it can be
+  unticked.
 - The rules are saved as JSON in the `smart_playlists.rules_json` column: `{"version":1,"rules":[…]}`.
   A rule never names a song by its id: styles are full labels or a whole family, languages are codes, folders are the
   song's `relativePath`. So rules survive rescans and backups. A rule this app cannot read (a newer field) is dropped.
@@ -736,7 +744,8 @@ longer than 20 minutes (`minMinutes`) and its title or file name also has a mix 
 forms ("mix" covers "mixes"). The word "ost" counts only as a whole word, because it hides in "most" and "ghost".
 The user's answer to "Mix or one piece?" in "Wrong tag?" always wins over the rule.
 
-For a mix, Tempo and Key show "Mix". Tempo and key filters and smart rules skip it, and Home rows never use it.
+For a mix, Tempo and Key show "Mix". Tempo and key filters and smart rules skip it, the delay effect uses its usual
+120 BPM, and Home rows never use it.
 
 The analysis keeps memory flat for long files: tags use the streaming patch tagger, tempo and key use only the middle
 600 s, the language uses the middle 30 s, and loudness streams.
@@ -775,8 +784,10 @@ hidden are never saved, and while one of them plays nothing is.
   `SavedQueueRestoreLink`). The app then puts back "Playing from" and the shuffle from its settings, if the queue holds
   songs of that list (`_restoreSaved` in `PlayerController`). So the app shows the queue, the song, the position and
   the repeat mode as they were, with the same "Playing from" and shuffle.
-- **Play on a home-screen widget** goes on with the saved queue too (`PlaybackService.goOnForWidget`), as Play on the
-  media card does. With no saved queue, or none of its songs left, it starts Shuffle all.
+- **Next and Previous** on the media card or a headset bring the saved queue back too, skip in it, and play. With no
+  saved queue they do nothing.
+- **Play, Next and Previous on a home-screen widget** go on with the saved queue too (`PlaybackService.goOnForWidget`),
+  as on the media card. With no saved queue, or none of its songs left, they start Shuffle all.
 - **Forgetting it.** The saved queue is deleted when the media card goes: the card is dismissed, the queue is
   emptied, or the app is closed from the recent apps while the music is paused (the service then ends). The next start
   does not bring it back.

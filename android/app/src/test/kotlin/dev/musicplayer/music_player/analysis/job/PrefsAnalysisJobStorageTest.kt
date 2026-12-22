@@ -24,6 +24,20 @@ class PrefsAnalysisJobStorageTest {
     }
 
     @Test
+    fun theSongAtWorkAndTheCountsOfBadSongsAreThereAfterARestart() {
+        val state = AnalysisJobState(pending = listOf(1L), failed = setOf(3L), unreadable = setOf(3L), deaths = mapOf(1L to 1))
+        val songAtWork = SongAtWork(1L, pid = 4321, startedAtMs = 1_700_000_000_000)
+        PrefsAnalysisJobStorage(context).run {
+            save(state)
+            this.songAtWork = songAtWork
+        }
+        assertEquals(state, PrefsAnalysisJobStorage(context).load())
+        assertEquals(songAtWork, PrefsAnalysisJobStorage(context).songAtWork)
+        PrefsAnalysisJobStorage(context).songAtWork = null
+        assertEquals(null, PrefsAnalysisJobStorage(context).songAtWork)
+    }
+
+    @Test
     fun aStateSavedByAnEarlierAppVersionKeepsItsQueueAndHasNoSpeeds() {
         context.getSharedPreferences("analysis_job", Context.MODE_PRIVATE).edit()
             .putString("pending", "7,8").putInt("doneCount", 1).putInt("totalCount", 3).commit()

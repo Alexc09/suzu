@@ -94,7 +94,12 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
   List<SmartValueCount> _valuesOf(SmartLibrary library) {
     if (!identical(library, _valuesFrom)) {
       _valuesFrom = library;
-      _values = smartValueCounts(_field, library, picked: widget.rule.values);
+      _values = smartValueCounts(
+        _field,
+        library,
+        // The ticks first: a value is listed as the rule has it.
+        picked: [..._draft.rule.values, ...widget.rule.values],
+      );
     }
     return _values;
   }
