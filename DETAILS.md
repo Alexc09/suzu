@@ -60,8 +60,8 @@ Where in the code: `K/analysis/SongAnalyser.kt`, `PatchTagger.kt`, `MelSpectrogr
    So the later steps get the same chunks either way, and the version numbers of the parts stay as they are. Songs
    shorter than two sections, with no declared length or with a sample rate too high for sections of 6 s (at most
    1,000,000 samples each), and WAV files, are read from start to end. So are the songs whose decoders never agree:
-   HE-AAC, and AAC files whose encoder replaced noise by a mark to make new noise (ffmpeg's encoder does so). Two of Android's decoders are always left for the player.
-   The numbers are `analysis.decoders` and `analysis.sectionSeconds` in `assets/config/tuning.json`.
+   HE-AAC, and AAC files whose encoder replaced noise by a mark to make new noise (ffmpeg's encoder does so).
+   Two of Android's decoders are always left for the player. The numbers are `analysis.decoders` and `analysis.sectionSeconds` in `assets/config/tuning.json`.
 2. **Mix to mono.** The channels are averaged, (L+R)/2.
 3. **Resample to 16 kHz.** `LinearResampler` copies Essentia's `MonoLoader` resampler (libsamplerate "linear"):
    straight-line interpolation with no low-pass filter. This is on purpose. The models were trained on audio made
