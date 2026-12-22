@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.playback
 
 import android.os.Handler
 import android.os.Looper
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import java.lang.reflect.Proxy
@@ -18,12 +19,14 @@ class EdgeSilenceTest {
     private var isPlaying = true
     private var skipsSilence = false
     private var nowMs = 100_000L
+    private var speed = 1f
 
     private val player = Proxy.newProxyInstance(ExoPlayer::class.java.classLoader, arrayOf(ExoPlayer::class.java)) { _, method, args ->
         when (method.name) {
             "getCurrentPosition" -> positionMs
             "getDuration" -> SONG_MS
             "isPlaying" -> isPlaying
+            "getPlaybackParameters" -> PlaybackParameters(speed)
             "getSkipSilenceEnabled" -> skipsSilence
             "setSkipSilenceEnabled" -> {
                 skipsSilence = args[0] as Boolean
@@ -41,7 +44,7 @@ class EdgeSilenceTest {
     }
 
     private fun playTo(ms: Long) {
-        nowMs += ms - positionMs
+        nowMs += ((ms - positionMs) / speed).toLong()
         positionMs = ms
         skipper.update()
     }
@@ -136,6 +139,24 @@ class EdgeSilenceTest {
         // The main thread was busy when the next song began.
         startSong(Player.MEDIA_ITEM_TRANSITION_REASON_AUTO, atMs = 1_200)
         assertTrue(skipsSilence)
+    }
+
+    @Test
+    fun aLongSkipGoesOnAlthoughMedia3ReportsItOnlyAtItsEnd() {
+        for (speed in listOf(0.5f, 1f, 2f)) {
+            this.speed = speed
+            startSong(Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+            // Four fifths of the silence are left out: the song goes on five times as fast.
+            repeat(40) {
+                nowMs += 250
+                positionMs += (5 * 250 * speed).toLong()
+                skipper.update()
+                assertTrue("at $positionMs ms, speed $speed", skipsSilence)
+            }
+            playTo(positionMs + 750)
+            playTo(positionMs + 1_500)
+            assertFalse("the music plays, speed $speed", skipsSilence)
+        }
     }
 
     private companion object {
