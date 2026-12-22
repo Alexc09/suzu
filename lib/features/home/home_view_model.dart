@@ -29,7 +29,8 @@ import 'home_state.dart';
 /// Loads everything Home shows; row sizes and the mix strip rule come from `home` in tuning.json
 /// (spec §4.1, §6.13). Reloads when favourites change, when a finished song is saved, when the
 /// songs change (a scan, a tag edit, Delete from phone and its Undo) and when the AI switch
-/// changes. Missing songs (file gone or deleted from the phone) are never shown.
+/// changes; the app also reloads it when it comes back at another time of day. Missing songs (file
+/// gone or deleted from the phone) are never shown.
 class HomeViewModel extends AsyncNotifier<HomeState> {
   @override
   Future<HomeState> build() async {
@@ -38,6 +39,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     final isAiOn = ref.watch(aiEnabledProvider);
     final hiddenMixes = ref.watch(hiddenMixesProvider.future);
     _reloadOnChanges();
+    final loadedAt = ref.read(clockProvider).now();
     final sizes = ref.read(tuningProvider).home;
     final library = ref.read(libraryRepositoryProvider);
     final history = ref.read(playHistoryRepositoryProvider);
@@ -77,7 +79,8 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       mixCount: ai?.mixCount ?? 0,
       mixReason: ai?.reason ?? MixReasonKind.library,
       recentStyle: ai?.recentStyle,
-      partOfDay: partOfDayAt(ref.read(clockProvider).now().hour),
+      partOfDay: partOfDayAt(loadedAt.hour),
+      loadedAt: loadedAt,
     );
   }
 

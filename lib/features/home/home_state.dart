@@ -88,6 +88,7 @@ class HomeState {
     this.mixReason = MixReasonKind.library,
     this.recentStyle,
     this.partOfDay = PartOfDay.evening,
+    this.loadedAt,
   });
 
   final bool hasMusicAccess;
@@ -117,6 +118,9 @@ class HomeState {
 
   /// Now, for "for this evening" in the reason line.
   final PartOfDay partOfDay;
+
+  /// When this was loaded.
+  final DateTime? loadedAt;
 
   bool get hasNoSongs => songCount == 0;
 }
