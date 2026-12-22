@@ -107,7 +107,16 @@ class FloatSilenceSkippingTest {
     fun `the app's step leaves out only what is under -60 dBFS, in 16-bit and float sound`() {
         for (encoding in listOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT)) {
             for (dbfs in listOf(-32.0, -50.0, -59.0)) assertEquals("$dbfs dBFS", 0.0, skippedSeconds(encoding, dbfs, 5.0), 0.0)
-            for (dbfs in listOf(-61.0, -90.0)) assertEquals("$dbfs dBFS", 3.92, skippedSeconds(encoding, dbfs, 5.0), 0.01)
+            for (dbfs in listOf(-61.0, -90.0)) assertEquals("$dbfs dBFS", 4.0, skippedSeconds(encoding, dbfs, 5.0), 0.01)
+        }
+    }
+
+    @Test
+    fun `the app's step leaves a rest under 1 s whole, and 1 s of every longer one`() {
+        for (encoding in listOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT)) {
+            for ((rest, skipped) in listOf(0.25 to 0.0, 0.95 to 0.0, 1.2 to 0.2, 2.0 to 1.0, 40.0 to 39.0)) {
+                assertEquals("$rest s", skipped, skippedSeconds(encoding, -90.0, rest), 0.01)
+            }
         }
     }
 

@@ -119,7 +119,7 @@ class EdgeSilenceTest {
         assertTrue(skipsSilence)
         jump(0)
         assertTrue(skipsSilence)
-        playTo(1_500)
+        playTo(2_500)
         assertFalse(skipsSilence)
     }
 

@@ -4,28 +4,55 @@ import android.os.Handler
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import dev.musicplayer.music_player.sound.SkippedSilence
 
 /**
  * Settings › Playback › "Skip silence": "Skips long quiet parts at the start and end of songs".
- * Media3's own silence skipping (SilenceSkippingAudioProcessor, already in the sound chain) would
- * also shorten quiet moments in the middle of a song, so it is only switched on:
+ * The sound chain's silence step (Media3's, with the values of [SkippedSilence]) would also shorten
+ * quiet moments in the middle of a song, so it is only switched on:
  * - from the start of each song (also after a jump back to it) until the music begins: once
- *   nothing was skipped for [START_SETTLE_MS] (and the song has played that long) the start is over.
+ *   nothing was skipped for [START_SETTLE_MS] (and the song is past [MIN_START_MS]) the start is over.
  *   Media3 reports a skip only when it is over, however long it was, so while it goes on it is seen
  *   by the position, which runs ahead of the clock ([isSkipping]);
  * - in the last [END_WINDOW_MS] of each song.
- * Media3 does not drop the silence completely: it keeps a short part of it (at most 2 s).
+ * [SkippedSilence.KEPT_MS] of each silence stays. All times here are times in the song, as there, so
+ * the rule is the same at every speed.
  */
 object EdgeSilenceRule {
-    const val START_SETTLE_MS = 1_000L
+    /**
+     * The start lasts at least this long, because the first skip of a silent start shows only once 0.5 s of it (half
+     * of [SkippedSilence.KEPT_MS]) has gone to the output. After a change of song that takes longer: Media3 sets the
+     * speed again then and empties the sound chain for it, so up to 1.1 s of the silence plays first and the 0.5 s
+     * after it. The rest of the 2 s is for a short sound before the silence (a click).
+     */
+    const val MIN_START_MS = 2_000L
+
+    /**
+     * After this long without a skip the silence is over. Longer than the time between two skips in one
+     * silence (a check, 0.25 s). Not longer than what is kept of a silence: then one long rest would keep the
+     * start going until the next one, and a song of single notes would lose a part of all its long rests.
+     */
+    const val START_SETTLE_MS = SkippedSilence.KEPT_MS
+
+    /** A jump to here or before plays the start again. */
+    const val AT_START_MS = 1_000L
+
+    /**
+     * Must hold the end's whole silence, or a part of it plays. A silence is worked through in one go once this
+     * is switched on, and switching on takes at most a check (0.25 s) and what the output holds (under 1 s):
+     * 2.5 s of the song at speed 2. The rest is room for a long quiet end; more would take in more of the music.
+     */
     const val END_WINDOW_MS = 15_000L
 
-    /** As much skipped silence as Media3 reports, so the short gaps between notes don't count. */
+    /**
+     * The position ran ahead by at least this: more than its own jitter, and less than the one step
+     * ([SkippedSilence.STEP_MS]) that a short skip or a slow decoder gives between two checks.
+     */
     const val MIN_SKIPPED_MS = 300L
 
-    /** Whether the song is still in its quiet start: [msSinceLastSkip] counts from the song's start or the last skip. */
-    fun isStillStarting(positionMs: Long, msSinceLastSkip: Long): Boolean =
-        positionMs < START_SETTLE_MS || msSinceLastSkip < START_SETTLE_MS
+    /** Whether the song is still in its quiet start: [songMsSinceLastSkip] counts from the song's start or the last skip. */
+    fun isStillStarting(positionMs: Long, songMsSinceLastSkip: Float): Boolean =
+        positionMs < MIN_START_MS || songMsSinceLastSkip < START_SETTLE_MS
 
     /** Whether silence was skipped while the song went on by [movedMs] in [elapsedMs] at this [speed]. */
     fun isSkipping(movedMs: Long, elapsedMs: Long, speed: Float): Boolean = movedMs - elapsedMs * speed >= MIN_SKIPPED_MS
@@ -66,7 +93,7 @@ class EdgeSilenceSkipper(
         update()
     }
 
-    private fun isAtStart(positionMs: Long) = positionMs <= EdgeSilenceRule.START_SETTLE_MS
+    private fun isAtStart(positionMs: Long) = positionMs <= EdgeSilenceRule.AT_START_MS
 
     private fun startAgain() {
         isStarting = true
@@ -74,7 +101,8 @@ class EdgeSilenceSkipper(
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-        if (isPlaying) lastSkipAtMs = maxOf(lastSkipAtMs, nowMs() - EdgeSilenceRule.START_SETTLE_MS / 2)
+        // The time of a pause does not count: a skip that goes on gets its time to show again.
+        if (isPlaying) lastSkipAtMs = nowMs()
         update()
     }
 
@@ -83,12 +111,13 @@ class EdgeSilenceSkipper(
         handler.removeCallbacks(tick)
         val positionMs = player.currentPosition
         val now = nowMs()
-        if (EdgeSilenceRule.isSkipping(positionMs - checkedPositionMs, now - checkedAtMs, player.playbackParameters.speed)) {
+        val speed = player.playbackParameters.speed
+        if (EdgeSilenceRule.isSkipping(positionMs - checkedPositionMs, now - checkedAtMs, speed)) {
             lastSkipAtMs = now
         }
         checkedAtMs = now
         checkedPositionMs = positionMs
-        if (isStarting) isStarting = EdgeSilenceRule.isStillStarting(positionMs, now - lastSkipAtMs)
+        if (isStarting) isStarting = EdgeSilenceRule.isStillStarting(positionMs, (now - lastSkipAtMs) * speed)
         val durationMs = player.duration.takeIf { it > 0 }
         val shouldSkip = EdgeSilenceRule.shouldSkip(isOn(), isStarting, positionMs, durationMs)
         if (player.skipSilenceEnabled != shouldSkip) player.skipSilenceEnabled = shouldSkip

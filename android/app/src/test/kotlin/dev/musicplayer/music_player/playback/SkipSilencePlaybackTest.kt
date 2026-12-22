@@ -88,6 +88,8 @@ class SkipSilencePlaybackTest {
     /** A clean recording's own noise. */
     private fun recordedQuiet(seconds: Double) = Part(seconds, db(-66.0), isNoise = true)
 
+    private val note = Part(0.3, A)
+
     /** [bits] 16: the sound goes through the silence step as 16-bit, 24: as float. */
     private fun play(vararg songs: List<Part>, speed: Float = 1f, secondRate: Int = RATE, bits: Int = 16) {
         val files = songs.mapIndexed { i, parts -> wavFile("$i.wav", parts, if (i == 1) secondRate else RATE, bits) }
@@ -220,8 +222,8 @@ class SkipSilencePlaybackTest {
                 A to all(10.0 / speed),
                 0f to all(3.0 / speed),
                 A to all(15.0 / speed),
-                // The end of the first song and the start of the second.
-                0f to atMost(2.6 / speed),
+                // Of the first song's end 1 s, of the second one's start up to 2 s (EdgeSilenceRule.MIN_START_MS).
+                0f to atMost(3.1 / speed),
                 B to all(20.0 / speed),
                 from = from,
             )
@@ -234,7 +236,7 @@ class SkipSilencePlaybackTest {
             val from = outputs.heard.size
             play(listOf(Part(20.0, A), quiet(6.0)), songB, listOf(Part(20.0, A)), secondRate = rate)
             playToEnd(200.0)
-            assertHeard(A to all(20.0), 0f to atMost(2.6), B to all(20.0), A to all(20.0), from = from)
+            assertHeard(A to all(20.0), 0f to atMost(3.1), B to all(20.0), A to all(20.0), from = from)
         }
     }
 
@@ -318,7 +320,7 @@ class SkipSilencePlaybackTest {
             val from = outputs.heard.size
             play(listOf(start, Part(10.0, A)), bits = bits)
             playToEnd(seconds / 100 + 12.5)
-            assertHeard(0f to atMost(2.1), A to all(10.0), from = from)
+            assertHeard(0f to 0.9..1.1, A to all(10.0), from = from)
         }
     }
 
@@ -335,10 +337,52 @@ class SkipSilencePlaybackTest {
     fun aFadeOutIsHeardDownToSilence() {
         for (bits in listOf(16, 24)) for (speed in SPEEDS) {
             val from = outputs.heard.size
-            // It reaches -60 dBFS after 32 s; of the 4 s of silence after that, about 1 s stays.
+            // It reaches -60 dBFS after 32 s; of the 4 s of silence after that, 1 s stays.
             play(listOf(Part(20.0, 0.5f), Part(12.0, 0.5f, db(-60.0)), Part(4.0, db(-61.0), db(-80.0))), speed = speed, bits = bits)
             playToEnd(100.0)
             assertEquals("$bits bits, speed $speed", (20.0 + 12.0 + 1.0) / speed, heardSeconds(from), 0.4 / speed)
+        }
+    }
+
+    @Test
+    fun restsBetweenNotesStayWholeAtTheStartAndAtTheEnd() {
+        for (rest in listOf(0.25, 0.6, 0.9)) {
+            val notes = List(20) { listOf(note, quiet(rest)) }.flatten()
+            assertPlaysInFull(notes + Part(16.0, B) + notes.dropLast(1))
+        }
+    }
+
+    @Test
+    fun aRestHeldBackMakesNoGapWithASlowDecoder() {
+        val song = List(10) { listOf(note, quiet(0.9)) }.flatten() + note
+        for ((decoding, speed) in listOf(8.0 to 1f, 16.0 to 2f)) {
+            decodeSpeed = decoding
+            play(song, speed = speed)
+            assertEquals("speed $speed", secondsOf(song) / speed, playToEnd(60.0), 0.6)
+        }
+    }
+
+    @Test
+    fun ofLongRestsAtTheStartOnlyTheFirstOnesAreShortened() {
+        for (speed in SPEEDS) {
+            val from = outputs.heard.size
+            val rests = List(10) { listOf(note, quiet(2.5)) }.flatten()
+            play(rests + Part(20.0, B), speed = speed)
+            playToEnd(200.0)
+            val left = heard(from).filter { it.first == 0f }.map { it.second * speed }
+            assertEquals("speed $speed: $left", 10, left.size)
+            left.forEach { assertTrue("speed $speed: $left", it > 0.9) }
+            left.drop(2).forEach { assertEquals("speed $speed: $left", 2.5, it, 0.1) }
+        }
+    }
+
+    @Test
+    fun aSilenceAfterAClickIsSkippedToo() {
+        for (speed in SPEEDS) {
+            val from = outputs.heard.size
+            play(listOf(Part(0.2, A), quiet(8.0), Part(10.0, B)), speed = speed)
+            playToEnd(60.0)
+            assertHeard(A to all(0.2 / speed), 0f to atMost(1.1 / speed), B to all(10.0 / speed), from = from)
         }
     }
 

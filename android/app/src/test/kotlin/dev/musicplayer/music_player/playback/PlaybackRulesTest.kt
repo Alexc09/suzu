@@ -13,10 +13,10 @@ import org.junit.Test
 class PlaybackRulesTest {
     @Test
     fun skipSilenceRunsWhileTheSongStartsQuietly() {
-        assertTrue(EdgeSilenceRule.isStillStarting(positionMs = 200, msSinceLastSkip = 5_000))
+        assertTrue(EdgeSilenceRule.isStillStarting(positionMs = 200, songMsSinceLastSkip = 5_000f))
         // Ten seconds of silence skipped: the position is past the start, but Media3 skipped just now.
-        assertTrue(EdgeSilenceRule.isStillStarting(positionMs = 10_000, msSinceLastSkip = 100))
-        assertFalse(EdgeSilenceRule.isStillStarting(positionMs = 10_000, msSinceLastSkip = 1_000))
+        assertTrue(EdgeSilenceRule.isStillStarting(positionMs = 10_000, songMsSinceLastSkip = 100f))
+        assertFalse(EdgeSilenceRule.isStillStarting(positionMs = 10_000, songMsSinceLastSkip = 1_000f))
     }
 
     @Test
