@@ -1,9 +1,8 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../platform/models.dart';
 import '../../platform/player_service.dart';
 import 'clear_added_songs.dart';
 import 'playback_session.dart';
@@ -15,14 +14,17 @@ import 'song_queue_items.dart';
 mixin QueueSongEdits on Notifier<PlaybackSession> {
   PlayerService get player;
 
-  /// What the user adds while the order of the list asked for last is worked out.
+  /// What the user adds, for a list whose order is being worked out meanwhile.
   AddedMeanwhile get addedMeanwhile;
+
+  /// Runs what reads the queue and then changes it, with no other edit in between.
+  Future<T> editQueue<T>(Future<T> Function() edit);
 
   /// Puts [songId] right after the current song and marks it "added by you"; a song already in
   /// the queue is moved there (spec §6.10). Throws [SongIsPlayingException] for the song that
   /// plays now. Returns the undo, which does nothing when the queue changed since in a way that
   /// makes it unsafe (the user acted again, or the song already played).
-  Future<Future<void> Function()> playNext(int songId) async {
+  Future<Future<void> Function()> playNext(int songId) => editQueue(() async {
     final playerState = await player.getState();
     if (playerState.currentSongId == songId) {
       throw const SongIsPlayingException();
@@ -40,14 +42,15 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
       }
       await player.insertNext([queueItemForSong(songs.single)]);
     }
+    final after = [...queue];
+    if (existing >= 0) after.removeAt(existing);
+    after.insert(target, songId);
     state = state.copyWith(addedByYouSongIds: {...state.addedByYouSongIds, songId});
     final forget = addedMeanwhile.addNext({songId});
-    return () async {
+    return () => editQueue(() async {
       final now = await player.getState();
-      // The song already moved on or played: nothing safe to undo.
-      if (target >= now.queueSongIds.length || now.queueSongIds[target] != songId) {
-        return;
-      }
+      // The user acted again, or the song plays or played: nothing safe to undo.
+      if (!_isUntouched(now, after, from: target, wasEmpty: !playerState.hasQueue)) return;
       if (existing >= 0) {
         await player.moveItem(target, existing);
       } else {
@@ -57,15 +60,24 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
       if (!wasAdded) {
         state = state.copyWith(addedByYouSongIds: {...state.addedByYouSongIds}..remove(songId));
       }
-    };
-  }
+    });
+  });
+
+  /// Whether the queue still is [after], as an edit left it, with playback not yet in the part
+  /// [from] that place on. In a queue that was empty before, the first song added is current.
+  static bool _isUntouched(
+    PlayerState now,
+    List<int> after, {
+    required int from,
+    required bool wasEmpty,
+  }) => (wasEmpty || now.currentIndex < from) && listEquals(now.queueSongIds, after);
 
   /// Puts [songIds] right after the current song, in order, as "added by you" (More like this ›
   /// "Play these next", Play next of several songs). Songs already in the queue after the
   /// current one are moved. The current song is skipped. One queue change for the whole list,
   /// like [playNext] for each; with no queue they become the queue, the first one current.
   /// Returns the undo, or null when there was nothing to add (only the current song).
-  Future<Future<void> Function()?> playAllNext(List<int> songIds) async {
+  Future<Future<void> Function()?> playAllNext(List<int> songIds) => editQueue(() async {
     final playerState = await player.getState();
     final added = {...songIds}..remove(playerState.currentSongId);
     if (added.isEmpty) return null;
@@ -93,12 +105,12 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
       newlyAdded: added.difference(addedBefore),
       forget: forget,
     );
-  }
+  });
 
   /// Puts [songIds] last in the queue, in order, in one change (Add to end of queue of several
   /// songs). The current song is skipped. Returns the undo, or null when there was nothing to
   /// add (only the current song).
-  Future<Future<void> Function()?> addAllToEnd(List<int> songIds) async {
+  Future<Future<void> Function()?> addAllToEnd(List<int> songIds) => editQueue(() async {
     final playerState = await player.getState();
     final added = [
       for (final id in {...songIds})
@@ -123,7 +135,7 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
       newlyAddedToEnd: added.toSet().difference(endBefore),
       forget: forget,
     );
-  }
+  });
 
   /// Puts the songs from [fromIndex] on back to [before] (they are [after] now) and takes
   /// [newlyAdded] out of "added by you"; [forget] takes them out of [addedMeanwhile]. Does
@@ -137,37 +149,38 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
     required Set<int> newlyAdded,
     required void Function() forget,
     Set<int> newlyAddedToEnd = const {},
-  }) => () async {
-    final now = await player.getState();
-    final queue = now.queueSongIds;
-    if (wasEmpty) {
-      if (!listEquals(queue, after)) return;
-      await player.setQueue(const []);
-    } else {
-      if (!now.hasQueue ||
-          now.currentIndex >= fromIndex ||
-          queue.length < fromIndex ||
-          !listEquals(queue.sublist(fromIndex), after)) {
-        return;
-      }
-      final songs = await ref.read(libraryRepositoryProvider).songsByIds(before.toSet());
-      await player.replaceUpcoming(fromIndex, queueItemsInOrder(before, songs));
-    }
-    forget();
-    if (newlyAdded.isNotEmpty) {
-      state = state.copyWith(
-        addedByYouSongIds: {...state.addedByYouSongIds}..removeAll(newlyAdded),
-      );
-    }
-    if (newlyAddedToEnd.isNotEmpty) {
-      state = state.copyWith(
-        addedToEndSongIds: {...state.addedToEndSongIds}..removeAll(newlyAddedToEnd),
-      );
-    }
-  };
+  }) =>
+      () => editQueue(() async {
+        final now = await player.getState();
+        final queue = now.queueSongIds;
+        if (wasEmpty) {
+          if (!listEquals(queue, after)) return;
+          await player.setQueue(const []);
+        } else {
+          if (!now.hasQueue ||
+              now.currentIndex >= fromIndex ||
+              queue.length < fromIndex ||
+              !listEquals(queue.sublist(fromIndex), after)) {
+            return;
+          }
+          final songs = await ref.read(libraryRepositoryProvider).songsByIds(before.toSet());
+          await player.replaceUpcoming(fromIndex, queueItemsInOrder(before, songs));
+        }
+        forget();
+        if (newlyAdded.isNotEmpty) {
+          state = state.copyWith(
+            addedByYouSongIds: {...state.addedByYouSongIds}..removeAll(newlyAdded),
+          );
+        }
+        if (newlyAddedToEnd.isNotEmpty) {
+          state = state.copyWith(
+            addedToEndSongIds: {...state.addedToEndSongIds}..removeAll(newlyAddedToEnd),
+          );
+        }
+      });
 
   /// Puts [songId] last in the queue (spec §6.10). Returns its 1-based place and the undo.
-  Future<(int place, Future<void> Function() undo)> addToEnd(int songId) async {
+  Future<(int place, Future<void> Function() undo)> addToEnd(int songId) => editQueue(() async {
     final playerState = await player.getState();
     if (playerState.currentSongId == songId) {
       throw const SongIsPlayingException();
@@ -181,22 +194,23 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
     final forget = addedMeanwhile.addToEnd({songId});
     return (
       index + 1,
-      () async {
+      () => editQueue(() async {
         final now = await player.getState();
-        if (index < now.queueSongIds.length && now.queueSongIds[index] == songId) {
-          await player.removeItem(index);
-          forget();
-          if (!wasMarked) {
-            state = state.copyWith(addedToEndSongIds: {...state.addedToEndSongIds}..remove(songId));
-          }
+        // As in [playNext].
+        final after = [...playerState.queueSongIds, songId];
+        if (!_isUntouched(now, after, from: index, wasEmpty: !playerState.hasQueue)) return;
+        await player.removeItem(index);
+        forget();
+        if (!wasMarked) {
+          state = state.copyWith(addedToEndSongIds: {...state.addedToEndSongIds}..remove(songId));
         }
-      },
+      }),
     );
-  }
+  });
 
   /// Queue › Clear: takes the "added by you" songs after the current one out in one change.
   /// Returns how many went and the undo.
-  Future<(int count, Future<void> Function() undo)> clearAddedByYou() async {
+  Future<(int count, Future<void> Function() undo)> clearAddedByYou() => editQueue(() async {
     final cleared = await clearAddedSongs(
       player,
       ref.read(libraryRepositoryProvider),
@@ -212,30 +226,41 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
     final putBack = addedMeanwhile.remove(songIds);
     return (
       songIds.length,
-      () async {
+      () => editQueue(() async {
         if (!await cleared.undo()) return;
         putBack();
         state = state.copyWith(
           addedByYouSongIds: {...state.addedByYouSongIds, ...songIds},
           addedToEndSongIds: {...state.addedToEndSongIds, ...wereAddedToEnd},
         );
-      },
+      }),
     );
+  });
+
+  /// Removes the song at [index] of the queue as it is now (not the current one), also when an
+  /// edit that still runs gives it another place. The undo puts it back at the same place; it does
+  /// nothing when the queue has other songs or another order by then.
+  Future<Future<void> Function()> removeAt(int index) {
+    final queueNow = player.state.queueSongIds;
+    RangeError.checkValidIndex(index, queueNow, 'index');
+    final songId = queueNow[index];
+    return editQueue(() => _remove(songId, index));
   }
 
-  /// Removes the song at [index] of the queue (not the current one). The undo puts it back at
-  /// the same place.
-  Future<Future<void> Function()> removeAt(int index) async {
+  Future<Future<void> Function()> _remove(int songId, int shownIndex) async {
     final playerState = await player.getState();
-    RangeError.checkValidIndex(index, playerState.queueSongIds, 'index');
+    final queue = playerState.queueSongIds;
+    final index = _placeNearest(queue, songId, shownIndex);
+    // Another edit took it out already.
+    if (index < 0) return () async {};
     if (index == playerState.currentIndex) throw const SongIsPlayingException();
-    final songId = playerState.queueSongIds[index];
     final songs = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
     if (songs.isEmpty) throw StateError('Song $songId is not in the library.');
     final item = queueItemForSong(songs.single);
     final wasAdded = state.addedByYouSongIds.contains(songId);
     final wasAddedToEnd = state.addedToEndSongIds.contains(songId);
     await player.removeItem(index);
+    final left = [...queue]..removeAt(index);
     final putBack = addedMeanwhile.remove({songId});
     if (wasAdded || wasAddedToEnd) {
       state = state.copyWith(
@@ -243,12 +268,9 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
         addedToEndSongIds: wasAddedToEnd ? ({...state.addedToEndSongIds}..remove(songId)) : null,
       );
     }
-    return () async {
-      await player.append([item]);
-      final now = await player.getState();
-      final last = now.queueSongIds.length - 1;
-      final target = min(index, last);
-      if (target != last) await player.moveItem(last, target);
+    return () => editQueue(() async {
+      if (!listEquals((await player.getState()).queueSongIds, left)) return;
+      await player.replaceRange(index, index, [item]);
       putBack();
       if (wasAdded || wasAddedToEnd) {
         state = state.copyWith(
@@ -256,7 +278,18 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
           addedToEndSongIds: wasAddedToEnd ? {...state.addedToEndSongIds, songId} : null,
         );
       }
-    };
+    });
+  }
+
+  /// The place of [songId] in [queue] that is nearest to [index]; -1 when it is not there. A song
+  /// can be in the queue more than once.
+  static int _placeNearest(List<int> queue, int songId, int index) {
+    var nearest = -1;
+    for (var i = 0; i < queue.length; i++) {
+      if (queue[i] != songId) continue;
+      if (nearest < 0 || (i - index).abs() < (nearest - index).abs()) nearest = i;
+    }
+    return nearest;
   }
 }
 

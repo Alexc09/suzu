@@ -7,6 +7,7 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/sound_repository.dart';
 
 import 'package:music_player/features/player_bar/player_controller.dart';
+import 'package:music_player/platform/models.dart';
 
 import 'player_test_kit.dart';
 
@@ -253,6 +254,24 @@ void main() {
       expect(h.session.addedToEndSongIds, isEmpty);
     });
 
+    test('Play next before the saved queue is back goes into that queue, with its mark', () async {
+      final saved = player.queue;
+      await pumpEventQueue();
+      await player.setQueue(const []);
+      player
+        ..savedQueue = (items: saved, index: 2, positionMs: 0, repeatMode: RepeatMode.off)
+        ..restoreHold = Completer<void>();
+      h.container.invalidate(playerControllerProvider);
+      final adding = h.controller.playNext(ids[18]);
+      await pumpEventQueue();
+      player.restoreHold!.complete();
+      await adding;
+      await pumpEventQueue();
+      expect(h.queue, [...listA.take(3), ids[18], ...listA.skip(3)]);
+      expect(h.session.listName, 'Rainy Day Mix');
+      expect(h.session.addedByYouSongIds, {ids[18]});
+    });
+
     test('it does not take the place of a list that is just starting', () async {
       player.getStateHold = Completer<void>();
       h.container.invalidate(playerControllerProvider);
@@ -294,6 +313,20 @@ void main() {
       expect(h.session.addedByYouSongIds, containsAll([ids[3]]));
       expect(h.session.addedToEndSongIds, {ids[26]});
       expect(h.session.shuffleKind, ShuffleKind.similarity);
+    });
+
+    test('a song added while the songs of the list are read comes along', () async {
+      await pumpEventQueue();
+      // Holds back every other read.
+      final reading = Completer<void>();
+      final busy = h.db.transaction(() => reading.future);
+      final playing = playListBShuffled();
+      await h.controller.playNext(ids[3]);
+      reading.complete();
+      await busy;
+      await playing;
+      expect(h.queue, unorderedEquals([...listB, ids[3]]));
+      expect(h.session.addedByYouSongIds, {ids[3]});
     });
 
     test('songs added before belong to the list before', () async {
