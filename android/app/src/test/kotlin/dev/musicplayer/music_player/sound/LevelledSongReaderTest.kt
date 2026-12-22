@@ -1,6 +1,12 @@
 package dev.musicplayer.music_player.sound
 
 import android.content.Context
+import android.net.Uri
+import dev.musicplayer.music_player.analysis.SineDecoder
+import dev.musicplayer.music_player.analysis.SongAnalyser
+import dev.musicplayer.music_player.analysis.SongPart
+import dev.musicplayer.music_player.analysis.job.AnalysisJobPlan
+import dev.musicplayer.music_player.analysis.job.AnalysisJobState
 import dev.musicplayer.music_player.bridge.LevelledSong
 import dev.musicplayer.music_player.bridge.LoudnessOrigin
 import dev.musicplayer.music_player.bridge.OutputSound
@@ -25,7 +31,14 @@ class LevelledSongReaderTest {
     private var tagGainDb: Double? = null
     private var output: SoundOutput? = outputWith(isOn = true, targetLufs = -14.0)
     private var inPlayer: SongLoudness? = null
-    private val reader = LevelledSongReader({ tagGainDb }, store, { output }, { inPlayer })
+    private var jobState = AnalysisJobState()
+    private val reader = LevelledSongReader(
+        { tagGainDb },
+        store,
+        { output },
+        { inPlayer },
+        { AnalysisJobPlan.loudnessFailure(jobState, it) },
+    )
 
     @Test
     fun aMeasuredSongIsBroughtToTheTarget() {
@@ -57,7 +70,7 @@ class LevelledSongReaderTest {
     @Test
     fun anUnmeasuredSongPlaysAsATypicalOne() {
         output = outputWith(isOn = true, targetLufs = -11.0)
-        assertEquals(LoudnessOrigin.ASSUMED, read().origin)
+        assertEquals(LoudnessOrigin.NOT_MEASURED_YET, read().origin)
         assertEquals(3.0, read().gainDb, 1e-9)
     }
 
@@ -94,16 +107,50 @@ class LevelledSongReaderTest {
     }
 
     @Test
+    fun aSilentSongIsNotSaidToBeMeasuredLater() {
+        val silence = SineDecoder(RuntimeEnvironment.getApplication(), seconds = 3, levelDb = null)
+        jobState = AnalysisJobPlan.addFillIn(jobState, emptyList(), emptyList(), listOf(MEDIA_ID), emptySet(), true)
+        assertEquals(LoudnessOrigin.NOT_MEASURED_YET, read().origin)
+
+        // What AnalysisWorker does with the song.
+        val song = SongAnalyser(silence, lazy { error("no models") }).analyse(Uri.EMPTY, setOf(SongPart.LOUDNESS))
+        assertEquals(0, song.extras.loudnessVersion)
+        jobState = AnalysisJobPlan.finished(jobState, MEDIA_ID, false, SongPart.toMask(song.failedParts.keys))
+        assertEquals(LoudnessOrigin.SILENT_OR_TOO_SHORT, read().origin)
+
+        // A tag still gives it a loudness.
+        tagGainDb = 4.0
+        assertEquals(LoudnessOrigin.TAG, read().origin)
+    }
+
+    @Test
+    fun aSongWhoseAnalysisFailedIsNotSaidToBeMeasuredLater() {
+        jobState = AnalysisJobPlan.add(jobState, listOf(MEDIA_ID), emptySet(), true)
+        assertEquals(LoudnessOrigin.NOT_MEASURED_YET, read().origin)
+        jobState = AnalysisJobPlan.finished(jobState, MEDIA_ID, hasFailed = true)
+        assertEquals(LoudnessOrigin.ANALYSIS_FAILED, read().origin)
+    }
+
+    @Test
+    fun aSongThatMissesAnotherPartOnlyWaits() {
+        // Its BPM/key failed. A trim made its loudness wait again: that is no failure either.
+        jobState = AnalysisJobPlan.addFillIn(jobState, emptyList(), listOf(MEDIA_ID), emptyList(), emptySet(), true)
+        jobState = AnalysisJobPlan.finished(jobState, MEDIA_ID, hasFailed = true)
+        jobState = AnalysisJobPlan.addFillIn(jobState, emptyList(), emptyList(), listOf(MEDIA_ID), emptySet(), true)
+        assertEquals(LoudnessOrigin.NOT_MEASURED_YET, read().origin)
+    }
+
+    @Test
     fun noAnswerForAnUnreadableFileOrAnOutputWithoutSettings() {
-        val unreadable = LevelledSongReader({ throw IOException("gone") }, store, { output }, { null })
+        val unreadable = LevelledSongReader({ throw IOException("gone") }, store, { output }, { null }, { null })
         assertNull(runBlocking { unreadable.read(SONG_ID, MEDIA_ID) })
         output = null
         assertNull(runBlocking { reader.read(SONG_ID, MEDIA_ID) })
     }
 
-    /** Song info's number against the sound that comes out of the player's own audio step. */
+    /** Song info's number against what the player's audio step does with only levelling on. */
     @Test
-    fun theGainShownIsTheGainHeard() {
+    fun theGainShownIsWhatLevellingDoes() {
         for (isOn in listOf(true, false)) for (target in listOf(-18.0, -14.0, -11.0)) {
             for (measured in listOf(null, -60.0, -24.5, -22.5, -14.0, -6.25)) for (tag in listOf(null, -9.0, 4.0)) {
                 store.saveMeasured(MEDIA_ID, measured)

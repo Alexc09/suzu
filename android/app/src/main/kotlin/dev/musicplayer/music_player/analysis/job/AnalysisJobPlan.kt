@@ -49,6 +49,15 @@ sealed interface AnalysisSchedule {
     data class Run(val requiresCharging: Boolean) : AnalysisSchedule
 }
 
+/** Why the job has no loudness of a song it was done with. */
+enum class LoudnessFailure {
+    /** The meter gave nothing: the song is silent or too short. */
+    NOT_MEASURABLE,
+
+    /** The whole song failed: a broken file, or shorter than one analysis window (about 2 s). */
+    SONG_FAILED,
+}
+
 /** What the job is doing, as Flutter shows it. */
 enum class JobActivity { IDLE, RUNNING, WAITING_FOR_CHARGING, PAUSED }
 
@@ -166,6 +175,20 @@ object AnalysisJobPlan {
     fun forgetFailuresOfOtherBuilds(state: AnalysisJobState, build: Long): AnalysisJobState =
         if (state.failuresBuild == build) state
         else state.copy(failed = emptySet(), failedParts = emptyMap(), failuresBuild = build)
+
+    /** Null when the song was measured, still waits, or was never queued. */
+    fun loudnessFailure(state: AnalysisJobState, id: Long): LoudnessFailure? = when {
+        (state.failedParts[id] ?: 0) and SongPart.LOUDNESS.mask != 0 -> LoudnessFailure.NOT_MEASURABLE
+        id in state.failed -> LoudnessFailure.SONG_FAILED
+        else -> null
+    }
+
+    /** The songs [now] has a [loudnessFailure] of and [before] had not. */
+    fun newLoudnessFailures(before: AnalysisJobState, now: AnalysisJobState): Set<Long> {
+        if (before.failed === now.failed && before.failedParts === now.failedParts) return emptySet()
+        return (now.failed + now.failedParts.keys)
+            .filterTo(HashSet()) { loudnessFailure(now, it) != null && loudnessFailure(before, it) == null }
+    }
 
     fun cancel(state: AnalysisJobState): AnalysisJobState =
         state.copy(

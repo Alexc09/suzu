@@ -1,5 +1,6 @@
 package dev.musicplayer.music_player
 
+import dev.musicplayer.music_player.analysis.job.AnalysisJobRepository
 import dev.musicplayer.music_player.analysis.chords.ChordWork
 import dev.musicplayer.music_player.backup.AutomaticBackupScheduler
 import dev.musicplayer.music_player.backup.BackgroundBackupGate
@@ -228,6 +229,7 @@ class MainActivity : FlutterActivity() {
             SongLoudnessStore.inThisProcess(applicationContext),
             SongTempoStore.of(applicationContext),
             Media3ReplayGainReader(applicationContext),
+            AnalysisJobRepository.get(applicationContext).state,
         )
         SoundHostApi.setUp(messenger, sound)
         soundBridge = sound

@@ -5419,18 +5419,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get songInfoLoudnessLabel => 'Loudness';
 
   @override
-  String songInfoLoudnessLouder(String loudness, String db) {
-    return '$loudness LUFS, played $db dB louder';
-  }
-
-  @override
-  String songInfoLoudnessQuieter(String loudness, String db) {
-    return '$loudness LUFS, played $db dB quieter';
-  }
-
-  @override
-  String songInfoLoudnessUnchanged(String loudness) {
-    return '$loudness LUFS, played as it is';
+  String songInfoLoudnessValue(String loudness) {
+    return '$loudness LUFS';
   }
 
   @override
@@ -5440,48 +5430,124 @@ class AppLocalizationsEn extends AppLocalizations {
   String get songInfoLoudnessCantMeasure => 'Can’t be measured';
 
   @override
-  String get songInfoLoudnessOnTarget => 'It is already as loud as your target.';
+  String get songInfoLoudnessFromTag => 'From the file’s ReplayGain tag';
 
   @override
-  String songInfoLoudnessStaysSofter(String limit, String db, String target) {
-    return 'Suzu turns a song up by $limit dB at most, so this one stays $db dB softer than your target of $target LUFS.';
+  String songInfoLoudnessDbLouder(String db) {
+    return '$db dB louder';
   }
 
   @override
-  String songInfoLoudnessStaysLouder(String limit, String db, String target) {
-    return 'Suzu turns a song down by $limit dB at most, so this one stays $db dB louder than your target of $target LUFS.';
+  String songInfoLoudnessDbQuieter(String db) {
+    return '$db dB quieter';
+  }
+
+  @override
+  String songInfoLoudnessTarget(String target, String name) {
+    return 'your target of $target LUFS ($name)';
+  }
+
+  @override
+  String songInfoLoudnessTargetUnnamed(String target) {
+    return 'your target of $target LUFS';
+  }
+
+  @override
+  String songInfoLoudnessReaches(String when, String change, String output, String target) {
+    String _temp0 = intl.Intl.selectLogic(when, {'later': 'will make', 'other': 'makes'});
+    return 'Loudness levelling $_temp0 it $change on $output, to reach $target.';
+  }
+
+  @override
+  String songInfoLoudnessMostAdded(
+    String when,
+    String change,
+    String output,
+    String missing,
+    String target,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(when, {'later': 'will make', 'other': 'makes'});
+    return 'Loudness levelling $_temp0 it $change on $output, the most Suzu adds. It stays $missing than $target.';
+  }
+
+  @override
+  String songInfoLoudnessMostTaken(
+    String when,
+    String change,
+    String output,
+    String missing,
+    String target,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(when, {'later': 'will make', 'other': 'makes'});
+    return 'Loudness levelling $_temp0 it $change on $output, the most Suzu takes away. It stays $missing than $target.';
+  }
+
+  @override
+  String songInfoLoudnessOnTarget(String target) {
+    return 'Already at $target, so loudness levelling leaves it as it is.';
   }
 
   @override
   String songInfoLoudnessOff(String output) {
-    return 'Loudness levelling is off for $output.';
+    return 'Loudness levelling is off for $output, so it doesn’t change this song.';
   }
-
-  @override
-  String get songInfoLoudnessFromTag =>
-      'From the file’s ReplayGain tag, a loudness value saved inside the file.';
 
   @override
   String get songInfoLoudnessNextStart => 'This starts the next time you play the song.';
 
   @override
-  String get songInfoLoudnessMeasuredLater => 'Suzu measures it when it analyses the song.';
-
-  @override
-  String get songInfoLoudnessTooQuiet => 'The song is silent or too short.';
-
-  @override
-  String get songInfoLoudnessAssumedUnchanged => 'Now it is played as it is.';
-
-  @override
-  String songInfoLoudnessAssumedLouder(String db, String loudness) {
-    return 'Now it is played $db dB louder, as if it were $loudness LUFS.';
+  String songInfoLoudnessUnknownUnchanged(String why) {
+    String _temp0 = intl.Intl.selectLogic(why, {
+      'silent': 'This song is silent or too short to measure, so',
+      'failed': 'Suzu couldn’t analyse this song, so',
+      'other': 'Suzu measures it when it analyses the song. Until then',
+    });
+    return '$_temp0 loudness levelling leaves it as it is.';
   }
 
   @override
-  String songInfoLoudnessAssumedQuieter(String db, String loudness) {
-    return 'Now it is played $db dB quieter, as if it were $loudness LUFS.';
+  String songInfoLoudnessUnknownChanged(String why, String change, String loudness) {
+    String _temp0 = intl.Intl.selectLogic(why, {
+      'silent': 'This song is silent or too short to measure, so',
+      'failed': 'Suzu couldn’t analyse this song, so',
+      'other': 'Suzu measures it when it analyses the song. Until then',
+    });
+    return '$_temp0 loudness levelling makes it $change, as if it were $loudness LUFS.';
   }
+
+  @override
+  String songInfoLoudnessUnknownOff(String why, String output) {
+    String _temp0 = intl.Intl.selectLogic(why, {
+      'silent': 'This song is silent or too short to measure.',
+      'failed': 'Suzu couldn’t analyse this song.',
+      'other': 'Suzu measures it when it analyses the song.',
+    });
+    return '$_temp0 Loudness levelling is off for $output, so it doesn’t change this song.';
+  }
+
+  @override
+  String get songInfoLoudnessUnit => 'LUFS is the unit for how loud a song sounds on average.';
+
+  @override
+  String get songInfoLoudnessScaleQuieter => 'Quieter';
+
+  @override
+  String get songInfoLoudnessScaleLouder => 'Louder';
+
+  @override
+  String get songInfoLoudnessKeyFile => 'The file';
+
+  @override
+  String get songInfoLoudnessKeyAfter => 'After levelling';
+
+  @override
+  String get songInfoLoudnessKeyAfterNextStart => 'After levelling, from the next play';
+
+  @override
+  String get songInfoLoudnessKeyTarget => 'Your target';
+
+  @override
+  String get songInfoLoudnessSettings => 'Loudness levelling settings';
 
   @override
   String tagFixFamilyTagRemoved(String tag) {

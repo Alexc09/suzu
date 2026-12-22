@@ -1,6 +1,7 @@
 package dev.musicplayer.music_player.backup
 
 import android.content.Context
+import dev.musicplayer.music_player.analysis.job.AnalysisJobRepository
 import dev.musicplayer.music_player.bridge.BackgroundBackupJobHostApi
 import dev.musicplayer.music_player.bridge.BackgroundBackupOutcome
 import dev.musicplayer.music_player.bridge.BackupFolderBridge
@@ -60,6 +61,7 @@ class HeadlessBackupEngine(context: Context) : BackgroundBackupRunner {
             SongLoudnessStore.inThisProcess(context),
             SongTempoStore.of(context),
             Media3ReplayGainReader(context),
+            AnalysisJobRepository.get(context).state,
         )
         SoundHostApi.setUp(messenger, sound)
         BackgroundBackupJobHostApi.setUp(

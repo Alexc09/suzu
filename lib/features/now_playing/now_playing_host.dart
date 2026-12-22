@@ -54,6 +54,9 @@ abstract interface class NowPlayingHost {
   /// Opens the sheet "EQ & FX" (the equalizer page is one tap further).
   void openEffects(BuildContext context);
 
+  /// Opens the equalizer page at Loudness levelling.
+  void openLevelling(BuildContext context);
+
   /// Opens Settings at the group Chords; ends when the user comes back.
   Future<void> openChordSettings(BuildContext context);
 
@@ -106,6 +109,9 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
 
   @override
   void openEffects(BuildContext context) => _unwired();
+
+  @override
+  void openLevelling(BuildContext context) => _unwired();
 
   @override
   Future<void> openChordSettings(BuildContext context) async => _unwired();

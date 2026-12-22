@@ -302,13 +302,16 @@ enum class EqFilterType(val raw: Int) {
 }
 
 /**
- * Where a song's loudness comes from: the file's ReplayGain tag, the phone's measurement, or
- * neither (a typical loudness is assumed).
+ * Where a song's loudness comes from: the file's ReplayGain tag or the phone's measurement. The
+ * other three have neither, so a typical loudness is assumed: the song was not measured yet, the
+ * meter heard nothing it can measure (silent or too short), or the song's analysis failed.
  */
 enum class LoudnessOrigin(val raw: Int) {
   TAG(0),
   MEASURED(1),
-  ASSUMED(2);
+  NOT_MEASURED_YET(2),
+  SILENT_OR_TOO_SHORT(3),
+  ANALYSIS_FAILED(4);
 
   companion object {
     private val pigeonValues = values()
@@ -5456,15 +5459,16 @@ class SoundEvents(private val binaryMessenger: BinaryMessenger, private val mess
   }
   /**
    * The answers of [SoundHostApi.getLevelledSong] may be different now: another output, switch,
-   * target or measurement, or the player started a song.
+   * target or measurement, or the player started a song. [mediaStoreId]: the only song it is
+   * about (it was measured, or can't be); null when it may be any song.
    */
-  suspend fun onLevellingChanged()
+  suspend fun onLevellingChanged(mediaStoreIdArg: Long?)
 {
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
     return suspendCancellableCoroutine { continuation ->
       val channelName = "dev.flutter.pigeon.music_player.SoundEvents.onLevellingChanged$separatedMessageChannelSuffix"
       val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
-      channel.send(null) {
+      channel.send(listOf(mediaStoreIdArg)) {
         if (it is List<*>) {
           if (it.size > 1) {
             continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))

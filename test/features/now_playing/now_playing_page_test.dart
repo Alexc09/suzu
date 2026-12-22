@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -794,16 +796,38 @@ void main() {
     );
     usePhoneWindow(tester);
     await start(tester);
-    final sound = FakeSoundService()..levelledSongs[ids.first] = levelled;
+    await tester.runAsync(
+      () => db.analysisQueries.updateAll({
+        ids.first: const SongAnalysisCompanion(
+          loudnessVersion: Value(1),
+          loudnessLufs: Value(-22.5),
+        ),
+      }),
+    );
+    final answer = Completer<void>();
+    final sound = FakeSoundService()
+      ..levelledSongs[ids.first] = levelled
+      ..levelledSongDelay = answer.future;
     addTearDown(sound.dispose);
     await tester.pumpWidget(app(overrides: [soundServiceProvider.overrideWithValue(sound)]));
     await settle(tester);
     await tapText(tester, 'Song info');
-    expect(find.text('−22.5 LUFS, played 8.5 dB louder'), findsOneWidget);
+    // The card is there before the file's tag is read, and nothing moves after.
+    expect(find.text('Loudness'), findsOneWidget);
+    final fileRow = tester.getTopLeft(find.text('File'));
+    answer.complete();
+    await settle(tester);
+    expect(find.text('−22.5 LUFS'), findsOneWidget);
+    expect(find.textContaining('makes it 8.5 dB louder on Phone speaker'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('File')), fileRow);
+    expect(
+      tester.getTopLeft(find.text('Loudness')).dy,
+      inExclusiveRange(tester.getTopLeft(find.text('Energy')).dy, fileRow.dy),
+    );
 
     sound.setLevelledSong(ids.first, levelled.copyWith(targetLufs: -18, gainDb: 4.5));
     await settle(tester);
-    expect(find.text('−22.5 LUFS, played 4.5 dB louder'), findsOneWidget);
+    expect(find.textContaining('4.5 dB louder'), findsOneWidget);
     await finish(tester);
   });
 

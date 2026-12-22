@@ -882,9 +882,10 @@ class SoundState {
   List<SoundOutput> outputs;
 }
 
-/// Where a song's loudness comes from: the file's ReplayGain tag, the phone's measurement, or
-/// neither (a typical loudness is assumed).
-enum LoudnessOrigin { tag, measured, assumed }
+/// Where a song's loudness comes from: the file's ReplayGain tag or the phone's measurement. The
+/// other three have neither, so a typical loudness is assumed: the song was not measured yet, the
+/// meter heard nothing it can measure (silent or too short), or the song's analysis failed.
+enum LoudnessOrigin { tag, measured, notMeasuredYet, silentOrTooShort, analysisFailed }
 
 /// How loud a song is and what loudness levelling does to it on the output in use.
 class LevelledSong {
@@ -972,8 +973,9 @@ abstract class SoundEvents {
   void onSoundStateChanged(SoundState state);
 
   /// The answers of [SoundHostApi.getLevelledSong] may be different now: another output, switch,
-  /// target or measurement, or the player started a song.
-  void onLevellingChanged();
+  /// target or measurement, or the player started a song. [mediaStoreId]: the only song it is
+  /// about (it was measured, or can't be); null when it may be any song.
+  void onLevellingChanged(int? mediaStoreId);
 }
 
 // Sound effects: one set for every song and output.

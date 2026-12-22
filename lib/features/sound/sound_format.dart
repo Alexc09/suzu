@@ -6,6 +6,7 @@ import '../../core/theme/app_icons.dart';
 import '../../data/sound/autoeq_index.dart';
 import '../../platform/models.dart';
 import '../../shared/sound/sound_output_name.dart';
+import '../../shared/sound/sound_target_name.dart';
 
 /// The Sound page's words for levels, frequencies and outputs (design tonal-sound.js `sgn`,
 /// `fHz`, `qTxt`).
@@ -82,11 +83,7 @@ class SoundFormat {
   };
 
   /// Quiet, Normal, Loud by their place in tuning's targets.
-  String targetName(int index) => switch (index) {
-    0 => l10n.soundTargetQuiet,
-    1 => l10n.soundTargetNormal,
-    _ => l10n.soundTargetLoud,
-  };
+  String targetName(int index) => soundTargetName(l10n, index);
 
   String fitName(AutoEqFit fit) => switch (fit) {
     AutoEqFit.overEar => l10n.autoEqFitOverEar,

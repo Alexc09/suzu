@@ -46,6 +46,7 @@ class NowPlayingSong {
     required this.artwork,
     required this.tags,
     this.longFile = LongFileState.short,
+    this.isLoudnessMeasured = false,
   });
 
   final Song song;
@@ -57,6 +58,9 @@ class NowPlayingSong {
   /// Mix or one piece, after the user's answer. The rule needs only the length and the name, so
   /// this is known before the song is analysed (bug hunt 2026-12-09).
   final LongFileState longFile;
+
+  /// The phone measured the song's loudness.
+  final bool isLoudnessMeasured;
 }
 
 final nowPlayingSongProvider = FutureProvider.autoDispose
@@ -113,6 +117,7 @@ final nowPlayingSongProvider = FutureProvider.autoDispose
         song: song,
         artwork: artwork,
         tags: tags,
+        isLoudnessMeasured: analysis?.loudnessLufs != null,
         longFile: LongFileState(
           guess: longFile,
           userSaysMix: userSaysMix([

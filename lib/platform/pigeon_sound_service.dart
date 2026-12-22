@@ -8,12 +8,12 @@ import 'sound_service.dart';
 /// [SoundService] backed by the Kotlin SoundBridge.
 class PigeonSoundService implements SoundService {
   PigeonSoundService({pg.SoundHostApi? hostApi}) : _hostApi = hostApi ?? pg.SoundHostApi() {
-    pg.SoundEvents.setUp(_SoundEventsReceiver(_states.add, () => _levellingChanges.add(null)));
+    pg.SoundEvents.setUp(_SoundEventsReceiver(_states.add, _levellingChanges.add));
   }
 
   final pg.SoundHostApi _hostApi;
   final _states = StreamController<SoundState>.broadcast();
-  final _levellingChanges = StreamController<void>.broadcast();
+  final _levellingChanges = StreamController<int?>.broadcast();
 
   @override
   Future<SoundState> read() async => soundStateFromBridge(await _hostApi.getSoundState());
@@ -50,7 +50,7 @@ class PigeonSoundService implements SoundService {
   }
 
   @override
-  Stream<void> get levellingChanges => _levellingChanges.stream;
+  Stream<int?> get levellingChanges => _levellingChanges.stream;
 
   void dispose() {
     pg.SoundEvents.setUp(null);
@@ -63,13 +63,13 @@ class _SoundEventsReceiver implements pg.SoundEvents {
   _SoundEventsReceiver(this._onState, this._onLevelling);
 
   final void Function(SoundState) _onState;
-  final void Function() _onLevelling;
+  final void Function(int?) _onLevelling;
 
   @override
   void onSoundStateChanged(pg.SoundState state) => _onState(soundStateFromBridge(state));
 
   @override
-  void onLevellingChanged() => _onLevelling();
+  void onLevellingChanged(int? mediaStoreId) => _onLevelling(mediaStoreId);
 }
 
 LevelledSong levelledSongFromBridge(pg.LevelledSong song) => LevelledSong(
@@ -77,7 +77,9 @@ LevelledSong levelledSongFromBridge(pg.LevelledSong song) => LevelledSong(
   origin: switch (song.origin) {
     pg.LoudnessOrigin.tag => LoudnessOrigin.tag,
     pg.LoudnessOrigin.measured => LoudnessOrigin.measured,
-    pg.LoudnessOrigin.assumed => LoudnessOrigin.assumed,
+    pg.LoudnessOrigin.notMeasuredYet => LoudnessOrigin.notMeasuredYet,
+    pg.LoudnessOrigin.silentOrTooShort => LoudnessOrigin.silentOrTooShort,
+    pg.LoudnessOrigin.analysisFailed => LoudnessOrigin.analysisFailed,
   },
   isLevellingOn: song.isLevellingOn,
   targetLufs: song.targetLufs,

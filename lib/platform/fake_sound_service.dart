@@ -148,19 +148,29 @@ class FakeSoundService implements SoundService {
   /// What [levelledSong] answers, by song id; a song that is not here can't be read. Kotlin works
   /// the gain out, so this fake does not: change it with [setLevelledSong].
   final Map<int, LevelledSong> levelledSongs = {};
-  final _levellingChanges = StreamController<void>.broadcast();
+  final _levellingChanges = StreamController<int?>.broadcast();
 
   @override
-  Future<LevelledSong?> levelledSong({required int songId, required int mediaStoreId}) async =>
-      levelledSongs[songId];
+  Future<LevelledSong?> levelledSong({required int songId, required int mediaStoreId}) async {
+    levelledSongCalls++;
+    await levelledSongDelay;
+    return levelledSongs[songId];
+  }
 
   @override
-  Stream<void> get levellingChanges => _levellingChanges.stream;
+  Stream<int?> get levellingChanges => _levellingChanges.stream;
 
-  /// Kotlin has another answer for [songId] now, and says so.
-  void setLevelledSong(int songId, LevelledSong song) {
+  /// How often [levelledSong] was asked: each time Kotlin reads the file's tags.
+  int levelledSongCalls = 0;
+
+  /// While set, [levelledSong] answers only once this is done, as when a file is slow to read.
+  Future<void>? levelledSongDelay;
+
+  /// Kotlin has another answer for [songId] now, and says so: for that song alone when
+  /// [mediaStoreId] is given, else for any song.
+  void setLevelledSong(int songId, LevelledSong song, {int? mediaStoreId}) {
     levelledSongs[songId] = song;
-    _levellingChanges.add(null);
+    _levellingChanges.add(mediaStoreId);
   }
 
   @override

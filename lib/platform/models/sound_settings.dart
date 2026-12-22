@@ -263,9 +263,10 @@ class SoundState {
   int get hashCode => Object.hash(activeOutputId, Object.hashAll(outputs));
 }
 
-/// Where a song's loudness comes from: the file's ReplayGain tag, the phone's measurement, or
-/// neither (a typical loudness is assumed).
-enum LoudnessOrigin { tag, measured, assumed }
+/// Where a song's loudness comes from: the file's ReplayGain tag or the phone's measurement. The
+/// other three have neither, so a typical loudness is assumed: the song was not measured yet, the
+/// meter heard nothing it can measure (silent or too short), or the song's analysis failed.
+enum LoudnessOrigin { tag, measured, notMeasuredYet, silentOrTooShort, analysisFailed }
 
 /// How loud a song is and what loudness levelling does to it on the output in use. Kotlin works
 /// it out with the player's own rules.
@@ -285,6 +286,9 @@ class LevelledSong {
 
   final double loudnessLufs;
   final LoudnessOrigin origin;
+
+  /// False: [loudnessLufs] is only assumed.
+  bool get isLoudnessKnown => origin == LoudnessOrigin.tag || origin == LoudnessOrigin.measured;
 
   /// The switch and target of the output in use.
   final bool isLevellingOn;
