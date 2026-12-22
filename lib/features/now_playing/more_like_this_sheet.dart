@@ -7,6 +7,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/list_skeleton.dart';
+import '../../core/widgets/own_route.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/song_cover.dart';
@@ -26,19 +27,42 @@ Future<void> showMoreLikeThisSheet(BuildContext context, int songId) => showAppB
 );
 
 /// The start of the "Play more like this" queue, with "Play these next".
-class MoreLikeThisSheet extends ConsumerWidget {
+class MoreLikeThisSheet extends ConsumerStatefulWidget {
   const MoreLikeThisSheet({super.key, required this.songId});
 
   final int songId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MoreLikeThisSheet> createState() => _MoreLikeThisSheetState();
+}
+
+class _MoreLikeThisSheetState extends ConsumerState<MoreLikeThisSheet> with OneActionAtATime {
+  Future<void> _playNext(List<int> songIds) async {
+    final messengerContext = Navigator.of(context).context;
+    await ref.read(nowPlayingHostProvider).playAllNext(songIds);
+    if (!mounted || !messengerContext.mounted) return;
+    final l10n = AppLocalizations.of(context);
+    closeOwnRoute(context);
+    showAppSnackBar(messengerContext, message: l10n.nowPlayingUpNext(songIds.length));
+  }
+
+  Future<void> _play(int songId) async {
+    // Read first: the sheet may be closed before the song is in the queue.
+    final player = ref.read(playerServiceProvider);
+    await ref.read(nowPlayingHostProvider).playAllNext([songId]);
+    // The song may have begun by itself while the sheet was open: it goes on.
+    if ((await player.getState()).currentSongId != songId) await player.skipToNext();
+    if (mounted) closeOwnRoute(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final songId = widget.songId;
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final title = ref.watch(songRowProvider(songId)).value?.title ?? '';
     final songs = ref.watch(moreLikeThisProvider(songId));
     final note = context.appText.note.copyWith(color: colors.onSurfaceVariant);
-    final host = ref.read(nowPlayingHostProvider);
     final words = ref.watch(tuningProvider).songTags;
     return BottomSheetFrame(
       title: l10n.nowPlayingMoreLikeThis,
@@ -50,13 +74,7 @@ class MoreLikeThisSheet extends ConsumerWidget {
             PillButton(
               label: l10n.nowPlayingPlayTheseNext,
               icon: AppIcons.playlistPlay,
-              onPressed: () async {
-                await host.playAllNext([for (final row in value) row.song.id]);
-                if (!context.mounted) return;
-                final messengerContext = Navigator.of(context).context;
-                Navigator.of(context).pop();
-                showAppSnackBar(messengerContext, message: l10n.nowPlayingUpNext(value.length));
-              },
+              onPressed: () => runAlone(() => _playNext([for (final row in value) row.song.id])),
             ),
           ],
         ),
@@ -75,13 +93,7 @@ class MoreLikeThisSheet extends ConsumerWidget {
                 pressedScale: 1,
                 // The title is in here, so the row itself reads only the closeness.
                 semanticLabel: l10n.nowPlayingPlaySong(row.song.title),
-                onTap: () async {
-                  // Read first: the sheet may be closed before the song is in the queue.
-                  final player = ref.read(playerServiceProvider);
-                  await host.playAllNext([row.song.id]);
-                  await player.skipToNext();
-                  if (context.mounted) Navigator.of(context).pop();
-                },
+                onTap: () => runAlone(() => _play(row.song.id)),
                 child: _MoreLikeRow(
                   song: row.song,
                   closeness: _closeness(l10n, words, row.similarity),
