@@ -114,8 +114,9 @@ Whisper uses 2 threads (`JOB_WHISPER_THREADS`), and tempo and key run on a third
 On battery the threads run at background priority. Results are saved 20 songs at a time (`analysis.saveBatchSongCount`),
 so the labels, mixes and Home update in steps. Results that waited while the app was closed
 are saved after the scan at its start, as Android may have given the songs other ids. The job's state is kept in a private `SharedPreferences` file.
-A song that fails is not tried again until the app is updated or its file changes, but a song whose file could not be
-opened (an SD card that was out) is tried again after the next app start. A result of a file that has changed since, by
+A song that fails is not tried again until the app is updated or its file changes. Two kinds are also tried once more
+after each app start: a song whose file could not be opened (an SD card that was out), and a song in which Android finds
+no length, as only the analysis measures it. A result of a file that has changed since, by
 a trim for example, is dropped, and the song is analysed again. When the storage is full, the job tries again later. A song the app crashed on twice counts as failed, so it can't
 close the app at every start (`AnalysisJobPlan.diedOn`; on Android 10 and older, where Android does not say why the app
 ended, after 5 ends during the same song).

@@ -319,6 +319,20 @@ class AnalysisJobPlanTest {
     }
 
     @Test
+    fun aSongWithoutALengthTheAppCrashedOnTwiceIsNotTriedAtTheNextStart() {
+        fun queued(state: AnalysisJobState) = AnalysisJobPlan.addFillIn(
+            state, emptyList(), emptyList(), emptyList(), emptySet(), true, lengthIds = listOf(5L),
+        )
+        // It failed once, and its next try ends the app.
+        val failed = AnalysisJobPlan.finished(queued(empty), 5L, hasFailed = true, isRetriedAtStart = true)
+        assertEquals(emptyList<Long>(), queued(failed).pending)
+        val retried = queued(AnalysisJobPlan.allowRetriesAtStart(failed))
+        assertEquals(listOf(5L), retried.pending)
+        val twice = (1..2).fold(retried) { state, _ -> AnalysisJobPlan.diedOn(state, 5L, ProcessEnd.CRASH) }
+        assertEquals(emptyList<Long>(), queued(AnalysisJobPlan.allowRetriesAtStart(twice)).pending)
+    }
+
+    @Test
     fun endsByAndroidNeverCountAndUnknownEndsOnlyAfterMany() {
         val waiting = empty.copy(pending = listOf(1L))
         assertEquals(waiting, (1..20).fold(waiting) { state, _ -> AnalysisJobPlan.diedOn(state, 1L, ProcessEnd.OTHER) })
@@ -352,7 +366,7 @@ class AnalysisJobPlanTest {
             fillIn = mapOf(2L to SongPart.LOUDNESS.mask),
             failed = setOf(4L, 5L),
             failedParts = mapOf(2L to SongPart.LANGUAGE.mask, 6L to SongPart.LANGUAGE.mask),
-            unreadable = setOf(4L, 5L),
+            retryAtStart = setOf(4L, 5L),
             deaths = mapOf(1L to 1, 3L to 1),
             totalCount = 2,
             fillInTotalCount = 1,
@@ -363,7 +377,7 @@ class AnalysisJobPlanTest {
             state.copy(
                 failed = setOf(5L),
                 failedParts = mapOf(6L to SongPart.LANGUAGE.mask),
-                unreadable = setOf(5L),
+                retryAtStart = setOf(5L),
                 deaths = mapOf(3L to 1),
             ),
             sameSound,

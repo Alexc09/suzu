@@ -44,7 +44,7 @@ class AnalysisJobRepository(
 
     private val mutableState = MutableStateFlow(
         storage.load().let { loaded ->
-            AnalysisJobPlan.forgetUnreadable(AnalysisJobPlan.forgetFailuresOfOtherBuilds(loaded, appBuild))
+            AnalysisJobPlan.allowRetriesAtStart(AnalysisJobPlan.forgetFailuresOfOtherBuilds(loaded, appBuild))
                 .also { if (it != loaded) storage.save(it) }
         },
     )
@@ -143,9 +143,9 @@ class AnalysisJobRepository(
      * says nothing about the song, which stays in the queue if it is there.
      */
     @Synchronized
-    fun markFailed(mediaStoreId: Long, isUnreadable: Boolean): Boolean {
+    fun markFailed(mediaStoreId: Long, isRetriedAtStart: Boolean): Boolean {
         if (isOfOldFile(mediaStoreId)) return false
-        update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = true, isUnreadable = isUnreadable) }
+        update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = true, isRetriedAtStart = isRetriedAtStart) }
         return true
     }
 

@@ -25,7 +25,7 @@ class PrefsAnalysisJobStorageTest {
 
     @Test
     fun theSongAtWorkAndTheCountsOfBadSongsAreThereAfterARestart() {
-        val state = AnalysisJobState(pending = listOf(1L), failed = setOf(3L), unreadable = setOf(3L), deaths = mapOf(1L to 1))
+        val state = AnalysisJobState(pending = listOf(1L), failed = setOf(3L), retryAtStart = setOf(3L), deaths = mapOf(1L to 1))
         val songAtWork = SongAtWork(1L, pid = 4321, startedAtMs = 1_700_000_000_000)
         PrefsAnalysisJobStorage(context).run {
             save(state)

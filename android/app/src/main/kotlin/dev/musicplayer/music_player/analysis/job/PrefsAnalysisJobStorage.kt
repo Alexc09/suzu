@@ -12,7 +12,7 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
         fillIn = parseCounts(prefs.getString(FILL_IN, null)),
         failed = ids(prefs.getString(FAILED, null)).toSet(),
         failedParts = parseCounts(prefs.getString(FAILED_PARTS, null)),
-        unreadable = ids(prefs.getString(UNREADABLE, null)).toSet(),
+        retryAtStart = ids(prefs.getString(RETRY_AT_START, null)).toSet(),
         deaths = parseCounts(prefs.getString(DEATHS, null)),
         failuresBuild = prefs.getLong(FAILURES_BUILD, 0L),
         doneCount = prefs.getInt(DONE, 0),
@@ -33,7 +33,7 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
             .putString(FILL_IN, counts(state.fillIn))
             .putString(FAILED, state.failed.joinToString(SEPARATOR))
             .putString(FAILED_PARTS, counts(state.failedParts))
-            .putString(UNREADABLE, state.unreadable.joinToString(SEPARATOR))
+            .putString(RETRY_AT_START, state.retryAtStart.joinToString(SEPARATOR))
             .putString(DEATHS, counts(state.deaths))
             .putLong(FAILURES_BUILD, state.failuresBuild)
             .putInt(DONE, state.doneCount)
@@ -105,7 +105,10 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
         const val PENDING = "pending"
         const val FAILED = "failed"
         const val FAILED_PARTS = "failedParts"
-        const val UNREADABLE = "unreadable"
+
+        /** Named when only files that could not be opened were in it. */
+        const val RETRY_AT_START = "unreadable"
+
         const val DEATHS = "deaths"
         const val AT_WORK_SONG = "atWorkSong"
         const val AT_WORK_PID = "atWorkPid"

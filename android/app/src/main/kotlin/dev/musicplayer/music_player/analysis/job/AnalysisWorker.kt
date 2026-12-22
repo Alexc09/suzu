@@ -163,33 +163,36 @@ class AnalysisWorker @JvmOverloads constructor(
         } catch (e: ResultNotWrittenException) {
             throw e
         } catch (e: AudioDecodeException) {
-            markFailed(mediaStoreId, e)
+            markFailed(mediaStoreId, parts, e)
         } catch (e: SongTooShortException) {
-            markFailed(mediaStoreId, e)
+            markFailed(mediaStoreId, parts, e)
         } catch (e: NonFiniteAnalysisException) {
             // Never handed to Flutter: NaN tags can't be saved, and one would block its whole batch.
-            markFailed(mediaStoreId, e)
+            markFailed(mediaStoreId, parts, e)
         } catch (e: OutOfMemoryError) {
             // A very long song (an hour-long mix) does not fit in the app's memory at 16 kHz. Its
             // buffers are gone once this returns, so the job goes on with the next song.
-            markFailed(mediaStoreId, e)
+            markFailed(mediaStoreId, parts, e)
         } catch (e: RuntimeException) {
             // One broken file must not stop the whole library (codec or ONNX Runtime errors).
-            markFailed(mediaStoreId, e)
+            markFailed(mediaStoreId, parts, e)
         }
     }
 
     /**
      * A failed full analysis, or every part of a failed fill-in, is not tried again until the app is
      * updated ([AnalysisJobPlan.forgetFailuresOfOtherBuilds]). A failed fill-in saves nothing, so
-     * its song keeps its old values. A song whose file can't be opened now (an SD card that is out) is tried
-     * again after the next app start ([AnalysisJobPlan.forgetUnreadable]), a changed one at once
-     * ([AnalysisJobRepository.songFilesChanged]).
+     * its song keeps its old values. Tried again after the next app start ([AnalysisJobPlan.allowRetriesAtStart]):
+     * a song whose file can't be opened now (an SD card that is out), and one in which Android finds no length, as
+     * it would stay at 0:00. A changed one is tried again at once ([AnalysisJobRepository.songFilesChanged]).
      */
-    private fun markFailed(mediaStoreId: Long, error: Throwable) {
-        val isUnreadable = !canOpen(uriOf(mediaStoreId))
-        Log.w(TAG, "Song $mediaStoreId could not be analysed (file opens: ${!isUnreadable}): ${error.javaClass.simpleName} ${error.message}")
-        if (!repository.markFailed(mediaStoreId, isUnreadable)) Log.i(TAG, "Song $mediaStoreId changed meanwhile: not counted as failed")
+    private fun markFailed(mediaStoreId: Long, parts: Set<SongPart>, error: Throwable) {
+        val uri = uriOf(mediaStoreId)
+        val isUnreadable = !canOpen(uri)
+        // Only an analysis that works out the tags measures the length.
+        val missesLength = SongPart.TAGS in parts && hasNoLength(uri)
+        Log.w(TAG, "Song $mediaStoreId could not be analysed (file opens: ${!isUnreadable}, length missing: $missesLength): ${error.javaClass.simpleName} ${error.message}")
+        if (!repository.markFailed(mediaStoreId, isUnreadable || missesLength)) Log.i(TAG, "Song $mediaStoreId changed meanwhile: not counted as failed")
     }
 
     private fun canOpen(uri: Uri): Boolean =
@@ -199,6 +202,15 @@ class AnalysisWorker @JvmOverloads constructor(
             false
         } catch (e: RuntimeException) {
             false // MediaStore throws several kinds for a volume that is out or a file it won't give.
+        }
+
+    /** Whether Android gives 0 or nothing for the length of the song at [uri]. */
+    private fun hasNoLength(uri: Uri): Boolean =
+        try {
+            applicationContext.contentResolver.query(uri, arrayOf(MediaStore.Audio.Media.DURATION), null, null, null)
+                ?.use { it.moveToFirst() && it.getLong(0) <= 0 } ?: false
+        } catch (e: RuntimeException) {
+            false // As in canOpen.
         }
 
     private fun uriOf(mediaStoreId: Long): Uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId)

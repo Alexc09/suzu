@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Resources
 import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -61,7 +62,7 @@ private class WordlessContext(base: Context) : ContextWrapper(base) {
     override fun getResources(): Resources = wordless
 }
 
-/** The files of all songs but song 1. */
+/** The files of all songs but song 1. Android finds no length in songs from [FIRST_WITHOUT_LENGTH] on. */
 class OneSongMissing : ContentProvider() {
     override fun onCreate() = true
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
@@ -69,10 +70,18 @@ class OneSongMissing : ContentProvider() {
         return ParcelFileDescriptor.open(File.createTempFile("song", null, context!!.cacheDir), ParcelFileDescriptor.MODE_READ_ONLY)
     }
     override fun getType(uri: Uri): String? = null
-    override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, order: String?): Cursor? = null
+    override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, order: String?): Cursor? {
+        val id = uri.lastPathSegment?.toLongOrNull() ?: return null
+        if (columns?.toList() != listOf(MediaStore.Audio.Media.DURATION)) return null
+        return MatrixCursor(columns).apply { addRow(arrayOf(if (id >= FIRST_WITHOUT_LENGTH) 0L else 180_000L)) }
+    }
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
     override fun delete(uri: Uri, where: String?, args: Array<String>?) = 0
     override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<String>?) = 0
+
+    companion object {
+        const val FIRST_WITHOUT_LENGTH = 100L
+    }
 }
 
 /** The real worker and scheduler on WorkManager's own threads; only the models are made up. */
@@ -385,6 +394,43 @@ class AnalysisWorkerTest {
         assertEquals(listOf(1L), analysed)
         assertEquals(setOf(2L), storage.saved.failed)
         assertEquals(setOf(1L), repository.waitingIds())
+    }
+
+    /** Asks for the tags of songs 5 and 100, the length of 101 and the tempo of 6 and 102, as Flutter does at every change. */
+    private fun askForEverything() {
+        addSongs(5L, 100L)
+        repository.update {
+            AnalysisJobPlan.addFillIn(it, emptyList(), listOf(6L, 102L), emptyList(), repository.waitingIds(), false, lengthIds = listOf(101L))
+        }
+        scheduler.apply()
+        waitForTheEnd()
+    }
+
+    @Test
+    fun aFailedSongWithoutALengthIsTriedOnceMoreAfterEachStart() {
+        Robolectric.setupContentProvider(OneSongMissing::class.java, MediaStore.AUTHORITY)
+        change { it.copy(onlyWhileCharging = false) }
+        whileAnalysing = { throw AudioDecodeException("the decoder failed") }
+        askForEverything()
+        assertEquals(setOf(5L, 6L, 100L, 101L, 102L), analysed.toSet())
+
+        repeat(2) {
+            analysed.clear()
+            repository = startOfTheApp()
+            scheduler = AnalysisJobScheduler(context, repository)
+            repeat(3) { askForEverything() }
+            assertEquals("once each; 102 only misses its tempo", listOf(100L, 101L), analysed.sorted())
+        }
+
+        // The decoder works again.
+        analysed.clear()
+        whileAnalysing = {}
+        repository = startOfTheApp()
+        scheduler = AnalysisJobScheduler(context, repository)
+        askForEverything()
+        assertEquals(setOf(100L, 101L), repository.waitingIds())
+        assertEquals(setOf(5L), storage.saved.failed)
+        assertEquals(setOf(6L, 102L), storage.saved.failedParts.keys)
     }
 
     @Test
