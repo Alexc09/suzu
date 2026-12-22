@@ -5592,7 +5592,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String analysisRunning(int done, int total) {
-    return '$done of $total songs analysed';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$done of $total songs analysed',
+      one: '$done of 1 song analysed',
+    );
+    return '$_temp0';
   }
 
   @override

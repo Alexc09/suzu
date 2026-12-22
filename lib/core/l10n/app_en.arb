@@ -1779,7 +1779,7 @@
   "libraryFilterInstruments": "Instruments",
   "@libraryFilterInstruments": { "description": "Filter songs group: Piano, Synth, Drums, Guitar, Violin." },
 
-  "analysisRunning": "{done} of {total} songs analysed",
+  "analysisRunning": "{total, plural, =1{{done} of 1 song analysed} other{{done} of {total} songs analysed}}",
   "@analysisRunning": { "placeholders": { "done": { "type": "int" }, "total": { "type": "int" } } },
   "analysisStarting": "{total, plural, =1{Starting to analyse 1 song} other{Starting to analyse {total} songs}}",
   "@analysisStarting": { "description": "Shown while analysis runs and no song is done yet.", "placeholders": { "total": { "type": "int" } } },

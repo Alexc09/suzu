@@ -7403,7 +7403,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisRunning.
   ///
   /// In en, this message translates to:
-  /// **'{done} of {total} songs analysed'**
+  /// **'{total, plural, =1{{done} of 1 song analysed} other{{done} of {total} songs analysed}}'**
   String analysisRunning(int done, int total);
 
   /// Shown while analysis runs and no song is done yet.
