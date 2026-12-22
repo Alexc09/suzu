@@ -25,7 +25,8 @@ internal fun interface SectionSource {
  *
  * Memory is bounded: at most [decoders] + 2 sections are held, and a section holds a limited number
  * of samples, whatever times a broken file gives them. A file whose times stand still or go back, or
- * whose sample rate or channels change, is not read this way.
+ * whose sample rate or channels change, is not read this way. Nor is one that can't jump: each
+ * section would be decoded from the song's start.
  */
 internal class SideBySideReader(
     private val source: SectionSource,
@@ -113,12 +114,15 @@ internal class SideBySideReader(
         var lastUs = Long.MIN_VALUE
         var sampleRate = 0
         var channels = 0
-        source.read((startUs - SETTLE_US).coerceAtLeast(0), thread::isInterrupted) { chunk ->
+        val fromUs = (startUs - SETTLE_US).coerceAtLeast(0)
+        source.read(fromUs, thread::isInterrupted) { chunk ->
+            val isFirstChunk = sampleRate == 0
+            if (isFirstChunk && chunk.timeUs < fromUs - sectionUs) throw AudioDecodeException("The jump landed far too early")
             // The packets inside an Opus song's pre-skip all have the start's time.
             if (chunk.timeUs <= lastUs && chunk.timeUs > START_US) throw AudioDecodeException("The song's times do not go forward")
             lastUs = chunk.timeUs
             // Compared with the decoder's first chunk: an HE-AAC file can declare half the rate that it decodes to.
-            if (sampleRate == 0) {
+            if (isFirstChunk) {
                 sampleRate = chunk.sampleRate
                 channels = chunk.channels
             } else if (chunk.sampleRate != sampleRate || chunk.channels != channels) {

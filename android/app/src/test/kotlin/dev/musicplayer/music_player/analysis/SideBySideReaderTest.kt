@@ -21,7 +21,8 @@ class SideBySideReaderTest {
     /**
      * A made-up stereo song of [packets] packets, decoded as a platform decoder does it: a jump lands
      * on a packet's start (or [landsLateUs] after it), the first [delayFrames] frames after every
-     * start are dropped, and the first [settlePackets] packets after a jump sound wrong.
+     * start are dropped, and the first [settlePackets] packets after a jump sound wrong. After a jump
+     * every packet may give the sound of [lateByPackets] packets before it. [silenceUs] is silent.
      */
     private open class FakeSong(
         val packets: Int,
@@ -29,7 +30,11 @@ class SideBySideReaderTest {
         val settlePackets: Int = 0,
         val landsLateUs: Long = 0,
         val brokenPacket: Int? = null,
+        val lateByPackets: Int = 0,
+        val silenceUs: LongRange = LongRange.EMPTY,
+        val canJump: Boolean = true,
     ) : SectionSource {
+        val decodedPackets = AtomicInteger()
         val open = AtomicInteger()
         val mostOpen = AtomicInteger()
 
@@ -42,15 +47,18 @@ class SideBySideReaderTest {
         override fun read(fromUs: Long, isStopped: () -> Boolean, onChunk: (DecodedChunk) -> Boolean) {
             mostOpen.accumulateAndGet(open.incrementAndGet(), ::maxOf)
             try {
-                val target = if (fromUs > 0) fromUs + landsLateUs else 0
+                val target = if (fromUs > 0 && canJump) fromUs + landsLateUs else 0
                 val first = (0 until packets).lastOrNull { timeOf(it) <= target } ?: 0
                 var toDrop = delayFrames
                 val reused = FloatArray(FRAMES * 2)
                 for (packet in first until packets) {
                     if (isStopped()) throw AudioDecodeException("Stopped")
                     if (packet == brokenPacket && first > 0) throw AudioDecodeException("broken packet")
-                    val random = Random(packet.toLong())
-                    val all = FloatArray(FRAMES * 2) { random.nextFloat() - 0.5f }
+                    decodedPackets.incrementAndGet()
+                    val heardPacket = if (first > 0) packet - lateByPackets else packet
+                    val random = Random(heardPacket.toLong())
+                    val isSilent = timeOf(heardPacket) in silenceUs
+                    val all = FloatArray(FRAMES * 2) { if (isSilent) 0f else random.nextFloat() - 0.5f }
                     if (first > 0 && packet < first + settlePackets) all[7] += 0.001f
                     val dropped = minOf(toDrop, FRAMES)
                     toDrop -= dropped
@@ -154,6 +162,18 @@ class SideBySideReaderTest {
         val (heard, isWhole) = readSideBySide(song)
 
         assertFalse(isWhole)
+        assertSame(song, heard)
+    }
+
+    @Test
+    fun aFileThatCanOnlyJumpToItsStartIsNotDecodedAgainForEverySection() {
+        val song = FakeSong(packets = 1700, canJump = false)
+        val (heard, isWhole) = readSideBySide(song)
+        val decoded = song.decodedPackets.get()
+
+        assertFalse(isWhole)
+        assertTrue("$problems", problems.single().contains("jump landed"))
+        assertTrue("$decoded packets decoded", decoded < 1.5 * song.packets)
         assertSame(song, heard)
     }
 
