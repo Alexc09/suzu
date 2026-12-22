@@ -357,6 +357,20 @@ abstract final class AppChordsText {
   /// `.ch-note`: the line under the chords.
   static final TextStyle note = _body(12, 16, FontWeight.w400);
 
+  /// `.ch-prog-n` and `.ch-prog-n i`: a progression's numbers in "Chords of this song", and the dashes
+  /// between them.
+  static final TextStyle progressionNumbers = _display(
+    20,
+    28,
+    FontWeight.w700,
+    letterSpacing: 0.2,
+  ).copyWith(fontFeatures: AppFonts.tabularFigures);
+  static const FontWeight progressionDash = FontWeight.w500;
+
+  /// `.ch-prog-name`, `.ch-prog-chords`.
+  static final TextStyle progressionName = _body(14, 20, const FontWeight(550));
+  static final TextStyle progressionChords = _body(14, 20, FontWeight.w400);
+
   /// `.ch-view b`: the words on a tile of the sheet.
   static final TextStyle tile = _body(15, 20, FontWeight.w600);
 

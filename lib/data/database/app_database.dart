@@ -36,6 +36,7 @@ part 'app_database.g.dart';
     SmartPlaylists,
     SongChordResults,
     SongChordPicks,
+    SongProgressionResults,
   ],
   daos: [
     SongQueries,

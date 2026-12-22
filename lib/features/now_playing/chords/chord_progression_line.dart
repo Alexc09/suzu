@@ -9,8 +9,8 @@ import 'playing_chord.dart';
 import 'song_progressions.dart';
 
 /// "1-6-2-5 · Turnaround": the chords that the song repeats in the part playing now, between the two
-/// times under the seek bar. That room is free in every style, so the chords never move for it. Left
-/// out where the song has none and where it does not fit on one line.
+/// times under the seek bar. That room is free in every style, so the chords never move for it. Where it
+/// does not fit on one line, the name goes first, then the whole line.
 class ChordProgressionLine extends ConsumerWidget {
   const ChordProgressionLine({super.key, required this.songId});
 
@@ -24,59 +24,94 @@ class ChordProgressionLine extends ConsumerWidget {
     );
     if (progression == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    return _OnlyIfItFits(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        child: Text(
-          progression.line(l10n),
-          semanticsLabel: progression.spoken(l10n),
-          maxLines: 1,
-          softWrap: false,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-        ),
-      ),
+    final style = Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant);
+    return _FirstThatFits(
+      children: [
+        // The screen reader says the name in both.
+        for (final text in {progression.line(l10n), progression.numbers})
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            child: Text(
+              text,
+              semanticsLabel: progression.spoken(l10n),
+              maxLines: 1,
+              softWrap: false,
+              style: style,
+            ),
+          ),
+      ],
     );
   }
 }
 
-/// [child] in the middle, or nothing at all when it is wider than its place.
-class _OnlyIfItFits extends SingleChildRenderObjectWidget {
-  const _OnlyIfItFits({required super.child});
+/// The first of its children that is not wider than its place, in the middle; nothing when all are.
+class _FirstThatFits extends MultiChildRenderObjectWidget {
+  const _FirstThatFits({required super.children});
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderOnlyIfItFits();
+  RenderObject createRenderObject(BuildContext context) => _RenderFirstThatFits();
 }
 
-class _RenderOnlyIfItFits extends RenderShiftedBox {
-  _RenderOnlyIfItFits() : super(null);
+class _FitParentData extends ContainerBoxParentData<RenderBox> {}
 
-  bool _fits = false;
+class _RenderFirstThatFits extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _FitParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _FitParentData> {
+  RenderBox? _shown;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _FitParentData) child.parentData = _FitParentData();
+  }
 
   @override
   void performLayout() {
-    final child = this.child!..layout(const BoxConstraints(), parentUsesSize: true);
-    _fits = child.size.width <= constraints.maxWidth;
-    size = constraints.constrain(Size(constraints.maxWidth, _fits ? child.size.height : 0));
-    (child.parentData! as BoxParentData).offset = Offset((size.width - child.size.width) / 2, 0);
+    _shown = null;
+    for (final child in getChildrenAsList()) {
+      child.layout(const BoxConstraints(), parentUsesSize: true);
+      if (child.size.width <= constraints.maxWidth) _shown ??= child;
+    }
+    final shown = _shown;
+    size = constraints.constrain(Size(constraints.maxWidth, shown?.size.height ?? 0));
+    if (shown != null) {
+      _dataOf(shown).offset = Offset((size.width - shown.size.width) / 2, 0);
+    }
     markNeedsSemanticsUpdate();
   }
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
-    final wanted = child!.getDryLayout(const BoxConstraints());
-    final fits = wanted.width <= constraints.maxWidth;
-    return constraints.constrain(Size(constraints.maxWidth, fits ? wanted.height : 0));
+    final height = getChildrenAsList()
+        .map((child) => child.getDryLayout(const BoxConstraints()))
+        .where((wanted) => wanted.width <= constraints.maxWidth)
+        .firstOrNull
+        ?.height;
+    return constraints.constrain(Size(constraints.maxWidth, height ?? 0));
   }
+
+  static _FitParentData _dataOf(RenderBox child) => child.parentData! as _FitParentData;
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (_fits) super.paint(context, offset);
+    if (_shown case final shown?) context.paintChild(shown, offset + _dataOf(shown).offset);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final shown = _shown;
+    if (shown == null) return false;
+    return result.addWithPaintOffset(
+      offset: _dataOf(shown).offset,
+      position: position,
+      hitTest: (result, position) => shown.hitTest(result, position: position),
+    );
   }
 
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
-    if (_fits) super.visitChildrenForSemantics(visitor);
+    if (_shown case final shown?) visitor(shown);
   }
 }

@@ -9,7 +9,7 @@ import 'package:music_player/features/playlists/smart/smart_wording.dart';
 
 /// The rule sheet's logic and the rules in plain words (made-up values).
 void main() {
-  final wording = SmartWording(AppLocalizationsEn());
+  final wording = SmartWording(AppLocalizationsEn(), const []);
 
   group('rules in plain words', () {
     test('every kind of rule reads as the design writes it', () {

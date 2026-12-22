@@ -71,6 +71,25 @@ class CarLibraryTest {
     }
 
     @Test
+    fun aSmartPlaylistSentWithoutSongsKeepsItsLastListAlsoAfterARestart() {
+        val file = File(Files.createTempDirectory("car").toFile(), "car_library.json")
+        CarLibraryStore(file, KnownSongs()).save(CarTestKit.snapshotJson)
+        val sent = "[{\"id\": 4, \"name\": \"Calm evenings\", \"songIds\": [5, 3]}]"
+        val withoutSongs = "[{\"id\": 4, \"name\": \"Calm nights\"}, {\"id\": 6, \"name\": \"New\"}]"
+        assertTrue(CarTestKit.snapshotJson.contains(sent))
+        val snapshot = CarTestKit.snapshotJson
+            .replace(sent, withoutSongs)
+            .replace("\"favouriteSongIds\": [2]", "\"favouriteSongIds\": [1]")
+
+        // Each store reads the file again, as after a restart.
+        repeat(2) { CarLibraryStore(file, KnownSongs()).save(snapshot) }
+
+        val kept = CarLibraryStore(file, KnownSongs()).current()
+        assertEquals(listOf(CarPlaylist(4, "Calm nights", listOf(5, 3))), kept.smartPlaylists)
+        assertEquals(listOf(1L), kept.favouriteSongIds)
+    }
+
+    @Test
     fun aBadSnapshotKeepsTheOldOne() {
         val store = CarTestKit.store()
         store.save(CarTestKit.snapshotJson)

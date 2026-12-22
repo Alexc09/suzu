@@ -45,7 +45,7 @@ class SmartPlaylistPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final wording = SmartWording(l10n);
+    final wording = SmartWording.of(context, ref);
     final async = ref.watch(smartPageDataProvider(playlistId));
     ref.listen(smartPageDataProvider(playlistId), (_, next) {
       // Deleted (here, from the rule builder or elsewhere): take this page away, even when the
@@ -140,7 +140,14 @@ class SmartPlaylistPage extends ConsumerWidget {
               child: EmptyState(
                 icon: AppIcons.filterAltOff,
                 title: l10n.smartEmptyTitle,
-                message: data.playlist.isSoFar ? l10n.smartAnalysisRunning : l10n.smartEmptyText,
+                message:
+                    wording.noMatchReason(
+                      data.playlist.playlist.rules,
+                      data.playlist.soFar,
+                      waitingSongCount: data.playlist.waitingSongCount,
+                      analysisText: l10n.smartAnalysisRunning,
+                    ) ??
+                    l10n.smartEmptyText,
                 actions: [_EditRulesButton(playlistId: playlistId)],
               ),
             ),

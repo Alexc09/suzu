@@ -9,6 +9,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../data/smart_playlist_providers.dart';
 import '../playlist_widgets.dart';
 import '../playlists_actions.dart';
+import 'smart_wording.dart';
 
 /// The rule builder's live preview (design `.sp-preview`): "37 songs match" with a big number,
 /// the first [previewCount] songs (tapping one plays the whole match list), "…and 32 more
@@ -18,13 +19,17 @@ class SmartBuilderPreview extends ConsumerWidget {
     super.key,
     required this.matches,
     required this.library,
-    required this.isSoFar,
+    required this.rules,
+    required this.soFar,
     required this.listName,
   });
 
   final List<int> matches;
   final SmartLibrary library;
-  final bool isSoFar;
+  final List<SmartRule> rules;
+
+  /// Why more songs may match later; null: these are all.
+  final SmartSoFar? soFar;
 
   /// What "Playing from" says when a preview song is played.
   final String listName;
@@ -57,10 +62,7 @@ class SmartBuilderPreview extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final count = matches.length;
     final byId = {for (final song in library.songs) song.id: song};
-    final shown = [
-      for (final id in matches.take(previewCount))
-        ?byId[id],
-    ];
+    final shown = [for (final id in matches.take(previewCount)) ?byId[id]];
     final muted = textTheme.bodyMedium?.copyWith(
       fontSize: _countSize,
       height: _countLineHeight / _countSize,
@@ -100,7 +102,7 @@ class SmartBuilderPreview extends ConsumerWidget {
                     ),
                     const TextSpan(text: ' '),
                     TextSpan(
-                      text: isSoFar
+                      text: soFar != null
                           ? l10n.smartPreviewMatchSoFar(count)
                           : l10n.smartPreviewMatch(count),
                     ),
@@ -126,7 +128,13 @@ class SmartBuilderPreview extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      isSoFar ? l10n.smartNoMatchTextSoFar : l10n.smartNoMatchText,
+                      SmartWording.of(context, ref).noMatchReason(
+                            rules,
+                            soFar,
+                            waitingSongCount: library.progressions.waitingSongIds.length,
+                            analysisText: l10n.smartNoMatchTextSoFar,
+                          ) ??
+                          l10n.smartNoMatchText,
                       textAlign: TextAlign.center,
                       style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
                     ),

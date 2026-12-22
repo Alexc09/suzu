@@ -15,8 +15,9 @@ class CarPlaylistInput {
   final int id;
   final String name;
 
-  /// In playlist order; a song may appear more than once.
-  final List<int> songIds;
+  /// In playlist order; a song may appear more than once. Null: not known now, so the car keeps the last
+  /// list it got.
+  final List<int>? songIds;
 }
 
 /// A sound mix as the car lists it.
@@ -79,6 +80,11 @@ String buildCarSnapshotJson(CarSnapshotInputs inputs) {
     for (final id in songIds)
       if (presentIds.contains(id)) id,
   ];
+  Map<String, Object?> playlistJson(CarPlaylistInput playlist) => {
+    'id': playlist.id,
+    'name': playlist.name,
+    if (playlist.songIds case final songIds?) 'songIds': present(songIds),
+  };
   final songById = {for (final song in inputs.songs) song.id: song};
   return jsonEncode({
     'version': carSnapshotVersion,
@@ -102,14 +108,10 @@ String buildCarSnapshotJson(CarSnapshotInputs inputs) {
     ],
     'recentSongIds': present(inputs.recentSongIds),
     'favouriteSongIds': present(inputs.favouriteSongIds),
-    'playlists': [
-      for (final playlist in inputs.playlists)
-        {'id': playlist.id, 'name': playlist.name, 'songIds': present(playlist.songIds)},
-    ],
+    'playlists': [for (final playlist in inputs.playlists) playlistJson(playlist)],
     'smartPlaylists': [
       if (inputs.isAiOn)
-        for (final playlist in inputs.smartPlaylists)
-          {'id': playlist.id, 'name': playlist.name, 'songIds': present(playlist.songIds)},
+        for (final playlist in inputs.smartPlaylists) playlistJson(playlist),
     ],
     'mixes': [
       if (inputs.isAiOn)

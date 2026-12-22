@@ -12,8 +12,11 @@ import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/analysis/analysis_running.dart';
+import '../../../data/chords/library_progressions_repository.dart'
+    show hasProgressionsFailedProvider;
 import '../../../data/providers.dart' show tuningProvider;
 import '../../../data/smart_playlist_providers.dart';
+import '../../../shared/song_lists/progression_words.dart';
 import 'rule_draft.dart';
 import 'smart_widgets.dart';
 import 'smart_wording.dart';
@@ -55,6 +58,11 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
   /// The list values, worked out once per library.
   SmartLibrary? _valuesFrom;
   List<SmartValueCount> _values = const [];
+  final ProgressionOrder _progressionOrder = ProgressionOrder();
+
+  /// The last message under the progressions. Its room stays when it goes: the sheet stands on the bottom
+  /// of the screen, so without it all rows would move down.
+  String? _progressionsMessage;
 
   /// `.sp-ops { padding: 4px 24px 12px }`.
   static const EdgeInsets _opsPadding = EdgeInsets.fromLTRB(
@@ -91,6 +99,20 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     return _values;
   }
 
+  /// In the order of the Filter sheet; ticked ones stay where they are.
+  List<SmartValueCount> _progressionRows(
+    SmartLibrary library,
+    String Function(String value) labelOf,
+  ) {
+    final songCounts = {for (final value in _valuesOf(library)) value.value: value.songCount};
+    final names = _progressionOrder.withNew(
+      songCounts.keys,
+      songCounts: library.progressions.songCountsByName,
+      lineOf: labelOf,
+    );
+    return [for (final name in names) SmartValueCount(name, songCounts[name] ?? 0)];
+  }
+
   void _setOp(SmartOp op) {
     setState(() => _draft = _draft.withOp(op));
     _second.text = _draft.rule.secondNumber?.toString() ?? '';
@@ -113,11 +135,15 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final wording = SmartWording(l10n);
-    final library = ref.watch(smartLibraryProvider).value ?? SmartLibrary.empty;
+    final wording = SmartWording.of(context, ref);
+    final loaded = ref.watch(smartLibraryProvider).value;
+    final library = loaded ?? SmartLibrary.empty;
     final hint = wording.hint(_field, library, tempoWords: ref.watch(tuningProvider).songTags);
     final isRunning = ref.watch(isAnalysisRunningProvider);
-    final source = _field.isFromUser ? null : l10n.smartFromFiles;
+    final source = _field.isFromUser || _field == SmartField.progression
+        ? null
+        : l10n.smartFromFiles;
+    final hasValues = _field != SmartField.progression || _valuesOf(library).isNotEmpty;
 
     return BottomSheetFrame(
       title: wording.fieldName(_field),
@@ -146,7 +172,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_field.ai && hint.isNotEmpty) InfoLine(text: hint),
-          if (_field.ops.length > 1)
+          if (_field.ops.length > 1 && hasValues)
             Padding(
               padding: _opsPadding,
               child: Semantics(
@@ -176,7 +202,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
                       : null,
                 ),
             ],
-            SmartValueKind.list => _listValues(wording, library),
+            SmartValueKind.list => _listValues(wording, library, isLoading: loaded == null),
             SmartValueKind.number => [_numbers(l10n)],
           },
         ],
@@ -195,10 +221,14 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
         style: style,
       );
     }
-    final isSoFar = isSmartCountSoFar([
-      ...widget.otherRules,
-      _draft.rule,
-    ], isAnalysisRunning: running);
+    final isSoFar =
+        smartSoFarOf(
+          [...widget.otherRules, _draft.rule],
+          isAnalysisRunning: running,
+          isWaitingForProgressions: library.progressions.waitingSongIds.isNotEmpty,
+          hasProgressionsFailed: ref.watch(hasProgressionsFailedProvider),
+        ) !=
+        null;
     return Semantics(
       liveRegion: true,
       child: Text.rich(
@@ -218,7 +248,9 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     );
   }
 
-  Widget _choiceCard(SmartWording wording) => OptionList(top: AppSpacing.xs, bottom: 0,
+  Widget _choiceCard(SmartWording wording) => OptionList(
+    top: AppSpacing.xs,
+    bottom: 0,
     children: [
       for (final value in _field.choices!)
         _ValueRow(
@@ -230,22 +262,47 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     ],
   );
 
-  List<Widget> _listValues(SmartWording wording, SmartLibrary library) {
+  List<Widget> _listValues(SmartWording wording, SmartLibrary library, {required bool isLoading}) {
     final l10n = wording.l10n;
     final colors = context.colors;
-    final listed = smartListRows(
-      values: _valuesOf(library),
-      picked: _draft.rule.values,
-      query: _query,
-      labelOf: (value) => wording.valueLabel(_field, value),
-    );
+    final isProgression = _field == SmartField.progression;
+    String labelOf(String value) => wording.valueLabel(_field, value);
+    final listed = isProgression
+        ? SmartListRows(
+            rows: isLoading ? const [] : _progressionRows(library, labelOf),
+            hiddenCount: 0,
+          )
+        : smartListRows(
+            values: _valuesOf(library),
+            picked: _draft.rule.values,
+            query: _query,
+            labelOf: labelOf,
+          );
     final muted = context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant);
+    // The songs' chords change while the app works out their progressions.
+    final songsWithChordsCount = library.progressions.songsWithChordsCount;
+    final progressionsMessage = !isProgression || isLoading
+        ? null
+        : songsWithChordsCount == 0
+        ? l10n.progressionNoChordsRule
+        : progressionStateMessage(
+            l10n,
+            songsWithChordsCount: songsWithChordsCount,
+            hasProgressions: listed.rows.isNotEmpty,
+            waitingSongCount: library.progressions.waitingSongIds.length,
+            hasFailed: ref.watch(hasProgressionsFailedProvider),
+          );
+    if (progressionsMessage != null) _progressionsMessage = progressionsMessage;
     return [
-      _SearchBox(
-        hint: l10n.smartSearchValues(_field.name),
-        onChanged: (query) => setState(() => _query = query),
-      ),
-      if (listed.rows.isEmpty)
+      // The progressions are few: they need no search.
+      if (!isProgression)
+        _SearchBox(
+          hint: l10n.smartSearchValues(_field.name),
+          onChanged: (query) => setState(() => _query = query),
+        ),
+      if (isProgression && listed.rows.isEmpty)
+        const SizedBox.shrink()
+      else if (listed.rows.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.textSide,
@@ -257,11 +314,14 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
           ),
         )
       else
-        OptionList(top: AppSpacing.xs, bottom: 0,
+        OptionList(
+          top: AppSpacing.xs,
+          bottom: 0,
           children: [
             for (final value in listed.rows)
               _ValueRow(
-                label: wording.valueLabel(_field, value.value),
+                label: labelOf(value.value),
+                spokenLabel: wording.spoken.valueLabel(_field, value.value),
                 sub: switch (_field == SmartField.style
                     ? SmartWording.styleGroup(value.value)
                     : null) {
@@ -277,6 +337,18 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 6, AppSpacing.textSide, 4),
           child: Text(l10n.smartMoreValues(listed.hiddenCount), style: muted),
+        ),
+      // Under the rows, as in Filter songs: they stay in place when it goes.
+      if (_progressionsMessage case final message?)
+        Visibility(
+          visible: progressionsMessage != null,
+          maintainState: true,
+          maintainAnimation: true,
+          maintainSize: true,
+          child: InfoLine(
+            text: message,
+            margin: listed.rows.isEmpty ? null : InfoLine.sheetMargin.copyWith(top: AppSpacing.sm),
+          ),
         ),
     ];
   }
@@ -378,10 +450,14 @@ class _ValueRow extends StatelessWidget {
     required this.isPicked,
     required this.onTap,
     this.sub,
+    this.spokenLabel,
     this.isRadio = false,
   });
 
   final String label;
+
+  /// For the screen reader, in place of [label].
+  final String? spokenLabel;
   final String? sub;
   final bool isPicked;
   final bool isRadio;
@@ -398,6 +474,7 @@ class _ValueRow extends StatelessWidget {
       inMutuallyExclusiveGroup: isRadio ? true : null,
       child: OptionRow(
         title: label,
+        spokenTitle: spokenLabel,
         subtitle: sub,
         isPicked: isRadio && isPicked,
         minHeight: _minHeight,

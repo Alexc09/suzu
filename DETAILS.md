@@ -267,8 +267,8 @@ Where in the code: `lib/data/chords/progression_finder.dart`, `progression_steps
 in `tuning.json`.
 
 The chords view names the loop of chords that a song repeats, for example "1-6-2-5 · Turnaround". It is worked out from
-the song's saved chords when they are shown. Nothing is saved and no analysis starts. The rules are strict on purpose,
-because a wrong name is worse than none.
+the song's saved chords when they are shown; no analysis starts. The rules are strict on purpose, because a wrong name
+is worse than none.
 
 - **Steps of the scale.** Each chord is counted as a step of the major scale. A minor key is counted from the major key
   with the same notes (A minor as C major), because the key finder often mixes the two up; this way the numbers stay
@@ -284,11 +284,25 @@ because a wrong name is worse than none.
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
   likely, only the numbers show.
 
-The progression shows in two places: in the sheet "Chords of this song", and on one line between the two times under
-the seek bar, where nothing else moves for it. The line is left out where it does not fit. It follows the song
-(`ProgressionTimes`): other chords for up to 12 beats (`longestBreakBeats`) keep the progression before them (at the
-start of the song, the one after them); a longer part with other chords shows none. The chords view tells the line
-which chord plays now, so the two change in the same frame.
+The progression shows in two places: in the sheet "Chords of this song" (of two, the one heard first is on top), and on
+one line between the two times under the seek bar, where nothing else moves for it. Where the line does not fit, the
+name goes first, then the whole line. It follows the song (`ProgressionTimes`): other chords for up to 12 beats
+(`longestBreakBeats`) keep the progression before them (at the start of the song, the one after them); a longer part
+with other chords shows none. The chords view tells the line which chord plays now, so the two change in the same frame.
+
+**Finding songs by progression.** Filter songs and the smart playlist rule "Chord progression" need the names of every
+song with chords. Working them out for 650 made-up songs takes about 0.7 s on a laptop, reading stored ones about 0.01 s,
+so the names are stored (table `song_progression_results`; `library_progressions.dart`,
+`library_progressions_repository.dart`). A background isolate fills in what is missing. New chords delete the old names,
+and a change of the finder, the known progressions or their numbers makes all songs count as missing. Until a song's
+names are there, neither "is" nor "is not" matches it, and the lists say that more songs may come. Export waits for the
+names. The car keeps its last list of a smart playlist that needs them, also after a restart, and gets all other changes
+meanwhile. Play takes the songs on screen, which all match. A song that can't be worked through counts as
+one without chords: neither "is" nor "is not" matches it, and nothing waits for it. If the whole update fails, nothing waits for it. The next change of
+songs or chords, the next start and an export try again; the car never does. When an export's try fails too, it writes no
+file. A song counts with the chords it shows, Fast or Detailed. Only songs whose chords were already worked out can match, and only progressions
+with a name are listed: the one most songs of the whole library have first, also in a playlist. One that shows never
+moves while the sheet is open.
 
 ## How chords and lyrics follow the playing position
 
@@ -477,12 +491,14 @@ Where in the code: `lib/data/logic/smart_rules.dart`, `smart_rule_matching.dart`
 
 - A smart playlist is a list of rules. A song must match every finished rule. An unfinished rule is ignored. With no
   finished rule every song matches.
-- There are 15 rule fields: the AI tags first (style, mood, energy, instrument, tempo, key, vocals, language), then the
-  user's files and listening (artist, album, folder, year, rating, favourite, plays).
+- There are 16 rule fields: the AI tags first (style, mood, energy, instrument, tempo, key, vocals, language), then chord
+  progression, then the user's files and listening (artist, album, folder, year, rating, favourite, plays). While no
+  song has chords, chord progression is greyed in the sheet "Add a rule".
 - Inside one rule, any of its values is enough, unless the rule asks for all of them. "is not", "has no" and "is not in"
   match the songs that have none of the values.
 - A rule on AI tags only matches analysed songs, and it uses the tags after the user's fixes. A song with no value for
-  a number rule (no BPM, no year) never matches it.
+  a number rule (no BPM, no year) never matches it. A rule on chord progressions only matches songs with chords, also
+  with "is not". A progression this app does not know stays in the rule and matches no song.
 - The rules are saved as JSON in the `smart_playlists.rules_json` column: `{"version":1,"rules":[…]}`.
   A rule never names a song by its id: styles are full labels or a whole family, languages are codes, folders are the
   song's `relativePath`. So rules survive rescans and backups. A rule this app cannot read (a newer field) is dropped.

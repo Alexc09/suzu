@@ -104,7 +104,7 @@ class SmartPlaylistCard extends ConsumerWidget {
     final colors = context.colors;
     final text = context.appText;
     final textTheme = Theme.of(context).textTheme;
-    final wording = SmartWording(l10n);
+    final wording = SmartWording.of(context, ref);
     final songsById = ref.watch(presentSongsByIdProvider).value ?? const {};
     final count = playlist.songCount;
     return Padding(
@@ -179,6 +179,7 @@ class SmartPlaylistCard extends ConsumerWidget {
                         const SizedBox(height: _rulesTop),
                         Text(
                           wording.rulesText(playlist.playlist.rules),
+                          semanticsLabel: wording.spoken.rulesText(playlist.playlist.rules),
                           style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                         ),
                         const SizedBox(height: _countTop),

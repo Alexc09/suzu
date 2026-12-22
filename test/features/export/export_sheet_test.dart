@@ -99,7 +99,6 @@ void main() {
                   updatedAt: DateTime(2026),
                 ),
                 songIds: [songIds[0], songIds[1]],
-                isSoFar: false,
               ),
             ],
           ),

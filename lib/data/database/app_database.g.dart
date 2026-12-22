@@ -6953,6 +6953,331 @@ class SongChordPicksCompanion extends UpdateCompanion<SongChordPickRow> {
   }
 }
 
+class $SongProgressionResultsTable extends SongProgressionResults
+    with TableInfo<$SongProgressionResultsTable, SongProgressionsRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SongProgressionResultsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _songIdMeta = const VerificationMeta('songId');
+  @override
+  late final GeneratedColumn<int> songId = GeneratedColumn<int>(
+    'song_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ChordModel, String> model =
+      GeneratedColumn<String>(
+        'model',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ChordModel>($SongProgressionResultsTable.$convertermodel);
+  static const VerificationMeta _rulesKeyMeta = const VerificationMeta(
+    'rulesKey',
+  );
+  @override
+  late final GeneratedColumn<String> rulesKey = GeneratedColumn<String>(
+    'rules_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _namesJsonMeta = const VerificationMeta(
+    'namesJson',
+  );
+  @override
+  late final GeneratedColumn<String> namesJson = GeneratedColumn<String>(
+    'names_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [songId, model, rulesKey, namesJson];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'song_progression_results';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SongProgressionsRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('song_id')) {
+      context.handle(
+        _songIdMeta,
+        songId.isAcceptableOrUnknown(data['song_id']!, _songIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_songIdMeta);
+    }
+    if (data.containsKey('rules_key')) {
+      context.handle(
+        _rulesKeyMeta,
+        rulesKey.isAcceptableOrUnknown(data['rules_key']!, _rulesKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rulesKeyMeta);
+    }
+    if (data.containsKey('names_json')) {
+      context.handle(
+        _namesJsonMeta,
+        namesJson.isAcceptableOrUnknown(data['names_json']!, _namesJsonMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {songId, model};
+  @override
+  SongProgressionsRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SongProgressionsRow(
+      songId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}song_id'],
+      )!,
+      model: $SongProgressionResultsTable.$convertermodel.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}model'],
+        )!,
+      ),
+      rulesKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rules_key'],
+      )!,
+      namesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}names_json'],
+      ),
+    );
+  }
+
+  @override
+  $SongProgressionResultsTable createAlias(String alias) {
+    return $SongProgressionResultsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ChordModel, String, String> $convertermodel =
+      const EnumNameConverter<ChordModel>(ChordModel.values);
+}
+
+class SongProgressionsRow extends DataClass
+    implements Insertable<SongProgressionsRow> {
+  final int songId;
+  final ChordModel model;
+
+  /// What the names were worked out with (`progressionRulesKey`). Another key: work them out again.
+  final String rulesKey;
+
+  /// The names' ids as a JSON list; null when no chords were detected in the song.
+  final String? namesJson;
+  const SongProgressionsRow({
+    required this.songId,
+    required this.model,
+    required this.rulesKey,
+    this.namesJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['song_id'] = Variable<int>(songId);
+    {
+      map['model'] = Variable<String>(
+        $SongProgressionResultsTable.$convertermodel.toSql(model),
+      );
+    }
+    map['rules_key'] = Variable<String>(rulesKey);
+    if (!nullToAbsent || namesJson != null) {
+      map['names_json'] = Variable<String>(namesJson);
+    }
+    return map;
+  }
+
+  SongProgressionResultsCompanion toCompanion(bool nullToAbsent) {
+    return SongProgressionResultsCompanion(
+      songId: Value(songId),
+      model: Value(model),
+      rulesKey: Value(rulesKey),
+      namesJson: namesJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(namesJson),
+    );
+  }
+
+  factory SongProgressionsRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SongProgressionsRow(
+      songId: serializer.fromJson<int>(json['songId']),
+      model: $SongProgressionResultsTable.$convertermodel.fromJson(
+        serializer.fromJson<String>(json['model']),
+      ),
+      rulesKey: serializer.fromJson<String>(json['rulesKey']),
+      namesJson: serializer.fromJson<String?>(json['namesJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'songId': serializer.toJson<int>(songId),
+      'model': serializer.toJson<String>(
+        $SongProgressionResultsTable.$convertermodel.toJson(model),
+      ),
+      'rulesKey': serializer.toJson<String>(rulesKey),
+      'namesJson': serializer.toJson<String?>(namesJson),
+    };
+  }
+
+  SongProgressionsRow copyWith({
+    int? songId,
+    ChordModel? model,
+    String? rulesKey,
+    Value<String?> namesJson = const Value.absent(),
+  }) => SongProgressionsRow(
+    songId: songId ?? this.songId,
+    model: model ?? this.model,
+    rulesKey: rulesKey ?? this.rulesKey,
+    namesJson: namesJson.present ? namesJson.value : this.namesJson,
+  );
+  SongProgressionsRow copyWithCompanion(SongProgressionResultsCompanion data) {
+    return SongProgressionsRow(
+      songId: data.songId.present ? data.songId.value : this.songId,
+      model: data.model.present ? data.model.value : this.model,
+      rulesKey: data.rulesKey.present ? data.rulesKey.value : this.rulesKey,
+      namesJson: data.namesJson.present ? data.namesJson.value : this.namesJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SongProgressionsRow(')
+          ..write('songId: $songId, ')
+          ..write('model: $model, ')
+          ..write('rulesKey: $rulesKey, ')
+          ..write('namesJson: $namesJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(songId, model, rulesKey, namesJson);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SongProgressionsRow &&
+          other.songId == this.songId &&
+          other.model == this.model &&
+          other.rulesKey == this.rulesKey &&
+          other.namesJson == this.namesJson);
+}
+
+class SongProgressionResultsCompanion
+    extends UpdateCompanion<SongProgressionsRow> {
+  final Value<int> songId;
+  final Value<ChordModel> model;
+  final Value<String> rulesKey;
+  final Value<String?> namesJson;
+  final Value<int> rowid;
+  const SongProgressionResultsCompanion({
+    this.songId = const Value.absent(),
+    this.model = const Value.absent(),
+    this.rulesKey = const Value.absent(),
+    this.namesJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SongProgressionResultsCompanion.insert({
+    required int songId,
+    required ChordModel model,
+    required String rulesKey,
+    this.namesJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : songId = Value(songId),
+       model = Value(model),
+       rulesKey = Value(rulesKey);
+  static Insertable<SongProgressionsRow> custom({
+    Expression<int>? songId,
+    Expression<String>? model,
+    Expression<String>? rulesKey,
+    Expression<String>? namesJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (songId != null) 'song_id': songId,
+      if (model != null) 'model': model,
+      if (rulesKey != null) 'rules_key': rulesKey,
+      if (namesJson != null) 'names_json': namesJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SongProgressionResultsCompanion copyWith({
+    Value<int>? songId,
+    Value<ChordModel>? model,
+    Value<String>? rulesKey,
+    Value<String?>? namesJson,
+    Value<int>? rowid,
+  }) {
+    return SongProgressionResultsCompanion(
+      songId: songId ?? this.songId,
+      model: model ?? this.model,
+      rulesKey: rulesKey ?? this.rulesKey,
+      namesJson: namesJson ?? this.namesJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (songId.present) {
+      map['song_id'] = Variable<int>(songId.value);
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(
+        $SongProgressionResultsTable.$convertermodel.toSql(model.value),
+      );
+    }
+    if (rulesKey.present) {
+      map['rules_key'] = Variable<String>(rulesKey.value);
+    }
+    if (namesJson.present) {
+      map['names_json'] = Variable<String>(namesJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SongProgressionResultsCompanion(')
+          ..write('songId: $songId, ')
+          ..write('model: $model, ')
+          ..write('rulesKey: $rulesKey, ')
+          ..write('namesJson: $namesJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6972,6 +7297,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $SongChordPicksTable songChordPicks = $SongChordPicksTable(this);
+  late final $SongProgressionResultsTable songProgressionResults =
+      $SongProgressionResultsTable(this);
   late final Index songsMediaStoreId = Index(
     'songs_media_store_id',
     'CREATE INDEX songs_media_store_id ON songs (media_store_id)',
@@ -7044,6 +7371,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     smartPlaylists,
     songChordResults,
     songChordPicks,
+    songProgressionResults,
     songsMediaStoreId,
     songsFileName,
     labelFixesSong,
@@ -12750,6 +13078,219 @@ typedef $$SongChordPicksTableProcessedTableManager =
       SongChordPickRow,
       PrefetchHooks Function({bool songId})
     >;
+typedef $$SongProgressionResultsTableCreateCompanionBuilder =
+    SongProgressionResultsCompanion Function({
+      required int songId,
+      required ChordModel model,
+      required String rulesKey,
+      Value<String?> namesJson,
+      Value<int> rowid,
+    });
+typedef $$SongProgressionResultsTableUpdateCompanionBuilder =
+    SongProgressionResultsCompanion Function({
+      Value<int> songId,
+      Value<ChordModel> model,
+      Value<String> rulesKey,
+      Value<String?> namesJson,
+      Value<int> rowid,
+    });
+
+class $$SongProgressionResultsTableFilterComposer
+    extends Composer<_$AppDatabase, $SongProgressionResultsTable> {
+  $$SongProgressionResultsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get songId => $composableBuilder(
+    column: $table.songId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ChordModel, ChordModel, String> get model =>
+      $composableBuilder(
+        column: $table.model,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get rulesKey => $composableBuilder(
+    column: $table.rulesKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get namesJson => $composableBuilder(
+    column: $table.namesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SongProgressionResultsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SongProgressionResultsTable> {
+  $$SongProgressionResultsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get songId => $composableBuilder(
+    column: $table.songId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rulesKey => $composableBuilder(
+    column: $table.rulesKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get namesJson => $composableBuilder(
+    column: $table.namesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SongProgressionResultsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SongProgressionResultsTable> {
+  $$SongProgressionResultsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get songId =>
+      $composableBuilder(column: $table.songId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ChordModel, String> get model =>
+      $composableBuilder(column: $table.model, builder: (column) => column);
+
+  GeneratedColumn<String> get rulesKey =>
+      $composableBuilder(column: $table.rulesKey, builder: (column) => column);
+
+  GeneratedColumn<String> get namesJson =>
+      $composableBuilder(column: $table.namesJson, builder: (column) => column);
+}
+
+class $$SongProgressionResultsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SongProgressionResultsTable,
+          SongProgressionsRow,
+          $$SongProgressionResultsTableFilterComposer,
+          $$SongProgressionResultsTableOrderingComposer,
+          $$SongProgressionResultsTableAnnotationComposer,
+          $$SongProgressionResultsTableCreateCompanionBuilder,
+          $$SongProgressionResultsTableUpdateCompanionBuilder,
+          (
+            SongProgressionsRow,
+            BaseReferences<
+              _$AppDatabase,
+              $SongProgressionResultsTable,
+              SongProgressionsRow
+            >,
+          ),
+          SongProgressionsRow,
+          PrefetchHooks Function()
+        > {
+  $$SongProgressionResultsTableTableManager(
+    _$AppDatabase db,
+    $SongProgressionResultsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SongProgressionResultsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$SongProgressionResultsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$SongProgressionResultsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> songId = const Value.absent(),
+                Value<ChordModel> model = const Value.absent(),
+                Value<String> rulesKey = const Value.absent(),
+                Value<String?> namesJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SongProgressionResultsCompanion(
+                songId: songId,
+                model: model,
+                rulesKey: rulesKey,
+                namesJson: namesJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int songId,
+                required ChordModel model,
+                required String rulesKey,
+                Value<String?> namesJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SongProgressionResultsCompanion.insert(
+                songId: songId,
+                model: model,
+                rulesKey: rulesKey,
+                namesJson: namesJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $SongProgressionResultsTable,
+                    SongProgressionsRow
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SongProgressionResultsTable,
+                    SongProgressionsRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SongProgressionResultsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SongProgressionResultsTable,
+      SongProgressionsRow,
+      $$SongProgressionResultsTableFilterComposer,
+      $$SongProgressionResultsTableOrderingComposer,
+      $$SongProgressionResultsTableAnnotationComposer,
+      $$SongProgressionResultsTableCreateCompanionBuilder,
+      $$SongProgressionResultsTableUpdateCompanionBuilder,
+      (
+        SongProgressionsRow,
+        BaseReferences<
+          _$AppDatabase,
+          $SongProgressionResultsTable,
+          SongProgressionsRow
+        >,
+      ),
+      SongProgressionsRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12782,4 +13323,9 @@ class $AppDatabaseManager {
       $$SongChordResultsTableTableManager(_db, _db.songChordResults);
   $$SongChordPicksTableTableManager get songChordPicks =>
       $$SongChordPicksTableTableManager(_db, _db.songChordPicks);
+  $$SongProgressionResultsTableTableManager get songProgressionResults =>
+      $$SongProgressionResultsTableTableManager(
+        _db,
+        _db.songProgressionResults,
+      );
 }

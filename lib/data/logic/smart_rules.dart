@@ -112,7 +112,7 @@ enum SmartRating {
   };
 }
 
-/// The 15 rule fields, in the "Add a rule" sheet's order: the AI tags first, then "Your files
+/// The 16 rule fields, in the "Add a rule" sheet's order: the AI tags first, then "Your files
 /// and listening". Their names are stored: renaming one breaks saved rules and backups.
 enum SmartField {
   style(ai: true, kind: SmartValueKind.list, ops: [SmartOp.isAny, SmartOp.isNot]),
@@ -126,6 +126,9 @@ enum SmartField {
   artist(kind: SmartValueKind.list, ops: [SmartOp.isAny, SmartOp.isNot]),
   album(kind: SmartValueKind.list, ops: [SmartOp.isAny, SmartOp.isNot]),
   folder(kind: SmartValueKind.list, ops: [SmartOp.isIn, SmartOp.isNotIn]),
+
+  /// Of the songs with chords. Needs no AI tags: chords are worked out song by song, when asked.
+  progression(kind: SmartValueKind.list, ops: [SmartOp.isAny, SmartOp.isNot]),
   year(kind: SmartValueKind.number, ops: [SmartOp.before, SmartOp.from, SmartOp.between]),
   plays(kind: SmartValueKind.number, ops: [SmartOp.moreThan, SmartOp.fewerThan]),
   liked(kind: SmartValueKind.choice, ops: [SmartOp.isAny], oneValue: true),
@@ -170,7 +173,8 @@ enum SmartField {
 /// ("Electronic---", see `styleFamilyValue`), languages are codes
 /// ("ja"), moods, energy and Instrument tags their enum
 /// names, keys as "C major", folders as a song's `relativePath` ("Music/K-Pop/"), artists and
-/// albums as plain text, Vocals and Favourite "yes"/"no", Rating a [SmartRating] name.
+/// albums as plain text, chord progressions the ids of their names ("axis"; one that this app does not
+/// know is kept and matches no song), Vocals and Favourite "yes"/"no", Rating a [SmartRating] name.
 @immutable
 class SmartRule {
   const SmartRule({
@@ -258,10 +262,34 @@ class SmartRule {
 bool smartRulesUseAiTags(Iterable<SmartRule> rules) =>
     rules.any((rule) => rule.isReady && rule.field.ai);
 
-/// "so far" after a count: analysis is running and a rule uses AI tags, so more songs may
-/// match later.
-bool isSmartCountSoFar(Iterable<SmartRule> rules, {required bool isAnalysisRunning}) =>
-    isAnalysisRunning && smartRulesUseAiTags(rules);
+/// Whether any finished rule of [rules] looks at the songs' chord progressions.
+bool smartRulesUseProgressions(Iterable<SmartRule> rules) =>
+    rules.any((rule) => rule.isReady && rule.field == SmartField.progression);
+
+/// Why a smart playlist's count says "so far": more songs may match later.
+enum SmartSoFar {
+  /// Analysis is running and a rule uses AI tags.
+  analysis,
+
+  /// A rule uses chord progressions, and some songs with chords still wait for their names.
+  progressions,
+
+  /// The same, but working the names out failed: nothing is at work on them now.
+  progressionsFailed,
+}
+
+/// Null: the count is final. [isWaitingForProgressions]: some songs with chords have no names yet.
+SmartSoFar? smartSoFarOf(
+  Iterable<SmartRule> rules, {
+  required bool isAnalysisRunning,
+  required bool isWaitingForProgressions,
+  required bool hasProgressionsFailed,
+}) {
+  if (isWaitingForProgressions && smartRulesUseProgressions(rules)) {
+    return hasProgressionsFailed ? SmartSoFar.progressionsFailed : SmartSoFar.progressions;
+  }
+  return isAnalysisRunning && smartRulesUseAiTags(rules) ? SmartSoFar.analysis : null;
+}
 
 /// A saved smart playlist.
 @immutable
@@ -285,6 +313,7 @@ class SmartPlaylist {
   final SongSortChoice? sort;
 
   bool get usesAiTags => smartRulesUseAiTags(rules);
+  bool get usesProgressions => smartRulesUseProgressions(rules);
 
   @override
   bool operator ==(Object other) =>
