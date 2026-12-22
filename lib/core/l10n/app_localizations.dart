@@ -4892,6 +4892,12 @@ abstract class AppLocalizations {
   /// **'Not analysed yet'**
   String get nowPlayingNotAnalysed;
 
+  /// Song info, instead of the tags, for a song that Suzu tried to analyse and could not. The Loudness card below says why.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t be analysed'**
+  String get nowPlayingCantAnalyse;
+
   /// No description provided for @nowPlayingStyleLabel.
   ///
   /// In en, this message translates to:

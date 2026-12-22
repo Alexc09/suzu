@@ -581,7 +581,8 @@ The player looks a song's loudness up when the song starts, so a song measured w
 it starts again, and the card says so when the difference is 0.05 dB or more. "Can’t be measured" comes from the
 analysis job, which remembers the songs and parts that failed in this build of the app (`failed` and `failedParts` in
 `K/analysis/job/AnalysisJobPlan.kt`). It does not remember why, so the card names every reason: silent, too short or
-damaged. A failed song that waits to be measured again shows "Not measured yet". The card asks again when the output,
+damaged. A failed song that waits to be measured again shows "Not measured yet". Such a song has no tags either, so in
+place of them the sheet says "Can’t be analysed", not "Not analysed yet". The card asks again when the output,
 the switch or the target changes, and when this song is measured, fails, is queued again after it failed, or gets
 another file; not for other songs. It is there before the answer, at the usual height for a song the phone has measured
 or has not. It still grows for a song that has a ReplayGain tag but was not measured, because only the answer knows of

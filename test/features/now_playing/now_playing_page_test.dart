@@ -545,6 +545,39 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('a song that could not be analysed says so, and moves nothing', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await player.setQueue([queueItem(ids[7], title: 'Iron Gate')], playWhenReady: false);
+    final answer = Completer<void>();
+    final sound = FakeSoundService()
+      ..levelledSongs[ids[7]] = const LevelledSong(
+        loudnessLufs: -14,
+        origin: LoudnessOrigin.cantBeMeasured,
+        isLevellingOn: true,
+        targetLufs: -14,
+        gainDb: 0,
+        missingDb: 0,
+        isFromNextStart: false,
+        outputKind: SoundOutputKind.phoneSpeaker,
+        outputName: '',
+      )
+      ..levelledSongDelay = answer.future;
+    addTearDown(sound.dispose);
+    await tester.pumpWidget(app(overrides: [soundServiceProvider.overrideWithValue(sound)]));
+    await settle(tester);
+    await tapText(tester, 'Song info');
+    expect(find.text('Not analysed yet'), findsNothing, reason: 'not known yet');
+    final fileRow = tester.getTopLeft(find.text('File'));
+    answer.complete();
+    await settle(tester);
+    expect(find.text('Can’t be analysed'), findsOneWidget);
+    expect(find.text('Not analysed yet'), findsNothing);
+    expect(find.textContaining('The song may be silent, too short or damaged'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('File')), fileRow);
+    await finish(tester);
+  });
+
   testWidgets('a tap of the shuffle button goes on to the next kind; a '
       'long-press opens the Shuffle sheet', (tester) async {
     usePhoneWindow(tester);

@@ -1155,6 +1155,8 @@
   "nowPlayingRatingNoteRated": "Tap the same star again to clear. You can use ratings as a filter in playlists.",
   "nowPlayingTagsLabel": "Tags",
   "nowPlayingNotAnalysed": "Not analysed yet",
+  "nowPlayingCantAnalyse": "Can’t be analysed",
+  "@nowPlayingCantAnalyse": { "description": "Song info, instead of the tags, for a song that Suzu tried to analyse and could not. The Loudness card below says why." },
   "nowPlayingStyleLabel": "Style",
   "nowPlayingVoiceLabel": "Voice",
   "nowPlayingLanguageLabel": "Language",

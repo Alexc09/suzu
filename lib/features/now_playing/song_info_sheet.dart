@@ -15,6 +15,7 @@ import '../../core/widgets/sheet_message.dart';
 import '../../data/database/enums.dart';
 import '../../data/logic/long_mix.dart' show LongFileState;
 import '../../data/repositories/favourites_repository.dart' show maxStars, minStars;
+import '../../platform/models.dart' show LevelledSong, LoudnessOrigin;
 import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
 import 'song_info_parts.dart';
@@ -103,6 +104,16 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
     );
   }
 
+  /// The analysis job measures the loudness along with the tags, so a song without tags whose
+  /// loudness it could not measure is one it could not analyse. Empty until that is known, so that
+  /// the words don't change while they are read.
+  String _noTagsText(AppLocalizations l10n, AsyncValue<LevelledSong?> loudness) {
+    if (loudness.isLoading && !loudness.hasValue) return '';
+    return loudness.value?.origin == LoudnessOrigin.cantBeMeasured
+        ? l10n.nowPlayingCantAnalyse
+        : l10n.nowPlayingNotAnalysed;
+  }
+
   Widget _songInfo(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
@@ -147,7 +158,7 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
                     SongInfoRow(
                       icon: AppIcons.autoAwesome,
                       label: l10n.nowPlayingTagsLabel,
-                      value: l10n.nowPlayingNotAnalysed,
+                      value: _noTagsText(l10n, loudness),
                     ),
                   ],
                 )

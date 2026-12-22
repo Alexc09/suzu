@@ -3727,6 +3727,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nowPlayingNotAnalysed => 'Not analysed yet';
 
   @override
+  String get nowPlayingCantAnalyse => 'Can’t be analysed';
+
+  @override
   String get nowPlayingStyleLabel => 'Style';
 
   @override
