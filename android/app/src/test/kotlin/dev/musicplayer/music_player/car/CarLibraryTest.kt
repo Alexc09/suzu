@@ -3,6 +3,7 @@ package dev.musicplayer.music_player.car
 import dev.musicplayer.music_player.playback.KnownSongs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -112,13 +113,22 @@ class CarLibraryTest {
     fun carIdsRoundTripAndPlainSongIdsAreNotCarIds() {
         val ids = listOf(
             CarMediaId.Root, CarMediaId.RecentTab, CarMediaId.ShuffleAll, CarMediaId.Playlist(12),
-            CarMediaId.Mix(0), CarMediaId.Folder(3), CarMediaId.Artist(4),
-            CarMediaId.Song(CarMediaId.Folder(3), 7, 42), CarMediaId.Song(CarMediaId.SearchResults, 0, 5),
+            CarMix("Calm: A@B", emptyList(), id = 0).mediaId, CarMix("Calm", emptyList()).mediaId,
+            CarFolder("Music", "A:B/C@D", emptyList()).mediaId, CarArtist("", emptyList()).mediaId,
+            CarMediaId.Song(CarArtist("@A:B@1", emptyList()).mediaId, 7, 42), CarMediaId.Song(CarMediaId.SearchResults, 0, 5),
         )
         ids.forEach { assertEquals(it, CarMediaId.parse(it.text)) }
         assertNull(CarMediaId.parse("123"))
         assertNull(CarMediaId.parse("song:x@1@recent"))
         assertNull(CarMediaId.parse("song:1@1@shuffle-all"))
-        assertNull(CarMediaId.parse("folder:-1"))
+    }
+
+    /** Media3 cuts a car's list off above a fixed size, and each song row carries its list's id. */
+    @Test
+    fun aVeryLongNameKeepsRowIdsShort() {
+        val names = listOf("a".repeat(5_000), "a".repeat(5_001))
+        val ids = names.map { CarMediaId.Song(CarArtist(it, emptyList()).mediaId, 0, 1).text }
+        assertTrue(ids[0].length < 40)
+        assertNotEquals(ids[0], ids[1])
     }
 }

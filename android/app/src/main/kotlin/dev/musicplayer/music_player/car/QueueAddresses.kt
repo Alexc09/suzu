@@ -15,7 +15,8 @@ import dev.musicplayer.music_player.playback.SongArtwork
  * or be another song's file by now. A song whose file changed gets its cover's new address too.
  *
  * The song that sounds now keeps its address, because another one would start it again. It gets the
- * new one when it is paused or ends, or when the next song starts.
+ * new one when it is paused or ends, or when the next song starts. A seek and the next round of a
+ * repeated song read the file again, so then it gets the new one at once.
  */
 class QueueAddresses(
     private val player: Player,
@@ -27,12 +28,34 @@ class QueueAddresses(
     private var renewedCurrent: MediaItem? = null
 
     /** The app sent its songs again. Call it on the player's thread. */
-    fun refresh() {
+    fun refresh() = refresh(isReadAgain = false)
+
+    /** [isReadAgain]: the player reads the current song's file from the start or another place now. */
+    private fun refresh(isReadAgain: Boolean) {
         val current = player.currentMediaItemIndex
         if (current == C.INDEX_UNSET || player.mediaItemCount == 0) return
         renew(current + 1, player.mediaItemCount)
         renew(0, current)
-        renewCurrent(current)
+        renewCurrent(current, isReadAgain)
+    }
+
+    /**
+     * [Player.replaceMediaItems] for a controller, whose [items] have the addresses of now. The current
+     * song with new facts (Edit tags) keeps the one it sounds from, as in [refresh].
+     */
+    fun replaceSongs(from: Int, to: Int, items: List<MediaItem>) {
+        val place = player.currentMediaItemIndex - from
+        val current = player.currentMediaItem
+        val item = items.getOrNull(place)
+        val isSameSong = to - from == items.size && item != null && item.mediaId == current?.mediaId
+        val address = current?.let(::addressOf)
+        if (!isSameSong || address == null || address == addressOf(item)) {
+            player.replaceMediaItems(from, to, items)
+            return
+        }
+        val kept = item.buildUpon().setUri(address).build()
+        player.replaceMediaItems(from, to, items.mapIndexed { i, new -> if (i == place) kept else new })
+        refresh()
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -47,6 +70,14 @@ class QueueAddresses(
         if (isCurrentOld && !isSounding()) refresh()
     }
 
+    override fun onRepeatModeChanged(repeatMode: Int) {
+        if (isCurrentOld) refresh()
+    }
+
+    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+        if (isCurrentOld && reason == Player.DISCONTINUITY_REASON_SEEK) refresh(isReadAgain = true)
+    }
+
     /**
      * Whether the change to [item] is only the current song's new address, and not a song that
      * starts. True once.
@@ -57,14 +88,14 @@ class QueueAddresses(
         return item === renewed && reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
     }
 
-    private fun renewCurrent(index: Int) {
+    private fun renewCurrent(index: Int, isReadAgain: Boolean) {
         isCurrentOld = false
         val item = player.getMediaItemAt(index)
         val renewed = renewed(item) ?: return
         if (addressOf(renewed) == addressOf(item)) {
             // Only the cover: Media3 changes it in place, also while the song plays.
             player.replaceMediaItem(index, renewed)
-        } else if (isSounding()) {
+        } else if (isSounding() && !isReadAgain && !isRepeated()) {
             isCurrentOld = true
             if (renewed.mediaMetadata != item.mediaMetadata) {
                 player.replaceMediaItem(index, item.buildUpon().setMediaMetadata(renewed.mediaMetadata).build())
@@ -82,6 +113,10 @@ class QueueAddresses(
     /** Playing, or about to as soon as it is loaded or a call ends. */
     private fun isSounding() = player.playWhenReady &&
         player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
+
+    /** The song itself comes next. The player opens its file for that long before this round ends. */
+    private fun isRepeated() = player.repeatMode == Player.REPEAT_MODE_ONE ||
+        (player.repeatMode == Player.REPEAT_MODE_ALL && player.mediaItemCount == 1)
 
     /** One Media3 call however many songs changed, as in UpcomingQueue. */
     private fun renew(from: Int, to: Int) {

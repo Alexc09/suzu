@@ -13,6 +13,7 @@ import 'settings_store.dart';
 import 'shown_mixes_store.dart';
 import 'sound_view_store.dart';
 import 'music_places_store.dart';
+import 'unfinished_trims_store.dart';
 import 'unticked_folders_store.dart';
 
 /// Where the data layer's settings are saved. The default keeps them in
@@ -60,6 +61,9 @@ final looksInMusicAndDownloadProvider = FutureProvider.autoDispose<bool>(
 
 final untickedFoldersStoreProvider = Provider<UntickedFoldersStore>(
     (ref) => UntickedFoldersStore(ref.watch(keyValueSettingsProvider)));
+
+final unfinishedTrimsStoreProvider = Provider<UnfinishedTrimsStore>(
+    (ref) => UnfinishedTrimsStore(ref.watch(keyValueSettingsProvider)));
 
 final soundViewStoreProvider = Provider<SoundViewStore>(
     (ref) => SoundViewStore(ref.watch(keyValueSettingsProvider)));

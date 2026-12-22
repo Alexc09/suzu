@@ -26,9 +26,11 @@ class AnalysisJobController implements AnalysisProgressSource {
     required int saveBatchSongCount,
     required this._onResultsSaved,
     this._cutOffSongIds = _noCutOffSongs,
+    this._startScanEnded = _noStartScan,
   }) : _batchSize = saveBatchSongCount;
 
   static Future<Set<int>> _noCutOffSongs() async => const {};
+  static Future<void> _noStartScan() async {}
 
   final AnalysisJobService _service;
   final PhoneAnalysisWriter _writer;
@@ -40,6 +42,12 @@ class AnalysisJobController implements AnalysisProgressSource {
   /// MediaStore ids of the songs whose save was cut off: what the job finds in such a file is not
   /// the song's, so they are not queued and their results are dropped until they are put back.
   final Future<Set<int>> Function() _cutOffSongIds;
+
+  /// Done when the scan at the app's start has ended, however it ended. Android may have numbered
+  /// the songs again while the app was closed, and only that scan tells which results are of a song
+  /// that has another MediaStore id now, so none is saved before.
+  final Future<void> Function() _startScanEnded;
+  bool _mayTakeResults = false;
 
   final _progress = StreamController<AnalysisProgress>.broadcast();
   StreamSubscription<AnalysisJobStatus>? _statusSubscription;
@@ -74,13 +82,23 @@ class AnalysisJobController implements AnalysisProgressSource {
     yield* _progress.stream;
   }
 
-  /// Listens to the job and saves the results that waited while the app was closed.
+  /// Listens to the job, and saves the results that waited while the app was closed once the start
+  /// scan has ended. The progress shows at once.
   Future<void> start() async {
     _statusSubscription = _service.statuses.listen(_onStatus);
+    final waitingAreSaved = _saveWaitingAfterStartScan();
     await _refreshCounts();
-    // Saves everything that waited while the app was closed, even part of a batch.
-    await _drain(isEverythingWanted: true);
     _onStatus(await _service.status());
+    await waitingAreSaved;
+    _onStatus(await _service.status());
+  }
+
+  /// Never inside [_serial]: the scan waits for that line ([songFilesChanged]).
+  Future<void> _saveWaitingAfterStartScan() async {
+    await _startScanEnded();
+    _mayTakeResults = true;
+    // Everything that waited, even part of a batch.
+    await _drain(isEverythingWanted: true);
   }
 
   /// Follows the user's choice: queues the songs without tags, or stops the job.
@@ -207,6 +225,7 @@ class AnalysisJobController implements AnalysisProgressSource {
   /// Saves one batch. Each saved batch changes the job's status, which calls this again while
   /// enough results wait.
   Future<void> _drain({bool isEverythingWanted = false}) async {
+    if (!_mayTakeResults || _isDisposed) return;
     if (_isDraining) {
       _isDrainWanted = true;
       return;

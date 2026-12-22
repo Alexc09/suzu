@@ -76,15 +76,13 @@ List<String> songNamesInZip(
   ];
 }
 
-/// The playlist file for the zip: each song lies next to it. A name that starts with `#` would
-/// read as a comment, so it gets `./`.
+/// The playlist file for the zip: each song lies next to it.
 String buildM3u8InZip(List<ExportSong> songs, List<String> namesInZip) {
   final buffer = StringBuffer()..writeln(m3uHeader);
   for (final (index, song) in songs.indexed) {
-    final name = namesInZip[index];
     buffer
       ..writeln(extinfLine(song))
-      ..writeln(name.startsWith('#') ? './$name' : name);
+      ..writeln(relativePathLine(namesInZip[index]));
   }
   return buffer.toString();
 }

@@ -160,8 +160,16 @@ String exportSongPath(ExportSong song, ExportTarget target, ExportFolder folder)
   if (folderPath == null || root == null || !p.posix.isWithin(root, song.absolutePath)) {
     return song.absolutePath;
   }
-  return p.posix.relative(song.absolutePath, from: folderPath);
+  return relativePathLine(p.posix.relative(song.absolutePath, from: folderPath));
 }
+
+/// What a reader takes for a comment (`#`) or cuts off (spaces, a byte order mark) at the start of
+/// a line.
+final RegExp _lostAtLineStart = RegExp(r'^[#\s\uFEFF]');
+
+/// The line for a song's relative [path]: with `./` before it when its first character would be
+/// lost.
+String relativePathLine(String path) => _lostAtLineStart.hasMatch(path) ? './$path' : path;
 
 /// `#EXTINF:<seconds>,<Artist - >Title` (no artist part when it is unknown).
 String extinfLine(ExportSong song) {

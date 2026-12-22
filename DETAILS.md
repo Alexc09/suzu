@@ -112,7 +112,8 @@ If a file declares a wrong length, the song is decoded a second time with the re
 (`AnalysisJobScheduler.kt`). It runs one song at a time. The model runs use 2 threads (`JOB_INTRA_OP_THREADS`),
 Whisper uses 2 threads (`JOB_WHISPER_THREADS`), and tempo and key run on a third thread, so playback keeps room.
 On battery the threads run at background priority. Results are saved 20 songs at a time (`analysis.saveBatchSongCount`),
-so the labels, mixes and Home update in steps. The job's state is kept in a private `SharedPreferences` file.
+so the labels, mixes and Home update in steps. Results that waited while the app was closed
+are saved after the scan at its start, as Android may have given the songs other ids. The job's state is kept in a private `SharedPreferences` file.
 A song that fails is not tried again until the app is updated or its file changes, but a song whose file could not be
 opened (an SD card that was out) is tried again after the next app start. A result of a file that has changed since, by
 a trim for example, is dropped, and the song is analysed again. When the storage is full, the job tries again later. A song the app crashed on twice counts as failed, so it can't
@@ -904,6 +905,9 @@ is read again.
    the app's `noBackupFilesDir`, which Android never empties. They are deleted only once the new file is known to be
    whole. If the app is ended half-way, it finds the note at its next start and can write the old song back from the
    copy.
+6. **Tell the library.** The song's row gets the new length, and tempo, key and loudness are measured again. If the app
+   is ended before that, its next scan knows the shorter file by a note with the new length, made before the cut
+   (`unfinished_trims_store.dart`), so the song keeps its tags.
 
 ## Backups and what is stored where
 

@@ -38,10 +38,10 @@ class CarBrowseTree(
         CarMediaId.Root -> tabs()
         CarMediaId.RecentTab -> recentRows()
         CarMediaId.PlaylistsTab -> playlistRows()
-        CarMediaId.MixesTab -> if (hasMixesTab()) library.mixes.indices.map(::mixRow) else null
+        CarMediaId.MixesTab -> if (hasMixesTab()) library.mixes.map(::mixRow) else null
         CarMediaId.LibraryTab -> listOf(shuffleAllRow(), foldersRow(), artistsRow())
-        CarMediaId.Folders -> library.folders.indices.map(::folderRow)
-        CarMediaId.Artists -> library.artists.indices.map(::artistRow)
+        CarMediaId.Folders -> library.folders.map(::folderRow)
+        CarMediaId.Artists -> library.artists.map(::artistRow)
         is CarMediaId.SongList -> songIdsOf(id)?.let { songRows(id, it) }
         else -> null
     }
@@ -55,9 +55,9 @@ class CarBrowseTree(
         CarMediaId.Favourites -> favouritesRow()
         is CarMediaId.Playlist -> library.playlists.firstOrNull { it.id == id.playlistId }?.let(::playlistRow)
         is CarMediaId.SmartPlaylist -> smartPlaylist(id.smartPlaylistId)?.let(::smartPlaylistRow)
-        is CarMediaId.Mix -> library.mixes.getOrNull(id.index)?.let { mixRow(id.index) }
-        is CarMediaId.Folder -> library.folders.getOrNull(id.index)?.let { folderRow(id.index) }
-        is CarMediaId.Artist -> library.artists.getOrNull(id.index)?.let { artistRow(id.index) }
+        is CarMediaId.Mix -> mix(id)?.let(::mixRow)
+        is CarMediaId.Folder -> folder(id)?.let(::folderRow)
+        is CarMediaId.Artist -> artist(id)?.let(::artistRow)
         is CarMediaId.Song -> library.song(id.songId)?.let { songRow(id, it) }
         else -> tabs().firstOrNull { it.mediaId == id.text }
     }
@@ -99,9 +99,9 @@ class CarBrowseTree(
             QueueList("playlist", library.playlists.firstOrNull { it.id == id.playlistId }?.name, id.playlistId)
         is CarMediaId.SmartPlaylist ->
             QueueList("smartPlaylist", library.smartPlaylists.firstOrNull { it.id == id.smartPlaylistId }?.name, id.smartPlaylistId)
-        is CarMediaId.Mix -> library.mixes.getOrNull(id.index).let { QueueList("mix", it?.name ?: it?.title, it?.id) }
-        is CarMediaId.Folder -> QueueList("folder", library.folders.getOrNull(id.index)?.path)
-        is CarMediaId.Artist -> QueueList("artist", library.artists.getOrNull(id.index)?.name)
+        is CarMediaId.Mix -> mix(id).let { QueueList("mix", it?.name ?: it?.title, it?.id) }
+        is CarMediaId.Folder -> QueueList("folder", folder(id)?.path)
+        is CarMediaId.Artist -> QueueList("artist", artist(id)?.name)
         else -> null
     }
 
@@ -117,7 +117,7 @@ class CarBrowseTree(
         val songs = results.songs.mapIndexed { position, song ->
             songRow(CarMediaId.Song(CarMediaId.SearchResults, position, song.id), song, group = words.searchSongs)
         }
-        val artists = results.artistIndexes.map { artistRow(it, group = words.searchArtists) }
+        val artists = results.artists.map { artistRow(it, group = words.searchArtists) }
         val favourites = if (results.hasFavourites) listOf(favouritesRow(group = words.searchPlaylists)) else emptyList()
         val playlists = results.playlists.map { playlistRow(it, group = words.searchPlaylists) }
         return songs + artists + favourites + playlists
@@ -147,14 +147,24 @@ class CarBrowseTree(
 
     private fun smartPlaylist(id: Long): CarPlaylist? = smartPlaylists().firstOrNull { it.id == id }
 
+    /** The mix with the title that the car shows; null when songs were grouped again and it is gone. */
+    private fun mix(id: CarMediaId.Mix): CarMix? {
+        val sameTitle = library.mixes.filter { it.mediaId.titleKey == id.titleKey }
+        return sameTitle.firstOrNull { it.id == id.mixId } ?: sameTitle.firstOrNull()
+    }
+
+    private fun folder(id: CarMediaId.Folder): CarFolder? = library.folders.firstOrNull { it.mediaId == id }
+
+    private fun artist(id: CarMediaId.Artist): CarArtist? = library.artists.firstOrNull { it.mediaId == id }
+
     private fun songIdsOf(list: CarMediaId.SongList): List<Long>? = when (list) {
         CarMediaId.RecentTab -> recentSongIds
         CarMediaId.Favourites -> library.favouriteSongIds
         is CarMediaId.Playlist -> library.playlists.firstOrNull { it.id == list.playlistId }?.songIds
         is CarMediaId.SmartPlaylist -> smartPlaylist(list.smartPlaylistId)?.songIds
-        is CarMediaId.Mix -> if (library.isAiOn) library.mixes.getOrNull(list.index)?.songIds else null
-        is CarMediaId.Folder -> library.folders.getOrNull(list.index)?.songIds
-        is CarMediaId.Artist -> library.artists.getOrNull(list.index)?.songIds
+        is CarMediaId.Mix -> if (library.isAiOn) mix(list)?.songIds else null
+        is CarMediaId.Folder -> folder(list)?.songIds
+        is CarMediaId.Artist -> artist(list)?.songIds
         CarMediaId.SearchResults -> null
     }
 
@@ -210,24 +220,18 @@ class CarBrowseTree(
         isBrowsable = true, isPlayable = true,
     )
 
-    private fun mixRow(index: Int): MediaItem {
-        val mix = library.mixes[index]
-        return item(CarMediaId.Mix(index), mix.title, words.songCount(library.songsOf(mix.songIds).size), isBrowsable = false, isPlayable = true)
-    }
+    private fun mixRow(mix: CarMix) =
+        item(mix.mediaId, mix.title, words.songCount(library.songsOf(mix.songIds).size), isBrowsable = false, isPlayable = true)
 
-    private fun folderRow(index: Int): MediaItem {
-        val folder = library.folders[index]
+    private fun folderRow(folder: CarFolder): MediaItem {
         val name = if (folder.path.isEmpty()) words.folderRoot(folder.topFolder) else words.folderPath(folder.path)
-        return item(CarMediaId.Folder(index), name, words.songCount(folder.songIds.size), isBrowsable = true, isPlayable = false)
+        return item(folder.mediaId, name, words.songCount(folder.songIds.size), isBrowsable = true, isPlayable = false)
     }
 
-    private fun artistRow(index: Int, group: String? = null): MediaItem {
-        val artist = library.artists[index]
-        return item(
-            CarMediaId.Artist(index), artist.name.ifEmpty { words.unknownArtist }, words.songCount(artist.songIds.size),
-            isBrowsable = true, isPlayable = false, group = group,
-        )
-    }
+    private fun artistRow(artist: CarArtist, group: String? = null) = item(
+        artist.mediaId, artist.name.ifEmpty { words.unknownArtist }, words.songCount(artist.songIds.size),
+        isBrowsable = true, isPlayable = false, group = group,
+    )
 
     private fun node(id: CarMediaId, title: String, extras: Bundle? = null) =
         item(id, title, subtitle = null, isBrowsable = true, isPlayable = false, extras = extras)

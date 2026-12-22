@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import '../../data/analysis/analysis_running.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
+import '../../data/queries/analysis_queries.dart';
 import '../../features/trim_song/trim_song_seams.dart';
 import '../../platform/trim_service.dart';
 import '../wiring/playing_file_release.dart';
@@ -39,13 +40,7 @@ class SongTrimSteps {
     await _ref.read(analysisControlsProvider).songFilesChanged([
       for (final song in songs) song.mediaStoreId,
     ], isSoundSame: false);
-    await db.analysisQueries.updateAll({
-      songId: const SongAnalysisCompanion(
-        tempoKeyVersion: Value(0),
-        loudnessVersion: Value(0),
-        loudnessLufs: Value(null),
-      ),
-    });
+    await db.analysisQueries.updateAll({songId: trimmedSongAnalysis});
     await _ref.read(songLoudnessSyncProvider).send();
     await _ref.read(libraryRepositoryProvider).updateSongRows({
       songId: SongsCompanion(
