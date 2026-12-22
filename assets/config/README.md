@@ -59,6 +59,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `songTags.matchCloseFrom` | 0.70 | 0–1 | "Close match" from this similarity, "Loosely similar" below it. |
 | `queue.pageSize` | 30 | 1–1000 | Queue › Up next shows this many songs; "Show 30 more" adds as many again. |
 | `queue.similarityShuffleTopCount` | 3 | 1–100 | "Shuffle by similarity" picks each next song at random among this many songs most similar to the one before. 1 always takes the most similar. |
+| `queue.similarityShuffleFitInPercent` | 30 | 0–100 | "Shuffle by similarity" picks songs that way until this percentage of them is left. Those are the songs that fitted nowhere yet, and each is put between the two songs where it fits best. 0 leaves them in a row at the end, where they jump between unlike songs; a higher number spreads them more evenly, but two shuffles are then more alike. |
 | `analysis.saveBatchSongCount` | 20 | 1–1000 | On-phone song analysis saves its results this many songs at a time, so labels, mixes and Home update in steps (about every 3 minutes at 8 s a song) instead of redrawing for every song. |
 | `speedPitch.minSpeed` | 0.5 | 0.1–1 | Speed and pitch: slowest speed. |
 | `speedPitch.maxSpeed` | 2.0 | 1–4 | Fastest speed. |

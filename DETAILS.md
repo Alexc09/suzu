@@ -410,10 +410,23 @@ Home picks mixes by how close each is to the mean of the last 5 songs played, wi
 ### Shuffle by similarity
 
 `similarityOrder`. The order starts at the song you name (or a song similar to the one playing now, or a random song with
-tags). Each next song is picked at random among the 3 remaining songs most similar to the one before
-(`similarityShuffleTopCount`; 1 would always take the most similar). Ties go to the earlier song in the list, so one
-random seed always gives one order. Songs without AI tags go at the end in random order. Plain shuffle is a random order
-with each song once.
+tags). It is built in two steps:
+
+1. Each next song is picked at random among the 3 remaining songs most similar to the one before
+   (`similarityShuffleTopCount`; 1 would always take the most similar). This goes on until 30% of the songs are left
+   (`similarityShuffleFitInPercent`). Many of those fitted nowhere so far, and in one row at the end they would jump
+   between unlike songs.
+2. The songs left over are taken in random order. Each goes between the two neighbours where it fits best: where its
+   similarity to both, minus the similarity those two have to each other, is highest. None goes after the last song, so
+   the odd songs do not gather at the end.
+
+A song that is unlike everything else still makes a jump, but somewhere on the way and not in a row with the others.
+Ties go to the earlier song in the list, so one random seed always gives one order. Songs without AI tags go at the end
+in random order. Plain shuffle is a random order with each song once.
+
+To stay fast with thousands of songs, all songs are first compared through a short version of each embedding: 128
+numbers, made by adding up its 1,280 values in groups with fixed random signs. Only the 48 best are then compared with
+the full embeddings. `tool/shuffle_benchmark.dart` measures how smooth, how varied and how fast the orders are.
 
 The whole order is built once, when shuffle starts, in a background isolate (`similarityOrderInBackground`), and sent
 to the player in one call. Turning shuffle on in the middle of a queue reorders only the songs still to come (after the

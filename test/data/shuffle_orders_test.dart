@@ -16,6 +16,25 @@ EmbeddingMatrix _clusters({Set<int> untagged = const {}}) {
   });
 }
 
+/// 200 made-up songs: 8 groups, and every tenth song is unlike all the others.
+EmbeddingMatrix _groupsWithOddSongs() {
+  final random = Random(11);
+  return EmbeddingMatrix.fromEmbeddings({
+    for (var id = 1; id <= 200; id++)
+      id: axisEmbedding(id % 10 == 0 ? 8 + id ~/ 10 : id % 8, random, dimensions: 40, noise: 0.15),
+  });
+}
+
+/// Mean similarity between neighbours in the last [share] of [order].
+double _tailSimilarity(EmbeddingMatrix matrix, List<int> order, double share) {
+  final first = (order.length * (1 - share)).round();
+  var sum = 0.0;
+  for (var i = first; i < order.length; i++) {
+    sum += matrix.similarity(order[i - 1], order[i]);
+  }
+  return sum / (order.length - first);
+}
+
 int _clusterChanges(List<int> songIds) {
   var changes = 0;
   for (var i = 1; i < songIds.length; i++) {
@@ -44,6 +63,7 @@ void main() {
         matrix: _clusters(),
         songIds: songIds,
         pickFromTop: 1,
+        fitInPercent: 30,
         random: Random(1),
       );
       expect(order, unorderedEquals(songIds));
@@ -57,6 +77,7 @@ void main() {
             matrix: _clusters(),
             songIds: songIds,
             pickFromTop: 1,
+            fitInPercent: 30,
             random: Random(seed),
           ).first,
       };
@@ -70,14 +91,11 @@ void main() {
           matrix: _clusters(),
           songIds: songIds,
           pickFromTop: 3,
+          fitInPercent: 30,
           random: Random(seed),
         );
         expect(order, unorderedEquals(songIds));
-        expect(
-          _clusterChanges(order),
-          lessThanOrEqualTo(6),
-          reason: 'seed $seed',
-        );
+        expect(_clusterChanges(order), lessThanOrEqualTo(6), reason: 'seed $seed');
       }
       final orders = {
         for (var seed = 0; seed < 5; seed++)
@@ -85,14 +103,11 @@ void main() {
             matrix: _clusters(),
             songIds: songIds,
             pickFromTop: 3,
+            fitInPercent: 30,
             random: Random(seed),
           ).join(','),
       };
-      expect(
-        orders.length,
-        greaterThan(1),
-        reason: 'the randomness changes the order',
-      );
+      expect(orders.length, greaterThan(1), reason: 'the randomness changes the order');
     });
 
     test('a start song in the list plays first', () {
@@ -100,6 +115,7 @@ void main() {
         matrix: _clusters(),
         songIds: songIds,
         pickFromTop: 1,
+        fitInPercent: 30,
         random: Random(1),
         startSongId: 8,
       );
@@ -107,22 +123,20 @@ void main() {
       expect(order.sublist(0, 5).map((id) => id % 3), everyElement(8 % 3));
     });
 
-    test(
-      'a start song outside the list (the one playing) picks a similar first song',
-      () {
-        final order = similarityOrder(
-          matrix: _clusters(),
-          songIds: [
-            for (final id in songIds)
-              if (id != 8) id,
-          ],
-          pickFromTop: 1,
-          random: Random(1),
-          startSongId: 8,
-        );
-        expect(order.sublist(0, 4).map((id) => id % 3), everyElement(8 % 3));
-      },
-    );
+    test('a start song outside the list (the one playing) picks a similar first song', () {
+      final order = similarityOrder(
+        matrix: _clusters(),
+        songIds: [
+          for (final id in songIds)
+            if (id != 8) id,
+        ],
+        pickFromTop: 1,
+        fitInPercent: 30,
+        random: Random(1),
+        startSongId: 8,
+      );
+      expect(order.sublist(0, 4).map((id) => id % 3), everyElement(8 % 3));
+    });
 
     test('songs without AI tags go at the end in random order', () {
       final untagged = {2, 9, 13};
@@ -132,6 +146,7 @@ void main() {
             matrix: _clusters(untagged: untagged),
             songIds: songIds,
             pickFromTop: 1,
+            fitInPercent: 30,
             random: Random(seed),
           ),
       ];
@@ -151,6 +166,7 @@ void main() {
         matrix: EmbeddingMatrix.fromEmbeddings(const <int, Float32List>{}),
         songIds: songIds,
         pickFromTop: 3,
+        fitInPercent: 30,
         random: Random(2),
       );
       expect(order, unorderedEquals(songIds));
@@ -161,9 +177,96 @@ void main() {
         matrix: _clusters(),
         songIds: [1, 4, 1, 7],
         pickFromTop: 1,
+        fitInPercent: 30,
         random: Random(1),
       );
       expect(order, unorderedEquals([1, 4, 1, 7]));
+    });
+
+    test('fitting in the songs left over makes the end smoother', () {
+      final matrix = _groupsWithOddSongs();
+      for (var seed = 0; seed < 10; seed++) {
+        List<int> order(int fitInPercent) => similarityOrder(
+          matrix: matrix,
+          songIds: matrix.songIds,
+          pickFromTop: 3,
+          fitInPercent: fitInPercent,
+          random: Random(seed),
+          startSongId: 5,
+        );
+        final leftOver = order(0);
+        final fittedIn = order(30);
+        expect(fittedIn, unorderedEquals(matrix.songIds));
+        expect(fittedIn.first, 5);
+        expect(order(30), fittedIn, reason: 'the same seed gives the same order');
+        for (final share in [0.1, 0.2]) {
+          expect(
+            _tailSimilarity(matrix, fittedIn, share),
+            greaterThan(_tailSimilarity(matrix, leftOver, share) + 0.1),
+            reason: 'seed $seed, last $share',
+          );
+        }
+        expect(
+          _tailSimilarity(matrix, fittedIn, 1 - 1 / 200),
+          greaterThan(_tailSimilarity(matrix, leftOver, 1 - 1 / 200)),
+          reason: 'seed $seed, the whole order',
+        );
+      }
+    });
+
+    test('different seeds give clearly different orders', () {
+      final matrix = _groupsWithOddSongs();
+      Set<String> steps(int seed) {
+        final order = similarityOrder(
+          matrix: matrix,
+          songIds: matrix.songIds,
+          pickFromTop: 3,
+          fitInPercent: 30,
+          random: Random(seed),
+          startSongId: 5,
+        );
+        return {for (var i = 1; i < order.length; i++) '${order[i - 1]} ${order[i]}'};
+      }
+
+      for (var seed = 0; seed < 5; seed++) {
+        expect(steps(seed).intersection(steps(seed + 1)).length, lessThan(199 ~/ 2));
+      }
+    });
+
+    test('every list size, start and share uses each entry once', () {
+      final matrix = _clusters(untagged: {2, 9});
+      for (var count = 0; count <= songIds.length; count++) {
+        for (final fitInPercent in [0, 30, 100]) {
+          for (final start in [null, 1, 2, 15, 99]) {
+            final list = [...songIds.take(count), if (count > 2) 1];
+            final order = similarityOrder(
+              matrix: matrix,
+              songIds: list,
+              pickFromTop: 3,
+              fitInPercent: fitInPercent,
+              random: Random(count),
+              startSongId: start,
+            );
+            expect(order, unorderedEquals(list));
+            if (start == 1 && count > 0) expect(order.first, 1);
+          }
+        }
+      }
+    });
+
+    test('a share outside 0 to 100 is refused', () {
+      for (final fitInPercent in [-1, 101]) {
+        expect(
+          () => similarityOrder(
+            matrix: _clusters(),
+            songIds: songIds,
+            pickFromTop: 3,
+            fitInPercent: fitInPercent,
+            random: Random(1),
+          ),
+          throwsArgumentError,
+        );
+      }
     });
 
     test('pickFromTop below 1 is refused', () {
@@ -172,32 +275,32 @@ void main() {
           matrix: _clusters(),
           songIds: songIds,
           pickFromTop: 0,
+          fitInPercent: 30,
           random: Random(1),
         ),
         throwsArgumentError,
       );
     });
 
-    test(
-      'the background version gives the same order for the same seed',
-      () async {
-        final matrix = _clusters();
-        final inBackground = await similarityOrderInBackground(
+    test('the background version gives the same order for the same seed', () async {
+      final matrix = _clusters();
+      final inBackground = await similarityOrderInBackground(
+        matrix: matrix,
+        songIds: songIds,
+        pickFromTop: 3,
+        fitInPercent: 30,
+        randomSeed: 6,
+      );
+      expect(
+        inBackground,
+        similarityOrder(
           matrix: matrix,
           songIds: songIds,
           pickFromTop: 3,
-          randomSeed: 6,
-        );
-        expect(
-          inBackground,
-          similarityOrder(
-            matrix: matrix,
-            songIds: songIds,
-            pickFromTop: 3,
-            random: Random(6),
-          ),
-        );
-      },
-    );
+          fitInPercent: 30,
+          random: Random(6),
+        ),
+      );
+    });
   });
 }
