@@ -9,9 +9,11 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
 
     override fun load(): AnalysisJobState = AnalysisJobState(
         pending = ids(prefs.getString(PENDING, null)),
-        fillIn = parseMasks(prefs.getString(FILL_IN, null)),
+        fillIn = parseCounts(prefs.getString(FILL_IN, null)),
         failed = ids(prefs.getString(FAILED, null)).toSet(),
-        failedParts = parseMasks(prefs.getString(FAILED_PARTS, null)),
+        failedParts = parseCounts(prefs.getString(FAILED_PARTS, null)),
+        unreadable = ids(prefs.getString(UNREADABLE, null)).toSet(),
+        deaths = parseCounts(prefs.getString(DEATHS, null)),
         failuresBuild = prefs.getLong(FAILURES_BUILD, 0L),
         doneCount = prefs.getInt(DONE, 0),
         totalCount = prefs.getInt(TOTAL, 0),
@@ -28,9 +30,11 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
     override fun save(state: AnalysisJobState) {
         prefs.edit()
             .putString(PENDING, state.pending.joinToString(SEPARATOR))
-            .putString(FILL_IN, masks(state.fillIn))
+            .putString(FILL_IN, counts(state.fillIn))
             .putString(FAILED, state.failed.joinToString(SEPARATOR))
-            .putString(FAILED_PARTS, masks(state.failedParts))
+            .putString(FAILED_PARTS, counts(state.failedParts))
+            .putString(UNREADABLE, state.unreadable.joinToString(SEPARATOR))
+            .putString(DEATHS, counts(state.deaths))
             .putLong(FAILURES_BUILD, state.failuresBuild)
             .putInt(DONE, state.doneCount)
             .putInt(TOTAL, state.totalCount)
@@ -52,6 +56,20 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
             edit.commit()
         }
 
+    // commit() here too: the process may die on the song right after.
+    override var songAtWork: SongAtWork?
+        get() = if (!prefs.contains(AT_WORK_SONG)) null
+        else SongAtWork(prefs.getLong(AT_WORK_SONG, 0L), prefs.getInt(AT_WORK_PID, 0), prefs.getLong(AT_WORK_SINCE, 0L))
+        set(value) {
+            val edit = prefs.edit()
+            if (value == null) {
+                edit.remove(AT_WORK_SONG).remove(AT_WORK_PID).remove(AT_WORK_SINCE)
+            } else {
+                edit.putLong(AT_WORK_SONG, value.songId).putInt(AT_WORK_PID, value.pid).putLong(AT_WORK_SINCE, value.startedAtMs)
+            }
+            edit.commit()
+        }
+
     /** Nothing learned yet in a state saved before the speeds existed. */
     private fun speed(situation: String) = AnalysisSpeed(
         workMs = prefs.getLong(situation + WORK_MS, 0L),
@@ -64,28 +82,34 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
             .putLong(situation + MUSIC_MS, speed.musicMs)
             .putInt(situation + SONG_COUNT, speed.songCount)
 
-    private fun masks(byId: Map<Long, Int>): String =
-        byId.entries.joinToString(SEPARATOR) { "${it.key}$MASK_SEPARATOR${it.value}" }
+    /** A number (a part mask or a count) for each song: "id:number,id:number". */
+    private fun counts(byId: Map<Long, Int>): String =
+        byId.entries.joinToString(SEPARATOR) { "${it.key}$NUMBER_SEPARATOR${it.value}" }
 
     private fun ids(text: String?): List<Long> =
         text.orEmpty().split(SEPARATOR).mapNotNull { it.toLongOrNull() }
 
-    /** "id:mask,id:mask" → map; malformed entries are skipped. */
-    private fun parseMasks(text: String?): Map<Long, Int> =
+    /** The map of [counts]; malformed entries are skipped. */
+    private fun parseCounts(text: String?): Map<Long, Int> =
         text.orEmpty().split(SEPARATOR).mapNotNull { entry ->
-            val (id, mask) = entry.split(MASK_SEPARATOR).takeIf { it.size == 2 } ?: return@mapNotNull null
+            val (id, number) = entry.split(NUMBER_SEPARATOR).takeIf { it.size == 2 } ?: return@mapNotNull null
             val parsedId = id.toLongOrNull() ?: return@mapNotNull null
-            val parsedMask = mask.toIntOrNull() ?: return@mapNotNull null
-            parsedId to parsedMask
+            val parsedNumber = number.toIntOrNull() ?: return@mapNotNull null
+            parsedId to parsedNumber
         }.toMap()
 
     private companion object {
         const val FILL_IN = "fillIn"
-        const val MASK_SEPARATOR = ":"
+        const val NUMBER_SEPARATOR = ":"
         const val FILE = "analysis_job"
         const val PENDING = "pending"
         const val FAILED = "failed"
         const val FAILED_PARTS = "failedParts"
+        const val UNREADABLE = "unreadable"
+        const val DEATHS = "deaths"
+        const val AT_WORK_SONG = "atWorkSong"
+        const val AT_WORK_PID = "atWorkPid"
+        const val AT_WORK_SINCE = "atWorkSince"
         const val FAILURES_BUILD = "failuresBuild"
         const val DONE = "doneCount"
         const val TOTAL = "totalCount"

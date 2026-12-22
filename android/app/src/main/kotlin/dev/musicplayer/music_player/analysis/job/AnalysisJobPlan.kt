@@ -20,7 +20,14 @@ data class AnalysisJobState(
      * the app is updated, so a broken file never loops.
      */
     val failedParts: Map<Long, Int> = emptyMap(),
-    /** The app build (its install or update time) [failed] and [failedParts] belong to. */
+    /**
+     * The songs of [failed] and [failedParts] whose file could not even be opened then (an SD card that was out).
+     * They are tried again after the next app start.
+     */
+    val unreadable: Set<Long> = emptySet(),
+    /** How often the app died while it analysed a waiting song ([AnalysisJobPlan.diedOn]), by song. */
+    val deaths: Map<Long, Int> = emptyMap(),
+    /** The app build (its install or update time) [failed], [failedParts] and [deaths] belong to. */
     val failuresBuild: Long = 0L,
     /** Full analyses finished in this run (analysed or failed). Fill-ins are not counted. */
     val doneCount: Int = 0,
@@ -73,6 +80,8 @@ data class ScheduledWork(val isRunning: Boolean, val startCount: Int)
 
 /** The job's rules, free of Android so they can be unit tested. */
 object AnalysisJobPlan {
+    const val CRASHES_UNTIL_FAILED = 2
+    const val UNKNOWN_DEATHS_UNTIL_FAILED = 5
 
     /**
      * Adds [ids] to the queue. Songs already waiting, analysed but not yet taken by Flutter
@@ -144,9 +153,15 @@ object AnalysisJobPlan {
      * [id] is finished. A song that was cancelled meanwhile does not count. [hasFailed]: nothing could
      * be worked out; a failed full analysis goes to [AnalysisJobState.failed], a failed fill-in
      * records all its parts as failed. [failedParts] (a [SongPart] mask): parts that failed or came
-     * out empty while the rest was saved.
+     * out empty while the rest was saved. [isUnreadable]: it failed and its file can't be opened now.
      */
-    fun finished(state: AnalysisJobState, id: Long, hasFailed: Boolean, failedParts: Int = 0): AnalysisJobState {
+    fun finished(
+        state: AnalysisJobState,
+        id: Long,
+        hasFailed: Boolean,
+        failedParts: Int = 0,
+        isUnreadable: Boolean = false,
+    ): AnalysisJobState {
         if (id !in state.pending) return state
         val fillInMask = state.fillIn[id]
         val isFillIn = fillInMask != null
@@ -159,16 +174,51 @@ object AnalysisJobPlan {
             failed = if (hasFailed && !isFillIn) state.failed + id else state.failed,
             failedParts = if (newlyFailedParts == 0) state.failedParts
             else state.failedParts + (id to ((state.failedParts[id] ?: 0) or newlyFailedParts)),
+            unreadable = if (hasFailed && isUnreadable) state.unreadable + id else state.unreadable - id,
+            deaths = state.deaths - id,
         )
     }
 
     /**
+     * An earlier process ended ([end]) while it analysed [id]. A crash counts: after [CRASHES_UNTIL_FAILED] the song
+     * has failed, or the app would crash on it at every start. An end by Android or the user says nothing about the
+     * song. Where Android can't tell which it was, only [UNKNOWN_DEATHS_UNTIL_FAILED] ends on the same song count
+     * as a failure.
+     */
+    fun diedOn(state: AnalysisJobState, id: Long, end: ProcessEnd): AnalysisJobState {
+        val limit = when (end) {
+            ProcessEnd.CRASH -> CRASHES_UNTIL_FAILED
+            ProcessEnd.UNKNOWN -> UNKNOWN_DEATHS_UNTIL_FAILED
+            ProcessEnd.OTHER -> return state
+        }
+        if (id !in state.pending) return state
+        val deaths = (state.deaths[id] ?: 0) + 1
+        return if (deaths >= limit) finished(state, id, hasFailed = true) else state.copy(deaths = state.deaths + (id to deaths))
+    }
+
+    /**
      * Failures belong to one app build: after an update (a fix may have arrived) every failed song
-     * and part is tried once more. Within a build they are never retried, so nothing loops.
+     * and part is tried once more. Within a build only [forgetUnreadable] lets songs be tried again.
      */
     fun forgetFailuresOfOtherBuilds(state: AnalysisJobState, build: Long): AnalysisJobState =
         if (state.failuresBuild == build) state
-        else state.copy(failed = emptySet(), failedParts = emptyMap(), failuresBuild = build)
+        else state.copy(
+            failed = emptySet(),
+            failedParts = emptyMap(),
+            unreadable = emptySet(),
+            deaths = emptyMap(),
+            failuresBuild = build,
+        )
+
+    /**
+     * At an app start: songs whose file could not be opened may be tried again (the SD card may be back). Only
+     * once per start, so a file that never opens does not loop.
+     */
+    fun forgetUnreadable(state: AnalysisJobState): AnalysisJobState = state.copy(
+        failed = state.failed - state.unreadable,
+        failedParts = state.failedParts - state.unreadable,
+        unreadable = emptySet(),
+    )
 
     /**
      * The job tried to measure the song's loudness and got none, and the song does not wait to be

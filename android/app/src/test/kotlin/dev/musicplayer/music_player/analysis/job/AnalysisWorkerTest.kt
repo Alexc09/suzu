@@ -1,12 +1,19 @@
 package dev.musicplayer.music_player.analysis.job
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.Application
+import android.app.ApplicationExitInfo
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Resources
+import android.database.Cursor
 import android.net.Uri
 import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.ListenableWorker
@@ -16,8 +23,11 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.WorkManagerTestInitHelper
 import dev.musicplayer.music_player.analysis.AnalysedSong
+import dev.musicplayer.music_player.analysis.AudioDecodeException
 import dev.musicplayer.music_player.analysis.SongExtras
 import dev.musicplayer.music_player.analysis.SongPart
+import java.io.File
+import java.io.FileNotFoundException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -31,9 +41,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowActivityManager
 
 /** Unit tests have none of the app's own resources: every word of the notification is empty here. */
 private class WordlessContext(base: Context) : ContextWrapper(base) {
@@ -47,6 +59,20 @@ private class WordlessContext(base: Context) : ContextWrapper(base) {
 
     override fun getApplicationContext(): Context = this
     override fun getResources(): Resources = wordless
+}
+
+/** The files of all songs but song 1. */
+class OneSongMissing : ContentProvider() {
+    override fun onCreate() = true
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        if (uri.lastPathSegment == "1") throw FileNotFoundException("No such file")
+        return ParcelFileDescriptor.open(File.createTempFile("song", null, context!!.cacheDir), ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+    override fun getType(uri: Uri): String? = null
+    override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, order: String?): Cursor? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, where: String?, args: Array<String>?) = 0
+    override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<String>?) = 0
 }
 
 /** The real worker and scheduler on WorkManager's own threads; only the models are made up. */
@@ -64,6 +90,7 @@ class AnalysisWorkerTest {
             saved = state
         }
         @Volatile override var scheduledWithCharging: Boolean? = null
+        @Volatile override var songAtWork: SongAtWork? = null
     }
     private lateinit var repository: AnalysisJobRepository
     private lateinit var scheduler: AnalysisJobScheduler
@@ -106,11 +133,13 @@ class AnalysisWorkerTest {
 
     @Before
     fun setUp() {
-        shadowOf(context as Application).grantPermissions(Manifest.permission.READ_MEDIA_AUDIO)
-        repository = AnalysisJobRepository(storage, AnalysisInbox(folder.newFolder("full")), AnalysisInbox(folder.newFolder("fill-ins")), appBuild = 1L)
+        shadowOf(context as Application).grantPermissions(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_EXTERNAL_STORAGE)
+        folder.newFolder("full")
+        folder.newFolder("fill-ins")
+        repository = startOfTheApp()
         val factory = object : WorkerFactory() {
             override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
-                AnalysisWorker(WordlessContext(appContext), workerParameters, repository) { _, _ -> FakeEngine() }
+                AnalysisWorker(WordlessContext(appContext), workerParameters, repository, engines = { _, _ -> FakeEngine() })
         }
         WorkManagerTestInitHelper.initializeTestWorkManager(
             context,
@@ -124,6 +153,41 @@ class AnalysisWorkerTest {
     fun tearDown() {
         threads.shutdownNow()
         WorkManagerTestInitHelper.closeWorkDatabase()
+    }
+
+    /** What a new process reads from disk. */
+    private fun startOfTheApp() =
+        AnalysisJobRepository(storage, AnalysisInbox(File(folder.root, "full")), AnalysisInbox(File(folder.root, "fill-ins")), appBuild = 1L)
+
+    /**
+     * Runs the job until it analyses song 1, then lets the process die there [times] times: each time the next
+     * process finds what was on disk during song 1, and Android's record of the end ([reason]).
+     */
+    private fun dieOnSong1(times: Int, reason: Int?, recordAgeMs: Long = 0) {
+        repository.confirmResults(listOf(1L, 2L))
+        change { it.copy(onlyWhileCharging = false) }
+        addSongs(1L, 2L)
+        repeat(times) {
+            var onDisk: Pair<AnalysisJobState, SongAtWork?>? = null
+            whileAnalysing = { id -> if (id == 1L) onDisk = storage.saved to storage.songAtWork }
+            waitForTheEnd()
+            val (state, songAtWork) = checkNotNull(onDisk) { "Song 1 was not analysed at start $it" }
+            assertEquals(1L, songAtWork!!.songId)
+            if (reason != null) {
+                shadowOf(context.getSystemService(ActivityManager::class.java)).addApplicationExitInfo(
+                    ShadowActivityManager.ApplicationExitInfoBuilder.newBuilder()
+                        .setProcessName(context.packageName).setPid(songAtWork.pid).setReason(reason)
+                        .setTimestamp(System.currentTimeMillis() - recordAgeMs).build(),
+                )
+            }
+            storage.saved = state
+            storage.songAtWork = songAtWork
+            analysed.clear()
+            repository = startOfTheApp()
+            scheduler = AnalysisJobScheduler(context, repository)
+            scheduler.apply()
+        }
+        waitForTheEnd()
     }
 
     private fun work(): List<WorkInfo> =
@@ -229,5 +293,87 @@ class AnalysisWorkerTest {
 
         waitUntil("the models are freed") { openEngines.get() == 0 }
         assertEquals(listOf(2L), repository.state.value.pending)
+    }
+
+    @Test
+    fun aSongThatCrashedTheAppOnceIsTriedAgain() {
+        dieOnSong1(times = 1, ApplicationExitInfo.REASON_CRASH_NATIVE)
+        assertEquals(listOf(1L, 2L), analysed)
+    }
+
+    @Test
+    fun afterTwoCrashesOnASongTheJobGoesOnWithTheNext() {
+        dieOnSong1(times = 2, ApplicationExitInfo.REASON_CRASH_NATIVE)
+        assertEquals(listOf(2L), analysed)
+        assertEquals(setOf(1L), storage.saved.failed)
+        assertEquals(null, storage.songAtWork)
+    }
+
+    @Test
+    fun endsByAndroidOrTheUserNeverCountAgainstTheSong() {
+        dieOnSong1(times = 3, ApplicationExitInfo.REASON_LOW_MEMORY)
+        dieOnSong1(times = 3, ApplicationExitInfo.REASON_USER_REQUESTED)
+        dieOnSong1(times = 3, ApplicationExitInfo.REASON_SIGNALED)
+        assertEquals(1L, analysed.first())
+        assertEquals(emptySet<Long>(), storage.saved.failed)
+    }
+
+    @Test
+    fun aRebootLeavesNoRecordAndAnOldRecordOfTheSamePidIsNotTaken() {
+        dieOnSong1(times = 3, reason = null)
+        dieOnSong1(times = 3, ApplicationExitInfo.REASON_CRASH_NATIVE, recordAgeMs = 3_600_000)
+        assertEquals(1L, analysed.first())
+        assertEquals(emptySet<Long>(), storage.saved.failed)
+    }
+
+    @Test
+    @Config(sdk = [29])
+    fun beforeAndroid11OnlyManyEndsOnTheSameSongCount() {
+        dieOnSong1(times = 4, reason = null)
+        assertEquals(listOf(1L, 2L), analysed)
+    }
+
+    @Test
+    @Config(sdk = [29])
+    fun beforeAndroid11TheFifthEndOnTheSameSongIsAFailure() {
+        dieOnSong1(times = 5, reason = null)
+        assertEquals(listOf(2L), analysed)
+        assertEquals(setOf(1L), storage.saved.failed)
+    }
+
+    @Test
+    fun aSongWhoseFileCouldNotBeOpenedIsTriedOnceMoreAtTheNextStart() {
+        // Song 1 is on an SD card that is out; song 2 is there but damaged.
+        Robolectric.buildContentProvider(OneSongMissing::class.java).create(MediaStore.AUTHORITY)
+        whileAnalysing = { throw AudioDecodeException("No audio") }
+        change { it.copy(onlyWhileCharging = false) }
+        addSongs(1L, 2L)
+        waitForTheEnd()
+        assertEquals(setOf(1L, 2L), storage.saved.failed)
+
+        // The library asks again at every change: nothing happens in the same run of the app.
+        addSongs(1L, 2L)
+        waitForTheEnd()
+        assertEquals(listOf(1L, 2L), analysed)
+
+        repeat(2) {
+            analysed.clear()
+            repository = startOfTheApp()
+            scheduler = AnalysisJobScheduler(context, repository)
+            addSongs(1L, 2L)
+            waitForTheEnd()
+            assertEquals(listOf(1L), analysed)
+        }
+
+        // The card is back.
+        analysed.clear()
+        whileAnalysing = {}
+        repository = startOfTheApp()
+        scheduler = AnalysisJobScheduler(context, repository)
+        addSongs(1L, 2L)
+        waitForTheEnd()
+        assertEquals(listOf(1L), analysed)
+        assertEquals(setOf(2L), storage.saved.failed)
+        assertEquals(setOf(1L), repository.waitingIds())
     }
 }

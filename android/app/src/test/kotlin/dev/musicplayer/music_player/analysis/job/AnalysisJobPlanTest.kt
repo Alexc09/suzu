@@ -271,6 +271,40 @@ class AnalysisJobPlanTest {
     }
 
     @Test
+    fun aSongTheAppCrashedOnTwiceHasFailedUntilTheNextUpdate() {
+        val waiting = empty.copy(pending = listOf(1L, 2L), totalCount = 2, failuresBuild = 100L)
+        val once = AnalysisJobPlan.diedOn(waiting, 1L, ProcessEnd.CRASH)
+        assertEquals(listOf(1L, 2L), once.pending)
+        // Stopping the job and queueing the song again does not start the count again.
+        val again = AnalysisJobPlan.add(AnalysisJobPlan.cancel(once), listOf(1L, 2L), emptySet(), true)
+
+        val twice = AnalysisJobPlan.diedOn(again, 1L, ProcessEnd.CRASH)
+        assertEquals(listOf(2L), twice.pending)
+        assertEquals(setOf(1L), twice.failed)
+        assertEquals(emptyMap<Long, Int>(), twice.deaths)
+        assertEquals(emptySet<Long>(), AnalysisJobPlan.forgetFailuresOfOtherBuilds(twice, 200L).failed)
+    }
+
+    @Test
+    fun aFillInTheAppCrashedOnTwiceIsHeldBack() {
+        val waiting = AnalysisJobPlan.addFillIn(empty, listOf(5L), emptyList(), emptyList(), emptySet(), true)
+        val twice = (1..2).fold(waiting) { state, _ -> AnalysisJobPlan.diedOn(state, 5L, ProcessEnd.CRASH) }
+        assertEquals(emptyList<Long>(), twice.pending)
+        assertEquals(mapOf(5L to SongPart.LANGUAGE.mask), twice.failedParts)
+    }
+
+    @Test
+    fun endsByAndroidNeverCountAndUnknownEndsOnlyAfterMany() {
+        val waiting = empty.copy(pending = listOf(1L))
+        assertEquals(waiting, (1..20).fold(waiting) { state, _ -> AnalysisJobPlan.diedOn(state, 1L, ProcessEnd.OTHER) })
+
+        val four = (1..4).fold(waiting) { state, _ -> AnalysisJobPlan.diedOn(state, 1L, ProcessEnd.UNKNOWN) }
+        assertEquals(listOf(1L), four.pending)
+        assertEquals(emptyMap<Long, Int>(), AnalysisJobPlan.finished(four, 1L, hasFailed = false).deaths)
+        assertEquals(setOf(1L), AnalysisJobPlan.diedOn(four, 1L, ProcessEnd.UNKNOWN).failed)
+    }
+
+    @Test
     fun songsThatGotTheirTagsAnotherWayLeaveTheQueueAndTheCounts() {
         val queued = AnalysisJobPlan.add(empty, listOf(1L, 2L, 3L, 4L), emptySet(), onlyWhileCharging = true)
         val withFillIns = AnalysisJobPlan.addFillIn(queued, emptyList(), listOf(5L, 6L), emptyList(), emptySet(), true)

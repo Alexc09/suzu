@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Process
 import android.provider.MediaStore
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.util.concurrent.Executors
 
 /**
@@ -46,6 +48,7 @@ class AnalysisWorker @JvmOverloads constructor(
     params: WorkerParameters,
     private val repository: AnalysisJobRepository = AnalysisJobRepository.get(context),
     private val engines: SongEngineFactory = SongEngineFactory(::ModelSongEngine),
+    private val processEnds: ProcessEnds = AndroidProcessEnds(context),
 ) : CoroutineWorker(context, params) {
     private val notification = AnalysisNotification(context)
     private val loudnessStore = SongLoudnessStore.inThisProcess(context)
@@ -62,6 +65,9 @@ class AnalysisWorker @JvmOverloads constructor(
 
     private suspend fun analyseQueue(): Result {
         repository.onWorkerStarted()
+        repository.countDeathOnSong(processEnds)?.let { (id, end) ->
+            Log.w(TAG, "The app ended ($end) during song $id: ${repository.state.value.deaths[id] ?: 0} counted, failed: ${id in repository.state.value.failed}")
+        }
         var isForeground: Boolean? = null
         val thread = Executors.newSingleThreadExecutor { work -> Thread(work, THREAD_NAME) }
         val dispatcher = thread.asCoroutineDispatcher()
@@ -83,7 +89,13 @@ class AnalysisWorker @JvmOverloads constructor(
                 try {
                     withContext(dispatcher) {
                         Process.setThreadPriority(priority)
-                        analyseOne(engine, id, parts)
+                        // A crash in native code can't be caught: the next process finds this note.
+                        repository.setSongAtWork(SongAtWork(id, Process.myPid(), System.currentTimeMillis()))
+                        try {
+                            analyseOne(engine, id, parts)
+                        } finally {
+                            repository.setSongAtWork(null)
+                        }
                     }
                 } catch (e: ModelsMissingException) {
                     Log.e(TAG, "Analysis models are missing", e)
@@ -99,14 +111,13 @@ class AnalysisWorker @JvmOverloads constructor(
     }
 
     private fun analyseOne(engine: SongEngine, mediaStoreId: Long, parts: Set<SongPart>) {
-        val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
         val isFillIn = SongPart.TAGS !in parts
         try {
             val screenBefore = AppOnScreen.inThisProcess.now()
             val loadNsBefore = engine.loadNs
             // nanoTime stands still while the phone is asleep, so a sleep is not counted as work.
             val started = System.nanoTime()
-            val song = engine.analyse(uri, parts)
+            val song = engine.analyse(uriOf(mediaStoreId), parts)
             val workNs = System.nanoTime() - started - (engine.loadNs - loadNsBefore)
             // Only full analyses have tags: a fill-in says nothing about their speed.
             val measured = song.tags?.let {
@@ -157,12 +168,25 @@ class AnalysisWorker @JvmOverloads constructor(
     /**
      * A failed full analysis, or every part of a failed fill-in, is not tried again until the app is
      * updated ([AnalysisJobPlan.forgetFailuresOfOtherBuilds]). A failed fill-in saves nothing, so
-     * its song keeps its old values.
+     * its song keeps its old values. A song whose file can't be opened now (an SD card that is out) is tried
+     * again after the next app start ([AnalysisJobPlan.forgetUnreadable]).
      */
     private fun markFailed(mediaStoreId: Long, error: Throwable) {
-        Log.w(TAG, "Song $mediaStoreId could not be analysed: ${error.javaClass.simpleName} ${error.message}")
-        repository.update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = true) }
+        val isUnreadable = !canOpen(uriOf(mediaStoreId))
+        Log.w(TAG, "Song $mediaStoreId could not be analysed (file opens: ${!isUnreadable}): ${error.javaClass.simpleName} ${error.message}")
+        repository.update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = true, isUnreadable = isUnreadable) }
     }
+
+    private fun canOpen(uri: Uri): Boolean =
+        try {
+            applicationContext.contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false
+        } catch (e: IOException) {
+            false
+        } catch (e: RuntimeException) {
+            false // MediaStore throws several kinds for a volume that is out or a file it won't give.
+        }
+
+    private fun uriOf(mediaStoreId: Long): Uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
 
     /** Thread priority for the current song; read by the BPM/key thread. */
     @Volatile private var priority = Process.THREAD_PRIORITY_BACKGROUND
