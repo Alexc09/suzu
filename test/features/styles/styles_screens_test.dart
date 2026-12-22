@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/selection/song_selection.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/default_pins.dart';
@@ -13,6 +14,7 @@ import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/styles/label_page.dart';
 import 'package:music_player/features/styles/label_picker_sheet.dart';
+import 'package:music_player/features/styles/label_row.dart';
 import 'package:music_player/features/styles/styles_providers.dart';
 import 'package:music_player/features/styles/styles_state.dart';
 import 'package:music_player/features/styles/styles_tab.dart';
@@ -171,6 +173,54 @@ void main() {
       await expectAccessibleTapTargets(tester);
     });
   }
+
+  testWidgets('a pinned style stays where it was dropped, in every frame', (tester) async {
+    await show(tester, app(stylesTab));
+    final labels = ProviderScope.containerOf(
+      tester.element(find.byType(StylesTabSliver)),
+    ).read(labelsRepositoryProvider);
+    const ambient = LabelKey(LabelKind.style, 'Electronic---Ambient');
+    const japanese = LabelKey(LabelKind.language, 'ja');
+    await tester.runAsync(() async {
+      for (final label in const [kpop, ambient, japanese]) {
+        await labels.pin(label.kind, label.label);
+      }
+    });
+    await settle(tester);
+
+    /// From top to bottom, also the one that glides to its place.
+    List<LabelKey> pinned() {
+      double topOf(Element row) => (row.renderObject! as RenderBox).localToGlobal(Offset.zero).dy;
+      final rows =
+          find
+              .byWidgetPredicate((widget) => widget is LabelRow && widget.dragHandle != null)
+              .evaluate()
+              .toList()
+            ..sort((a, b) => topOf(a).compareTo(topOf(b)));
+      return [for (final row in rows) (row.widget as LabelRow).labelKey];
+    }
+
+    expect(pinned(), [kpop, ambient, japanese]);
+    final handles = find.byIcon(AppIcons.dragIndicator);
+    final rowHeight = tester.getCenter(handles.at(1)).dy - tester.getCenter(handles.at(0)).dy;
+    final gesture = await tester.startGesture(tester.getCenter(handles.at(2)));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (var i = 0; i < 10; i++) {
+      await gesture.moveBy(Offset(0, -2 * rowHeight / 10));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.up();
+    for (var frame = 0; frame < 60; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(pinned(), [japanese, kpop, ambient], reason: 'frame $frame');
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+    }
+    // Shown from what was saved again: a change made elsewhere shows.
+    await tester.runAsync(() => labels.movePinned(0, 2));
+    await settle(tester);
+    expect(pinned(), [kpop, ambient, japanese]);
+  });
 
   testWidgets('a style page: Pin, Shuffle, then Play at the end, 44 high; its ⋮ is at the top', (
     tester,

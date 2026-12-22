@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -201,20 +204,46 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
 
 /// Pinned labels with drag handles. Screen readers get "Move up" and
 /// "Move down" actions instead of dragging (spec §7).
-class _PinnedList extends ConsumerWidget {
+class _PinnedList extends ConsumerStatefulWidget {
   const _PinnedList({required this.state, required this.onOpen});
 
   final StylesState state;
   final void Function(LabelKey) onOpen;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PinnedList> createState() => _PinnedListState();
+}
+
+class _PinnedListState extends ConsumerState<_PinnedList> {
+  /// The order after a move that is not saved and read again yet.
+  List<LabelKey>? _movedOrder;
+
+  Future<void> _move(List<LabelKey> pinned, int from, int to) async {
+    final order = [...pinned]
+      ..removeAt(from)
+      ..insert(to, pinned[from]);
+    setState(() => _movedOrder = order);
+    try {
+      await ref.read(stylesActionsProvider).movePinned(from, to);
+      if (mounted) await ref.read(stylesStateProvider.future);
+    } finally {
+      // A second move meanwhile has its own order.
+      if (mounted && identical(_movedOrder, order)) setState(() => _movedOrder = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final actions = ref.read(stylesActionsProvider);
-    final pinned = state.pinned;
+    final state = widget.state;
+    final movedOrder = _movedOrder;
+    // A label pinned or unpinned meanwhile: the real list.
+    final pinned = movedOrder != null && setEquals(movedOrder.toSet(), state.pinned.toSet())
+        ? movedOrder
+        : state.pinned;
     return SliverReorderableList(
       itemCount: pinned.length,
-      onReorderItem: actions.movePinned,
+      onReorderItem: (from, to) => unawaited(_move(pinned, from, to)),
       itemBuilder: (context, index) {
         final key = pinned[index];
         return Semantics(
@@ -222,10 +251,10 @@ class _PinnedList extends ConsumerWidget {
           customSemanticsActions: {
             if (index > 0)
               CustomSemanticsAction(label: l10n.stylesMoveUp): () =>
-                  actions.movePinned(index, index - 1),
+                  unawaited(_move(pinned, index, index - 1)),
             if (index < pinned.length - 1)
               CustomSemanticsAction(label: l10n.stylesMoveDown): () =>
-                  actions.movePinned(index, index + 1),
+                  unawaited(_move(pinned, index, index + 1)),
           },
           child: Material(
             color: context.colors.surface,
@@ -237,7 +266,7 @@ class _PinnedList extends ConsumerWidget {
                 state.countOf(key),
                 isAnalysing: ref.watch(isAnalysisRunningProvider),
               ),
-              onTap: () => onOpen(key),
+              onTap: () => widget.onOpen(key),
               dragHandle: ReorderableDragStartListener(
                 index: index,
                 child: Tooltip(
