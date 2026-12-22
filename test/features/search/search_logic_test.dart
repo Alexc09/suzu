@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
@@ -293,6 +294,30 @@ void main() {
       expect(sub.read().hasNoResults, isTrue);
       viewModel.clearBlocks();
       expect(sub.read().groups[SearchKind.song], isNotNull);
+    });
+
+    test('blocks alone list songs in the order of Library by title', () async {
+      final provider = searchViewModelProvider('Favourites');
+      final sub = container.listen(provider, (_, _) {});
+      await _settle();
+      container.read(provider.notifier)
+        ..addBlock(korean)
+        ..addBlock(japanese);
+      final library = container.read(libraryRepositoryProvider);
+      Future<List<int>> shownAfter(List<String> titles) async {
+        await library.updateSongRows({
+          songIds[0]: SongsCompanion(title: Value(titles[0])),
+          songIds[1]: SongsCompanion(title: Value(titles[1])),
+          songIds[3]: SongsCompanion(title: Value(titles[2])),
+        });
+        await _settle();
+        return [for (final hit in sub.read().groups[SearchKind.song]!) int.parse(hit.doc.key)];
+      }
+
+      final [first, second, _, third, ...] = songIds;
+      expect(await shownAfter(['zebra', 'Élan', 'Fox']), [second, third, first]);
+      expect(await shownAfter(['Track 10', '"Track 2"', 'apple']), [third, second, first]);
+      expect(await shownAfter(['Same', 'same', 'Same']), [first, second, third]);
     });
 
     test('blocks join left to right; a block of the same kind joins with "or"', () async {
