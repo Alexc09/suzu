@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/queue/song_copies.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 
@@ -14,8 +15,8 @@ class PlaybackSession {
     this.shuffleKind = ShuffleKind.off,
     this.isWholeLibrary = false,
     this.listSongIds = const [],
-    this.addedByYouSongIds = const {},
-    this.addedToEndSongIds = const {},
+    this.playNextCopies = const {},
+    this.addedToEndCopies = const {},
     this.source = ListSource.other,
     this.listId,
     this.listKey,
@@ -45,26 +46,56 @@ class PlaybackSession {
   /// The list that was played, in its own order.
   final List<int> listSongIds;
 
-  /// Songs added with Play next that have not started yet.
-  final Set<int> addedByYouSongIds;
+  /// Songs added with Play next that have not started yet: these copies of them, not the others
+  /// that the queue may hold.
+  final Set<SongCopy> playNextCopies;
 
-  /// Songs added with Add to end of queue that have not started yet: their Up next rows carry the
-  /// "Added by you" tag.
-  final Set<int> addedToEndSongIds;
+  /// Songs added with Add to end of queue that have not started yet: the Up next rows of these
+  /// copies carry the "Added by you" tag.
+  final Set<SongCopy> addedToEndCopies;
+
+  Set<int> get addedByYouSongIds => {for (final copy in playNextCopies) copy.songId};
+
+  Set<int> get addedToEndSongIds => {for (final copy in addedToEndCopies) copy.songId};
+
+  /// Each place of [queue], with the marks of these copies.
+  List<QueuePlace> placesOf(List<int> queue) => [
+    for (final copy in copiesIn(queue))
+      (
+        songId: copy.songId,
+        isPlayNext: playNextCopies.contains(copy),
+        isAddedToEnd: addedToEndCopies.contains(copy),
+      ),
+  ];
+
+  /// With the marks of [places], the whole queue as it is now.
+  PlaybackSession withPlaces(List<QueuePlace> places) {
+    final copies = copiesIn(places.map((place) => place.songId));
+    return copyWith(
+      playNextCopies: {
+        for (final (index, place) in places.indexed)
+          if (place.isPlayNext) copies[index],
+      },
+      addedToEndCopies: {
+        for (final (index, place) in places.indexed)
+          if (place.isAddedToEnd) copies[index],
+      },
+    );
+  }
 
   PlaybackSession copyWith({
     String? listName,
     int? listId,
     ShuffleKind? shuffleKind,
-    Set<int>? addedByYouSongIds,
-    Set<int>? addedToEndSongIds,
+    Set<SongCopy>? playNextCopies,
+    Set<SongCopy>? addedToEndCopies,
   }) => PlaybackSession(
     listName: listName ?? this.listName,
     shuffleKind: shuffleKind ?? this.shuffleKind,
     isWholeLibrary: isWholeLibrary,
     listSongIds: listSongIds,
-    addedByYouSongIds: addedByYouSongIds ?? this.addedByYouSongIds,
-    addedToEndSongIds: addedToEndSongIds ?? this.addedToEndSongIds,
+    playNextCopies: playNextCopies ?? this.playNextCopies,
+    addedToEndCopies: addedToEndCopies ?? this.addedToEndCopies,
     source: source,
     listId: listId ?? this.listId,
     listKey: listKey,
@@ -80,8 +111,8 @@ class PlaybackSession {
       other.listId == listId &&
       other.listKey == listKey &&
       const ListEquality<int>().equals(other.listSongIds, listSongIds) &&
-      const SetEquality<int>().equals(other.addedByYouSongIds, addedByYouSongIds) &&
-      const SetEquality<int>().equals(other.addedToEndSongIds, addedToEndSongIds);
+      const SetEquality<SongCopy>().equals(other.playNextCopies, playNextCopies) &&
+      const SetEquality<SongCopy>().equals(other.addedToEndCopies, addedToEndCopies);
 
   @override
   int get hashCode => Object.hash(
@@ -92,22 +123,28 @@ class PlaybackSession {
     listId,
     listKey,
     const ListEquality<int>().hash(listSongIds),
-    const SetEquality<int>().hash(addedByYouSongIds),
-    const SetEquality<int>().hash(addedToEndSongIds),
+    const SetEquality<SongCopy>().hash(playNextCopies),
+    const SetEquality<SongCopy>().hash(addedToEndCopies),
   );
 }
 
-/// How many songs right after the current one form the "Added by you" group: the run of
-/// upcoming songs that are in [addedByYouSongIds] (spec §6.10).
-int addedByYouRunLength({
-  required List<int> queueSongIds,
-  required int currentIndex,
-  required Set<int> addedByYouSongIds,
+/// The marked copies as saved. A session saved before the copies were counted has no
+/// [copyNumbers]: then it is the one that [orElse] picks from the song's [upcoming] copies.
+Set<SongCopy> savedCopies(
+  List<int> songIds,
+  List<int> copyNumbers, {
+  required SongCopy Function(Iterable<SongCopy> copies) orElse,
+  required List<SongCopy> upcoming,
 }) {
-  var count = 0;
-  for (var i = currentIndex + 1; i < queueSongIds.length; i++) {
-    if (!addedByYouSongIds.contains(queueSongIds[i])) break;
-    count++;
+  if (copyNumbers.length == songIds.length) {
+    return {for (final (index, id) in songIds.indexed) (songId: id, copy: copyNumbers[index])};
   }
-  return count;
+  final copies = <int, List<SongCopy>>{};
+  for (final copy in upcoming) {
+    (copies[copy.songId] ??= []).add(copy);
+  }
+  return {
+    for (final id in songIds)
+      if (copies[id] case final ofSong?) orElse(ofSong),
+  };
 }

@@ -199,8 +199,8 @@ List<Override> playerOverrides() => [
     return QueueSession(
       listName: session.listName,
       shuffleKind: session.shuffleKind,
-      addedByYouSongIds: session.addedByYouSongIds,
-      addedToEndSongIds: session.addedToEndSongIds,
+      playNextCopies: session.playNextCopies,
+      addedToEndCopies: session.addedToEndCopies,
     );
   }),
   // Speed and pitch (milestone 2): one bridge call per change.

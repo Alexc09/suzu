@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/queue/song_copies.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../platform/models.dart';
@@ -161,8 +162,9 @@ class QueueViewModel extends Notifier<QueueViewState?> {
         if (_songs[queue[i]] case final song?) QueueEntry(queueIndex: i, song: song),
     ];
     final addedEntries = <QueueEntry>[];
+    final copies = copiesIn(queue);
     var index = currentIndex + 1;
-    for (; index < queue.length && session.addedByYouSongIds.contains(queue[index]); index++) {
+    for (; index < queue.length && session.playNextCopies.contains(copies[index]); index++) {
       final song = _songs[queue[index]];
       if (song != null) addedEntries.add(QueueEntry(queueIndex: index, song: song));
     }
@@ -175,7 +177,7 @@ class QueueViewModel extends Notifier<QueueViewState?> {
           QueueEntry(
             queueIndex: index,
             song: song,
-            hasAddedTag: session.addedToEndSongIds.contains(song.id),
+            hasAddedTag: session.addedToEndCopies.contains(copies[index]),
           ),
         );
       }

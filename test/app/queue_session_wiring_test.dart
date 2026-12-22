@@ -8,8 +8,8 @@ class _FixedPlayer extends PlayerController {
   @override
   PlaybackSession build() => const PlaybackSession(
     listName: 'Rainy Day Mix',
-    addedByYouSongIds: {3},
-    addedToEndSongIds: {7, 8},
+    playNextCopies: {(songId: 3, copy: 1)},
+    addedToEndCopies: {(songId: 7, copy: 0), (songId: 8, copy: 0)},
   );
 }
 
@@ -22,7 +22,7 @@ void main() {
 
     final session = container.read(queueSessionProvider);
 
-    expect(session.addedByYouSongIds, {3});
-    expect(session.addedToEndSongIds, {7, 8});
+    expect(session.playNextCopies, {(songId: 3, copy: 1)});
+    expect(session.addedToEndCopies, {(songId: 7, copy: 0), (songId: 8, copy: 0)});
   });
 }

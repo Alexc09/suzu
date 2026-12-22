@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show debugPrint, listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart' show Song;
+import '../../core/queue/song_copies.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../data/logic/shuffle_orders.dart';
@@ -21,7 +22,7 @@ import 'queue_song_edits.dart';
 import 'shuffle_work.dart';
 import 'song_queue_items.dart';
 
-export 'playback_session.dart' show PlaybackSession, addedByYouRunLength;
+export 'playback_session.dart' show PlaybackSession;
 export 'queue_song_edits.dart' show SongIsPlayingException;
 
 /// The random source for shuffle. Tests fix it.
@@ -107,8 +108,10 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
             shuffleKind: next.shuffleKind,
             isWholeLibrary: next.isWholeLibrary,
             listSongIds: next.listSongIds,
-            addedByYouSongIds: next.addedByYouSongIds.toList(),
-            addedToEndSongIds: next.addedToEndSongIds.toList(),
+            addedByYouSongIds: [for (final copy in next.playNextCopies) copy.songId],
+            addedToEndSongIds: [for (final copy in next.addedToEndCopies) copy.songId],
+            addedByYouCopyNumbers: [for (final copy in next.playNextCopies) copy.copy],
+            addedToEndCopyNumbers: [for (final copy in next.addedToEndCopies) copy.copy],
             source: next.source,
             listId: next.listId,
             listKey: next.listKey,
@@ -137,14 +140,26 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     };
     // A queue with none of the saved songs came from elsewhere (for example the car).
     if (!playerState.queueSongIds.any(savedSongIds.contains)) return;
+    final upcoming = copiesIn(playerState.queueSongIds).skip(playerState.currentIndex + 1).toList();
     _showSessionOfQueue(
       PlaybackSession(
         listName: saved.listName,
         shuffleKind: saved.shuffleKind,
         isWholeLibrary: saved.isWholeLibrary,
         listSongIds: saved.listSongIds,
-        addedByYouSongIds: saved.addedByYouSongIds.toSet(),
-        addedToEndSongIds: saved.addedToEndSongIds.toSet(),
+        playNextCopies: savedCopies(
+          saved.addedByYouSongIds,
+          saved.addedByYouCopyNumbers,
+          // Play next puts a song before its other copies.
+          orElse: (copies) => copies.first,
+          upcoming: upcoming,
+        ),
+        addedToEndCopies: savedCopies(
+          saved.addedToEndSongIds,
+          saved.addedToEndCopyNumbers,
+          orElse: (copies) => copies.last,
+          upcoming: upcoming,
+        ),
         source: saved.source,
         listId: saved.listId,
         listKey: saved.listKey,
@@ -190,17 +205,20 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     state = state.copyWith(listId: listId, listName: listName);
   }
 
-  /// A song that starts playing is no longer "added by you": it left the group.
+  /// A song that starts playing is no longer "added by you": it left the group. Another copy of it
+  /// that still comes keeps its mark.
   void _onPlayerState(PlayerState playerState) {
     final current = playerState.currentSongId;
     if (current == null) return;
     addedMeanwhile.remove({current});
-    final leavesAddedGroup = state.addedByYouSongIds.contains(current);
-    final leavesEndMarks = state.addedToEndSongIds.contains(current);
+    if (state.playNextCopies.isEmpty && state.addedToEndCopies.isEmpty) return;
+    final copy = copyAt(playerState.queueSongIds, playerState.currentIndex);
+    final leavesAddedGroup = state.playNextCopies.contains(copy);
+    final leavesEndMarks = state.addedToEndCopies.contains(copy);
     if (!leavesAddedGroup && !leavesEndMarks) return;
     state = state.copyWith(
-      addedByYouSongIds: leavesAddedGroup ? ({...state.addedByYouSongIds}..remove(current)) : null,
-      addedToEndSongIds: leavesEndMarks ? ({...state.addedToEndSongIds}..remove(current)) : null,
+      playNextCopies: leavesAddedGroup ? ({...state.playNextCopies}..remove(copy)) : null,
+      addedToEndCopies: leavesEndMarks ? ({...state.addedToEndCopies}..remove(copy)) : null,
     );
   }
 
@@ -271,20 +289,19 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
       added = (next: added.next..remove(order.first), toEnd: added.toEnd);
       final rows = await _withRowsOf(added, songs);
       if (_isListReplaced(request)) return false;
+      const playedCount = 1;
+      final queue = withAddedSongs(order, added, playedCount: playedCount);
       await _startList(
         PlaybackSession(
           listName: listName,
           shuffleKind: kind,
           isWholeLibrary: isWholeLibrary,
           listSongIds: listIds,
-          addedByYouSongIds: added.next.toSet(),
-          addedToEndSongIds: added.toEnd.toSet(),
           source: isWholeLibrary ? ListSource.library : source,
           listId: isWholeLibrary ? null : listId,
           listKey: isWholeLibrary ? null : listKey,
-        ),
-        () =>
-            player.setQueue(queueItemsInOrder(withAddedSongs(order, added, playedCount: 1), rows)),
+        ).withAddedMeanwhile(added, queue: queue, firstIndex: playedCount),
+        () => player.setQueue(queueItemsInOrder(queue, rows)),
       );
       return true;
     });
@@ -455,6 +472,12 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
           part.firstIndex,
           queueItemsInOrder(order, rows.values.toList()),
         );
+        final places = state.placesOf([...part.songIdsBefore, ...part.songIds]);
+        final before = places.sublist(0, part.firstIndex);
+        state = state.withPlaces([
+          ...before,
+          ...placesInOrder(places.sublist(part.firstIndex), order),
+        ]);
       },
     );
   }
@@ -504,7 +527,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
   int _addedRun(PlayerState playerState) => addedByYouRunLength(
     queueSongIds: playerState.queueSongIds,
     currentIndex: playerState.currentIndex,
-    addedByYouSongIds: state.addedByYouSongIds,
+    playNextCopies: state.playNextCopies,
   );
 
   /// Fills the queue after the current song with every other library song in a [kind] shuffled
@@ -537,21 +560,21 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
       write: (part, order) async {
         final added = addedMeanwhile.songs(player.state.queueSongIds, since: since);
         final rows = await _withRowsOf(added, library);
+        final upcoming = withAddedSongs(order, added, playedCount: 0);
         await _startList(
           PlaybackSession(
             listName: listName,
             shuffleKind: kind,
             isWholeLibrary: true,
             listSongIds: [for (final song in library) song.id],
-            addedByYouSongIds: added.next.toSet(),
-            addedToEndSongIds: added.toEnd.toSet(),
             source: ListSource.library,
+          ).withAddedMeanwhile(
+            added,
+            queue: [...player.state.queueSongIds.take(part.firstIndex), ...upcoming],
+            firstIndex: part.firstIndex,
           ),
           // Songs after the current one are replaced; the songs already played stay as history.
-          () => player.replaceUpcoming(
-            part.firstIndex,
-            queueItemsInOrder(withAddedSongs(order, added, playedCount: 0), rows),
-          ),
+          () => player.replaceUpcoming(part.firstIndex, queueItemsInOrder(upcoming, rows)),
         );
       },
     );

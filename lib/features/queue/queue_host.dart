@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/queue/song_copies.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 
 /// Undoes one queue change.
@@ -18,34 +19,34 @@ class QueueSession {
   const QueueSession({
     this.listName,
     this.shuffleKind = ShuffleKind.off,
-    this.addedByYouSongIds = const {},
-    this.addedToEndSongIds = const {},
+    this.playNextCopies = const {},
+    this.addedToEndCopies = const {},
   });
 
   final String? listName;
   final ShuffleKind shuffleKind;
 
-  /// Play next songs: the "Added by you" group right after the current song.
-  final Set<int> addedByYouSongIds;
+  /// Play next songs, these copies of them: the "Added by you" group right after the current song.
+  final Set<SongCopy> playNextCopies;
 
-  /// Add to end of queue songs: their Up next rows carry the "Added by you" tag (design
+  /// Add to end of queue songs: the Up next rows of these copies carry the "Added by you" tag (design
   /// `tonal-queue.js` row(): `Q.added[id] === 'end'`).
-  final Set<int> addedToEndSongIds;
+  final Set<SongCopy> addedToEndCopies;
 
   @override
   bool operator ==(Object other) =>
       other is QueueSession &&
       other.listName == listName &&
       other.shuffleKind == shuffleKind &&
-      const SetEquality<int>().equals(other.addedByYouSongIds, addedByYouSongIds) &&
-      const SetEquality<int>().equals(other.addedToEndSongIds, addedToEndSongIds);
+      const SetEquality<SongCopy>().equals(other.playNextCopies, playNextCopies) &&
+      const SetEquality<SongCopy>().equals(other.addedToEndCopies, addedToEndCopies);
 
   @override
   int get hashCode => Object.hash(
     listName,
     shuffleKind,
-    const SetEquality<int>().hash(addedByYouSongIds),
-    const SetEquality<int>().hash(addedToEndSongIds),
+    const SetEquality<SongCopy>().hash(playNextCopies),
+    const SetEquality<SongCopy>().hash(addedToEndCopies),
   );
 }
 

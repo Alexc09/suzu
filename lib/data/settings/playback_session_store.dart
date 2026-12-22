@@ -16,6 +16,8 @@ class SavedPlaybackSession {
     this.listSongIds = const [],
     this.addedByYouSongIds = const [],
     this.addedToEndSongIds = const [],
+    this.addedByYouCopyNumbers = const [],
+    this.addedToEndCopyNumbers = const [],
     this.source = ListSource.other,
     this.listId,
     this.listKey,
@@ -29,6 +31,13 @@ class SavedPlaybackSession {
 
   /// Songs added with Add to end of queue (optional: older saves have none).
   final List<int> addedToEndSongIds;
+
+  /// Which copy of each song of [addedByYouSongIds] it is, for a queue that holds a song more than
+  /// once (optional: older saves have none).
+  final List<int> addedByYouCopyNumbers;
+
+  /// As [addedByYouCopyNumbers], for [addedToEndSongIds].
+  final List<int> addedToEndCopyNumbers;
 
   /// The kind of list (optional: older saves read as [ListSource.other]).
   final ListSource source;
@@ -57,6 +66,8 @@ class PlaybackSessionStore {
   static const String _listSongIdsField = 'listSongIds';
   static const String _addedByYouSongIdsField = 'addedByYouSongIds';
   static const String _addedToEndSongIdsField = 'addedToEndSongIds';
+  static const String _addedByYouCopyNumbersField = 'addedByYouCopyNumbers';
+  static const String _addedToEndCopyNumbersField = 'addedToEndCopyNumbers';
   static const String _sourceField = 'source';
   static const String _listIdField = 'listId';
   static const String _listKeyField = 'listKey';
@@ -81,6 +92,8 @@ class PlaybackSessionStore {
       listSongIds: _intsOf(saved[_listSongIdsField]),
       addedByYouSongIds: _intsOf(saved[_addedByYouSongIdsField]),
       addedToEndSongIds: _intsOf(saved[_addedToEndSongIdsField]),
+      addedByYouCopyNumbers: _intsOf(saved[_addedByYouCopyNumbersField]),
+      addedToEndCopyNumbers: _intsOf(saved[_addedToEndCopyNumbersField]),
       source:
           ListSource.values.where((kind) => kind.name == saved[_sourceField]).firstOrNull ??
           ListSource.other,
@@ -101,6 +114,8 @@ class PlaybackSessionStore {
             _listSongIdsField: session.listSongIds,
             _addedByYouSongIdsField: session.addedByYouSongIds,
             _addedToEndSongIdsField: session.addedToEndSongIds,
+            _addedByYouCopyNumbersField: session.addedByYouCopyNumbers,
+            _addedToEndCopyNumbersField: session.addedToEndCopyNumbers,
             _sourceField: session.source.name,
             _listIdField: ?session.listId,
             _listKeyField: ?session.listKey,

@@ -1,6 +1,8 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show immutable;
 
+import '../../core/queue/song_copies.dart';
+import 'playback_session.dart';
 import 'queue_edits.dart';
 
 /// What a shuffle puts in order: [songIds], which go into the queue from [firstIndex] on, right
@@ -162,4 +164,20 @@ List<int> withAddedSongs(List<int> order, AddedSongs added, {required int played
   final rest = order.sublist(playedCount);
   added.next.forEach(rest.remove);
   return [...order.take(playedCount), ...added.next, ...rest, ...added.toEnd];
+}
+
+extension AddedMeanwhileMarks on PlaybackSession {
+  /// With the marks of [added], whose songs [withAddedSongs] put at [firstIndex] and at the end of
+  /// [queue].
+  PlaybackSession withAddedMeanwhile(
+    AddedSongs added, {
+    required List<int> queue,
+    required int firstIndex,
+  }) {
+    final copies = copiesIn(queue);
+    return copyWith(
+      playNextCopies: copies.skip(firstIndex).take(added.next.length).toSet(),
+      addedToEndCopies: copies.skip(queue.length - added.toEnd.length).toSet(),
+    );
+  }
 }

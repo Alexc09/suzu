@@ -60,6 +60,34 @@ void main() {
     expect(after.addedToEndSongIds, {h.songIds[5], h.songIds[6]});
   });
 
+  test('which copy the user added comes back too, also from an older save', () async {
+    final [a, b, c, ...] = h.songIds;
+    await h.controller.playSongs([a, b, c, b], listName: 'Made-up Album');
+    await h.controller.playNext(b);
+    await h.controller.addToEnd(c);
+    await h.controller.moveSong(
+      (songId: c, queueIndex: 4),
+      above: const [],
+      below: [(songId: c, queueIndex: 2)],
+    );
+    expect(h.queue, [a, b, c, c, b]);
+    final before = h.session;
+    expect(before.playNextCopies, {(songId: b, copy: 0)});
+    expect(before.addedToEndCopies, {(songId: c, copy: 0)});
+    await pumpEventQueue();
+
+    expect(await sessionAfterRestart(), before);
+
+    final file = KeyValueSettings(settings);
+    final saved = {...(await file.read(PlaybackSessionStore.sessionKey))! as Map<String, Object?>}
+      ..remove('addedByYouCopyNumbers')
+      ..remove('addedToEndCopyNumbers');
+    await file.write(PlaybackSessionStore.sessionKey, saved);
+    final fromOlder = await sessionAfterRestart();
+    expect(fromOlder.playNextCopies, {(songId: b, copy: 0)});
+    expect(fromOlder.addedToEndCopies, {(songId: c, copy: 1)}, reason: 'the last one');
+  });
+
   test('a saved session from before this field still loads, with no marks', () async {
     final store = PlaybackSessionStore(KeyValueSettings(settings));
     await KeyValueSettings(

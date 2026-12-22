@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/features/player_bar/player_controller.dart';
 import 'package:music_player/features/queue/queue_view_model.dart';
 
@@ -9,8 +10,8 @@ void main() {
   late PlayerHarness h;
   late List<int> ids;
 
-  Future<void> start({int? pageSize, Set<int> addedToEndSongIds = const {}}) async {
-    h = await startQueueHarness(pageSize: pageSize, addedToEndSongIds: addedToEndSongIds);
+  Future<void> start({int? pageSize}) async {
+    h = await startQueueHarness(pageSize: pageSize);
     ids = h.songIds;
     h.container.listen(queueViewModelProvider, (_, _) {});
     addTearDown(h.dispose);
@@ -217,10 +218,11 @@ void main() {
   });
 
   test('songs added to the end carry the tag in Up next', () async {
-    final addedToEnd = <int>{};
-    await start(addedToEndSongIds: addedToEnd);
-    addedToEnd.add(ids[9]);
-    await playWithTwoAdded();
+    await start();
+    await h.controller.playSongs(ids.sublist(0, 9), listName: 'Rainy Day Mix');
+    await h.controller.playNext(ids[7]);
+    await h.controller.addToEnd(ids[9]);
+    await pumpEventQueue();
     expect(state().addedByYou.any((e) => e.hasAddedTag), isFalse);
     expect(
       [
@@ -229,5 +231,127 @@ void main() {
       ],
       [ids[9]],
     );
+  });
+
+  group('a song that the user added and the list has too: only the added copy is marked,', () {
+    /// The songs after the current one, by seed position: "next" is in the "Added by you" group,
+    /// "tag" has the tag in Up next.
+    Future<List<String>> shown() async {
+      await pumpEventQueue();
+      return [
+        for (final entry in state().addedByYou) '${ids.indexOf(entry.song.id)} next',
+        for (final entry in state().upNext)
+          '${ids.indexOf(entry.song.id)}${entry.hasAddedTag ? ' tag' : ''}',
+      ];
+    }
+
+    Future<void> playList(List<int> seedPositions) =>
+        h.controller.playSongs([for (final i in seedPositions) ids[i]], listName: 'Rainy Day Mix');
+
+    QueueEntry upNextAt(int index) => state().upNext[index];
+
+    setUp(() async {
+      await start();
+      await playList([0, 1, 2, 3]);
+      await h.controller.addToEnd(ids[1]);
+      await h.controller.addAllToEnd([ids[2]]);
+    });
+    const added = ['1', '2', '3', '1 tag', '2 tag'];
+
+    test('and the undo of adding it once more leaves the first mark', () async {
+      expect(await shown(), added);
+      final (_, undo) = await h.controller.addToEnd(ids[1]);
+      expect(await shown(), [...added, '1 tag']);
+      await undo();
+      expect(await shown(), added);
+    });
+
+    test('while the list copy plays and after it, until the added one plays', () async {
+      await h.player.skipToNext();
+      expect(await shown(), ['2', '3', '1 tag', '2 tag']);
+      await h.player.skipToIndex(4);
+      expect(await shown(), ['2 tag']);
+      await h.player.skipToIndex(0);
+      expect(await shown(), ['1', '2', '3', '1', '2 tag']);
+    });
+
+    test('after a drag past the list copy', () async {
+      await shown();
+      await viewModel().move(upNextAt(3), above: const [], below: [upNextAt(0)]);
+      expect(await shown(), ['1 tag', '1', '2', '3', '2 tag']);
+      await viewModel().move(upNextAt(1), above: [upNextAt(4)], below: const []);
+      expect(await shown(), ['1 tag', '2', '3', '2 tag', '1']);
+    });
+
+    test('after either copy is removed, and after the undo', () async {
+      await shown();
+      final undoList = await viewModel().remove(upNextAt(0));
+      expect(await shown(), ['2', '3', '1 tag', '2 tag']);
+      await undoList();
+      expect(await shown(), added);
+      final undoAdded = await viewModel().remove(upNextAt(3));
+      expect(await shown(), ['1', '2', '3', '2 tag']);
+      await undoAdded();
+      expect(await shown(), added);
+    });
+
+    test('with shuffle on (as many tags) and off again', () async {
+      await h.controller.setShuffle(ShuffleKind.random);
+      final shuffled = await shown();
+      expect(shuffled, unorderedEquals(added));
+      await h.controller.setShuffle(ShuffleKind.off);
+      final tagged = [
+        for (final row in await shown())
+          if (row.endsWith('tag')) row,
+      ];
+      expect(tagged, unorderedEquals(['1 tag', '2 tag']));
+      expect((await shown()).take(3), ['1', '2', '3']);
+    });
+
+    test('in the group of Play next, also when the list copy follows it', () async {
+      await playList([0, 3, 1, 2, 1]);
+      final undo = await h.controller.playNext(ids[1]);
+      expect(await shown(), ['1 next', '3', '2', '1']);
+      await undo();
+      expect(await shown(), ['3', '1', '2', '1']);
+
+      await playList([0, 1, 1, 2]);
+      final undoAll = await h.controller.playAllNext([ids[4], ids[1]]);
+      expect(await shown(), ['4 next', '1 next', '1', '2']);
+      final (count, undoClear) = await viewModel().clearAddedByYou();
+      expect(count, 2);
+      expect(await shown(), ['1', '2']);
+      await undoClear();
+      expect(await shown(), ['4 next', '1 next', '1', '2']);
+      await undoAll!();
+      expect(await shown(), ['1', '1', '2']);
+
+      await h.controller.playAllNext([ids[4], ids[1]]);
+      await h.player.skipToIndex(2);
+      expect(await shown(), ['1', '2'], reason: 'the added copy plays');
+    });
+
+    test('after a jump over the added copies', () async {
+      await playList([0, 3, 1, 2]);
+      await h.controller.playNext(ids[4]);
+      await h.controller.playNext(ids[1]);
+      expect(await shown(), ['1 next', '4 next', '3', '2']);
+      await h.controller.addToEnd(ids[4]);
+      await h.player.skipToIndex(4);
+      expect(await shown(), ['4 tag']);
+    });
+
+    test('with songs added while the whole library is shuffled', () async {
+      final shuffling = h.controller.playShuffled(
+        ids,
+        listName: 'Rainy Day Mix',
+        kind: ShuffleKind.random,
+      );
+      final adding = h.controller.addToEnd(ids[5]);
+      await Future.wait([shuffling, adding]);
+      final rows = await shown();
+      expect(rows.last, '5 tag');
+      expect(rows.where((row) => row.endsWith('tag')), hasLength(1));
+    });
   });
 }
