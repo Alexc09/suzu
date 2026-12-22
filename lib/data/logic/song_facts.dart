@@ -195,19 +195,17 @@ SongFacts _factsFor(
     userSaysMix: userSaysMix(fixes),
   ).isMix;
   var hasVocals = song.labels.hasVocals;
-  // A mix has no tempo or key of its own; one the user sets still counts (below).
-  var bpm = isMix ? null : song.bpm?.round();
+  final bpm = tempoInUse(song.bpm, fixes, isMix: isMix)?.round();
+  // A mix has no key of its own either; one the user sets still counts (below).
   var musicalKey = isMix ? null : song.musicalKey;
   for (final fix in fixes) {
     switch (fix.field) {
       case LabelField.vocals:
         hasVocals = vocalsAfterFix(hasVocals, fix);
-      case LabelField.bpm:
-        bpm = _bpmAfterFix(bpm, fix);
       case LabelField.key:
         musicalKey = _keyAfterFix(musicalKey, fix);
-      case LabelField.style || LabelField.language || LabelField.longFile:
-        break; // Styles and languages come from `labels`; the mix answer is read above.
+      case LabelField.style || LabelField.language || LabelField.longFile || LabelField.bpm:
+        break; // Styles and languages come from `labels`; the mix answer and the tempo are above.
     }
   }
   final scores = song.labels.scores;
@@ -238,12 +236,6 @@ SongFacts _factsFor(
     isMix: isMix,
   );
 }
-
-int? _bpmAfterFix(int? bpm, UserLabelFix fix) => switch (fix.action) {
-  LabelFixAction.set => int.tryParse(fix.value ?? '') ?? bpm,
-  LabelFixAction.clear => null,
-  LabelFixAction.remove || LabelFixAction.hide => bpm,
-};
 
 String? _keyAfterFix(String? key, UserLabelFix fix) => switch (fix.action) {
   LabelFixAction.set => fix.value ?? key,

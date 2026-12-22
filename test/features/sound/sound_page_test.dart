@@ -325,6 +325,33 @@ void main() {
       await finish(tester);
     });
 
+    testWidgets('Undo after the page was opened again: the page shows the restored levels, and the '
+        'next change keeps them', (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(app(isPushed: true));
+      await tester.tap(find.text('open'));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await dragBass(tester);
+      final own = soundOf(activeId());
+      await tapChip(tester, 'Bass boost');
+      Navigator.of(tester.element(find.byType(SoundPage))).pop();
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('open'));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(soundOf(activeId()), own);
+      final container = ProviderScope.containerOf(tester.element(find.byType(SoundPage)));
+      expect(container.read(soundViewModelProvider).selectedOutput!.sound, own);
+      container.read(soundViewModelProvider.notifier).setTreble(1);
+      await settle(tester);
+      expect(soundOf(activeId()), own.copyWith(trebleDb: 1));
+      await finish(tester);
+    });
+
     for (final (size, textScale) in const [
       (Size(360, 640), largeTextScale),
       (Size(800, 360), 1.0),

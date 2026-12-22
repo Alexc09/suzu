@@ -98,10 +98,12 @@ void main() {
 
   group('lyricsFor (never online)', () {
     test('the .lrc file wins over the tags', () async {
-      phoneHas(const SongLyricsFiles(
-        lrcFileText: '[00:01.00]From the lrc file',
-        embeddedText: '[00:01.00]From the tag',
-      ));
+      phoneHas(
+        const SongLyricsFiles(
+          lrcFileText: '[00:01.00]From the lrc file',
+          embeddedText: '[00:01.00]From the tag',
+        ),
+      );
       final lyrics = await (await repository()).lyricsFor(track) as SyncedLyrics;
       expect(lyrics.source, LyricsSource.lrcFile);
       expect(lyrics.lines.single.text, 'From the lrc file');
@@ -114,12 +116,22 @@ void main() {
       expect(lyrics!.source, LyricsSource.lrcFile);
     });
 
+    test('an .lrc file with only facts or empty times does not hide the tag\'s lyrics', () async {
+      for (final text in [
+        '[ti:Lanterns]\n[ar:The Made Up Band]\n[au: instrumental]',
+        '[offset:+200]\n[00:01.00]\n[00:04.00][00:09.00]\n',
+      ]) {
+        phoneHas(SongLyricsFiles(lrcFileText: text, embeddedText: 'Real words'));
+        final found = await (await repository()).lyricsFor(track);
+        expect(found, isA<PlainLyrics>().having((l) => l.lines, 'lines', ['Real words']));
+      }
+    });
+
     test('LRC text in the tag beats SYLT, SYLT beats plain tag text', () async {
       const sylt = [TimedLyricText(startMs: 1000, text: 'From SYLT')];
-      phoneHas(const SongLyricsFiles(
-        embeddedText: '[00:01.00]LRC in the tag',
-        embeddedTimedLines: sylt,
-      ));
+      phoneHas(
+        const SongLyricsFiles(embeddedText: '[00:01.00]LRC in the tag', embeddedTimedLines: sylt),
+      );
       final repo = await repository();
       expect((await repo.lyricsFor(track) as SyncedLyrics).lines.single.text, 'LRC in the tag');
 
@@ -157,6 +169,40 @@ void main() {
       expect(await repo.findOnline(track), const OnlineLyricsTurnedOff());
     });
 
+    group('switched off while a lookup runs:', () {
+      /// Turns the switch off while request [turnOffAt] is on its way.
+      void turnOffDuring(int turnOffAt) => http.onRequest = () async {
+        if (http.requests.length < turnOffAt) return;
+        await container.read(lyricsSettingsProvider.notifier).setOnlineLookup(false);
+      };
+
+      for (final turnOffAt in [1, 2]) {
+        test('after request $turnOffAt no other goes out, and nothing is remembered', () async {
+          turnOffDuring(turnOffAt);
+          http
+            ..answer(404, '{}')
+            ..answer(200, '[]');
+          final repo = await repository();
+          expect(await repo.findOnline(track), const OnlineLyricsTurnedOff());
+          expect(http.requests, hasLength(turnOffAt));
+          expect(await repo.savedOnlineResult(track), isNull);
+        });
+      }
+
+      test('a server that asks to wait is not asked again', () async {
+        turnOffDuring(1);
+        http.answer(429, '', retryAfterSec: 0);
+        expect(await (await repository()).findOnline(track), const OnlineLyricsTurnedOff());
+        expect(http.requests, hasLength(1));
+      });
+
+      test('a request that then fails is no error', () async {
+        turnOffDuring(1);
+        http.fail(LyricsHttpFailure.noInternet);
+        expect(await (await repository()).findOnline(track), const OnlineLyricsTurnedOff());
+      });
+    });
+
     test('synced lyrics are preferred, saved, and answered from the phone next time', () async {
       http.answer(200, lrclibRecord(synced: '[00:02.00]Lanterns', plain: 'Lanterns'));
       final repo = await repository();
@@ -164,15 +210,18 @@ void main() {
       expect(found.isSynced, isTrue);
       expect(await repo.findOnline(track), found);
       expect(http.requests, hasLength(1));
-      expect(await repo.allStoredLines(), hasLength(1));
+      expect(await repo.storedLinesOf([track]), hasLength(1));
     });
 
     test('word times are used, saved and read back, and Search gets clean lines', () async {
-      http.answer(200, lrclibRecord(
-        synced: '[00:02.00]Lanterns glow\n[00:04.00]over the water',
-        plain: 'Lanterns glow',
-        wordTimed: wordTimedLyricsfile,
-      ));
+      http.answer(
+        200,
+        lrclibRecord(
+          synced: '[00:02.00]Lanterns glow\n[00:04.00]over the water',
+          plain: 'Lanterns glow',
+          wordTimed: wordTimedLyricsfile,
+        ),
+      );
       final repo = await repository();
       final found = await repo.findOnline(track) as OnlineLyricsFound;
       expect(found.lyrics.hasWordTiming, isTrue);
@@ -181,7 +230,7 @@ void main() {
         LyricWord(text: 'glow', startMs: 2750, endMs: 3200),
       ]);
       expect(await repo.lyricsFor(track), found.lyrics);
-      expect(await repo.allStoredLines(), const [
+      expect(await repo.storedLinesOf([track]), const [
         StoredLyricLine(songId: 5, text: 'Lanterns glow', startMs: 2000),
         StoredLyricLine(songId: 5, text: 'over the water', startMs: 4000),
       ]);
@@ -213,9 +262,13 @@ void main() {
 
     test('the right song in another length is shown and saved without its times', () async {
       const video = LyricsTrack(
-        songId: 6, mediaStoreId: 106, path: '/v.mp3',
+        songId: 6,
+        mediaStoreId: 106,
+        path: '/v.mp3',
         title: 'The Made Up Band - Lanterns (Official Video)',
-        artist: '', album: '', durationMs: 171000,
+        artist: '',
+        album: '',
+        durationMs: 171000,
       );
       // Its plain lyrics hold times too, as some records' do.
       const timed = '[00:02.00]Lanterns glow\n[00:04.00]over the water';

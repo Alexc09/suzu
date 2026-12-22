@@ -9,6 +9,25 @@ import 'package:music_player/features/playlists/smart/smart_wording.dart';
 
 /// The rule sheet's logic and the rules in plain words (made-up values).
 void main() {
+  test('a style ticked under either of its groups is one tick', () {
+    // Both labels, as an older rule can hold them.
+    final draft = SmartRuleDraft.of(
+      const SmartRule(
+        field: SmartField.style,
+        op: SmartOp.isAny,
+        values: ['Electronic---Disco', 'Funk / Soul---Disco', 'Electronic---'],
+      ),
+    );
+    expect(draft.isPicked('Funk / Soul---Disco'), isTrue);
+    expect(draft.isPicked('Rock---'), isFalse, reason: 'a whole family is no style');
+    final unticked = draft.toggled('Electronic---Disco');
+    expect(unticked.rule.values, ['Electronic---']);
+    expect(unticked.toggled('Funk / Soul---Disco').rule.values, [
+      'Electronic---',
+      'Funk / Soul---Disco',
+    ]);
+  });
+
   final wording = SmartWording(AppLocalizationsEn(), const []);
 
   group('rules in plain words', () {

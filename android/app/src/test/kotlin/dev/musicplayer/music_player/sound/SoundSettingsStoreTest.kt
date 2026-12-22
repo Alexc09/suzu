@@ -144,11 +144,39 @@ class SoundSettingsStoreTest {
 
         val newPhone = store()
         newPhone.onConnected(hdmi)
-        newPhone.replaceAll(exported)
+        newPhone.replaceAll(exported, OutputRules.phoneOutput)
 
         assertEquals(sound, newPhone.soundOf(buds.id))
         assertFalse(newPhone.state("phone").outputs.any { it.id == hdmi.id })
         assertEquals(sound, store().soundOf(buds.id))
+    }
+
+    @Test
+    fun `the device that plays now stays known when a restored backup does not have it`() {
+        val backup = store().exportJson()
+        val store = store()
+        store.onConnected(hdmi)
+        store.save(store.state(hdmi.id).outputs.last().copy(sound = DefaultOutputSounds.flat.copy(bassDb = 4.0)))
+
+        store.replaceAll(backup, hdmi)
+
+        for (state in listOf(store.state(hdmi.id), store().state(hdmi.id))) {
+            assertEquals(DefaultOutputSounds.flat, state.outputs.single { it.id == hdmi.id }.sound)
+        }
+    }
+
+    @Test
+    fun `the device that plays now gets its settings from the backup`() {
+        val store = store()
+        store.onConnected(buds)
+        val sound = DefaultOutputSounds.flat.copy(bassDb = 4.0)
+        store.save(store.state(buds.id).outputs.last().copy(sound = sound))
+        val backup = store.exportJson()
+        store.save(store.state(buds.id).outputs.last().copy(sound = DefaultOutputSounds.flat))
+
+        store.replaceAll(backup, buds)
+
+        assertEquals(sound, store.soundOf(buds.id))
     }
 
     @Test
@@ -157,7 +185,7 @@ class SoundSettingsStoreTest {
         val sound = DefaultOutputSounds.flat.copy(trebleDb = -3.0)
         store.save(SoundOutput("wired", "", SoundOutputKind.WIRED, false, sound))
         for (text in listOf("{not json", "{\"version\": 1}", "{\"version\": 99, \"outputs\": []}")) {
-            assertThrows(IllegalArgumentException::class.java) { store.replaceAll(text) }
+            assertThrows(IllegalArgumentException::class.java) { store.replaceAll(text, OutputRules.phoneOutput) }
         }
         assertEquals(sound, store().soundOf("wired"))
     }
@@ -210,9 +238,9 @@ class SoundSettingsStoreTest {
         val store = store()
         store.saveEffects(effects)
         val backup = store.exportJson()
-        store.replaceAll("""{"version": 1, "outputs": []}""")
+        store.replaceAll("""{"version": 1, "outputs": []}""", OutputRules.phoneOutput)
         assertEquals(SoundSettingsCodec.NO_EFFECTS, store().effects())
-        store.replaceAll(backup)
+        store.replaceAll(backup, OutputRules.phoneOutput)
         assertEquals(effects, store().effects())
     }
 

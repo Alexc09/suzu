@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../features/player_bar/queue_edits.dart';
 import '../../features/player_bar/song_queue_items.dart';
 import '../../platform/models.dart';
 import '../../platform/player_service.dart';
@@ -51,6 +52,7 @@ class SongDeleter {
   final Ref _ref;
 
   PlayerService get _player => _ref.read(playerServiceProvider);
+  QueueEdits get _edits => _ref.read(queueEditsProvider);
   SongTrashService get _trash => _ref.read(songTrashServiceProvider);
 
   Future<SongDeleteOutcome> delete(List<int> songIds) async {
@@ -73,15 +75,18 @@ class SongDeleter {
     // The files are in the trash now: from here an error must not lose the Undo, so each step
     // that fails is logged and the delete still reports what went to the trash.
     final deletedIds = [for (final song in deleted) song.id];
-    final queue = await _queueBefore(deletedIds.toSet());
     await _logErrors(
       'hide the deleted songs',
       () => library.setSongsMissing(deletedIds, isMissing: true),
     );
-    await _logErrors(
-      'drop the deleted songs from the queue',
-      () => _apply(queueEditsForDelete(queue)),
-    );
+    final queue = await _edits.run(() async {
+      final before = await _queueBefore(deletedIds.toSet());
+      await _logErrors(
+        'drop the deleted songs from the queue',
+        () => _apply(queueEditsForDelete(before)),
+      );
+      return before;
+    });
     return SongsDeleted(
       DeletedSongs(
         songIds: deletedIds,
@@ -106,16 +111,19 @@ class SongDeleter {
     // put a song that is still in the trash in the queue.
     if (back.length == deleted.songIds.length) {
       // The files are back: a queue error must not hide the "Restored" message.
-      await _logErrors('put the queue back', () async {
-        final now = await _player.getState();
-        await _apply(
-          queueEditsForUndo(
-            deleted.queue,
-            nowSongIds: now.queueSongIds,
-            nowCurrentIndex: now.currentIndex,
-          ),
-        );
-      });
+      await _logErrors(
+        'put the queue back',
+        () => _edits.run(() async {
+          final now = await _player.getState();
+          await _apply(
+            queueEditsForUndo(
+              deleted.queue,
+              nowSongIds: now.queueSongIds,
+              nowCurrentIndex: now.currentIndex,
+            ),
+          );
+        }),
+      );
     }
     return back;
   }

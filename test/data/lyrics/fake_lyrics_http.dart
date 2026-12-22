@@ -9,6 +9,9 @@ class FakeLyricsHttp implements LyricsHttp {
   final List<({Uri uri, Map<String, String> headers})> requests = [];
   bool isClosed = false;
 
+  /// Runs while a request is on its way, before its answer.
+  Future<void> Function()? onRequest;
+
   void answer(int statusCode, String body, {int? retryAfterSec}) => answers.add(
     LyricsHttpResponse(statusCode: statusCode, body: body, retryAfterSec: retryAfterSec),
   );
@@ -22,6 +25,7 @@ class FakeLyricsHttp implements LyricsHttp {
     required Duration timeout,
   }) async {
     requests.add((uri: uri, headers: headers));
+    await onRequest?.call();
     if (answers.isEmpty) throw StateError('unexpected request: $uri');
     final next = answers.removeFirst();
     if (next is LyricsHttpException) throw next;

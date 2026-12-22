@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/clock.dart';
 import 'package:music_player/data/providers.dart' hide clockProvider;
+import 'package:music_player/platform/artwork_cache.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/music_access.dart';
 import 'package:music_player/platform/providers.dart';
@@ -85,6 +86,8 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
             },
           );
       if (outcome.hasChanges) ref.read(soundRepositoryProvider).invalidate();
+      // Covers are kept by MediaStore id.
+      if (outcome.report.haveMediaStoreIdsMoved) ref.read(artworkCacheProvider).clear();
       if (!ref.mounted) return;
       state = LibraryScanFinished(outcome: outcome, finishedAt: ref.read(clockProvider).now());
     } on AudioPermissionDeniedException {

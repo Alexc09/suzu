@@ -12,6 +12,7 @@ import '../logic/embedding_codec.dart';
 import '../queries/backup_analysis_queries.dart';
 import '../queries/backup_chords_queries.dart';
 import '../queries/backup_queries.dart';
+import '../queries/user_tables_queries.dart';
 import '../settings/backup_settings_store.dart';
 import '../settings/effects_store.dart';
 import '../settings/key_value_settings.dart';
@@ -63,6 +64,7 @@ class RestoreOutcome {
     required this.matchedBy,
     required this.addedPlayCount,
     required this.before,
+    required this.tablesBefore,
     required this.addedPlayIds,
     this.addedAnalysisMediaStoreIds = const [],
     this.addedChordSongs = 0,
@@ -81,6 +83,10 @@ class RestoreOutcome {
 
   /// How things were just before the restore.
   final BackupDocument before;
+
+  /// The user's tables just before the restore, row by row: Undo puts these very rows back. Finding
+  /// the songs of [before] again by path could give a song's stars to another one of that path.
+  final UserTables tablesBefore;
   final List<int> addedPlayIds;
 
   /// The songs that got the backup's AI results. Undo leaves them: they are facts about the files,
@@ -230,6 +236,9 @@ class BackupService {
     await _store.save(settings.copyWith(lastFailedAt: () => _clock()));
   }
 
+  /// A bigger file is no backup, so it is not worth reading.
+  int get maxFileBytes => _tuning.maxFileBytes;
+
   /// Reads a backup file's bytes. Throws `BackupFileException` (not a backup, damaged, newer).
   Future<BackupDocument> read(Uint8List bytes) {
     final maxJsonBytes = _tuning.maxBackupJsonBytes;
@@ -252,11 +261,12 @@ class BackupService {
   /// saved in the folder too when one is picked.
   Future<RestoreOutcome> restore(BackupDocument backup) async {
     final before = await snapshot();
+    final tablesBefore = await _db.readUserTables();
     await _saveBeforeRestore(before);
     // Sound first: Kotlin refuses settings it can't read before anything else has changed.
     if (backup.soundSettings case final sound?) await _sound.importSettings(sound);
     final songs = await _db.matchableSongs();
-    final match = await _matchSongs(backup.songs, songs, isPresentFirst: true);
+    final match = await _matchSongs(backup.songs, songs);
     final (:plan, :skips) = planRestore(backup, match);
     final addedPlayIds = await _db.applyRestorePlan(plan);
     if (backup.settings case final restored?) await _replaceSettings(restored);
@@ -272,6 +282,7 @@ class BackupService {
       matchedBy: {for (final kind in SongMatchKind.values) kind: match.countOf(kind)},
       addedPlayCount: addedPlayIds.length,
       before: before,
+      tablesBefore: tablesBefore,
       addedPlayIds: addedPlayIds,
       addedAnalysisMediaStoreIds: addedAnalysis,
       addedChordSongs: addedChordSongs,
@@ -340,19 +351,11 @@ class BackupService {
 
   /// On its own, so the work sent to the isolate holds only its arguments: next to a closure that
   /// uses this service it would hold the database too, which can't be sent.
-  Future<BackupSongMatch> _matchSongs(
-    List<BackupSongKey> keys,
-    List<MatchableSong> songs, {
-    bool isPresentFirst = false,
-  }) {
+  Future<BackupSongMatch> _matchSongs(List<BackupSongKey> keys, List<MatchableSong> songs) {
     final tolerance = _tuning.restoreDurationToleranceSeconds;
     return runInBackground(
-      () => matchBackupSongs(
-        keys,
-        songs,
-        durationToleranceSeconds: tolerance,
-        isPresentFirst: isPresentFirst,
-      ),
+      () =>
+          matchBackupSongs(keys, songs, durationToleranceSeconds: tolerance, isPresentFirst: true),
     );
   }
 
@@ -375,22 +378,8 @@ class BackupService {
   /// the plays it added taken out again.
   Future<void> undo(RestoreOutcome outcome) async {
     final before = outcome.before;
-    final songs = await _db.matchableSongs();
-    final match = await _matchSongs(before.songs, songs);
-    final (:plan, skips: _) = planRestore(before, match);
     await _db.transaction(() async {
-      await _db.applyRestorePlan(
-        RestorePlan(
-          playlists: plan.playlists,
-          favourites: plan.favourites,
-          ratings: plan.ratings,
-          labelFixes: plan.labelFixes,
-          tagFamilyFixes: plan.tagFamilyFixes,
-          pinnedLabels: plan.pinnedLabels,
-          smartPlaylists: plan.smartPlaylists,
-          chordPicks: plan.chordPicks,
-        ),
-      );
+      await _db.replaceUserTables(outcome.tablesBefore);
       await _db.deletePlayEvents(outcome.addedPlayIds);
     });
     if (before.settings case final settings?) await _replaceSettings(settings);

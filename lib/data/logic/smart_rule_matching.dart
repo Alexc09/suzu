@@ -110,7 +110,7 @@ class SmartRuleMatcher {
       _wantedStyles = rule.field == SmartField.style
           ? {
               for (final v in rule.values)
-                if (styleFamilyName(v) == null) shortStyleName(v),
+                if (styleFamilyName(v) == null) styleIdentity(v),
             }
           : const {},
       _wantedFamilies = rule.field == SmartField.style
@@ -152,7 +152,7 @@ class SmartRuleMatcher {
     switch (rule.field) {
       case SmartField.style:
         return facts!.styles.any(
-          (s) => _wantedStyles.contains(shortStyleName(s)) || _wantedFamilies.any(s.startsWith),
+          (s) => _wantedStyles.contains(styleIdentity(s)) || _wantedFamilies.any(s.startsWith),
         );
       case SmartField.mood:
         final moods = {for (final mood in facts!.moods) mood.name};
@@ -272,16 +272,50 @@ class SmartValueCount {
 /// fixed order (values no song has count 0). List fields hold only values some song has, most
 /// songs first, then by value; styles are the merged short names of the Styles tab, languages
 /// only songs where a language shows, empty artists and albums left out.
-/// Number fields have no values. A style family in [picked] comes first, so it can be unticked.
-/// A style or language hidden by the user is offered only while it is in [picked]: as in Search,
-/// hiding takes away the choice, and a saved rule on it keeps its songs. A chord progression in
-/// [picked] is offered also when no song has it.
+/// Number fields have no values. A style or language hidden by the user is offered only while it is
+/// in [picked]: as in Search, hiding takes away the choice, and a saved rule on it keeps its songs.
+/// Every value in [picked] of a list field is listed, once and as the rule stores it, so it can be
+/// unticked: a style family first, and one that no song has any more last, with 0 songs.
 List<SmartValueCount> smartValueCounts(
   SmartField field,
   SmartLibrary library, {
   List<String> picked = const [],
 }) {
   if (field.kind == SmartValueKind.number) return const [];
+  final choices = field.choices;
+  if (choices != null) {
+    final counts = _songCountsByValue(field, library);
+    return [for (final value in choices) SmartValueCount(value, counts[value] ?? 0)];
+  }
+  final pickedByIdentity = <String, String>{};
+  for (final value in picked) {
+    pickedByIdentity.putIfAbsent(_identityOf(field, value), () => value);
+  }
+  return [
+    for (final row in _listedValues(field, library, picked))
+      SmartValueCount(
+        pickedByIdentity.remove(_identityOf(field, row.value)) ?? row.value,
+        row.songCount,
+      ),
+    for (final gone in pickedByIdentity.values) SmartValueCount(gone, 0),
+  ];
+}
+
+/// Whether [a] and [b] are one value of [field] for a rule: a style under either of its groups, or
+/// an artist, album or folder that matches the same songs. Compare the values of a rule with this.
+bool isSameSmartValue(SmartField field, String a, String b) =>
+    _identityOf(field, a) == _identityOf(field, b);
+
+String _identityOf(SmartField field, String value) => switch (field) {
+  SmartField.style => styleIdentity(value),
+  SmartField.artist => smartArtistValue(value),
+  SmartField.album => value.trim(),
+  SmartField.folder => _folderPrefix(value),
+  _ => value,
+};
+
+/// The values some song has, and the picked style families.
+List<SmartValueCount> _listedValues(SmartField field, SmartLibrary library, List<String> picked) {
   if (field == SmartField.style) {
     return [
       for (final value in picked)
@@ -298,28 +332,24 @@ List<SmartValueCount> smartValueCounts(
   if (field == SmartField.language) {
     return _shownOrPicked(library.labels.languageCounts, library.labels.allLanguageCounts, picked);
   }
+  final list = [
+    for (final e in _songCountsByValue(field, library).entries) SmartValueCount(e.key, e.value),
+  ];
+  list.sort((a, b) {
+    final byCount = b.songCount.compareTo(a.songCount);
+    return byCount != 0 ? byCount : compareSortText(sortText(a.value), sortText(b.value));
+  });
+  return list;
+}
+
+Map<String, int> _songCountsByValue(SmartField field, SmartLibrary library) {
   final counts = <String, int>{};
   for (final song in library.songs) {
     for (final value in _valuesOf(field, song, library)) {
       counts[value] = (counts[value] ?? 0) + 1;
     }
   }
-  if (field == SmartField.progression) {
-    // So that one no song has any more, or that this app does not know, can be unticked.
-    for (final value in picked) {
-      counts.putIfAbsent(value, () => 0);
-    }
-  }
-  final choices = field.choices;
-  if (choices != null) {
-    return [for (final value in choices) SmartValueCount(value, counts[value] ?? 0)];
-  }
-  final list = [for (final e in counts.entries) SmartValueCount(e.key, e.value)];
-  list.sort((a, b) {
-    final byCount = b.songCount.compareTo(a.songCount);
-    return byCount != 0 ? byCount : compareSortText(sortText(a.value), sortText(b.value));
-  });
-  return list;
+  return counts;
 }
 
 /// The labels of [all] that are in [shown] (not hidden by the user) or in [picked].
@@ -328,10 +358,15 @@ List<SmartValueCount> _shownOrPicked(
   List<LabelCount> all,
   List<String> picked,
 ) {
-  final offered = {for (final count in shown) count.label, ...picked};
+  String identity(LabelCount count) => labelIdentity(count.kind, count.label);
+  final offered = {
+    for (final count in shown) identity(count),
+    if (all.firstOrNull case final first?)
+      for (final value in picked) labelIdentity(first.kind, value),
+  };
   return [
     for (final count in all)
-      if (offered.contains(count.label)) SmartValueCount(count.label, count.songCount),
+      if (offered.contains(identity(count))) SmartValueCount(count.label, count.songCount),
   ];
 }
 

@@ -52,6 +52,9 @@ class RestoreActions {
   BackupService get _service => _ref.read(backupServiceProvider);
 
   Future<RestoreOpening> openFromFolder(FolderFile file) async {
+    if (file.sizeBytes > _service.maxFileBytes) {
+      return RestoreWrongFile(file.name, BackupFileProblem.notABackup);
+    }
     try {
       final bytes = await _ref.read(backupFolderProvider).readFile(file.name);
       final document = await _service.read(bytes);
@@ -65,10 +68,12 @@ class RestoreActions {
 
   /// Opens Android's file picker; null when the user backs out.
   Future<RestoreOpening?> pickFile() async {
-    final picked = await _ref.read(backupFilePickerProvider).pick();
+    final picked = await _ref.read(backupFilePickerProvider).pick(maxBytes: _service.maxFileBytes);
     if (picked == null) return null;
+    final bytes = picked.bytes;
+    if (bytes == null) return RestoreWrongFile(picked.name, BackupFileProblem.notABackup);
     try {
-      final document = await _service.read(picked.bytes);
+      final document = await _service.read(bytes);
       return RestoreReady(picked.name, document, document.createdAt);
     } on BackupFileException catch (e) {
       return RestoreWrongFile(picked.name, e.problem);

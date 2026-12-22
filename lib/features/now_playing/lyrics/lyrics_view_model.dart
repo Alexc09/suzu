@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart';
+import 'package:drift/drift.dart' show TableUpdateQuery;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/lyrics/lyrics_models.dart';
@@ -45,8 +46,7 @@ final class LyricsShown extends LyricsViewState {
   bool get isFromLrclib => lyrics.source == LyricsSource.lrclib;
 
   @override
-  bool operator ==(Object other) =>
-      other is LyricsShown && other.lyrics == lyrics;
+  bool operator ==(Object other) => other is LyricsShown && other.lyrics == lyrics;
 
   @override
   int get hashCode => lyrics.hashCode;
@@ -59,8 +59,7 @@ final class LyricsMissing extends LyricsViewState {
   final OnlineLookup lookup;
 
   @override
-  bool operator ==(Object other) =>
-      other is LyricsMissing && other.lookup == lookup;
+  bool operator ==(Object other) => other is LyricsMissing && other.lookup == lookup;
 
   @override
   int get hashCode => lookup.hashCode;
@@ -69,15 +68,67 @@ final class LyricsMissing extends LyricsViewState {
 /// The lyrics of the song [songId] for Now playing's lyrics mode. Reading them never uses the
 /// network; [findOnline] is the only online call and runs only on the user's tap, and only
 /// while online lyrics are on.
+///
+/// While the view is open the lyrics are read again when the song's row changes (Edit tags, Trim, a
+/// rescan), when an online lookup saved lyrics (one started before the view was closed and opened
+/// again), and when the app comes back to the front (another app can have put a `.lrc` file there).
 class LyricsViewModel extends AsyncNotifier<LyricsViewState> {
   LyricsViewModel(this.songId);
 
   final int songId;
 
+  /// Only the last of several reads counts.
+  int _readCount = 0;
+
+  /// What the lyrics shown were read for.
+  LyricsTrack? _shownTrack;
+
   @override
   Future<LyricsViewState> build() async {
+    final db = ref.watch(databaseProvider);
+    final songs = db.tableUpdates(TableUpdateQuery.onTable(db.songs)).listen((_) => _readAgain());
+    ref.onDispose(songs.cancel);
+    final lifecycle = AppLifecycleListener(onResume: _readAgain);
+    ref.onDispose(lifecycle.dispose);
     final repository = await ref.watch(lyricsRepositoryProvider.future);
-    final track = await _track();
+    if (ref.mounted) {
+      final saves = repository.savedChanges.listen((_) => _readAgain());
+      ref.onDispose(saves.cancel);
+    }
+    return _read(repository, _shownTrack = await _track());
+  }
+
+  /// What is shown stays until the new answer is there, and when that says the same.
+  Future<void> _readAgain() async {
+    final read = ++_readCount;
+    final LyricsTrack track;
+    final LyricsViewState next;
+    try {
+      await future.then<void>((_) {}, onError: (_) {}); // The first read, whatever came of it.
+      if (!ref.mounted || read != _readCount) return;
+      final repository = await ref.read(lyricsRepositoryProvider.future);
+      track = await _track();
+      next = await _read(repository, track);
+    } on Object catch (error) {
+      // Gone from the library, or its file can't be read now: what is shown stays.
+      debugPrint('Lyrics of song $songId not read again: $error');
+      return;
+    }
+    if (!ref.mounted || read != _readCount) return;
+    final current = state.value;
+    // A running lookup, and "No internet" and such, are known only here.
+    final isLookupKept =
+        next is LyricsMissing &&
+        (current == const LyricsMissing(OnlineLookup.searching) ||
+            current is LyricsMissing &&
+                next.lookup == OnlineLookup.notSearched &&
+                track.signature == _shownTrack?.signature);
+    if (isLookupKept) return;
+    _shownTrack = track;
+    if (next != current) state = AsyncData(next);
+  }
+
+  Future<LyricsViewState> _read(LyricsRepository repository, LyricsTrack track) async {
     final lyrics = await repository.lyricsFor(track);
     if (lyrics != null) return LyricsShown(lyrics);
     final saved = await repository.savedOnlineResult(track);
@@ -100,36 +151,46 @@ class LyricsViewModel extends AsyncNotifier<LyricsViewState> {
     state = const AsyncData(LyricsMissing(OnlineLookup.searching));
     final LyricsRepository repository;
     final OnlineLyricsResult result;
+    final LyricsViewState? onPhoneNow;
     try {
       repository = await ref.read(lyricsRepositoryProvider.future);
-      result = await repository.findOnline(
-        await _track(),
-        bypassNotFound: isAgain,
-      );
+      final track = await _track();
+      result = await repository.findOnline(track, bypassNotFound: isAgain);
+      if (!ref.mounted) return;
+      // The answer is for the tags the song had when the lookup began, and a lyrics file can have
+      // come meanwhile.
+      final trackNow = await _track();
+      if (!ref.mounted) return;
+      final isAnswerRead =
+          result is OnlineLyricsFound ||
+          state.value is LyricsShown ||
+          trackNow.signature != track.signature;
+      onPhoneNow = isAnswerRead ? await _read(repository, trackNow) : null;
+      _shownTrack = trackNow;
     } on Object catch (error, stack) {
       // Not a network problem (those come back as results): a broken cache folder, say.
-      FlutterError.reportError(
-        FlutterErrorDetails(exception: error, stack: stack),
-      );
+      FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
       if (ref.mounted) {
         state = const AsyncData(LyricsMissing(OnlineLookup.unreachable));
       }
       return;
     }
     if (!ref.mounted) return;
-    state = AsyncData(switch (result) {
-      OnlineLyricsFound(:final lyrics) => LyricsShown(lyrics),
-      OnlineLyricsNotFound(isInstrumental: true) => const LyricsMissing(
-        OnlineLookup.instrumental,
-      ),
-      OnlineLyricsNotFound() => const LyricsMissing(OnlineLookup.notFound),
-      OnlineLyricsNoInternet() => const LyricsMissing(OnlineLookup.noInternet),
-      OnlineLyricsUnreachable() => const LyricsMissing(
-        OnlineLookup.unreachable,
-      ),
-      // The switch went off between the tap and the lookup: back to "Turn on online lyrics".
-      OnlineLyricsTurnedOff() => const LyricsMissing(OnlineLookup.notSearched),
-    });
+    _readCount++;
+    state = AsyncData(
+      onPhoneNow ??
+          switch (result) {
+            OnlineLyricsFound(:final lyrics) => LyricsShown(lyrics),
+            OnlineLyricsNotFound(isInstrumental: true) => const LyricsMissing(
+              OnlineLookup.instrumental,
+            ),
+            OnlineLyricsNotFound() => const LyricsMissing(OnlineLookup.notFound),
+            OnlineLyricsNoInternet() => const LyricsMissing(OnlineLookup.noInternet),
+            OnlineLyricsUnreachable() => const LyricsMissing(OnlineLookup.unreachable),
+            // The switch went off between the tap and the lookup: back to "Turn on online lyrics".
+            OnlineLyricsTurnedOff() => const LyricsMissing(OnlineLookup.notSearched),
+          },
+    );
   }
 
   Future<LyricsTrack> _track() async {

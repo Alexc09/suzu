@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/song_loudness_sync.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -58,6 +59,20 @@ void main() {
     expect(sound.measuredLoudness[9001], -24.5);
   });
 
+  test('an id that went to a song without a loudness is forgotten in the player', () async {
+    final ids = await seedSongs(db, [scannedSong(1), scannedSong(2)]);
+    await seedAnalysis(db, ids[0], embedding: Float32List(400), loudnessLufs: -24.5);
+    container.read(songLoudnessSyncProvider);
+    await pumpEventQueue();
+
+    await LibraryRepository(db, DateTime.now).applyScan([
+      scannedSong(2, fileName: 'song 1.mp3', title: 'Song 1'),
+      scannedSong(1, fileName: 'song 2.mp3', title: 'Song 2'),
+    ]);
+    await pumpEventQueue();
+    expect(sound.measuredLoudness, {2: -24.5});
+  });
+
   test('a new measurement goes over, and nothing is sent again when nothing changed', () async {
     final ids = await seedSongs(db, [scannedSong(1), scannedSong(2)]);
     await seedAnalysis(db, ids[0], embedding: Float32List(400), loudnessLufs: -20);
@@ -77,5 +92,24 @@ void main() {
     );
     await pumpEventQueue();
     expect(sound.measuredLoudness, isEmpty);
+  });
+
+  test('a loudness that is gone from the database goes from the player', () async {
+    final ids = await seedSongs(db, [scannedSong(1), scannedSong(2)]);
+    await seedAnalysis(db, ids[0], embedding: Float32List(400), loudnessLufs: -20);
+    await seedAnalysis(db, ids[1], embedding: Float32List(400), loudnessLufs: -10);
+    container.read(songLoudnessSyncProvider);
+    await pumpEventQueue();
+
+    const gone = SongAnalysisCompanion(loudnessLufs: Value(null));
+    sound.isLoudnessRefused = true;
+    await db.analysisQueries.updateAll({ids[0]: gone});
+    await pumpEventQueue();
+    expect(sound.measuredLoudness, hasLength(2));
+
+    // The next change tries again.
+    sound.isLoudnessRefused = false;
+    await container.read(songLoudnessSyncProvider).send();
+    expect(sound.measuredLoudness.values, [-10]);
   });
 }

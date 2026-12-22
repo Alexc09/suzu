@@ -57,9 +57,9 @@ class BackupSongMatch {
 /// present if exactly one is; otherwise the next step is tried.
 ///
 /// With [isPresentFirst] every step is tried for songs that are present before any row of a missing
-/// file is taken: a file that moved has a missing row at its old path and a new row elsewhere. Undo
-/// leaves it off, to get the same rows back. With [isLengthAlwaysChecked] the length must fit in the
-/// first two steps too. Pure: runs in a background isolate for big libraries.
+/// file is taken: a file that moved has a missing row at its old path and a new row elsewhere. With
+/// [isLengthAlwaysChecked] the length must fit in the first two steps too. Pure: runs in a background
+/// isolate for big libraries.
 BackupSongMatch matchBackupSongs(
   List<BackupSongKey> keys,
   List<MatchableSong> songs, {

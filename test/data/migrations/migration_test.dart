@@ -538,6 +538,55 @@ void main() {
     await db.close();
   });
 
+  test('v11 to v12: made-up tempos and keys go, all others and the fixes stay', () async {
+    final schema = await verifier.schemaAt(11);
+    final raw = schema.rawDatabase;
+    // (source, bpm, key, key strength, loudness) before, (bpm, key) after.
+    const cases = [
+      (('phone', 738.277, 'A minor', 0.0, null), (null, null)), // silence
+      (('phone', 113.606, 'A minor', 0.0, null), (null, null)), // the faint noise of an empty file
+      (('phone', 738.277, 'G major', 0.8441, -40.3), (null, 'G major')), // one click
+      (('phone', 0.0, 'C major', 0.8, -20.0), (null, 'C major')), // too short for two beats
+      (('phone', 110.11, 'A minor', 0.0, -31.7), (110.11, null)), // a hi-hat alone
+      (('phone', 178.2056, 'C major', 0.8679, -21.8), (178.2056, 'C major')),
+      (('phone', 120.0, 'E minor', 0.5984, null), (120.0, 'E minor')), // loudness not measured yet
+      (('imported', 738.277, 'A minor', 0.0, null), (738.277, 'A minor')),
+    ];
+    for (final (i, (row, _)) in cases.indexed) {
+      raw
+        ..execute(
+          'INSERT INTO songs (id, media_store_id, path, relative_path, file_name, title, artist, '
+          'album, album_artist, album_id, duration_ms, size_bytes, mime_type, date_added_sec, '
+          "date_modified_sec) VALUES (?, ?, ?, 'Music/', 'a.mp3', 'Song', 'Artist', 'Album', "
+          "'Artist', 1, 60000, 1, 'audio/mpeg', 1, 1)",
+          [i + 1, i + 1, '/$i.mp3'],
+        )
+        ..execute(
+          'INSERT INTO song_analysis (song_id, source, bpm, bpm_confidence, musical_key, '
+          'key_strength, loudness_lufs, tempo_key_version, has_vocals, voice_probability, '
+          'danceability, mood_happy, mood_sad, mood_relaxed, mood_aggressive, embedding, '
+          "analysed_at) VALUES (?, ?, ?, 5, ?, ?, ?, 1, 0, 0, 0, 0, 0, 0, 0, x'00', 1700000000)",
+          [i + 1, row.$1, row.$2, row.$3, row.$4, row.$5],
+        );
+    }
+    raw.execute(
+      "INSERT INTO label_fixes (song_id, field, action, value, created_at) VALUES (1, 'bpm', "
+      "'set', '90', 1700000000)",
+    );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, currentSchemaVersion);
+    for (final (i, (_, after)) in cases.indexed) {
+      final row = (await db.analysisQueries.analysisFor(i + 1))!;
+      expect((row.bpm, row.musicalKey), after, reason: 'case $i');
+      expect(row.bpmConfidence, after.$1 == null ? isNull : 5);
+      expect(row.tempoKeyVersion, 1);
+    }
+    expect((await db.select(db.labelFixes).get()).single.value, '90');
+    // Only the songs left with neither are asked for again, not the library.
+    expect(await db.analysisQueries.presentPhoneMediaStoreIdsNeedingTempoKey(1), [1, 2]);
+    await db.close();
+  });
+
   for (final from in GeneratedHelper.versions) {
     test('migrates from v$from to v$currentSchemaVersion', () async {
       final connection = await verifier.startAt(from);

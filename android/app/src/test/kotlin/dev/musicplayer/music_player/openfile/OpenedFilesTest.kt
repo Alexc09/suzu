@@ -97,6 +97,21 @@ class OpenedFilesTest {
     }
 
     @Test
+    fun anUncheckedFileStaysHiddenWhenTheSongPlayingBeforeItIsDeleted() {
+        val unchecked = files.add(first, hidesDetails = true)
+        files.onQueueReplaced(emptyList(), listOf(unchecked), openedFileId = unchecked, isPlayed = true)
+        files.onQueueSet(listOf(unchecked))
+
+        // The user queued songs 7 and 8 around it; song 7 played and was deleted.
+        files.onQueueReplaced(listOf(7L, unchecked, 8L), listOf(unchecked, 8L), openedFileId = null, isPlayed = true)
+        files.onQueueSet(listOf(unchecked, 8L))
+
+        assertTrue(files.hidesDetailsOf(unchecked))
+        assertFalse(files.hidesDetailsOf(8L))
+        assertEquals("it can still be played", first, files.uriOf(unchecked))
+    }
+
+    @Test
     fun onlyAddressesThisAppReadsByItselfNeedTheSenderChecked() {
         val picked = listOf(Uri.parse("content://com.example.docs/tree/primary%3AMusic"))
         fun needsCheck(uri: String) = OpenedFileSender.canReadWithoutSender(Uri.parse(uri), picked)

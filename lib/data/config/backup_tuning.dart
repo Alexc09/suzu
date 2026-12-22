@@ -57,5 +57,8 @@ class BackupTuning {
 
   int get maxChordsBytes => maxChordsMegabytes * _bytesPerMegabyte;
 
+  /// No backup file is bigger: its parts unpack to no more than this, and are zipped.
+  int get maxFileBytes => maxBackupJsonBytes + maxAnalysisBytes + maxChordsBytes;
+
   static const int _bytesPerMegabyte = 1024 * 1024;
 }

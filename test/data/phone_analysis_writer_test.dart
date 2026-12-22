@@ -298,4 +298,80 @@ void main() {
       expect(row.bpm, 100);
     });
   });
+
+  group('a tempo and key that cannot be true', () {
+    late PhoneAnalysisWriter writer;
+    setUp(() => writer = PhoneAnalysisWriter(db, FixedClock(DateTime(2026, 12, 22)).asClock));
+
+    /// The saved tempo and key of a song analysed on the phone with this answer of the detector.
+    Future<(double?, double?, String?, double?)> saved(
+      double bpm,
+      double confidence,
+      String key,
+      double strength, {
+      double? loudness,
+    }) async {
+      final ids = await seedSongs(db, [scannedSong(1)]);
+      await writer.write([
+        PhoneAnalysis(
+          mediaStoreId: 1,
+          result: phoneResult('Pop---K-pop'),
+          extras: SongExtras(
+            tempoKeyVersion: 1,
+            bpm: bpm,
+            bpmConfidence: confidence,
+            musicalKey: key,
+            keyStrength: strength,
+            loudnessVersion: loudness == null ? 0 : 1,
+            loudnessLufs: loudness,
+          ),
+        ),
+      ]);
+      final row = (await db.analysisQueries.analysisFor(ids[0]))!;
+      return (row.bpm, row.bpmConfidence, row.musicalKey, row.keyStrength);
+    }
+
+    // The numbers are what libtempokey answers for such sounds.
+    test('silence is saved without tempo and key', () async {
+      expect(await saved(738.277, 5, 'A minor', 0), (null, null, null, null));
+    });
+
+    test(
+      'one click in silence has no tempo; its key stays and it is not asked for again',
+      () async {
+        expect(await saved(738.277, 1.3953, 'G major', 0.8441, loudness: -40.3), (
+          null,
+          null,
+          'G major',
+          0.8441,
+        ));
+        expect(await db.analysisQueries.presentPhoneMediaStoreIdsNeedingTempoKey(1), isEmpty);
+      },
+    );
+
+    test('a hi-hat alone has a tempo and no key', () async {
+      expect(await saved(110.11, 2.2328, 'A minor', 0, loudness: -31.7), (
+        110.11,
+        2.2328,
+        null,
+        null,
+      ));
+      expect(await db.analysisQueries.presentPhoneMediaStoreIdsNeedingTempoKey(1), isEmpty);
+    });
+
+    test('a normal song and a very quiet one keep exactly what the detector said', () async {
+      expect(await saved(178.2056, 3.5337, 'C major', 0.8679, loudness: -21.8), (
+        178.2056,
+        3.5337,
+        'C major',
+        0.8679,
+      ));
+      expect(await saved(120.0245, 3.9789, 'E minor', 0.5984), (
+        120.0245,
+        3.9789,
+        'E minor',
+        0.5984,
+      ));
+    });
+  });
 }

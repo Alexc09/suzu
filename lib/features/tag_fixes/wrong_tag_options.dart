@@ -24,20 +24,7 @@ const int minTempoBpm = 40;
 const int maxTempoBpm = 250;
 
 /// Key notes in the order the key picker shows them (spec §4.12).
-const List<String> keyNotes = [
-  'C',
-  'C#',
-  'D',
-  'Eb',
-  'E',
-  'F',
-  'F#',
-  'G',
-  'Ab',
-  'A',
-  'Bb',
-  'B',
-];
+const List<String> keyNotes = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 /// The two scales of a key, as stored in "C# major".
 enum KeyScale { major, minor }
@@ -45,11 +32,7 @@ enum KeyScale { major, minor }
 /// A style the user can pick, with what its row shows.
 @immutable
 class StyleOption {
-  const StyleOption({
-    required this.label,
-    required this.aiScore,
-    required this.songCount,
-  });
+  const StyleOption({required this.label, required this.aiScore, required this.songCount});
 
   /// "Pop---K-pop".
   final String label;
@@ -62,11 +45,7 @@ class StyleOption {
 /// A language the user can pick.
 @immutable
 class LanguageOption {
-  const LanguageOption({
-    required this.code,
-    required this.isAiGuess,
-    required this.songCount,
-  });
+  const LanguageOption({required this.code, required this.isAiGuess, required this.songCount});
   final String code;
   final bool isAiGuess;
   final int songCount;
@@ -75,22 +54,25 @@ class LanguageOption {
 /// Up to [maxChoicesShown] options, and whether more matched.
 typedef Options<T> = ({List<T> shown, bool hasMore});
 
-Options<T> _capped<T>(List<T> all) => (
-  shown: all.take(maxChoicesShown).toList(),
-  hasMore: all.length > maxChoicesShown,
-);
+Options<T> _capped<T>(List<T> all) =>
+    (shown: all.take(maxChoicesShown).toList(), hasMore: all.length > maxChoicesShown);
 
 /// Style choices for [query] (spec §4.12): with nothing typed, the AI's
 /// guesses then the biggest styles; with text, the app's one search rule
-/// (spec §0) over every style the AI knows.
+/// (spec §0) over every style the AI knows. A style under two groups is one choice.
 Options<StyleOption> styleOptions(WrongTagData data, String query) {
-  final scoreByLabel = {
-    for (final guess in data.styleGuesses) guess.label: guess.score,
+  final scoreByStyle = {
+    for (final guess in data.styleGuesses) styleIdentity(guess.label): guess.score,
   };
+  final songCountByStyle = {
+    for (final MapEntry(key: label, value: count) in data.songCountByStyle.entries)
+      styleIdentity(label): count,
+  };
+  int songCountOf(String label) => songCountByStyle[styleIdentity(label)] ?? 0;
   StyleOption option(String label) => StyleOption(
     label: label,
-    aiScore: scoreByLabel[label],
-    songCount: data.songCountByStyle[label] ?? 0,
+    aiScore: scoreByStyle[styleIdentity(label)],
+    songCount: songCountOf(label),
   );
   final typed = query.trim();
   if (typed.isEmpty) {
@@ -99,32 +81,34 @@ Options<StyleOption> styleOptions(WrongTagData data, String query) {
         final byCount = b.value.compareTo(a.value);
         return byCount != 0 ? byCount : a.key.compareTo(b.key);
       });
-    final labels = <String>{
+    final labels = _oncePerStyle([
       for (final guess in data.styleGuesses) guess.label,
       for (final entry in biggest.take(biggestStylesShown)) entry.key,
-    };
+    ]);
     return _capped([for (final label in labels) option(label)]);
   }
   final index = SearchIndex([
-    for (final label in {...data.knownStyles, ...data.songCountByStyle.keys})
+    for (final label in _oncePerStyle([...data.songCountByStyle.keys, ...data.knownStyles]))
       SearchItem(
         kind: SearchKind.label,
         key: label,
         text: shortStyleName(label),
-        count: data.songCountByStyle[label] ?? 0,
+        count: songCountOf(label),
       ),
   ]);
   return _capped([for (final hit in index.search(typed)) option(hit.item.key)]);
 }
 
+/// [labels] with only the first label of each style.
+Iterable<String> _oncePerStyle(Iterable<String> labels) {
+  final seen = <String>{};
+  return labels.where((label) => seen.add(styleIdentity(label))).toList();
+}
+
 /// Language choices for [query] (spec §4.12): with nothing typed, the AI's
 /// guess then the most common languages; with text, every language the AI
 /// can name.
-Options<LanguageOption> languageOptions(
-  WrongTagData data,
-  String query,
-  AppLocalizations l10n,
-) {
+Options<LanguageOption> languageOptions(WrongTagData data, String query, AppLocalizations l10n) {
   final aiGuess = data.aiLanguageCode;
   LanguageOption option(String code) => LanguageOption(
     code: code,
@@ -161,10 +145,7 @@ Options<LanguageOption> languageOptions(
 ({int? half, int? double}) tempoSuggestions(double aiBpm) {
   final half = (aiBpm / 2).round();
   final twice = (aiBpm * 2).round();
-  return (
-    half: half >= minTempoBpm ? half : null,
-    double: twice <= maxTempoBpm ? twice : null,
-  );
+  return (half: half >= minTempoBpm ? half : null, double: twice <= maxTempoBpm ? twice : null);
 }
 
 int clampTempo(int bpm) => bpm.clamp(minTempoBpm, maxTempoBpm);

@@ -4,6 +4,7 @@ import '../../platform/models.dart';
 import '../clock.dart';
 import '../database/app_database.dart';
 import '../logic/mood_instrument_tags.dart';
+import '../queries/unusable_tempo_keys.dart';
 
 /// What one batch write did.
 class PhoneAnalysisWriteReport {
@@ -33,6 +34,7 @@ class PhoneAnalysisWriteReport {
 /// batch. The same columns as the saved-tags importer, plus which detector made the language,
 /// BPM/key and loudness. A fill-in (no tags) updates only the parts it worked out, on the song's
 /// row. Tags with NaN or infinite values are left out, so one broken song never fails the batch.
+/// So are a tempo and key that can't be true ([clearUnusableTempoKeys]).
 /// Songs with imported tags keep them, but get the measured loudness (the computer's tagger never
 /// measured it). The user's fixes live in their own tables, so they always win.
 class PhoneAnalysisWriter {
@@ -81,6 +83,10 @@ class PhoneAnalysisWriter {
     await _db.transaction(() async {
       await _db.analysisQueries.upsertAll(rows);
       await _db.analysisQueries.updateAll(fillIns);
+      await clearUnusableTempoKeys(
+        _db,
+        songIds: [for (final row in rows) row.songId.value, ...fillIns.keys],
+      );
     });
     return PhoneAnalysisWriteReport(
       savedCount: rows.length + savedFillIns,

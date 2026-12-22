@@ -42,7 +42,7 @@ class SongLevellingTest {
         val store = object : SongLoudnessStore {
             override fun measuredLufs(mediaStoreId: Long): Double? = if (mediaStoreId == 70L) -8.5 else null
             override fun saveMeasured(mediaStoreId: Long, lufs: Double?) = error("not used")
-            override fun saveAllMeasured(lufsByMediaStoreId: Map<Long, Double>) = error("not used")
+            override fun saveAllMeasured(lufsByMediaStoreId: Map<Long, Double?>) = error("not used")
             override fun addSaveListener(listener: (Long?) -> Unit) = error("not used")
             override fun removeSaveListener(listener: (Long?) -> Unit) = error("not used")
         }

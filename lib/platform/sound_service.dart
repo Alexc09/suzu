@@ -28,8 +28,9 @@ abstract interface class SoundService {
   Future<void> importSettings(Map<String, Object?> settings);
 
   /// Gives the player the measured loudness (LUFS) of many songs at once, by MediaStore id (a
-  /// restore). Songs the phone measures itself are saved by Kotlin, without Dart.
-  Future<void> saveMeasuredLoudness(Map<int, double> lufsByMediaStoreId);
+  /// restore); null takes away one that is no longer right. Songs the phone measures itself are
+  /// saved by Kotlin, without Dart.
+  Future<void> saveMeasuredLoudness(Map<int, double?> lufsByMediaStoreId);
 
   /// Gives the player every song's BPM by MediaStore id, in place of the ones it had.
   Future<void> replaceSongTempos(Map<int, double> bpmByMediaStoreId);

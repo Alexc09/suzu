@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/widgets.dart' show AppLifecycleState, FlutterError, FlutterErrorDetails;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -12,6 +14,8 @@ import 'lyrics_test_kit.dart';
 import 'now_playing_test_kit.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late AppDatabase db;
   late List<int> ids;
   late LyricsFakes fakes;
@@ -22,7 +26,7 @@ void main() {
   const mediaStoreId = 1;
 
   /// [lrc]: the song's `.lrc` file on the phone.
-  Future<void> start({bool isOnlineOn = false, String? lrc}) async {
+  Future<void> start({bool isOnlineOn = false, String? lrc, bool listens = true}) async {
     (db, ids) = await nowPlayingDatabase(analysed: const []);
     songId = ids.first;
     fakes = LyricsFakes(isOnlineOn: isOnlineOn);
@@ -35,7 +39,7 @@ void main() {
       ],
     );
     // Keeps the view model alive between reads, like the open lyrics view does.
-    container.listen(lyricsViewProvider(songId), (_, _) {});
+    if (listens) container.listen(lyricsViewProvider(songId), (_, _) {});
     // The switches load from the settings file before the user can tap.
     container.read(lyricsSettingsProvider);
     await Future<void>.delayed(Duration.zero);
@@ -47,10 +51,11 @@ void main() {
     await db.close();
   });
 
-  Future<LyricsViewState> view() =>
-      container.read(lyricsViewProvider(songId).future);
-  LyricsViewModel viewModel() =>
-      container.read(lyricsViewProvider(songId).notifier);
+  /// Database news and the reads after it.
+  Future<void> settled() => Future<void>.delayed(const Duration(milliseconds: 50));
+
+  Future<LyricsViewState> view() => container.read(lyricsViewProvider(songId).future);
+  LyricsViewModel viewModel() => container.read(lyricsViewProvider(songId).notifier);
 
   test('lyrics on the phone show without any online request', () async {
     await start(isOnlineOn: true, lrc: madeUpLrc);
@@ -61,14 +66,11 @@ void main() {
     expect(fakes.http.requests, isEmpty);
   });
 
-  test(
-    'no lyrics and nothing looked up yet: "Find lyrics online" waits for a tap',
-    () async {
-      await start(isOnlineOn: true);
-      expect(await view(), const LyricsMissing(OnlineLookup.notSearched));
-      expect(fakes.http.requests, isEmpty);
-    },
-  );
+  test('no lyrics and nothing looked up yet: "Find lyrics online" waits for a tap', () async {
+    await start(isOnlineOn: true);
+    expect(await view(), const LyricsMissing(OnlineLookup.notSearched));
+    expect(fakes.http.requests, isEmpty);
+  });
 
   test('with online lyrics off, a lookup sends nothing', () async {
     await start();
@@ -78,22 +80,16 @@ void main() {
     expect(await view(), const LyricsMissing(OnlineLookup.notSearched));
   });
 
-  test(
-    'found synced lyrics replace the no-lyrics state and come from LRCLIB',
-    () async {
-      await start(isOnlineOn: true);
-      await view();
-      fakes.http.answer(
-        200,
-        lrclibAnswer(synced: madeUpLrc, plain: madeUpPlain),
-      );
-      await viewModel().findOnline();
-      final state = await view() as LyricsShown;
-      expect(state.lyrics.isSynced, isTrue);
-      expect(state.isFromLrclib, isTrue);
-      expect(fakes.http.requests, hasLength(1));
-    },
-  );
+  test('found synced lyrics replace the no-lyrics state and come from LRCLIB', () async {
+    await start(isOnlineOn: true);
+    await view();
+    fakes.http.answer(200, lrclibAnswer(synced: madeUpLrc, plain: madeUpPlain));
+    await viewModel().findOnline();
+    final state = await view() as LyricsShown;
+    expect(state.lyrics.isSynced, isTrue);
+    expect(state.isFromLrclib, isTrue);
+    expect(fakes.http.requests, hasLength(1));
+  });
 
   test('found plain lyrics show as plain lyrics', () async {
     await start(isOnlineOn: true);
@@ -130,19 +126,136 @@ void main() {
     expect(await view(), const LyricsMissing(OnlineLookup.instrumental));
   });
 
-  test(
-    'no internet and an unreachable LRCLIB each have their own state',
-    () async {
+  test('no internet and an unreachable LRCLIB each have their own state', () async {
+    await start(isOnlineOn: true);
+    await view();
+    fakes.http.fail(LyricsHttpFailure.noInternet);
+    await viewModel().findOnline();
+    expect(await view(), const LyricsMissing(OnlineLookup.noInternet));
+    fakes.http.answer(503, 'busy');
+    await viewModel().findOnline();
+    expect(await view(), const LyricsMissing(OnlineLookup.unreachable));
+  });
+
+  group('while the lyrics are open', () {
+    String words(LyricsViewState? state) => switch (state) {
+      LyricsShown(lyrics: SyncedLyrics(:final lines)) => lines.map((line) => line.text).join('/'),
+      LyricsShown(lyrics: PlainLyrics(:final lines)) => lines.join('/'),
+      LyricsMissing(:final lookup) => lookup.name,
+      null => 'loading',
+    };
+    String shown() => words(container.read(lyricsViewProvider(songId)).value);
+    Future<void> change(SongsCompanion row) async {
+      await container.read(libraryRepositoryProvider).updateSongRows({songId: row});
+      await settled();
+    }
+
+    test('Edit tags shows the new lyrics, with no empty moment', () async {
+      await start(lrc: '[00:01.00]Old words');
+      await view();
+      final states = <String>[];
+      container.listen(lyricsViewProvider(songId), (_, next) {
+        states.add(next.isLoading && !next.hasValue ? 'empty' : words(next.value));
+      });
+      fakes.lrcFile(mediaStoreId, '[00:01.00]New words');
+      await change(const SongsCompanion(genre: Value('Made-up')));
+      expect(states, ['New words']);
+      // The same words again: nothing to draw again.
+      await change(const SongsCompanion(genre: Value('Other')));
+      expect(states, ['New words']);
+    });
+
+    test('lyrics of another title go, and come back with it; so after a trim', () async {
+      await start(isOnlineOn: true);
+      await view();
+      fakes.http.answer(200, lrclibAnswer(plain: 'Found words'));
+      await viewModel().findOnline();
+      expect(shown(), 'Found words');
+      final song = (await container.read(libraryRepositoryProvider).songsByIds([songId])).single;
+      await change(const SongsCompanion(title: Value('Edited')));
+      expect(shown(), 'notSearched');
+      await change(SongsCompanion(title: Value(song.title)));
+      expect(shown(), 'Found words');
+      await change(const SongsCompanion(durationMs: Value(90000)));
+      expect(shown(), 'notSearched');
+    });
+
+    test('a lyrics file that came while the app was away shows on return', () async {
+      await start();
+      await view();
+      fakes.lrcFile(mediaStoreId, '[00:01.00]New words');
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(state);
+      }
+      await settled();
+      expect(shown(), 'New words');
+    });
+
+    test('"No internet" stays after a change that is not about the lookup', () async {
       await start(isOnlineOn: true);
       await view();
       fakes.http.fail(LyricsHttpFailure.noInternet);
       await viewModel().findOnline();
-      expect(await view(), const LyricsMissing(OnlineLookup.noInternet));
-      fakes.http.answer(503, 'busy');
+      await change(const SongsCompanion(genre: Value('Made-up')));
+      expect(shown(), 'noInternet');
+      await change(const SongsCompanion(title: Value('Edited')));
+      expect(shown(), 'notSearched');
+    });
+
+    test('a lookup whose song got another title meanwhile shows nothing of the old one', () async {
+      await start(isOnlineOn: true);
+      await view();
+      fakes.http
+        ..onRequest = () async {
+          await change(const SongsCompanion(title: Value('Edited')));
+          expect(shown(), 'searching');
+        }
+        ..answer(200, lrclibAnswer(plain: 'Found words'));
       await viewModel().findOnline();
-      expect(await view(), const LyricsMissing(OnlineLookup.unreachable));
-    },
-  );
+      expect(shown(), 'notSearched');
+    });
+
+    test('a lookup finds its way into a view that was closed and opened again', () async {
+      final errors = <FlutterErrorDetails>[];
+      final oldOnError = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      addTearDown(() => FlutterError.onError = oldOnError);
+      await start(isOnlineOn: true, listens: false);
+      final open = container.listen(lyricsViewProvider(songId), (_, _) {});
+      await view();
+      fakes.http
+        ..onRequest = () async {
+          open.close();
+          await settled();
+          container.listen(lyricsViewProvider(songId), (_, _) {});
+          await view();
+          expect(shown(), 'notSearched');
+        }
+        ..answer(200, lrclibAnswer(plain: 'Found words'));
+      await viewModel().findOnline();
+      await settled();
+      expect(errors, isEmpty);
+      expect(shown(), 'Found words');
+    });
+
+    test('switched off during a lookup: ready for another one, no error', () async {
+      await start(isOnlineOn: true);
+      await view();
+      fakes.http
+        ..onRequest = () async {
+          await container.read(lyricsSettingsProvider.notifier).setOnlineLookup(false);
+        }
+        ..fail(LyricsHttpFailure.unreachable);
+      await viewModel().findOnline();
+      expect(shown(), 'notSearched');
+      expect(fakes.http.requests, hasLength(1));
+    });
+  });
 
   test('a lookup shows "searching" while it runs', () async {
     await start(isOnlineOn: true);

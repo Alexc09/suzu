@@ -46,6 +46,7 @@ final libraryRepositoryProvider = Provider<LibraryRepository>((ref) =>
       ref.watch(databaseProvider),
       ref.watch(clockProvider),
       openedFileSong: ref.watch(openedFileSongProvider),
+      tuning: ref.watch(tuningProvider).library,
     ));
 
 /// The song row of a file that another app opened with this one, which is not in the database. The

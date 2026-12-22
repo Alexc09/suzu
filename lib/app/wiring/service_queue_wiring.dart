@@ -1,17 +1,19 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/app_localizations.dart';
+import '../../core/shuffle/list_source.dart';
 import '../../features/player_bar/player_bar.dart';
+import '../../features/search/search_block_words.dart';
 import '../../platform/models.dart';
 import '../../platform/providers.dart';
 import 'app_navigation.dart';
 
 /// When the playback service replaces the queue itself (the home-screen widget's "Shuffle all"
-/// or Android Auto's Library › Shuffle all), the app's "Playing from", shuffle and queue page
-/// follow: [PlayerController.adoptServiceShuffleAll].
+/// or anything started from Android Auto), the app's "Playing from", shuffle and queue page
+/// follow: [PlayerController.adoptServiceShuffleAll] and [PlayerController.adoptServiceList].
 class ServiceQueueSync {
   ServiceQueueSync(this._ref);
 
@@ -22,17 +24,52 @@ class ServiceQueueSync {
   Future<void> adoptWaiting() async {
     final change = await _ref.read(playerServiceProvider).takeQueueChange();
     if (change == null) return;
+    // After Android ended the app, its queue comes back first.
+    await _ref.read(playerControllerProvider.notifier).restored;
     final queue = (await _ref.read(playerServiceProvider).getState()).queueSongIds;
-    if (listEquals(queue, change.songIds)) await adopt(change);
+    if (_isFrom(queue, change.songIds)) await adopt(change);
   }
 
-  /// Every service queue change is a Shuffle all of the whole library.
+  /// Whether [queue] is [songIds], or what a saved queue has left of them: songs that are gone from
+  /// the phone do not come back.
+  static bool _isFrom(List<int> queue, List<int> songIds) {
+    var found = 0;
+    for (final songId in songIds) {
+      if (found < queue.length && queue[found] == songId) found++;
+    }
+    return queue.isNotEmpty && found == queue.length;
+  }
+
   Future<void> adopt(ServiceQueueChange change) async {
     final key = _ref.read(rootNavigatorKeyProvider);
     // The app is not on screen yet: it takes the change again when it starts.
     if (key.currentContext == null) return;
-    final listName = appL10nOf(key).shuffleScopeWholeLibrary;
-    await _ref.read(playerControllerProvider.notifier).adoptServiceShuffleAll(listName: listName);
+    final l10n = appL10nOf(key);
+    final controller = _ref.read(playerControllerProvider.notifier);
+    final list = change.list;
+    if (list == null) {
+      await controller.adoptServiceShuffleAll(listName: l10n.shuffleScopeWholeLibrary);
+    } else {
+      controller.adoptServiceList(
+        change.songIds,
+        listName: _nameOf(list, l10n),
+        source: list.source,
+        listId: list.id,
+      );
+    }
+  }
+
+  /// The name the same list has when it is started in the app.
+  static String _nameOf(ServiceQueueList list, AppLocalizations l10n) {
+    final name = list.name ?? '';
+    return switch (list.source) {
+      ListSource.favourites => l10n.playlistsFavourites,
+      ListSource.recentlyPlayed => l10n.homeRecentlyPlayed,
+      ListSource.search => l10n.searchPlayingFrom(name, const []),
+      ListSource.folder when name.isEmpty => l10n.libraryMusicRoot,
+      ListSource.artist when name.isEmpty => l10n.unknownArtist,
+      _ => name,
+    };
   }
 }
 

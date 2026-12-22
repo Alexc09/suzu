@@ -1,6 +1,9 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/files/read_at_most.dart';
+import '../../../data/providers.dart';
+
 /// A playlist file the user picked: its name as Android shows it, and a way to read it.
 typedef PickedPlaylistFile = ({String name, Future<List<int>> Function() readBytes});
 
@@ -11,7 +14,10 @@ abstract interface class PlaylistFilePicker {
 }
 
 class SystemPlaylistFilePicker implements PlaylistFilePicker {
-  const SystemPlaylistFilePicker();
+  const SystemPlaylistFilePicker({required this.maxBytes});
+
+  /// A bigger file counts as one that can't be read.
+  final int maxBytes;
 
   @override
   Future<PickedPlaylistFile?> pick() async {
@@ -22,10 +28,20 @@ class SystemPlaylistFilePicker implements PlaylistFilePicker {
       allowedExtensions: const ['m3u8', 'm3u'],
     );
     if (file == null) return null;
-    return (name: file.name, readBytes: file.readAsBytes);
+    return (
+      name: file.name,
+      readBytes: () async =>
+          await readAtMost(
+            maxBytes: maxBytes,
+            length: await file.length(),
+            openRead: file.readAsByteStream,
+          ) ??
+          (throw const FormatException('Too big for a playlist')),
+    );
   }
 }
 
 final playlistFilePickerProvider = Provider<PlaylistFilePicker>(
-  (ref) => const SystemPlaylistFilePicker(),
+  (ref) =>
+      SystemPlaylistFilePicker(maxBytes: ref.watch(tuningProvider).playlistImport.maxFileBytes),
 );

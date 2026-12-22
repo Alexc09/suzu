@@ -62,9 +62,11 @@ class PlaylistRepository {
     ]);
   });
 
-  /// Every playlist's name (Import playlist picks a name not taken yet).
+  /// Every playlist's name, smart ones too: names are unique across both kinds (Import playlist
+  /// picks a name not taken yet).
   Future<List<String>> allNames() async => [
     for (final playlist in await _queries.allPlaylists()) playlist.name,
+    for (final playlist in await _db.smartPlaylistQueries.all()) playlist.name,
   ];
 
   /// Creates a playlist holding [songIds] in order, in one transaction, and returns its id.

@@ -1,8 +1,10 @@
 import 'package:drift/drift.dart';
 
+import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../database/tables.dart';
 import '../logic/labels.dart';
+import '../logic/long_mix.dart';
 import '../logic/song_facts.dart';
 import '../logic/sound_mixes.dart';
 
@@ -16,8 +18,7 @@ class StoredEmbedding {
 }
 
 @DriftAccessor(tables: [SongAnalysis, Songs])
-class AnalysisQueries extends DatabaseAccessor<AppDatabase>
-    with _$AnalysisQueriesMixin {
+class AnalysisQueries extends DatabaseAccessor<AppDatabase> with _$AnalysisQueriesMixin {
   AnalysisQueries(super.attachedDatabase);
 
   /// Inserts or replaces analysis rows in one batch.
@@ -33,8 +34,7 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
   /// and loudness).
   Future<void> updateAll(Map<int, SongAnalysisCompanion> changesBySongId) {
     return batch((b) {
-      for (final MapEntry(key: songId, value: changes)
-          in changesBySongId.entries) {
+      for (final MapEntry(key: songId, value: changes) in changesBySongId.entries) {
         b.update(songAnalysis, changes, where: (a) => a.songId.equals(songId));
       }
     });
@@ -54,21 +54,19 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
       );
 
   /// MediaStore ids of present songs tagged on the phone whose BPM and key were not worked out by
-  /// detector [version] or newer, or came out empty: the BPM/key fill-ins.
+  /// detector [version] or newer, or both came out empty: the BPM/key fill-ins.
   Future<List<int>> presentPhoneMediaStoreIdsNeedingTempoKey(int version) =>
       _presentPhoneMediaStoreIds(
         songAnalysis.tempoKeyVersion.isSmallerThanValue(version) |
-            songAnalysis.bpm.isNull(),
+            (songAnalysis.bpm.isNull() & songAnalysis.musicalKey.isNull()),
       );
 
   /// MediaStore ids of present songs with tags from either source (phone or imported) whose
   /// loudness was not measured by meter [version] or newer, or came out empty: the loudness
   /// fill-ins.
-  Future<List<int>> presentMediaStoreIdsNeedingLoudness(int version) =>
-      _presentMediaStoreIds(
-        songAnalysis.loudnessVersion.isSmallerThanValue(version) |
-            songAnalysis.loudnessLufs.isNull(),
-      );
+  Future<List<int>> presentMediaStoreIdsNeedingLoudness(int version) => _presentMediaStoreIds(
+    songAnalysis.loudnessVersion.isSmallerThanValue(version) | songAnalysis.loudnessLufs.isNull(),
+  );
 
   /// Instrumental songs tagged on the phone have no language to work out: marks them as done by
   /// language detector [version] without running it.
@@ -100,37 +98,46 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
   }
 
   Future<List<int>> _presentPhoneMediaStoreIds(Expression<bool> filter) =>
-      _presentMediaStoreIds(
-        songAnalysis.source.equalsValue(AnalysisSource.phone) & filter,
-      );
+      _presentMediaStoreIds(songAnalysis.source.equalsValue(AnalysisSource.phone) & filter);
 
   /// Every present song's BPM by MediaStore id: the user's own where there is one, else the
-  /// analysis'. Songs without one are left out.
-  Future<Map<int, double>> presentBpmByMediaStoreId() async {
+  /// analysis'. Songs without one are left out, and so are long mixes ([tempoInUse]).
+  Future<Map<int, double>> presentBpmByMediaStoreId(LongMixTuning longMixes) async {
     final labelFixes = attachedDatabase.labelFixes;
     final query =
         selectOnly(songs).join([
             leftOuterJoin(songAnalysis, songAnalysis.songId.equalsExp(songs.id), useColumns: false),
           ])
-          ..addColumns([songs.id, songs.mediaStoreId, songAnalysis.bpm])
+          ..addColumns([
+            songs.id, songs.mediaStoreId, songs.durationMs, songs.title, songs.fileName, //
+            songAnalysis.bpm,
+          ])
           ..where(songs.isMissing.equals(false));
     final fixes =
         await (select(labelFixes)
-              ..where((f) => f.field.equalsValue(LabelField.bpm))
+              ..where((f) => f.field.isInValues([LabelField.bpm, LabelField.longFile]))
               ..orderBy([(f) => OrderingTerm.asc(f.id)]))
             .get();
-    final fixedBpm = <int, double?>{};
-    for (final fix in fixes) {
-      final songId = fix.songId;
+    final fixesBySong = <int, List<UserLabelFix>>{};
+    for (final LabelFix(:songId, :field, :action, :value) in fixes) {
       if (songId == null) continue;
-      if (fix.action == LabelFixAction.clear) fixedBpm[songId] = null;
-      final bpm = double.tryParse(fix.value ?? '');
-      if (fix.action == LabelFixAction.set && bpm != null) fixedBpm[songId] = bpm;
+      (fixesBySong[songId] ??= []).add(
+        UserLabelFix(songId: songId, field: field, action: action, value: value),
+      );
     }
     final tempos = <int, double>{};
     for (final row in await query.get()) {
-      final songId = row.read(songs.id)!;
-      final bpm = fixedBpm.containsKey(songId) ? fixedBpm[songId] : row.read(songAnalysis.bpm);
+      final songFixes = fixesBySong[row.read(songs.id)!] ?? const <UserLabelFix>[];
+      final longFile = LongFileState(
+        guess: longFileGuess(
+          durationMs: row.read(songs.durationMs)!,
+          title: row.read(songs.title)!,
+          fileName: row.read(songs.fileName)!,
+          tuning: longMixes,
+        ),
+        userSaysMix: userSaysMix(songFixes),
+      );
+      final bpm = tempoInUse(row.read(songAnalysis.bpm), songFixes, isMix: longFile.isMix);
       if (bpm != null && bpm > 0) tempos[row.read(songs.mediaStoreId)!] = bpm;
     }
     return tempos;
@@ -153,13 +160,9 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
 
   Future<List<int>> _presentMediaStoreIds(Expression<bool> filter) async {
     final query =
-        selectOnly(songAnalysis).join([
-            innerJoin(
-              songs,
-              songs.id.equalsExp(songAnalysis.songId),
-              useColumns: false,
-            ),
-          ])
+        selectOnly(
+            songAnalysis,
+          ).join([innerJoin(songs, songs.id.equalsExp(songAnalysis.songId), useColumns: false)])
           ..addColumns([songs.mediaStoreId])
           ..where(songs.isMissing.equals(false) & filter)
           ..orderBy([OrderingTerm.asc(songs.id)]);
@@ -170,9 +173,7 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     final query = selectOnly(songAnalysis)
       ..addColumns([songAnalysis.songId])
       ..where(songAnalysis.source.equalsValue(source));
-    return {
-      for (final row in await query.get()) row.read(songAnalysis.songId)!,
-    };
+    return {for (final row in await query.get()) row.read(songAnalysis.songId)!};
   }
 
   /// MediaStore ids of present songs without any analysis row, in song id order: the songs the
@@ -180,11 +181,7 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
   Future<List<int>> presentMediaStoreIdsWithoutAnalysis() async {
     final query =
         selectOnly(songs).join([
-            leftOuterJoin(
-              songAnalysis,
-              songAnalysis.songId.equalsExp(songs.id),
-              useColumns: false,
-            ),
+            leftOuterJoin(songAnalysis, songAnalysis.songId.equalsExp(songs.id), useColumns: false),
           ])
           ..addColumns([songs.mediaStoreId])
           ..where(songs.isMissing.equals(false) & songAnalysis.songId.isNull())
@@ -194,21 +191,15 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
 
   /// Present songs with these MediaStore ids, by MediaStore id, with the source of their
   /// analysis row (null when they have none).
-  Future<Map<int, ({int songId, AnalysisSource? source})>>
-  presentSongsByMediaStoreIds(Iterable<int> mediaStoreIds) async {
+  Future<Map<int, ({int songId, AnalysisSource? source})>> presentSongsByMediaStoreIds(
+    Iterable<int> mediaStoreIds,
+  ) async {
     final query =
         selectOnly(songs).join([
-            leftOuterJoin(
-              songAnalysis,
-              songAnalysis.songId.equalsExp(songs.id),
-              useColumns: false,
-            ),
+            leftOuterJoin(songAnalysis, songAnalysis.songId.equalsExp(songs.id), useColumns: false),
           ])
           ..addColumns([songs.id, songs.mediaStoreId, songAnalysis.source])
-          ..where(
-            songs.isMissing.equals(false) &
-                songs.mediaStoreId.isIn(mediaStoreIds),
-          );
+          ..where(songs.isMissing.equals(false) & songs.mediaStoreId.isIn(mediaStoreIds));
     return {
       for (final row in await query.get())
         row.read(songs.mediaStoreId)!: (
@@ -225,9 +216,8 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     return (await query.getSingle()).read(count) ?? 0;
   }
 
-  Future<SongAnalysisRow?> analysisFor(int songId) => (select(
-    songAnalysis,
-  )..where((a) => a.songId.equals(songId))).getSingleOrNull();
+  Future<SongAnalysisRow?> analysisFor(int songId) =>
+      (select(songAnalysis)..where((a) => a.songId.equals(songId))).getSingleOrNull();
 
   Future<int> analysedSongCount() async {
     final count = songAnalysis.songId.count();
@@ -235,16 +225,10 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     return (await query.getSingle()).read(count) ?? 0;
   }
 
-  JoinedSelectStatement<HasResultSet, dynamic> _presentOnly(
-    List<Expression<Object>> columns,
-  ) {
-    return selectOnly(songAnalysis).join([
-        innerJoin(
-          songs,
-          songs.id.equalsExp(songAnalysis.songId),
-          useColumns: false,
-        ),
-      ])
+  JoinedSelectStatement<HasResultSet, dynamic> _presentOnly(List<Expression<Object>> columns) {
+    return selectOnly(
+        songAnalysis,
+      ).join([innerJoin(songs, songs.id.equalsExp(songAnalysis.songId), useColumns: false)])
       ..addColumns(columns)
       ..where(songs.isMissing.equals(false))
       ..orderBy([OrderingTerm.asc(songAnalysis.songId)]);
@@ -252,16 +236,10 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
 
   /// Embeddings of all present analysed songs, by song id.
   Future<List<StoredEmbedding>> presentEmbeddings() async {
-    final rows = await _presentOnly([
-      songAnalysis.songId,
-      songAnalysis.embedding,
-    ]).get();
+    final rows = await _presentOnly([songAnalysis.songId, songAnalysis.embedding]).get();
     return [
       for (final row in rows)
-        StoredEmbedding(
-          row.read(songAnalysis.songId)!,
-          row.read(songAnalysis.embedding)!,
-        ),
+        StoredEmbedding(row.read(songAnalysis.songId)!, row.read(songAnalysis.embedding)!),
     ];
   }
 
@@ -312,9 +290,7 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
 
   /// Label, mood and tempo columns of present analysed songs (all of them,
   /// or only [songIds]), in one query. No embeddings.
-  Future<List<SongTagGuesses>> presentTagGuesses({
-    Iterable<int>? songIds,
-  }) async {
+  Future<List<SongTagGuesses>> presentTagGuesses({Iterable<int>? songIds}) async {
     final a = songAnalysis;
     final query = _presentOnly([
       a.songId, a.style1, a.style1Score, a.style2, a.style2Score, a.style3, //
@@ -348,6 +324,12 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
         ),
     ];
   }
+
+  /// Every present song with an analysis row, by id: the songs of [presentEmbeddings].
+  Future<List<int>> presentAnalysedSongIds() async => [
+    for (final row in await _presentOnly([songAnalysis.songId]).get())
+      row.read(songAnalysis.songId)!,
+  ];
 
   /// Which of [songIds] are present and have sound tags (an embedding).
   Future<Set<int>> presentSongIdsWithSoundTags(Iterable<int> songIds) async {

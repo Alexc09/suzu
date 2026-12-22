@@ -30,7 +30,7 @@ class ImportableSong {
 class PlaylistMatch {
   const PlaylistMatch({required this.songIds, required this.missing});
 
-  /// Songs found, in file order, each once.
+  /// Songs found, in file order. A song that the file lists twice is here twice.
   final List<int> songIds;
 
   /// Lines with no song on this phone, in file order.
@@ -46,7 +46,8 @@ class PlaylistMatch {
 ///    length is within [durationToleranceSeconds] of the line's `#EXTINF` length.
 /// Anything else is missing. Names compare without case, Latin accents or Unicode composition
 /// ([fileMatchKey]; Dart has no Unicode normalisation, and files copied from a Mac keep
-/// decomposed names). A song listed twice is added once.
+/// decomposed names). A song listed twice is added twice, as playlists
+/// and backups keep it.
 PlaylistMatch matchPlaylistEntries(
   List<PlaylistFileEntry> entries,
   List<ImportableSong> songs, {
@@ -54,13 +55,12 @@ PlaylistMatch matchPlaylistEntries(
 }) {
   final index = _SongIndex(songs);
   final songIds = <int>[];
-  final added = <int>{};
   final missing = <PlaylistFileEntry>[];
   for (final entry in entries) {
     final songId = index.find(entry, durationToleranceSeconds);
     if (songId == null) {
       missing.add(entry);
-    } else if (added.add(songId)) {
+    } else {
       songIds.add(songId);
     }
   }

@@ -26,6 +26,8 @@ import dev.musicplayer.music_player.bridge.LyricsHostApi
 import dev.musicplayer.music_player.bridge.PlayerBridge
 import dev.musicplayer.music_player.bridge.PlayerEvents
 import dev.musicplayer.music_player.bridge.PlayerHostApi
+import dev.musicplayer.music_player.bridge.SleepTimerEvents
+import dev.musicplayer.music_player.bridge.SleepTimerHostApi
 import dev.musicplayer.music_player.bridge.SongZipBridge
 import dev.musicplayer.music_player.bridge.SongZipEvents
 import dev.musicplayer.music_player.bridge.SongZipHostApi
@@ -175,9 +177,10 @@ class MainActivity : FlutterActivity() {
                 exportFolderPicker,
             ),
         )
-        val bridge = PlayerBridge(applicationContext, PlayerEvents(messenger))
+        val bridge = PlayerBridge(applicationContext, PlayerEvents(messenger), SleepTimerEvents(messenger))
         PlayerHostApi.setUp(messenger, bridge)
         QueueEditHostApi.setUp(messenger, bridge)
+        SleepTimerHostApi.setUp(messenger, bridge)
         playerBridge = bridge
         SystemHostApi.setUp(
             messenger,
@@ -335,6 +338,7 @@ class MainActivity : FlutterActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         LibraryHostApi.setUp(messenger, null)
         PlayerHostApi.setUp(messenger, null)
+        SleepTimerHostApi.setUp(messenger, null)
         SystemHostApi.setUp(messenger, null)
         BackupFolderHostApi.setUp(messenger, null)
         AutomaticBackupHostApi.setUp(messenger, null)

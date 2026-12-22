@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../backup/backup_analysis.dart';
 import '../backup/backup_document.dart';
 import '../database/app_database.dart';
+import 'unusable_tempo_keys.dart';
 
 /// Songs read or written at once: each brings about 7 KB, and the screen gets its turn in between.
 const int _songsPerStep = 250;
@@ -72,5 +73,6 @@ extension BackupAnalysisQueries on AppDatabase {
         (batch) => batch.insertAll(songAnalysis, step, mode: InsertMode.insertOrIgnore),
       );
     }
+    await clearUnusableTempoKeys(this);
   });
 }

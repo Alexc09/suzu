@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../queries/library_song.dart';
 import '../repositories/favourites_repository.dart' show maxStars;
+import 'labels.dart' show isSameStyle, shortStyleName;
 import 'mood_instrument_tags.dart';
 import 'song_facts.dart';
 import 'text_fold.dart';
@@ -83,6 +84,8 @@ class FilterSelection {
 
   /// "4 stars or more": at least this many stars (1 to 5); null is any rating, also none.
   final int? minStars;
+
+  /// Short style names ("K-pop"): a style under two groups is one pick.
   final Set<String> styles;
   final Set<String> languages;
   final Set<SongVoice> voices;
@@ -156,7 +159,8 @@ class FilterSelection {
 
   /// Picks "[stars] stars or more"; the star that is already picked clears the rating.
   FilterSelection tapStar(int stars) => copyWith(minStars: () => stars == minStars ? null : stars);
-  FilterSelection toggleStyle(String label) => copyWith(styles: _toggle(styles, label));
+  FilterSelection toggleStyle(String label) =>
+      copyWith(styles: _toggle(styles, shortStyleName(label)));
   FilterSelection toggleLanguage(String code) => copyWith(languages: _toggle(languages, code));
   FilterSelection toggleVoice(SongVoice voice) => copyWith(voices: _toggle(voices, voice));
   FilterSelection toggleMood(SongMood mood) => copyWith(moods: _toggle(moods, mood));
@@ -262,7 +266,7 @@ bool _passesGroups(
   if (tags == null) return !selection.needsTags;
   if (skip != FilterGroup.style &&
       selection.styles.isNotEmpty &&
-      !selection.styles.any(tags.styles.contains)) {
+      !selection.styles.any((picked) => tags.styles.any((style) => isSameStyle(style, picked)))) {
     return false;
   }
   if (skip != FilterGroup.language &&
@@ -325,8 +329,10 @@ class FilterCounts {
   /// Songs with "n stars or more", by n (1 to 5).
   final Map<int, int> starCounts;
 
-  /// Every style any song of the list has, whatever else is picked.
+  /// The short name of every style any song of the list has, whatever else is picked.
   final Set<String> stylesInList;
+
+  /// By short style name.
   final Map<String, int> styleCounts;
 
   /// Every language any song of the list is sung in, whatever else is picked.
@@ -368,6 +374,7 @@ FilterCounts countFilterChips({
     final tags = tagsBySongId[song.id];
     final stars = starsBySongId[song.id];
     final names = progressions.namesBySongId[song.id];
+    final styles = {for (final style in tags?.styles ?? const <String>{}) shortStyleName(style)};
     if (stars != null) hasRatedSongs = true;
     if (progressions.hasChords(song.id)) songsWithChordsCount++;
     if (names != null) {
@@ -376,7 +383,7 @@ FilterCounts countFilterChips({
       }
     }
     if (tags != null) {
-      stylesInList.addAll(tags.styles);
+      stylesInList.addAll(styles);
       if (tags.languageCode case final language?) languagesInList.add(language);
     }
     if (selection.hasName && !matchesName(song, selection.name)) continue;
@@ -402,7 +409,7 @@ FilterCounts countFilterChips({
     }
     if (tags == null) continue;
     if (passes(skip: FilterGroup.style)) {
-      for (final style in tags.styles) {
+      for (final style in styles) {
         styleCounts[style] = (styleCounts[style] ?? 0) + 1;
       }
     }

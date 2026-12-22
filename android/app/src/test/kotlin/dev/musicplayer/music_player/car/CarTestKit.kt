@@ -22,7 +22,7 @@ object CarTestKit {
     fun library(
         recentSongIds: List<Long> = listOf(3, 1),
         isAiOn: Boolean = true,
-        mixes: List<CarMix> = listOf(CarMix("Calm · Glass Harbour, Ember Road & more", listOf(3, 2))),
+        mixes: List<CarMix> = listOf(CarMix("Calm · Glass Harbour, Ember Road & more", listOf(3, 2), id = 6, name = "Calm")),
     ) = CarLibrary(
         songs = songs,
         recentSongIds = recentSongIds,

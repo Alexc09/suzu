@@ -1,5 +1,7 @@
 package dev.musicplayer.music_player.analysis
 
+import dev.musicplayer.music_player.sound.SongTempoStore
+
 /** A song's tempo and key, as the computer's tagger saves them (Essentia). */
 data class TempoKey(
     val bpm: Double,
@@ -7,7 +9,17 @@ data class TempoKey(
     /** Key and scale, e.g. "Eb major" (Essentia KeyExtractor, profile "edma"). */
     val key: String,
     val keyStrength: Double,
-)
+) {
+    /**
+     * Whether any of it can be true. Essentia always gives a tempo and a key: 738 BPM and "A minor" for digital
+     * silence, any tempo for the faint noise of an "empty" recording. Its key strength is exactly 0 when it heard no
+     * pitch at all (25 to 3500 Hz). Sound without pitch (a hi-hat) still has a tempo; silence, where [loudnessLufs]
+     * is null, has none. When only one of the two is wrong, the app leaves that one out as it saves the song
+     * (lib/data/queries/unusable_tempo_keys.dart).
+     */
+    fun isUsable(loudnessLufs: Double?): Boolean =
+        keyStrength > 0 || (loudnessLufs != null && SongTempoStore.isMusical(bpm))
+}
 
 /**
  * Works out BPM and key. [TempoKeyDetectors.create] gives the detector the job uses; the job saves

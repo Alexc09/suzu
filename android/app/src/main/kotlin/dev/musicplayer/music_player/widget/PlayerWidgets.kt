@@ -42,20 +42,22 @@ abstract class PlayerWidgetProvider(private val size: PlayerWidgetSize) : AppWid
 }
 
 /**
- * The widgets' Like and Shuffle all buttons. Declared `android:exported="false"` in the manifest,
- * so only the widget's own PendingIntents reach it; the exported provider and playback service
- * handle neither action.
+ * The widgets' Like, Play, Next, Previous and Shuffle all buttons. Declared `android:exported="false"` in the manifest,
+ * so only the widget's own PendingIntents reach it; the exported provider handles none of them, and
+ * the playback service only with a [WidgetStartToken].
  */
 class WidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_LIKE -> onLike(intent.getLongExtra(EXTRA_SONG_ID, 0L))
             ACTION_SHUFFLE_ALL -> startService(context, ACTION_SHUFFLE_ALL)
-            ACTION_PLAY -> onPlay(context)
+            ACTION_PLAY -> onPlayerButton(context, ACTION_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            ACTION_NEXT -> onPlayerButton(context, ACTION_NEXT, KeyEvent.KEYCODE_MEDIA_NEXT)
+            ACTION_PREVIOUS -> onPlayerButton(context, ACTION_PREVIOUS, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
         }
     }
 
-    /** [action]: [ACTION_SHUFFLE_ALL] or [ACTION_PLAY]. */
+    /** [action]: any but [ACTION_LIKE]. */
     private fun startService(context: Context, action: String) {
         val start = Intent(context, PlaybackService::class.java)
             .setAction(action)
@@ -64,18 +66,19 @@ class WidgetActionReceiver : BroadcastReceiver() {
     }
 
     /**
-     * When Android ended the app, the widget still shows the last song, but the player is gone. The
-     * service then goes on with the saved queue, or starts Shuffle all when there is none. With no
+     * With a queue the service gets [keyCode], like a headset key. When Android ended the app, the
+     * widget still shows the last song, but the player is gone. The service then goes on with the
+     * saved queue ([action] says from which song), or starts Shuffle all when there is none. With no
      * songs at all, the widget is drawn again, and the next tap opens the app.
      */
-    private fun onPlay(context: Context) {
+    private fun onPlayerButton(context: Context, action: String, keyCode: Int) {
         val widgets = PlayerWidgetUpdater.inThisProcess(context)
         if (widgets.hasSong) {
-            ContextCompat.startForegroundService(context, PlayerWidgetIntents.playPauseKey(context))
+            ContextCompat.startForegroundService(context, PlayerWidgetIntents.mediaButton(context, keyCode))
             return
         }
         val pending = goAsync()
-        widgets.startOrRedraw({ startService(context, ACTION_PLAY) }, onDone = pending::finish)
+        widgets.startOrRedraw({ startService(context, action) }, onDone = pending::finish)
     }
 
     /** The heart: Flutter adds or removes the song, as the heart in Now playing does. */
@@ -89,6 +92,8 @@ class WidgetActionReceiver : BroadcastReceiver() {
         const val ACTION_LIKE = "dev.musicplayer.music_player.widget.LIKE"
         const val ACTION_SHUFFLE_ALL = "dev.musicplayer.music_player.widget.SHUFFLE_ALL"
         const val ACTION_PLAY = "dev.musicplayer.music_player.widget.PLAY"
+        const val ACTION_NEXT = "dev.musicplayer.music_player.widget.NEXT"
+        const val ACTION_PREVIOUS = "dev.musicplayer.music_player.widget.PREVIOUS"
         const val EXTRA_SONG_ID = "songId"
         const val EXTRA_TOKEN = "widgetStartToken"
     }
@@ -114,26 +119,20 @@ class PlayerWidgetIntents(private val context: Context) : PlayerWidgetTaps {
         PendingIntent.getActivity(context, REQUEST_OPEN, openAppIntent(context), FLAGS)
 
     /**
-     * Pause, next and previous are Media3's own media-button intents to [PlaybackService] (the same
-     * the notification's buttons send), so the service handles them like a headset key. Play goes
-     * to [WidgetActionReceiver], which knows whether there is still a queue to play.
+     * Pause is Media3's own media-button intent to [PlaybackService] (the same the notification's
+     * button sends), so the service handles it like a headset key. Play, next and previous go to
+     * [WidgetActionReceiver], which knows whether there is still a queue to play.
      */
     override fun playPause(isPlaying: Boolean): PendingIntent = if (isPlaying) {
-        PendingIntent.getService(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, playPauseKey(context), FLAGS)
+        val pauseKey = mediaButton(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        PendingIntent.getService(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, pauseKey, FLAGS)
     } else {
-        PendingIntent.getBroadcast(
-            context,
-            REQUEST_PLAY,
-            Intent(context, WidgetActionReceiver::class.java).setAction(WidgetActionReceiver.ACTION_PLAY),
-            FLAGS,
-        )
+        toReceiver(REQUEST_PLAY, WidgetActionReceiver.ACTION_PLAY)
     }
 
-    override fun previous(): PendingIntent =
-        PendingIntent.getService(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS, mediaButton(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS), FLAGS)
+    override fun previous(): PendingIntent = toReceiver(REQUEST_PREVIOUS, WidgetActionReceiver.ACTION_PREVIOUS)
 
-    override fun next(): PendingIntent =
-        PendingIntent.getService(context, KeyEvent.KEYCODE_MEDIA_NEXT, mediaButton(context, KeyEvent.KEYCODE_MEDIA_NEXT), FLAGS)
+    override fun next(): PendingIntent = toReceiver(REQUEST_NEXT, WidgetActionReceiver.ACTION_NEXT)
 
     override fun like(songId: Long): PendingIntent = PendingIntent.getBroadcast(
         context,
@@ -145,10 +144,13 @@ class PlayerWidgetIntents(private val context: Context) : PlayerWidgetTaps {
     )
 
     /** Shuffle all, as in the car's Library tab: [WidgetActionReceiver] starts the service. */
-    override fun shuffleAll(): PendingIntent = PendingIntent.getBroadcast(
+    override fun shuffleAll(): PendingIntent =
+        toReceiver(REQUEST_SHUFFLE_ALL, WidgetActionReceiver.ACTION_SHUFFLE_ALL)
+
+    private fun toReceiver(request: Int, action: String): PendingIntent = PendingIntent.getBroadcast(
         context,
-        REQUEST_SHUFFLE_ALL,
-        Intent(context, WidgetActionReceiver::class.java).setAction(WidgetActionReceiver.ACTION_SHUFFLE_ALL),
+        request,
+        Intent(context, WidgetActionReceiver::class.java).setAction(action),
         FLAGS,
     )
 
@@ -161,14 +163,14 @@ class PlayerWidgetIntents(private val context: Context) : PlayerWidgetTaps {
         private const val REQUEST_LIKE = 2
         private const val REQUEST_SHUFFLE_ALL = 3
         private const val REQUEST_PLAY = 4
+        private const val REQUEST_NEXT = 5
+        private const val REQUEST_PREVIOUS = 6
         private const val FLAGS = PendingIntent.FLAG_IMMUTABLE
 
         fun openAppIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
             .putExtra(EXTRA_OPEN, OPEN_NOW_PLAYING)
 
-        fun playPauseKey(context: Context): Intent = mediaButton(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-
-        private fun mediaButton(context: Context, keyCode: Int): Intent = Intent(Intent.ACTION_MEDIA_BUTTON)
+        fun mediaButton(context: Context, keyCode: Int): Intent = Intent(Intent.ACTION_MEDIA_BUTTON)
             .setComponent(ComponentName(context, PlaybackService::class.java))
             .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
     }

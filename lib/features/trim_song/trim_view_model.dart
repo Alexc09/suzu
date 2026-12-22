@@ -331,8 +331,13 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
     try {
       await stopPreview();
       state = state.copyWith(isSaving: true);
-      final outcome = await _cut(song, selection, seams);
-      if (outcome.isSaved) await seams.afterTrim(songId, outcome);
+      // No scan between the cut and the row's new length: it would take the shorter file for
+      // another song, and one that listed the files before would put the old length back.
+      final outcome = await ref.read(libraryRepositoryProvider).oneAtATime(() async {
+        final outcome = await _cut(song, selection, seams);
+        if (outcome.isSaved) await seams.afterTrim(songId, outcome);
+        return outcome;
+      });
       return TrimSaveResult(
         title: song.title,
         oldDurationMs: selection.durationMs,

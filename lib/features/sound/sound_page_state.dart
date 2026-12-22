@@ -31,6 +31,13 @@ class SoundPageState {
   /// A device that just connected for the first time; the page announces it once.
   final String? newDeviceNoticeId;
 
+  /// The output to show: [wantedId], or the playing one when that is gone. The player can name an
+  /// output it has no settings for yet; then the first one it does have, so the page is never empty.
+  static String? shownOutputId(SoundState sound, String? wantedId) {
+    if (wantedId != null && sound.outputById(wantedId) != null) return wantedId;
+    return (sound.activeOutput ?? sound.outputs.firstOrNull)?.id;
+  }
+
   SoundOutput? get selectedOutput {
     final id = selectedOutputId;
     return id == null ? null : sound?.outputById(id);
@@ -73,10 +80,11 @@ class SoundPageState {
       Object.hash(sound, selectedOutputId, view, selectedPointIndex, newDeviceNoticeId);
 }
 
-/// What Undo puts back: an output's settings before a change (or before it was forgotten).
+/// What Undo takes back: a change of an output's settings, or (without [after]) forgetting it.
 @immutable
 class SoundUndo {
-  const SoundUndo(this.before);
+  const SoundUndo(this.before, {this.after});
 
   final SoundOutput before;
+  final OutputSound? after;
 }

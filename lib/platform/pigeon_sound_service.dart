@@ -36,7 +36,7 @@ class PigeonSoundService implements SoundService {
       _hostApi.importSoundSettings(jsonEncode(settings));
 
   @override
-  Future<void> saveMeasuredLoudness(Map<int, double> lufsByMediaStoreId) =>
+  Future<void> saveMeasuredLoudness(Map<int, double?> lufsByMediaStoreId) =>
       _hostApi.saveMeasuredLoudness(lufsByMediaStoreId);
 
   @override

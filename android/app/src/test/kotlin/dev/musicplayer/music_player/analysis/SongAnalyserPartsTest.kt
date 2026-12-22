@@ -85,6 +85,39 @@ class SongAnalyserPartsTest {
         assertNull(song.extras.loudnessLufs)
     }
 
+    /** What a fill-in of BPM/key makes of the detector's [answer], for a song that is silent when [levelDb] is null. */
+    private fun tempoKeyFillIn(answer: TempoKey, levelDb: Double?): AnalysedSong {
+        val decoder = if (levelDb == null) SineDecoder(context, seconds = 10, levelDb = null) else SineDecoder(context, seconds = 10)
+        return SongAnalyser(decoder, noModels, tempoKeyDetector = TempoKeys { answer }).analyse(uri, setOf(SongPart.TEMPO_KEY))
+    }
+
+    @Test
+    fun silenceHasNoTempoAndNoKey() {
+        // What libtempokey answers for 60 s of digital silence, and for the last-bit noise of an empty 16-bit file.
+        for (answer in listOf(TempoKey(738.277, 5.0, "A minor", 0.0), TempoKey(113.606, -0.0776, "A minor", 0.0))) {
+            val song = tempoKeyFillIn(answer, levelDb = null)
+            assertEquals(setOf(SongPart.TEMPO_KEY), song.failedParts.keys)
+            assertEquals(SongExtras(), song.extras)
+        }
+    }
+
+    @Test
+    fun aSongThatCanBeHeardKeepsTheDetectorsAnswer() {
+        // A normal song, and a hi-hat alone: no pitch, but a tempo.
+        for (answer in listOf(tempoKey, TempoKey(110.11, 2.2328, "A minor", 0.0))) {
+            val song = tempoKeyFillIn(answer, levelDb = -20.0)
+            assertEquals(emptyMap<SongPart, String>(), song.failedParts)
+            // The loudness was only measured to tell silence: it was not asked for.
+            assertEquals(SongExtras(tempoKeyVersion = 1, tempoKey = answer), song.extras)
+        }
+    }
+
+    @Test
+    fun aVeryQuietSongWithAKeyKeepsItsTempoAndKey() {
+        val quiet = TempoKey(120.0245, 3.9789, "E minor", 0.5984)
+        assertEquals(quiet, tempoKeyFillIn(quiet, levelDb = null).extras.tempoKey)
+    }
+
     /** Remembers the audio each detector was given. */
     private class Recording : LanguageDetector, TempoKeyDetector {
         var clip: FloatArray? = null
