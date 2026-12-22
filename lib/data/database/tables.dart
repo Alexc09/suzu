@@ -45,8 +45,7 @@ class MusicFolders extends Table {
 /// One row per analysed song. `source` says where the tags came from.
 @DataClassName('SongAnalysisRow')
 class SongAnalysis extends Table {
-  IntColumn get songId =>
-      integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+  IntColumn get songId => integer().references(Songs, #id, onDelete: KeyAction.cascade)();
   TextColumn get source => textEnum<AnalysisSource>()();
 
   // Top 3 style guesses, best first ("Pop---K-pop" style Discogs labels).
@@ -120,11 +119,8 @@ class SongAnalysis extends Table {
 @DataClassName('LabelFix')
 class LabelFixes extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get songId => integer().nullable().references(
-    Songs,
-    #id,
-    onDelete: KeyAction.cascade,
-  )();
+  IntColumn get songId =>
+      integer().nullable().references(Songs, #id, onDelete: KeyAction.cascade)();
   TextColumn get field => textEnum<LabelField>()();
   TextColumn get action => textEnum<LabelFixAction>()();
 
@@ -141,11 +137,8 @@ class LabelFixes extends Table {
 @DataClassName('TagFamilyFixRow')
 class TagFamilyFixes extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get songId => integer().nullable().references(
-    Songs,
-    #id,
-    onDelete: KeyAction.cascade,
-  )();
+  IntColumn get songId =>
+      integer().nullable().references(Songs, #id, onDelete: KeyAction.cascade)();
   TextColumn get family => textEnum<TagFamily>()();
   TextColumn get action => textEnum<LabelFixAction>()();
 
@@ -170,10 +163,8 @@ class Playlists extends Table {
 @TableIndex(name: 'playlist_songs_order', columns: {#playlistId, #position})
 class PlaylistSongs extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get playlistId =>
-      integer().references(Playlists, #id, onDelete: KeyAction.cascade)();
-  IntColumn get songId =>
-      integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+  IntColumn get playlistId => integer().references(Playlists, #id, onDelete: KeyAction.cascade)();
+  IntColumn get songId => integer().references(Songs, #id, onDelete: KeyAction.cascade)();
   IntColumn get position => integer()();
 }
 
@@ -184,8 +175,7 @@ class PlaylistSongs extends Table {
 @TableIndex(name: 'play_events_play_key', columns: {#playKey}, unique: true)
 class PlayEvents extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get songId =>
-      integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+  IntColumn get songId => integer().references(Songs, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get startedAt => dateTime()();
   IntColumn get playedMs => integer()();
   TextColumn get outcome => textEnum<PlayOutcome>()();
@@ -197,8 +187,7 @@ class PlayEvents extends Table {
 
 @DataClassName('Favourite')
 class Favourites extends Table {
-  IntColumn get songId =>
-      integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+  IntColumn get songId => integer().references(Songs, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get addedAt => dateTime()();
 
   @override
@@ -206,8 +195,7 @@ class Favourites extends Table {
 }
 
 class Ratings extends Table {
-  IntColumn get songId =>
-      integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+  IntColumn get songId => integer().references(Songs, #id, onDelete: KeyAction.cascade)();
 
   /// 1–5 stars. (drift's documented check pattern refers to the column.)
   // ignore: recursive_getters
@@ -290,7 +278,8 @@ class SongProgressionResults extends Table {
   /// What the names were worked out with (`progressionRulesKey`). Another key: work them out again.
   TextColumn get rulesKey => text()();
 
-  /// The names' ids as a JSON list; null when no chords were detected in the song.
+  /// The names' ids as a JSON list; null when no chords were detected in the song or
+  /// they can't be worked through.
   TextColumn get namesJson => text().nullable()();
 
   @override

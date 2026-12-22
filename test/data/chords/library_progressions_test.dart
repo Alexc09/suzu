@@ -6,6 +6,8 @@ import 'package:music_player/data/chords/library_progressions.dart';
 import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/logic/smart_rule_matching.dart';
+import 'package:music_player/data/logic/smart_rules.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/queries/progression_queries.dart';
 import 'package:music_player/platform/models.dart';
@@ -31,14 +33,11 @@ class _ThrowsOnce extends KnownProgression {
         ],
       );
 
-  bool _hasThrown = false;
+  /// The first read is for the key of the rules.
+  int _reads = 0;
 
   @override
-  bool get isChain {
-    if (_hasThrown) return false;
-    _hasThrown = true;
-    throw StateError('broken');
-  }
+  bool get isChain => ++_reads == 2 ? throw StateError('broken') : false;
 }
 
 const _tuning = ChordProgressionTuning();
@@ -135,23 +134,32 @@ void main() {
     expect((await repository(tuning: strict).load(ChordModel.fast)).waitingSongIds, {ids[0]});
   });
 
-  test('a song that can not be worked through has no names and stops no other', () async {
-    SavedChordsText song(int id) => (
-      songId: id,
-      model: ChordModel.fast,
-      songDurationMs: 200000,
-      chordsJson: chordsJsonOf(_axis),
-    );
-    final names = await progressionNamesInBackground(
-      [song(1), song(2)],
-      [_ThrowsOnce(), ...realKnownProgressions],
-      _tuning,
-    );
-    expect(names, [
-      <String>{},
-      {'axis'},
-    ]);
-  });
+  test(
+    'a song that can not be worked through counts as one without chords and stops no other',
+    () async {
+      await seedChords(db, ids[0], _axis);
+      await seedChords(db, ids[1], _axis);
+      final broken = repository(known: [_ThrowsOnce(), ...realKnownProgressions]);
+      await broken.bringUpToDate();
+      final loaded = await broken.load(ChordModel.fast);
+      expect(loaded.namesBySongId, {
+        ids[1]: {'axis'},
+      });
+      expect(loaded.waitingSongIds, isEmpty, reason: 'nothing waits for it');
+      expect(loaded.songsWithChordsCount, 1, reason: 'it can not match');
+      final library = SmartLibrary(
+        songs: await db.songQueries.watchLibrarySongs().first,
+        labels: SmartLibrary.empty.labels,
+        factsBySongId: const {},
+        progressions: loaded,
+      );
+      List<int> matches(SmartOp op, String name) => songIdsMatchingSmartRules([
+        SmartRule(field: SmartField.progression, op: op, values: [name]),
+      ], library);
+      expect(matches(SmartOp.isAny, 'axis'), [ids[1]]);
+      expect(matches(SmartOp.isNot, 'turnaround'), [ids[1]]);
+    },
+  );
 
   test('a change that gives the same progressions is not sent again', () async {
     await seedChords(db, ids[0], _axis);

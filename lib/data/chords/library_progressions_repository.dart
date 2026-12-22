@@ -57,15 +57,15 @@ class LibraryProgressionsRepository {
   }
 }
 
-/// [progressionNamesOf] each of [chords]. A song that can't be worked through gets no names, so it
-/// never stops the others. Its own function, so the isolate gets only these values.
+/// [progressionNamesOf] each of [chords]. A song that can't be worked through gets null, as one without
+/// chords: no rule matches it, nothing waits for it, and it never stops the others. Its own function, so the isolate gets only these values.
 Future<List<Set<String>?>> progressionNamesInBackground(
   List<SavedChordsText> chords,
   List<KnownProgression> known,
   ChordProgressionTuning tuning,
-) => Isolate.run(() => [for (final song in chords) _namesOrNone(song, known, tuning)]);
+) => Isolate.run(() => [for (final song in chords) _namesOrNull(song, known, tuning)]);
 
-Set<String>? _namesOrNone(
+Set<String>? _namesOrNull(
   SavedChordsText song,
   List<KnownProgression> known,
   ChordProgressionTuning tuning,
@@ -74,7 +74,7 @@ Set<String>? _namesOrNone(
     return progressionNamesOf(song, known: known, tuning: tuning);
   } on Object catch (error, stack) {
     debugPrint('Chord progressions of song ${song.songId}: $error\n$stack');
-    return const {};
+    return null;
   }
 }
 

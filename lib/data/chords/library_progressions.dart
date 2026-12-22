@@ -64,7 +64,7 @@ typedef SavedProgressions = ({
   /// Its progressions are worked out with today's rules.
   bool isReady,
 
-  /// Null: not worked out yet, or no chords were detected.
+  /// Null: not worked out yet, no chords were detected, or they can't be worked through.
   Set<String>? names,
 });
 
