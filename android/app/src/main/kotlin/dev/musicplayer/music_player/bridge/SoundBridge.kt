@@ -1,6 +1,10 @@
 package dev.musicplayer.music_player.bridge
 
 import android.util.Log
+import dev.musicplayer.music_player.analysis.job.AnalysisJobPlan
+import dev.musicplayer.music_player.analysis.job.AnalysisJobState
+import dev.musicplayer.music_player.sound.LevelledSongReader
+import dev.musicplayer.music_player.sound.ReplayGainReader
 import dev.musicplayer.music_player.sound.SongLoudnessStore
 import dev.musicplayer.music_player.sound.SongTempoStore
 import dev.musicplayer.music_player.sound.SoundEngine
@@ -8,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -21,6 +26,8 @@ class SoundBridge(
     private val events: SoundEvents,
     private val loudnessStore: SongLoudnessStore,
     private val tempoStore: SongTempoStore,
+    replayGainReader: ReplayGainReader,
+    analysisState: StateFlow<AnalysisJobState>,
 ) : SoundHostApi {
     private val scope: CoroutineScope = MainScope()
 
@@ -36,8 +43,38 @@ class SoundBridge(
         }
     }
 
+    private val levelledSongs = LevelledSongReader(
+        replayGainReader,
+        loudnessStore,
+        engine::activeOutput,
+        engine::loudnessInPlayer,
+        { mediaStoreId -> AnalysisJobPlan.hasLoudnessFailed(analysisState.value, mediaStoreId) },
+    )
+
+    private val songChanged: (mediaStoreId: Long?) -> Unit = { mediaStoreId ->
+        scope.launch {
+            try {
+                events.onLevellingChanged(mediaStoreId)
+            } catch (e: BridgeError) {
+                // No Dart listener: Song info asks for the song when it opens.
+                Log.w(TAG, "Levelling event not delivered: ${e.message}")
+            }
+        }
+    }
+
+    private val anySongChanged: () -> Unit = { songChanged(null) }
+
     init {
         engine.addStateListener(stateChanged)
+        engine.addLevellingListener(anySongChanged)
+        loudnessStore.addSaveListener(songChanged)
+        scope.launch {
+            var before = analysisState.value
+            analysisState.collect { now ->
+                AnalysisJobPlan.loudnessFailureChanges(before, now).forEach(songChanged)
+                before = now
+            }
+        }
     }
 
     override suspend fun getSoundState(): SoundState = withContext(Dispatchers.IO) { engine.soundState() }
@@ -68,9 +105,14 @@ class SoundBridge(
         tempoStore.replaceAll(bpmByMediaStoreId)
     }
 
+    override suspend fun getLevelledSong(songId: Long, mediaStoreId: Long): LevelledSong? =
+        withContext(Dispatchers.IO) { levelledSongs.read(songId, mediaStoreId) }
+
     /** Stops sending events; the engine keeps running for the playback service. */
     fun release() {
         engine.removeStateListener(stateChanged)
+        engine.removeLevellingListener(anySongChanged)
+        loudnessStore.removeSaveListener(songChanged)
         scope.cancel()
     }
 

@@ -33,7 +33,8 @@ data class StreamSong(val songId: Long, val loudness: SongLoudness, val bpm: Dou
  * a new curve crossfades from the old one over [CURVE_CROSSFADE_SECONDS].
  *
  * [streamSongOf] says which song a new stream plays (see [SongLoudnessTracker]); [log] gets one
- * line per song; [onMonoChanged] hears on the audio thread whether the playing song is mono.
+ * line per song; [onMonoChanged] hears on the audio thread whether the playing song is mono;
+ * [onSongChanged] is called when [streamSong] changes, on the audio or the main thread.
  */
 @OptIn(UnstableApi::class)
 class SoundAudioProcessor(
@@ -42,10 +43,14 @@ class SoundAudioProcessor(
     private val log: (String) -> Unit = {},
     private val effects: EffectsStep? = null,
     private val onMonoChanged: (Boolean) -> Unit = {},
+    private val onSongChanged: () -> Unit = {},
 ) : BaseAudioProcessor() {
     @Volatile
     private var pendingSpec: SoundChainSpec = initialSpec
     private val playingSong = AtomicReference<StreamSong?>(null)
+
+    /** The song of the newest stream, with the loudness it is levelled by. Any thread. */
+    val streamSong: StreamSong? get() = playingSong.get()
 
     /** How fast the music plays: the delay's echoes keep the beat that is heard. */
     @Volatile
@@ -149,7 +154,10 @@ class SoundAudioProcessor(
      * then the newer one: the stream start runs ahead of what is heard.
      */
     fun onSongPlaying(song: StreamSong) {
-        playingSong.updateAndGet { current -> if (current == null || current.songId == song.songId) song else current }
+        val before = playingSong.getAndUpdate { current ->
+            if (current == null || current.songId == song.songId) song else current
+        }
+        if (playingSong.get() != before) onSongChanged()
     }
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
@@ -177,7 +185,7 @@ class SoundAudioProcessor(
         // Media3 may flush before the first configure; there is nothing to prepare yet.
         if (inputAudioFormat == AudioFormat.NOT_SET) return
         prepareFor(inputAudioFormat, outputAudioFormat.channelCount)
-        streamSongOf(streamMetadata)?.let { playingSong.set(it) }
+        streamSongOf(streamMetadata)?.let { if (playingSong.getAndSet(it) != it) onSongChanged() }
         // A flush is a fresh start (seek or new song): no old sound to glide from.
         applyPendingChanges()
         gain.jumpTo(targetGain())

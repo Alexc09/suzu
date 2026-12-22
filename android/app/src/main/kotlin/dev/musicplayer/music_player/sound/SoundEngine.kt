@@ -13,6 +13,7 @@ import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Ties the sound settings, the output detector and the playback service's sound processor
@@ -33,6 +34,8 @@ class SoundEngine private constructor(
     private val stateListeners = CopyOnWriteArrayList<(SoundState) -> Unit>()
 
     private val monoListeners = CopyOnWriteArrayList<(Boolean) -> Unit>()
+    private val levellingListeners = CopyOnWriteArrayList<() -> Unit>()
+    private val lastLevelling = AtomicReference<Levelling?>(null)
 
     /** Whether the playing song is mono (the last one's answer while nothing plays). */
     @Volatile
@@ -63,6 +66,7 @@ class SoundEngine private constructor(
             log = { Log.i(TAG, it) },
             effects = EffectsStep(worker, EffectTargets.of(effects)),
             onMonoChanged = { isMono -> worker.execute { onMonoChanged(isMono) } },
+            onSongChanged = { worker.execute(::tellLevellingListeners) },
         )
         processors.add(processor)
         return processor
@@ -83,6 +87,24 @@ class SoundEngine private constructor(
     }
 
     fun soundState(): SoundState = store.state(activeOutputId)
+
+    /** The output music plays on now; null for a new device whose settings are not made yet. */
+    fun activeOutput(): SoundOutput? = soundState().run { outputs.firstOrNull { it.id == activeOutputId } }
+
+    /** The loudness the player levels this song by, when it is the song in the player. */
+    fun loudnessInPlayer(songId: Long): SongLoudness? =
+        processors.firstNotNullOfOrNull { processor -> processor.streamSong?.takeIf { it.songId == songId }?.loudness }
+
+    /** Called when levelling may do something else to a song: other settings, or a song started. */
+    fun addLevellingListener(listener: () -> Unit) {
+        levellingListeners.add(listener)
+    }
+
+    fun removeLevellingListener(listener: () -> Unit) {
+        levellingListeners.remove(listener)
+    }
+
+    private fun tellLevellingListeners() = levellingListeners.forEach { it() }
 
     /** Saves one output's settings and plays them at once if it is the active output. */
     fun setOutputSound(output: SoundOutput) {
@@ -176,9 +198,14 @@ class SoundEngine private constructor(
     private fun pushSpec() {
         val spec = specOf(activeOutputId)
         processors.forEach { it.setSpec(spec) }
+        // Not for equalizer changes: a dragged point sends many a second.
+        val levelling = Levelling(activeOutputId, spec.isLevellingOn, spec.targetLufs)
+        if (lastLevelling.getAndSet(levelling) != levelling) tellLevellingListeners()
     }
 
     private fun specOf(outputId: String): SoundChainSpec = SoundChainSpec.of(store.soundOf(outputId))
+
+    private data class Levelling(val outputId: String, val isOn: Boolean, val targetLufs: Double)
 
     companion object {
         private const val TAG = "SoundEngine"

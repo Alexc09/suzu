@@ -486,6 +486,25 @@ The gain is `target − song loudness`, limited to between −20 dB and +10 dB. 
 Loud −11 LUFS (`sound.loudnessTargetsLufs`). Each output has its own setting. A gain change glides over 30 ms, so it
 never clicks. The peak limiter catches the peaks of any boost (see below).
 
+**What Song info shows.** The Loudness card says how loud the song is and what levelling does to it on the output in
+use: "−22.5 LUFS. Loudness levelling makes it 8.5 dB louder on Phone speaker, to reach your target of −14 LUFS
+(Normal)." It speaks only of levelling. What is heard can differ, because the equalizer changes the volume too (see
+Auto preamp below). Kotlin works the numbers out with
+the player's own rules (`K/sound/LevelledSongReader.kt`), also for a song that is not playing: it reads the file's tag
+with Media3's extractors, then uses the same loudness lookup and gain as playback. A test plays a tone through the
+player's sound step, with the equalizer flat, and checks that the gain shown is what levelling does to it.
+
+The player looks a song's loudness up when the song starts, so a song measured while it plays keeps its old gain until
+it starts again, and the card says so when the difference is 0.05 dB or more. "Can’t be measured" comes from the
+analysis job, which remembers the songs and parts that failed in this build of the app (`failed` and `failedParts` in
+`K/analysis/job/AnalysisJobPlan.kt`). It does not remember why, so the card names every reason: silent, too short or
+damaged. A failed song that waits to be measured again shows "Not measured yet". The card asks again when the output,
+the switch or the target changes, and when this song is measured, fails, is queued again after it failed, or gets
+another file; not for other songs. It is there before the answer, at the usual height for a song the phone has measured
+or has not. It still grows for a song that has a ReplayGain tag but was not measured, because only the answer knows of
+the tag. Its words are in `lib/features/now_playing/song_loudness_wording.dart`, its look in `song_loudness_card.dart`
+and `song_loudness_scale.dart`.
+
 **Where the player finds the measured loudness.** The playback service also runs while Flutter does not, so it keeps
 its own copy of each song's loudness, by the song's MediaStore id, in `SharedPreferences` (`SongLoudnessStore`). The
 analysis writes it as soon as a song is measured, and a restored backup fills it in. The database keeps a copy too

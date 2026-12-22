@@ -33,4 +33,13 @@ abstract interface class SoundService {
 
   /// Gives the player every song's BPM by MediaStore id, in place of the ones it had.
   Future<void> replaceSongTempos(Map<int, double> bpmByMediaStoreId);
+
+  /// How loud a song is and what levelling does to it on the output in use, worked out by the
+  /// player's own rules, whether the song plays or not. Null when its file can't be read.
+  Future<LevelledSong?> levelledSong({required int songId, required int mediaStoreId});
+
+  /// Sent when the answers of [levelledSong] may be different: another output, switch, target or
+  /// measurement, or the player started a song. The MediaStore id of the only song it is about
+  /// (measured, failed or queued again); null when it may be any song.
+  Stream<int?> get levellingChanges;
 }

@@ -20,6 +20,8 @@ import 'now_playing_view_model.dart';
 import 'song_info_parts.dart';
 import 'song_info_seams.dart';
 import 'song_instrument_rows.dart';
+import 'song_loudness.dart';
+import 'song_loudness_card.dart';
 import 'song_tags.dart';
 import 'song_tags_wording.dart';
 
@@ -114,6 +116,7 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
     final song = details.song;
     final artist = shownArtist(song.artist, l10n.unknownArtist);
     final tags = details.tags;
+    final loudness = ref.watch(songLoudnessProvider(songId));
     final isAiOn = ref.watch(aiEnabledProvider);
     final undoTagFix = ref.watch(songInfoSeamsProvider).undoTagFix;
     return BottomSheetFrame(
@@ -165,6 +168,12 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
                   ],
                   footer: _addInstrument(tags),
                 ),
+            ],
+            // Shown before the answer too, so that it doesn't push the rest down later. It goes only
+            // when the phone can't read the file.
+            if (loudness.value != null || (loudness.isLoading && !loudness.hasValue)) ...[
+              const SizedBox(height: AppSpacing.md),
+              SongLoudnessCard(song: loudness.value, isMeasured: details.isLoudnessMeasured),
             ],
             const SizedBox(height: AppSpacing.md),
             _InfoBlock(
