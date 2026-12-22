@@ -37,27 +37,46 @@ Future<Uint8List?> decodeCoverPixels(Uint8List cover) async {
 }
 
 /// Tells the theme the playing song's cover hue: the hue the cover is mostly made of,
-/// none when the cover has no colour, or the hue of its default cover when it has no picture. Read once by the main shell.
+/// none when the cover has no colour, or the hue of its default cover when it has no picture.
+/// Follows the cover too: Edit tags can change it while the song plays. Read once by the main shell.
 class CoverHueSync {
   CoverHueSync(this._ref);
 
   final Ref _ref;
   int? _latestSongId;
+  ({int songId, ArtworkRequest artwork})? _followed;
+  ProviderSubscription<AsyncValue<Uint8List?>>? _coverFollow;
+  int _coversSeen = 0;
 
   Future<void> follow(int? songId) async {
     if (songId == null) return;
     _latestSongId = songId;
     final rows = await _ref.read(libraryRepositoryProvider).songsByIds([songId]);
-    if (rows.isEmpty) return;
-    final cover = await _ref
-        .read(artworkCacheProvider)
-        .load(rows.single.mediaStoreId, coverHueArtworkPx);
+    // The song changed again while its row loaded: that one sets the hue.
+    if (rows.isEmpty || !_ref.mounted || _latestSongId != songId) return;
+    final artwork = (mediaStoreId: rows.single.mediaStoreId, sizePx: coverHueArtworkPx);
+    if (_followed == (songId: songId, artwork: artwork)) return;
+    _followed = (songId: songId, artwork: artwork);
+    _coverFollow?.close();
+    // Through the container: nobody listens to coverHueSyncProvider itself, so a listener of its own
+    // is paused.
+    _coverFollow = _ref.container.listen(artworkProvider(artwork), (_, cover) {
+      // A cover that can't be loaded counts as none.
+      if (cover.isLoading && !cover.hasError) return;
+      unawaited(_showHue(songId, cover.value));
+    }, fireImmediately: true);
+  }
+
+  Future<void> _showHue(int songId, Uint8List? cover) async {
+    final seen = ++_coversSeen;
     final pixels = cover == null ? null : await _ref.read(coverPixelsProvider)(cover);
     final hue = pixels == null ? defaultCoverHue('$songId') : dominantHueOfRgba(pixels);
-    // The song changed again while the cover loaded: that one sets the hue.
-    if (!_ref.mounted || _latestSongId != songId) return;
+    // The song or its cover changed again while this one was decoded.
+    if (!_ref.mounted || seen != _coversSeen || _latestSongId != songId) return;
     _ref.read(themeSettingsProvider.notifier).setCoverHue(hue);
   }
+
+  void dispose() => _coverFollow?.close();
 }
 
 final coverHueSyncProvider = Provider<CoverHueSync>((ref) {
@@ -67,7 +86,16 @@ final coverHueSyncProvider = Provider<CoverHueSync>((ref) {
       .map((state) => state.currentSongId)
       .distinct()
       .listen((songId) => unawaited(sync.follow(songId)));
-  ref.onDispose(subscription.cancel);
+  // Android can give the playing song another MediaStore id, under which its cover is asked for.
+  final songsChanged = ref
+      .read(libraryRepositoryProvider)
+      .watchSongsChanged()
+      .listen((_) => unawaited(sync.follow(player.state.currentSongId)));
+  ref.onDispose(() {
+    unawaited(subscription.cancel());
+    unawaited(songsChanged.cancel());
+    sync.dispose();
+  });
   unawaited(sync.follow(player.state.currentSongId));
   return sync;
 });
