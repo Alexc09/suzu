@@ -19,10 +19,7 @@ void main() {
       for (var id = 1; id <= 4; id++)
         SongLabelGuesses(
           songId: id,
-          styles: [
-            if (id <= 2) 'Electronic---Electro House',
-            if (id == 3) 'Electronic---Electro',
-          ],
+          styles: [if (id <= 2) 'Electronic---Electro House', if (id == 3) 'Electronic---Electro'],
           styleScores: [if (id <= 3) 0.6],
           hasVocals: false,
           languageCode: null,
@@ -39,13 +36,13 @@ void main() {
     const LabelTuning(),
   );
 
-  StylesState state({Map<LabelKey, int> hidden = const {}}) => StylesState(
+  StylesState state({Map<LabelKey, List<int>> hidden = const {}}) => StylesState(
     songCount: 4,
     analysedSongCount: 4,
     labels: labels,
     countByLabel: {...countAllLabels(labels), acousticStyle: 1},
     pinned: const [],
-    hiddenFixIdByLabel: hidden,
+    hiddenFixIdsByLabel: hidden,
     removedByLabel: const {},
   );
 
@@ -74,17 +71,8 @@ void main() {
     expect(labelKindText(l10n, acousticMood.kind), 'Mood');
     expect(labelKindText(l10n, acousticStyle.kind), 'Style');
     expect(labelKindText(l10n, LabelKind.instrument), 'Instrument');
-    expect(
-      labelMetaText(l10n, acousticMood, 149, isAnalysing: false),
-      'Mood · 149 songs',
-    );
-    expect(
-      labelMetaText(l10n, acousticStyle, 3, isAnalysing: false),
-      'Rock · 3 songs',
-    );
-    expect(
-      labelName(l10n, const LabelKey(LabelKind.instrument, 'violin')),
-      'Violin',
-    );
+    expect(labelMetaText(l10n, acousticMood, 149, isAnalysing: false), 'Mood · 149 songs');
+    expect(labelMetaText(l10n, acousticStyle, 3, isAnalysing: false), 'Rock · 3 songs');
+    expect(labelName(l10n, const LabelKey(LabelKind.instrument, 'violin')), 'Violin');
   });
 }

@@ -128,12 +128,26 @@ class LabelsRepository {
 
   Future<List<LabelFix>> fixesForSong(int songId) => _db.labelQueries.fixesForSong(songId);
 
-  Stream<List<PinnedLabel>> watchPinnedLabels() => _db.labelQueries.watchPinnedLabels();
+  /// In the user's order. A style that an older version pinned under both of its groups is one pin.
+  Stream<List<PinnedLabel>> watchPinnedLabels() =>
+      _db.labelQueries.watchPinnedLabels().map(_oncePerLabel);
+
+  static List<PinnedLabel> _oncePerLabel(List<PinnedLabel> pins) {
+    final seen = <(LabelKind, String)>{};
+    return [
+      for (final pin in pins)
+        if (seen.add((pin.kind, labelIdentity(pin.kind, pin.label)))) pin,
+    ];
+  }
+
+  static bool _isPinOf(PinnedLabel pin, LabelKind kind, String label) =>
+      pin.kind == kind && labelIdentity(kind, pin.label) == labelIdentity(kind, label);
 
   /// Pins a label at the end of the Styles tab (no-op if already pinned).
   Future<void> pin(LabelKind kind, String label) {
     return _db.transaction(() async {
       final pinned = await _db.labelQueries.pinnedLabelsInOrder();
+      if (pinned.any((p) => _isPinOf(p, kind, label))) return;
       await _db.labelQueries.insertPinned(kind, label, pinned.length);
     });
   }
@@ -142,7 +156,7 @@ class LabelsRepository {
   Future<void> pinAt(LabelKind kind, String label, int index) {
     return _db.transaction(() async {
       final pinned = await _db.labelQueries.pinnedLabelsInOrder();
-      if (pinned.any((p) => p.kind == kind && p.label == label)) return;
+      if (pinned.any((p) => _isPinOf(p, kind, label))) return;
       await pin(kind, label);
       if (index < pinned.length) await movePinned(pinned.length, index);
     });
@@ -150,7 +164,9 @@ class LabelsRepository {
 
   Future<void> unpin(LabelKind kind, String label) {
     return _db.transaction(() async {
-      await _db.labelQueries.deletePinned(kind, label);
+      for (final pin in await _db.labelQueries.pinnedLabelsInOrder()) {
+        if (_isPinOf(pin, kind, label)) await _db.labelQueries.deletePinned(kind, pin.label);
+      }
       final remaining = await _db.labelQueries.pinnedLabelsInOrder();
       await _db.labelQueries.writePinnedPositions([for (final p in remaining) p.id]);
     });
@@ -159,7 +175,13 @@ class LabelsRepository {
   /// Moves the pinned label at [fromIndex] to [toIndex].
   Future<void> movePinned(int fromIndex, int toIndex) {
     return _db.transaction(() async {
-      final ids = [for (final p in await _db.labelQueries.pinnedLabelsInOrder()) p.id];
+      final stored = await _db.labelQueries.pinnedLabelsInOrder();
+      final shown = _oncePerLabel(stored);
+      // The places are those the user sees, so a second pin of one style goes first.
+      for (final pin in stored) {
+        if (!shown.contains(pin)) await _db.labelQueries.deletePinned(pin.kind, pin.label);
+      }
+      final ids = [for (final pin in shown) pin.id];
       RangeError.checkValidIndex(fromIndex, ids, 'fromIndex');
       RangeError.checkValidIndex(toIndex, ids, 'toIndex');
       ids.insert(toIndex, ids.removeAt(fromIndex));
