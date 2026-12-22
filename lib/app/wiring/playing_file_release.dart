@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/queue/song_copies.dart';
 import '../../data/providers.dart';
+import '../../features/player_bar/player_controller.dart';
 import '../../features/player_bar/queue_edits.dart';
 import '../../features/player_bar/song_queue_items.dart';
 import '../../platform/models/player_state.dart';
@@ -74,16 +76,18 @@ class PlayingFileRelease {
   }
 
   /// [release], and a function that undoes it when the file did not change after all: the player
-  /// goes back to the song and the place where it was, playing or paused as before.
+  /// goes back to the song and the place where it was, playing or paused as before. The song it
+  /// went to meanwhile is "Added by you" again, if it was.
   Future<Future<void> Function()> leave(Set<int> songIds) async {
     final before = await _player.getState();
     if (!songIds.contains(before.currentSongId)) return () async {};
+    final session = _ref.read(playerControllerProvider);
     await release(songIds);
     final after = await _player.getState();
-    return () => _edits.run(() => _goBack(before, after));
+    return () => _edits.run(() => _goBack(before, after, session));
   }
 
-  Future<void> _goBack(PlayerState before, PlayerState left) async {
+  Future<void> _goBack(PlayerState before, PlayerState left, PlaybackSession session) async {
     try {
       final now = await _player.getState();
       // The user chose something else meanwhile.
@@ -94,6 +98,9 @@ class PlayingFileRelease {
       if (left.currentIndex != before.currentIndex) {
         await _player.skipToIndex(before.currentIndex);
         await _player.seekTo(before.positionMs);
+        _ref
+            .read(playerControllerProvider.notifier)
+            .markAgain(copyAt(before.queueSongIds, left.currentIndex), as: session);
       } else if (before.isPlaying && !now.isPlaying) {
         await _player.play();
       }
