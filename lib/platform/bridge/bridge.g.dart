@@ -2885,6 +2885,7 @@ class TrimResult {
     required this.sizeBytes,
     required this.dateModifiedSec,
     this.rescuedPath,
+    this.androidDurationMs,
   });
 
   /// Null when the file was cut and saved.
@@ -2893,12 +2894,17 @@ class TrimResult {
   /// The song's new length (the old one when [problem] is set).
   int durationMs;
 
+  /// The cut file's, from the media store; 0 while it has not read that file.
   int sizeBytes;
 
   int dateModifiedSec;
 
   /// As in [SongTagWriteResult].
   String? rescuedPath;
+
+  /// The media store's length of the cut file, which the next scan finds (only a guess for an MP3
+  /// without a length header); null when [problem] is set or it has not read the file.
+  int? androidDurationMs;
 
   List<Object?> _toList() {
     return <Object?>[
@@ -2907,6 +2913,7 @@ class TrimResult {
       sizeBytes,
       dateModifiedSec,
       rescuedPath,
+      androidDurationMs,
     ];
   }
 
@@ -2921,6 +2928,7 @@ class TrimResult {
       sizeBytes: result[2]! as int,
       dateModifiedSec: result[3]! as int,
       rescuedPath: result[4] as String?,
+      androidDurationMs: result[5] as int?,
     );
   }
 
@@ -2933,7 +2941,7 @@ class TrimResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(problem, other.problem) && _deepEquals(durationMs, other.durationMs) && _deepEquals(sizeBytes, other.sizeBytes) && _deepEquals(dateModifiedSec, other.dateModifiedSec) && _deepEquals(rescuedPath, other.rescuedPath);
+    return _deepEquals(problem, other.problem) && _deepEquals(durationMs, other.durationMs) && _deepEquals(sizeBytes, other.sizeBytes) && _deepEquals(dateModifiedSec, other.dateModifiedSec) && _deepEquals(rescuedPath, other.rescuedPath) && _deepEquals(androidDurationMs, other.androidDurationMs);
   }
 
   @override
@@ -2942,7 +2950,7 @@ class TrimResult {
 
   @override
   String toString() {
-    return 'TrimResult(problem: $problem, durationMs: $durationMs, sizeBytes: $sizeBytes, dateModifiedSec: $dateModifiedSec, rescuedPath: $rescuedPath)';
+    return 'TrimResult(problem: $problem, durationMs: $durationMs, sizeBytes: $sizeBytes, dateModifiedSec: $dateModifiedSec, rescuedPath: $rescuedPath, androidDurationMs: $androidDurationMs)';
   }
 }
 

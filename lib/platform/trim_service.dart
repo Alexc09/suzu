@@ -67,6 +67,7 @@ class TrimOutcome {
     required this.sizeBytes,
     required this.dateModifiedSec,
     this.rescuedPath,
+    this.androidDurationMs,
   });
 
   final TrimProblem? problem;
@@ -78,10 +79,19 @@ class TrimOutcome {
 
   /// The song's length after the trim (the old one when [problem] is set).
   final int durationMs;
+
+  /// The cut file's; 0 while Android has not read it.
   final int sizeBytes;
   final int dateModifiedSec;
 
+  /// The length Android gives the cut file (only a guess for an MP3 without a length header); null
+  /// when not known.
+  final int? androidDurationMs;
+
   bool get isSaved => problem == null;
+
+  /// Android has read the cut file, so a scan finds these facts.
+  bool get isReadByAndroid => sizeBytes > 0;
 }
 
 /// How many of Android's decoders may read one song side by side (tuning.json `trimSong`).

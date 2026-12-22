@@ -2799,10 +2799,16 @@ data class TrimResult (
   val problem: TrimProblem? = null,
   /** The song's new length (the old one when [problem] is set). */
   val durationMs: Long,
+  /** The cut file's, from the media store; 0 while it has not read that file. */
   val sizeBytes: Long,
   val dateModifiedSec: Long,
   /** As in [SongTagWriteResult]. */
-  val rescuedPath: String? = null
+  val rescuedPath: String? = null,
+  /**
+   * The media store's length of the cut file, which the next scan finds (only a guess for an MP3
+   * without a length header); null when [problem] is set or it has not read the file.
+   */
+  val androidDurationMs: Long? = null
 )
  {
   companion object {
@@ -2812,7 +2818,8 @@ data class TrimResult (
       val sizeBytes = pigeonVar_list[2] as Long
       val dateModifiedSec = pigeonVar_list[3] as Long
       val rescuedPath = pigeonVar_list[4] as String?
-      return TrimResult(problem, durationMs, sizeBytes, dateModifiedSec, rescuedPath)
+      val androidDurationMs = pigeonVar_list[5] as Long?
+      return TrimResult(problem, durationMs, sizeBytes, dateModifiedSec, rescuedPath, androidDurationMs)
     }
   }
   fun toList(): List<Any?> {
@@ -2822,6 +2829,7 @@ data class TrimResult (
       sizeBytes,
       dateModifiedSec,
       rescuedPath,
+      androidDurationMs,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -2832,7 +2840,7 @@ data class TrimResult (
       return true
     }
     val other = other as TrimResult
-    return BridgePigeonUtils.deepEquals(this.problem, other.problem) && BridgePigeonUtils.deepEquals(this.durationMs, other.durationMs) && BridgePigeonUtils.deepEquals(this.sizeBytes, other.sizeBytes) && BridgePigeonUtils.deepEquals(this.dateModifiedSec, other.dateModifiedSec) && BridgePigeonUtils.deepEquals(this.rescuedPath, other.rescuedPath)
+    return BridgePigeonUtils.deepEquals(this.problem, other.problem) && BridgePigeonUtils.deepEquals(this.durationMs, other.durationMs) && BridgePigeonUtils.deepEquals(this.sizeBytes, other.sizeBytes) && BridgePigeonUtils.deepEquals(this.dateModifiedSec, other.dateModifiedSec) && BridgePigeonUtils.deepEquals(this.rescuedPath, other.rescuedPath) && BridgePigeonUtils.deepEquals(this.androidDurationMs, other.androidDurationMs)
   }
 
   override fun hashCode(): Int {
@@ -2842,10 +2850,11 @@ data class TrimResult (
     result = 31 * result + BridgePigeonUtils.deepHash(this.sizeBytes)
     result = 31 * result + BridgePigeonUtils.deepHash(this.dateModifiedSec)
     result = 31 * result + BridgePigeonUtils.deepHash(this.rescuedPath)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.androidDurationMs)
     return result
   }
   override fun toString(): String {
-    return "TrimResult(problem=$problem, durationMs=$durationMs, sizeBytes=$sizeBytes, dateModifiedSec=$dateModifiedSec, rescuedPath=$rescuedPath)"
+    return "TrimResult(problem=$problem, durationMs=$durationMs, sizeBytes=$sizeBytes, dateModifiedSec=$dateModifiedSec, rescuedPath=$rescuedPath, androidDurationMs=$androidDurationMs)"
   }
 }
 

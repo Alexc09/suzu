@@ -587,6 +587,31 @@ void main() {
     await db.close();
   });
 
+  for (final hasPartOfTheChange in [false, true]) {
+    test(
+      'v12 to v13: songs stay, with no guessed length (column there: $hasPartOfTheChange)',
+      () async {
+        final schema = await verifier.schemaAt(12);
+        schema.rawDatabase.execute(
+          'INSERT INTO songs (id, media_store_id, path, relative_path, file_name, title, artist, '
+          'album, album_artist, album_id, duration_ms, size_bytes, mime_type, date_added_sec, '
+          "date_modified_sec) VALUES (5, 50, '/a.mp3', 'Music/', 'a.mp3', 'Song', 'Artist', 'Album', "
+          "'Artist', 1, 60000, 1, 'audio/mpeg', 1, 1)",
+        );
+        if (hasPartOfTheChange) {
+          schema.rawDatabase.execute(
+            'ALTER TABLE songs ADD COLUMN guessed_duration_ms INTEGER NULL',
+          );
+        }
+        final db = AppDatabase(schema.newConnection());
+        await verifier.migrateAndValidate(db, currentSchemaVersion);
+        final song = (await db.select(db.songs).get()).single;
+        expect((song.title, song.durationMs, song.guessedDurationMs), ('Song', 60000, null));
+        await db.close();
+      },
+    );
+  }
+
   for (final from in GeneratedHelper.versions) {
     test('migrates from v$from to v$currentSchemaVersion', () async {
       final connection = await verifier.startAt(from);

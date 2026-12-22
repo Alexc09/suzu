@@ -32,6 +32,11 @@ class Songs extends Table {
   /// True when the file was not found by the last scan. The row is kept so
   /// play counts, playlists and fixes come back if the file returns.
   BoolColumn get isMissing => boolean().withDefault(const Constant(false))();
+
+  /// Android's length of the file, where it is only a guess and [durationMs] is the one Suzu
+  /// measured (`guessedLengthOf`). A scan compares Android's next length with it. Null in all other
+  /// rows: Android's length is [durationMs] then, or the file has none.
+  IntColumn get guessedDurationMs => integer().nullable()();
 }
 
 /// Folders the user picked in the folder picker.

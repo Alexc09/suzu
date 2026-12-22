@@ -145,6 +145,9 @@ class TrimBridge(
                 Log.w(TAG, "Couldn't look up a song after its trim", e)
                 null
             }
+        }?.takeUnless {
+            // The media store has not read the cut file yet.
+            it.sizeBytes == before.sizeBytes && it.dateModifiedSec == before.dateModifiedSec
         }
         return TrimResult(
             null,
@@ -152,6 +155,7 @@ class TrimBridge(
             outcome.durationMs,
             after?.sizeBytes ?: 0,
             after?.dateModifiedSec ?: 0,
+            androidDurationMs = after?.durationMs,
         )
     }
 

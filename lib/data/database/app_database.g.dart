@@ -211,6 +211,17 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _guessedDurationMsMeta = const VerificationMeta(
+    'guessedDurationMs',
+  );
+  @override
+  late final GeneratedColumn<int> guessedDurationMs = GeneratedColumn<int>(
+    'guessed_duration_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -232,6 +243,7 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     dateAddedSec,
     dateModifiedSec,
     isMissing,
+    guessedDurationMs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -402,6 +414,15 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         isMissing.isAcceptableOrUnknown(data['is_missing']!, _isMissingMeta),
       );
     }
+    if (data.containsKey('guessed_duration_ms')) {
+      context.handle(
+        _guessedDurationMsMeta,
+        guessedDurationMs.isAcceptableOrUnknown(
+          data['guessed_duration_ms']!,
+          _guessedDurationMsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -487,6 +508,10 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_missing'],
       )!,
+      guessedDurationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}guessed_duration_ms'],
+      ),
     );
   }
 
@@ -521,6 +546,11 @@ class Song extends DataClass implements Insertable<Song> {
   /// True when the file was not found by the last scan. The row is kept so
   /// play counts, playlists and fixes come back if the file returns.
   final bool isMissing;
+
+  /// Android's length of the file, where it is only a guess and [durationMs] is the one Suzu
+  /// measured (`guessedLengthOf`). A scan compares Android's next length with it. Null in all other
+  /// rows: Android's length is [durationMs] then, or the file has none.
+  final int? guessedDurationMs;
   const Song({
     required this.id,
     required this.mediaStoreId,
@@ -541,6 +571,7 @@ class Song extends DataClass implements Insertable<Song> {
     required this.dateAddedSec,
     required this.dateModifiedSec,
     required this.isMissing,
+    this.guessedDurationMs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -570,6 +601,9 @@ class Song extends DataClass implements Insertable<Song> {
     map['date_added_sec'] = Variable<int>(dateAddedSec);
     map['date_modified_sec'] = Variable<int>(dateModifiedSec);
     map['is_missing'] = Variable<bool>(isMissing);
+    if (!nullToAbsent || guessedDurationMs != null) {
+      map['guessed_duration_ms'] = Variable<int>(guessedDurationMs);
+    }
     return map;
   }
 
@@ -598,6 +632,9 @@ class Song extends DataClass implements Insertable<Song> {
       dateAddedSec: Value(dateAddedSec),
       dateModifiedSec: Value(dateModifiedSec),
       isMissing: Value(isMissing),
+      guessedDurationMs: guessedDurationMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(guessedDurationMs),
     );
   }
 
@@ -626,6 +663,7 @@ class Song extends DataClass implements Insertable<Song> {
       dateAddedSec: serializer.fromJson<int>(json['dateAddedSec']),
       dateModifiedSec: serializer.fromJson<int>(json['dateModifiedSec']),
       isMissing: serializer.fromJson<bool>(json['isMissing']),
+      guessedDurationMs: serializer.fromJson<int?>(json['guessedDurationMs']),
     );
   }
   @override
@@ -651,6 +689,7 @@ class Song extends DataClass implements Insertable<Song> {
       'dateAddedSec': serializer.toJson<int>(dateAddedSec),
       'dateModifiedSec': serializer.toJson<int>(dateModifiedSec),
       'isMissing': serializer.toJson<bool>(isMissing),
+      'guessedDurationMs': serializer.toJson<int?>(guessedDurationMs),
     };
   }
 
@@ -674,6 +713,7 @@ class Song extends DataClass implements Insertable<Song> {
     int? dateAddedSec,
     int? dateModifiedSec,
     bool? isMissing,
+    Value<int?> guessedDurationMs = const Value.absent(),
   }) => Song(
     id: id ?? this.id,
     mediaStoreId: mediaStoreId ?? this.mediaStoreId,
@@ -694,6 +734,9 @@ class Song extends DataClass implements Insertable<Song> {
     dateAddedSec: dateAddedSec ?? this.dateAddedSec,
     dateModifiedSec: dateModifiedSec ?? this.dateModifiedSec,
     isMissing: isMissing ?? this.isMissing,
+    guessedDurationMs: guessedDurationMs.present
+        ? guessedDurationMs.value
+        : this.guessedDurationMs,
   );
   Song copyWithCompanion(SongsCompanion data) {
     return Song(
@@ -730,6 +773,9 @@ class Song extends DataClass implements Insertable<Song> {
           ? data.dateModifiedSec.value
           : this.dateModifiedSec,
       isMissing: data.isMissing.present ? data.isMissing.value : this.isMissing,
+      guessedDurationMs: data.guessedDurationMs.present
+          ? data.guessedDurationMs.value
+          : this.guessedDurationMs,
     );
   }
 
@@ -754,7 +800,8 @@ class Song extends DataClass implements Insertable<Song> {
           ..write('mimeType: $mimeType, ')
           ..write('dateAddedSec: $dateAddedSec, ')
           ..write('dateModifiedSec: $dateModifiedSec, ')
-          ..write('isMissing: $isMissing')
+          ..write('isMissing: $isMissing, ')
+          ..write('guessedDurationMs: $guessedDurationMs')
           ..write(')'))
         .toString();
   }
@@ -780,6 +827,7 @@ class Song extends DataClass implements Insertable<Song> {
     dateAddedSec,
     dateModifiedSec,
     isMissing,
+    guessedDurationMs,
   );
   @override
   bool operator ==(Object other) =>
@@ -803,7 +851,8 @@ class Song extends DataClass implements Insertable<Song> {
           other.mimeType == this.mimeType &&
           other.dateAddedSec == this.dateAddedSec &&
           other.dateModifiedSec == this.dateModifiedSec &&
-          other.isMissing == this.isMissing);
+          other.isMissing == this.isMissing &&
+          other.guessedDurationMs == this.guessedDurationMs);
 }
 
 class SongsCompanion extends UpdateCompanion<Song> {
@@ -826,6 +875,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
   final Value<int> dateAddedSec;
   final Value<int> dateModifiedSec;
   final Value<bool> isMissing;
+  final Value<int?> guessedDurationMs;
   const SongsCompanion({
     this.id = const Value.absent(),
     this.mediaStoreId = const Value.absent(),
@@ -846,6 +896,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.dateAddedSec = const Value.absent(),
     this.dateModifiedSec = const Value.absent(),
     this.isMissing = const Value.absent(),
+    this.guessedDurationMs = const Value.absent(),
   });
   SongsCompanion.insert({
     this.id = const Value.absent(),
@@ -867,6 +918,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     required int dateAddedSec,
     required int dateModifiedSec,
     this.isMissing = const Value.absent(),
+    this.guessedDurationMs = const Value.absent(),
   }) : mediaStoreId = Value(mediaStoreId),
        path = Value(path),
        relativePath = Value(relativePath),
@@ -901,6 +953,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Expression<int>? dateAddedSec,
     Expression<int>? dateModifiedSec,
     Expression<bool>? isMissing,
+    Expression<int>? guessedDurationMs,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -922,6 +975,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
       if (dateAddedSec != null) 'date_added_sec': dateAddedSec,
       if (dateModifiedSec != null) 'date_modified_sec': dateModifiedSec,
       if (isMissing != null) 'is_missing': isMissing,
+      if (guessedDurationMs != null) 'guessed_duration_ms': guessedDurationMs,
     });
   }
 
@@ -945,6 +999,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Value<int>? dateAddedSec,
     Value<int>? dateModifiedSec,
     Value<bool>? isMissing,
+    Value<int?>? guessedDurationMs,
   }) {
     return SongsCompanion(
       id: id ?? this.id,
@@ -966,6 +1021,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
       dateAddedSec: dateAddedSec ?? this.dateAddedSec,
       dateModifiedSec: dateModifiedSec ?? this.dateModifiedSec,
       isMissing: isMissing ?? this.isMissing,
+      guessedDurationMs: guessedDurationMs ?? this.guessedDurationMs,
     );
   }
 
@@ -1029,6 +1085,9 @@ class SongsCompanion extends UpdateCompanion<Song> {
     if (isMissing.present) {
       map['is_missing'] = Variable<bool>(isMissing.value);
     }
+    if (guessedDurationMs.present) {
+      map['guessed_duration_ms'] = Variable<int>(guessedDurationMs.value);
+    }
     return map;
   }
 
@@ -1053,7 +1112,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
           ..write('mimeType: $mimeType, ')
           ..write('dateAddedSec: $dateAddedSec, ')
           ..write('dateModifiedSec: $dateModifiedSec, ')
-          ..write('isMissing: $isMissing')
+          ..write('isMissing: $isMissing, ')
+          ..write('guessedDurationMs: $guessedDurationMs')
           ..write(')'))
         .toString();
   }
@@ -7082,7 +7142,8 @@ class SongProgressionsRow extends DataClass
   /// What the names were worked out with (`progressionRulesKey`). Another key: work them out again.
   final String rulesKey;
 
-  /// The names' ids as a JSON list; null when no chords were detected in the song.
+  /// The names' ids as a JSON list; null when no chords were detected in the song or
+  /// they can't be worked through.
   final String? namesJson;
   const SongProgressionsRow({
     required this.songId,
@@ -7477,6 +7538,7 @@ typedef $$SongsTableCreateCompanionBuilder =
       required int dateAddedSec,
       required int dateModifiedSec,
       Value<bool> isMissing,
+      Value<int?> guessedDurationMs,
     });
 typedef $$SongsTableUpdateCompanionBuilder =
     SongsCompanion Function({
@@ -7499,6 +7561,7 @@ typedef $$SongsTableUpdateCompanionBuilder =
       Value<int> dateAddedSec,
       Value<int> dateModifiedSec,
       Value<bool> isMissing,
+      Value<int?> guessedDurationMs,
     });
 
 final class $$SongsTableReferences
@@ -7771,6 +7834,11 @@ class $$SongsTableFilterComposer extends Composer<_$AppDatabase, $SongsTable> {
 
   ColumnFilters<bool> get isMissing => $composableBuilder(
     column: $table.isMissing,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get guessedDurationMs => $composableBuilder(
+    column: $table.guessedDurationMs,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8103,6 +8171,11 @@ class $$SongsTableOrderingComposer
     column: $table.isMissing,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get guessedDurationMs => $composableBuilder(
+    column: $table.guessedDurationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SongsTableAnnotationComposer
@@ -8184,6 +8257,11 @@ class $$SongsTableAnnotationComposer
 
   GeneratedColumn<bool> get isMissing =>
       $composableBuilder(column: $table.isMissing, builder: (column) => column);
+
+  GeneratedColumn<int> get guessedDurationMs => $composableBuilder(
+    column: $table.guessedDurationMs,
+    builder: (column) => column,
+  );
 
   Expression<T> songAnalysisRefs<T extends Object>(
     Expression<T> Function($$SongAnalysisTableAnnotationComposer a) f,
@@ -8468,6 +8546,7 @@ class $$SongsTableTableManager
                 Value<int> dateAddedSec = const Value.absent(),
                 Value<int> dateModifiedSec = const Value.absent(),
                 Value<bool> isMissing = const Value.absent(),
+                Value<int?> guessedDurationMs = const Value.absent(),
               }) => SongsCompanion(
                 id: id,
                 mediaStoreId: mediaStoreId,
@@ -8488,6 +8567,7 @@ class $$SongsTableTableManager
                 dateAddedSec: dateAddedSec,
                 dateModifiedSec: dateModifiedSec,
                 isMissing: isMissing,
+                guessedDurationMs: guessedDurationMs,
               ),
           createCompanionCallback:
               ({
@@ -8510,6 +8590,7 @@ class $$SongsTableTableManager
                 required int dateAddedSec,
                 required int dateModifiedSec,
                 Value<bool> isMissing = const Value.absent(),
+                Value<int?> guessedDurationMs = const Value.absent(),
               }) => SongsCompanion.insert(
                 id: id,
                 mediaStoreId: mediaStoreId,
@@ -8530,6 +8611,7 @@ class $$SongsTableTableManager
                 dateAddedSec: dateAddedSec,
                 dateModifiedSec: dateModifiedSec,
                 isMissing: isMissing,
+                guessedDurationMs: guessedDurationMs,
               ),
           withReferenceMapper: (p0) => p0
               .map(

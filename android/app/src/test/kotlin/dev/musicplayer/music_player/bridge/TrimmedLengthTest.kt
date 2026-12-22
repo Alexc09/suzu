@@ -42,9 +42,9 @@ class TrimmedLengthTest {
 
     private val song = FakeSongFileStore(ByteArray(100) { it.toByte() })
 
-    private fun trim(): TrimResult {
+    private fun trim(isReadAgain: Boolean = true): TrimResult {
         val activity = Robolectric.buildActivity(TagSaveAnswerTest.MayWrite::class.java).get()
-        ShadowContentResolver.registerProviderInternal(MediaStore.AUTHORITY, GuessingMediaStore { song.overwriteCount > 0 })
+        ShadowContentResolver.registerProviderInternal(MediaStore.AUTHORITY, GuessingMediaStore { isReadAgain && song.overwriteCount > 0 })
         val workDir = temp.newFolder()
         val cutter = SongCutter { source, target, _ ->
             source.copyTo(target, overwrite = true)
@@ -75,6 +75,16 @@ class TrimmedLengthTest {
         assertNull(result.problem)
         assertEquals(CUT_MS, result.durationMs)
         assertEquals("the rest is the media store's", NEW_SIZE, result.sizeBytes)
+        assertEquals("and so is the guess the next scan finds", GUESS_MS, result.androidDurationMs)
+    }
+
+    @Test
+    fun aMediaStoreThatHasNotReadTheCutFileGivesNoOldFacts() {
+        val result = trim(isReadAgain = false)
+        assertNull(result.problem)
+        assertEquals(CUT_MS, result.durationMs)
+        assertEquals(0L, result.sizeBytes)
+        assertNull(result.androidDurationMs)
     }
 
     /** Guesses the length from the file's size, before and after the cut. */
@@ -88,7 +98,7 @@ class TrimmedLengthTest {
                     .add(MediaStore.MediaColumns.DATE_MODIFIED, 1_700_000_000L)
                 @Suppress("DEPRECATION")
                 row.add(MediaStore.MediaColumns.DATA, "/music/song.mp3")
-                row.add(MediaStore.Audio.AudioColumns.DURATION, if (isCut()) 61_283L else 28_000L)
+                row.add(MediaStore.Audio.AudioColumns.DURATION, if (isCut()) GUESS_MS else 28_000L)
                 row.add(MediaStore.MediaColumns.SIZE, if (isCut()) NEW_SIZE else 100L)
             }
 
@@ -112,6 +122,7 @@ class TrimmedLengthTest {
     private companion object {
         const val SONG_MS = 62_040L
         const val CUT_MS = 59_040L
+        const val GUESS_MS = 61_283L
         const val NEW_SIZE = 95L
     }
 }

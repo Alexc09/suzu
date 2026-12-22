@@ -145,4 +145,5 @@ TrimOutcome trimOutcomeFromBridge(pg.TrimResult result) => TrimOutcome(
   sizeBytes: result.sizeBytes,
   dateModifiedSec: result.dateModifiedSec,
   rescuedPath: result.rescuedPath,
+  androidDurationMs: result.androidDurationMs,
 );

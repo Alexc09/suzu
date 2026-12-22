@@ -24,7 +24,8 @@ import '../queries/unusable_tempo_keys.dart';
 /// - 10: the `song_chord_picks` table.
 /// - 11: the `song_progression_results` table. It starts empty: the app fills it in the background.
 /// - 12: same tables; tempos and keys the phone made up for silent songs are cleared.
-const int currentSchemaVersion = 12;
+/// - 13: `songs.guessed_duration_ms` (Android's own length of a file, where Suzu measured another).
+const int currentSchemaVersion = 13;
 
 /// Builds the migration strategy for [db].
 ///
@@ -49,6 +50,7 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
       if (from < 10) await migrator.createTable(db.songChordPicks);
       if (from < 11) await migrator.createTable(db.songProgressionResults);
       if (from < 12) await clearUnusableTempoKeys(db);
+      if (from < 13) await _addGuessedLength(db, migrator);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');
@@ -194,6 +196,16 @@ Future<void> _addPlaylistSorts(AppDatabase db, Migrator migrator) async {
 
   await addTo(db.playlists, [db.playlists.sortKey, db.playlists.isSortDescending]);
   await addTo(db.smartPlaylists, [db.smartPlaylists.sortKey, db.smartPlaylists.isSortDescending]);
+}
+
+/// Version 13. Existing rows keep null: a scan compares with the length shown, as before, and notes
+/// Android's when the file is unchanged and the two differ.
+Future<void> _addGuessedLength(AppDatabase db, Migrator migrator) async {
+  final songs = db.songs;
+  final existing = await _columnNames(db, songs.actualTableName);
+  if (!existing.contains(songs.guessedDurationMs.name)) {
+    await migrator.addColumn(songs, songs.guessedDurationMs);
+  }
 }
 
 Future<bool> _indexExists(AppDatabase db, String indexName) async {

@@ -1,3 +1,5 @@
+import '../logic/guessed_length.dart';
+
 /// One song found by a library scan. The app layer maps the platform's
 /// `SongRecord` to this, so the data layer does not depend on the bridge.
 class ScannedSong {
@@ -20,6 +22,7 @@ class ScannedSong {
     this.trackNumber,
     this.year,
     this.hasNoLength = false,
+    this.guessedDurationMs,
   });
 
   final int mediaStoreId;
@@ -41,11 +44,16 @@ class ScannedSong {
   /// Android has read the file and found no length in it (a fragmented M4A without an index). False
   /// with a length of 0: Android has not read the file yet, so its tags say nothing either.
   final bool hasNoLength;
+
+  /// As in the songs table: Android's length, when [durationMs] is a measured one. Set only by the
+  /// library sync.
+  final int? guessedDurationMs;
   final int sizeBytes;
   final String mimeType;
   final int dateAddedSec;
   final int dateModifiedSec;
 
+  /// This file with its real length. What Android found is kept beside it when that is a guess.
   ScannedSong withLength(int durationMs) => ScannedSong(
     mediaStoreId: mediaStoreId,
     path: path,
@@ -65,5 +73,6 @@ class ScannedSong {
     dateAddedSec: dateAddedSec,
     dateModifiedSec: dateModifiedSec,
     hasNoLength: hasNoLength,
+    guessedDurationMs: guessedLengthOf(androidMs: this.durationMs, decodedMs: durationMs),
   );
 }
