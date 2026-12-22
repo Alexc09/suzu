@@ -204,6 +204,43 @@ class DamagedSongTest {
         assertEquals(1, player.currentMediaItemIndex)
     }
 
+    private fun setPlaying(isPlaying: Boolean) =
+        ReflectionHelpers.getField<Player.Listener>(service.get(), "failureListener").onIsPlayingChanged(isPlaying)
+
+    @Test
+    fun aSecondErrorFarIntoALongSongOpensItAgainToo() {
+        for (repeatMode in listOf(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ONE, Player.REPEAT_MODE_ALL)) {
+            player.repeatMode = repeatMode
+            startIn(19_635, isPlaying = true)
+            setPlaying(true)
+            repeat(3) {
+                fail(PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED)
+                assertEquals("played well for a minute before", 0, player.currentMediaItemIndex)
+                mainLooper.idleFor(61, TimeUnit.SECONDS)
+            }
+            assertEquals(emptyList<SongFailure>(), failures)
+
+            // A damaged place: it plays for a moment after each opening.
+            fail(PlaybackException.ERROR_CODE_DECODING_FAILED)
+            mainLooper.idleFor(5, TimeUnit.SECONDS)
+            fail(PlaybackException.ERROR_CODE_DECODING_FAILED)
+            assertEquals(1, player.currentMediaItemIndex)
+            assertEquals(listOf(SongFailure(2, isSkipped = true)), failures)
+            failures.clear()
+        }
+    }
+
+    @Test
+    fun aMinuteOfPauseGivesNoNewTry() {
+        startIn(19_635, isPlaying = true)
+        setPlaying(true)
+        fail(PlaybackException.ERROR_CODE_DECODING_FAILED)
+        setPlaying(false)
+        mainLooper.idleFor(5, TimeUnit.MINUTES)
+        fail(PlaybackException.ERROR_CODE_DECODING_FAILED)
+        assertEquals(1, player.currentMediaItemIndex)
+    }
+
     @Test
     fun aListOfSongsThatStartAndThenFailStopsOnRepeatToo() {
         player.repeatMode = Player.REPEAT_MODE_ALL

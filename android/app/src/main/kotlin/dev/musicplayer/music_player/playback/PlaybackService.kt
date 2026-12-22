@@ -92,7 +92,7 @@ class PlaybackService : MediaLibraryService() {
     private var songLeveller: PlayingSongLeveller? = null
     private var playbackExtras: PlaybackExtras? = null
     private var fileHold: PlayingFileHold? = null
-    private val failedSongRule = FailedSongRule()
+    private val failedSongRule = FailedSongRule(SystemClock::elapsedRealtime)
     private var fileStamps: SongFileStamps? = null
     private var placeInNewFile: PlaceInNewFile? = null
     private var watchdog: PlaybackWatchdog? = null
@@ -103,8 +103,8 @@ class PlaybackService : MediaLibraryService() {
     private val foregroundPromise = ForegroundPromise(this)
     private var notificationId = NOTIFICATION_IDS.first()
 
-    /** A second freeze in the same play of a song skips it like a failed song. */
-    private val secondFreezeRule = SecondFreezeRule()
+    /** A second freeze soon after the first in the same play of a song skips it like a failed song. */
+    private val secondFreezeRule = SecondFreezeRule(SystemClock::elapsedRealtime)
 
     /** The player's speed and pitch, for the watchdog's thread (the player is the main thread's). */
     @Volatile
@@ -151,6 +151,11 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
             playerParameters = playbackParameters
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            secondFreezeRule.onIsPlayingChanged(isPlaying)
+            failedSongRule.onIsPlayingChanged(isPlaying)
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {

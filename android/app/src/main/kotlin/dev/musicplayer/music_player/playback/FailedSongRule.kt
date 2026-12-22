@@ -4,26 +4,27 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 
 /**
- * What to do when a song fails: the first error of a decoder or an audio output in a play of the song
- * opens it again at the same place ([mayTryAgain]), and so does any error once its file is another one
- * than the player opened ([mayOpenNewFile]); after a second error it is skipped ([nextIndex]).
+ * What to do when a song fails: an error of a decoder or an audio output opens the song again at the
+ * same place ([mayTryAgain]), and so does any error once its file is another one than the player opened
+ * ([mayOpenNewFile]). There is one such try in each play of a song, and a new one after a minute of
+ * good playing ([TryAfterGoodPlaying]); with no try left it is skipped ([nextIndex]).
  * Counts the skipped songs in a row, so a queue of broken files stops once each was tried.
  */
-class FailedSongRule {
-    private var isTriedAgain = false
+class FailedSongRule(nowMs: () -> Long) {
+    /** One try for both reasons together, so a broken song never goes round. */
+    private val oneTry = TryAfterGoodPlaying(nowMs)
     private var skippedInARow = 0
 
     /** The next change of song is the skip that [nextIndex] asked for, not the user's. */
     private var isSkipping = false
 
-    /** True once in each play of a song, for an error that a new decoder or output can mend. */
-    fun mayTryAgain(errorCode: Int): Boolean = errorCode in MENDED_BY_OPENING_AGAIN && takeTry()
+    /** True while there is a try, for an error that a new decoder or output can mend. */
+    fun mayTryAgain(errorCode: Int): Boolean = errorCode in MENDED_BY_OPENING_AGAIN && oneTry.take()
 
-    /** True once in each play of a song, whose file was changed since the player opened it. */
-    fun mayOpenNewFile(): Boolean = takeTry()
+    /** True while there is a try, for a song whose file was changed since the player opened it. */
+    fun mayOpenNewFile(): Boolean = oneTry.take()
 
-    /** One try for both reasons together, so a broken song never goes round. */
-    private fun takeTry(): Boolean = !isTriedAgain.also { isTriedAgain = true }
+    fun onIsPlayingChanged(isPlaying: Boolean) = oneTry.onIsPlayingChanged(isPlaying)
 
     /** The index to go on with after the song at [failedIndex], or null to stop there. */
     fun nextIndex(failedIndex: Int, songCount: Int, isRepeatAll: Boolean): Int? {
@@ -43,11 +44,11 @@ class FailedSongRule {
     fun onSongStarted(reason: Int) {
         val isOwnSkip = isSkipping && reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK
         isSkipping = false
-        if (isOwnSkip) isTriedAgain = false else startOver()
+        if (isOwnSkip) oneTry.giveBack() else startOver()
     }
 
     private fun startOver() {
-        isTriedAgain = false
+        oneTry.giveBack()
         skippedInARow = 0
     }
 

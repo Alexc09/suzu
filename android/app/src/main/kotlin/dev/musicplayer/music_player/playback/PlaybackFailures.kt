@@ -51,9 +51,11 @@ object SkipAfterFailure {
 /**
  * After the watchdog unfroze the playback thread: a song plays on after its first freeze, and is
  * skipped like a failed song on a second freeze in the same play, so a song that always freezes
- * can't loop. A new play (another song, or the same song again) starts with no freeze counted.
+ * can't loop. A new play (another song, or the same song again) starts with no freeze counted, and so
+ * does a minute of good playing ([TryAfterGoodPlaying]).
  */
-class SecondFreezeRule {
+class SecondFreezeRule(nowMs: () -> Long) {
+    private val playsOn = TryAfterGoodPlaying(nowMs)
     private var frozenSongId: Long? = null
 
     /** The player moved to a song (another one, a repeat, or the same one picked again). */
@@ -61,10 +63,12 @@ class SecondFreezeRule {
         frozenSongId = null
     }
 
-    /** The thread was unfrozen while [songId] played: true when this play of it froze before. */
+    /** The thread was unfrozen while [songId] played: true when it froze a moment ago in this play too. */
     fun isSecondFreeze(songId: Long?): Boolean {
-        if (songId != null && songId == frozenSongId) return true
+        if (songId == null || songId != frozenSongId) playsOn.giveBack()
         frozenSongId = songId
-        return false
+        return !playsOn.take()
     }
+
+    fun onIsPlayingChanged(isPlaying: Boolean) = playsOn.onIsPlayingChanged(isPlaying)
 }
