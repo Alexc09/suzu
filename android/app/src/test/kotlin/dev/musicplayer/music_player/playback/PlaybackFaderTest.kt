@@ -22,6 +22,7 @@ class PlaybackFaderTest {
         override var hasNextSong = true
         var heardVolume = 1f
         var pauses = 0
+        var volumeAtPause = Float.NaN
 
         /** Like a loaded player: play starts the sound at once. */
         var startsAtOnce = true
@@ -37,6 +38,7 @@ class PlaybackFaderTest {
 
         override fun pause() {
             pauses++
+            volumeAtPause = heardVolume
             playWhenReady = false
             isPlaying = false
         }
@@ -208,5 +210,57 @@ class PlaybackFaderTest {
         advance(350)
         assertFalse(target.isPlaying)
         assertEquals(1, target.pauses)
+    }
+
+    /** The headphones are pulled out during a fade: Android pauses, the fade is still under way. */
+    @Test
+    fun playAfterAndroidPausedDuringAFadeStartsTheMusic() {
+        for (startFade in listOf({ fader.fadeOutAndPause(5_000) }, { fader.pause() })) {
+            fader.play()
+            advance(400)
+            startFade()
+            advance(150)
+            target.isPlaying = false
+            target.playWhenReady = false
+            fader.onIsPlayingChanged(false)
+            fader.play()
+            advance(400)
+            assertTrue(target.isPlaying)
+            assertEquals(1f, target.heardVolume, 0f)
+        }
+    }
+
+    @Test
+    fun anImmediatePauseDuringTheSleepFadeIsNotLoudFirst() {
+        val stops = listOf(
+            { fader.pause() },
+            { fader.fadeOutAndPause(0) },
+        )
+        choices = choices.copy(pauseFadeMs = 0)
+        for (stop in stops) {
+            fader.play()
+            fader.fadeOutAndPause(5_000)
+            advance(4_000)
+            val quiet = target.heardVolume
+            assertTrue(quiet < 0.5f)
+            stop()
+            assertFalse(target.isPlaying)
+            assertEquals("the volume when the pause came", quiet, target.volumeAtPause, 0.01f)
+            assertEquals("ready for the next play", 1f, target.heardVolume, 0f)
+        }
+    }
+
+    @Test
+    fun turningTheFadeOffDuringAPauseIsNotLoudFirst() {
+        fader.play()
+        advance(400)
+        fader.pause()
+        advance(200)
+        val quiet = target.heardVolume
+        choices = choices.copy(pauseFadeMs = 0)
+        fader.refresh()
+        assertFalse(target.isPlaying)
+        assertEquals(quiet, target.volumeAtPause, 0.01f)
+        assertEquals(1f, target.heardVolume, 0f)
     }
 }

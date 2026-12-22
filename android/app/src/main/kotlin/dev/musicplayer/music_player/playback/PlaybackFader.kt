@@ -63,7 +63,11 @@ class PlaybackFader(
                 stopPauseFade()
                 target.play()
             }
-            current != null && current.pausesAtEnd -> startRamp(to = 1f, pausesAtEnd = false) // Turns back.
+            current != null && current.pausesAtEnd -> {
+                startRamp(to = 1f, pausesAtEnd = false) // Turns back.
+                // Android paused the music meanwhile, such as when the headphones were pulled out.
+                if (!target.playWhenReady) target.play()
+            }
             target.playWhenReady -> target.play()
             else -> {
                 pauseVolume = 0f
@@ -79,8 +83,7 @@ class PlaybackFader(
     fun pause() {
         val fadeMs = choices().pauseFadeMs
         if (fadeMs <= 0 || !target.isPlaying) {
-            stopPauseFade()
-            target.pause()
+            pauseAtOnce()
             return
         }
         // The sleep timer's long fade gives way to the short one.
@@ -97,8 +100,7 @@ class PlaybackFader(
     fun fadeOutAndPause(fadeMs: Long) {
         if (isPauseFading) return
         if (fadeMs <= 0 || !target.isPlaying) {
-            stopPauseFade()
-            target.pause()
+            pauseAtOnce()
             return
         }
         isWaitingToRampIn = false
@@ -130,9 +132,7 @@ class PlaybackFader(
     /** A seek or a change of the settings: the volume is worked out again at once. */
     fun refresh() {
         if (choices().pauseFadeMs <= 0 && ramp?.isForced != true && (ramp != null || isWaitingToRampIn)) {
-            val pausesAtEnd = ramp?.pausesAtEnd == true
-            stopPauseFade()
-            if (pausesAtEnd) target.pause()
+            if (ramp?.pausesAtEnd == true) pauseAtOnce() else stopPauseFade()
         }
         applyVolume()
         schedule()
@@ -146,6 +146,12 @@ class PlaybackFader(
         pauseVolume = 1f
         target.setVolume(1f)
         appliedVolume = 1f
+    }
+
+    /** The pause comes first: a fade under way would otherwise sound at full volume for a moment. */
+    private fun pauseAtOnce() {
+        target.pause()
+        stopPauseFade()
     }
 
     private fun stopPauseFade() {
