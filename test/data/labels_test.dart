@@ -5,22 +5,26 @@ import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/repositories/labels_repository.dart';
+import 'package:music_player/data/repositories/song_facts_repository.dart';
 
 import 'test_kit.dart';
 
-SongLabelGuesses guesses(int songId, List<(String, double)> styles,
-        {bool hasVocals = true, String? language, double? confidence}) =>
-    SongLabelGuesses(
-      songId: songId,
-      styles: [for (final s in styles) s.$1],
-      styleScores: [for (final s in styles) s.$2],
-      hasVocals: hasVocals,
-      languageCode: language,
-      languageProbability: confidence,
-    );
+SongLabelGuesses guesses(
+  int songId,
+  List<(String, double)> styles, {
+  bool hasVocals = true,
+  String? language,
+  double? confidence,
+}) => SongLabelGuesses(
+  songId: songId,
+  styles: [for (final s in styles) s.$1],
+  styleScores: [for (final s in styles) s.$2],
+  hasVocals: hasVocals,
+  languageCode: language,
+  languageProbability: confidence,
+);
 
-UserLabelFix fix(int? songId, LabelField field, LabelFixAction action,
-        [String? value]) =>
+UserLabelFix fix(int? songId, LabelField field, LabelFixAction action, [String? value]) =>
     UserLabelFix(songId: songId, field: field, action: action, value: value);
 
 void main() {
@@ -28,10 +32,19 @@ void main() {
 
   group('counting rules', () {
     test('a style counts only in the top 3 with a score of at least 0.1', () {
-      final labels = computeLibraryLabels([
-        guesses(1, [('Pop---K-pop', 0.5), ('Pop---J-pop', 0.1), ('Rock---Indie', 0.09)]),
-        guesses(2, [('Rock---Indie', 0.3), ('Pop---K-pop', 0.2), ('Jazz---Swing', 0.2), ('Pop---J-pop', 0.9)]),
-      ], const [], tuning);
+      final labels = computeLibraryLabels(
+        [
+          guesses(1, [('Pop---K-pop', 0.5), ('Pop---J-pop', 0.1), ('Rock---Indie', 0.09)]),
+          guesses(2, [
+            ('Rock---Indie', 0.3),
+            ('Pop---K-pop', 0.2),
+            ('Jazz---Swing', 0.2),
+            ('Pop---J-pop', 0.9),
+          ]),
+        ],
+        const [],
+        tuning,
+      );
 
       expect(labels.styleCounts, const [
         LabelCount(LabelKind.style, 'Pop---K-pop', 2),
@@ -42,14 +55,17 @@ void main() {
     });
 
     test('a language shows only for sung songs with confidence >= 0.7', () {
-      final labels = computeLibraryLabels([
-        guesses(1, const [], language: 'ko', confidence: 0.7),
-        guesses(2, const [], language: 'ko', confidence: 0.69),
-        guesses(3, const [], hasVocals: false, language: 'ja', confidence: 0.99),
-      ], const [], tuning);
+      final labels = computeLibraryLabels(
+        [
+          guesses(1, const [], language: 'ko', confidence: 0.7),
+          guesses(2, const [], language: 'ko', confidence: 0.69),
+          guesses(3, const [], hasVocals: false, language: 'ja', confidence: 0.99),
+        ],
+        const [],
+        tuning,
+      );
       expect(labels.languageBySongId, {1: 'ko'});
-      expect(labels.languageCounts,
-          const [LabelCount(LabelKind.language, 'ko', 1)]);
+      expect(labels.languageCounts, const [LabelCount(LabelKind.language, 'ko', 1)]);
     });
   });
 
@@ -60,8 +76,9 @@ void main() {
     ];
 
     test('"Not K-pop" removes the style from that song only', () {
-      final labels = computeLibraryLabels(songs,
-          [fix(1, LabelField.style, LabelFixAction.remove, 'Pop---K-pop')], tuning);
+      final labels = computeLibraryLabels(songs, [
+        fix(1, LabelField.style, LabelFixAction.remove, 'Pop---K-pop'),
+      ], tuning);
       expect(labels.songIdsWithStyle('Pop---K-pop'), [2]);
     });
 
@@ -84,9 +101,10 @@ void main() {
 
     test('picking a language replaces it even below the confidence rule', () {
       final labels = computeLibraryLabels(
-          [guesses(1, const [], language: 'km', confidence: 0.2)],
-          [fix(1, LabelField.language, LabelFixAction.set, 'ja')],
-          tuning);
+        [guesses(1, const [], language: 'km', confidence: 0.2)],
+        [fix(1, LabelField.language, LabelFixAction.set, 'ja')],
+        tuning,
+      );
       expect(labels.languageBySongId, {1: 'ja'});
     });
 
@@ -124,32 +142,84 @@ void main() {
     });
     tearDown(() => db.close());
 
-    test('fixes from the database apply, and a repeated fix is kept once',
-        () async {
-      final notKpop =
-          fix(songIds[0], LabelField.style, LabelFixAction.remove, 'Pop---K-pop');
+    test('fixes from the database apply, and a repeated fix is kept once', () async {
+      final notKpop = fix(songIds[0], LabelField.style, LabelFixAction.remove, 'Pop---K-pop');
       await repo.addFix(notKpop);
       final fixId = await repo.addFix(notKpop);
       expect(await repo.fixesForSong(songIds[0]), hasLength(1));
-      expect((await repo.libraryLabels()).songIdsWithStyle('Pop---K-pop'),
-          [songIds[1]]);
+      expect((await repo.libraryLabels()).songIdsWithStyle('Pop---K-pop'), [songIds[1]]);
 
       await repo.removeFix(fixId);
-      expect((await repo.libraryLabels()).songIdsWithStyle('Pop---K-pop'),
-          songIds);
+      expect((await repo.libraryLabels()).songIdsWithStyle('Pop---K-pop'), songIds);
     });
+
+    test(
+      'labels and singing loaded in the background are the same as the other loads give',
+      () async {
+        final random = Random(2);
+        final more = await seedSongs(db, [for (var i = 3; i <= 8; i++) scannedSong(i)]);
+        for (final (i, id) in more.indexed) {
+          await seedAnalysis(
+            db,
+            id,
+            embedding: axisEmbedding(0, random),
+            styles: const [('Pop---K-pop', 0.5), ('Rock---Indie', 0.3)],
+            hasVocals: i.isEven,
+            languageCode: i < 3 ? 'ja' : 'ko',
+          );
+        }
+        Future<void> vocals(int songId, LabelFixAction action, [String? value]) =>
+            repo.addFix(fix(songId, LabelField.vocals, action, value));
+        await vocals(more[0], LabelFixAction.set, VocalsValue.instrumental);
+        await vocals(more[1], LabelFixAction.set, VocalsValue.voice);
+        await vocals(more[2], LabelFixAction.clear);
+        await vocals(more[3], LabelFixAction.set, VocalsValue.voice);
+        await vocals(more[3], LabelFixAction.remove, VocalsValue.voice);
+        await repo.addFix(fix(more[4], LabelField.style, LabelFixAction.remove, 'Pop---K-pop'));
+        await repo.addFix(fix(null, LabelField.style, LabelFixAction.hide, 'Rock---Indie'));
+        await repo.addTagFamilyFix(
+          TagFamilyFix(
+            songId: more[5],
+            family: TagFamily.mood,
+            action: LabelFixAction.set,
+            value: SongMood.values.first.name,
+          ),
+        );
+
+        final (:labels, :singingSongIds) = await repo.labelsWithSingingInBackground();
+        final expected = await repo.libraryLabels();
+        expect(labels.stylesBySongId, expected.stylesBySongId);
+        expect(labels.languageBySongId, expected.languageBySongId);
+        expect(labels.styleCounts, expected.styleCounts);
+        expect(labels.languageCounts, expected.languageCounts);
+        expect(labels.allStyleCounts, expected.allStyleCounts);
+        expect(labels.families.moodsBySongId, expected.families.moodsBySongId);
+
+        final facts = await SongFactsRepository(
+          db,
+          tuning,
+          const SongTagTuning(),
+        ).factsForSongs([...songIds, ...more]);
+        expect(singingSongIds, {
+          for (final fact in facts.values)
+            if (fact.hasVocals) fact.songId,
+        });
+        expect(singingSongIds, {...songIds, more[1], more[4]});
+      },
+    );
 
     test('hide needs no song; other fixes need one', () {
       expect(
-          () => repo.addFix(
-              fix(songIds[0], LabelField.style, LabelFixAction.hide, 'X')),
-          throwsArgumentError);
-      expect(() => repo.addFix(fix(null, LabelField.style, LabelFixAction.set, 'X')),
-          throwsArgumentError);
+        () => repo.addFix(fix(songIds[0], LabelField.style, LabelFixAction.hide, 'X')),
+        throwsArgumentError,
+      );
+      expect(
+        () => repo.addFix(fix(null, LabelField.style, LabelFixAction.set, 'X')),
+        throwsArgumentError,
+      );
     });
 
-    test('pinned labels keep their order through pin, move and unpin',
-        () async {
+    test('pinned labels keep their order through pin, move and unpin', () async {
       await repo.pin(LabelKind.style, 'Pop---K-pop');
       await repo.pin(LabelKind.language, 'ko');
       await repo.pin(LabelKind.style, 'Rock---Indie');

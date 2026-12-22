@@ -153,7 +153,9 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
       hiddenMixCodes: hiddenCodes,
     );
     final hiddenCodeByIndex = matchHiddenMixes(await sound.soundMixes(), hiddenCodes);
-    final labels = await ref.read(labelsRepositoryProvider).libraryLabels();
+    final (:labels, :singingSongIds) = await ref
+        .read(labelsRepositoryProvider)
+        .labelsWithSingingInBackground();
     final recentIds = await ref
         .read(playHistoryRepositoryProvider)
         .recentlyPlayedSongIds(tuning.mixes.recentSongsForCloseness);
@@ -167,11 +169,6 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
       recentStyle: recentStyleName(recentIds, labels.stylesBySongId),
       partOfDay: partOfDayAt(hour),
     );
-    final facts = await ref.read(songFactsRepositoryProvider).factsForSongs([for (final mix in mixes) ...mix.songIds]);
-    final singingSongIds = {
-      for (final fact in facts.values)
-        if (fact.hasVocals) fact.songId,
-    };
     final exampleIds = {for (final mix in mixes) ...mix.exampleSongIds};
     final exampleRows = await ref.read(libraryRepositoryProvider).presentSongsByIds(exampleIds);
     final songById = {for (final song in exampleRows) song.id: song};

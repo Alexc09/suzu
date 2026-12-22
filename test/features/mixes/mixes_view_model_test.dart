@@ -1,5 +1,9 @@
+import 'dart:io';
 import 'dart:math';
 
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, DatabaseConnection, QueryExecutor, QueryInterceptor;
+import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
@@ -38,8 +42,8 @@ const _plainTitles = ['Dust Road', 'Iron Gate', 'Red Brick', 'Tin Roof', 'Clay H
 
 typedef _Library = ({AppDatabase db, List<int> calm, List<int> trance, List<int> plain});
 
-Future<_Library> _seedLibrary({bool withUnanalysedSong = false}) async {
-  final db = inMemoryDatabase();
+Future<_Library> _seedLibrary({bool withUnanalysedSong = false, AppDatabase? into}) async {
+  final db = into ?? inMemoryDatabase();
   final titles = [..._calmTitles, ..._tranceTitles, ..._plainTitles];
   final ids = await seedSongs(db, [
     for (var i = 0; i < titles.length; i++) scannedSong(i + 1, title: titles[i]),
@@ -72,6 +76,21 @@ Future<_Library> _seedLibrary({bool withUnanalysedSong = false}) async {
     );
   }
   return (db: db, calm: ids.sublist(0, 6), trance: ids.sublist(6, 12), plain: ids.sublist(12, 18));
+}
+
+/// Counts the reads of song labels that go through the test's own isolate.
+class _LabelReads extends QueryInterceptor {
+  int count = 0;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    if (statement.contains('language_probability')) count++;
+    return super.runSelect(executor, statement, args);
+  }
 }
 
 ProviderContainer _container(AppDatabase db, {Tuning tuning = _tuning}) {
@@ -250,6 +269,34 @@ void main() {
       expect(deepState.onHome.single.songIds, isNot(contains(library.calm.first)));
     },
   );
+
+  // The page of a mix stuttered while it slid in: the labels of the whole library were read twice
+  // on the UI thread. The database is set up as in the app, with SQLite in its own isolate.
+  test('the labels of the library are not read on the UI thread', () async {
+    final folder = Directory.systemTemp.createTempSync('mixes');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final reads = _LabelReads();
+    final connection = NativeDatabase.createBackgroundConnection(File('${folder.path}/test.db'));
+    final db = AppDatabase(
+      DatabaseConnection(
+        connection.executor.interceptWith(reads),
+        streamQueries: connection.streamQueries,
+        connectionData: connection.connectionData,
+      ),
+    );
+    addTearDown(db.close);
+    final library = await _seedLibrary(into: db);
+    final container = _container(db);
+
+    final state = await container.mixes();
+    expect(reads.count, 0);
+    final calm = _mixWith(state, library.calm.first);
+    expect(calm.singingCount, 5);
+    expect(calm.styleGuesses, const [MixGuess(LabelKind.style, 'Pop---K-pop', 6)]);
+
+    await container.read(labelsRepositoryProvider).libraryLabels();
+    expect(reads.count, 1, reason: 'the counter sees such a read');
+  });
 
   test('an empty library has no mixes', () async {
     final db = inMemoryDatabase();
