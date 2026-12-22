@@ -3404,7 +3404,7 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No songs match} =1{1 song} other{{count} songs}}'**
   String smartCardCount(int count);
 
-  /// smartCardCount while analysis runs and a rule uses AI tags.
+  /// smartCardCount while analysis runs and a rule uses AI tags, or while the chord progressions of some songs are not worked out yet and a rule uses them.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =0{No songs match so far} =1{1 song so far} other{{count} songs so far}}'**
@@ -12914,11 +12914,23 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{No well-known progression in the 1 song with chords.} other{No well-known progression in the {count} songs with chords.}}'**
   String progressionNoneNamed(int count);
 
-  /// In place of or under the progressions, while the app still works them out.
+  /// While the app still works out the chord progressions of some songs with chords (after an update of the app, a restored backup or new chords): in Filter songs, in the rule 'Chord progression', and in place of the songs of a list or smart playlist that no song matches so far.
   ///
   /// In en, this message translates to:
-  /// **'Looking for progressions in your songs with chords…'**
+  /// **'Suzu is still working out the chord progressions of your songs, so more songs may match in a moment.'**
   String get progressionWorkingOut;
+
+  /// In place of progressionWorkingOut, when that went wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu couldn’t work out the chord progressions of {count, plural, =1{1 song} other{{count} songs}}, so songs may be missing here. It tries again the next time you open the app.'**
+  String progressionFailed(int count);
+
+  /// In place of the songs of a smart playlist whose rule 'Chord progression is' only names progressions of another version of the app, so that no song can match.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of Suzu doesn’t know the chord progression in the rules. Update Suzu, or pick another one.'**
+  String get progressionUnknownRule;
 
   /// A chord progression picked in a smart playlist by another version of the app, which this one does not know.
   ///

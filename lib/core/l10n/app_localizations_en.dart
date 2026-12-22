@@ -9334,7 +9334,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get progressionWorkingOut => 'Looking for progressions in your songs with chords…';
+  String get progressionWorkingOut =>
+      'Suzu is still working out the chord progressions of your songs, so more songs may match in a moment.';
+
+  @override
+  String progressionFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Suzu couldn’t work out the chord progressions of $_temp0, so songs may be missing here. It tries again the next time you open the app.';
+  }
+
+  @override
+  String get progressionUnknownRule =>
+      'This version of Suzu doesn’t know the chord progression in the rules. Update Suzu, or pick another one.';
 
   @override
   String get progressionUnknown => 'Unknown progression';

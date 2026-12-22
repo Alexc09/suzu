@@ -140,7 +140,14 @@ class SmartPlaylistPage extends ConsumerWidget {
               child: EmptyState(
                 icon: AppIcons.filterAltOff,
                 title: l10n.smartEmptyTitle,
-                message: data.playlist.isSoFar ? l10n.smartAnalysisRunning : l10n.smartEmptyText,
+                message:
+                    wording.noMatchReason(
+                      data.playlist.playlist.rules,
+                      data.playlist.soFar,
+                      waitingSongCount: data.playlist.waitingSongCount,
+                      analysisText: l10n.smartAnalysisRunning,
+                    ) ??
+                    l10n.smartEmptyText,
                 actions: [_EditRulesButton(playlistId: playlistId)],
               ),
             ),

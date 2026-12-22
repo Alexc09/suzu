@@ -15,7 +15,8 @@ import 'sort_text.dart';
 /// - Inside a rule any value is enough, unless it asks for all of them ([SmartRule.matchesAll]). "is not", "has no" and "is not in" match the songs that
 ///   have none of the values.
 /// - A rule on AI tags only matches analysed songs (negative ones too).
-/// - A rule on chord progressions only matches songs that have chords (negative ones too).
+/// - A rule on chord progressions only matches songs that have chords (negative ones too), and only
+///   once their names are worked out.
 /// - A song with no value for a number rule (no BPM, no year) never matches it. Play counts
 ///   start at 0.
 /// - AI tags are the ones after the user's fixes ([SongFacts]).
@@ -32,6 +33,26 @@ class SmartLibrary {
     this.playCountsBySongId = const {},
     this.progressions = LibraryProgressions.none,
   }) : songs = sortByTitle(songs);
+
+  const SmartLibrary._sorted({
+    required this.songs,
+    required this.labels,
+    required this.factsBySongId,
+    required this.favouriteSongIds,
+    required this.starsBySongId,
+    required this.playCountsBySongId,
+    required this.progressions,
+  });
+
+  SmartLibrary withProgressions(LibraryProgressions progressions) => SmartLibrary._sorted(
+    songs: songs,
+    labels: labels,
+    factsBySongId: factsBySongId,
+    favouriteSongIds: favouriteSongIds,
+    starsBySongId: starsBySongId,
+    playCountsBySongId: playCountsBySongId,
+    progressions: progressions,
+  );
 
   static final SmartLibrary empty = SmartLibrary(
     songs: const [],

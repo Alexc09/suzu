@@ -65,7 +65,7 @@ void main() {
       songs: songs,
       tagsBySongId: const {},
       starsBySongId: library.starsBySongId,
-      progressionsBySongId: names,
+      progressions: library.progressions,
       selection: selection,
     );
 

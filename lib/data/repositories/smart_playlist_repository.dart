@@ -2,7 +2,6 @@ import 'dart:isolate';
 
 import 'package:drift/drift.dart' show InsertMode, Value;
 
-import '../chords/library_progressions.dart';
 import '../clock.dart';
 import '../config/tuning.dart';
 import '../database/app_database.dart';
@@ -169,10 +168,9 @@ class SmartPlaylistRepository {
   }
 
   /// Everything the rules look at: present songs, their AI tags after fixes (key included),
-  /// favourites, ratings and all-time play counts, with the [progressions] of the songs' chords.
-  Future<SmartLibrary> loadLibrary({
-    LibraryProgressions progressions = LibraryProgressions.none,
-  }) async {
+  /// favourites, ratings and all-time play counts. Without the chord progressions
+  /// ([SmartLibrary.withProgressions]).
+  Future<SmartLibrary> loadLibrary() async {
     final songs = await _db.songQueries.watchLibrarySongs().first;
     final facts = await _facts.libraryFacts();
     final favourites = await _db.favouriteQueries.allFavouriteSongIds();
@@ -186,7 +184,6 @@ class SmartPlaylistRepository {
         favouriteSongIds: favourites,
         starsBySongId: stars,
         playCountsBySongId: plays,
-        progressions: progressions,
       ),
     );
   }

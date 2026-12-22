@@ -122,25 +122,17 @@ Future<List<CarMixInput>> _mixes(Ref ref) async {
   final state = await readMixesOnce(ref);
   final l10n = _appLocalizations(ref);
   return [
-    for (final mix in state.all)
-      CarMixInput(title: mix.fullTitle(l10n), songIds: mix.songIds),
+    for (final mix in state.all) CarMixInput(title: mix.fullTitle(l10n), songIds: mix.songIds),
   ];
 }
 
-/// The smart playlists in creation order, with the songs their rules match now.
-Future<List<CarPlaylistInput>> _smartPlaylists(Ref ref) async {
-  final subscription = ref.listen(smartPlaylistSongsProvider.future, (_, _) {});
-  final List<SmartPlaylistSongs> playlists;
-  try {
-    playlists = await subscription.read();
-  } finally {
-    subscription.close();
-  }
-  return [
-    for (final smart in playlists)
-      CarPlaylistInput(id: smart.playlist.id, name: smart.playlist.name, songIds: smart.songIds),
-  ];
-}
+/// The smart playlists in creation order, with the songs their rules match now. The car keeps this list
+/// while the app is closed, so a rule on chord progressions first gets every song's names; until then
+/// the car has its last list.
+Future<List<CarPlaylistInput>> _smartPlaylists(Ref ref) async => [
+  for (final smart in await readSmartPlaylistsOnce(ref))
+    CarPlaylistInput(id: smart.playlist.id, name: smart.playlist.name, songIds: smart.songIds),
+];
 
 /// The app's language (Settings › Look › App language, or the phone's).
 AppLocalizations _appLocalizations(Ref ref) {

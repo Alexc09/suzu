@@ -106,19 +106,9 @@ Future<List<ExportList>> loadExportLists(Ref ref, ExportSelection selection) => 
   ref.read(playlistRepositoryProvider),
   ref.read(favouritesRepositoryProvider),
   ref.read(libraryRepositoryProvider),
-  smartPlaylists: () => _smartPlaylists(ref),
+  smartPlaylists: () => readSmartPlaylistsOnce(ref),
   isAiOn: ref.read(aiEnabledProvider),
 ).load(selection);
-
-/// Held while it loads, so the smart playlists are worked out even when no page shows them.
-Future<List<SmartPlaylistSongs>> _smartPlaylists(Ref ref) async {
-  final subscription = ref.listen(smartPlaylistSongsProvider.future, (_, _) {});
-  try {
-    return await subscription.read();
-  } finally {
-    subscription.close();
-  }
-}
 
 /// What happened after Save or Share, for the snackbar.
 enum ExportOutcome { done, cancelled, failed }

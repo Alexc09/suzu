@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../data/chords/library_progressions.dart';
 import '../../data/chords/library_progressions_repository.dart';
 import '../../data/logic/song_filter.dart';
 import '../../data/providers.dart' show knownProgressionsProvider;
@@ -16,12 +17,16 @@ class FilterProgressionGroup extends ConsumerStatefulWidget {
     super.key,
     required this.selection,
     required this.counts,
+    required this.progressions,
     required this.notifier,
     required this.isInPlaylist,
   });
 
   final FilterSelection selection;
   final FilterCounts counts;
+
+  /// Of the whole library, also in a playlist.
+  final LibraryProgressions progressions;
   final SongFilterNotifier notifier;
 
   /// The list is a playlist, not the whole library.
@@ -32,8 +37,8 @@ class FilterProgressionGroup extends ConsumerStatefulWidget {
 }
 
 class _FilterProgressionGroupState extends ConsumerState<FilterProgressionGroup> {
-  /// In the order they first showed, so a chip never moves when one is picked. New ones, found while
-  /// the sheet is open, come after them.
+  /// In the order they first showed, so a chip never moves when one is picked. New ones, worked out while the
+  /// sheet is open, come after them.
   final List<String> _shown = [];
 
   void _addNew(Map<String, int> counts, String Function(String name) lineOf) {
@@ -52,18 +57,17 @@ class _FilterProgressionGroupState extends ConsumerState<FilterProgressionGroup>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final FilterProgressionGroup(:selection, :counts, :notifier, :isInPlaylist) = widget;
+    final FilterProgressionGroup(:selection, :counts, :progressions, :notifier, :isInPlaylist) =
+        widget;
     final known = ref.watch(knownProgressionsProvider);
     String lineOf(String name) => progressionLine(l10n, name, known);
     _addNew(counts.progressionCounts, lineOf);
-    final waitingSongCount = ref.watch(
-      libraryProgressionsProvider.select((progressions) => progressions.value?.waitingSongCount),
-    );
     final message = progressionStateMessage(
       l10n,
       songsWithChordsCount: counts.songsWithChordsCount,
       hasProgressions: _shown.isNotEmpty,
-      isWorking: (waitingSongCount ?? 0) > 0 && ref.watch(progressionsUpdaterProvider),
+      waitingSongCount: progressions.waitingSongIds.length,
+      hasFailed: ref.watch(hasProgressionsFailedProvider),
       isInPlaylist: isInPlaylist,
     );
     return Column(

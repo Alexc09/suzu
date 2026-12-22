@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
@@ -13,18 +14,43 @@ import 'song_chords_codec.dart';
 /// The named progressions of every song with chords.
 @immutable
 class LibraryProgressions {
-  const LibraryProgressions({required this.namesBySongId, this.waitingSongCount = 0});
+  const LibraryProgressions({required this.namesBySongId, this.waitingSongIds = const {}});
 
   static const LibraryProgressions none = LibraryProgressions(namesBySongId: {});
 
-  /// The names' ids (`chordProgressionName`) of each song on the phone that has chords; empty for a
-  /// song that repeats none with a name. A song missing here has no chords.
+  /// The names' ids (`chordProgressionName`) of each song on the phone whose chords were worked
+  /// through; empty for a song that repeats none with a name.
   final Map<int, Set<String>> namesBySongId;
 
-  /// Songs whose progressions are not worked out yet. They have no names so far.
-  final int waitingSongCount;
+  /// Songs with chords whose names are not worked out yet: nobody knows whether they have a name or
+  /// not, so neither "is" nor "is not" may match them.
+  final Set<int> waitingSongIds;
 
-  int get songsWithChordsCount => namesBySongId.length;
+  bool hasChords(int songId) =>
+      namesBySongId.containsKey(songId) || waitingSongIds.contains(songId);
+
+  int get songsWithChordsCount => namesBySongId.length + waitingSongIds.length;
+
+  /// How many songs of the whole library have each name.
+  Map<String, int> get songCountsByName {
+    final counts = <String, int>{};
+    for (final name in namesBySongId.values.expand((names) => names)) {
+      counts[name] = (counts[name] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  static const _equality = DeepCollectionEquality();
+
+  @override
+  bool operator ==(Object other) =>
+      other is LibraryProgressions &&
+      _equality.equals(other.namesBySongId, namesBySongId) &&
+      setEquals(other.waitingSongIds, waitingSongIds);
+
+  @override
+  int get hashCode =>
+      Object.hash(_equality.hash(namesBySongId), Object.hashAllUnordered(waitingSongIds));
 }
 
 /// One saved chord result of a song on the phone, that the app can show.
@@ -57,9 +83,12 @@ LibraryProgressions libraryProgressionsOf(
   return LibraryProgressions(
     namesBySongId: {
       for (final result in shown.values)
-        if (!result.isReady || result.names != null) result.songId: result.names ?? const {},
+        if (result.isReady) result.songId: ?result.names,
     },
-    waitingSongCount: shown.values.where((result) => !result.isReady).length,
+    waitingSongIds: {
+      for (final result in shown.values)
+        if (!result.isReady) result.songId,
+    },
   );
 }
 

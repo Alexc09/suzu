@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../platform/models.dart' show ChordModel;
 import '../config/tuning.dart';
 import '../database/app_database.dart';
-import '../database/reload_on_table_updates.dart';
 import '../providers.dart';
 import '../queries/progression_queries.dart';
 import 'chords_settings.dart';
@@ -33,6 +32,12 @@ class LibraryProgressionsRepository {
   Future<LibraryProgressions> load(ChordModel setting) async =>
       libraryProgressionsOf(await _db.savedProgressions(_rulesKey), setting: setting);
 
+  /// [load], again after each change; the same progressions are not sent again.
+  Stream<LibraryProgressions> watch(ChordModel setting) => _db
+      .watchSavedProgressions(_rulesKey)
+      .map((saved) => libraryProgressionsOf(saved, setting: setting))
+      .distinct();
+
   /// Works out what is missing or was worked out with other rules, in a background isolate. Both
   /// models' chords, so a pick of the other one needs no work.
   Future<void> bringUpToDate() async {
@@ -52,14 +57,26 @@ class LibraryProgressionsRepository {
   }
 }
 
-/// [progressionNamesOf] each of [chords]. Its own function, so the isolate gets only these values.
+/// [progressionNamesOf] each of [chords]. A song that can't be worked through gets no names, so it
+/// never stops the others. Its own function, so the isolate gets only these values.
 Future<List<Set<String>?>> progressionNamesInBackground(
   List<SavedChordsText> chords,
   List<KnownProgression> known,
   ChordProgressionTuning tuning,
-) => Isolate.run(
-  () => [for (final song in chords) progressionNamesOf(song, known: known, tuning: tuning)],
-);
+) => Isolate.run(() => [for (final song in chords) _namesOrNone(song, known, tuning)]);
+
+Set<String>? _namesOrNone(
+  SavedChordsText song,
+  List<KnownProgression> known,
+  ChordProgressionTuning tuning,
+) {
+  try {
+    return progressionNamesOf(song, known: known, tuning: tuning);
+  } on Object catch (error, stack) {
+    debugPrint('Chord progressions of song ${song.songId}: $error\n$stack');
+    return const {};
+  }
+}
 
 final libraryProgressionsRepositoryProvider = Provider<LibraryProgressionsRepository>(
   (ref) => LibraryProgressionsRepository(
@@ -69,60 +86,71 @@ final libraryProgressionsRepositoryProvider = Provider<LibraryProgressionsReposi
   ),
 );
 
+enum ProgressionsWork {
+  working,
+
+  /// Every song has its names, or they are just being read again.
+  done,
+
+  /// Something other than one song's chords went wrong. The next change of songs or chords, or the
+  /// next start of the app, tries again.
+  failed,
+}
+
 /// Keeps the stored progressions up to date from its first use on: after new, replaced and restored
-/// chords, and once after an update of the app that changed the rules. Its state: it is at work.
-class ProgressionsUpdater extends Notifier<bool> {
-  bool _isRunning = false;
+/// chords, and once after an update of the app that changed the rules.
+class ProgressionsUpdater extends Notifier<ProgressionsWork> {
+  Future<void>? _running;
   bool _hasNewChords = false;
 
   @override
-  bool build() {
+  ProgressionsWork build() {
     final db = ref.watch(databaseProvider);
     ref.watch(libraryProgressionsRepositoryProvider);
     // Songs too: a song whose file comes back shows its chords again.
     final updates = db
         .tableUpdates(TableUpdateQuery.onAllTables([db.songs, db.songChordResults]))
-        .listen((_) => _update());
+        .listen((_) => bringUpToDate());
     ref.onDispose(updates.cancel);
-    scheduleMicrotask(_update);
-    return true;
+    scheduleMicrotask(bringUpToDate);
+    return ProgressionsWork.working;
   }
 
-  Future<void> _update() async {
+  /// Completes, without an error, when nothing is left to do or it failed.
+  Future<void> bringUpToDate() {
     _hasNewChords = true;
-    if (_isRunning || !ref.mounted) return;
-    _isRunning = true;
-    state = true;
+    return _running ??= _work().whenComplete(() => _running = null);
+  }
+
+  Future<void> _work() async {
+    if (!ref.mounted) return;
+    state = ProgressionsWork.working;
     try {
       while (_hasNewChords && ref.mounted) {
         _hasNewChords = false;
         await ref.read(libraryProgressionsRepositoryProvider).bringUpToDate();
       }
+      if (ref.mounted) state = ProgressionsWork.done;
     } on Object catch (error, stack) {
-      // The songs stay without names until the next change of songs or chords, or the next start.
       debugPrint('Chord progressions of the library: $error\n$stack');
-    } finally {
-      _isRunning = false;
-      if (ref.mounted) state = false;
+      if (ref.mounted) state = ProgressionsWork.failed;
     }
   }
 }
 
-final progressionsUpdaterProvider = NotifierProvider<ProgressionsUpdater, bool>(
+final progressionsUpdaterProvider = NotifierProvider<ProgressionsUpdater, ProgressionsWork>(
   ProgressionsUpdater.new,
 );
 
-/// The progressions of all songs with chords, live. The first use starts the updater but does not wait
-/// for it: names it has still to work out come in later.
-final libraryProgressionsProvider = FutureProvider<LibraryProgressions>((ref) {
-  final db = ref.watch(databaseProvider);
+/// Nothing is at work on the songs that still wait for their names. Nobody waits for them then.
+final hasProgressionsFailedProvider = Provider<bool>(
+  (ref) => ref.watch(progressionsUpdaterProvider) == ProgressionsWork.failed,
+);
+
+/// The progressions of all songs with chords, live; equal ones are not sent again. The first use
+/// starts the updater but does not wait for it: names it has still to work out come in later.
+final libraryProgressionsProvider = StreamProvider<LibraryProgressions>((ref) {
   ref.listen(progressionsUpdaterProvider, (_, _) {});
-  reloadOnTableUpdates(ref, db, [
-    db.songs,
-    db.songChordResults,
-    db.songChordPicks,
-    db.songProgressionResults,
-  ]);
   final setting = ref.watch(chordsSettingsProvider.select((settings) => settings.model));
-  return ref.watch(libraryProgressionsRepositoryProvider).load(setting);
+  return ref.watch(libraryProgressionsRepositoryProvider).watch(setting);
 });

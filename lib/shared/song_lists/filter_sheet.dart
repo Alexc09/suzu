@@ -9,6 +9,7 @@ import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/min_touch_target.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../data/analysis/analysis_running.dart';
+import '../../data/chords/library_progressions.dart';
 import '../../data/chords/library_progressions_repository.dart';
 import '../../data/logic/song_filter.dart';
 import 'filter_parts.dart';
@@ -62,10 +63,10 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
     final hasTagGroups = ref.watch(libraryTagFiltersAvailableProvider);
     final songs = ref.watch(scope.songs).value;
     final stars = ref.watch(songRatingsProvider).value;
-    final progressions = ref.watch(libraryProgressionsProvider);
+    final loadedProgressions = ref.watch(libraryProgressionsProvider);
     final selection = activeFilterOf(ref.watch, scope.filter);
     if (hasTagGroups.isLoading && !hasTagGroups.hasValue ||
-        progressions.isLoading && !progressions.hasValue ||
+        loadedProgressions.isLoading && !loadedProgressions.hasValue ||
         songs == null ||
         stars == null) {
       return BottomSheetFrame(
@@ -74,12 +75,13 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
       );
     }
     final tags = hasTagGroups.value ?? false ? ref.watch(libraryTagsProvider).value : null;
+    final progressions = loadedProgressions.value ?? LibraryProgressions.none;
     final counts = countFilterChips(
       songs: songs,
       tagsBySongId: tags?.filterTags ?? const {},
       starsBySongId: stars,
       selection: selection,
-      progressionsBySongId: progressions.value?.namesBySongId ?? const {},
+      progressions: progressions,
     );
     final notifier = ref.read(scope.filter.notifier);
     // "The rest join when analysis finishes" is only true while analysis runs or waits for
@@ -127,6 +129,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
             FilterProgressionGroup(
               selection: selection,
               counts: counts,
+              progressions: progressions,
               notifier: notifier,
               isInPlaylist: scope.hasNameAndDate,
             ),

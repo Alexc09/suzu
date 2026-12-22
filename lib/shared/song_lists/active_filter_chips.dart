@@ -12,6 +12,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/soft_buttons.dart';
 import '../../core/widgets/undo_snackbar.dart';
+import '../../data/chords/library_progressions_repository.dart';
 import '../../data/logic/labels.dart';
 import '../../data/providers.dart' show knownProgressionsProvider;
 import '../../data/logic/song_filter.dart';
@@ -122,10 +123,17 @@ class NoSongsMatchFilters extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final undo = ref.watch(inListUndoProvider);
+    final waitMessage = ref.watch(scope.filter.select((filter) => filter.progressions.isNotEmpty))
+        ? progressionsWaitMessage(
+            l10n,
+            ref.watch(libraryProgressionsProvider).value?.waitingSongIds.length ?? 0,
+            hasFailed: ref.watch(hasProgressionsFailedProvider),
+          )
+        : null;
     final message = EmptyState(
       icon: AppIcons.filterListOff,
       title: l10n.libraryFilterEmptyTitle,
-      message: l10n.libraryFilterEmptyText,
+      message: waitMessage ?? l10n.libraryFilterEmptyText,
       actions: [
         PillButton(
           label: l10n.libraryFilterClearFilters,

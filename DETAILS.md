@@ -294,8 +294,11 @@ which chord plays now, so the two change in the same frame.
 song with chords. Working them out for 650 made-up songs takes about 0.7 s on a laptop, reading stored ones about 0.01 s,
 so the names are stored (table `song_progression_results`; `library_progressions.dart`,
 `library_progressions_repository.dart`). A background isolate fills in what is missing. New chords delete the old names,
-and a change of the finder, the known progressions or their numbers makes all songs count as missing. A song counts with
-the chords it shows, Fast or Detailed. Only songs whose chords were already worked out can match, and only progressions
+and a change of the finder, the known progressions or their numbers makes all songs count as missing. Until a song's
+names are there, neither "is" nor "is not" matches it, and the lists say that more songs may come. Export and the car's
+list wait for the names; Play takes the songs on screen, which all match. A song that can't be worked through counts as
+having no name, so it never stops the others. If the whole update fails, nothing waits for it: Export writes no file, and
+the next change or start tries again. A song counts with the chords it shows, Fast or Detailed. Only songs whose chords were already worked out can match, and only progressions
 with a name are listed.
 
 ## How chords and lyrics follow the playing position

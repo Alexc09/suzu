@@ -3,8 +3,15 @@ import 'chord_timeline.dart';
 import 'known_progressions.dart';
 import 'progression_steps.dart';
 
-/// Raise it when a change here or in `progression_steps.dart` can give a song other progressions: the
-/// stored ones are then worked out again (`library_progressions.dart`).
+/// Raise it when a change can give a song other names: the stored ones are then worked out again
+/// (`library_progressions.dart`). Besides this file, these decide the names:
+/// - `progression_steps.dart`, and `chord_quality.dart` (major, minor or neither);
+/// - `chord_timeline.dart` (which chords there are, and how many beats each lasts), with the beats from
+///   `beat_grid.dart`, `steady_tempo.dart` and `smooth_tempo.dart`;
+/// - `song_chords_codec.dart` (how the saved chords are read).
+///
+/// `progression_names_test.dart` fails when one of them gives its made-up songs other names. The known
+/// progressions and the numbers in tuning.json need nothing: they are part of `progressionRulesKey`.
 const int progressionFinderVersion = 1;
 
 /// A part of the song, from its time [start] to [end].

@@ -23,10 +23,9 @@ final smartPlaylistsProvider = StreamProvider<List<SmartPlaylist>>(
   (ref) => ref.watch(smartPlaylistRepositoryProvider).watchAll(),
 );
 
-/// What the rules look at, loaded again when songs, tags, fixes, chords, favourites or ratings change,
-/// and [smartPlaylistPlaysDebounce] after plays. The rule builder's live counts use it with
-/// `songIdsMatchingSmartRules`.
-final smartLibraryProvider = FutureProvider<SmartLibrary>((ref) async {
+/// What the rules look at, but for the chord progressions: loaded again when songs, tags, fixes,
+/// favourites or ratings change, and [smartPlaylistPlaysDebounce] after plays.
+final _libraryWithoutProgressionsProvider = FutureProvider<SmartLibrary>((ref) async {
   final db = ref.watch(databaseProvider);
   final changes = db
       .tableUpdates(
@@ -50,50 +49,129 @@ final smartLibraryProvider = FutureProvider<SmartLibrary>((ref) async {
     plays.cancel();
     playsTimer?.cancel();
   });
-  final repository = ref.watch(smartPlaylistRepositoryProvider);
-  final progressions = await ref.watch(libraryProgressionsProvider.future);
-  return repository.loadLibrary(progressions: progressions);
+  return ref.watch(smartPlaylistRepositoryProvider).loadLibrary();
+});
+
+/// Everything the rules look at. The rule builder's live counts use it with
+/// `songIdsMatchingSmartRules`.
+final smartLibraryProvider = FutureProvider<SmartLibrary>((ref) async {
+  final library = ref.watch(_libraryWithoutProgressionsProvider.future);
+  final progressions = ref.watch(libraryProgressionsProvider.future);
+  return (await library).withProgressions(await progressions);
 });
 
 /// A smart playlist with the songs its rules match now.
 @immutable
 class SmartPlaylistSongs {
-  const SmartPlaylistSongs({required this.playlist, required this.songIds, required this.isSoFar});
+  const SmartPlaylistSongs({
+    required this.playlist,
+    required this.songIds,
+    this.soFar,
+    this.waitingSongCount = 0,
+  });
 
   final SmartPlaylist playlist;
 
   /// By title.
   final List<int> songIds;
 
-  /// "37 songs so far": analysis is running and a rule uses AI tags.
-  final bool isSoFar;
+  /// Why more songs may match later; null: these are all.
+  final SmartSoFar? soFar;
+
+  /// The songs with chords whose progressions are not worked out yet.
+  final int waitingSongCount;
+
+  /// "37 songs so far".
+  bool get isSoFar => soFar != null;
 
   int get songCount => songIds.length;
 }
 
-/// Each smart playlist's song ids (by title), worked out in a background isolate.
-final _smartSongIdsProvider = FutureProvider<Map<int, List<int>>>((ref) async {
+typedef _SmartSongIds = ({Map<int, List<int>> byPlaylistId, int waitingSongCount});
+
+/// The song ids (by title) of the smart playlists without a chord progression rule, worked out in a
+/// background isolate. Chords do not concern them, so new chords do not work them out again.
+final _plainSongIdsProvider = FutureProvider<Map<int, List<int>>>((ref) async {
   final playlists = await ref.watch(smartPlaylistsProvider.future);
+  final library = await ref.watch(_libraryWithoutProgressionsProvider.future);
+  return songIdsOfSmartPlaylistsInBackground([
+    for (final playlist in playlists)
+      if (!playlist.usesProgressions) playlist,
+  ], library);
+});
+
+/// The same of the smart playlists with a chord progression rule. Without any, nothing is loaded.
+final _progressionSongIdsProvider = FutureProvider<_SmartSongIds>((ref) async {
+  final playlists = [
+    for (final playlist in await ref.watch(smartPlaylistsProvider.future))
+      if (playlist.usesProgressions) playlist,
+  ];
+  if (playlists.isEmpty) return (byPlaylistId: const <int, List<int>>{}, waitingSongCount: 0);
   final library = await ref.watch(smartLibraryProvider.future);
-  return songIdsOfSmartPlaylistsInBackground(playlists, library);
+  return (
+    byPlaylistId: await songIdsOfSmartPlaylistsInBackground(playlists, library),
+    waitingSongCount: library.progressions.waitingSongIds.length,
+  );
 });
 
 /// Every smart playlist with its songs, in creation order (Playlists tab, car, Search, Export
 /// all).
 final smartPlaylistSongsProvider = FutureProvider<List<SmartPlaylistSongs>>((ref) async {
   final playlists = await ref.watch(smartPlaylistsProvider.future);
-  final songIds = await ref.watch(_smartSongIdsProvider.future);
+  final plain = await ref.watch(_plainSongIdsProvider.future);
+  final progression = await ref.watch(_progressionSongIdsProvider.future);
   final running = ref.watch(isAnalysisRunningProvider);
+  final isWaiting = progression.waitingSongCount > 0;
+  final hasFailed = isWaiting && ref.watch(hasProgressionsFailedProvider);
   return [
     for (final playlist in playlists)
       SmartPlaylistSongs(
         playlist: playlist,
         // A playlist saved after the last evaluation shows no songs until it is worked out.
-        songIds: songIds[playlist.id] ?? const [],
-        isSoFar: isSmartCountSoFar(playlist.rules, isAnalysisRunning: running),
+        songIds: plain[playlist.id] ?? progression.byPlaylistId[playlist.id] ?? const [],
+        soFar: smartSoFarOf(
+          playlist.rules,
+          isAnalysisRunning: running,
+          isWaitingForProgressions: isWaiting,
+          hasProgressionsFailed: hasFailed,
+        ),
+        waitingSongCount: progression.waitingSongCount,
       ),
   ];
 });
+
+/// The smart playlists for something that takes their songs only once (Export, the car's list): waits
+/// until the chord progressions of every song are worked out, if a playlist has a rule on them. When
+/// that fails, now and once more, it does not wait: those playlists are still [SmartSoFar.progressionsFailed] then.
+///
+/// Listened to while it loads: a provider nobody listens to pauses, so if the songs changed during
+/// the load a plain read's future would never complete.
+Future<List<SmartPlaylistSongs>> readSmartPlaylistsOnce(Ref ref) async {
+  final subscription = ref.listen(smartPlaylistSongsProvider.future, (_, _) {});
+  try {
+    var playlists = await subscription.read();
+    if (playlists.any((playlist) => playlist.soFar == SmartSoFar.progressionsFailed)) {
+      await ref.read(progressionsUpdaterProvider.notifier).bringUpToDate();
+      playlists = await subscription.read();
+    }
+    while (playlists.any((playlist) => playlist.soFar == SmartSoFar.progressions)) {
+      final next = Completer<void>();
+      final changes = ref.listen(smartPlaylistSongsProvider, (_, state) {
+        if (!state.isLoading && !next.isCompleted) next.complete();
+      });
+      try {
+        // Changed since it was read: no need to wait for the next one.
+        if (identical(changes.read().value, playlists)) await next.future;
+      } finally {
+        changes.close();
+      }
+      playlists = await subscription.read();
+    }
+    return playlists;
+  } finally {
+    subscription.close();
+  }
+}
 
 /// One smart playlist with its songs; null when it does not exist (deleted).
 final smartPlaylistSongsByIdProvider = FutureProvider.family<SmartPlaylistSongs?, int>((

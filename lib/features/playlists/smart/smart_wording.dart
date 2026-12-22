@@ -97,6 +97,34 @@ class SmartWording {
     return at <= 0 ? null : styleLabel.substring(0, at);
   }
 
+  /// Why a playlist with [rules] holds no song, when that is not just its rules: a chord progression
+  /// that this version of the app does not know, or songs still to come ([soFar], [analysisText] while
+  /// analysis runs). Null: no such reason.
+  String? noMatchReason(
+    List<SmartRule> rules,
+    SmartSoFar? soFar, {
+    required int waitingSongCount,
+    required String analysisText,
+  }) {
+    final asksForUnknown = rules.any(
+      (rule) =>
+          rule.isReady &&
+          rule.field == SmartField.progression &&
+          !rule.op.isNegative &&
+          !rule.values.any((id) => isKnownProgression(l10n, id)),
+    );
+    if (asksForUnknown) return l10n.progressionUnknownRule;
+    return switch (soFar) {
+      SmartSoFar.progressions || SmartSoFar.progressionsFailed => progressionsWaitMessage(
+        l10n,
+        waitingSongCount,
+        hasFailed: soFar == SmartSoFar.progressionsFailed,
+      ),
+      SmartSoFar.analysis => analysisText,
+      null => null,
+    };
+  }
+
   SmartRuleParts parts(SmartRule rule) {
     final field = rule.field;
     final name = fieldWord(field);

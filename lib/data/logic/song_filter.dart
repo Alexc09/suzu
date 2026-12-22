@@ -1,3 +1,4 @@
+import '../chords/library_progressions.dart';
 import 'package:flutter/foundation.dart';
 
 import '../queries/library_song.dart';
@@ -348,7 +349,7 @@ FilterCounts countFilterChips({
   required Map<int, SongFacts> tagsBySongId,
   required Map<int, int> starsBySongId,
   required FilterSelection selection,
-  Map<int, Set<String>> progressionsBySongId = const {},
+  LibraryProgressions progressions = LibraryProgressions.none,
 }) {
   final addedCounts = {for (final choice in addedYearChoices(songs)) choice: 0};
   final starCounts = {for (var n = 1; n <= filterMaxStars; n++) n: 0};
@@ -366,11 +367,11 @@ FilterCounts countFilterChips({
   for (final song in songs) {
     final tags = tagsBySongId[song.id];
     final stars = starsBySongId[song.id];
-    final progressions = progressionsBySongId[song.id];
+    final names = progressions.namesBySongId[song.id];
     if (stars != null) hasRatedSongs = true;
-    if (progressions != null) {
-      songsWithChordsCount++;
-      for (final name in progressions) {
+    if (progressions.hasChords(song.id)) songsWithChordsCount++;
+    if (names != null) {
+      for (final name in names) {
         progressionCounts.putIfAbsent(name, () => 0);
       }
     }
@@ -380,7 +381,7 @@ FilterCounts countFilterChips({
     }
     if (selection.hasName && !matchesName(song, selection.name)) continue;
     bool passes({FilterGroup? skip}) =>
-        _passesGroups(song, tags, stars, progressions, selection, skip: skip);
+        _passesGroups(song, tags, stars, names, selection, skip: skip);
     if (passes()) matchCount++;
     final yearAdded = yearAddedOf(song);
     if (yearAdded != null && passes(skip: FilterGroup.added)) {
@@ -394,8 +395,8 @@ FilterCounts countFilterChips({
         }
       }
     }
-    if (progressions != null && passes(skip: FilterGroup.progression)) {
-      for (final name in progressions) {
+    if (names != null && passes(skip: FilterGroup.progression)) {
+      for (final name in names) {
         progressionCounts[name] = progressionCounts[name]! + 1;
       }
     }

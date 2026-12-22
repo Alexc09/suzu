@@ -262,10 +262,34 @@ class SmartRule {
 bool smartRulesUseAiTags(Iterable<SmartRule> rules) =>
     rules.any((rule) => rule.isReady && rule.field.ai);
 
-/// "so far" after a count: analysis is running and a rule uses AI tags, so more songs may
-/// match later.
-bool isSmartCountSoFar(Iterable<SmartRule> rules, {required bool isAnalysisRunning}) =>
-    isAnalysisRunning && smartRulesUseAiTags(rules);
+/// Whether any finished rule of [rules] looks at the songs' chord progressions.
+bool smartRulesUseProgressions(Iterable<SmartRule> rules) =>
+    rules.any((rule) => rule.isReady && rule.field == SmartField.progression);
+
+/// Why a smart playlist's count says "so far": more songs may match later.
+enum SmartSoFar {
+  /// Analysis is running and a rule uses AI tags.
+  analysis,
+
+  /// A rule uses chord progressions, and some songs with chords still wait for their names.
+  progressions,
+
+  /// The same, but working the names out failed: nothing is at work on them now.
+  progressionsFailed,
+}
+
+/// Null: the count is final. [isWaitingForProgressions]: some songs with chords have no names yet.
+SmartSoFar? smartSoFarOf(
+  Iterable<SmartRule> rules, {
+  required bool isAnalysisRunning,
+  required bool isWaitingForProgressions,
+  required bool hasProgressionsFailed,
+}) {
+  if (isWaitingForProgressions && smartRulesUseProgressions(rules)) {
+    return hasProgressionsFailed ? SmartSoFar.progressionsFailed : SmartSoFar.progressions;
+  }
+  return isAnalysisRunning && smartRulesUseAiTags(rules) ? SmartSoFar.analysis : null;
+}
 
 /// A saved smart playlist.
 @immutable
@@ -289,6 +313,7 @@ class SmartPlaylist {
   final SongSortChoice? sort;
 
   bool get usesAiTags => smartRulesUseAiTags(rules);
+  bool get usesProgressions => smartRulesUseProgressions(rules);
 
   @override
   bool operator ==(Object other) =>

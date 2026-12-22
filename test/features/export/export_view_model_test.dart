@@ -105,17 +105,18 @@ void main() {
   });
 
   group('smart playlists', () {
-    SmartPlaylistSongs smart(int id, String name, List<int> songIds) => SmartPlaylistSongs(
-      playlist: SmartPlaylist(
-        id: id,
-        name: name,
-        rules: const [],
-        createdAt: DateTime(2026),
-        updatedAt: DateTime(2026),
-      ),
-      songIds: songIds,
-      isSoFar: false,
-    );
+    SmartPlaylistSongs smart(int id, String name, List<int> songIds, {SmartSoFar? soFar}) =>
+        SmartPlaylistSongs(
+          playlist: SmartPlaylist(
+            id: id,
+            name: name,
+            rules: const [],
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+          songIds: songIds,
+          soFar: soFar,
+        );
 
     ProviderContainer containerWith({required bool isAiOn}) => ProviderContainer(
       overrides: [
@@ -147,6 +148,27 @@ void main() {
       expect(state.hasSnapshots, isFalse);
     });
 
+    test('names that could not be worked out: no file rather than a wrong one', () async {
+      for (final selection in const [ExportSmartPlaylist(1), ExportAllPlaylists()]) {
+        final smartContainer = ProviderContainer(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            playlistFileExporterProvider.overrideWithValue(exporter),
+            aiEnabledProvider.overrideWithValue(true),
+            smartPlaylistSongsProvider.overrideWith(
+              (ref) async => [
+                smart(1, 'Axis', [songIds[0]], soFar: SmartSoFar.progressionsFailed),
+              ],
+            ),
+          ],
+        );
+        addTearDown(smartContainer.dispose);
+        final sub = smartContainer.listen(exportViewModelProvider(request(selection)), (_, _) {});
+        await _settle();
+        expect(sub.read().loadError, isA<StateError>(), reason: '$selection');
+      }
+    });
+
     test('a deleted smart playlist fails to load', () async {
       final smartContainer = containerWith(isAiOn: true);
       addTearDown(smartContainer.dispose);
@@ -174,10 +196,10 @@ void main() {
         await _settle();
 
         final state = sub.read();
-        expect([for (final f in state.files) f.fileName], [
-          'Road trip.m3u8',
-          if (isAiOn) 'Calm evenings.m3u8',
-        ]);
+        expect(
+          [for (final f in state.files) f.fileName],
+          ['Road trip.m3u8', if (isAiOn) 'Calm evenings.m3u8'],
+        );
         expect(state.hasSnapshots, isAiOn);
         expect(state.isSnapshot, isFalse);
       });

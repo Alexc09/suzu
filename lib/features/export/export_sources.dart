@@ -130,6 +130,7 @@ class ExportSources {
         if (smart == null) {
           throw StateError('No smart playlist with id $smartPlaylistId.');
         }
+        _checkComplete([smart]);
         return [
           _list(
             smart.playlist.name,
@@ -151,6 +152,7 @@ class ExportSources {
           (idsByPlaylist[entry.playlistId] ??= []).add(entry.songId);
         }
         final smart = isAiOn ? await smartPlaylists() : const <SmartPlaylistSongs>[];
+        _checkComplete(smart);
         final smartSongs = await _songsById({for (final p in smart) ...p.songIds});
         return [
           for (final MapEntry(key: id, value: ids) in idsByPlaylist.entries)
@@ -160,6 +162,14 @@ class ExportSources {
                 when list.songs.isNotEmpty)
               list,
         ];
+    }
+  }
+
+  /// Some songs' chord progressions could not be worked out, so songs may be missing: no file is better
+  /// than a wrong one.
+  void _checkComplete(List<SmartPlaylistSongs> playlists) {
+    if (playlists.any((playlist) => playlist.soFar == SmartSoFar.progressionsFailed)) {
+      throw StateError('The chord progressions are not worked out.');
     }
   }
 

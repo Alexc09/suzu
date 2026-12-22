@@ -410,13 +410,16 @@ void main() {
       final plain = [
         _list(SmartField.artist, ['Kim']),
       ];
-      expect(isSmartCountSoFar(ai, isAnalysisRunning: true), isTrue);
-      expect(isSmartCountSoFar(ai, isAnalysisRunning: false), isFalse);
-      expect(isSmartCountSoFar(plain, isAnalysisRunning: true), isFalse);
-      expect(
-        isSmartCountSoFar([_list(SmartField.mood, const [])], isAnalysisRunning: true),
-        isFalse,
+      SmartSoFar? soFar(List<SmartRule> rules, {bool isRunning = true}) => smartSoFarOf(
+        rules,
+        isAnalysisRunning: isRunning,
+        isWaitingForProgressions: false,
+        hasProgressionsFailed: false,
       );
+      expect(soFar(ai), SmartSoFar.analysis);
+      expect(soFar(ai, isRunning: false), isNull);
+      expect(soFar(plain), isNull);
+      expect(soFar([_list(SmartField.mood, const [])]), isNull);
     });
   });
 

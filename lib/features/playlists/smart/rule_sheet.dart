@@ -12,7 +12,8 @@ import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/analysis/analysis_running.dart';
-import '../../../data/chords/library_progressions_repository.dart' show progressionsUpdaterProvider;
+import '../../../data/chords/library_progressions_repository.dart'
+    show hasProgressionsFailedProvider;
 import '../../../data/chords/known_progressions.dart' show KnownProgression;
 import '../../../data/providers.dart' show knownProgressionsProvider, tuningProvider;
 import '../../../data/smart_playlist_providers.dart';
@@ -202,10 +203,14 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
         style: style,
       );
     }
-    final isSoFar = isSmartCountSoFar([
-      ...widget.otherRules,
-      _draft.rule,
-    ], isAnalysisRunning: running);
+    final isSoFar =
+        smartSoFarOf(
+          [...widget.otherRules, _draft.rule],
+          isAnalysisRunning: running,
+          isWaitingForProgressions: library.progressions.waitingSongIds.isNotEmpty,
+          hasProgressionsFailed: ref.watch(hasProgressionsFailedProvider),
+        ) !=
+        null;
     return Semantics(
       liveRegion: true,
       child: Text.rich(
@@ -225,7 +230,9 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     );
   }
 
-  Widget _choiceCard(SmartWording wording) => OptionList(top: AppSpacing.xs, bottom: 0,
+  Widget _choiceCard(SmartWording wording) => OptionList(
+    top: AppSpacing.xs,
+    bottom: 0,
     children: [
       for (final value in _field.choices!)
         _ValueRow(
@@ -237,11 +244,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     ],
   );
 
-  List<Widget> _listValues(
-    SmartWording wording,
-    SmartLibrary library, {
-    required bool isLoading,
-  }) {
+  List<Widget> _listValues(SmartWording wording, SmartLibrary library, {required bool isLoading}) {
     final l10n = wording.l10n;
     final colors = context.colors;
     final isProgression = _field == SmartField.progression;
@@ -261,8 +264,8 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
             l10n,
             songsWithChordsCount: library.progressions.songsWithChordsCount,
             hasProgressions: listed.rows.isNotEmpty,
-            isWorking:
-                library.progressions.waitingSongCount > 0 && ref.watch(progressionsUpdaterProvider),
+            waitingSongCount: library.progressions.waitingSongIds.length,
+            hasFailed: ref.watch(hasProgressionsFailedProvider),
           )
         : null;
     return [
@@ -287,7 +290,9 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
           ),
         )
       else
-        OptionList(top: AppSpacing.xs, bottom: 0,
+        OptionList(
+          top: AppSpacing.xs,
+          bottom: 0,
           children: [
             for (final value in listed.rows)
               _ValueRow(

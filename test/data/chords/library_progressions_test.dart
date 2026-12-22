@@ -19,6 +19,28 @@ class _FastSetting extends ChordsSettingsController {
   ChordsSettings build() => const ChordsSettings();
 }
 
+/// Breaks the first song that is compared with it.
+class _ThrowsOnce extends KnownProgression {
+  _ThrowsOnce()
+    : super(
+        name: 'broken',
+        steps: const [
+          (semitones: 1, isMinor: true),
+          (semitones: 3, isMinor: true),
+          (semitones: 6, isMinor: true),
+        ],
+      );
+
+  bool _hasThrown = false;
+
+  @override
+  bool get isChain {
+    if (_hasThrown) return false;
+    _hasThrown = true;
+    throw StateError('broken');
+  }
+}
+
 const _tuning = ChordProgressionTuning();
 final _axis = times(12, 'C G Am F');
 final _turnaround = times(12, 'C Am Dm G');
@@ -41,7 +63,7 @@ void main() {
   Future<Map<int, Set<String>>> namesAfterUpdate({ChordModel setting = ChordModel.fast}) async {
     await repository().bringUpToDate();
     final loaded = await repository().load(setting);
-    expect(loaded.waitingSongCount, 0);
+    expect(loaded.waitingSongIds, isEmpty);
     return loaded.namesBySongId;
   }
 
@@ -50,7 +72,9 @@ void main() {
     await seedChords(db, ids[1], times(12, 'C Dm Em F'));
     await seedChords(db, ids[2], '');
     final before = await repository().load(ChordModel.fast);
-    expect((before.songsWithChordsCount, before.waitingSongCount), (3, 3));
+    expect(before.songsWithChordsCount, 3);
+    expect(before.waitingSongIds, {ids[0], ids[1], ids[2]});
+    expect(before.namesBySongId, isEmpty, reason: 'not worked out is not the same as no name');
     expect(await namesAfterUpdate(), {
       ids[0]: {'axis'},
       ids[1]: <String>{},
@@ -103,12 +127,49 @@ void main() {
         ),
     ];
     final other = repository(known: renamed);
-    expect((await other.load(ChordModel.fast)).waitingSongCount, 1);
+    expect((await other.load(ChordModel.fast)).waitingSongIds, {ids[0]});
     await other.bringUpToDate();
     expect((await other.load(ChordModel.fast)).namesBySongId[ids[0]], {'pop'});
     expect(await db.select(db.songProgressionResults).get(), hasLength(1));
     const strict = ChordProgressionTuning(minShare: 0.9);
-    expect((await repository(tuning: strict).load(ChordModel.fast)).waitingSongCount, 1);
+    expect((await repository(tuning: strict).load(ChordModel.fast)).waitingSongIds, {ids[0]});
+  });
+
+  test('a song that can not be worked through has no names and stops no other', () async {
+    SavedChordsText song(int id) => (
+      songId: id,
+      model: ChordModel.fast,
+      songDurationMs: 200000,
+      chordsJson: chordsJsonOf(_axis),
+    );
+    final names = await progressionNamesInBackground(
+      [song(1), song(2)],
+      [_ThrowsOnce(), ...realKnownProgressions],
+      _tuning,
+    );
+    expect(names, [
+      <String>{},
+      {'axis'},
+    ]);
+  });
+
+  test('a change that gives the same progressions is not sent again', () async {
+    await seedChords(db, ids[0], _axis);
+    await repository().bringUpToDate();
+    final seen = <LibraryProgressions>[];
+    final subscription = repository().watch(ChordModel.fast).listen(seen.add);
+    addTearDown(subscription.cancel);
+    Future<void> hideSong(int id) async {
+      await db.customUpdate('UPDATE songs SET is_missing = 1 WHERE id = $id', updates: {db.songs});
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await db.chordQueries.savePick(ids[0], ChordModel.fast);
+    await hideSong(ids[3]);
+    expect(seen, hasLength(1));
+    await hideSong(ids[0]);
+    expect(seen, hasLength(2));
   });
 
   test('names of chords that were replaced meanwhile are not saved', () async {
@@ -134,7 +195,7 @@ void main() {
     container.listen(libraryProgressionsProvider, (_, next) => seen = next.value);
     Future<void> waitFor(Map<int, Set<String>> names) async {
       for (var i = 0; i < 200; i++) {
-        if (seen?.waitingSongCount == 0 && '${seen!.namesBySongId}' == '$names') return;
+        if (seen?.waitingSongIds.isEmpty == true && '${seen!.namesBySongId}' == '$names') return;
         await Future<void>.delayed(const Duration(milliseconds: 25));
       }
       fail('Still ${seen?.namesBySongId}, not $names');

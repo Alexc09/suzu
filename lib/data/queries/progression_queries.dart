@@ -11,42 +11,50 @@ import '../database/app_database.dart';
 extension ProgressionQueries on AppDatabase {
   /// Every chord result the app can show, of the songs whose files are on the phone, in the order of
   /// the songs. Without the chords themselves, which are long.
-  Future<List<SavedProgressions>> savedProgressions(String rulesKey) async {
+  Future<List<SavedProgressions>> savedProgressions(String rulesKey) async =>
+      _savedProgressionsOf(await _savedProgressionRows(rulesKey).get());
+
+  /// [savedProgressions], again after each change of songs, chords, picks or names.
+  Stream<List<SavedProgressions>> watchSavedProgressions(String rulesKey) =>
+      _savedProgressionRows(rulesKey).watch().map(_savedProgressionsOf);
+
+  JoinedSelectStatement<HasResultSet, dynamic> _savedProgressionRows(String rulesKey) {
     final chords = songChordResults;
     final progressions = songProgressionResults;
-    final query =
-        selectOnly(chords).join([
-            innerJoin(songs, songs.id.equalsExp(chords.songId), useColumns: false),
-            leftOuterJoin(
-              progressions,
-              progressions.songId.equalsExp(chords.songId) &
-                  progressions.model.equalsExp(chords.model) &
-                  progressions.rulesKey.equals(rulesKey),
-              useColumns: false,
-            ),
-            leftOuterJoin(
-              songChordPicks,
-              songChordPicks.songId.equalsExp(chords.songId),
-              useColumns: false,
-            ),
-          ])
-          ..addColumns([
-            chords.songId,
-            chords.model,
-            chords.modelVersion,
-            chords.songDurationMs,
-            songs.durationMs,
-            songChordPicks.model,
-            progressions.songId,
-            progressions.namesJson,
-          ])
-          ..where(songs.isMissing.equals(false))
-          ..orderBy([
-            OrderingTerm(expression: chords.songId),
-            OrderingTerm(expression: chords.model),
-          ]);
+    return selectOnly(chords).join([
+        innerJoin(songs, songs.id.equalsExp(chords.songId), useColumns: false),
+        leftOuterJoin(
+          progressions,
+          progressions.songId.equalsExp(chords.songId) &
+              progressions.model.equalsExp(chords.model) &
+              progressions.rulesKey.equals(rulesKey),
+          useColumns: false,
+        ),
+        leftOuterJoin(
+          songChordPicks,
+          songChordPicks.songId.equalsExp(chords.songId),
+          useColumns: false,
+        ),
+      ])
+      ..addColumns([
+        chords.songId,
+        chords.model,
+        chords.modelVersion,
+        chords.songDurationMs,
+        songs.durationMs,
+        songChordPicks.model,
+        progressions.songId,
+        progressions.namesJson,
+      ])
+      ..where(songs.isMissing.equals(false))
+      ..orderBy([OrderingTerm(expression: chords.songId), OrderingTerm(expression: chords.model)]);
+  }
+
+  List<SavedProgressions> _savedProgressionsOf(List<TypedResult> rows) {
+    final chords = songChordResults;
+    final progressions = songProgressionResults;
     return [
-      for (final row in await query.get())
+      for (final row in rows)
         if (isChordResultUsable(
           row.readWithConverter<ChordModel, String>(chords.model)!,
           modelVersion: row.read(chords.modelVersion)!,

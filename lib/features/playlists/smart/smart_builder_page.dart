@@ -11,6 +11,8 @@ import '../../../core/widgets/option_rows.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/analysis/analysis_running.dart';
+import '../../../data/chords/library_progressions_repository.dart'
+    show hasProgressionsFailedProvider;
 import '../../../data/smart_playlist_providers.dart';
 import '../playlist_names.dart';
 import 'add_rule_sheet.dart';
@@ -202,7 +204,13 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> {
                   SmartBuilderPreview(
                     matches: matches,
                     library: library,
-                    isSoFar: isSmartCountSoFar(state.rules, isAnalysisRunning: isAnalysisRunning),
+                    rules: state.rules,
+                    soFar: smartSoFarOf(
+                      state.rules,
+                      isAnalysisRunning: isAnalysisRunning,
+                      isWaitingForProgressions: library.progressions.waitingSongIds.isNotEmpty,
+                      hasProgressionsFailed: ref.watch(hasProgressionsFailedProvider),
+                    ),
                     listName: state.name.trim().isEmpty ? l10n.smartNew : state.name.trim(),
                   ),
               ],
