@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../../platform/models.dart';
 import '../config/tuning.dart';
 import 'eq_math.dart';
@@ -134,6 +136,60 @@ class SoundEdits {
   OutputSound setLevelling(OutputSound sound, bool isOn) => sound.copyWith(isLevellingOn: isOn);
 
   OutputSound setTarget(OutputSound sound, double lufs) => sound.copyWith(targetLufs: lufs);
+
+  /// [now] without the change from [before] to [after]: what was changed since stays, also the other
+  /// points when the change took one away. A ready-made sound that no longer plays as it was is
+  /// Custom.
+  OutputSound takeBack({
+    required OutputSound before,
+    required OutputSound after,
+    required OutputSound now,
+  }) {
+    T kept<T>(T Function(OutputSound) of) => of(before) == of(after) ? of(now) : of(before);
+    final isAutoEqKept =
+        before.autoEqId == after.autoEqId && listEquals(before.autoEqFilters, after.autoEqFilters);
+    final correction = isAutoEqKept ? now : before;
+    final restored = now
+        .withAutoEq(correction.autoEqId, correction.autoEqFilters)
+        .copyWith(
+          isEqOn: kept((s) => s.isEqOn),
+          preset: kept((s) => s.preset),
+          bassDb: kept((s) => s.bassDb),
+          trebleDb: kept((s) => s.trebleDb),
+          points: _pointsTakenBack(before, after, now.points),
+          isPreampAuto: kept((s) => s.isPreampAuto),
+          preampDb: kept((s) => s.preampDb),
+          isLevellingOn: kept((s) => s.isLevellingOn),
+          targetLufs: kept((s) => s.targetLufs),
+        );
+    bool soundsAs(OutputSound other) =>
+        restored.preset == other.preset &&
+        restored.bassDb == other.bassDb &&
+        restored.trebleDb == other.trebleDb &&
+        listEquals(restored.points, other.points);
+    return soundsAs(before) || soundsAs(now)
+        ? restored
+        : restored.copyWith(preset: OutputSound.customPreset);
+  }
+
+  List<EqPoint> _pointsTakenBack(OutputSound before, OutputSound after, List<EqPoint> now) {
+    if (listEquals(before.points, after.points)) return now;
+    // A ready-made sound replaces every point; only an edit by hand takes one away.
+    final isEditedByHand = after.preset == OutputSound.customPreset;
+    final removed = isEditedByHand ? _removedIndex(before.points, after.points) : null;
+    return removed == null || now.length >= tuning.maxPoints
+        ? before.points
+        : ([...now]..insert(math.min(removed, now.length), before.points[removed]));
+  }
+
+  /// Where the one point was that [after] does not have; null for any other change.
+  static int? _removedIndex(List<EqPoint> before, List<EqPoint> after) {
+    if (after.length != before.length - 1) return null;
+    for (var i = 0; i < before.length; i++) {
+      if (listEquals([...before]..removeAt(i), after)) return i;
+    }
+    return null;
+  }
 
   /// The settings [output] starts with (Kotlin `DefaultOutputSounds`): levelling on for every
   /// output (user 2026-12-06); Phone speaker Vocal; Wired flat; USB with the equalizer off; any

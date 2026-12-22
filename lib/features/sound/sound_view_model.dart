@@ -22,6 +22,7 @@ export 'sound_page_state.dart';
 class SoundViewModel extends Notifier<SoundPageState> {
   late SoundService _service;
   StreamSubscription<SoundState>? _events;
+  late Future<void> _loading;
   final Set<String> _sendingIds = {};
   final Map<String, SoundOutput> _waiting = {};
 
@@ -30,7 +31,7 @@ class SoundViewModel extends Notifier<SoundPageState> {
     _service = ref.watch(soundServiceProvider);
     _events = _service.states.listen(_onEngineState);
     ref.onDispose(() => _events?.cancel());
-    unawaited(_load());
+    _loading = _load();
     return SoundPageState.loading;
   }
 
@@ -43,7 +44,7 @@ class SoundViewModel extends Notifier<SoundPageState> {
     final active = read.activeOutput;
     state = SoundPageState(
       sound: read,
-      selectedOutputId: read.activeOutputId,
+      selectedOutputId: SoundPageState.shownOutputId(read, read.activeOutputId),
       view: isAdvanced ? SoundView.advanced : SoundView.simple,
       newDeviceNoticeId: active != null && active.isNew ? active.id : null,
     );
@@ -66,9 +67,12 @@ class SoundViewModel extends Notifier<SoundPageState> {
     final active = merged.activeOutput;
     final hasNewDevice =
         active != null && active.isNew && previous.activeOutputId != merged.activeOutputId;
-    var selected = state.selectedOutputId;
-    if (hasNewDevice || selected == previous.activeOutputId) selected = merged.activeOutputId;
-    if (selected == null || merged.outputById(selected) == null) selected = merged.activeOutputId;
+    final isFollowing =
+        previous.activeOutput == null || state.selectedOutputId == previous.activeOutputId;
+    final selected = SoundPageState.shownOutputId(
+      merged,
+      hasNewDevice || isFollowing ? merged.activeOutputId : state.selectedOutputId,
+    );
     state = SoundPageState(
       sound: merged,
       selectedOutputId: selected,
@@ -174,7 +178,8 @@ class SoundViewModel extends Notifier<SoundPageState> {
       await _reload();
       return null;
     }
-    if (!ref.mounted) return SoundUndo(output);
+    final undo = SoundUndo(output);
+    if (!ref.mounted) return undo;
     final current = state.sound!;
     state = state.copyWith(
       sound: SoundState(
@@ -186,20 +191,28 @@ class SoundViewModel extends Notifier<SoundPageState> {
           : state.selectedOutputId,
       selectedPointIndex: state.selectedOutputId == outputId ? () => null : null,
     );
-    return SoundUndo(output);
+    return undo;
   }
 
-  /// Puts back the settings [undo] holds; a forgotten device comes back in its old place.
+  /// Takes back only what [undo]'s own change did; a forgotten device comes back in its old place.
+  /// The page can have been closed, and opened again, since that change: call it on the view model
+  /// that is alive now, and keep that one alive until this is done.
   Future<void> undo(SoundUndo undo) async {
-    final before = undo.before;
-    // Undo may come from a snackbar after the page closed: then only the engine is told.
-    final wasForgotten = ref.mounted && state.sound?.outputById(before.id) == null;
-    if (ref.mounted && !wasForgotten) {
-      _replace(before.copyWith(isNew: false));
+    await _loading;
+    if (!ref.mounted) return;
+    final SoundUndo(:before, :after) = undo;
+    final now = state.sound?.outputById(before.id);
+    final restored = now == null || after == null
+        ? before
+        : now.copyWith(
+            sound: edits.takeBack(before: before.sound, after: after, now: now.sound),
+          );
+    if (now != null) {
+      _replace(restored.copyWith(isNew: false));
       state = state.copyWith(selectedOutputId: before.id, selectedPointIndex: () => null);
     }
-    await _save(before);
-    if (wasForgotten && ref.mounted) {
+    await _save(restored);
+    if (now == null && ref.mounted) {
       await _reload();
       if (ref.mounted) selectOutput(before.id);
     }
@@ -212,7 +225,7 @@ class SoundViewModel extends Notifier<SoundPageState> {
     if (changed == output) return null;
     _replace(changed);
     unawaited(_save(changed));
-    return SoundUndo(output);
+    return SoundUndo(output, after: changed.sound);
   }
 
   void _replace(SoundOutput output) {
@@ -248,9 +261,10 @@ class SoundViewModel extends Notifier<SoundPageState> {
   Future<void> _reload() async {
     final read = await _service.read();
     if (!ref.mounted) return;
-    var selected = state.selectedOutputId;
-    if (selected == null || read.outputById(selected) == null) selected = read.activeOutputId;
-    state = state.copyWith(sound: read, selectedOutputId: selected);
+    state = state.copyWith(
+      sound: read,
+      selectedOutputId: SoundPageState.shownOutputId(read, state.selectedOutputId),
+    );
   }
 }
 
