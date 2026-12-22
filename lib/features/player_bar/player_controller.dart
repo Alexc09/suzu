@@ -296,12 +296,13 @@ class PlayerController extends Notifier<PlaybackSession> {
       case ShuffleKind.random:
         return randomOrder(songIds, random);
       case ShuffleKind.similarity:
-        final tuning = ref.read(tuningProvider).queue;
+        final tuning = ref.read(tuningProvider);
         return similarityOrderInBackground(
           matrix: await ref.read(soundRepositoryProvider).embeddingMatrix(),
           songIds: songIds,
-          pickFromTop: tuning.similarityShuffleTopCount,
-          fitInPercent: tuning.similarityShuffleFitInPercent,
+          pickFromTop: tuning.queue.similarityShuffleTopCount,
+          fitInPercent: tuning.queue.similarityShuffleFitInPercent,
+          twinSimilarity: tuning.mixes.duplicateSimilarity,
           randomSeed: random.nextInt(_maxRandomSeed),
           startSongId: startSongId,
         );

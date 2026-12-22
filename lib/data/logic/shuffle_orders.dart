@@ -19,12 +19,16 @@ List<int> randomOrder(List<int> songIds, Random random) => [...songIds]..shuffle
 ///    nowhere so far; in one row at the end they would jump from song to song.
 /// 2. They go, in random order, each into the place between two songs where it fits best.
 ///
+/// Twins are kept apart: the same song listed twice, or two recordings that are at least
+/// [twinSimilarity] similar. They play one right after the other only when no other place is left.
+///
 /// Songs without AI tags go at the end, in random order. Each entry of [songIds] is used once.
 List<int> similarityOrder({
   required EmbeddingMatrix matrix,
   required List<int> songIds,
   required int pickFromTop,
   required int fitInPercent,
+  required double twinSimilarity,
   required Random random,
   int? startSongId,
 }) {
@@ -49,20 +53,20 @@ List<int> similarityOrder({
       ? startSongId
       : remaining.removeAt(startIndex >= 0 ? startIndex : random.nextInt(remaining.length));
 
-  final path = _SimilarityPath(matrix, start, remaining);
+  final path = _SimilarityPath(matrix, start, remaining, twinSimilarity);
   final fitInCount = remaining.length * fitInPercent ~/ 100;
   // A place between two songs needs two songs.
   while (path.remaining.isNotEmpty && (path.length < 2 || path.remaining.length > fitInCount)) {
-    path.addSimilar(pickFromTop, random);
+    if (!path.addSimilar(pickFromTop, random)) break;
   }
-  path.fitInRemaining(random);
+  path.fitInRemaining(random, canChangeStart: startSongId == null);
   return [...path.songIds.skip(startsOutside ? 1 : 0), ...untagged];
 }
 
 /// The order while [similarityOrder] builds it. Songs are numbered: 0 is the start song, the
 /// others follow in list order.
 class _SimilarityPath {
-  _SimilarityPath(this._matrix, int startSongId, List<int> others)
+  _SimilarityPath(this._matrix, int startSongId, List<int> others, this._twinSimilarity)
     : _rows = [_matrix.rowOf(startSongId), for (final id in others) _matrix.rowOf(id)],
       remaining = [for (var i = 1; i <= others.length; i++) i] {
     _coarse = _CoarseSimilarity(_matrix, _rows);
@@ -72,6 +76,7 @@ class _SimilarityPath {
   static const int _shortlistCount = 48;
 
   final EmbeddingMatrix _matrix;
+  final double _twinSimilarity;
   final List<int> _rows;
   late final _CoarseSimilarity _coarse;
 
@@ -88,50 +93,104 @@ class _SimilarityPath {
 
   double _similarity(int a, int b) => _matrix.dotRows(_rows[a], _rows[b]);
 
+  bool _isSameSong(int a, int b) => _rows[a] == _rows[b];
+
+  /// Whether [a] and [b], which are [similarity] similar, are one song or one recording.
+  bool _areTwins(int a, int b, double similarity) =>
+      _isSameSong(a, b) || similarity >= _twinSimilarity;
+
   /// Adds one of the [pickFromTop] remaining songs most similar to the last one, at random.
-  void addSimilar(int pickFromTop, Random random) {
+  /// Twins of the last one are left out; when nothing else remains it adds none and returns false.
+  bool addSimilar(int pickFromTop, Random random) {
     final last = _songs.last;
     final shortlist = _Best(max(_shortlistCount, pickFromTop));
     for (var i = 0; i < remaining.length; i++) {
+      if (_isSameSong(last, remaining[i])) continue;
       shortlist.offer(i, _coarse.between(last, remaining[i]));
     }
-    final best = _Best(pickFromTop);
-    for (var i = 0; i < shortlist.count; i++) {
-      final index = shortlist.items[i];
-      best.offer(index, _similarity(last, remaining[index]));
+    var best = _mostSimilar(shortlist.kept, pickFromTop);
+    if (best.count == 0 && shortlist.isFull) {
+      best = _mostSimilar(Iterable.generate(remaining.length), pickFromTop);
     }
+    if (best.count == 0) return false;
     final pick = random.nextInt(best.count);
     _links.add(best.scores[pick]);
     _songs.add(remaining.removeAt(best.items[pick]));
+    return true;
   }
 
-  /// Puts each remaining song, in random order, between the two neighbours where the
-  /// similarities gain most (or lose least). Never after the last song: a song unlike all others
-  /// costs least there, so the odd songs would gather at the end again.
-  void fitInRemaining(Random random) {
+  /// The [count] best of these [indexes] of [remaining], compared exactly with the last song.
+  _Best _mostSimilar(Iterable<int> indexes, int count) {
+    final last = _songs.last;
+    final best = _Best(count);
+    for (final index in indexes) {
+      final similarity = _similarity(last, remaining[index]);
+      if (!_areTwins(last, remaining[index], similarity)) best.offer(index, similarity);
+    }
+    return best;
+  }
+
+  /// Puts each remaining song, in random order, between two neighbours ([_fitIn]). Not after the
+  /// last song: a song unlike all others costs least there, so the odd songs would gather at the
+  /// end again.
+  ///
+  /// A song with a twin at every place waits until the others are in. When there is still no
+  /// place it goes last, or first if that keeps it from its twin and [canChangeStart].
+  void fitInRemaining(Random random, {required bool canChangeStart}) {
     remaining.shuffle(random);
+    final waiting = <int>[];
     for (final song in remaining) {
-      final shortlist = _Best(_shortlistCount);
-      var toLeft = _coarse.between(song, _songs.first);
-      for (var i = 0; i < _links.length; i++) {
-        final toRight = _coarse.between(song, _songs[i + 1]);
-        shortlist.offer(i, toLeft + toRight - _links[i]);
-        toLeft = toRight;
-      }
-      final best = _Best(1);
-      for (var i = 0; i < shortlist.count; i++) {
-        final place = shortlist.items[i];
-        best.offer(
-          place,
-          _similarity(song, _songs[place]) + _similarity(song, _songs[place + 1]) - _links[place],
-        );
-      }
-      final place = best.items.first;
-      _links[place] = _similarity(song, _songs[place]);
-      _links.insert(place + 1, _similarity(song, _songs[place + 1]));
-      _songs.insert(place + 1, song);
+      if (!_fitIn(song)) waiting.add(song);
+    }
+    for (final song in waiting) {
+      if (_fitIn(song)) continue;
+      final toFirst = _similarity(song, _songs.first);
+      final toLast = _similarity(song, _songs.last);
+      final goesFirst =
+          canChangeStart &&
+          _areTwins(song, _songs.last, toLast) &&
+          !_areTwins(song, _songs.first, toFirst);
+      _songs.insert(goesFirst ? 0 : _songs.length, song);
+      _links.insert(goesFirst ? 0 : _links.length, goesFirst ? toFirst : toLast);
     }
     remaining.clear();
+  }
+
+  /// Puts [song] between the two neighbours where the similarities gain most (or lose least), but
+  /// not beside a twin. Returns false when there is no such place.
+  bool _fitIn(int song) {
+    final shortlist = _Best(_shortlistCount);
+    var toLeft = _coarse.between(song, _songs.first);
+    for (var i = 0; i < _links.length; i++) {
+      final toRight = _coarse.between(song, _songs[i + 1]);
+      if (!_isSameSong(song, _songs[i]) && !_isSameSong(song, _songs[i + 1])) {
+        shortlist.offer(i, toLeft + toRight - _links[i]);
+      }
+      toLeft = toRight;
+    }
+    var place = _bestPlace(song, shortlist.kept);
+    if (place == null && shortlist.isFull) {
+      place = _bestPlace(song, Iterable.generate(_links.length));
+    }
+    if (place == null) return false;
+    _links[place] = _similarity(song, _songs[place]);
+    _links.insert(place + 1, _similarity(song, _songs[place + 1]));
+    _songs.insert(place + 1, song);
+    return true;
+  }
+
+  /// The best of these [places] for [song], compared exactly. Place 0 is after the first song.
+  int? _bestPlace(int song, Iterable<int> places) {
+    final best = _Best(1);
+    for (final place in places) {
+      final left = _songs[place];
+      final right = _songs[place + 1];
+      final toLeft = _similarity(song, left);
+      final toRight = _similarity(song, right);
+      if (_areTwins(song, left, toLeft) || _areTwins(song, right, toRight)) continue;
+      best.offer(place, toLeft + toRight - _links[place]);
+    }
+    return best.count == 0 ? null : best.items.first;
   }
 }
 
@@ -144,6 +203,11 @@ class _Best {
   final Int32List items;
   final Float64List scores;
   int count = 0;
+
+  bool get isFull => count == size;
+
+  /// The items kept, best first.
+  Iterable<int> get kept => items.take(count);
 
   void offer(int item, double score) {
     if (count == size && score <= scores[count - 1]) return;
@@ -201,6 +265,7 @@ Future<List<int>> similarityOrderInBackground({
   required List<int> songIds,
   required int pickFromTop,
   required int fitInPercent,
+  required double twinSimilarity,
   required int randomSeed,
   int? startSongId,
 }) => Isolate.run(
@@ -209,6 +274,7 @@ Future<List<int>> similarityOrderInBackground({
     songIds: songIds,
     pickFromTop: pickFromTop,
     fitInPercent: fitInPercent,
+    twinSimilarity: twinSimilarity,
     random: Random(randomSeed),
     startSongId: startSongId,
   ),

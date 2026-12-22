@@ -20,15 +20,14 @@ import 'package:music_player/data/logic/similarity.dart';
 
 typedef _Order = List<int> Function(EmbeddingMatrix matrix, int startSongId, Random random);
 
-final _tuning = _readQueueTuning();
-final int _topCount = _tuning['similarityShuffleTopCount'] as int;
-final int _fitInPercent = _tuning['similarityShuffleFitInPercent'] as int;
-
 /// The app's own numbers.
-Map<String, Object?> _readQueueTuning() {
-  final tuning = jsonDecode(File('assets/config/tuning.json').readAsStringSync());
-  return (tuning as Map<String, Object?>)['queue'] as Map<String, Object?>;
-}
+final _tuning =
+    jsonDecode(File('assets/config/tuning.json').readAsStringSync()) as Map<String, Object?>;
+final _queueTuning = _tuning['queue'] as Map<String, Object?>;
+final int _topCount = _queueTuning['similarityShuffleTopCount'] as int;
+final int _fitInPercent = _queueTuning['similarityShuffleFitInPercent'] as int;
+final double _twinSimilarity =
+    ((_tuning['mixes'] as Map<String, Object?>)['duplicateSimilarity'] as num).toDouble();
 
 final Map<String, _Order> _orders = {
   'nearest': _nearestOrder,
@@ -37,6 +36,7 @@ final Map<String, _Order> _orders = {
     songIds: matrix.songIds,
     pickFromTop: _topCount,
     fitInPercent: _fitInPercent,
+    twinSimilarity: _twinSimilarity,
     random: random,
     startSongId: start,
   ),

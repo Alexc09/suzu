@@ -118,7 +118,7 @@ List<Override> playerOverrides(
 ];
 
 /// Gives every song of [h] made-up AI tags whose embedding points along axis `index %
-/// clusterCount`, so songs of one axis are similar. Songs at [untaggedIndexes] get none.
+/// clusterCount`, so songs of one axis are similar (but not one recording). Songs at [untaggedIndexes] get none.
 Future<void> seedClusterEmbeddings(
   PlayerHarness h, {
   required int clusterCount,
@@ -131,7 +131,7 @@ Future<void> seedClusterEmbeddings(
       await seedAnalysis(
         h.db,
         h.songIds[i],
-        embedding: axisEmbedding(i % clusterCount, random),
+        embedding: axisEmbedding(i % clusterCount, random, dimensions: 40, noise: 0.3),
       );
     }
   });

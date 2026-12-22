@@ -7,12 +7,12 @@ import 'package:music_player/data/logic/similarity.dart';
 
 import 'test_kit.dart';
 
-/// Made-up songs 1–15 in 3 clusters (song id % 3 is its cluster).
+/// Made-up songs 1–15 in 3 clusters (song id % 3 is its cluster), alike but no twins.
 EmbeddingMatrix _clusters({Set<int> untagged = const {}}) {
   final random = Random(4);
   return EmbeddingMatrix.fromEmbeddings({
     for (var id = 1; id <= 15; id++)
-      if (!untagged.contains(id)) id: axisEmbedding(id % 3, random),
+      if (!untagged.contains(id)) id: axisEmbedding(id % 3, random, dimensions: 40, noise: 0.3),
   });
 }
 
@@ -64,6 +64,7 @@ void main() {
         songIds: songIds,
         pickFromTop: 1,
         fitInPercent: 30,
+        twinSimilarity: 0.97,
         random: Random(1),
       );
       expect(order, unorderedEquals(songIds));
@@ -78,6 +79,7 @@ void main() {
             songIds: songIds,
             pickFromTop: 1,
             fitInPercent: 30,
+            twinSimilarity: 0.97,
             random: Random(seed),
           ).first,
       };
@@ -92,6 +94,7 @@ void main() {
           songIds: songIds,
           pickFromTop: 3,
           fitInPercent: 30,
+          twinSimilarity: 0.97,
           random: Random(seed),
         );
         expect(order, unorderedEquals(songIds));
@@ -104,6 +107,7 @@ void main() {
             songIds: songIds,
             pickFromTop: 3,
             fitInPercent: 30,
+            twinSimilarity: 0.97,
             random: Random(seed),
           ).join(','),
       };
@@ -116,6 +120,7 @@ void main() {
         songIds: songIds,
         pickFromTop: 1,
         fitInPercent: 30,
+        twinSimilarity: 0.97,
         random: Random(1),
         startSongId: 8,
       );
@@ -132,6 +137,7 @@ void main() {
         ],
         pickFromTop: 1,
         fitInPercent: 30,
+        twinSimilarity: 0.97,
         random: Random(1),
         startSongId: 8,
       );
@@ -147,6 +153,7 @@ void main() {
             songIds: songIds,
             pickFromTop: 1,
             fitInPercent: 30,
+            twinSimilarity: 0.97,
             random: Random(seed),
           ),
       ];
@@ -167,6 +174,7 @@ void main() {
         songIds: songIds,
         pickFromTop: 3,
         fitInPercent: 30,
+        twinSimilarity: 0.97,
         random: Random(2),
       );
       expect(order, unorderedEquals(songIds));
@@ -178,9 +186,100 @@ void main() {
         songIds: [1, 4, 1, 7],
         pickFromTop: 1,
         fitInPercent: 30,
+        twinSimilarity: 0.97,
         random: Random(1),
       );
       expect(order, unorderedEquals([1, 4, 1, 7]));
+    });
+
+    group('twins', () {
+      /// [_groupsWithOddSongs] with, as song 1000 and up, second files of [copies].
+      EmbeddingMatrix withCopiesOf(List<int> copies) {
+        final songs = _groupsWithOddSongs();
+        return EmbeddingMatrix.fromEmbeddings({
+          for (final id in songs.songIds) id: songs.row(songs.rowOf(id)),
+          for (final (i, id) in copies.indexed) 1000 + i: songs.row(songs.rowOf(id)),
+        });
+      }
+
+      int twinsSideBySide(EmbeddingMatrix matrix, List<int> order) {
+        var count = 0;
+        for (var i = 1; i < order.length; i++) {
+          if (matrix.similarity(order[i - 1], order[i]) >= 0.97) count++;
+        }
+        return count;
+      }
+
+      List<int> orderOf(
+        EmbeddingMatrix matrix,
+        List<int> list,
+        int seed, {
+        int fitInPercent = 30,
+        double twinSimilarity = 0.97,
+        int? startSongId,
+      }) => similarityOrder(
+        matrix: matrix,
+        songIds: list,
+        pickFromTop: 3,
+        fitInPercent: fitInPercent,
+        twinSimilarity: twinSimilarity,
+        random: Random(seed),
+        startSongId: startSongId,
+      );
+
+      test('a song listed twice and two files of one recording are kept apart', () {
+        final matrix = withCopiesOf([7]);
+        for (final twin in [7, 1000]) {
+          for (final count in [8, 20, 200]) {
+            for (final fitInPercent in [0, 30, 100]) {
+              for (var seed = 0; seed < 20; seed++) {
+                final list = [for (var id = 1; id <= count; id++) id, twin];
+                final order = orderOf(matrix, list, seed, fitInPercent: fitInPercent);
+                expect(order, unorderedEquals(list));
+                expect(
+                  twinsSideBySide(matrix, order),
+                  0,
+                  reason: 'twin $twin, $count songs, $fitInPercent %, seed $seed',
+                );
+              }
+            }
+          }
+        }
+      });
+
+      test('more twins than are compared exactly are kept apart too', () {
+        final matrix = withCopiesOf(List.filled(60, 7));
+        for (var seed = 0; seed < 5; seed++) {
+          final order = orderOf(matrix, matrix.songIds, seed);
+          expect(order, unorderedEquals(matrix.songIds));
+          expect(twinsSideBySide(matrix, order), 0, reason: 'seed $seed');
+        }
+      });
+
+      test('they play in a row only when there is no other place', () {
+        final matrix = _groupsWithOddSongs();
+        for (var seed = 0; seed < 10; seed++) {
+          expect(orderOf(matrix, [1, 1, 2], seed), [1, 2, 1]);
+          expect(orderOf(matrix, [1, 1, 2], seed, startSongId: 2), [2, 1, 1]);
+          expect(orderOf(matrix, [1, 1, 1], seed), [1, 1, 1]);
+        }
+      });
+
+      test('songs that are only alike are ordered as without the rule', () {
+        final matrix = _groupsWithOddSongs();
+        var closest = 0.0;
+        for (var a = 1; a <= 200; a++) {
+          for (var b = a + 1; b <= 200; b++) {
+            closest = max(closest, matrix.similarity(a, b));
+          }
+        }
+        for (var seed = 0; seed < 5; seed++) {
+          expect(
+            orderOf(matrix, matrix.songIds, seed, twinSimilarity: closest + 0.001),
+            orderOf(matrix, matrix.songIds, seed, twinSimilarity: 2),
+          );
+        }
+      });
     });
 
     test('fitting in the songs left over makes the end smoother', () {
@@ -191,6 +290,7 @@ void main() {
           songIds: matrix.songIds,
           pickFromTop: 3,
           fitInPercent: fitInPercent,
+          twinSimilarity: 0.97,
           random: Random(seed),
           startSongId: 5,
         );
@@ -222,6 +322,7 @@ void main() {
           songIds: matrix.songIds,
           pickFromTop: 3,
           fitInPercent: 30,
+          twinSimilarity: 0.97,
           random: Random(seed),
           startSongId: 5,
         );
@@ -244,6 +345,7 @@ void main() {
               songIds: list,
               pickFromTop: 3,
               fitInPercent: fitInPercent,
+              twinSimilarity: 0.97,
               random: Random(count),
               startSongId: start,
             );
@@ -262,6 +364,7 @@ void main() {
             songIds: songIds,
             pickFromTop: 3,
             fitInPercent: fitInPercent,
+            twinSimilarity: 0.97,
             random: Random(1),
           ),
           throwsArgumentError,
@@ -276,6 +379,7 @@ void main() {
           songIds: songIds,
           pickFromTop: 0,
           fitInPercent: 30,
+          twinSimilarity: 0.97,
           random: Random(1),
         ),
         throwsArgumentError,
@@ -289,6 +393,7 @@ void main() {
         songIds: songIds,
         pickFromTop: 3,
         fitInPercent: 30,
+        twinSimilarity: 0.97,
         randomSeed: 6,
       );
       expect(
@@ -298,6 +403,7 @@ void main() {
           songIds: songIds,
           pickFromTop: 3,
           fitInPercent: 30,
+          twinSimilarity: 0.97,
           random: Random(6),
         ),
       );

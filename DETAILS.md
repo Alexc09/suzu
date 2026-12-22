@@ -420,7 +420,14 @@ tags). It is built in two steps:
    similarity to both, minus the similarity those two have to each other, is highest. None goes after the last song, so
    the odd songs do not gather at the end.
 
-A song that is unlike everything else still makes a jump, but somewhere on the way and not in a row with the others.
+Almost no jumps between unlike songs are left. A song that is unlike everything else goes where it disturbs least, and
+that can be beside another such song.
+
+The same song listed twice, or two files of one recording, never play one right after the other while there is another
+place. Two songs count as one recording from a similarity of 0.97 (`duplicateSimilarity`, the limit the mixes use too).
+Step 1 leaves such a twin of the last song out before it takes the 3 most similar, and step 2 skips the places beside
+one. In a list of 20 songs, a song listed twice would otherwise play twice in a row in about 6 of 10 shuffles.
+
 Ties go to the earlier song in the list, so one random seed always gives one order. Songs without AI tags go at the end
 in random order. Plain shuffle is a random order with each song once.
 
