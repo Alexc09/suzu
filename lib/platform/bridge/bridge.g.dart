@@ -5158,8 +5158,9 @@ class SoundHostApi {
   }
 
   /// Saves measured loudness (LUFS) by MediaStore id, as the analysis job does for a song it
-  /// measured: a restored backup brings many songs' at once. Returns when it is on the disk.
-  Future<void> saveMeasuredLoudness(Map<int, double> lufsByMediaStoreId) async {
+  /// measured: a restored backup brings many songs' at once. Null removes a loudness that is no
+  /// longer right (a trimmed song). Returns when it is on the disk.
+  Future<void> saveMeasuredLoudness(Map<int, double?> lufsByMediaStoreId) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SoundHostApi.saveMeasuredLoudness$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,

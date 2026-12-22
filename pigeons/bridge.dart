@@ -952,9 +952,10 @@ abstract class SoundHostApi {
   void importSoundSettings(String settingsJson);
 
   /// Saves measured loudness (LUFS) by MediaStore id, as the analysis job does for a song it
-  /// measured: a restored backup brings many songs' at once. Returns when it is on the disk.
+  /// measured: a restored backup brings many songs' at once. Null removes a loudness that is no
+  /// longer right (a trimmed song). Returns when it is on the disk.
   @async
-  void saveMeasuredLoudness(Map<int, double> lufsByMediaStoreId);
+  void saveMeasuredLoudness(Map<int, double?> lufsByMediaStoreId);
 
   /// Replaces every song's BPM by MediaStore id, for the delay effect: playback needs it also while
   /// Flutter is not running. Returns when it is on the disk.

@@ -577,7 +577,8 @@ analysis writes it as soon as a song is measured, and a restored backup fills it
 (table `SongAnalysis`). `SongLoudnessSync` sends the database's values to the player when the app starts and whenever
 the tables `Songs` or `SongAnalysis` change, and it sends only the values that differ from the last ones sent. So when
 Android gives a song a new MediaStore id, the player gets the song's loudness under the new id, and the song is not
-measured again. `song_tempo_sync.dart` does the same for each song's BPM (the analysis's, or the one the user set),
+measured again. After a trim the old loudness is taken out of both copies, because it was the whole song's; until the
+song is measured again it counts as not measured. `song_tempo_sync.dart` does the same for each song's BPM (the analysis's, or the one the user set),
 which the delay effect uses; it also listens to the user's tag fixes, and it sends the whole list when any value
 changed.
 

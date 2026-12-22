@@ -5245,9 +5245,10 @@ interface SoundHostApi {
   suspend fun importSoundSettings(settingsJson: String)
   /**
    * Saves measured loudness (LUFS) by MediaStore id, as the analysis job does for a song it
-   * measured: a restored backup brings many songs' at once. Returns when it is on the disk.
+   * measured: a restored backup brings many songs' at once. Null removes a loudness that is no
+   * longer right (a trimmed song). Returns when it is on the disk.
    */
-  suspend fun saveMeasuredLoudness(lufsByMediaStoreId: Map<Long, Double>)
+  suspend fun saveMeasuredLoudness(lufsByMediaStoreId: Map<Long, Double?>)
   /**
    * Replaces every song's BPM by MediaStore id, for the delay effect: playback needs it also while
    * Flutter is not running. Returns when it is on the disk.
@@ -5367,7 +5368,7 @@ interface SoundHostApi {
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val lufsByMediaStoreIdArg = args[0] as Map<Long, Double>
+            val lufsByMediaStoreIdArg = args[0] as Map<Long, Double?>
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.saveMeasuredLoudness(lufsByMediaStoreIdArg)
