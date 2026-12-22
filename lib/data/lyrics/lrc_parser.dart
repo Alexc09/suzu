@@ -35,7 +35,7 @@ SyncedLyrics? parseLrc(
       final inside = match.group(1)!.trim();
       final timeMs = _timeMs(_timeTag.firstMatch(inside));
       if (timeMs != null) {
-        times.add(timeMs);
+        if (!times.contains(timeMs)) times.add(timeMs);
       } else {
         final metadata = _metadataTag.firstMatch(inside);
         if (metadata == null || times.isNotEmpty) break;
@@ -47,19 +47,30 @@ SyncedLyrics? parseLrc(
     }
     if (times.isEmpty) continue;
     final line = _lineContent(rest);
+    final sungAtMs = _timeOfWords(line.words, times);
     for (final startMs in times) {
-      rawEntries.add(TimedLineEntry(
-        startMs: startMs,
-        text: line.text,
-        words: line.words,
-        knownEndMs: line.knownEndMs,
-      ));
+      rawEntries.add(
+        TimedLineEntry(
+          startMs: sungAtMs,
+          text: line.text,
+          words: line.words,
+          knownEndMs: line.knownEndMs,
+        ).movedBy(startMs - sungAtMs),
+      );
     }
   }
 
-  final entries = [for (final entry in rawEntries) _shifted(entry, offsetMs)];
+  final entries = [for (final entry in rawEntries) entry.movedBy(-offsetMs)];
   final lines = buildSyncedLines(entries, gaps: gaps);
   return lines == null ? null : SyncedLyrics(source: source, lines: lines);
+}
+
+/// Which of a repeated line's [times] its [words] were timed for: the nearest one. They come once
+/// in the file, for one of the times the line is sung.
+int _timeOfWords(List<TimedWordEntry> words, List<int> times) {
+  if (words.isEmpty) return times.first;
+  int distance(int timeMs) => (words.first.startMs - timeMs).abs();
+  return times.reduce((a, b) => distance(b) < distance(a) ? b : a);
 }
 
 /// [match] of a time tag in milliseconds, or null when it is not a valid time.
@@ -102,16 +113,4 @@ int? _timeMs(RegExpMatch? match) {
     return (text: text, words: const [], knownEndMs: null);
   }
   return (text: text, words: trimWordEnds(words), knownEndMs: knownEndMs);
-}
-
-TimedLineEntry _shifted(TimedLineEntry entry, int offsetMs) {
-  if (offsetMs == 0) return entry;
-  int shift(int timeMs) => timeMs - offsetMs < 0 ? 0 : timeMs - offsetMs;
-  final knownEndMs = entry.knownEndMs;
-  return TimedLineEntry(
-    startMs: shift(entry.startMs),
-    text: entry.text,
-    words: [for (final word in entry.words) TimedWordEntry(word.text, shift(word.startMs))],
-    knownEndMs: knownEndMs == null ? null : shift(knownEndMs),
-  );
 }

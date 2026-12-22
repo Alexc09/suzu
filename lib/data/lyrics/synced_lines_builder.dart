@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'lyrics_config.dart';
 import 'lyrics_models.dart';
 
@@ -26,6 +28,21 @@ class TimedLineEntry {
   final int? knownEndMs;
 
   bool get isEmpty => text.trim().isEmpty;
+
+  TimedLineEntry movedBy(int ms) => TimedLineEntry(
+    startMs: startMs + ms,
+    text: text,
+    words: [for (final word in words) TimedWordEntry(word.text, word.startMs + ms)],
+    knownEndMs: knownEndMs == null ? null : knownEndMs! + ms,
+  );
+
+  /// The part from the song's start on: an offset can move a line before it.
+  TimedLineEntry get insideSong => TimedLineEntry(
+    startMs: math.max(0, startMs),
+    text: text,
+    words: [for (final word in words) TimedWordEntry(word.text, math.max(0, word.startMs))],
+    knownEndMs: knownEndMs == null ? null : math.max(0, knownEndMs!),
+  );
 }
 
 /// Turns timed entries from any synced format into the lines the lyrics view shows.
@@ -35,6 +52,8 @@ class TimedLineEntry {
 /// - **Translation:** of the entries that share one start time, the first with text is the
 ///   line and the second is its translation (the usual convention of LRC files with
 ///   translations, for example from NetEase or QQ Music exports). A third one is dropped.
+/// - Times before the song's start (an offset) become 0, only after the lines are paired by time:
+///   two lines moved there are still two lines.
 /// - A line ends where the next one starts.
 /// - **Instrumental gaps** (design: three dots that fill as the gap passes):
 ///   - an empty line becomes a gap that lasts until the next line, when that is at least
@@ -54,22 +73,21 @@ List<LyricLine>? buildSyncedLines(
   LyricsGapConfig gaps = const LyricsGapConfig(),
 }) {
   if (!entries.any((entry) => !entry.isEmpty)) return null;
-  final sorted = [
-    for (final (index, entry) in entries.indexed) (index: index, entry: entry),
-  ]..sort((a, b) {
+  final sorted = [for (final (index, entry) in entries.indexed) (index: index, entry: entry)]
+    ..sort((a, b) {
       final byTime = a.entry.startMs.compareTo(b.entry.startMs);
       return byTime != 0 ? byTime : a.index.compareTo(b.index);
     });
 
   final groups = <_Group>[];
   for (final (index: _, :entry) in sorted) {
-    if (groups.isEmpty || groups.last.startMs != entry.startMs) {
+    if (groups.isEmpty || groups.last.fileTimeMs != entry.startMs) {
       groups.add(_Group(entry.startMs));
     }
     final group = groups.last;
     if (entry.isEmpty) continue;
     if (group.line == null) {
-      group.line = entry;
+      group.line = entry.insideSong;
     } else {
       group.translation ??= entry.text.trim();
     }
@@ -85,18 +103,21 @@ List<LyricLine>? buildSyncedLines(
       continue;
     }
     final knownEndMs = line.knownEndMs;
-    final hasSilenceAfter = knownEndMs != null &&
+    final hasSilenceAfter =
+        knownEndMs != null &&
         knownEndMs >= group.startMs &&
         nextStartMs != null &&
         nextStartMs - knownEndMs >= gaps.minGapMs;
     final lineEndMs = hasSilenceAfter ? knownEndMs : nextStartMs;
-    lines.add(LyricLine(
-      startMs: group.startMs,
-      endMs: lineEndMs,
-      text: line.text.trim(),
-      words: _words(line, lineEndMs ?? knownEndMs),
-      translation: group.translation,
-    ));
+    lines.add(
+      LyricLine(
+        startMs: group.startMs,
+        endMs: lineEndMs,
+        text: line.text.trim(),
+        words: _words(line, lineEndMs ?? knownEndMs),
+        translation: group.translation,
+      ),
+    );
     if (hasSilenceAfter) _addGap(lines, knownEndMs, nextStartMs);
   }
 
@@ -108,8 +129,11 @@ List<LyricLine>? buildSyncedLines(
 }
 
 class _Group {
-  _Group(this.startMs);
-  final int startMs;
+  _Group(this.fileTimeMs);
+
+  /// Below 0 when an offset moved it before the song's start.
+  final int fileTimeMs;
+  int get startMs => math.max(0, fileTimeMs);
   TimedLineEntry? line;
   String? translation;
 }
@@ -149,15 +173,15 @@ List<TimedWordEntry> trimWordEnds(List<TimedWordEntry> words) {
   final last = words.length - 1;
   final trimmed = [
     for (final (index, word) in words.indexed)
-      TimedWordEntry(
-        switch ((index == 0, index == last)) {
-          (true, true) => word.text.trim(),
-          (true, false) => word.text.trimLeft(),
-          (false, true) => word.text.trimRight(),
-          (false, false) => word.text,
-        },
-        word.startMs,
-      ),
+      TimedWordEntry(switch ((index == 0, index == last)) {
+        (true, true) => word.text.trim(),
+        (true, false) => word.text.trimLeft(),
+        (false, true) => word.text.trimRight(),
+        (false, false) => word.text,
+      }, word.startMs),
   ];
-  return [for (final word in trimmed) if (word.text.isNotEmpty) word];
+  return [
+    for (final word in trimmed)
+      if (word.text.isNotEmpty) word,
+  ];
 }
