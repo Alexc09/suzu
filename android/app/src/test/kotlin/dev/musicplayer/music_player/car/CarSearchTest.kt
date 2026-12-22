@@ -35,7 +35,7 @@ class CarSearchTest {
         val results = search.search("road")
 
         assertEquals(listOf("Road trip"), results.playlists.map { it.name })
-        assertEquals(listOf(0), search.search("mira").artistIndexes)
+        assertEquals(listOf("Mira Vale"), search.search("mira").artists.map { it.name })
         assertTrue(search.search("favou").hasFavourites)
         assertTrue(search.search("   ").isEmpty)
     }
@@ -48,7 +48,7 @@ class CarSearchTest {
     @Test
     fun voiceRequestPrefersAnExactPlaylistOrArtistName() {
         assertEquals(VoiceMatch.List(CarMediaId.Playlist(9)), search.resolve(VoiceRequest("Road Trip")))
-        assertEquals(VoiceMatch.List(CarMediaId.Artist(0)), search.resolve(VoiceRequest("mira vale")))
+        assertEquals(VoiceMatch.List(CarTestKit.library().artists[0].mediaId), search.resolve(VoiceRequest("mira vale")))
         assertEquals(VoiceMatch.List(CarMediaId.Favourites), search.resolve(VoiceRequest("favourites")))
     }
 
@@ -65,7 +65,7 @@ class CarSearchTest {
         val song = VoiceRequest("ember road by mira vale", title = "Ember Road", artist = "Mira Vale")
         val playlist = VoiceRequest("my road playlist", VoiceRequest.Focus.PLAYLIST, playlist = "road")
 
-        assertEquals(VoiceMatch.List(CarMediaId.Artist(2)), search.resolve(artist))
+        assertEquals(VoiceMatch.List(CarTestKit.library().artists[2].mediaId), search.resolve(artist))
         assertEquals(VoiceMatch.Songs(listOf(2L)), search.resolve(song))
         assertEquals(VoiceMatch.List(CarMediaId.Playlist(9)), search.resolve(playlist))
     }

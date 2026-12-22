@@ -33,7 +33,7 @@ class CarBrowseTreeTest {
         assertEquals(listOf("Recently played", "Playlists", "Library"), aiOff.rows(CarMediaId.Root).titles())
         assertEquals(listOf("Recently played", "Playlists", "Library"), noMixes.rows(CarMediaId.Root).titles())
         assertNull(aiOff.children(CarMediaId.MixesTab))
-        assertNull(aiOff.queueFor(CarMediaId.Mix(0), Random(1)))
+        assertNull(aiOff.queueFor(CarTestKit.library().mixes[0].mediaId, Random(1)))
     }
 
     @Test
@@ -59,7 +59,7 @@ class CarBrowseTreeTest {
         val tree = CarTestKit.tree()
 
         assertEquals("Unknown artist", tree.rows(CarMediaId.Artists).last().mediaMetadata.title)
-        assertEquals("Unknown artist", tree.rows(CarMediaId.Artist(3)).single().mediaMetadata.artist)
+        assertEquals("Unknown artist", tree.rows(CarTestKit.library().artists[3].mediaId).single().mediaMetadata.artist)
     }
 
     @Test
