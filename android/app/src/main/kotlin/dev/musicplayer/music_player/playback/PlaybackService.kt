@@ -45,7 +45,6 @@ import dev.musicplayer.music_player.widget.WidgetActionReceiver
 import dev.musicplayer.music_player.car.CarArtwork
 import dev.musicplayer.music_player.car.CarLibrarySession
 import dev.musicplayer.music_player.car.CarLibraryStore
-import dev.musicplayer.music_player.car.CarMediaId
 import dev.musicplayer.music_player.car.QueueAddresses
 import dev.musicplayer.music_player.car.ResourceCarWords
 import dev.musicplayer.music_player.library.ArtworkLoader
@@ -73,12 +72,12 @@ class PlaybackService : MediaLibraryService() {
     private var artworkExecutor: ListeningExecutorService? = null
     private var carExecutor: ListeningExecutorService? = null
     private var carLibraryStore: CarLibraryStore? = null
+    private var carLibrary: CarLibrarySession? = null
     private val carLibraryChanged: () -> Unit = {
         // From the bridge's thread: tell connected cars on the session's thread.
         ContextCompat.getMainExecutor(this).execute {
             val session = session ?: return@execute
-            // The new count is not worked out here; the car asks for the rows again anyway.
-            REFRESHED_LISTS.forEach { session.notifyChildrenChanged(it.text, Int.MAX_VALUE, null) }
+            carLibrary?.reloadOpenLists(session)
             queueAddresses?.refresh()
             pushToWidgets()
         }
@@ -235,7 +234,7 @@ class PlaybackService : MediaLibraryService() {
         val callback = PlaybackSessionCallback(
             guard,
             KnownSongs.inThisProcess::mediaStoreIdOf,
-            carLibrarySession(),
+            carLibrarySession().also { carLibrary = it },
             openedFileUriOf = openedFiles::uriOf,
             hiddenTitleOf = { songId ->
                 if (openedFiles.hidesDetailsOf(songId)) getString(R.string.opened_file_hidden_title) else null
@@ -593,6 +592,7 @@ class PlaybackService : MediaLibraryService() {
         artworkExecutor = null
         carLibraryStore?.removeListener(carLibraryChanged)
         carLibraryStore = null
+        carLibrary = null
         carExecutor?.shutdownNow()
         carExecutor = null
         super.onDestroy()
@@ -725,15 +725,6 @@ class PlaybackService : MediaLibraryService() {
 
         /** Freezes the playback thread on purpose; only in builds made with the freezeSwitch Gradle property. */
         const val ACTION_FREEZE_FOR_TEST = "dev.musicplayer.music_player.FREEZE_FOR_TEST"
-
-        /**
-         * The lists the car reloads when the app sends a new snapshot. A folder or artist page
-         * that is open shows the new songs when it is opened again.
-         */
-        val REFRESHED_LISTS = listOf(
-            CarMediaId.Root, CarMediaId.RecentTab, CarMediaId.PlaylistsTab, CarMediaId.MixesTab,
-            CarMediaId.LibraryTab, CarMediaId.Favourites, CarMediaId.Folders, CarMediaId.Artists,
-        )
 
         /** How often the 4×2 widget's progress bar moves while playing (each move redraws it). */
         const val WIDGET_PROGRESS_TICK_MS = 10_000L
