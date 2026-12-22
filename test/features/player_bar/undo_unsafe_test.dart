@@ -73,4 +73,15 @@ void main() {
     expect(h.queue, ids);
     expect(h.player.state.currentSongId, ids[5]);
   });
+
+  test('Add to end and Play next still come undone after another song was added last', () async {
+    await h.controller.playSongs(ids.sublist(0, 3), listName: 'Road trip');
+    final undoNext = await h.controller.playNext(ids[4]);
+    final (_, undoEnd) = await h.controller.addToEnd(ids[5]);
+    await h.controller.addToEnd(ids[6]);
+    await undoEnd();
+    expect(h.queue, [ids[0], ids[4], ids[1], ids[2], ids[6]]);
+    await undoNext();
+    expect(h.queue, [ids[0], ids[1], ids[2], ids[6]], reason: 'only added songs are gone');
+  });
 }

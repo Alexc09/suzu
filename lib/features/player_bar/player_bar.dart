@@ -8,10 +8,9 @@ import '../../core/widgets/mini_player.dart';
 import '../../data/playback/speed_pitch_controller.dart';
 import 'mini_player_view_model.dart';
 
-export 'mini_player_view_model.dart'
-    show miniPlayerViewModelProvider, MiniPlayerViewModel;
+export 'mini_player_view_model.dart' show miniPlayerViewModelProvider, MiniPlayerViewModel;
 export 'player_controller.dart';
-export 'song_queue_items.dart' show queueItemForSong;
+export 'song_queue_items.dart' show playableSongs, queueItemForSong;
 
 /// The shell's mini player, fed by [miniPlayerViewModelProvider]. Shows nothing while the queue
 /// is empty. [onOpen] opens Now playing and [onOpenSpeedPitch] the Speed and pitch sheet (the

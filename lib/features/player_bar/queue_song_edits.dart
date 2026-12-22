@@ -36,10 +36,8 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
     if (existing >= 0) {
       await player.moveItem(existing, target);
     } else {
-      final songs = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
-      if (songs.isEmpty) {
-        throw StateError('Song $songId is not in the library.');
-      }
+      final songs = await playableSongs(ref.read(libraryRepositoryProvider), [songId]);
+      if (songs.isEmpty) throw StateError('Song $songId is not on the phone.');
       await player.insertNext([queueItemForSong(songs.single)]);
     }
     final after = [...queue];
@@ -63,23 +61,30 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
     });
   });
 
-  /// Whether the queue still is [after], as an edit left it, with playback not yet in the part
-  /// [from] that place on. In a queue that was empty before, the first song added is current.
+  /// Whether the queue still starts with [after], as an edit left it (songs may have been added
+  /// at its end), with playback not yet in the part [from] that place on. In a queue that was empty before, the first song added is current.
   static bool _isUntouched(
     PlayerState now,
     List<int> after, {
     required int from,
     required bool wasEmpty,
-  }) => (wasEmpty || now.currentIndex < from) && listEquals(now.queueSongIds, after);
+  }) =>
+      (wasEmpty || now.currentIndex < from) &&
+      listEquals(now.queueSongIds.take(after.length).toList(), after);
 
   /// Puts [songIds] right after the current song, in order, as "added by you" (More like this ›
   /// "Play these next", Play next of several songs). Songs already in the queue after the
   /// current one are moved. The current song is skipped. One queue change for the whole list,
   /// like [playNext] for each; with no queue they become the queue, the first one current.
-  /// Returns the undo, or null when there was nothing to add (only the current song).
+  /// Songs that are gone from the phone are left out. Returns the undo, or null when there was
+  /// nothing to add (only the current song or songs that are gone).
   Future<Future<void> Function()?> playAllNext(List<int> songIds) => editQueue(() async {
     final playerState = await player.getState();
-    final added = {...songIds}..remove(playerState.currentSongId);
+    final playable = await _playableIds(songIds);
+    final added = {
+      for (final id in songIds)
+        if (id != playerState.currentSongId && playable.contains(id)) id,
+    };
     if (added.isEmpty) return null;
     final firstIndex = playerState.hasQueue ? playerState.currentIndex + 1 : 0;
     final upcoming = playerState.queueSongIds.sublist(firstIndex);
@@ -89,10 +94,6 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
         if (!added.contains(id)) id,
     ];
     final songs = await ref.read(libraryRepositoryProvider).songsByIds({...target});
-    final missing = added.difference({for (final song in songs) song.id});
-    if (missing.isNotEmpty) {
-      throw StateError('Songs $missing are not in the library.');
-    }
     final addedBefore = state.addedByYouSongIds;
     await player.replaceUpcoming(firstIndex, queueItemsInOrder(target, songs));
     state = state.copyWith(addedByYouSongIds: {...state.addedByYouSongIds, ...added});
@@ -107,21 +108,23 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
     );
   });
 
+  Future<Set<int>> _playableIds(Iterable<int> songIds) async => {
+    for (final song in await playableSongs(ref.read(libraryRepositoryProvider), songIds.toSet()))
+      song.id,
+  };
+
   /// Puts [songIds] last in the queue, in order, in one change (Add to end of queue of several
-  /// songs). The current song is skipped. Returns the undo, or null when there was nothing to
-  /// add (only the current song).
+  /// songs). The current song and songs that are gone are skipped. Returns the undo, or null when
+  /// there was nothing to add.
   Future<Future<void> Function()?> addAllToEnd(List<int> songIds) => editQueue(() async {
     final playerState = await player.getState();
+    final songs = await playableSongs(ref.read(libraryRepositoryProvider), songIds.toSet());
+    final playable = {for (final song in songs) song.id};
     final added = [
       for (final id in {...songIds})
-        if (id != playerState.currentSongId) id,
+        if (id != playerState.currentSongId && playable.contains(id)) id,
     ];
     if (added.isEmpty) return null;
-    final songs = await ref.read(libraryRepositoryProvider).songsByIds(added);
-    final missing = added.toSet().difference({for (final song in songs) song.id});
-    if (missing.isNotEmpty) {
-      throw StateError('Songs $missing are not in the library.');
-    }
     await player.append(queueItemsInOrder(added, songs));
     final endBefore = state.addedToEndSongIds;
     state = state.copyWith(addedToEndSongIds: {...endBefore, ...added});
@@ -185,8 +188,8 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
     if (playerState.currentSongId == songId) {
       throw const SongIsPlayingException();
     }
-    final songs = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
-    if (songs.isEmpty) throw StateError('Song $songId is not in the library.');
+    final songs = await playableSongs(ref.read(libraryRepositoryProvider), [songId]);
+    if (songs.isEmpty) throw StateError('Song $songId is not on the phone.');
     await player.append([queueItemForSong(songs.single)]);
     final index = playerState.queueSongIds.length;
     final wasMarked = state.addedToEndSongIds.contains(songId);

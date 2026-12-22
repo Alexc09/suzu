@@ -324,7 +324,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     if (songIds.isEmpty) throw ArgumentError('There are no songs to play.');
     final songs = songsInOrder(
       songIds,
-      await ref.read(libraryRepositoryProvider).songsByIds(songIds.toSet()),
+      await playableSongs(ref.read(libraryRepositoryProvider), songIds.toSet()),
     );
     if (songs.isEmpty) {
       throw StateError('None of the ${songIds.length} songs are in the library.');
