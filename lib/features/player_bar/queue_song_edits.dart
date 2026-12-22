@@ -21,7 +21,7 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
   Future<T> editQueue<T>(Future<T> Function() edit);
 
   /// Puts [songId] right after the current song and marks it "added by you"; a song already in
-  /// the queue is moved there (spec §6.10). Throws [SongIsPlayingException] for the song that
+  /// the queue is moved there (its nearest copy after the current song, spec §6.10). Throws [SongIsPlayingException] for the song that
   /// plays now. Returns the undo, which does nothing when the queue changed since in a way that
   /// makes it unsafe (the user acted again, or the song already played).
   Future<Future<void> Function()> playNext(int songId) => editQueue(() async {
@@ -73,8 +73,8 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
       listEquals(now.queueSongIds.take(after.length).toList(), after);
 
   /// Puts [songIds] right after the current song, in order, as "added by you" (More like this ›
-  /// "Play these next", Play next of several songs). Songs already in the queue after the
-  /// current one are moved. The current song is skipped. One queue change for the whole list,
+  /// "Play these next", Play next of several songs). A song already in the queue after the
+  /// current one is moved: its nearest copy, when it is there more than once. The current song is skipped. One queue change for the whole list,
   /// like [playNext] for each; with no queue they become the queue, the first one current.
   /// Songs that are gone from the phone are left out. Returns the undo, or null when there was
   /// nothing to add (only the current song or songs that are gone).
@@ -88,11 +88,10 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
     if (added.isEmpty) return null;
     final firstIndex = playerState.hasQueue ? playerState.currentIndex + 1 : 0;
     final upcoming = playerState.queueSongIds.sublist(firstIndex);
-    final target = [
-      ...added,
-      for (final id in upcoming)
-        if (!added.contains(id)) id,
-    ];
+    // One copy of each moves, the nearest one; the others stay where they are.
+    final others = [...upcoming];
+    added.forEach(others.remove);
+    final target = [...added, ...others];
     final songs = await ref.read(libraryRepositoryProvider).songsByIds({...target});
     final addedBefore = state.addedByYouSongIds;
     await player.replaceUpcoming(firstIndex, queueItemsInOrder(target, songs));

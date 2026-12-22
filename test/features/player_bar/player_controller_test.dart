@@ -416,6 +416,27 @@ void main() {
       },
     );
 
+    test('Play next moves only the nearest copy of a song; undo brings back the queue', () async {
+      final [a, b, c, d, ...] = ids;
+      final list = [b, a, c, b, d, b, c];
+      await h.controller.playSongs(list, listName: 'Road trip', startIndex: 1);
+      for (final playNext in [
+        () => h.controller.playNext(b),
+        () async => (await h.controller.playAllNext([b]))!,
+      ]) {
+        final undo = await playNext();
+        expect(h.queue, [b, a, b, c, d, b, c]);
+        await undo();
+        expect(h.queue, list);
+      }
+
+      final undo = await h.controller.playAllNext([c, ids[6], b]);
+      expect(h.queue, [b, a, c, ids[6], b, d, b, c]);
+      await undo!();
+      expect(h.queue, list);
+      expect(h.session.addedByYouSongIds, isEmpty);
+    });
+
     test('a song that starts playing leaves the Added by you group', () async {
       await h.controller.playSongs(ids, listName: 'Rainy Day Mix');
       await h.controller.playNext(ids[5]);
