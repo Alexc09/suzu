@@ -904,7 +904,8 @@ is read again.
    long it should play.
 3. **Check what was shown.** The trim page uses the length of the decoded sound when Android's length for the song is
    more than 250 ms off. If the song is still more than 0.5 s longer or shorter than the page showed
-   (`SHOWN_TOLERANCE_MS`), the song is left as it is, so no sound is cut away that the user never saw.
+   (`SHOWN_TOLERANCE_MS`), the song is left as it is, so no sound is cut away that the user never saw. When the end is
+   cut, the length the cutter finds in the file itself counts too, because a decoder can stop early in a damaged song.
 4. **Check the work file.** The work file is decoded the same way as for the waveform, counting the frames. Its
    length must be within 100 ms of what the cutter expected (`LENGTH_TOLERANCE_MS`), and it must fill the range that
    was asked for, so a cutter that skips sound is caught. The song's own length comes from the kept waveform, so the song is not

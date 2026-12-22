@@ -48,7 +48,9 @@ class Mp4AudioCutter(private val context: Context, private val tags: TagWriter) 
             Log.w(TAG, "Couldn't copy the tags back")
             throw TrimCutException("Can't copy the tags back")
         }
-        return CutLength(endMs - range.startMs, PRECISION_MS)
+        // Only a cut end can take away sound past the shown end, so only then are the frames read.
+        val framesMs = range.endMs?.let { Mp4FrameTimes.lengthMs(source) }
+        return CutLength(endMs - range.startMs, PRECISION_MS, framesMs)
     }
 
     /**

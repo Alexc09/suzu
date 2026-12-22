@@ -11,7 +11,8 @@ import java.nio.channels.FileChannel
  * Cuts a PCM or float WAV file: the `data` chunk keeps whole sample frames from the start to the
  * end time, every other chunk (`fmt `, `LIST`, `id3 `…) is copied as it is and in its place, a
  * `fact` chunk gets the new frame count, and the RIFF and data sizes are written again. Other
- * encodings (ADPCM, µ-law…) and RF64 files are refused.
+ * encodings (ADPCM, µ-law…) and RF64 files are refused, and files with sound outside the one
+ * `data` chunk that players read: it would be lost, and nobody would have seen it.
  */
 class WavCutter : SongCutter {
 
@@ -34,6 +35,11 @@ class WavCutter : SongCutter {
             val sampleRate = fmt.getInt(4).toLong()
             val blockAlign = (fmt.getShort(12).toInt() and 0xFFFF).toLong()
             if (sampleRate <= 0 || blockAlign <= 0) throw TrimCutException("Bad WAV format")
+            if (chunks.count { it.id == "data" } > 1) throw TrimCutException("More than one data chunk")
+            val unreadBytes = channel.size() - chunks.last().let { it.dataOffset + it.size }
+            if (unreadBytes * 1000 > SafeTrim.SHOWN_TOLERANCE_MS * sampleRate * blockAlign) {
+                throw TrimCutException("$unreadBytes bytes after the last chunk")
+            }
             val totalFrames = data.size / blockAlign
             fun frameAt(ms: Long) = (ms * sampleRate + 500) / 1000
             val startFrame = frameAt(range.startMs).coerceIn(0, totalFrames)
@@ -74,7 +80,7 @@ class WavCutter : SongCutter {
                 out.flush()
                 out.fd.sync()
             }
-            return CutLength(durationMs, precisionMs = 0)
+            return CutLength(durationMs, precisionMs = 0, songMs = totalFrames * 1000 / sampleRate)
         }
     }
 

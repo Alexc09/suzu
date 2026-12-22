@@ -102,4 +102,22 @@ class WavCutterTest {
         temp.root.listFiles()!!.forEach { it.delete() }
         assertThrows(TrimTooShortException::class.java) { cut(wav(), 4000, 4500) }
     }
+
+    @Test
+    fun soundThatNoPlayerShowsIsNotDropped() {
+        fun riff(vararg parts: ByteArray) = parts.reduce(ByteArray::plus).let {
+            ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN).put("RIFF".toByteArray()).putInt(it.size + 4).put("WAVE".toByteArray()).array() + it
+        }
+        val format = chunk("fmt ", fmt())
+        val rest = ByteArray(rate * blockAlign * 3) { -7 }
+        for (endMs in listOf(3000L, null)) {
+            // The data size in the header is too small: 3 s more sound follow.
+            assertThrows(TrimCutException::class.java) { cut(riff(format, chunk("data", pcm(rate * 5)), rest), 1000, endMs) }
+            File(temp.root, "in.wav").delete()
+            assertThrows(TrimCutException::class.java) { cut(riff(format, chunk("data", pcm(rate * 5)), chunk("data", rest)), 1000, endMs) }
+            File(temp.root, "in.wav").delete()
+        }
+        // A few odd bytes at the end are no sound.
+        assertEquals(2000L, cut(riff(format, chunk("data", pcm(rate * 5)), rest.copyOf(100)), 1000, 3000).second)
+    }
 }

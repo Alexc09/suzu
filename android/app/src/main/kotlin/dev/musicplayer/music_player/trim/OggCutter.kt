@@ -52,6 +52,7 @@ class OggCutter : CheckingSongCutter {
         return CutLength(
             plan.playedSamples * MS_PER_SECOND / sampleRate,
             precisionMs = layout.codec.startPrecision * MS_PER_SECOND / sampleRate,
+            songMs = layout.playedSamples * MS_PER_SECOND / sampleRate,
         )
     }
 
