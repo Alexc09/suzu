@@ -767,8 +767,10 @@ hidden are never saved, and while one of them plays nothing is.
   `SavedQueueRestoreLink`). The app then puts back "Playing from" and the shuffle from its settings, if the queue holds
   songs of that list (`_restoreSaved` in `PlayerController`). So the app shows the queue, the song, the position and
   the repeat mode as they were, with the same "Playing from" and shuffle.
-- **Play on a home-screen widget** goes on with the saved queue too (`PlaybackService.goOnForWidget`), as Play on the
-  media card does. With no saved queue, or none of its songs left, it starts Shuffle all.
+- **Next and Previous** on the media card or a headset bring the saved queue back too, skip in it, and play. With no
+  saved queue they do nothing.
+- **Play, Next and Previous on a home-screen widget** go on with the saved queue too (`PlaybackService.goOnForWidget`),
+  as on the media card. With no saved queue, or none of its songs left, they start Shuffle all.
 - **Forgetting it.** The saved queue is deleted when the media card goes: the card is dismissed, the queue is
   emptied, or the app is closed from the recent apps while the music is paused (the service then ends). The next start
   does not bring it back.

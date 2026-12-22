@@ -233,6 +233,7 @@ class PlaybackService : MediaLibraryService() {
             },
             onCarQueue = { openedFiles.onQueueStarts(emptyList(), openedFileId = null) },
             resumeQueue = resumeQueue,
+            onSkipWithoutQueue = { skip -> goOnWithSavedQueue(skip) },
             onCarConnected = { packageName -> CarArtwork.grantTo(this, packageName) },
         )
         notificationId = shownCardId() ?: NOTIFICATION_IDS.first()
@@ -374,13 +375,15 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * The widgets' "Shuffle all" (nothing played yet), and their Play after Android ended the app.
-     * False for any other intent.
+     * The widgets' "Shuffle all" (nothing played yet), and their Play, Next and Previous after
+     * Android ended the app. False for any other intent.
      */
     private fun startFromWidget(intent: Intent?): Boolean {
-        val start = when (intent?.action) {
+        val start: () -> Unit = when (intent?.action) {
             WidgetActionReceiver.ACTION_SHUFFLE_ALL -> ::shuffleAllForWidget
-            WidgetActionReceiver.ACTION_PLAY -> ::goOnForWidget
+            WidgetActionReceiver.ACTION_PLAY -> ({ goOnForWidget() })
+            WidgetActionReceiver.ACTION_NEXT -> ({ goOnForWidget(QueueSkip.NEXT) })
+            WidgetActionReceiver.ACTION_PREVIOUS -> ({ goOnForWidget(QueueSkip.PREVIOUS) })
             else -> return false
         }
         // The service is exported: only the widget receiver's one-time token counts.
@@ -393,7 +396,10 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** The saved queue goes on; with none (or none of its songs left), Shuffle all. */
-    private fun goOnForWidget() {
+    private fun goOnForWidget(skip: QueueSkip? = null) = goOnWithSavedQueue(skip, orElse = ::shuffleAllForWidget)
+
+    /** Plays the saved queue, after the [skip] if there is one. [orElse]: there is no queue to play. */
+    private fun goOnWithSavedQueue(skip: QueueSkip?, orElse: () -> Unit = {}) {
         val queue = resumeQueue?.invoke() ?: return
         Futures.addCallback(
             queue,
@@ -401,13 +407,15 @@ class PlaybackService : MediaLibraryService() {
                 override fun onSuccess(result: MediaItemsWithStartPosition) {
                     val player = session?.player ?: return
                     player.setMediaItems(result.mediaItems, result.startIndex, result.startPositionMs)
+                    skip?.on(player)
                     player.prepare()
                     player.play()
                 }
 
                 override fun onFailure(t: Throwable) {
+                    val player = session?.player ?: return
                     // A second quick tap finds the queue that the first one started.
-                    if (session?.player?.currentMediaItem == null) shuffleAllForWidget()
+                    if (player.currentMediaItem == null) orElse() else skip?.on(player)
                 }
             },
             MoreExecutors.directExecutor(),
