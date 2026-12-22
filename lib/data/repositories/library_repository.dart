@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import '../clock.dart';
 import '../config/tuning.dart';
 import '../database/app_database.dart';
+import '../queries/analysis_queries.dart' show trimmedSongAnalysis;
 import '../queries/library_song.dart';
 import 'library_sync_plan.dart';
 import 'scanned_song.dart';
@@ -19,6 +20,7 @@ class LibrarySyncReport {
     required this.unchangedCount,
     required this.missingCount,
     this.haveMediaStoreIdsMoved = false,
+    this.settledTrimPaths = const [],
   });
 
   final int addedCount;
@@ -32,6 +34,9 @@ class LibrarySyncReport {
 
   /// Android gave a known song another id, so what is kept in memory by id may be another song's.
   final bool haveMediaStoreIdsMoved;
+
+  /// See [LibrarySyncPlan.settledTrimPaths].
+  final List<String> settledTrimPaths;
 
   @override
   String toString() =>
@@ -96,12 +101,22 @@ class LibraryRepository {
   /// [cutOffPaths]: the files whose save was cut off and that the user can still put back. Their
   /// songs stay as they are, whatever the file looks like now. Null when that is not known: then a
   /// song whose file looks like another one stays as it is until a later scan.
+  ///
+  /// [unfinishedTrims]: the new length by path of files that a trim may have cut just before the app
+  /// was closed. Such a file is the same song, and gets what [trimmedSongAnalysis] says.
   Future<LibrarySyncReport> applyScan(
     List<ScannedSong> scan, {
     Set<String>? cutOffPaths = const {},
+    Map<String, int> unfinishedTrims = const {},
   }) async {
     final existing = await _db.songQueries.allSongs();
-    final plan = await _planInBackground(existing, scan, _tuning, cutOffPaths);
+    final plan = await _planInBackground(
+      existing,
+      scan,
+      _tuning,
+      cutOffPaths,
+      unfinishedTrims,
+    );
     // Before the rows change: no result of an old file may be saved after that.
     if (plan.otherSoundMediaStoreIds case final ids when ids.isNotEmpty) {
       await _songFilesChanged(ids, isSoundSame: false);
@@ -118,6 +133,7 @@ class LibraryRepository {
       missingIds: plan.missingSongIds,
       staleResultIds: plan.otherSongIds,
       staleFixIds: plan.otherSongIdsWithNewTitle,
+      trimmedIds: plan.trimmedSongIds,
     );
     return LibrarySyncReport(
       addedCount: plan.newSongs.length,
@@ -125,6 +141,7 @@ class LibraryRepository {
       unchangedCount: plan.unchangedCount,
       missingCount: plan.missingSongIds.length,
       haveMediaStoreIdsMoved: plan.haveMediaStoreIdsMoved,
+      settledTrimPaths: plan.settledTrimPaths,
     );
   }
 
@@ -201,7 +218,16 @@ Future<LibrarySyncPlan> _planInBackground(
   List<ScannedSong> scan,
   LibraryTuning tuning,
   Set<String>? cutOffPaths,
-) => Isolate.run(() => planLibrarySync(existing, scan, tuning: tuning, cutOffPaths: cutOffPaths));
+  Map<String, int> unfinishedTrims,
+) => Isolate.run(
+  () => planLibrarySync(
+    existing,
+    scan,
+    tuning: tuning,
+    cutOffPaths: cutOffPaths,
+    unfinishedTrims: unfinishedTrims,
+  ),
+);
 
 SongsCompanion _insertRow(ScannedSong s) => SongsCompanion.insert(
   mediaStoreId: s.mediaStoreId,

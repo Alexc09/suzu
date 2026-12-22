@@ -22,6 +22,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.collect.ImmutableList
 import dev.musicplayer.music_player.car.CarMediaId
 import dev.musicplayer.music_player.car.CarTestKit
+import dev.musicplayer.music_player.car.mediaId
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -343,8 +344,8 @@ class PlaybackSessionCallbackTest {
 
     @Test
     fun theCarPagesThroughLongLists() {
-        val firstPage = callback.onGetChildren(session as MediaLibrarySession, carController(), CarMediaId.Folder(0).text, 0, 2, null).get()
-        val secondPage = callback.onGetChildren(session as MediaLibrarySession, carController(), CarMediaId.Folder(0).text, 1, 2, null).get()
+        val firstPage = callback.onGetChildren(session as MediaLibrarySession, carController(), CarTestKit.library().folders[0].mediaId.text, 0, 2, null).get()
+        val secondPage = callback.onGetChildren(session as MediaLibrarySession, carController(), CarTestKit.library().folders[0].mediaId.text, 1, 2, null).get()
 
         assertEquals(listOf("Ember Road", "Paper Lanterns"), firstPage.value!!.map { it.mediaMetadata.title.toString() })
         assertEquals(listOf("ほたる"), secondPage.value!!.map { it.mediaMetadata.title.toString() })

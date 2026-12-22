@@ -148,6 +148,23 @@ class QueueRangeTest {
         assertEquals(emptyList<MediaItem?>(), transitions)
     }
 
+    /** Android gave the file a new id, and the bridge knows it before the service got the new library. */
+    @Test
+    fun newTagsWithANewAddressLeaveTheCurrentSongWhereItIs() {
+        controller.setMediaItems(SONG_IDS.map { songItem(it) }, /* startIndex= */ 2, /* startPositionMs= */ 5_000L)
+        idle()
+        KnownSongs.inThisProcess.remember(3, 9_003)
+
+        QueueFacts.update(controller, listOf(songItem(3, title = "New 3")))
+        idle()
+
+        val player = session.player
+        assertEquals("New 3", player.mediaMetadata.title.toString())
+        assertEquals("9003", player.currentMediaItem!!.localConfiguration!!.uri.lastPathSegment)
+        assertEquals(2, player.currentMediaItemIndex)
+        assertEquals(5_000L, player.currentPosition)
+    }
+
     private fun queueIds(): List<Long> {
         val player = session.player
         return (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId.toLong() }

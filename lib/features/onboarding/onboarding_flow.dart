@@ -67,16 +67,14 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     final l10n = AppLocalizations.of(context);
     await ref.read(onboardingProvider.notifier).askNotificationsFor(choice);
     if (!mounted) return;
-    final songCount = choice == OnboardingAnalysisChoice.startNow
-        ? await ref.read(onboardingSongCountProvider)()
-        : 0;
-    if (!mounted) return;
+    final songCount = ref.read(onboardingSongCountProvider)() ?? 0;
     showAppSnackBar(
       context,
       message: switch (choice) {
-        OnboardingAnalysisChoice.startNow => l10n.onboardingDoneAnalysingNow(
+        OnboardingAnalysisChoice.startNow when songCount > 0 => l10n.onboardingDoneAnalysingNow(
           songCount,
         ),
+        OnboardingAnalysisChoice.startNow => l10n.onboardingDoneAnalysing,
         OnboardingAnalysisChoice.onlyWhileCharging =>
           l10n.onboardingDoneWhenCharging,
         OnboardingAnalysisChoice.notNow => l10n.onboardingDoneNotNow,

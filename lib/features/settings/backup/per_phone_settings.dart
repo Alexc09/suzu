@@ -5,6 +5,7 @@ import '../../../data/settings/per_phone_settings.dart' as data;
 import '../../../data/settings/music_places_store.dart';
 import '../../../data/settings/playback_session_store.dart';
 import '../../../data/settings/shown_mixes_store.dart';
+import '../../../data/settings/unfinished_trims_store.dart';
 import '../../../data/settings/unticked_folders_store.dart';
 import '../app_settings.dart';
 
@@ -31,6 +32,8 @@ const Set<String> _perPhoneKeys = {
   // The folders added to and removed from "Places to look for music": paths differ per phone.
   MusicPlacesStore.addedKey,
   MusicPlacesStore.removedKey,
+  // Trims the app's end cut short: paths differ per phone.
+  UnfinishedTrimsStore.notesKey,
   // The main tab the user was on last ("Open the app on › Last page").
   data.lastTabKey,
 };

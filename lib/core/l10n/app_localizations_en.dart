@@ -161,7 +161,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String librarySongsShownOf(int shown, int total) {
-    return '$shown of $total songs';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$shown of $total songs',
+      one: '$shown of 1 song',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -651,7 +657,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String stylesBeforeText(int total) {
-    return 'The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. It has not started yet: 0 of $total songs so far.';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '0 of $total songs',
+      one: '0 of 1 song',
+    );
+    return 'The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. It has not started yet: $_temp0 so far.';
   }
 
   @override
@@ -5585,7 +5597,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String analysisStarting(int total) {
-    return 'Starting to analyse $total songs';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Starting to analyse $total songs',
+      one: 'Starting to analyse 1 song',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5619,7 +5637,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String analysisSongsAnalysed(int done, int total) {
-    return '$done of $total songs analysed';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$done of $total songs analysed',
+      one: '$done of 1 song analysed',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5630,7 +5654,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsAiAllAnalysed(int total) {
-    return 'All $total songs analysed';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'All $total songs analysed',
+      one: '1 song analysed',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5703,6 +5733,9 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get onboardingDoneAnalysing => 'All set. Analysing your songs in the background.';
 
   @override
   String get onboardingDoneWhenCharging => 'All set. Analysis starts when the phone charges.';

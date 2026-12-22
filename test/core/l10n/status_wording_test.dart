@@ -35,6 +35,19 @@ void main() {
     expect(l10n.tagEditorEditAlbumLabel(4), 'Edit tags for all 4 songs');
   });
 
+  test('counts of a library with one song', () {
+    expect(l10n.analysisStarting(1), 'Starting to analyse 1 song');
+    expect(l10n.analysisStarting(2), 'Starting to analyse 2 songs');
+    expect(l10n.analysisSongsAnalysed(0, 1), '0 of 1 song analysed');
+    expect(l10n.analysisSongsAnalysed(1, 2), '1 of 2 songs analysed');
+    expect(l10n.settingsAiAllAnalysed(1), '1 song analysed');
+    expect(l10n.settingsAiAllAnalysed(2), 'All 2 songs analysed');
+    expect(l10n.stylesBeforeText(1), endsWith('It has not started yet: 0 of 1 song so far.'));
+    expect(l10n.stylesBeforeText(2), endsWith('It has not started yet: 0 of 2 songs so far.'));
+    expect(l10n.librarySongsShownOf(0, 1), '0 of 1 song');
+    expect(l10n.librarySongsShownOf(1, 2), '1 of 2 songs');
+  });
+
   test('the AI off snackbar lists what the Settings row lists (R3-B04)', () {
     expect(l10n.settingsAiOffSnack, 'AI features off. Tags, suggestions and sound mixes are hidden.');
     expect(l10n.settingsAiOffSubtitle, endsWith('Tags, suggestions and sound mixes are hidden.'));

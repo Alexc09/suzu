@@ -5,13 +5,12 @@ import java.text.Normalizer
 /** What the car found for a typed search: each group best first. */
 data class CarSearchResults(
     val songs: List<CarSong>,
-    /** Indexes into [CarLibrary.artists]. */
-    val artistIndexes: List<Int>,
+    val artists: List<CarArtist>,
     val playlists: List<CarPlaylist>,
     /** Favourites, when its name matches. */
     val hasFavourites: Boolean,
 ) {
-    val isEmpty get() = songs.isEmpty() && artistIndexes.isEmpty() && playlists.isEmpty() && !hasFavourites
+    val isEmpty get() = songs.isEmpty() && artists.isEmpty() && playlists.isEmpty() && !hasFavourites
 }
 
 /**
@@ -54,8 +53,8 @@ class CarSearch(private val library: CarLibrary, private val favouritesName: Str
             .sortedBy { (song, _) -> if (fold(song.title).startsWith(folded)) 0 else 1 }
             .map { it.first }
             .take(MAX_SONGS)
-        val artists = library.artists.indices
-            .filter { library.artists[it].name.isNotEmpty() && containsAll(library.artists[it].name, words) }
+        val artists = library.artists
+            .filter { it.name.isNotEmpty() && containsAll(it.name, words) }
             .take(MAX_GROUPS)
         val playlists = library.playlists.filter { containsAll(it.name, words) }.take(MAX_GROUPS)
         return CarSearchResults(songs, artists, playlists, containsAll(favouritesName, words))
@@ -98,12 +97,9 @@ class CarSearch(private val library: CarLibrary, private val favouritesName: Str
     private fun artistNamed(name: String, isExactOnly: Boolean): VoiceMatch? {
         val folded = fold(name)
         if (folded.isEmpty()) return null
-        val artists = library.artists
-        val index = artists.indexOfFirst { it.name.isNotEmpty() && fold(it.name) == folded }
-            .takeIf { it >= 0 }
-            ?: artists.indexOfFirst { !isExactOnly && it.name.isNotEmpty() && containsAll(it.name, wordsOf(name)) }
-                .takeIf { it >= 0 }
-        return index?.let { VoiceMatch.List(CarMediaId.Artist(it)) }
+        val artist = library.artists.firstOrNull { it.name.isNotEmpty() && fold(it.name) == folded }
+            ?: library.artists.firstOrNull { !isExactOnly && it.name.isNotEmpty() && containsAll(it.name, wordsOf(name)) }
+        return artist?.let { VoiceMatch.List(it.mediaId) }
     }
 
     private fun containsAll(text: String, words: kotlin.collections.List<String>): Boolean {

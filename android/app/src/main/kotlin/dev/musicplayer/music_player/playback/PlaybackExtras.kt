@@ -20,6 +20,8 @@ class PlaybackExtras(
     private val player: ExoPlayer,
     private val store: PlaybackChoicesStore,
     audioManager: AudioManager,
+    /** Puts a controller's songs in the places from the first to before the second number. */
+    private val replaceSongs: (from: Int, to: Int, songs: List<MediaItem>) -> Unit = player::replaceMediaItems,
     /** A controller (Android's media card, a car) stopped the player. */
     private val onStoppedByController: () -> Unit,
 ) {
@@ -69,13 +71,21 @@ class PlaybackExtras(
         }
     }
 
-    /** The player the media session uses: play and pause go through the fade, and a stop is reported. */
+    /**
+     * The player the media session uses: play and pause go through the fade, a stop is
+     * reported, and new facts of the playing song leave it playing.
+     */
     val sessionPlayer: Player = object : ForwardingPlayer(player) {
         override fun play() = fader.play()
 
         override fun pause() = fader.pause()
 
         override fun setPlayWhenReady(playWhenReady: Boolean) = if (playWhenReady) fader.play() else fader.pause()
+
+        override fun replaceMediaItem(index: Int, mediaItem: MediaItem) = replaceSongs(index, index + 1, listOf(mediaItem))
+
+        override fun replaceMediaItems(fromIndex: Int, toIndex: Int, mediaItems: List<MediaItem>) =
+            replaceSongs(fromIndex, toIndex, mediaItems)
 
         override fun stop() {
             onStoppedByController()

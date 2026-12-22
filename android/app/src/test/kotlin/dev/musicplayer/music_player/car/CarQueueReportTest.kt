@@ -49,11 +49,12 @@ class CarQueueReportTest {
     fun aListIsNamedAsInTheApp() {
         assertReported(QueueList("playlist", "Road trip", 9), row("playlist:9"))
         assertReported(QueueList("smartPlaylist", "Calm evenings", 4), row("smart:4"))
-        assertReported(QueueList("mix", "Calm", 6), row("mix:0"))
-        assertReported(QueueList("folder", "Anime/OST"), row("folder:0"))
-        assertReported(QueueList("folder", ""), row("folder:1"))
-        assertReported(QueueList("artist", "Mira Vale"), row("artist:0"))
-        assertReported(QueueList("artist", ""), row("artist:3"))
+        val library = CarTestKit.library()
+        assertReported(QueueList("mix", "Calm", 6), row(library.mixes[0].mediaId.text))
+        assertReported(QueueList("folder", "Anime/OST"), row(library.folders[0].mediaId.text))
+        assertReported(QueueList("folder", ""), row(library.folders[1].mediaId.text))
+        assertReported(QueueList("artist", "Mira Vale"), row(library.artists[0].mediaId.text))
+        assertReported(QueueList("artist", ""), row(library.artists[3].mediaId.text))
         assertReported(QueueList("favourites"), row("favourites"))
         assertReported(QueueList("recentlyPlayed"), row("recent"))
     }
@@ -88,7 +89,7 @@ class CarQueueReportTest {
     @Test
     fun aMixFromASnapshotSavedBeforeAnUpdateHasItsTitleOnly() {
         val old = CarTestKit.library(mixes = listOf(CarMix("Calm · Ember Road", listOf(2))))
-        assertEquals(QueueList("mix", "Calm · Ember Road"), CarTestKit.tree(old).queueListOf(CarMediaId.Mix(0)))
+        assertEquals(QueueList("mix", "Calm · Ember Road"), CarTestKit.tree(old).queueListOf(old.mixes[0].mediaId))
     }
 
     /** Song 1's old id is another file's now, so it would play another song under its name. */

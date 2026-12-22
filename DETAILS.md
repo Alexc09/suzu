@@ -112,7 +112,8 @@ If a file declares a wrong length, the song is decoded a second time with the re
 (`AnalysisJobScheduler.kt`). It runs one song at a time. The model runs use 2 threads (`JOB_INTRA_OP_THREADS`),
 Whisper uses 2 threads (`JOB_WHISPER_THREADS`), and tempo and key run on a third thread, so playback keeps room.
 On battery the threads run at background priority. Results are saved 20 songs at a time (`analysis.saveBatchSongCount`),
-so the labels, mixes and Home update in steps. The job's state is kept in a private `SharedPreferences` file.
+so the labels, mixes and Home update in steps. Results that waited while the app was closed
+are saved after the scan at its start, as Android may have given the songs other ids. The job's state is kept in a private `SharedPreferences` file.
 A song that fails is not tried again until the app is updated or its file changes, but a song whose file could not be
 opened (an SD card that was out) is tried again after the next app start. A result of a file that has changed since, by
 a trim for example, is dropped, and the song is analysed again. When the storage is full, the job tries again later. A song the app crashed on twice counts as failed, so it can't
@@ -392,7 +393,10 @@ separators, quotes, brackets and words such as "OP". A title can be read in more
 that cuts a name in two ("Stand" by "Me") counts only while no record has the whole name. Names are read up to 300
 letters, so a very long name cannot hold the lookup up.
 
-A record must have the song's exact name and one more thing (`title_match.dart`, `song_judge.dart`):
+A record must have the song's exact name and one more thing (`title_match.dart`, `song_judge.dart`). The name is checked
+the same way with and without an artist tag: "Home" never gets the words of "Coming Home", "Song (Japanese Ver.)" never
+those of "Song", and "Song (Pt. 2)" never those of "Song" or "Song (Pt. 1)" ("Pt. 2", "Part 2" and "Part II" are the same).
+The one more thing is:
 
 - its artist is named in the title or in the artist tag, or its album is the film or game that the title names; its
   length may then differ by up to 90 s, but its times are used only within 3 s;
@@ -509,7 +513,8 @@ Where in the code: `lib/data/logic/fuzzy_search.dart`, `search.dart`, `search_fo
 
 - Every typed word must match a word of some field (title, artist, album, folder, playlist or label name, lyric line).
 - Text is folded first: accents and case are ignored, also an accent stored as a sign of its own after its letter (names
-  from a Mac). Matching files to saved tags and backups ignores only the common accents, so that
+  from a Mac). Japanese and Korean letters stored in parts are joined, here, in the Library's name filter, in "Add songs"
+  and in sorting (`joined_letters.dart`). Matching files to saved tags and backups ignores only the common accents, so that
   fewer files with different names look the same.
 - Per typed word, the best match counts: a word start (the start of the whole field scores 4, a word inside the field
   scores 3), then a match inside a word (2), then a word one typo away (1; at the start of a word 0.8).
@@ -900,6 +905,9 @@ is read again.
    the app's `noBackupFilesDir`, which Android never empties. They are deleted only once the new file is known to be
    whole. If the app is ended half-way, it finds the note at its next start and can write the old song back from the
    copy.
+6. **Tell the library.** The song's row gets the new length, and tempo, key and loudness are measured again. If the app
+   is ended before that, its next scan knows the shorter file by a note with the new length, made before the cut
+   (`unfinished_trims_store.dart`), so the song keeps its tags.
 
 ## Backups and what is stored where
 

@@ -1,3 +1,5 @@
+import 'joined_letters.dart';
+
 /// The common accented Latin letters and the plain letters they search as. Each
 /// character in [_accented] maps to the string at the same index of
 /// [_plain] ('ß' and 'æ' fold to two letters, so they are handled apart).
@@ -63,18 +65,25 @@ final Map<int, String> _foldByRune = {
 };
 
 /// Lower-cases [text] and strips accents from Latin letters, also an accent stored as a sign of
-/// its own after the letter (names from a Mac), so "Kayōkyoku" and "kayokyoku" match. Other
-/// scripts (Japanese, Korean …) pass through with their signs, which can change the letter.
+/// its own after the letter (names from a Mac), so "Kayōkyoku" and "kayokyoku" match. Kana and
+/// Hangul stored in parts are joined ([joinedLetter]): か and が stay different letters. Other
+/// scripts pass through with their signs, which can change the letter.
 String foldForSearch(String text) {
   final lower = text.toLowerCase();
   if (_isAscii(lower)) return lower;
   final buffer = StringBuffer();
   var isAfterLatinLetter = false;
-  for (final rune in lower.runes) {
-    if (isAfterLatinLetter && isCombiningAccent(rune)) continue;
-    final plain = _foldByRune[rune];
-    isAfterLatinLetter = plain != null || _isLatinLetter(rune);
-    plain == null ? buffer.writeCharCode(rune) : buffer.write(plain);
+  for (var i = 0; i < lower.length;) {
+    // Every letter handled here is one code unit; the others pass through unit by unit.
+    var unit = lower.codeUnitAt(i++);
+    if (isAfterLatinLetter && isCombiningAccent(unit)) continue;
+    if (joinedLetter(unit, lower, i) case final joined?) {
+      unit = joined.rune;
+      i = joined.end;
+    }
+    final plain = _foldByRune[unit];
+    isAfterLatinLetter = plain != null || _isLatinLetter(unit);
+    plain == null ? buffer.writeCharCode(unit) : buffer.write(plain);
   }
   return buffer.toString();
 }

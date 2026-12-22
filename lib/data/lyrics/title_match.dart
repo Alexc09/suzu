@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+
 import 'lrclib_record.dart';
 import 'lyrics_config.dart';
 import 'title_parts.dart';
@@ -173,6 +175,12 @@ TitleMatch? bestTitleMatch(
   return isRight ? (record: best, timesFit: true, isByNameAlone: true) : null;
 }
 
+/// Whether the title of [record] names the song in [title], in the same version. The one title check
+/// for songs with and without an artist tag.
+bool hasSameTitle(LrclibRecord record, TitleParts title, LyricsTitlesConfig config) =>
+    _isSameVersion(record, splitTitle(record.trackName, config), title) &&
+    _namesSong(title, songNamesOf(record, config));
+
 /// What speaks for a record being the song in a title; see [bestTitleMatch].
 class _Candidate {
   const _Candidate({
@@ -224,8 +232,7 @@ _Candidate? _judge(
   LyricsTitlesConfig config,
 ) {
   final read = splitTitle(record.trackName, config);
-  if (read.isInstrumental && !record.isInstrumental) return null;
-  if (!_sameLanguages(read.languageVersions, title.languageVersions)) return null;
+  if (!_isSameVersion(record, read, title)) return null;
   final recordSec = record.durationSec;
   final artists = artistNames(record.artistName, config);
   final songs = songNamesOf(record, config);
@@ -288,7 +295,10 @@ bool _isRareName(TitleParts title, TitlePart song, LyricsTitlesConfig config) {
   return weight >= config.nameAloneMinWeight;
 }
 
-bool _sameLanguages(Set<int> a, Set<int> b) => a.length == b.length && a.containsAll(b);
+/// False when [record], with its title [read], has no singing or another language.
+bool _isSameVersion(LrclibRecord record, TitleParts read, TitleParts title) =>
+    (!read.isInstrumental || record.isInstrumental) &&
+    setEquals(read.languageVersions, title.languageVersions);
 
 /// Whether a song and a record name the same song, spaces aside ("Velvet Comet", "VelvetComet").
 bool isSameSong(Set<String> names, Set<String> songs) => names.any(
@@ -303,12 +313,18 @@ String _withoutSpaces(String name) => name.replaceAll(' ', '');
 Set<String> songNamesOf(LrclibRecord record, LyricsTitlesConfig config) {
   final read = splitTitle(record.trackName, config);
   final artists = artistNames(record.artistName, config);
-  final songs = read.names.length < 2
+  var songs = read.names.length < 2
       ? [...read.names, ?read.otherSpelling]
       : [
           for (final part in read.names)
             if (!isSameArtist(part.names, artists, config)) part,
         ];
+  // "Song - Remastered 2011", but "Artist - Live" is a song too.
+  final withoutNoise = [
+    for (final part in songs)
+      if (!isNoise(part.text, config)) part,
+  ];
+  if (withoutNoise.isNotEmpty) songs = withoutNoise;
   final isOneSong = songs.length == 1 ||
       read.names.length == 1 ||
       (songs.length == 2 &&
@@ -320,6 +336,11 @@ Set<String> songNamesOf(LrclibRecord record, LyricsTitlesConfig config) {
   };
 }
 
+/// Whether one of the names in [title], or all of it, is one of [songs].
+bool _namesSong(TitleParts title, Set<String> songs) =>
+    isSameSong({title.whole}, songs) ||
+    [...title.parts, ...title.bracketed].any((part) => isSameSong(part.names, songs));
+
 /// Whether [title] names the song and, somewhere else, the artist.
 bool _namesBoth(
   TitleParts title,
@@ -328,12 +349,11 @@ bool _namesBoth(
   Set<String> artists,
   LyricsTitlesConfig config,
 ) {
+  if (isSameArtist(tagged, artists, config) && _namesSong(title, songs)) return true;
   final places = [...title.parts, ...title.bracketed];
   for (final song in places.where((part) => isSameSong(part.names, songs))) {
-    if (isSameArtist(tagged, artists, config)) return true;
     if (places.any((other) => other != song && isSameArtist(other.names, artists, config))) return true;
   }
-  if (isSameArtist(tagged, artists, config) && isSameSong({title.whole}, songs)) return true;
   // A record with both names in its title and an uploader as its artist.
   if (title.names.any(
     (part) => tagged.any(

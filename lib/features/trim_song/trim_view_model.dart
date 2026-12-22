@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/config/tuning.dart' show TrimSongTuning;
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
+import '../../data/settings/settings_providers.dart';
 import '../../platform/providers.dart';
 import '../../platform/trim_service.dart';
 import 'trim_selection.dart';
@@ -328,14 +329,20 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
     if (song == null || selection == null || !state.canSave) return null;
     final keepAlive = ref.keepAlive();
     final seams = ref.read(trimSongSeamsProvider);
+    final unfinished = ref.read(unfinishedTrimsStoreProvider);
     try {
       await stopPreview();
       state = state.copyWith(isSaving: true);
       // No scan between the cut and the row's new length: it would take the shorter file for
       // another song, and one that listed the files before would put the old length back.
       final outcome = await ref.read(libraryRepositoryProvider).oneAtATime(() async {
+        // For a scan after the app was closed in here. It stays when a step throws: the file may be
+        // cut then.
+        final earlierMs = await unfinished.note(song.path, selection.keptMs);
         final outcome = await _cut(song, selection, seams);
         if (outcome.isSaved) await seams.afterTrim(songId, outcome);
+        // A trim that left the file alone says nothing about an earlier one.
+        await unfinished.note(song.path, outcome.isSaved ? null : earlierMs);
         return outcome;
       });
       return TrimSaveResult(

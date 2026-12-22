@@ -40,7 +40,8 @@ List<PlaylistFileEntry> parsePlaylistText(String text) {
   final entries = <PlaylistFileEntry>[];
   ({int? seconds, String? title})? pendingInfo;
   for (final rawLine in text.split(_lineBreak)) {
-    final line = rawLine.replaceAll(_byteOrderMark, '').trim();
+    // Also takes off a byte order mark.
+    final line = rawLine.trim();
     if (line.isEmpty) continue;
     if (line.toUpperCase().startsWith(_extInfTag)) {
       pendingInfo = _parseExtInf(line.substring(_extInfTag.length));
@@ -61,7 +62,6 @@ List<PlaylistFileEntry> parsePlaylistText(String text) {
 }
 
 final RegExp _lineBreak = RegExp(r'\r\n|\r|\n');
-const String _byteOrderMark = '\uFEFF';
 const String _extInfTag = '#EXTINF:';
 
 /// "-1 tvg-id=x,Artist - Title" → length null, title "Artist - Title". The length is the number

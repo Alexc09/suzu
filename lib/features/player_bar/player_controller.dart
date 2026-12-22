@@ -222,6 +222,13 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     );
   }
 
+  /// [copy] only sounded while the player was off another song's file: it has the marks it had in
+  /// the session before, [as], again.
+  void markAgain(SongCopy copy, {required PlaybackSession as}) => state = state.copyWith(
+    playNextCopies: as.playNextCopies.contains(copy) ? {...state.playNextCopies, copy} : null,
+    addedToEndCopies: as.addedToEndCopies.contains(copy) ? {...state.addedToEndCopies, copy} : null,
+  );
+
   /// Replaces the queue with [songIds] and plays from [startIndex] (at [startPositionMs]), in list
   /// order. Playing a new list turns shuffle off and clears the "added" marks.
   Future<void> playSongs(

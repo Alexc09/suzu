@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:music_player/data/repositories/library_repository.dart';
+import 'package:music_player/data/settings/unfinished_trims_store.dart';
 import 'package:music_player/platform/library_service.dart';
 import 'package:music_player/platform/music_folder_rules.dart';
 import 'package:music_player/platform/song_rescue_service.dart';
@@ -36,6 +37,7 @@ class LibraryScanService {
     this._choices,
     this._places,
     this._findBrokenSongs,
+    this._unfinishedTrims,
   );
 
   final LibraryService _library;
@@ -43,6 +45,7 @@ class LibraryScanService {
   final MusicFolderChoices _choices;
   final MusicPlaces _places;
   final Future<List<BrokenSong>> Function() _findBrokenSongs;
+  final UnfinishedTrimsStore _unfinishedTrims;
 
   Future<LibraryScanOutcome> scanPickedFolders({
     void Function(LibraryScanPhase phase)? onPhase,
@@ -64,7 +67,16 @@ class LibraryScanService {
         for (final record in records)
           if (picked.contains(parentFolder(record.path))) scannedSongFromRecord(record),
       ];
-      return _repository.applyScan(songs, cutOffPaths: await _cutOffPaths());
+      // Trims run in this line too, so a note found here is of one that the app's end cut short.
+      final report = await _repository.applyScan(
+        songs,
+        cutOffPaths: await _cutOffPaths(),
+        unfinishedTrims: await _unfinishedTrims.read(),
+      );
+      for (final path in report.settledTrimPaths) {
+        await _unfinishedTrims.note(path, null);
+      }
+      return report;
     });
     return LibraryScanOutcome(report: report, songCount: await _repository.presentSongCount());
   }

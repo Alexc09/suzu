@@ -12,6 +12,7 @@ import '../../features/settings/app_settings.dart';
 import '../../features/settings/app_settings_view_model.dart';
 import '../../platform/providers.dart';
 import '../wiring/song_loudness_sync.dart';
+import '../wiring/start_up_scan.dart';
 import 'analysis_job_controller.dart';
 
 /// What the user asked for, from the saved settings. Nothing runs before onboarding is done.
@@ -33,6 +34,7 @@ final analysisJobControllerProvider = Provider<AnalysisJobController>((ref) {
     queries: db.analysisQueries,
     presentSongCount: db.songQueries.presentSongCount,
     cutOffSongIds: () => _cutOffSongIds(ref),
+    startScanEnded: () => ref.read(startUpScanProvider).ended,
     saveBatchSongCount: ref.watch(tuningProvider).analysis.saveBatchSongCount,
     onResultsSaved: () {
       ref.read(soundRepositoryProvider).invalidate();

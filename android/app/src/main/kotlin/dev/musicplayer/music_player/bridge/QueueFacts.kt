@@ -7,7 +7,7 @@ import androidx.media3.common.Player
  * Gives songs in the queue their new title, artist and album after a tag edit, so the notification,
  * lock screen, widgets and car show them. One Media3 call for the whole range, however many songs
  * (see [UpcomingQueue]); the files are the same ones, so Media3 changes the items in place and the
- * current song plays on.
+ * current song plays on (also from an old address: `QueueAddresses.replaceSongs`).
  */
 object QueueFacts {
     fun update(player: Player, items: List<MediaItem>) {
