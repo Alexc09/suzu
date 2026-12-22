@@ -4,7 +4,9 @@ import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
@@ -99,6 +101,70 @@ class PlayingFileHoldTest {
         assertTrue(player.playbackState != Player.STATE_IDLE)
     }
 
+    /** At 192 kbit/s Media3 loads up to 87 s ahead. */
+    @Test
+    fun aNextSongThatIsOpenLongBeforeTheEndIsLetGo() {
+        val files = (1..2).map { newFile(it, wav(300, sampleRate = 12_000)) }
+        start(files, startMs = 222_000)
+        waitFor { hasOpened(1) }
+        assertTrue("more than 70 s to go", player.duration - player.currentPosition > 70_000)
+        hold.hold(fileOf(2))
+        assertEquals(Player.STATE_IDLE, player.playbackState)
+        hold.release()
+        waitFor { player.playbackState == Player.STATE_READY }
+        assertEquals("1", player.currentMediaItem?.mediaId)
+        assertTrue(player.playWhenReady)
+    }
+
+    @Test
+    fun theSongAfterAShortNextOneIsLetGoToo() {
+        start(listOf(200, 20, 200, 200).mapIndexed { i, seconds -> newFile(i + 1, wav(seconds)) }, startMs = 195_000)
+        waitFor { hasOpened(2) }
+        hold.hold(fileOf(4))
+        assertEquals("song 4 is far away", Player.STATE_READY, player.playbackState)
+        hold.hold(fileOf(3))
+        assertEquals(Player.STATE_IDLE, player.playbackState)
+    }
+
+    @Test
+    fun aFileThatThePlayerOpensDuringTheWriteIsLetGo() {
+        start((1..2).map { newFile(it, wav(300, sampleRate = 12_000)) }, startMs = 150_000)
+        waitFor { player.playbackState == Player.STATE_READY }
+        hold.hold(fileOf(2))
+        assertEquals("not read yet", Player.STATE_READY, player.playbackState)
+        waitFor(stepMs = 50) { player.playbackState == Player.STATE_IDLE || hasOpened(1) }
+        waitFor { player.playbackState == Player.STATE_IDLE }
+        assertEquals("1", player.currentMediaItem?.mediaId)
+    }
+
+    @Test
+    fun onlyTheSongThatReallyComesNextCounts() {
+        val files = (1..3).map { newFile(it) }
+        start(files, startMs = 190_000) {
+            player.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(intArrayOf(0, 2, 1), 0))
+            player.shuffleModeEnabled = true
+        }
+        waitFor { hasOpened(2) }
+        hold.hold(fileOf(2))
+        assertEquals("third in the shuffled order", Player.STATE_READY, player.playbackState)
+        hold.hold(fileOf(3))
+        assertEquals(Player.STATE_IDLE, player.playbackState)
+        hold.release()
+
+        start(files, startMs = 190_000) { player.repeatMode = Player.REPEAT_MODE_ONE }
+        waitFor { player.playbackState == Player.STATE_READY }
+        hold.hold(fileOf(3))
+        assertEquals("song 1 comes again, not song 3", Player.STATE_READY, player.playbackState)
+        hold.release()
+
+        player.shuffleModeEnabled = false
+        player.repeatMode = Player.REPEAT_MODE_ALL
+        player.seekTo(2, 190_000)
+        waitFor { player.playbackState == Player.STATE_READY }
+        hold.hold(fileOf(1))
+        assertEquals("the first song follows the last", Player.STATE_IDLE, player.playbackState)
+    }
+
     @Test
     fun playAndSkipDuringTheWriteWaitForItsEnd() {
         load(songCount = 2, index = 1, isPlaying = false)
@@ -146,7 +212,7 @@ class PlayingFileHoldTest {
     }
 
     private fun load(songCount: Int, index: Int, isPlaying: Boolean): File {
-        val files = (1..songCount).map(::newFile)
+        val files = (1..songCount).map { newFile(it) }
         player.setMediaItems(files.mapIndexed { i, file -> item(i + 1, file) }, index, START_MS)
         player.playWhenReady = isPlaying
         player.prepare()
@@ -160,6 +226,17 @@ class PlayingFileHoldTest {
         return files[index]
     }
 
+    private fun start(files: List<File>, startMs: Long, prepare: () -> Unit = {}) {
+        player.setMediaItems(files.mapIndexed { i, file -> item(i + 1, file) }, 0, startMs)
+        prepare()
+        player.playWhenReady = true
+        player.prepare()
+    }
+
+    /** Only the file itself tells the player its length. */
+    private fun hasOpened(index: Int) =
+        player.currentTimeline.run { index < windowCount && !getWindow(index, Timeline.Window()).isPlaceholder }
+
     private fun assertStillAt(songId: Int, index: Int, positionMs: Long, isPlaying: Boolean) {
         assertNull(player.playerError)
         assertEquals(songId.toString(), player.currentMediaItem?.mediaId)
@@ -169,11 +246,11 @@ class PlayingFileHoldTest {
         assertTrue("${player.currentPosition} after $positionMs", player.currentPosition - positionMs in 0..1_000)
     }
 
-    private fun waitFor(condition: () -> Boolean) {
+    private fun waitFor(stepMs: Long = 5, condition: () -> Boolean) {
         val endAt = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
         while (!condition()) {
             check(System.nanoTime() < endAt) { "Timed out: state ${player.playbackState}, ${player.playerError}" }
-            player.step(5)
+            player.step(stepMs)
         }
     }
 
@@ -182,16 +259,18 @@ class PlayingFileHoldTest {
     private fun item(songId: Int, file: File) =
         MediaItem.Builder().setMediaId(songId.toString()).setUri(Uri.fromFile(file)).build()
 
-    private fun newFile(songId: Int) = File(temp.root, "$songId.wav").apply { writeBytes(wav(LENGTH_S)) }
+    private fun newFile(songId: Int, content: ByteArray = wav(LENGTH_S)) =
+        File(temp.root, "$songId.wav").apply { writeBytes(content) }
 
     private fun fileOf(songId: Int) = songId + MEDIA_STORE_OFFSET
 
-    /** Silence: 8 kHz, mono, 16 bits. */
-    private fun wav(seconds: Int): ByteArray {
-        val dataSize = seconds * 16_000
+    /** Silence: mono, 16 bits. */
+    private fun wav(seconds: Int, sampleRate: Int = 8_000): ByteArray {
+        val bytesPerSecond = sampleRate * 2
+        val dataSize = seconds * bytesPerSecond
         return ByteBuffer.allocate(44 + dataSize).order(ByteOrder.LITTLE_ENDIAN)
             .put("RIFF".toByteArray()).putInt(36 + dataSize).put("WAVEfmt ".toByteArray()).putInt(16)
-            .putShort(1).putShort(1).putInt(8_000).putInt(16_000).putShort(2).putShort(16)
+            .putShort(1).putShort(1).putInt(sampleRate).putInt(bytesPerSecond).putShort(2).putShort(16)
             .put("data".toByteArray()).putInt(dataSize).array()
     }
 
