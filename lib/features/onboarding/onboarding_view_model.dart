@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:music_player/data/providers.dart';
 import 'package:music_player/platform/providers.dart';
 
 import 'onboarding_state.dart';
@@ -10,10 +9,9 @@ final onboardingAppSettingsOpenerProvider = Provider<Future<void> Function()?>(
   (ref) => ref.watch(systemServiceProvider).openAppSettings,
 );
 
-/// Counts the present songs, for "All set. Analysing 646 songs in the background."
-final onboardingSongCountProvider = Provider<Future<int> Function()>(
-  (ref) => ref.watch(libraryRepositoryProvider).presentSongCount,
-);
+/// How many songs the first scan found, for "All set. Analysing 646 songs in the background."; null
+/// while that is not known. lib/app fills it from the scan.
+final onboardingSongCountProvider = Provider<int? Function()>((ref) => () => null);
 
 /// The onboarding flow. Page state: freed when onboarding closes.
 final onboardingProvider =

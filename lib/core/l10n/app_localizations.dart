@@ -335,7 +335,7 @@ abstract class AppLocalizations {
   /// No description provided for @librarySongsShownOf.
   ///
   /// In en, this message translates to:
-  /// **'{shown} of {total} songs'**
+  /// **'{total, plural, =1{{shown} of 1 song} other{{shown} of {total} songs}}'**
   String librarySongsShownOf(int shown, int total);
 
   /// Screen-reader label of the sort button.
@@ -1007,7 +1007,7 @@ abstract class AppLocalizations {
   /// No description provided for @stylesBeforeText.
   ///
   /// In en, this message translates to:
-  /// **'The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. It has not started yet: 0 of {total} songs so far.'**
+  /// **'The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. It has not started yet: {total, plural, =1{0 of 1 song} other{0 of {total} songs}} so far.'**
   String stylesBeforeText(int total);
 
   /// No description provided for @stylesBeforeCheck.
@@ -7409,7 +7409,7 @@ abstract class AppLocalizations {
   /// Shown while analysis runs and no song is done yet.
   ///
   /// In en, this message translates to:
-  /// **'Starting to analyse {total} songs'**
+  /// **'{total, plural, =1{Starting to analyse 1 song} other{Starting to analyse {total} songs}}'**
   String analysisStarting(int total);
 
   /// In place of the time left while the first songs are analysed and the phone's speed is not known yet.
@@ -7457,7 +7457,7 @@ abstract class AppLocalizations {
   /// Progress bar's screen-reader value, and the Styles card when analysis is not running.
   ///
   /// In en, this message translates to:
-  /// **'{done} of {total} songs analysed'**
+  /// **'{total, plural, =1{{done} of 1 song analysed} other{{done} of {total} songs analysed}}'**
   String analysisSongsAnalysed(int done, int total);
 
   /// Button on the analysis indicator while it waits for charging: analyse now without waiting.
@@ -7475,7 +7475,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAiAllAnalysed.
   ///
   /// In en, this message translates to:
-  /// **'All {total} songs analysed'**
+  /// **'{total, plural, =1{1 song analysed} other{All {total} songs analysed}}'**
   String settingsAiAllAnalysed(int total);
 
   /// No description provided for @settingsAiNotRunning.
@@ -7555,6 +7555,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{All set. Analysing 1 song in the background.} other{All set. Analysing {count} songs in the background.}}'**
   String onboardingDoneAnalysingNow(int count);
+
+  /// As onboardingDoneAnalysingNow, while the first scan has not counted the songs yet, or found none.
+  ///
+  /// In en, this message translates to:
+  /// **'All set. Analysing your songs in the background.'**
+  String get onboardingDoneAnalysing;
 
   /// No description provided for @onboardingDoneWhenCharging.
   ///

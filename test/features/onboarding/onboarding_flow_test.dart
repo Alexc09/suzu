@@ -18,12 +18,14 @@ void main() {
   late FakeLibraryService library;
   late List<OnboardingAnalysisChoice> finished;
   late int appSettingsOpened;
+  int? foundSongCount;
 
   setUpAll(loadAppFonts);
   setUp(() {
     library = FakeLibraryService();
     finished = [];
     appSettingsOpened = 0;
+    foundSongCount = 646;
   });
 
   /// The folder step is library_scan's; a stand-in with its Continue button is enough here.
@@ -50,7 +52,7 @@ void main() {
       onboardingAppSettingsOpenerProvider.overrideWithValue(
         () async => appSettingsOpened++,
       ),
-      onboardingSongCountProvider.overrideWithValue(() async => 646),
+      onboardingSongCountProvider.overrideWithValue(() => foundSongCount),
     ],
     child: themedApp(
       OnboardingFlow(
@@ -290,6 +292,19 @@ void main() {
     });
   }
 
+  for (final (songCount, snackbar) in [
+    (null, 'All set. Analysing your songs in the background.'),
+    (0, 'All set. Analysing your songs in the background.'),
+    (1, 'All set. Analysing 1 song in the background.'),
+  ]) {
+    testWidgets('"Start now" with $songCount songs found', (tester) async {
+      foundSongCount = songCount;
+      await openAnalysisStep(tester);
+      await pickAndFinish(tester, 'Start now');
+      expect(find.text(snackbar), findsOneWidget);
+    });
+  }
+
   testWidgets('the snackbar stays when the main screen replaces onboarding', (
     tester,
   ) async {
@@ -302,7 +317,7 @@ void main() {
       ProviderScope(
         overrides: [
           libraryServiceProvider.overrideWithValue(library),
-          onboardingSongCountProvider.overrideWithValue(() async => 646),
+          onboardingSongCountProvider.overrideWithValue(() => foundSongCount),
         ],
         child: MaterialApp(
           theme: buildAppTheme(AppThemeChoice.system, Brightness.light),

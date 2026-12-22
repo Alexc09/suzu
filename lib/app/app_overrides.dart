@@ -17,6 +17,7 @@ import '../features/library_scan/library_scan_state.dart';
 import '../features/library_scan/library_scan_view_model.dart';
 import '../features/library_scan/music_folders_page.dart';
 import '../features/library_scan/not_music_folder_hints.dart';
+import '../features/onboarding/onboarding_view_model.dart';
 import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
 import '../features/settings/playback/playback_settings_view_model.dart';
@@ -95,6 +96,13 @@ List<Override> appOverrides(StartupValues startup) => [
   ),
   coverHueProvider.overrideWith(
     (ref) => ref.watch(themeSettingsProvider.select((settings) => settings.coverHue)),
+  ),
+  // Until the first scan ends, the library has none or only some of the songs.
+  onboardingSongCountProvider.overrideWith(
+    (ref) => () => switch (ref.read(libraryScanProvider)) {
+      LibraryScanFinished(:final songCount) => songCount,
+      _ => null,
+    },
   ),
   settingsScanStatusProvider.overrideWith((ref) => _scanStatus(ref.watch(libraryScanProvider))),
   settingsRescanProvider.overrideWith(

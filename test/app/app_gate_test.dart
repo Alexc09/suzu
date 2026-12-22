@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -45,12 +46,25 @@ import '../features/library_scan/scan_test_kit.dart';
 import '../features/search/search_test_kit.dart';
 import '../platform/platform_test_kit.dart' show ManualTimers;
 
+/// A phone whose scan takes until [scanGate] is completed.
+class _SlowScanLibrary extends FakeLibraryService {
+  _SlowScanLibrary({super.songs, super.isPermissionGranted});
+
+  Completer<void>? scanGate;
+
+  @override
+  Future<List<SongRecord>> scanSongs(List<String> folderPaths) async {
+    await scanGate?.future;
+    return super.scanSongs(folderPaths);
+  }
+}
+
 /// The whole app as `main` builds it ([MusicPlayerApp] with [appOverrides]), with the phone
 /// behind fakes: an in-memory database and settings file, and a fake library, player and
 /// analysis job.
 class _App {
   _App({required bool isOnboardingFinished, List<SongRecord> moreSongs = const []})
-    : library = FakeLibraryService(
+    : library = _SlowScanLibrary(
         songs: [songRecord(1), songRecord(2), ...moreSongs],
         isPermissionGranted: true,
       ),
@@ -64,7 +78,7 @@ class _App {
   final FakePlayerService player = FakePlayerService(periodicTimer: ManualTimers().create);
 
   /// Two made-up songs in one folder (plus [moreSongs]), with music access already on.
-  final FakeLibraryService library;
+  final _SlowScanLibrary library;
 
   final FakeCarService car = FakeCarService();
 
@@ -190,6 +204,41 @@ void main() {
       expect(saved['analysisStart'], AnalysisStart.notNow.name);
     });
   });
+
+  for (final isScanDone in [true, false]) {
+    testWidgets(
+      '"Start now" ${isScanDone ? 'says how many songs' : 'gives no number before'} '
+      'the first scan ${isScanDone ? 'found' : 'has ended'}',
+      (tester) async {
+        final app = _App(isOnboardingFinished: false);
+        await app.pump(tester);
+        final gate = Completer<void>();
+        if (!isScanDone) app.library.scanGate = gate;
+        await app.tap(tester, find.text('Get started'));
+        await app.tap(tester, find.text('Continue'));
+        await app.tap(tester, find.text('Start now'));
+        await tester.tap(find.text('Done'));
+        for (var i = 0; i < 100 && find.textContaining('All set.').evaluate().isEmpty; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+          await tester.pump(const Duration(milliseconds: 10));
+        }
+        expect(
+          find.text(
+            isScanDone
+                ? 'All set. Analysing 2 songs in the background.'
+                : 'All set. Analysing your songs in the background.',
+          ),
+          findsOneWidget,
+        );
+        gate.complete();
+        // Home now shows the analysis, which never settles.
+        for (var i = 0; i < 5; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      },
+    );
+  }
 
   testWidgets('music access turned on in the settings takes the note on Home away', (tester) async {
     final app = _App(isOnboardingFinished: true);
