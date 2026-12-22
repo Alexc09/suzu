@@ -37,13 +37,15 @@ class _FixSimilarSheetState extends ConsumerState<FixSimilarSheet> {
     final l10n = AppLocalizations.of(context);
     final request = widget.request;
     final songs = ref.watch(similarSongsProvider(request)).value;
+    // A song whose file went while the sheet is open has no row: it is not counted or fixed.
+    final songIds = songs == null ? request.songIds : [for (final song in songs) song.id];
     final ticked = [
-      for (final id in request.songIds)
+      for (final id in songIds)
         if (_ticked.contains(id)) id,
     ];
     return BottomSheetFrame(
       title: l10n.tagFixSimilarTitle,
-      subtitle: _intro(l10n, request),
+      subtitle: _intro(l10n, request, songIds.length),
       subtitleMaxLines: 4,
       isSubtitleProminent: true,
       // Design `.sheet-actions.sty-simact`: two equal halves, 8 apart.
@@ -90,8 +92,7 @@ class _FixSimilarSheetState extends ConsumerState<FixSimilarSheet> {
   }
 
   /// "3 songs that sound like this are also tagged Khmer. …" (spec §4.13).
-  String _intro(AppLocalizations l10n, SimilarFixRequest request) {
-    final count = request.songIds.length;
+  String _intro(AppLocalizations l10n, SimilarFixRequest request, int count) {
     final language = request.aiLanguageCode == null
         ? ''
         : languageName(request.aiLanguageCode!, l10n);

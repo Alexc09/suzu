@@ -114,8 +114,8 @@ final familyFixDataProvider = FutureProvider.autoDispose
       request,
     ) async {
       final db = ref.watch(databaseProvider);
-      // An open sheet shows the new tags after each change.
-      reloadOnTableUpdates(ref, db, [db.songAnalysis, db.tagFamilyFixes]);
+      // An open sheet shows the new tags, title and artist after each change.
+      reloadOnTableUpdates(ref, db, [db.songs, db.songAnalysis, db.tagFamilyFixes]);
       final tuning = ref.watch(tuningProvider).labels;
       final songId = request.songId;
       final analysis = await db.analysisQueries.analysisFor(songId);

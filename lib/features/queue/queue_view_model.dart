@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/queue/song_copies.dart';
 import '../../data/database/app_database.dart';
+import '../../data/database/reload_on_table_updates.dart';
 import '../../data/providers.dart';
 import '../../platform/models.dart';
 import '../../platform/providers.dart';
@@ -100,7 +101,7 @@ class QueueViewState {
 }
 
 /// Follows the player's queue and turns it into the Queue page's groups (spec §4.17). Song rows
-/// are loaded once per song and kept while the page is open.
+/// are kept while the page is open and read again when the songs change (Edit tags, a scan).
 class QueueViewModel extends Notifier<QueueViewState?> {
   final Map<int, Song> _songs = {};
   late int _shownUpNext;
@@ -112,6 +113,11 @@ class QueueViewModel extends Notifier<QueueViewState?> {
     final player = ref.read(playerServiceProvider);
     final subscription = player.states.listen(_onPlayerState);
     ref.onDispose(subscription.cancel);
+    final songsChanged = ref
+        .read(libraryRepositoryProvider)
+        .watchSongsChanged()
+        .listen((_) => unawaited(_loadSongs(_playerState.queueSongIds.toSet())));
+    ref.onDispose(songsChanged.cancel);
     ref.listen(queueSessionProvider, (_, _) => _publish());
     _playerState = player.state;
     _shownUpNext = pageSize;
@@ -131,8 +137,13 @@ class QueueViewModel extends Notifier<QueueViewState?> {
 
   Future<void> _loadMissingSongs() async {
     final missing = _playerState.queueSongIds.where((id) => !_songs.containsKey(id)).toSet();
-    if (missing.isNotEmpty) {
-      final rows = await ref.read(libraryRepositoryProvider).songsByIds(missing);
+    await _loadSongs(missing);
+  }
+
+  /// Reads these songs' rows, then shows the queue. The rows shown until then stay.
+  Future<void> _loadSongs(Set<int> songIds) async {
+    if (songIds.isNotEmpty) {
+      final rows = await ref.read(libraryRepositoryProvider).songsByIds(songIds);
       if (!ref.mounted) return;
       for (final song in rows) {
         _songs[song.id] = song;
@@ -265,6 +276,8 @@ final queueViewModelProvider = NotifierProvider.autoDispose<QueueViewModel, Queu
 const int queueArtworkPx = 192;
 
 /// How many songs the library holds, for the empty queue's "Shuffle whole library" hint.
-final queueLibrarySongCountProvider = FutureProvider.autoDispose<int>(
-  (ref) => ref.read(libraryRepositoryProvider).presentSongCount(),
-);
+final queueLibrarySongCountProvider = FutureProvider.autoDispose<int>((ref) {
+  final db = ref.watch(databaseProvider);
+  reloadOnTableUpdates(ref, db, [db.songs]);
+  return ref.read(libraryRepositoryProvider).presentSongCount();
+});

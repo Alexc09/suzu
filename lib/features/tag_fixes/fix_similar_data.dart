@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/data/database/reload_on_table_updates.dart';
 import 'package:music_player/data/providers.dart';
 
 import 'tag_fix.dart';
@@ -58,9 +59,12 @@ class SimilarSong {
 }
 
 /// The suggested songs in [SimilarFixRequest.songIds] order, with the AI's
-/// own guesses. Songs without tags or files are left out.
+/// own guesses. Songs without tags or files are left out, also when a file goes while the sheet is
+/// open.
 final similarSongsProvider = FutureProvider.autoDispose
     .family<List<SimilarSong>, SimilarFixRequest>((ref, request) async {
+      final db = ref.watch(databaseProvider);
+      reloadOnTableUpdates(ref, db, [db.songs]);
       final songs = await ref
           .watch(libraryRepositoryProvider)
           .librarySongsByIds(request.songIds.toSet().toList());

@@ -61,16 +61,30 @@ class AddSongsViewModel extends Notifier<AddSongsState> {
 
   @override
   AddSongsState build() {
-    // Only kept alive: a rescan while the sheet is open must not drop the ticks.
-    ref.listen(presentSongsByIdProvider, (_, _) {});
+    // Listened to, not watched: a rescan while the sheet is open must not drop the ticks.
+    ref.listen(presentSongsByIdProvider, (_, songs) {
+      if (!state.isLoading && songs.value != null) _showSongs(songs.value!.values);
+    });
     _load();
     return const AddSongsState();
   }
 
   Future<void> _load() async {
-    final songs = (await ref.read(presentSongsByIdProvider.future)).values.toList();
+    await ref.read(presentSongsByIdProvider.future);
     final entries = await ref.read(playlistRepositoryProvider).presentSongIds(playlistId);
     if (!ref.mounted) return;
+    state = AddSongsState(
+      isLoading: false,
+      songIdsInPlaylist: entries.toSet(),
+      entryCount: entries.length,
+      query: state.query,
+    );
+    // Read now: the songs may have changed while the entries loaded.
+    _showSongs(ref.read(presentSongsByIdProvider).requireValue.values);
+  }
+
+  /// Lists [songs] for the words in the search box.
+  void _showSongs(Iterable<LibrarySong> songs) {
     _songsWithText = [
       for (final song in songs.sortedByCompare(
         (s) => foldForSearch(s.title),
@@ -78,12 +92,7 @@ class AddSongsViewModel extends Notifier<AddSongsState> {
       ))
         (song, foldForSearch('${song.title} ${song.artist} ${song.album}')),
     ];
-    state = AddSongsState(
-      isLoading: false,
-      songIdsInPlaylist: entries.toSet(),
-      entryCount: entries.length,
-    );
-    search('');
+    search(state.query);
   }
 
   void search(String query) {
