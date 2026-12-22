@@ -38,9 +38,14 @@ class SongGroup {
 }
 
 /// Albums: most songs first, then name; "Unknown album" last (spec §6.21).
-/// Songs inside an album are in title order.
-List<SongGroup> groupAlbums(List<LibrarySong> songs) =>
-    _group(songs, nameOf: (s) => s.album.trim(), isUnknown: (s) => isUnknownAlbum(s.album));
+/// Songs inside an album are in track order, those without a number last; "Unknown album" is in title
+/// order.
+List<SongGroup> groupAlbums(List<LibrarySong> songs) => _group(
+  songs,
+  nameOf: (s) => s.album.trim(),
+  isUnknown: (s) => isUnknownAlbum(s.album),
+  songOrder: const SongSortChoice(SongSortKey.album, SortDirection.ascending),
+);
 
 /// Artists: most songs first, then name; "Unknown artist" last.
 List<SongGroup> groupArtists(List<LibrarySong> songs) =>
@@ -62,6 +67,7 @@ List<SongGroup> _group(
   List<LibrarySong> songs, {
   required String Function(LibrarySong) nameOf,
   required bool Function(LibrarySong) isUnknown,
+  SongSortChoice songOrder = _byTitle,
 }) {
   final known = <String, List<LibrarySong>>{};
   final unknown = <LibrarySong>[];
@@ -75,7 +81,7 @@ List<SongGroup> _group(
   final groups =
       [
         for (final entry in known.entries)
-          SongGroup(name: entry.key, songIds: _titleOrder(entry.value)),
+          SongGroup(name: entry.key, songIds: _sorted(entry.value, songOrder)),
       ]..sort((a, b) {
         final byCount = b.songCount.compareTo(a.songCount);
         return byCount != 0 ? byCount : compareSortText(sortText(a.name), sortText(b.name));
@@ -86,7 +92,11 @@ List<SongGroup> _group(
   return groups;
 }
 
-List<int> _titleOrder(List<LibrarySong> songs) => [
-  for (final entry in sortSongs(songs, const SongSortChoice.initial()))
+const SongSortChoice _byTitle = SongSortChoice.initial();
+
+List<int> _titleOrder(List<LibrarySong> songs) => _sorted(songs, _byTitle);
+
+List<int> _sorted(List<LibrarySong> songs, SongSortChoice order) => [
+  for (final entry in sortSongs(songs, order))
     if (entry is SongEntry) entry.song.id,
 ];

@@ -97,7 +97,7 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
   List<GeneratedColumn<Object>> get librarySongColumns => [
     songs.id, songs.mediaStoreId, songs.title, songs.artist, //
     songs.album, songs.relativePath, songs.durationMs, //
-    songs.dateAddedSec, songs.year,
+    songs.dateAddedSec, songs.year, songs.trackNumber,
   ];
 
   LibrarySong librarySongOf(TypedResult row) => LibrarySong(
@@ -110,6 +110,7 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
     durationMs: row.read(songs.durationMs)!,
     dateAddedSec: row.read(songs.dateAddedSec)!,
     year: row.read(songs.year),
+    trackNumber: row.read(songs.trackNumber),
   );
 
   Future<List<Song>> songsByIds(Iterable<int> songIds) =>

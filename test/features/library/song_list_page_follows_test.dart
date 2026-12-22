@@ -132,6 +132,22 @@ void main() {
     expect(shown(tester), [ids[2], ids[0]]);
   });
 
+  testWidgets('an album follows a changed track number, and plays in that order', (tester) async {
+    await start(tester);
+    await open(tester, SongListKind.album, 'Night Market');
+    await edit(tester, {
+      ids[0]: const SongsCompanion(trackNumber: Value(1)),
+      ids[1]: const SongsCompanion(trackNumber: Value(2)),
+    });
+    expect(shown(tester), [ids[0], ids[1]]);
+    await tester.tap(find.text('Play'));
+    expect(played, [
+      'Night Market ${[ids[0], ids[1]]}',
+    ]);
+    await edit(tester, {ids[0]: const SongsCompanion(trackNumber: Value(3))});
+    expect(shown(tester), [ids[1], ids[0]]);
+  });
+
   testWidgets('an artist and a folder', (tester) async {
     await start(tester);
     await open(tester, SongListKind.artist, 'Made-up Band');

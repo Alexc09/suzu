@@ -14,6 +14,7 @@ class LibrarySong {
     required this.durationMs,
     required this.dateAddedSec,
     this.year,
+    this.trackNumber,
   });
 
   final int id;
@@ -32,6 +33,9 @@ class LibrarySong {
   final int dateAddedSec;
   final int? year;
 
+  /// Disc × 1000 + track (`track_number.dart`).
+  final int? trackNumber;
+
   @override
   bool operator ==(Object other) =>
       other is LibrarySong &&
@@ -43,11 +47,22 @@ class LibrarySong {
       other.relativePath == relativePath &&
       other.durationMs == durationMs &&
       other.dateAddedSec == dateAddedSec &&
-      other.year == year;
+      other.year == year &&
+      other.trackNumber == trackNumber;
 
   @override
-  int get hashCode => Object.hash(id, mediaStoreId, title, artist, album,
-      relativePath, durationMs, dateAddedSec, year);
+  int get hashCode => Object.hash(
+    id,
+    mediaStoreId,
+    title,
+    artist,
+    album,
+    relativePath,
+    durationMs,
+    dateAddedSec,
+    year,
+    trackNumber,
+  );
 
   @override
   String toString() => 'LibrarySong($id, $title)';

@@ -187,5 +187,14 @@ void main() {
     }, fileName: 'x.mp3');
     expect((empty.genre.value, empty.year.value, empty.trackNumber.value), (null, null, null));
     expect(row, isA<SongsCompanion>());
+    final onDisc2 = songRowFromFileTags(
+      const {
+        'TRACKNUMBER': ['3/12'],
+      },
+      fileName: 'x.mp3',
+      disc: 2,
+    );
+    expect(onDisc2.trackNumber.value, 2003);
+    expect(songRowFromFileTags(const {}, fileName: 'x.mp3', disc: 2).trackNumber.value, null);
   });
 }
