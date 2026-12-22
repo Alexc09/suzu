@@ -43,9 +43,10 @@ internal class SideBySidePlan(val decoders: Int, val sectionUs: Long, val durati
     companion object {
         /**
          * The types with a small packet for every 20 ms or so. FLAC and WAV have few big ones: reading
-         * them side by side was not faster on the emulator.
+         * them side by side was not faster on the emulator. Vorbis has small ones, but Android gives the
+         * first two packets of every Ogg page the same time, so [SideBySideReader] would always give up.
          */
-        private val SPLIT_TYPES = setOf(MediaFormat.MIMETYPE_AUDIO_AAC, MediaFormat.MIMETYPE_AUDIO_OPUS, MediaFormat.MIMETYPE_AUDIO_VORBIS)
+        private val SPLIT_TYPES = setOf(MediaFormat.MIMETYPE_AUDIO_AAC, MediaFormat.MIMETYPE_AUDIO_OPUS)
 
         /** Samples (all channels) in one section at most, 4 MB: sections of songs with a high sample rate are shorter. */
         private const val MOST_SECTION_SAMPLES = 1_000_000L
@@ -60,6 +61,8 @@ internal class SideBySidePlan(val decoders: Int, val sectionUs: Long, val durati
         /** Null: read the song from start to end. [mostInstances]: how many decoders of a type Android can open. */
         fun of(settings: SideBySideSettings, facts: TrackFacts, mostInstances: (String) -> Int = ::mostInstancesOf): SideBySidePlan? {
             if (facts.mime !in SPLIT_TYPES) return null
+            // Android goes through a whole raw .aac (ADTS) file each time it opens one, so once per section.
+            if (facts.mime == MediaFormat.MIMETYPE_AUDIO_AAC && !facts.isMp4) return null
             val durationUs = facts.durationUs ?: return null
             val samplesPerSecond = (facts.sampleRate ?: return null).toLong() * (facts.channels ?: return null)
             if (settings.decoders < 2 || samplesPerSecond <= 0) return null

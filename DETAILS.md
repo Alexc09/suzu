@@ -52,16 +52,22 @@ Where in the code: `K/analysis/SongAnalyser.kt`, `PatchTagger.kt`, `MelSpectrogr
    Only the first packet goes to MediaCodec with time 0 (`DecoderInputTimes.kt`): Android's Opus decoder drops its
    pre-skip again at every packet with time 0, so an Opus song with a long pre-skip would lose part of its start.
    The audio is float and stays at the file's own sample rate.
-   The background job reads M4A (AAC), Opus and Vorbis songs in sections of 10 s with 3 decoders side by side
+   The background job reads M4A (AAC) and Opus songs in sections of 10 s with 3 decoders side by side
    (`SideBySideReader.kt`), because one decoder mostly waits while Android passes each packet to another process and
    back. The sections are handed on in song order, and at most 5 are held. Each decoder starts 1 s before its section and
    goes on 0.25 s into the next one. The next section is used only when both decoders gave the same samples, bit for bit,
-   for that 0.25 s. When a section fails or does not join, the rest of the song comes from one read from start to end.
+   for that 0.25 s. Silence proves nothing, so there the overlap goes on until its sound changes, for at most 2 s.
+   When a section fails or does not join, or when a jump lands more than a section too early (a file that can only be
+   read from its start), the rest of the song comes from one read from start to end.
    So the later steps get the same chunks either way, and the version numbers of the parts stay as they are. Songs
    shorter than two sections, with no declared length or with a sample rate too high for sections of 6 s (at most
    1,000,000 samples each) are read from start to end. So are the songs whose decoders never agree:
    HE-AAC, and AAC files whose encoder replaced noise by a mark to make new noise (ffmpeg's encoder does so).
-   FLAC and WAV songs also stay with one read: they have few, big packets, and several decoders were not faster.
+   Long Opus songs, from about 20 to 30 minutes, also end up with one read: Android keeps only 512 jump points for an
+   Ogg file, so its jumps land too far off. Some types always have one read. FLAC and WAV have few, big packets, and
+   several decoders were not faster. In Ogg Vorbis, Android gives the first two packets of every page the same time, so
+   sections can't be joined. A raw `.aac` (ADTS) file is scanned whole each time it is opened, so once per section; the
+   app takes AAC side by side only when the file's first bytes say MP4.
    Two of Android's decoders are always left for the player. The numbers are `analysis.decoders` and `analysis.sectionSeconds` in `assets/config/tuning.json`.
 2. **Mix to mono.** The channels are averaged, (L+R)/2.
 3. **Resample to 16 kHz.** `LinearResampler` copies Essentia's `MonoLoader` resampler (libsamplerate "linear"):

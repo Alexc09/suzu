@@ -60,7 +60,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `queue.pageSize` | 30 | 1–1000 | Queue › Up next shows this many songs; "Show 30 more" adds as many again. |
 | `queue.similarityShuffleTopCount` | 3 | 1–100 | "Shuffle by similarity" picks each next song at random among this many songs most similar to the one before. 1 always takes the most similar. |
 | `analysis.saveBatchSongCount` | 20 | 1–1000 | On-phone song analysis saves its results this many songs at a time, so labels, mixes and Home update in steps (about every 3 minutes at 8 s a song) instead of redrawing for every song. |
-| `analysis.decoders` | 3 | 1–8 | On-phone song analysis reads an M4A (AAC), Opus or Vorbis song with this many of Android's decoders side by side (other types are not split). 1 reads from start to end. Read by the Android side (`SideBySidePlan.kt`), as the analysis also runs while the screens do not. |
+| `analysis.decoders` | 3 | 1–8 | On-phone song analysis reads an M4A (AAC) or Opus song with this many of Android's decoders side by side (other types are not split). 1 reads from start to end. Read by the Android side (`SideBySidePlan.kt`), as the analysis also runs while the screens do not. |
 | `analysis.sectionSeconds` | 10 | 5–60 | Each decoder reads this many seconds of the song at a time. Longer sections waste less, but more sound waits in memory. |
 | `speedPitch.minSpeed` | 0.5 | 0.1–1 | Speed and pitch: slowest speed. |
 | `speedPitch.maxSpeed` | 2.0 | 1–4 | Fastest speed. |

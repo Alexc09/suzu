@@ -6,10 +6,16 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import java.io.DataInputStream
+import java.io.IOException
+import java.io.InputStream
 import java.nio.ByteOrder
 
-/** What a file says about its audio track before any of it is decoded; null when it does not say. */
-internal class TrackFacts(val mime: String, val durationUs: Long?, val sampleRate: Int?, val channels: Int?)
+/**
+ * What a file says about its audio track before any of it is decoded; null when it does not say.
+ * [isMp4]: the file is known to be an MP4 (M4A); only [MediaCodecReader.facts] looks.
+ */
+internal class TrackFacts(val mime: String, val durationUs: Long?, val sampleRate: Int?, val channels: Int?, val isMp4: Boolean = false)
 
 /** One chunk from the platform decoder: its time and its interleaved samples, which are reused for the next chunk. */
 internal class DecodedChunk(val timeUs: Long, val samples: FloatArray, val frames: Int, val channels: Int, val sampleRate: Int)
@@ -17,7 +23,7 @@ internal class DecodedChunk(val timeUs: Long, val samples: FloatArray, val frame
 /** Reads songs with the platform decoder (MediaExtractor + MediaCodec). Problems are [AudioDecodeException]s. */
 internal class MediaCodecReader(private val context: Context) {
 
-    fun facts(uri: Uri): TrackFacts = withTrack(uri) { _, format -> factsOf(format) }
+    fun facts(uri: Uri): TrackFacts = withTrack(uri) { _, format -> factsOf(format, isMp4(uri)) }
 
     /**
      * Decodes the song from the packet at or before [fromUs] and gives each chunk to [onChunk] until
@@ -45,11 +51,19 @@ internal class MediaCodecReader(private val context: Context) {
         }
     }
 
-    private fun factsOf(format: MediaFormat) = TrackFacts(
+    /** By the file's first bytes: Android names the same type for the AAC in an MP4 and in a raw .aac file. */
+    private fun isMp4(uri: Uri): Boolean = try {
+        context.contentResolver.openInputStream(uri)?.use(::startsAsMp4) ?: false
+    } catch (e: IOException) {
+        false // Not known: the song is read from start to end, which reports a file that can't be read.
+    }
+
+    private fun factsOf(format: MediaFormat, isMp4: Boolean = false) = TrackFacts(
         format.getString(MediaFormat.KEY_MIME)!!,
         if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else null,
         if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) format.getInteger(MediaFormat.KEY_SAMPLE_RATE) else null,
         if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) format.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else null,
+        isMp4,
     )
 
     private fun <T> withTrack(uri: Uri, use: (MediaExtractor, MediaFormat) -> T): T {
@@ -126,10 +140,21 @@ internal class MediaCodecReader(private val context: Context) {
         }
     }
 
-    private companion object {
-        const val AUDIO_MIME_PREFIX = "audio/"
+    companion object {
+        private const val AUDIO_MIME_PREFIX = "audio/"
+
+        /** An MP4 begins with the box "ftyp": four bytes of length, then the name. */
+        private const val MP4_FIRST_BOX = "ftyp"
+        private const val MP4_BOX_NAME_AT = 4
 
         /** How long to wait for decoded audio; input buffers are only polled. */
-        const val TIMEOUT_US = 10_000L
+        private const val TIMEOUT_US = 10_000L
+
+        /** Throws an [IOException] when the file is shorter than that. */
+        fun startsAsMp4(file: InputStream): Boolean {
+            val head = ByteArray(MP4_BOX_NAME_AT + MP4_FIRST_BOX.length)
+            DataInputStream(file).readFully(head)
+            return String(head, MP4_BOX_NAME_AT, MP4_FIRST_BOX.length, Charsets.ISO_8859_1) == MP4_FIRST_BOX
+        }
     }
 }

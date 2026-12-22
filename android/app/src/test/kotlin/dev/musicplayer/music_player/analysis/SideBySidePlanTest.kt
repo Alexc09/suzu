@@ -3,7 +3,9 @@ package dev.musicplayer.music_player.analysis
 import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,7 +21,8 @@ class SideBySidePlanTest {
         settings: SideBySideSettings = this.settings,
         instances: Int = 32,
         mime: String = "audio/mp4a-latm",
-    ) = SideBySidePlan.of(settings, TrackFacts(mime, seconds?.times(1_000_000), rate, channels)) { instances }
+        isMp4: Boolean = mime == "audio/mp4a-latm",
+    ) = SideBySidePlan.of(settings, TrackFacts(mime, seconds?.times(1_000_000), rate, channels, isMp4)) { instances }
 
     @Test
     fun anOrdinarySongIsReadInTheSectionsOfTheSettings() {
@@ -46,8 +49,22 @@ class SideBySidePlanTest {
 
     @Test
     fun onlyTypesWithManySmallPacketsAreSplit() {
-        for (mime in listOf("audio/mp4a-latm", "audio/opus", "audio/vorbis")) assertEquals(3, plan(mime = mime)!!.decoders)
-        for (mime in listOf("audio/flac", "audio/raw", "audio/mpeg", "audio/alac")) assertNull(plan(mime = mime))
+        for (mime in listOf("audio/mp4a-latm", "audio/opus")) assertEquals(3, plan(mime = mime)!!.decoders)
+        for (mime in listOf("audio/vorbis", "audio/flac", "audio/raw", "audio/mpeg", "audio/alac")) assertNull(plan(mime = mime))
+    }
+
+    @Test
+    fun aRawAacFileIsReadFromStartToEnd() {
+        assertNull(plan(isMp4 = false))
+    }
+
+    @Test
+    fun theFirstBytesTellAnMp4FromARawAacFile() {
+        fun isMp4(vararg head: Int) = MediaCodecReader.startsAsMp4(ByteArray(64) { head.getOrElse(it) { 0 }.toByte() }.inputStream())
+        val ftyp = "ftypM4A ".map { it.code }.toIntArray()
+        assertTrue(isMp4(0, 0, 0, 0x20, *ftyp))
+        assertFalse("ADTS", isMp4(0xFF, 0xF1, 0x50, 0x80, 0x2E, 0x7F, 0xFC, 0x21))
+        assertFalse("ADTS behind an ID3 tag", isMp4('I'.code, 'D'.code, '3'.code, 4, 0, 0, 0, 0, 0, 0, 0xFF, 0xF1))
     }
 
     @Test
