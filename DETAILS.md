@@ -285,8 +285,8 @@ is worse than none.
   likely, only the numbers show.
 
 The progression shows in two places: in the sheet "Chords of this song", and on one line between the two times under
-the seek bar, where nothing else moves for it. The line is left out where it does not fit. It follows the song
-(`ProgressionTimes`): other chords for up to 12 beats (`longestBreakBeats`) keep the progression before them (at the
+the seek bar, where nothing else moves for it. Where the line does not fit, the name goes
+first, then the whole line. It follows the song (`ProgressionTimes`): other chords for up to 12 beats (`longestBreakBeats`) keep the progression before them (at the
 start of the song, the one after them); a longer part with other chords shows none. The chords view tells the line
 which chord plays now, so the two change in the same frame.
 

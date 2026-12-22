@@ -1,18 +1,23 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
+import 'package:music_player/data/chords/progression_times.dart';
 import 'package:music_player/data/playback/speed_pitch_controller.dart';
 import 'package:music_player/features/now_playing/chords/chord_progression_line.dart';
 import 'package:music_player/features/now_playing/chords/chords_note.dart';
 import 'package:music_player/features/now_playing/chords/chords_pane.dart';
 import 'package:music_player/features/now_playing/chords/paused_chord_speech.dart';
+import 'package:music_player/features/now_playing/chords/playing_chord.dart';
+import 'package:music_player/features/now_playing/chords/song_progressions.dart';
 import 'package:music_player/platform/models.dart';
 
 import '../../core/ui_test_kit.dart';
+import '../../data/chords/progression_test_kit.dart';
 import 'chords_test_kit.dart';
 
 /// F, Dm, Gm7, C7 in F major, again and again: 1-6-2-5.
@@ -41,13 +46,21 @@ SongChords _verseAndChorus() {
 const _verseLine = '1-6-2-5 · Turnaround';
 const _chorusLine = '4-5-3-6 · Royal road';
 
+class _FirstChordPlays extends PlayingChordStart {
+  @override
+  Duration? build() => Duration.zero;
+}
+
 /// The text between the two times; null when there is none.
 String? _shownLine(WidgetTester tester) {
-  final text = find.descendant(of: find.byType(ChordProgressionLine), matching: find.byType(Text));
+  final text = find
+      .descendant(of: find.byType(ChordProgressionLine), matching: find.byType(Text))
+      .hitTestable();
   return tester.any(text) ? tester.widget<Text>(text).data : null;
 }
 
 const _line = '1-6-2-5 · Turnaround';
+const _numbers = '1-6-2-5';
 const _none = 'No repeating chords found in this song.';
 
 Future<void> _openSheet(WidgetTester tester, ChordsKit kit) async {
@@ -144,18 +157,17 @@ void main() {
           await tester.ensureVisible(find.text('Chords'));
           await tester.tap(find.text('Chords'));
           await kit.settle();
+          final shown = switch ((key, textScale)) {
+            (5, 1) => _line,
+            (5, _) => _numbers,
+            _ => null,
+          };
+          expect(_shownLine(tester), shown, reason: '$size, $textScale, $style');
           expect(
-            find.text(_line),
-            key == 5 ? findsOneWidget : findsNothing,
-            reason: '$size, $textScale, $style',
+            find.bySemanticsLabel('Chord progression: 1, 6, 2, 5, Turnaround'),
+            shown == null ? findsNothing : findsOneWidget,
+            reason: 'with the name, also where only the numbers fit: $size, $textScale, $style',
           );
-          if (key == 5) {
-            expect(
-              find.bySemanticsLabel(RegExp('^Chord progression')),
-              textScale > 1 ? findsNothing : findsOneWidget,
-              reason: 'left out where it does not fit: $size, $textScale, $style',
-            );
-          }
           final rects = [
             for (final part in [
               find.byType(ChordsPane),
@@ -174,6 +186,41 @@ void main() {
         expect(await places(5), await places(11), reason: '$size, $textScale, $style');
       }
     }
+  });
+
+  testWidgets('without enough room the name goes first, then the whole line', (tester) async {
+    const wide = 300.0;
+    final timeline = timelineOf(times(12, 'C Am Dm G'));
+    final progressionTimes = ProgressionTimes.of(timeline, findIn(timeline), longestBreakBeats: 12);
+    Future<String?> shownIn(double width) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            progressionTimesProvider.overrideWith((ref, songId) => progressionTimes),
+            playingChordStartProvider.overrideWith2((_) => _FirstChordPlays()),
+          ],
+          child: themedApp(
+            Center(
+              child: SizedBox(width: width, child: const ChordProgressionLine(songId: 1)),
+            ),
+          ),
+        ),
+      );
+      return _shownLine(tester);
+    }
+
+    expect(await shownIn(wide), _line);
+    double widthOf(String text) => tester
+        .getSize(find.ancestor(of: find.text(text), matching: find.byType(Padding)).first)
+        .width;
+    final lineWidth = widthOf(_line);
+    final numbersWidth = widthOf(_numbers);
+    expect(await shownIn(lineWidth), _line);
+    expect(await shownIn(lineWidth - 1), _numbers);
+    expect(await shownIn(numbersWidth), _numbers);
+    expect(await shownIn(numbersWidth - 1), isNull);
+    expect(find.semantics.byLabel(RegExp('^Chord progression')), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the line follows the song, paused and after a seek, and moves nothing', (
