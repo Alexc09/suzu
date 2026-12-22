@@ -250,7 +250,7 @@ void main() {
       await settle(tester);
       expect(find.byType(PlaylistImportSheet), findsNothing);
       expect(find.text('Night drive 2'), findsWidgets);
-      expect(find.text('Paper Lanterns'), findsOneWidget);
+      expect(find.text('Paper Lanterns'), findsNWidgets(2), reason: 'the file lists it twice');
       await closeDatabase(tester, db);
     });
 
