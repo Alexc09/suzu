@@ -1,15 +1,24 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:flutter/material.dart' show Brightness;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/app/wiring/cover_hue_sync.dart';
 import 'package:music_player/app/wiring/now_playing_extras_sync.dart';
 import 'package:music_player/app/wiring/shuffle_wiring.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
+import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
+import 'package:music_player/core/theme/cover_hue.dart';
 import 'package:music_player/core/theme/pastel_palettes.dart';
+import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/app/theme_settings.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_now_playing_extras_service.dart';
+import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/now_playing_extras_service.dart';
 
 import '../features/player_bar/player_test_kit.dart';
@@ -216,4 +225,150 @@ void main() {
     expect(following.light.first, own.light.first);
     expect(following.light[3], isNot(own.light[3]));
   });
+
+  group('a new app screen with a song in the player', () {
+    late Completer<Uint8List?> cover;
+    late _LateConnectedPlayer player;
+    late FakeNowPlayingExtrasService widgets;
+    late PlayerHarness app;
+
+    /// As the main shell starts it, before the app is connected to the playback service.
+    Future<void> open({bool hasSong = true, bool isRestored = false, int? songId}) async {
+      cover = Completer();
+      widgets = FakeNowPlayingExtrasService();
+      app = await PlayerHarness.start(
+        songCount: 3,
+        library: _HeldCover(cover),
+        player: (timers) => player = _LateConnectedPlayer(periodicTimer: timers),
+        overrides: [
+          nowPlayingExtrasServiceProvider.overrideWithValue(widgets),
+          // The "cover" bytes already are the pixels.
+          coverPixelsProvider.overrideWithValue((cover) async => cover),
+        ],
+      );
+      addTearDown(app.dispose);
+      final items = [
+        for (final id in songId == null ? app.songIds : [songId])
+          QueueItem(
+            songId: id,
+            mediaStoreId: 1,
+            uri: 'content://made-up/1',
+            title: 'Made-up',
+            artist: 'Made-up',
+            album: 'Made-up',
+            durationMs: 200000,
+          ),
+      ];
+      if (isRestored) {
+        player.savedQueue = (items: items, index: 0, positionMs: 0, repeatMode: RepeatMode.off);
+      } else if (hasSong) {
+        await player.setQueue(items);
+      }
+      app.container.read(nowPlayingExtrasSyncProvider);
+      app.container.listen(themeSettingsProvider, (_, _) {});
+      await settle();
+    }
+
+    Future<void> connect() async {
+      player.connection.complete();
+      await settle();
+    }
+
+    int primaryOf(AppThemeChoice theme, {double? hue}) =>
+        buildAppTheme(theme, Brightness.light, coverHue: hue).colorScheme.primary.toARGB32();
+
+    List<int> sentPrimaries() => [for (final colours in widgets.sentColours) colours.light[3]];
+
+    Uint8List pixels(List<int> rgba) => Uint8List.fromList([for (var i = 0; i < 20; i++) ...rgba]);
+
+    for (final isRestored in [false, true]) {
+      test('the widgets keep their colours until the song\'s are known '
+          '(${isRestored ? 'the last queue comes back' : 'the song plays on'})', () async {
+        await open(isRestored: isRestored);
+        expect(widgets.sentColours, isEmpty);
+        await connect();
+        expect(player.state.currentSongId, app.songIds.first);
+        expect(widgets.sentColours, isEmpty);
+
+        final red = pixels([255, 0, 0, 255]);
+        cover.complete(red);
+        await settle();
+        expect(sentPrimaries(), [primaryOf(AppThemeChoice.light, hue: dominantHueOfRgba(red))]);
+      });
+    }
+
+    test('without a song the theme\'s own colours are sent', () async {
+      await open(hasSong: false);
+      await connect();
+      expect(sentPrimaries(), [primaryOf(AppThemeChoice.light)]);
+    });
+
+    test('a cover without colour sends the theme\'s own', () async {
+      await open();
+      await connect();
+      cover.complete(pixels([120, 120, 120, 255]));
+      await settle();
+      expect(sentPrimaries(), [primaryOf(AppThemeChoice.light)]);
+    });
+
+    test('a cover that can\'t be loaded sends the default cover\'s colours', () async {
+      await open();
+      await connect();
+      cover.completeError(StateError('unreadable'));
+      await settle();
+      final hue = defaultCoverHue('${app.songIds.first}');
+      expect(sentPrimaries(), [primaryOf(AppThemeChoice.light, hue: hue)]);
+    });
+
+    test('a song that the library does not have sends the theme\'s own', () async {
+      await open(songId: 999);
+      await connect();
+      expect(sentPrimaries(), [primaryOf(AppThemeChoice.light)]);
+    });
+
+    test('with "Colours follow the song" off nothing is waited for', () async {
+      await open();
+      await app.container.read(appSettingsProvider.notifier).setColoursFollowSong(false);
+      await settle();
+      expect(sentPrimaries(), [primaryOf(AppThemeChoice.light)]);
+    });
+
+    test('a theme picked meanwhile is sent with the song\'s colour', () async {
+      await open();
+      await connect();
+      await app.container.read(appSettingsProvider.notifier).setTheme(AppThemeChoice.dark);
+      await settle();
+      final red = pixels([255, 0, 0, 255]);
+      cover.complete(red);
+      await settle();
+      expect(sentPrimaries(), [primaryOf(AppThemeChoice.dark, hue: dominantHueOfRgba(red))]);
+      expect(widgets.sentColours.single.themeMode, 'DARK');
+    });
+  });
+}
+
+/// As on the phone: the app knows of no song until it is connected to the playback service.
+class _LateConnectedPlayer extends FakePlayerService {
+  _LateConnectedPlayer({super.periodicTimer});
+
+  final connection = Completer<void>();
+
+  @override
+  PlayerState get state => connection.isCompleted ? super.state : PlayerState.empty;
+
+  @override
+  Future<PlayerState> getState() async {
+    await connection.future;
+    return super.getState();
+  }
+}
+
+/// A cover that loads when the test says so.
+class _HeldCover extends FakeLibraryService {
+  _HeldCover(this._cover) : super(isPermissionGranted: true);
+
+  final Completer<Uint8List?> _cover;
+
+  @override
+  Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx) => _cover.future;
 }

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/cover_hue.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../data/providers.dart';
+import '../../features/player_bar/player_controller.dart';
 import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
 import '../theme_settings.dart';
@@ -47,13 +48,37 @@ class CoverHueSync {
   ({int songId, ArtworkRequest artwork})? _followed;
   ProviderSubscription<AsyncValue<Uint8List?>>? _coverFollow;
   int _coversSeen = 0;
+  Timer? _longestWait;
+
+  /// After this time without an answer the widgets get the theme's own colours, so none waits for ever.
+  static const longestWait = Duration(seconds: 10);
+
+  /// Follows the song that plays when the app starts. The player tells of it only once the app is
+  /// connected to the playback service and the last queue is back; without a song nothing is waited for.
+  Future<void> start() async {
+    _longestWait = Timer(longestWait, _stopWaiting);
+    await _ref.read(playerControllerProvider.notifier).restored;
+    if (!_ref.mounted) return;
+    final songId = _ref.read(playerServiceProvider).state.currentSongId;
+    if (songId == null) {
+      _stopWaiting();
+    } else {
+      await follow(songId);
+    }
+  }
+
+  void _stopWaiting() {
+    _longestWait?.cancel();
+    _ref.read(themeSettingsProvider.notifier).stopWaitingForCoverHue();
+  }
 
   Future<void> follow(int? songId) async {
     if (songId == null) return;
     _latestSongId = songId;
     final rows = await _ref.read(libraryRepositoryProvider).songsByIds([songId]);
     // The song changed again while its row loaded: that one sets the hue.
-    if (rows.isEmpty || !_ref.mounted || _latestSongId != songId) return;
+    if (!_ref.mounted || _latestSongId != songId) return;
+    if (rows.isEmpty) return _stopWaiting();
     final artwork = (mediaStoreId: rows.single.mediaStoreId, sizePx: coverHueArtworkPx);
     if (_followed == (songId: songId, artwork: artwork)) return;
     _followed = (songId: songId, artwork: artwork);
@@ -73,10 +98,14 @@ class CoverHueSync {
     final hue = pixels == null ? defaultCoverHue('$songId') : dominantHueOfRgba(pixels);
     // The song or its cover changed again while this one was decoded.
     if (!_ref.mounted || seen != _coversSeen || _latestSongId != songId) return;
+    _longestWait?.cancel();
     _ref.read(themeSettingsProvider.notifier).setCoverHue(hue);
   }
 
-  void dispose() => _coverFollow?.close();
+  void dispose() {
+    _longestWait?.cancel();
+    _coverFollow?.close();
+  }
 }
 
 final coverHueSyncProvider = Provider<CoverHueSync>((ref) {
@@ -96,6 +125,6 @@ final coverHueSyncProvider = Provider<CoverHueSync>((ref) {
     unawaited(songsChanged.cancel());
     sync.dispose();
   });
-  unawaited(sync.follow(player.state.currentSongId));
+  unawaited(sync.start());
   return sync;
 });

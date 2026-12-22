@@ -13,6 +13,7 @@ import '../../platform/models.dart';
 import '../../platform/now_playing_extras_service.dart';
 import '../../platform/providers.dart';
 import '../theme_settings.dart';
+import 'cover_hue_sync.dart';
 import 'shuffle_wiring.dart';
 
 /// Keeps Like and Shuffle on the media notification, the lock screen and the home-screen
@@ -81,8 +82,10 @@ class NowPlayingExtrasSync {
     );
   }
 
-  /// The widget colours from the app's theme, light and dark, as the app itself builds them.
+  /// The widget colours from the app's theme, light and dark, as the app itself builds them. Not
+  /// before the playing song's colour is known: Kotlin kept the right ones from the last time.
   void sendColours(ThemeSettings settings) {
+    if (settings.isCoverHuePending) return;
     ExtrasColourList colours(Brightness brightness) {
       final scheme = buildAppTheme(
         settings.theme,
@@ -137,7 +140,13 @@ final nowPlayingExtrasSyncProvider = Provider<NowPlayingExtrasSync>((ref) {
     (_, _) => unawaited(sync.sendState()),
   );
   ref.listen(aiEnabledProvider, (_, _) => unawaited(sync.sendState()));
-  ref.listen(themeSettingsProvider, (_, settings) => sync.sendColours(settings), fireImmediately: true);
+  // It finds out the song's colour, which the widget colours wait for.
+  ref.read(coverHueSyncProvider);
+  ref.listen(
+    themeSettingsProvider,
+    (_, settings) => sync.sendColours(settings),
+    fireImmediately: true,
+  );
   unawaited(sync.sendState());
   ref.onDispose(() {
     sync.dispose();

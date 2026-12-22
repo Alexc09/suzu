@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
@@ -13,6 +14,8 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/platform/artwork_cache.dart';
 import 'package:music_player/platform/fake_library_service.dart';
+import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/models.dart';
 
 import '../features/player_bar/player_test_kit.dart';
 
@@ -128,6 +131,21 @@ void main() {
     expect(coverHue(), closeTo(250, 1));
   });
 
+  testWidgets('an answer that never comes is waited for 10 s at most', (tester) async {
+    h = (await tester.runAsync(
+      () => PlayerHarness.start(
+        songCount: 1,
+        player: (timers) => _UnconnectedPlayer(periodicTimer: timers),
+      ),
+    ))!;
+    bool isPending() => h.container.read(themeSettingsProvider).isCoverHuePending;
+    h.container.read(coverHueSyncProvider);
+    await tester.pump(const Duration(seconds: 9));
+    expect(isPending(), isTrue);
+    await tester.pump(const Duration(seconds: 1));
+    expect(isPending(), isFalse);
+  });
+
   test(
     'switched off, no song gives a colour; switched on, the song playing does at once',
     () async {
@@ -151,6 +169,14 @@ final _coversChangedProvider = Provider<void Function()>(
   (ref) =>
       () => forgetCachedCovers(ref),
 );
+
+/// The app never reaches the playback service.
+class _UnconnectedPlayer extends FakePlayerService {
+  _UnconnectedPlayer({super.periodicTimer});
+
+  @override
+  Future<PlayerState> getState() => Completer<PlayerState>().future;
+}
 
 /// Covers that can change, like the ones in the song files.
 class _CoverLibrary extends FakeLibraryService {
