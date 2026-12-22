@@ -21,6 +21,7 @@ class SongFilterNotifier extends Notifier<FilterSelection> {
   void toggleVoice(SongVoice voice) => state = state.toggleVoice(voice);
   void toggleMood(SongMood mood) => state = state.toggleMood(mood);
   void toggleInstrument(InstrumentTag tag) => state = state.toggleInstrument(tag);
+  void toggleProgression(String name) => state = state.toggleProgression(name);
 
   /// [range] null means any tempo.
   void setBpm(BpmRange? range) => state = state.copyWith(bpm: () => range);

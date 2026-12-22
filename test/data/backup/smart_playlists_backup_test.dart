@@ -68,6 +68,22 @@ void main() {
     expect(undone.single.$2, kim);
   });
 
+  test('a chord progression rule comes back, also with a name this app does not know', () async {
+    const rules = [
+      SmartRule(
+        field: SmartField.progression,
+        op: SmartOp.isAny,
+        values: ['axis', 'fromANewerApp'],
+      ),
+    ];
+    await repoOf(oldPhone).create('Four chords', rules);
+    final json = backupToJson(await oldPhone.service.snapshot());
+    await newPhone.service.restore(backupFromJson(json));
+    final restored = await smartOf(newPhone);
+    expect(restored.single.$1, 'Four chords');
+    expect(restored.single.$2, rules);
+  });
+
   group('the sort of a playlist', () {
     const byYear = SongSortChoice(SongSortKey.year, SortDirection.descending);
     const byLength = SongSortChoice(SongSortKey.length, SortDirection.ascending);

@@ -7,7 +7,8 @@ import 'package:music_player/data/logic/smart_rules.dart';
 import 'package:music_player/data/logic/song_facts.dart';
 import 'package:music_player/data/queries/library_song.dart';
 
-/// Smart playlists' rules: the JSON codec and the matching of all 15 fields (made-up songs).
+/// Smart playlists' rules: the JSON codec and the matching of the fields (chord
+/// progressions: progression_rules_test.dart) (made-up songs).
 
 LibrarySong _song(
   int id,

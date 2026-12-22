@@ -2411,6 +2411,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'artist': 'Artist',
       'album': 'Album',
       'folder': 'Folder',
+      'progression': 'Chord progression',
       'year': 'Release year',
       'plays': 'Play count',
       'liked': 'Favourite',
@@ -2433,6 +2434,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'artist': 'Artist',
       'album': 'Album',
       'folder': 'Folder',
+      'progression': 'Chord progression',
       'year': 'Year',
       'plays': 'Played',
       'liked': 'Favourite',
@@ -2480,6 +2482,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'artist': 'One or more artists',
       'album': 'One or more albums',
       'folder': 'Where the files are',
+      'progression': 'Like 1-5-6-4 or Turnaround',
       'year': 'Like from 2015',
       'plays': 'Like more than 10 times',
       'liked': 'Liked or not',
@@ -9288,6 +9291,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chordProgressionNone => 'No repeating chords found in this song.';
+
+  @override
+  String progressionSongsWithChords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Only your $count songs with chords',
+      one: 'Only your 1 song with chords',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String progressionSongsWithChordsHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Only the $count songs with chords in this playlist',
+      one: 'Only the 1 song with chords in this playlist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get progressionNoChords =>
+      'None of your songs have chords yet. Play a song and open Chords to work them out, then you can find it here.';
+
+  @override
+  String get progressionNoChordsHere =>
+      'No song in this playlist has chords yet. Play a song and open Chords to work them out, then you can find it here.';
+
+  @override
+  String progressionNoneNamed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No well-known progression in the $count songs with chords.',
+      one: 'No well-known progression in the 1 song with chords.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get progressionWorkingOut => 'Looking for progressions in your songs with chords…';
+
+  @override
+  String get progressionUnknown => 'Unknown progression';
 
   @override
   String chordsWorkingOnSong(int percent) {

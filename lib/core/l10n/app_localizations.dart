@@ -3431,13 +3431,13 @@ abstract class AppLocalizations {
   /// A smart playlist rule's field, as the Add a rule sheet and the rule sheet's title name it.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{Tempo (BPM)} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} year{Release year} plays{Play count} liked{Favourite} other{Rating}}'**
+  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{Tempo (BPM)} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} progression{Chord progression} year{Release year} plays{Play count} liked{Favourite} other{Rating}}'**
   String smartFieldName(String field);
 
   /// A rule's field at the start of the rule in plain words (BPM below 100, Played more than 10 times) and on the operator chips.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{BPM} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} year{Year} plays{Played} liked{Favourite} other{Rating}}'**
+  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{BPM} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} progression{Chord progression} year{Year} plays{Played} liked{Favourite} other{Rating}}'**
   String smartFieldWord(String field);
 
   /// How a rule matches, shown in bold inside the rule (Mood is not sad).
@@ -3455,7 +3455,7 @@ abstract class AppLocalizations {
   /// The line under each field on the Add a rule sheet.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Like K-pop or Baroque} mood{Relaxed, happy, sad, aggressive, party, acoustic} energy{Calm, steady or energetic} instrument{Piano, synth, drums, guitar, violin} bpm{Like below 100, or 120 or more} key{Like C major} vocals{Has singing, or instrumental} language{Language sung, like Japanese} artist{One or more artists} album{One or more albums} folder{Where the files are} year{Like from 2015} plays{Like more than 10 times} liked{Liked or not} other{Like 4 stars or more}}'**
+  /// **'{field, select, style{Like K-pop or Baroque} mood{Relaxed, happy, sad, aggressive, party, acoustic} energy{Calm, steady or energetic} instrument{Piano, synth, drums, guitar, violin} bpm{Like below 100, or 120 or more} key{Like C major} vocals{Has singing, or instrumental} language{Language sung, like Japanese} artist{One or more artists} album{One or more albums} folder{Where the files are} progression{Like 1-5-6-4 or Turnaround} year{Like from 2015} plays{Like more than 10 times} liked{Liked or not} other{Like 4 stars or more}}'**
   String smartFieldSub(String field);
 
   /// No description provided for @smartEnergyValue.
@@ -12883,6 +12883,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No repeating chords found in this song.'**
   String get chordProgressionNone;
+
+  /// Filter songs in the Library and the smart playlist rule 'Chord progression': only songs whose chords were worked out can match.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Only your 1 song with chords} other{Only your {count} songs with chords}}'**
+  String progressionSongsWithChords(int count);
+
+  /// The same in Filter songs of a playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Only the 1 song with chords in this playlist} other{Only the {count} songs with chords in this playlist}}'**
+  String progressionSongsWithChordsHere(int count);
+
+  /// Filter songs in the Library and the rule 'Chord progression', in place of the progressions.
+  ///
+  /// In en, this message translates to:
+  /// **'None of your songs have chords yet. Play a song and open Chords to work them out, then you can find it here.'**
+  String get progressionNoChords;
+
+  /// The same in Filter songs of a playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'No song in this playlist has chords yet. Play a song and open Chords to work them out, then you can find it here.'**
+  String get progressionNoChordsHere;
+
+  /// In place of the progressions: there are songs with chords, but none repeats a progression that has a name.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{No well-known progression in the 1 song with chords.} other{No well-known progression in the {count} songs with chords.}}'**
+  String progressionNoneNamed(int count);
+
+  /// In place of or under the progressions, while the app still works them out.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for progressions in your songs with chords…'**
+  String get progressionWorkingOut;
+
+  /// A chord progression picked in a smart playlist by another version of the app, which this one does not know.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown progression'**
+  String get progressionUnknown;
 
   /// Sheet 'Chords of this song': under the model that is at work.
   ///

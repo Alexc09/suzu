@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'analysis/analysis_running.dart';
+import 'chords/library_progressions_repository.dart';
 import 'providers.dart';
 import 'repositories/smart_playlist_repository.dart';
 
@@ -22,10 +23,10 @@ final smartPlaylistsProvider = StreamProvider<List<SmartPlaylist>>(
   (ref) => ref.watch(smartPlaylistRepositoryProvider).watchAll(),
 );
 
-/// What the rules look at, loaded again when songs, tags, fixes, favourites or ratings change,
+/// What the rules look at, loaded again when songs, tags, fixes, chords, favourites or ratings change,
 /// and [smartPlaylistPlaysDebounce] after plays. The rule builder's live counts use it with
 /// `songIdsMatchingSmartRules`.
-final smartLibraryProvider = FutureProvider<SmartLibrary>((ref) {
+final smartLibraryProvider = FutureProvider<SmartLibrary>((ref) async {
   final db = ref.watch(databaseProvider);
   final changes = db
       .tableUpdates(
@@ -49,7 +50,9 @@ final smartLibraryProvider = FutureProvider<SmartLibrary>((ref) {
     plays.cancel();
     playsTimer?.cancel();
   });
-  return ref.watch(smartPlaylistRepositoryProvider).loadLibrary();
+  final repository = ref.watch(smartPlaylistRepositoryProvider);
+  final progressions = await ref.watch(libraryProgressionsProvider.future);
+  return repository.loadLibrary(progressions: progressions);
 });
 
 /// A smart playlist with the songs its rules match now.
