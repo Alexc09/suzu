@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:music_player/data/database/app_database.dart' show LabelFix;
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/logic/long_mix.dart';
@@ -204,22 +205,55 @@ TagChoice? currentChoice(LabelField field, List<UserLabelFix> fixes) {
   };
 }
 
-/// The fixes "Back to the AI's guess" takes away for [field] (spec §6.8:
-/// undoing one side of a linked fix undoes the other). Giving a language to
-/// a song the AI called instrumental also marked it as sung, so going back
-/// on the language takes that "Has singing" fix away too.
-bool isUndoneWithField(
+/// The fixes of [songFixes] (one song's, oldest first) that "Back to the AI's guess" takes away
+/// for [field] (spec §6.8: undoing one side of a linked fix undoes the other):
+///
+/// - The picks and "don't tag" of [field] itself. For a style also "Not K-pop" from a label page,
+///   because Song info marks it "Fixed by you".
+/// - Giving a language to a song that the AI called instrumental also marked it as sung. Going back
+///   on the language takes that "Has singing" away, and going back on the voice takes the language
+///   away that brought it. A language set apart from the voice stays.
+List<LabelFix> fixesUndoneWithField(
   LabelField field,
-  UserLabelFix fix, {
+  List<LabelFix> songFixes, {
   required bool aiHasVocals,
 }) {
-  final isSheetFix =
-      fix.action == LabelFixAction.set || fix.action == LabelFixAction.clear;
-  if (!isSheetFix) return false;
-  if (fix.field == field) return true;
-  return field == LabelField.language &&
-      !aiHasVocals &&
-      fix.field == LabelField.vocals &&
-      fix.action == LabelFixAction.set &&
-      fix.value == VocalsValue.voice;
+  final linkedLanguageIds = {
+    if (field == LabelField.vocals && !aiHasVocals)
+      for (final (index, fix) in songFixes.indexed)
+        if (index > 0 && _isSavedWith(songFixes[index - 1], fix)) songFixes[index - 1].id,
+  };
+  bool isUndone(LabelFix fix) {
+    if (fix.field == field) {
+      return switch (fix.action) {
+        LabelFixAction.set || LabelFixAction.clear => true,
+        LabelFixAction.remove => field == LabelField.style,
+        LabelFixAction.hide => false,
+      };
+    }
+    if (field == LabelField.language) return !aiHasVocals && _isHasSinging(fix);
+    return linkedLanguageIds.contains(fix.id);
+  }
+
+  return [
+    for (final fix in songFixes)
+      if (isUndone(fix)) fix,
+  ];
 }
+
+bool _isHasSinging(LabelFix fix) =>
+    fix.field == LabelField.vocals &&
+    fix.action == LabelFixAction.set &&
+    fix.value == VocalsValue.voice;
+
+/// The database keeps whole seconds, so one save can cross into the next one.
+const Duration _oneSave = Duration(seconds: 1);
+
+/// Whether [language] and [voice] are the two fixes that one language pick saved ([fixesFor]):
+/// right after each other and at the same time.
+bool _isSavedWith(LabelFix language, LabelFix voice) =>
+    language.field == LabelField.language &&
+    language.action == LabelFixAction.set &&
+    _isHasSinging(voice) &&
+    voice.id == language.id + 1 &&
+    voice.createdAt.difference(language.createdAt) <= _oneSave;

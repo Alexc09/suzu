@@ -292,13 +292,8 @@ void main() {
         relaxed: 0.75,
         happy: 0.9,
       ).copyWith(soundParty: const Value(0.8), soundAcoustic: const Value(0.2));
-      SongTags withMoods(List<TagFamilyFix> fixes) => songTags(
-        song,
-        const [],
-        const LabelTuning(),
-        const SongTagTuning(),
-        familyFixes: fixes,
-      );
+      SongTags withMoods(List<TagFamilyFix> fixes) =>
+          songTags(song, const [], const LabelTuning(), const SongTagTuning(), familyFixes: fixes);
       expect(withMoods(const []).moodValue(l10n), 'Happy\u00a0· Relaxed\u00a0· Party');
       final cleared = withMoods(familyFixesFor(1, TagFamily.mood, const []));
       expect(cleared.moodValue(l10n), 'Not tagged');
@@ -405,10 +400,16 @@ void main() {
         hiddenLanguages: const {'ko'},
       );
       expect(tags.languageValue(l10n), 'Not shown');
-      expect(
-        tags.languageHint(l10n),
-        'You hid Korean. Show it again in Library › Styles.',
+      expect(tags.languageHint(l10n), 'You hid Korean. Show it again in Library › Styles.');
+    });
+
+    test('"Not Korean" on a song shown as Japanese marks nothing that Undo would not change', () {
+      final tags = tagsOf(
+        analysis(languageCode: 'ja'),
+        fixes: [fix(LabelField.language, LabelFixAction.remove, 'ko')],
       );
+      expect(tags.languageValue(l10n), 'Japanese');
+      expect(tags.isFixed(LabelField.language), isFalse);
     });
 
     test('"Not Korean" says "You said: not Korean"', () {
@@ -442,7 +443,10 @@ void main() {
       expect((tags.tempoValue(l10n), tags.keyValue(l10n)), ('Mix', 'Mix'));
       expect(tags.mixChangesHint(l10n, LabelField.bpm), 'Changes from song to song');
       expect(tags.mixStyleHint(l10n), 'A blend of the whole mix');
-      expect(longTags(mix, score: 0.25).mixStyleHint(l10n), 'A blend of the whole mix, a rough guess');
+      expect(
+        longTags(mix, score: 0.25).mixStyleHint(l10n),
+        'A blend of the whole mix, a rough guess',
+      );
       expect(tags.mixMoodHint(l10n), 'A blend of the whole mix');
       expect(tags.isFixed(LabelField.longFile), isFalse);
     });
@@ -458,9 +462,7 @@ void main() {
     test("the user's answer wins with \"The app said\", and a tempo they set still shows", () {
       final tags = longTags(
         mix,
-        fixes: [
-          fix(LabelField.longFile, LabelFixAction.set, LongFileValue.onePiece),
-        ],
+        fixes: [fix(LabelField.longFile, LabelFixAction.set, LongFileValue.onePiece)],
       );
       expect(tags.isMix, isFalse);
       expect(tags.isFixed(LabelField.longFile), isTrue);
