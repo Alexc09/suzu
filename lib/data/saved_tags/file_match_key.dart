@@ -5,24 +5,22 @@ import '../logic/text_fold.dart';
 /// Files copied from a Mac often keep decomposed Unicode ("が" stored as
 /// "か" + a separate voicing mark), while other tools store the composed
 /// form. Dart has no Unicode normalisation, so both forms are reduced to the
-/// same key: case and Latin accents folded, combining marks dropped, and
+/// same key: case and common Latin accents folded, combining marks dropped, and
 /// voiced kana mapped to their plain kana.
 String fileMatchKey(String name) {
   final buffer = StringBuffer();
-  for (final rune in foldForSearch(name).runes) {
+  for (final rune in foldCommonAccents(name).runes) {
     if (_isCombiningMark(rune)) continue;
     buffer.writeCharCode(_plainKanaByVoiced[rune] ?? rune);
   }
   return buffer.toString();
 }
 
-const int _combiningDiacriticsFirst = 0x0300;
-const int _combiningDiacriticsLast = 0x036F;
 const int _kanaVoicingMark = 0x3099;
 const int _kanaSemiVoicingMark = 0x309A;
 
 bool _isCombiningMark(int rune) =>
-    (rune >= _combiningDiacriticsFirst && rune <= _combiningDiacriticsLast) ||
+    isCombiningAccent(rune) ||
     rune == _kanaVoicingMark ||
     rune == _kanaSemiVoicingMark;
 

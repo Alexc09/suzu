@@ -52,6 +52,20 @@ void main() {
     expectWhole(song, 10000);
   });
 
+  test('of two chords with one start the last one is shown, also in a long song', () {
+    const pairCount = 40;
+    final song = timeline([
+      for (var i = 0; i < pairCount; i++) ...[
+        chord(i * 1000, (i + 1) * 1000, 11),
+        chord(i * 1000, (i + 1) * 1000, i.isEven ? 0 : 7),
+      ],
+    ], lengthMs: pairCount * 1000)!;
+    expect(
+      [for (final item in song.items) item.chord.rootPitchClass],
+      [for (var i = 0; i < pairCount; i++) i.isEven ? 0 : 7],
+    );
+  });
+
   test('the chord and the beat at a time', () {
     final song = timeline([chord(1000, 3000, 0), chord(3000, 8000, 7)])!;
     expect(song.indexAt(ms(0)), 0);
