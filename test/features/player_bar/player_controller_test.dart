@@ -651,12 +651,13 @@ void main() {
     for (final kind in [ShuffleKind.random, ShuffleKind.similarity]) {
       test('$kind on and off', () async {
         final current = big.player.state.currentSongId;
-        expect(await commandsFor(() => big.controller.setShuffle(kind)), 2);
+        // Reads the state, checks it again before the change, then one replace.
+        expect(await commandsFor(() => big.controller.setShuffle(kind)), 3);
         expect(big.queue.toSet(), big.songIds.toSet());
         expect(big.queue, isNot(big.songIds));
         expect(
           await commandsFor(() => big.controller.setShuffle(ShuffleKind.off)),
-          2,
+          3,
         );
         expect(big.queue, big.songIds);
         expect(big.player.state.currentSongId, current);
@@ -686,7 +687,7 @@ void main() {
               kind: kind,
             ),
           ),
-          2, // Reads the state, then one replace.
+          3, // Reads the state twice, then one replace.
         );
         expect(big.queue.first, big.songIds.first, reason: 'history stays');
         expect(big.player.state.currentSongId, current);

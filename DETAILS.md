@@ -438,7 +438,15 @@ the full embeddings. `tool/shuffle_benchmark.dart` measures how smooth, how vari
 The whole order is built once, when shuffle starts, in a background isolate (`similarityOrderInBackground`), and sent
 to the player in one call. Turning shuffle on in the middle of a queue reorders only the songs still to come (after the
 current song and the songs the user added to play next), and the order goes on from the song just before them
-(`PlayerController.setShuffle`). Turning shuffle off puts those songs back in the list's own order.
+(`PlayerController.setShuffle`).
+
+Working out the order can take a moment, and the queue can change meanwhile: you add a song, or the next one starts. So
+the app looks at the queue again before it changes it (`shuffle_work.dart`). When the songs still to come are no longer
+the same, it works the order out again, at most 3 times; after that it keeps the last order, leaves out the songs that
+are gone and puts new ones last. Songs you add while a list you play shuffled is being prepared come along into that
+list. When you start another list meanwhile, the order is dropped and that list plays.
+
+Turning shuffle off puts the songs still to come back in the list's own order.
 
 ## Search and smart playlist rules
 
