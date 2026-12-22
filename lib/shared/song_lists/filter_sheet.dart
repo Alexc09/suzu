@@ -76,13 +76,15 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
     }
     final tags = hasTagGroups.value ?? false ? ref.watch(libraryTagsProvider).value : null;
     final progressions = loadedProgressions.value ?? LibraryProgressions.none;
-    final counts = countFilterChips(
+    FilterCounts countWith(FilterSelection selection) => countFilterChips(
       songs: songs,
       tagsBySongId: tags?.filterTags ?? const {},
       starsBySongId: stars,
       selection: selection,
       progressions: progressions,
     );
+    final counts = countWith(selection);
+    final countsWithoutPicks = selection.isEmpty ? counts : countWith(FilterSelection.none);
     final notifier = ref.read(scope.filter.notifier);
     // "The rest join when analysis finishes" is only true while analysis runs or waits for
     // charging.
@@ -116,7 +118,12 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                 onChanged: notifier.setName,
               ),
               SheetGroupLabel(l10n.librarySortDateAdded),
-              _AddedChips(selection: selection, counts: counts.addedCounts, notifier: notifier),
+              _AddedChips(
+                selection: selection,
+                counts: counts.addedCounts,
+                mostCounts: countsWithoutPicks.addedCounts,
+                notifier: notifier,
+              ),
             ],
             FilterRatingPicker(
               minStars: selection.minStars,
@@ -125,10 +132,17 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
               onClear: notifier.clearStars,
             ),
             if (tags != null)
-              FilterTagGroups(tags: tags, selection: selection, counts: counts, notifier: notifier),
+              FilterTagGroups(
+                tags: tags,
+                selection: selection,
+                counts: counts,
+                countsWithoutPicks: countsWithoutPicks,
+                notifier: notifier,
+              ),
             FilterProgressionGroup(
               selection: selection,
               counts: counts,
+              countsWithoutPicks: countsWithoutPicks,
               progressions: progressions,
               notifier: notifier,
               isInPlaylist: scope.hasNameAndDate,
@@ -142,10 +156,16 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
 
 /// "Any time", then each year the list has songs from.
 class _AddedChips extends ConsumerWidget {
-  const _AddedChips({required this.selection, required this.counts, required this.notifier});
+  const _AddedChips({
+    required this.selection,
+    required this.counts,
+    required this.mostCounts,
+    required this.notifier,
+  });
 
   final FilterSelection selection;
   final Map<AddedYear, int> counts;
+  final Map<AddedYear, int> mostCounts;
   final SongFilterNotifier notifier;
 
   @override
@@ -163,6 +183,7 @@ class _AddedChips extends ConsumerWidget {
           FilterCountChip(
             label: year.label(l10n, thisYear: thisYear),
             count: count,
+            mostCount: mostCounts[year] ?? 0,
             isSelected: selection.addedYears.contains(year),
             onTap: () => notifier.toggleAddedYear(year),
           ),

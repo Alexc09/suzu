@@ -25,12 +25,14 @@ class FilterTagGroups extends StatefulWidget {
     required this.tags,
     required this.selection,
     required this.counts,
+    required this.countsWithoutPicks,
     required this.notifier,
   });
 
   final LibraryTags tags;
   final FilterSelection selection;
   final FilterCounts counts;
+  final FilterCounts countsWithoutPicks;
   final SongFilterNotifier notifier;
 
   @override
@@ -57,7 +59,7 @@ class _FilterTagGroupsState extends State<FilterTagGroups> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final FilterTagGroups(:tags, :selection, :counts, :notifier) = widget;
+    final FilterTagGroups(:tags, :selection, :counts, countsWithoutPicks: most, :notifier) = widget;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -75,6 +77,7 @@ class _FilterTagGroupsState extends State<FilterTagGroups> {
               FilterCountChip(
                 label: languageName(language, l10n),
                 count: counts.languageCounts[language] ?? 0,
+                mostCount: most.languageCounts[language] ?? 0,
                 isSelected: selection.languages.contains(language),
                 onTap: () => notifier.toggleLanguage(language),
               ),
@@ -87,6 +90,7 @@ class _FilterTagGroupsState extends State<FilterTagGroups> {
               FilterCountChip(
                 label: voice.label(l10n),
                 count: counts.voiceCounts[voice]!,
+                mostCount: most.voiceCounts[voice]!,
                 isSelected: selection.voices.contains(voice),
                 onTap: () => notifier.toggleVoice(voice),
               ),
@@ -99,6 +103,7 @@ class _FilterTagGroupsState extends State<FilterTagGroups> {
               FilterCountChip(
                 label: mood.label(l10n),
                 count: counts.moodCounts[mood]!,
+                mostCount: most.moodCounts[mood]!,
                 isSelected: selection.moods.contains(mood),
                 onTap: () => notifier.toggleMood(mood),
               ),
@@ -111,6 +116,7 @@ class _FilterTagGroupsState extends State<FilterTagGroups> {
               FilterCountChip(
                 label: tag.label(l10n),
                 count: counts.instrumentCounts[tag]!,
+                mostCount: most.instrumentCounts[tag]!,
                 isSelected: selection.instruments.contains(tag),
                 onTap: () => notifier.toggleInstrument(tag),
               ),
@@ -167,6 +173,7 @@ class _FilterTagGroupsState extends State<FilterTagGroups> {
           FilterCountChip(
             label: style,
             count: counts[style] ?? 0,
+            mostCount: widget.countsWithoutPicks.styleCounts[style] ?? 0,
             isSelected: selection.styles.contains(style),
             onTap: () => notifier.toggleStyle(style),
           ),

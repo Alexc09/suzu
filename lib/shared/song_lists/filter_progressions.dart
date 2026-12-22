@@ -17,6 +17,7 @@ class FilterProgressionGroup extends ConsumerStatefulWidget {
     super.key,
     required this.selection,
     required this.counts,
+    required this.countsWithoutPicks,
     required this.progressions,
     required this.notifier,
     required this.isInPlaylist,
@@ -24,6 +25,7 @@ class FilterProgressionGroup extends ConsumerStatefulWidget {
 
   final FilterSelection selection;
   final FilterCounts counts;
+  final FilterCounts countsWithoutPicks;
 
   /// Of the whole library, also in a playlist.
   final LibraryProgressions progressions;
@@ -74,6 +76,7 @@ class _FilterProgressionGroupState extends ConsumerState<FilterProgressionGroup>
                 label: lineOf(name),
                 spokenLabel: spokenProgressionLine(l10n, name, known),
                 count: counts.progressionCounts[name] ?? 0,
+                mostCount: widget.countsWithoutPicks.progressionCounts[name] ?? 0,
                 isSelected: selection.progressions.contains(name),
                 onTap: () => notifier.toggleProgression(name),
               ),

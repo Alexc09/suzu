@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_dimensions.dart';
@@ -118,6 +120,7 @@ class FilterCountChip extends StatelessWidget {
     required this.label,
     this.spokenLabel,
     required this.count,
+    required this.mostCount,
     required this.isSelected,
     required this.onTap,
   });
@@ -127,6 +130,10 @@ class FilterCountChip extends StatelessWidget {
   /// For the screen reader, in place of [label].
   final String? spokenLabel;
   final int count;
+
+  /// The count with nothing picked in the sheet: no pick makes it higher. The chip keeps room for it,
+  /// so that picks elsewhere, which make [count] lower, never move the chips after it.
+  final int mostCount;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -135,6 +142,7 @@ class FilterCountChip extends StatelessWidget {
     label: label,
     spokenLabel: spokenLabel,
     smallText: '$count',
+    widestSmallText: '${max(count, mostCount)}',
     isSelected: isSelected,
     onSelected: isSelected || count > 0 ? onTap : null,
   );
@@ -150,6 +158,7 @@ class SteadyFilterChip extends StatelessWidget {
     required this.label,
     this.spokenLabel,
     this.smallText,
+    this.widestSmallText,
     required this.isSelected,
     required this.onSelected,
   });
@@ -161,6 +170,9 @@ class SteadyFilterChip extends StatelessWidget {
 
   /// The count or tempo range after the name, smaller and muted: "K-pop 84", "Slow under 90".
   final String? smallText;
+
+  /// The chip keeps room for this in place of [smallText]. Null: only for [smallText].
+  final String? widestSmallText;
   final bool isSelected;
 
   /// Null shows the chip turned off.
@@ -182,6 +194,12 @@ class SteadyFilterChip extends StatelessWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final textColor = isSelected ? colors.onSecondaryContainer : colors.onSurface;
+    final smallStyle = textTheme.bodySmall?.copyWith(
+      color: isSelected
+          ? colors.onSecondaryContainer.withValues(alpha: _pickedSmallTextOpacity)
+          : colors.onSurfaceVariant,
+      fontFeatures: AppFonts.tabularFigures,
+    );
     final chip = FilterChip(
       label: Row(
         mainAxisSize: MainAxisSize.min,
@@ -189,14 +207,18 @@ class SteadyFilterChip extends StatelessWidget {
           Flexible(child: Text(label, semanticsLabel: spokenLabel)),
           if (smallText case final smallText?) ...[
             const SizedBox(width: _smallTextGap),
-            Text(
-              smallText,
-              style: textTheme.bodySmall?.copyWith(
-                color: isSelected
-                    ? colors.onSecondaryContainer.withValues(alpha: _pickedSmallTextOpacity)
-                    : colors.onSurfaceVariant,
-                fontFeatures: AppFonts.tabularFigures,
-              ),
+            Stack(
+              children: [
+                if (widestSmallText case final widest? when widest != smallText)
+                  Visibility(
+                    visible: false,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: Text(widest, style: smallStyle),
+                  ),
+                Text(smallText, style: smallStyle),
+              ],
             ),
           ],
         ],

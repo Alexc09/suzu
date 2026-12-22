@@ -196,6 +196,13 @@ void main() {
                   selection: selection,
                   progressions: progressions,
                 ),
+                countsWithoutPicks: countFilterChips(
+                  songs: [for (final id in songIds) _song(id)],
+                  tagsBySongId: const {},
+                  starsBySongId: const {},
+                  selection: FilterSelection.none,
+                  progressions: progressions,
+                ),
                 progressions: progressions,
                 notifier: ref.read(librarySongFilterScope.filter.notifier),
                 isInPlaylist: true,

@@ -163,6 +163,30 @@ void main() {
     expect(find.descendant(of: chip('House  3'), matching: find.byType(Icon)), findsNothing);
   });
 
+  testWidgets('a pick that makes a count shorter moves no chip of another group', (tester) async {
+    await openSheet(tester);
+    Offset place(String language) {
+      final name = find.text(language);
+      return tester.getTopLeft(find.ancestor(of: name, matching: find.byType(FilterChip)));
+    }
+
+    await tester.ensureVisible(chip('Japanese  10'));
+    await tester.ensureVisible(chip('K-pop  3'));
+    await tester.pump();
+    final languages = ['English', 'Korean', 'Chinese'];
+    // Only the places beside each other: the sheet may scroll.
+    Map<String, Offset> places() => {
+      for (final language in languages) language: place(language) - place('Japanese'),
+    };
+    final before = places();
+    await tester.tap(chip('K-pop  3'));
+    await tester.pump();
+    // Japanese has 3 songs now, not 10. The screen reader hears only the new count.
+    expect(chip('Japanese  3'), findsOneWidget);
+    expect(tester.getSemantics(chip('Japanese  3')).label, isNot(contains('10')));
+    expect(places(), before);
+  });
+
   testWidgets('picking a style keeps the language chips in their order (R2-G03)', (tester) async {
     await openSheet(tester);
     final languages = ['Japanese', 'English', 'Korean', 'Chinese'];
