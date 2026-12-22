@@ -214,7 +214,8 @@ Where in the code: `K/analysis/chords/` (`ChordAnalyser.kt`, `FastChords.kt`, `C
 Both models run under ONNX Runtime. The user picks Fast or Detailed in the app, per song or as the default
 (table `SongChordPicks`). Chord jobs run one at a time, in the order asked, but a Fast job goes before a Detailed one:
 a running Detailed song pauses for it and goes on after. If Android stops the work, a Detailed song goes on from its
-finished windows. Results are saved per song and model (table `SongChordResults`), together with the model's version
+finished windows. Chords that finish while the app is closed are kept in memory and saved when it opens again; if Android
+ended the process first, they are worked out again on the next press. Results are saved per song and model (table `SongChordResults`), together with the model's version
 and the song's length. A trimmed song has another length, so its chords are made again.
 
 Both start the same way: decode, find the beats and the key with Essentia (see above), and resample with a clean
@@ -623,6 +624,11 @@ The sound step is the last step of ExoPlayer's audio chain: silence skipping, th
 sound engine. For each frame it does:
 
 preamp and levelling gain → equalizer filters → effects → peak limiter
+
+"Skip silence" works only at a song's start and in its last 15 s. Silence is what stays under -60 dBFS for at least 1 s
+(of the song, at any speed), so soft music, fades and the rests between notes are played in full; 1 s of each silence stays
+(up to 2 s at the start of a song that follows another one). The values and their reasons: `sound/SkippedSilence.kt` and
+`playback/EdgeSilence.kt`.
 
 It reads 16-bit or float audio at any rate and any number of channels, and it always sends float, so boosts keep
 their detail until the limiter. It is always on, even when it has nothing to do, because switching it off would need a
