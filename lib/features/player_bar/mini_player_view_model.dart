@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/mini_player.dart';
@@ -22,6 +22,11 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
   int? _loadingSongId;
   int _loads = 0;
   ProviderSubscription<AsyncValue<Uint8List?>>? _cover;
+
+  /// How far through the song, 0–1. Not part of the state: it changes every 500 ms while music
+  /// plays, and what watches the state would be built again each time.
+  ValueListenable<double> get progress => _progress;
+  final ValueNotifier<double> _progress = ValueNotifier(0);
 
   @override
   MiniPlayerViewState? build() {
@@ -51,7 +56,7 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
       if (_loadingSongId != songId) unawaited(_loadSong(songId));
       return;
     }
-    state = _viewState(_song!, playerState);
+    _show(_song!, playerState);
   }
 
   void _reloadSong() {
@@ -76,7 +81,7 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
     _song = song;
     _artwork = artwork;
     _loadingSongId = null;
-    state = _viewState(song, ref.read(playerServiceProvider).state);
+    _show(song, ref.read(playerServiceProvider).state);
     _followCover(song);
   }
 
@@ -88,22 +93,24 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
       (_, cover) {
         if (cover.isLoading || !cover.hasValue || _song?.id != song.id) return;
         _artwork = cover.value;
-        state = _viewState(_song!, ref.read(playerServiceProvider).state);
+        _show(_song!, ref.read(playerServiceProvider).state);
       },
     );
   }
 
-  MiniPlayerViewState _viewState(Song song, PlayerState playerState) =>
-      MiniPlayerViewState(
-        songKey: '${song.id}',
-        title: song.title,
-        artist: song.artist,
-        artworkBytes: _artwork,
-        isPlaying: playerState.isPlaying,
-        progress: playerState.durationMs <= 0
-            ? 0
-            : playerState.positionMs / playerState.durationMs,
-      );
+  void _show(Song song, PlayerState playerState) {
+    _progress.value = playerState.durationMs <= 0
+        ? 0
+        : playerState.positionMs / playerState.durationMs;
+    final next = MiniPlayerViewState(
+      songKey: '${song.id}',
+      title: song.title,
+      artist: song.artist,
+      artworkBytes: _artwork,
+      isPlaying: playerState.isPlaying,
+    );
+    if (next != state) state = next;
+  }
 
   Future<void> playPause() {
     final player = ref.read(playerServiceProvider);
