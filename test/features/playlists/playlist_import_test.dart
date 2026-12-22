@@ -244,7 +244,7 @@ void main() {
         );
         return repo.entries(created.playlist.id);
       });
-      expect(entries!.map((e) => e.songId), [songIds[0], songIds[4]]);
+      expect(entries!.map((e) => e.songId), [songIds[0], songIds[4], songIds[0]]);
 
       await tester.tap(find.text('Open playlist'));
       await settle(tester);

@@ -65,10 +65,23 @@ void main() {
     expect(result.wasRenamed, isFalse);
     expect(result.lineCount, 5);
     expect(result.foundCount, 3);
-    expect(result.songCount, 2, reason: 'Glass River is listed twice');
+    expect(result.songCount, 3, reason: 'Glass River is listed twice');
     expect(result.missing.map((m) => m.displayName), ['Nobody - Not Here', 'Gone Song']);
     final entries = await playlists.entries(result.playlistId);
-    expect(entries.map((e) => e.songId), [songIds[1], songIds[0]]);
+    expect(entries.map((e) => e.songId), [songIds[1], songIds[0], songIds[1]]);
+  });
+
+  test('a name that a smart playlist has gets a number', () async {
+    await db.smartPlaylistQueries.insertRow(
+      SmartPlaylistsCompanion.insert(
+        name: 'Gym',
+        rulesJson: '[]',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+    );
+    final result = await importText('gym.m3u8', file) as PlaylistImportDone;
+    expect(result.playlistName, 'gym 2');
   });
 
   test('a taken name gets a number', () async {

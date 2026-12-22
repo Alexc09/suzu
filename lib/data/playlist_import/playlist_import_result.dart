@@ -31,7 +31,7 @@ class PlaylistImportDone extends PlaylistImportResult {
 
   final int playlistId;
 
-  /// Songs in the new playlist (each found song once).
+  /// Songs in the new playlist (a song listed twice counts twice).
   final int songCount;
 
   /// The new playlist's name: [baseName], or "[baseName] 2" when that was taken.
