@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/search.dart';
@@ -17,6 +19,7 @@ import 'package:music_player/features/search/search_page.dart';
 import 'package:music_player/features/search/search_view_model.dart';
 
 import '../../core/ui_test_kit.dart';
+import '../../core/wait_until.dart';
 import '../../data/test_kit.dart';
 import '../playlists/playlist_test_kit.dart';
 import 'search_test_kit.dart';
@@ -27,6 +30,8 @@ class _HoldingBackend extends SameThreadSearchBackend {
 
   bool isHolding = false;
   bool failsToLoad = false;
+
+  /// The main answers held back. Lyrics are asked for a little later; their answers never come.
   final List<void Function()> _held = [];
 
   @override
@@ -37,7 +42,9 @@ class _HoldingBackend extends SameThreadSearchBackend {
   Future<SearchResults?> search(SearchRequest request) {
     if (!isHolding) return super.search(request);
     final answer = Completer<SearchResults?>();
-    super.search(request).then((results) => _held.add(() => answer.complete(results)));
+    if (!request.isLyrics) {
+      super.search(request).then((results) => _held.add(() => answer.complete(results)));
+    }
     return answer.future;
   }
 
@@ -57,8 +64,6 @@ class _Lyrics implements SearchLyricsSource {
   Stream<List<SearchLyricLine>> watchLines() => Stream.value(lines);
 }
 
-Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 60));
-
 void main() {
   group('view model', () {
     late AppDatabase db;
@@ -71,7 +76,8 @@ void main() {
     var lyricLines = <SearchLyricLine>[];
     Future<List<SearchListEntry>> Function()? loadSoundMixes;
 
-    Future<void> open() async {
+    /// Opens Search and waits until its first index is there, or until [isOpen].
+    Future<void> open({bool Function()? isOpen}) async {
       container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(db),
@@ -98,7 +104,12 @@ void main() {
       states.clear();
       search = container.listen(provider, (_, next) => states.add(next));
       viewModel = container.read(provider.notifier);
-      await _settle();
+      await waitUntil(
+        // The first analysis progress makes a new index too.
+        isOpen ?? () => !search.read().isLoading && container.read(analysisProgressProvider).hasValue,
+        'the first index',
+      );
+      await pumpEventQueue();
     }
 
     setUp(() async {
@@ -125,14 +136,23 @@ void main() {
       for (final hit in search.read().groups[SearchKind.playlist] ?? const []) hit.doc.mainText,
     ];
 
+    /// Waits until [count] main answers are held back, and no more follow at once.
+    Future<void> waitForHeld(int count) async {
+      await waitUntil(() => backend.heldCount >= count, '$count held answers');
+      await pumpEventQueue();
+      expect(backend.heldCount, count);
+    }
+
+    Future<void> waitForLists(List<String> names) =>
+        waitUntil(() => listEquals(lists(), names), 'the lists $names');
+
     test('the results stay until the new index has answered', () async {
       await open();
       viewModel.setQuery('lantern');
       states.clear();
       backend.isHolding = true;
       await container.read(favouritesRepositoryProvider).addFavourite(ids[2]);
-      await _settle();
-      expect(backend.heldCount, 1);
+      await waitForHeld(1);
       expect(songs(), [ids[0], ids[1]]);
       await backend.release(0);
       expect(songs(), [ids[0], ids[1]]);
@@ -144,8 +164,7 @@ void main() {
       backend.isHolding = true;
       viewModel.setQuery('lantern'); // Asked before the third lantern came.
       final newIds = await seedSongs(db, [scannedSong(4, title: 'Lantern zoo')]);
-      await _settle();
-      expect(backend.heldCount, 2);
+      await waitForHeld(2);
       await backend.release(1);
       expect(songs(), [ids[0], ids[1], ...newIds]);
       await backend.release(0);
@@ -182,7 +201,7 @@ void main() {
       states.clear();
       backend.isHolding = true;
       await container.read(favouritesRepositoryProvider).addFavourite(ids[0]);
-      await _settle();
+      await waitForHeld(1);
       await backend.release(0);
       expect(states.where((s) => !s.hasNoResults), isEmpty);
     });
@@ -191,16 +210,16 @@ void main() {
       lyricLines = [SearchLyricLine(songId: ids[0], text: 'a lantern in the rain')];
       await open();
       viewModel.setQuery('lantern');
-      await Future<void>.delayed(Duration(milliseconds: const SearchTuning().lyricsDelayMs + 50));
+      await waitUntil(() => search.read().lyricHits.isNotEmpty, 'the lyric line');
       expect(search.read().lyricHits, hasLength(1));
       backend.isHolding = true;
       await markMissing(db, [ids[0]]);
-      await _settle();
+      await waitForHeld(1);
       expect(songs(), [ids[1]]);
       expect(search.read().lyricHits, isEmpty);
 
       await markMissing(db, [ids[1]]);
-      await _settle();
+      await waitForHeld(2);
       expect(songs(), isEmpty);
       expect(search.read().hasNoResults, isFalse, reason: 'the new index has not answered yet');
       await backend.release(1);
@@ -212,45 +231,37 @@ void main() {
       viewModel.setQuery('lantern');
       backend.failsToLoad = true;
       await container.read(favouritesRepositoryProvider).addFavourite(ids[0]);
-      await _settle();
-      expect(search.read().loadError, isNotNull);
+      await waitUntil(() => search.read().loadError != null, 'the error');
       backend.failsToLoad = false;
       await container.read(favouritesRepositoryProvider).addFavourite(ids[1]);
-      await _settle();
-      expect(search.read().loadError, isNull);
+      await waitUntil(() => search.read().loadError == null, 'the error to go');
       expect(songs(), [ids[0], ids[1]]);
     });
 
     test('smart playlists: new, renamed, changed, deleted and put back', () async {
       await open();
-      // Their songs are worked out in a background isolate.
-      Future<void> listsSettle() => Future<void>.delayed(const Duration(milliseconds: 500));
+      int? songCount() => search.read().groups[SearchKind.playlist]?.singleOrNull?.doc.count;
       final smart = container.read(smartPlaylistRepositoryProvider);
       viewModel.setQuery('morning');
       expect(lists(), isEmpty);
       final id = await smart.create('Morning run', const []);
-      await listsSettle();
-      expect(lists(), ['Morning run']);
-      expect(search.read().groups[SearchKind.playlist]!.single.doc.count, 3);
+      await waitForLists(['Morning run']);
+      expect(songCount(), 3);
 
       await smart.updateRules(id, const [
         SmartRule(field: SmartField.artist, op: SmartOp.isAny, values: ['A']),
       ]);
-      await listsSettle();
-      expect(search.read().groups[SearchKind.playlist]!.single.doc.count, 1);
+      await waitUntil(() => songCount() == 1, 'the new song count');
 
       await smart.rename(id, 'Evening walk');
-      await listsSettle();
-      expect(lists(), isEmpty);
+      await waitForLists([]);
       viewModel.setQuery('evening');
       expect(lists(), ['Evening walk']);
 
       final deleted = await smart.delete(id);
-      await listsSettle();
-      expect(lists(), isEmpty);
+      await waitForLists([]);
       await smart.restore(deleted!);
-      await listsSettle();
-      expect(lists(), ['Evening walk']);
+      await waitForLists(['Evening walk']);
     });
 
     test('normal playlists: new, renamed and deleted', () async {
@@ -258,26 +269,30 @@ void main() {
       final playlists = container.read(playlistRepositoryProvider);
       viewModel.setQuery('morning');
       final id = await db.playlistQueries.insertPlaylist('Morning run', DateTime(2026));
-      await _settle();
-      expect(lists(), ['Morning run']);
+      await waitForLists(['Morning run']);
       await playlists.rename(id, 'Evening walk');
-      await _settle();
-      expect(lists(), isEmpty);
+      await waitForLists([]);
       viewModel.setQuery('evening');
       expect(lists(), ['Evening walk']);
       await playlists.delete(id);
-      await _settle();
-      expect(lists(), isEmpty);
+      await waitForLists([]);
     });
 
     test('a favourite added while the sound mixes load does not lose them', () async {
       final mixes = Completer<List<SearchListEntry>>();
-      loadSoundMixes = () => mixes.future;
-      await open();
-      await container.read(favouritesRepositoryProvider).addFavourite(ids[0]);
-      await _settle();
+      var areMixesAskedFor = false;
+      loadSoundMixes = () {
+        areMixesAskedFor = true;
+        return mixes.future;
+      };
+      await open(isOpen: () => areMixesAskedFor);
+      final favourites = container.read(favouritesRepositoryProvider);
+      await favourites.addFavourite(ids[0]);
+      await favourites.watchFavouriteSongIds().firstWhere((songIds) => songIds.contains(ids[0]));
+      await pumpEventQueue();
+      expect(search.read().isLoading, isTrue, reason: 'the mixes are not there yet');
       mixes.complete(const [SearchListEntry(id: '1', name: 'Calm evening', songCount: 2)]);
-      await _settle();
+      await waitUntil(() => !search.read().isLoading, 'the first index');
       viewModel.setQuery('calm');
       expect(lists(), ['Calm evening']);
     });
@@ -312,7 +327,13 @@ void main() {
           ],
         ),
       );
-      await tester.runAsync(_settle);
+      final container = ProviderScope.containerOf(tester.element(find.byType(SearchPage)));
+      bool isLoading() => container.read(searchViewModelProvider('Favourites')).isLoading;
+      for (var i = 0; i < 1000 && isLoading(); i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(isLoading(), isFalse);
       await settle(tester);
       return (db, ids, backend);
     }
