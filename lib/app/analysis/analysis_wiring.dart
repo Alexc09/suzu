@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
@@ -10,6 +11,7 @@ import '../../data/providers.dart';
 import '../../features/settings/app_settings.dart';
 import '../../features/settings/app_settings_view_model.dart';
 import '../../platform/providers.dart';
+import '../wiring/song_loudness_sync.dart';
 import 'analysis_job_controller.dart';
 
 /// What the user asked for, from the saved settings. Nothing runs before onboarding is done.
@@ -30,6 +32,7 @@ final analysisJobControllerProvider = Provider<AnalysisJobController>((ref) {
     writer: PhoneAnalysisWriter(db, ref.watch(clockProvider)),
     queries: db.analysisQueries,
     presentSongCount: db.songQueries.presentSongCount,
+    cutOffSongIds: () => _cutOffSongIds(ref),
     saveBatchSongCount: ref.watch(tuningProvider).analysis.saveBatchSongCount,
     onResultsSaved: () {
       ref.read(soundRepositoryProvider).invalidate();
@@ -39,6 +42,18 @@ final analysisJobControllerProvider = Provider<AnalysisJobController>((ref) {
   ref.onDispose(controller.dispose);
   return controller;
 });
+
+/// The songs whose save was cut off and that are not put back yet.
+Future<Set<int>> _cutOffSongIds(Ref ref) async {
+  try {
+    final broken = await ref.read(songRescueServiceProvider).findBroken();
+    return {for (final song in broken) song.mediaStoreId};
+  } on Object catch (error) {
+    // Then their results count like any other song's; the app start asks again.
+    debugPrint('Analysis: could not look for cut-off songs: $error');
+    return const {};
+  }
+}
 
 /// Starts the job once per app start, then follows the settings and library changes. Read by
 /// the main shell.
@@ -91,6 +106,23 @@ class _AppAnalysisControls implements AnalysisControls {
   @override
   Future<void> resultsRestored(List<int> mediaStoreIds) =>
       _ref.read(analysisJobControllerProvider).resultsRestored(mediaStoreIds);
+
+  @override
+  Future<void> songFilesChanged(List<int> mediaStoreIds, {required bool isSoundSame}) async {
+    try {
+      await _ref
+          .read(analysisJobControllerProvider)
+          .songFilesChanged(mediaStoreIds, isSoundSame: isSoundSame);
+      // The job gave the player the loudness of the old file before the app saved it.
+      if (!isSoundSame) await _ref.read(songLoudnessSyncProvider).sendAgain(mediaStoreIds);
+    } on Object catch (error) {
+      // The files are changed all the same, and the library must follow them.
+      debugPrint('Analysis: could not tell the job about changed songs: $error');
+    }
+  }
+
+  @override
+  Future<void> queueSongs() => _ref.read(analysisJobControllerProvider).songsChanged();
 }
 
 List<Override> analysisOverrides() => [

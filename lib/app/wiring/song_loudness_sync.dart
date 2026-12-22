@@ -23,6 +23,7 @@ class SongLoudnessSync {
   final AppDatabase _db;
   final SoundService _sound;
   Map<int, double> _sent = const {};
+  final Set<int> _toSendAgain = {};
   Future<void>? _sending;
   bool _isChanged = false;
 
@@ -32,12 +33,23 @@ class SongLoudnessSync {
     return _sending ??= _send();
   }
 
+  /// Also sends these songs' loudness, or that they have none, when it is as last sent: the player
+  /// may have got another one from the analysis.
+  Future<void> sendAgain(Iterable<int> mediaStoreIds) {
+    _toSendAgain.addAll(mediaStoreIds);
+    return send();
+  }
+
   Future<void> _send() async {
+    final again = <int>{};
     try {
       while (_isChanged) {
         _isChanged = false;
         final loudness = await _db.analysisQueries.presentLoudnessByMediaStoreId();
+        again.addAll(_toSendAgain);
+        _toSendAgain.clear();
         final changed = <int, double?>{
+          for (final id in again) id: loudness[id],
           for (final id in _sent.keys)
             if (!loudness.containsKey(id)) id: null,
           for (final MapEntry(key: id, value: lufs) in loudness.entries)
@@ -46,11 +58,13 @@ class SongLoudnessSync {
         if (changed.isEmpty) continue;
         await _sound.saveMeasuredLoudness(changed);
         _sent = loudness;
+        again.clear();
       }
     } on PlatformException catch (error) {
       // Those songs play at the assumed loudness; the next change or start sends them again.
       debugPrint('Song loudness not sent to the player: $error');
     } finally {
+      _toSendAgain.addAll(again);
       _sending = null;
     }
   }

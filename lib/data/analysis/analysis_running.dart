@@ -118,6 +118,15 @@ abstract interface class AnalysisControls {
   /// A restored backup or a saved-tags file brought the tags of these songs (MediaStore ids): they
   /// are not analysed again, and Home, the mixes and Search reload.
   Future<void> resultsRestored(List<int> mediaStoreIds);
+
+  /// The files of these songs changed, so what failed on the old files may be tried again. Call it
+  /// after the file changed and before the library does: the change of the songs table queues what
+  /// the songs need now. [isSoundSame] false (another song, a trim, a song put back): once this is
+  /// done, no result of the old files is saved any more. Never throws.
+  Future<void> songFilesChanged(List<int> mediaStoreIds, {required bool isSoundSame});
+
+  /// Queues the songs that need it, where no change of the songs table does.
+  Future<void> queueSongs();
 }
 
 class _NoAnalysis implements AnalysisProgressSource, AnalysisControls {
@@ -147,6 +156,12 @@ class _NoAnalysis implements AnalysisProgressSource, AnalysisControls {
 
   @override
   Future<void> resultsRestored(List<int> mediaStoreIds) async {}
+
+  @override
+  Future<void> songFilesChanged(List<int> mediaStoreIds, {required bool isSoundSame}) async {}
+
+  @override
+  Future<void> queueSongs() async {}
 }
 
 /// Overridden by lib/app with the real analysis job.

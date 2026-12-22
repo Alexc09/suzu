@@ -25,7 +25,10 @@ class AnalysisJobController implements AnalysisProgressSource {
     required this._presentSongCount,
     required int saveBatchSongCount,
     required this._onResultsSaved,
+    this._cutOffSongIds = _noCutOffSongs,
   }) : _batchSize = saveBatchSongCount;
+
+  static Future<Set<int>> _noCutOffSongs() async => const {};
 
   final AnalysisJobService _service;
   final PhoneAnalysisWriter _writer;
@@ -34,6 +37,10 @@ class AnalysisJobController implements AnalysisProgressSource {
   final int _batchSize;
   final void Function() _onResultsSaved;
 
+  /// MediaStore ids of the songs whose save was cut off: what the job finds in such a file is not
+  /// the song's, so they are not queued and their results are dropped until they are put back.
+  final Future<Set<int>> Function() _cutOffSongIds;
+
   final _progress = StreamController<AnalysisProgress>.broadcast();
   StreamSubscription<AnalysisJobStatus>? _statusSubscription;
   AnalysisJobStatus _status = AnalysisJobStatus.idle;
@@ -41,9 +48,18 @@ class AnalysisJobController implements AnalysisProgressSource {
   int _songCount = 0;
   int? _sentSongCount;
   int _savedCount = 0;
+
+  /// MediaStore ids of the present songs without tags.
+  Set<int> _untaggedIds = const {};
   AnalysisProgress _current = AnalysisProgress.done;
   bool _isDraining = false;
   bool _isDrainWanted = false;
+
+  /// The songs that [songFilesChanged] named since the last results were asked for.
+  final Set<int> _changedSinceTake = {};
+
+  /// The end of the last write of results.
+  Future<void> _lastWrite = Future.value();
   bool _isDisposed = false;
 
   /// The end of the last [_serial] work.
@@ -75,11 +91,12 @@ class AnalysisJobController implements AnalysisProgressSource {
         await _service.cancel();
       case AnalysisWish.onlyWhileCharging || AnalysisWish.now:
         final onlyWhileCharging = wish == AnalysisWish.onlyWhileCharging;
-        await _service.start(
-          await _queries.presentMediaStoreIdsWithoutAnalysis(),
-          onlyWhileCharging: onlyWhileCharging,
-        );
-        await _queueFillIns(onlyWhileCharging: onlyWhileCharging);
+        final cutOffIds = await _cutOffSongIds();
+        await _service.start([
+          for (final id in await _queries.presentMediaStoreIdsWithoutAnalysis())
+            if (!cutOffIds.contains(id)) id,
+        ], onlyWhileCharging: onlyWhileCharging);
+        await _queueFillIns(onlyWhileCharging: onlyWhileCharging, without: cutOffIds);
     }
     await _refreshCounts();
     // Asks for the job's status now instead of waiting for its next report, so Home's indicator
@@ -92,7 +109,7 @@ class AnalysisJobController implements AnalysisProgressSource {
   /// and tagged songs of either source whose loudness came from an older meter (or none); also
   /// parts saved empty. The job skips parts that already failed in this app build.
   /// Instrumental songs have no language to work out, so they are marked done right here.
-  Future<void> _queueFillIns({required bool onlyWhileCharging}) async {
+  Future<void> _queueFillIns({required bool onlyWhileCharging, required Set<int> without}) async {
     final versions = _versions ??= await _service.partVersions();
     var languageIds = const <int>[];
     if (versions.language > 0) {
@@ -105,13 +122,17 @@ class AnalysisJobController implements AnalysisProgressSource {
     final loudnessIds = versions.loudness > 0
         ? await _queries.presentMediaStoreIdsNeedingLoudness(versions.loudness)
         : const <int>[];
+    List<int> whole(List<int> ids) => [
+      for (final id in ids)
+        if (!without.contains(id)) id,
+    ];
     if (languageIds.isEmpty && tempoKeyIds.isEmpty && loudnessIds.isEmpty) {
       return;
     }
     await _service.startFillIn(
-      languageIds: languageIds,
-      tempoKeyIds: tempoKeyIds,
-      loudnessIds: loudnessIds,
+      languageIds: whole(languageIds),
+      tempoKeyIds: whole(tempoKeyIds),
+      loudnessIds: whole(loudnessIds),
       onlyWhileCharging: onlyWhileCharging,
     );
   }
@@ -126,6 +147,15 @@ class AnalysisJobController implements AnalysisProgressSource {
     await _serial(() => _service.remove(mediaStoreIds));
     await apply(_wish);
   }
+
+  /// See [AnalysisControls.songFilesChanged].
+  Future<void> songFilesChanged(List<int> mediaStoreIds, {required bool isSoundSame}) =>
+      _serial(() async {
+        if (!isSoundSame) _changedSinceTake.addAll(mediaStoreIds);
+        await _service.songFilesChanged(mediaStoreIds, isSoundSame: isSoundSame);
+        // Results of the old files may be on their way into the database right now.
+        if (!isSoundSame) await _lastWrite;
+      });
 
   Future<void> pause() => _service.pause();
 
@@ -185,11 +215,20 @@ class AnalysisJobController implements AnalysisProgressSource {
     try {
       do {
         _isDrainWanted = isEverythingWanted;
-        final taken = await _service.takeResults(_batchSize);
+        _changedSinceTake.clear();
+        var taken = await _service.takeResults(_batchSize);
         if (taken.isEmpty || _isDisposed) break;
+        taken = await _withoutCutOffSongs(taken);
         final PhoneAnalysisWriteReport report;
         try {
-          report = await _writer.write(taken);
+          // No wait between this and the start of the write.
+          taken = [
+            for (final song in taken)
+              if (!_changedSinceTake.contains(song.mediaStoreId)) song,
+          ];
+          final write = Future.sync(() => _writer.write(taken));
+          _lastWrite = write.then<void>((_) {}, onError: (_) {});
+          report = await write;
         } on Object catch (error, stack) {
           // Nothing was saved or confirmed: the results stay with the job and the next drain
           // tries them again.
@@ -212,6 +251,21 @@ class AnalysisJobController implements AnalysisProgressSource {
     }
   }
 
+  /// Drops the results of songs whose save was cut off: they are the cut-off file's.
+  Future<List<PhoneAnalysis>> _withoutCutOffSongs(List<PhoneAnalysis> taken) async {
+    final cutOffIds = await _cutOffSongIds();
+    final dropped = [
+      for (final song in taken)
+        if (cutOffIds.contains(song.mediaStoreId)) song.mediaStoreId,
+    ];
+    if (dropped.isEmpty) return taken;
+    await _service.confirmResults(dropped);
+    return [
+      for (final song in taken)
+        if (!cutOffIds.contains(song.mediaStoreId)) song,
+    ];
+  }
+
   /// Songs whose results could not be saved get analysed again (they have no tags), if the
   /// user wants analysis now. The job reports a song whose tags still come out NaN as failed.
   Future<void> _requeue(List<int> mediaStoreIds) async {
@@ -229,6 +283,7 @@ class AnalysisJobController implements AnalysisProgressSource {
   Future<void> _refreshCounts() async {
     _songCount = await _presentSongCount();
     _savedCount = await _queries.presentAnalysedSongCount();
+    _untaggedIds = (await _queries.presentMediaStoreIdsWithoutAnalysis()).toSet();
     // The job's notification counts like Home: "72 of 75 songs analysed" (R2-F10).
     if (_songCount != _sentSongCount && !_isDisposed) {
       _sentSongCount = _songCount;
@@ -243,6 +298,7 @@ class AnalysisJobController implements AnalysisProgressSource {
       wish: _wish,
       songCount: _songCount,
       savedCount: _savedCount,
+      failedCount: _status.failedIds.where(_untaggedIds.contains).length,
     );
     if (next == _current) return;
     _current = next;
@@ -261,21 +317,24 @@ class AnalysisJobController implements AnalysisProgressSource {
 /// analysed (saved, waiting to be saved, or failed). When the job is idle, saved songs, waiting
 /// results and failed songs count. Fill-ins (language, BPM/key or loudness for songs that already
 /// have tags) never count as songs left: when only they are left, analysis shows as done (or
-/// paused).
+/// paused). [failedCount]: only the failed songs that are in the library and have no tags.
 AnalysisProgress progressOf({
   required AnalysisJobStatus status,
   required AnalysisWish wish,
   required int songCount,
   required int savedCount,
+  required int failedCount,
 }) {
   int clamp(int count) => count.clamp(0, songCount);
   // Off: nothing runs, but Settings still needs to know if songs are left.
-  if (wish == AnalysisWish.aiOff) return _idleProgress(status, wish, songCount, savedCount);
+  if (wish == AnalysisWish.aiOff) {
+    return _idleProgress(status, wish, songCount, savedCount, failedCount);
+  }
   final duringRun = clamp(songCount - status.remainingCount);
   final isOnlyFillInsLeft = status.remainingCount == 0;
   return switch (status.activity) {
     AnalysisJobActivity.running || AnalysisJobActivity.waitingForCharging when isOnlyFillInsLeft =>
-      _idleProgress(status, wish, songCount, savedCount),
+      _idleProgress(status, wish, songCount, savedCount, failedCount),
     AnalysisJobActivity.running => AnalysisProgress(
       activity: AnalysisActivity.running,
       analysedCount: duringRun,
@@ -293,7 +352,7 @@ AnalysisProgress progressOf({
       songCount: songCount,
       isPausedByUser: true,
     ),
-    AnalysisJobActivity.idle => _idleProgress(status, wish, songCount, savedCount),
+    AnalysisJobActivity.idle => _idleProgress(status, wish, songCount, savedCount, failedCount),
   };
 }
 
@@ -302,11 +361,9 @@ AnalysisProgress _idleProgress(
   AnalysisWish wish,
   int songCount,
   int savedCount,
+  int failedCount,
 ) {
-  final analysed = (savedCount + status.waitingFullResultCount + status.failedCount).clamp(
-    0,
-    songCount,
-  );
+  final analysed = (savedCount + status.waitingFullResultCount + failedCount).clamp(0, songCount);
   final isLeftOver = wish == AnalysisWish.notNow && analysed < songCount;
   return AnalysisProgress(
     activity: isLeftOver ? AnalysisActivity.notRunning : AnalysisActivity.done,

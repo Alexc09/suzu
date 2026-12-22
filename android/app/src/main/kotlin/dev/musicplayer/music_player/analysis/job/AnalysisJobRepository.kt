@@ -109,19 +109,54 @@ class AnalysisJobRepository(
         isWorkerEnding = false
     }
 
+    /** The song the worker of this process took last. */
+    private var takenSong: Long? = null
+
+    /** The file of [takenSong] changed since the worker took it: what comes out is not that file's. */
+    private var hasTakenSongChanged = false
+
     /** The state when it has a next song. Null ends the worker ([isWorkerEnding]); no song can slip in between. */
     @Synchronized
     fun stateWithNextOrEnd(): AnalysisJobState? {
         val state = mutableState.value
-        isWorkerEnding = AnalysisJobPlan.next(state) == null
+        val next = AnalysisJobPlan.next(state)
+        isWorkerEnding = next == null
+        takenSong = next
+        hasTakenSongChanged = false
         return if (isWorkerEnding) null else state
+    }
+
+    private fun isOfOldFile(mediaStoreId: Long) = hasTakenSongChanged && mediaStoreId == takenSong
+
+    /** See [AnalysisJobPlan.songFilesChanged]; also drops results of the old files when the sound is another one. */
+    @Synchronized
+    fun songFilesChanged(mediaStoreIds: List<Long>, isSoundSame: Boolean) {
+        if (takenSong in mediaStoreIds) hasTakenSongChanged = true
+        // The note of a process that died on the old file.
+        storage.songAtWork?.songId?.let { if (it in mediaStoreIds && it != takenSong) storage.songAtWork = null }
+        if (!isSoundSame) confirmResults(mediaStoreIds)
+        update { AnalysisJobPlan.songFilesChanged(it, mediaStoreIds, isSoundSame) }
+    }
+
+    /**
+     * The song could not be analysed ([AnalysisJobPlan.finished]). False when its file changed meanwhile: then it
+     * says nothing about the song, which stays in the queue if it is there.
+     */
+    @Synchronized
+    fun markFailed(mediaStoreId: Long, isUnreadable: Boolean): Boolean {
+        if (isOfOldFile(mediaStoreId)) return false
+        update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = true, isUnreadable = isUnreadable) }
+        return true
     }
 
     /**
      * Saves one analysed song (a full analysis or a fill-in) and marks it finished. [failedParts]
      * ([SongPart][dev.musicplayer.music_player.analysis.SongPart] mask): parts that failed or came
      * out empty; they are left out of [encoded] and not tried again in this app build. [measured]: what
-     * the song says about this phone's speed, if anything.
+     * the song says about this phone's speed, if anything. [alsoSave] keeps what else goes with it.
+     *
+     * False, and nothing saved, when the song's file changed meanwhile. Throws an IOException when the result can't be
+     * written; the song then stays in the queue.
      */
     @Synchronized
     fun saveResult(
@@ -130,13 +165,17 @@ class AnalysisJobRepository(
         isFillIn: Boolean,
         failedParts: Int = 0,
         measured: MeasuredSong? = null,
-    ) {
+        alsoSave: () -> Unit = {},
+    ): Boolean {
+        if (isOfOldFile(mediaStoreId)) return false
         (if (isFillIn) fillInInbox else inbox).write(mediaStoreId, encoded)
+        alsoSave()
         mutableWaiting.value = waitingCounts()
         update { state ->
             val finished = AnalysisJobPlan.finished(state, mediaStoreId, hasFailed = false, failedParts = failedParts)
             if (measured == null) finished else finished.copy(speeds = finished.speeds.with(measured))
         }
+        return true
     }
 
     @Synchronized

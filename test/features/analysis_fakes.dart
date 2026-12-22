@@ -57,6 +57,13 @@ class FakeAnalysis implements AnalysisProgressSource, AnalysisControls {
 
   @override
   Future<void> resultsRestored(List<int> mediaStoreIds) async => restored.add(mediaStoreIds);
+
+  @override
+  Future<void> songFilesChanged(List<int> mediaStoreIds, {required bool isSoundSame}) async =>
+      calls.add('songFilesChanged $mediaStoreIds${isSoundSame ? '' : ', another sound'}');
+
+  @override
+  Future<void> queueSongs() async => calls.add('queueSongs');
 }
 
 AnalysisProgress runningProgress(int done, int total, {int? minutesLeft}) => AnalysisProgress(

@@ -376,4 +376,78 @@ class AnalysisWorkerTest {
         assertEquals(setOf(2L), storage.saved.failed)
         assertEquals(setOf(1L), repository.waitingIds())
     }
+
+    @Test
+    fun aSongWhoseFileChangedIsAnalysedAgainAndFailsOnlyOnceMore() {
+        Robolectric.setupContentProvider(OneSongMissing::class.java, MediaStore.AUTHORITY)
+        change { it.copy(onlyWhileCharging = false) }
+        whileAnalysing = { throw AudioDecodeException("broken file") }
+        addSongs(5L)
+        waitForTheEnd()
+        assertEquals(setOf(5L), repository.state.value.failed)
+
+        repository.songFilesChanged(listOf(5L), isSoundSame = true)
+        addSongs(5L)
+        waitForTheEnd()
+        addSongs(5L)
+        waitForTheEnd()
+        assertEquals(listOf(5L, 5L), analysed)
+        assertEquals(setOf(5L), repository.state.value.failed)
+
+        whileAnalysing = {}
+        repository.songFilesChanged(listOf(5L), isSoundSame = false)
+        addSongs(5L)
+        waitForTheEnd()
+        assertEquals(listOf(5L, 5L, 5L), analysed)
+        assertEquals(emptySet<Long>(), repository.state.value.failed)
+    }
+
+    @Test
+    fun whatIsFoundInAFileThatChangesMeanwhileIsDropped() {
+        for (isBroken in listOf(false, true)) {
+            change { it.copy(onlyWhileCharging = false) }
+            analysed.clear()
+            val waitingWhenAnalysedAgain = CopyOnWriteArrayList<Set<Long>>()
+            whileAnalysing = {
+                if (analysed.size == 1) {
+                    repository.songFilesChanged(listOf(3L), isSoundSame = false)
+                    addSongs(3L)
+                    if (isBroken) throw AudioDecodeException("half a file")
+                } else {
+                    waitingWhenAnalysedAgain += repository.waitingIds()
+                }
+            }
+            addSongs(3L)
+            waitForTheEnd()
+            assertEquals(listOf(3L, 3L), analysed)
+            assertEquals(listOf(emptySet<Long>()), waitingWhenAnalysedAgain)
+            assertEquals(setOf(3L), repository.waitingIds())
+            assertEquals(emptySet<Long>(), repository.state.value.failed)
+            repository.confirmResults(listOf(3L))
+        }
+    }
+
+    @Test
+    fun aResultThatCannotBeWrittenIsTriedAgainLaterAndDoesNotFailTheSong() {
+        change { it.copy(onlyWhileCharging = false) }
+        // Files where the folders should be: nothing can be written, as on a full storage.
+        val folders = listOf(File(folder.root, "fill-ins"), File(folder.root, "full"))
+        folders.forEach {
+            it.deleteRecursively()
+            it.writeText("")
+        }
+        addSongs(1L, 2L)
+        waitUntil("the worker waits for its next try") {
+            analysed.isNotEmpty() && openEngines.get() == 0 && work().any { it.state == WorkInfo.State.ENQUEUED && it.runAttemptCount > 0 }
+        }
+        waitAWhile()
+        assertEquals("no fast loop", listOf(1L), analysed)
+        assertEquals(listOf(1L, 2L), repository.state.value.pending)
+        assertEquals(emptySet<Long>(), repository.state.value.failed)
+
+        folders.forEach { it.delete() }
+        scheduler.apply()
+        waitForTheEnd()
+        assertEquals(setOf(1L, 2L), repository.waitingIds())
+    }
 }

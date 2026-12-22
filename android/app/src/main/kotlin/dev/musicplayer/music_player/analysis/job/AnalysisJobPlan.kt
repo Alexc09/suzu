@@ -198,7 +198,8 @@ object AnalysisJobPlan {
 
     /**
      * Failures belong to one app build: after an update (a fix may have arrived) every failed song
-     * and part is tried once more. Within a build only [forgetUnreadable] lets songs be tried again.
+     * and part is tried once more. Within a build only [forgetUnreadable] and [songFilesChanged] let
+     * songs be tried again.
      */
     fun forgetFailuresOfOtherBuilds(state: AnalysisJobState, build: Long): AnalysisJobState =
         if (state.failuresBuild == build) state
@@ -261,6 +262,20 @@ object AnalysisJobPlan {
             fillIn = state.fillIn - removed,
             totalCount = state.totalCount - (removed.size - fillInsRemoved),
             fillInTotalCount = state.fillInTotalCount - fillInsRemoved,
+        )
+    }
+
+    /**
+     * The files of [ids] changed, so what failed on the old ones may be tried once more. With another
+     * sound ([isSoundSame] false) the songs leave the queue too: they may need other parts now.
+     */
+    fun songFilesChanged(state: AnalysisJobState, ids: List<Long>, isSoundSame: Boolean): AnalysisJobState {
+        val changed = ids.toHashSet()
+        return (if (isSoundSame) state else remove(state, ids)).copy(
+            failed = state.failed - changed,
+            failedParts = state.failedParts - changed,
+            unreadable = state.unreadable - changed,
+            deaths = state.deaths - changed,
         )
     }
 

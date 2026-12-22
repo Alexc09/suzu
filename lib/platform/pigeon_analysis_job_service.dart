@@ -65,6 +65,10 @@ class PigeonAnalysisJobService implements AnalysisJobService {
   Future<void> remove(List<int> mediaStoreIds) => _hostApi.removeFromJob(mediaStoreIds);
 
   @override
+  Future<void> songFilesChanged(List<int> mediaStoreIds, {required bool isSoundSame}) =>
+      _hostApi.songFilesChanged(mediaStoreIds, isSoundSame);
+
+  @override
   Future<AnalysisJobStatus> status() async =>
       jobStatusFromBridge(await _hostApi.getJobStatus());
 
@@ -106,7 +110,7 @@ AnalysisJobStatus jobStatusFromBridge(pg.AnalysisJobStatus status) =>
       doneCount: status.doneCount,
       totalCount: status.totalCount,
       waitingResultCount: status.waitingResultCount,
-      failedCount: status.failedCount,
+      failedIds: status.failedIds.toSet(),
       fillInCount: status.fillInCount,
       waitingFillInCount: status.waitingFillInCount,
       minutesLeft: status.minutesLeft,

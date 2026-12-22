@@ -1,6 +1,7 @@
 package dev.musicplayer.music_player.analysis.job
 
 import java.io.File
+import java.io.IOException
 
 /**
  * Analysed songs waiting for Flutter to save them, one file per song (`<mediaStoreId>.bin`).
@@ -8,12 +9,13 @@ import java.io.File
  */
 class AnalysisInbox(private val folder: File) {
 
+    /** Throws an [IOException] when it can't be written (the storage is full). */
     fun write(mediaStoreId: Long, encoded: ByteArray) {
         folder.mkdirs()
         val partial = File(folder, "$mediaStoreId$PARTIAL_SUFFIX")
         partial.writeBytes(encoded)
         // Rename last, so a killed process never leaves half a result behind.
-        check(partial.renameTo(fileOf(mediaStoreId))) { "Could not save the result of song $mediaStoreId" }
+        if (!partial.renameTo(fileOf(mediaStoreId))) throw IOException("Could not save the result of song $mediaStoreId")
     }
 
     fun ids(): Set<Long> = files().mapNotNull { it.name.removeSuffix(SUFFIX).toLongOrNull() }.toSet()
