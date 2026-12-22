@@ -78,4 +78,49 @@ class TagFileRulesTest {
         assertEquals(2, CoverImageRules.sampleSize(4000, 3000))
         assertEquals(1, CoverImageRules.sampleSize(2000, 1000))
     }
+
+    private fun isAccepted(key: String, asked: List<String>, found: List<String>?): Boolean {
+        val before = FileTagSnapshot(mapOf("TITLE" to listOf("T")), 1000, emptyList())
+        val after = before.copy(properties = before.properties + listOfNotNull(found?.let { key to it }))
+        return TagFileRules.readsBackAsExpected(before, after, mapOf(key to asked))
+    }
+
+    @Test
+    fun aValueKeptInTheFormatsOwnWayIsTheAskedOne() {
+        assertTrue(isAccepted("TRACKNUMBER", listOf("03"), listOf("3")))
+        assertTrue(isAccepted("TRACKNUMBER", listOf("03/012"), listOf("3/12")))
+        assertTrue(isAccepted("TRACKNUMBER", listOf("3/0"), listOf("3")))
+        assertTrue(isAccepted("LYRICS", listOf("One\r\nTwo\rThree\n"), listOf("One\nTwo\nThree")))
+        assertTrue(isAccepted("ALBUM", listOf(" A "), listOf("A")))
+        assertTrue(isAccepted("ALBUM", listOf(""), null))
+        assertTrue(isAccepted("ARTIST", listOf("A", "", "B"), listOf("A", "B")))
+        assertTrue(isAccepted("GENRE", listOf("80"), listOf("Folk")))
+        assertTrue(isAccepted("GENRE", listOf("300"), null))
+        assertTrue(isAccepted("DATE", listOf("2016"), listOf("2016")))
+    }
+
+    @Test
+    fun anotherValueIsStillRefused() {
+        assertFalse(isAccepted("TRACKNUMBER", listOf("03"), listOf("4")))
+        assertFalse(isAccepted("TRACKNUMBER", listOf("3/12"), listOf("3")))
+        assertFalse(isAccepted("TRACKNUMBER", listOf("30"), listOf("3")))
+        assertFalse(isAccepted("TRACKNUMBER", listOf("3"), null))
+        assertFalse(isAccepted("DATE", listOf("2016"), listOf("2017")))
+        assertFalse(isAccepted("TITLE", listOf("03"), listOf("3")))
+        assertFalse(isAccepted("ALBUM", listOf("A"), null))
+        assertFalse(isAccepted("ALBUM", emptyList(), listOf("A")))
+        assertFalse(isAccepted("ARTIST", listOf("A", "B"), listOf("A")))
+        assertFalse(isAccepted("GENRE", listOf("Rock", "80"), listOf("Folk")))
+        assertFalse(isAccepted("LYRICS", listOf("One\nTwo"), listOf("One")))
+    }
+
+    @Test
+    fun anEmptyTagThatTheFormatDropsDoesNotStopTheSave() {
+        val before = FileTagSnapshot(mapOf("COMMENT" to listOf(""), "ISRC" to listOf("X")), 1000, emptyList())
+        val edits = mapOf("TITLE" to listOf("T"))
+        val good = before.copy(properties = mapOf("TITLE" to listOf("T"), "ISRC" to listOf("X")))
+        assertTrue(TagFileRules.readsBackAsExpected(before, good, edits))
+        val lost = before.copy(properties = mapOf("TITLE" to listOf("T"), "COMMENT" to listOf("")))
+        assertFalse(TagFileRules.readsBackAsExpected(before, lost, edits))
+    }
 }

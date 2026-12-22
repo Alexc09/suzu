@@ -70,7 +70,8 @@ object TagFileRules {
 
     /**
      * The written copy is accepted only when each edited key reads back as asked, no other key
-     * was lost, and the audio length did not change. The pictures must be exactly [pictures]
+     * was lost, and the audio length did not change. A value that the format keeps in its own way
+     * counts as the asked one ([isSameValue]). The pictures must be exactly [pictures]
      * byte for byte when a cover was written, else as many as before.
      */
     fun readsBackAsExpected(
@@ -79,8 +80,10 @@ object TagFileRules {
         edits: Map<String, List<String>>,
         pictures: List<CoverPicture>? = null,
     ): Boolean {
-        val editsMatch = edits.all { (key, values) -> (after.properties[key] ?: emptyList()) == values }
-        val othersKept = before.properties.keys.filter { it !in edits }.all { it in after.properties }
+        val editsMatch = edits.all { (key, values) -> isSameValue(key, values, after.properties[key].orEmpty()) }
+        // A tag without text may go: formats don't keep one.
+        val othersKept = before.properties.filter { (key, values) -> key !in edits && values.any(String::isNotBlank) }
+            .keys.all { it in after.properties }
         val picturesMatch = if (pictures == null) {
             after.pictureCount == before.pictureCount
         } else {
@@ -88,4 +91,33 @@ object TagFileRules {
         }
         return editsMatch && othersKept && after.audioLengthMs == before.audioLengthMs && picturesMatch
     }
+
+    /**
+     * Whether [found] is what a file gives back for [asked]. Empty texts, spaces at the ends and the
+     * kind of line end are not kept by every format. An M4A keeps a track number as numbers ("03/12"
+     * is 3 of 12). TagLib shows a genre that is only a number, which ID3 tags use for their numbered
+     * genres, by that genre's name, or not at all.
+     */
+    private fun isSameValue(key: String, asked: List<String>, found: List<String>): Boolean {
+        val wanted = plain(key, asked)
+        val read = plain(key, found)
+        if (key == "GENRE" && wanted.any(::isNumber)) {
+            return read.size <= wanted.size && read.containsAll(wanted.filterNot(::isNumber))
+        }
+        return wanted == read
+    }
+
+    private fun plain(key: String, values: List<String>): List<String> =
+        values.map { it.replace("\r\n", "\n").replace('\r', '\n').trim() }.filter(String::isNotEmpty)
+            .map { if (key == "TRACKNUMBER") plainTrackNumber(it) else it }
+
+    private fun plainTrackNumber(text: String): String {
+        val (number, total) = TRACK_NUMBER.matchEntire(text)?.destructured ?: return text
+        val plainTotal = total.trimStart('0')
+        return number.trimStart('0') + if (plainTotal.isEmpty()) "" else "/$plainTotal"
+    }
+
+    private fun isNumber(text: String) = text.all { it in '0'..'9' }
+
+    private val TRACK_NUMBER = Regex("""(\d+)\s*(?:/\s*(\d*))?""")
 }
