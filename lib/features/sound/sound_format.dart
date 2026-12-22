@@ -5,6 +5,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_icons.dart';
 import '../../data/sound/autoeq_index.dart';
 import '../../platform/models.dart';
+import '../../shared/sound/sound_output_name.dart';
 
 /// The Sound page's words for levels, frequencies and outputs (design tonal-sound.js `sgn`,
 /// `fHz`, `qTxt`).
@@ -59,12 +60,7 @@ class SoundFormat {
       l10n.soundPointSummary(frequency(point.frequencyHz), db(point.gainDb), q(point.q));
 
   /// The output's name: translated for the fixed outputs, the device's own name otherwise.
-  String outputName(SoundOutput output) => switch (output.kind) {
-    SoundOutputKind.phoneSpeaker => l10n.soundOutputPhone,
-    SoundOutputKind.wired => l10n.soundOutputWired,
-    SoundOutputKind.usb => l10n.soundOutputUsb,
-    SoundOutputKind.bluetooth || SoundOutputKind.other => output.name,
-  };
+  String outputName(SoundOutput output) => soundOutputName(l10n, output.kind, output.name);
 
   static IconData outputIcon(SoundOutputKind kind) => switch (kind) {
     SoundOutputKind.phoneSpeaker => AppIcons.smartphone,

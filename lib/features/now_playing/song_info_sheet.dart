@@ -20,6 +20,8 @@ import 'now_playing_view_model.dart';
 import 'song_info_parts.dart';
 import 'song_info_seams.dart';
 import 'song_instrument_rows.dart';
+import 'song_loudness.dart';
+import 'song_loudness_row.dart';
 import 'song_tags.dart';
 import 'song_tags_wording.dart';
 
@@ -114,6 +116,7 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
     final song = details.song;
     final artist = shownArtist(song.artist, l10n.unknownArtist);
     final tags = details.tags;
+    final loudness = ref.watch(songLoudnessProvider(songId)).value;
     final isAiOn = ref.watch(aiEnabledProvider);
     final undoTagFix = ref.watch(songInfoSeamsProvider).undoTagFix;
     return BottomSheetFrame(
@@ -179,6 +182,7 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
                   label: l10n.nowPlayingLength,
                   value: formatSongDuration(Duration(milliseconds: song.durationMs)),
                 ),
+                if (loudness != null) SongLoudnessRow(loudness: loudness),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),

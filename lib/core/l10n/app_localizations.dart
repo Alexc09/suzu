@@ -7202,6 +7202,108 @@ abstract class AppLocalizations {
   /// **'{label} is wrong? Change it'**
   String songInfoRowWrongLabel(String label);
 
+  /// Song info row: how loud the song is and what loudness levelling does to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness'**
+  String get songInfoLoudnessLabel;
+
+  /// The song's loudness and how much levelling turns it up.
+  ///
+  /// In en, this message translates to:
+  /// **'{loudness} LUFS, played {db} dB louder'**
+  String songInfoLoudnessLouder(String loudness, String db);
+
+  /// The song's loudness and how much levelling turns it down.
+  ///
+  /// In en, this message translates to:
+  /// **'{loudness} LUFS, played {db} dB quieter'**
+  String songInfoLoudnessQuieter(String loudness, String db);
+
+  /// The song's loudness when levelling is off or has nothing to change.
+  ///
+  /// In en, this message translates to:
+  /// **'{loudness} LUFS, played as it is'**
+  String songInfoLoudnessUnchanged(String loudness);
+
+  /// Value of the Loudness row.
+  ///
+  /// In en, this message translates to:
+  /// **'Not measured yet'**
+  String get songInfoLoudnessNotMeasured;
+
+  /// Value of the Loudness row for a silent or very short song.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t be measured'**
+  String get songInfoLoudnessCantMeasure;
+
+  /// Under the loudness when levelling is on and changes nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'It is already as loud as your target.'**
+  String get songInfoLoudnessOnTarget;
+
+  /// Under the loudness of a very soft song.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu turns a song up by {limit} dB at most, so this one stays {db} dB softer than your target of {target} LUFS.'**
+  String songInfoLoudnessStaysSofter(String limit, String db, String target);
+
+  /// Under the loudness of a song whose tag says it is extremely loud.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu turns a song down by {limit} dB at most, so this one stays {db} dB louder than your target of {target} LUFS.'**
+  String songInfoLoudnessStaysLouder(String limit, String db, String target);
+
+  /// Under the loudness; the output music plays on now.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness levelling is off for {output}.'**
+  String songInfoLoudnessOff(String output);
+
+  /// Under the loudness when Suzu did not measure it itself.
+  ///
+  /// In en, this message translates to:
+  /// **'From the file’s ReplayGain tag, a loudness value saved inside the file.'**
+  String get songInfoLoudnessFromTag;
+
+  /// Under the loudness when it became known while the song is in the player.
+  ///
+  /// In en, this message translates to:
+  /// **'This starts the next time you play the song.'**
+  String get songInfoLoudnessNextStart;
+
+  /// Under Not measured yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu measures it when it analyses the song.'**
+  String get songInfoLoudnessMeasuredLater;
+
+  /// Under Can’t be measured.
+  ///
+  /// In en, this message translates to:
+  /// **'The song is silent or too short.'**
+  String get songInfoLoudnessTooQuiet;
+
+  /// Under Not measured yet, levelling on.
+  ///
+  /// In en, this message translates to:
+  /// **'For now it is played as it is.'**
+  String get songInfoLoudnessAssumedUnchanged;
+
+  /// Under Not measured yet, levelling on.
+  ///
+  /// In en, this message translates to:
+  /// **'For now it is played {db} dB louder, as if it were {loudness} LUFS.'**
+  String songInfoLoudnessAssumedLouder(String db, String loudness);
+
+  /// Under Not measured yet, levelling on.
+  ///
+  /// In en, this message translates to:
+  /// **'For now it is played {db} dB quieter, as if it were {loudness} LUFS.'**
+  String songInfoLoudnessAssumedQuieter(String db, String loudness);
+
   /// Snackbar after removing one Mood or Instrument tag, like 'Party removed'.
   ///
   /// In en, this message translates to:

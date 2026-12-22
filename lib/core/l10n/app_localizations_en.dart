@@ -5416,6 +5416,74 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get songInfoLoudnessLabel => 'Loudness';
+
+  @override
+  String songInfoLoudnessLouder(String loudness, String db) {
+    return '$loudness LUFS, played $db dB louder';
+  }
+
+  @override
+  String songInfoLoudnessQuieter(String loudness, String db) {
+    return '$loudness LUFS, played $db dB quieter';
+  }
+
+  @override
+  String songInfoLoudnessUnchanged(String loudness) {
+    return '$loudness LUFS, played as it is';
+  }
+
+  @override
+  String get songInfoLoudnessNotMeasured => 'Not measured yet';
+
+  @override
+  String get songInfoLoudnessCantMeasure => 'Can’t be measured';
+
+  @override
+  String get songInfoLoudnessOnTarget => 'It is already as loud as your target.';
+
+  @override
+  String songInfoLoudnessStaysSofter(String limit, String db, String target) {
+    return 'Suzu turns a song up by $limit dB at most, so this one stays $db dB softer than your target of $target LUFS.';
+  }
+
+  @override
+  String songInfoLoudnessStaysLouder(String limit, String db, String target) {
+    return 'Suzu turns a song down by $limit dB at most, so this one stays $db dB louder than your target of $target LUFS.';
+  }
+
+  @override
+  String songInfoLoudnessOff(String output) {
+    return 'Loudness levelling is off for $output.';
+  }
+
+  @override
+  String get songInfoLoudnessFromTag =>
+      'From the file’s ReplayGain tag, a loudness value saved inside the file.';
+
+  @override
+  String get songInfoLoudnessNextStart => 'This starts the next time you play the song.';
+
+  @override
+  String get songInfoLoudnessMeasuredLater => 'Suzu measures it when it analyses the song.';
+
+  @override
+  String get songInfoLoudnessTooQuiet => 'The song is silent or too short.';
+
+  @override
+  String get songInfoLoudnessAssumedUnchanged => 'For now it is played as it is.';
+
+  @override
+  String songInfoLoudnessAssumedLouder(String db, String loudness) {
+    return 'For now it is played $db dB louder, as if it were $loudness LUFS.';
+  }
+
+  @override
+  String songInfoLoudnessAssumedQuieter(String db, String loudness) {
+    return 'For now it is played $db dB quieter, as if it were $loudness LUFS.';
+  }
+
+  @override
   String tagFixFamilyTagRemoved(String tag) {
     return '$tag removed';
   }
