@@ -29,6 +29,7 @@ import dev.musicplayer.music_player.car.CarLibrary
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.CarSong
 import dev.musicplayer.music_player.car.CarTestKit
+import dev.musicplayer.music_player.widget.PlayerWidgetState
 import dev.musicplayer.music_player.widget.PlayerWidgetUpdater
 import dev.musicplayer.music_player.widget.WidgetActionReceiver
 import dev.musicplayer.music_player.widget.WidgetStartToken
@@ -90,7 +91,11 @@ class SavedQueueTest {
     private fun forgetStores() {
         ReflectionHelpers.setStaticField(SavedQueueStore::class.java, "shared", null)
         ReflectionHelpers.setStaticField(CarLibraryStore::class.java, "shared", null)
+        ReflectionHelpers.setStaticField(PlayerWidgetUpdater::class.java, "shared", null)
     }
+
+    private fun widgetState() =
+        PlayerWidgetUpdater.inThisProcess(context).stateFor(CarLibraryStore.inThisProcess(context).current())
 
     private fun saved(): SavedQueue? = store.read { it }.get()
 
@@ -313,6 +318,38 @@ class SavedQueueTest {
         startServiceWithSavedQueue()
         assertTheQueueGoesOn(pressPlay(widgetPlay()))
         assertTheQueueGoesOn(pressPlay(widgetPlay())) // A second tap.
+    }
+
+    @Test
+    fun theWidgetsShowTheSavedSongWithPlayAfterAndroidEndedTheApp() {
+        startServiceWithSavedQueue()
+        val state = widgetState() as PlayerWidgetState.Song
+        assertEquals("Paper Lanterns" to "Mira Vale", state.title to state.artist)
+        assertEquals(1L to 101L, state.songId to state.mediaStoreId)
+        assertFalse(state.isPlaying)
+        assertEquals("61 of 200 s", 305, state.progress)
+        assertFalse(state.isFavourite)
+
+        pressPlay(widgetPlay())
+        assertTrue((widgetState() as PlayerWidgetState.Song).isPlaying)
+
+        // The user closes the app: the queue is gone on purpose.
+        service!!.destroy()
+        service = null
+        assertEquals(PlayerWidgetState.NothingPlayed(CarTestKit.songs.size), widgetState())
+    }
+
+    @Test
+    fun theWidgetsShowTheSongThatPlayWouldGoOnWith() {
+        startServiceWithSavedQueue()
+        PhoneSongs.songs = CarTestKit.songs.filter { it.id != 1L }
+        val next = widgetState() as PlayerWidgetState.Song
+        assertEquals("the current song is gone", "Ember Road", next.title)
+        assertEquals("from its beginning", 0, next.progress)
+        assertTrue("a Favourite in the last library list", next.isFavourite)
+
+        PhoneSongs.songs = emptyList()
+        assertEquals(PlayerWidgetState.NothingPlayed(CarTestKit.songs.size), widgetState())
     }
 
     @Test

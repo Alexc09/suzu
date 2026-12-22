@@ -337,7 +337,7 @@ class PlayerWidgetTest {
     }
 
     @Test
-    fun aServiceThatHadNoSongYetLeavesTheWidgetsAsTheyAre() {
+    fun aServiceWithNoSongDrawsTheWidgetsOnceInAProcess() {
         shadowOf(android.appwidget.AppWidgetManager.getInstance(context))
             .createWidget(SmallPlayerWidget::class.java, android.R.layout.simple_list_item_1)
         val draws = java.util.concurrent.atomic.AtomicInteger()
@@ -356,7 +356,8 @@ class PlayerWidgetTest {
             return draws.getAndSet(0) - 1
         }
 
-        assertEquals("Android started the service again", 0, drawsAfter(null))
+        assertEquals("over the Pause of the process that ended", 1, drawsAfter(null))
+        assertEquals("nothing new", 0, drawsAfter(null))
         assertEquals(1, drawsAfter(playing.copy(mediaStoreId = null)))
         assertEquals("the queue was emptied", 1, drawsAfter(null))
     }

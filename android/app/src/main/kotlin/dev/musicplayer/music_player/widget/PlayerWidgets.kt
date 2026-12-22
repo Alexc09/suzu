@@ -11,6 +11,7 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.net.Uri
 import android.view.KeyEvent
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.car.CarLibrary
@@ -28,7 +29,8 @@ import java.util.concurrent.Executors
 
 /**
  * The 4×1 widget. Android creates it from the manifest; it draws the last state the playback
- * service pushed ([PlayerWidgetUpdater]), or "Shuffle all" when the service is not running.
+ * service pushed ([PlayerWidgetUpdater]). When the service has no song: the one of the saved queue,
+ * or "Shuffle all" when there is none.
  */
 class SmallPlayerWidget : PlayerWidgetProvider(PlayerWidgetSize.SMALL)
 
@@ -188,6 +190,8 @@ class PlayerWidgetUpdater(
     private val extras: NowPlayingExtras,
     private val colourStore: ExtrasColourStore,
     private val library: () -> CarLibrary,
+    /** See [WidgetSavedSong]. */
+    private val savedSong: (CarLibrary) -> PlayerSnapshot? = { null },
 ) {
     private val worker = Executors.newSingleThreadExecutor()
     private val artwork = ArtworkLoader(context)
@@ -198,13 +202,17 @@ class PlayerWidgetUpdater(
     /** The playback service runs and has a song in its queue. */
     val hasSong: Boolean get() = player != null
 
+    /** A service of this process has said what it plays. On the main thread. */
+    private var hasPushed = false
+
     /**
-     * The service's player now; null when its song is gone (the widgets offer Shuffle all). A
-     * service that has had no song yet changes nothing: Android starts it again by itself after
-     * ending the app, and Play on the song that the widgets still show goes on with the saved queue.
+     * The service's player now; null when it has no song. The first word of a process always draws:
+     * Android starts the service again by itself after ending the app, and the widgets may still show
+     * the Pause button of the process that ended.
      */
     fun push(snapshot: PlayerSnapshot?) {
-        if (snapshot == null && player == null) return
+        if (snapshot == null && player == null && hasPushed) return
+        hasPushed = true
         player = snapshot
         redraw()
     }
@@ -223,6 +231,12 @@ class PlayerWidgetUpdater(
         }
     }
 
+    /** What the widgets show now. Blocking. */
+    @VisibleForTesting
+    fun stateFor(songs: CarLibrary): PlayerWidgetState = PlayerWidgetState.of(
+        player ?: savedSong(songs), extras.fromApp, extras.isAppConnected, songs.songs.size, songs.favouriteSongIds,
+    )
+
     private fun draw() {
         val manager = AppWidgetManager.getInstance(context)
         val sizes = PlayerWidgetSize.entries.associateWith { size ->
@@ -230,9 +244,7 @@ class PlayerWidgetUpdater(
         }.filterValues { it.isNotEmpty() }
         if (sizes.isEmpty()) return
         val songs = library()
-        val state = PlayerWidgetState.of(
-            player, extras.fromApp, extras.isAppConnected, songs.songs.size, songs.favouriteSongIds,
-        )
+        val state = stateFor(songs)
         val fromApp = extras.colours
         val colours = if (fromApp != null) {
             PlayerWidgetViews.coloursFor(context, fromApp, extras.themeMode)
@@ -274,6 +286,7 @@ class PlayerWidgetUpdater(
                     extras,
                     ExtrasColourStore.inThisProcess(app),
                     library = { CarLibraryStore.inThisProcess(app).current() },
+                    savedSong = { library -> WidgetSavedSong.read(app, library) },
                 )
                 // A new heart or new colours from the app: draw again.
                 extras.addListener { updater.redraw() }

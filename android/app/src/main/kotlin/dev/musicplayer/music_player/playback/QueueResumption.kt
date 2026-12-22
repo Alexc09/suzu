@@ -9,6 +9,25 @@ import dev.musicplayer.music_player.car.CarLibrary
 import dev.musicplayer.music_player.car.CarSong
 import java.util.concurrent.Executor
 
+/** What is left of a [SavedQueue]: [songs] from [start] on; [positionMs] is null for that song's beginning. */
+class SavedSongs(val songs: List<CarSong>, val start: Int, val positionMs: Long?)
+
+/**
+ * The songs of this queue that are still in the [library] and on the phone; null when none is. With
+ * the current song gone, the next one starts from its beginning.
+ */
+fun SavedQueue.songsLeft(library: CarLibrary, onPhone: SongsOnPhone): SavedSongs? {
+    val songs = songIds.map { songId -> library.song(songId)?.takeIf(onPhone::has) }
+    val left = songs.filterNotNull()
+    if (left.isEmpty()) return null
+    val keptBefore = songs.take(currentIndex).count { it != null }
+    return SavedSongs(
+        left,
+        start = keptBefore.coerceAtMost(left.lastIndex),
+        positionMs = positionMs.takeIf { songs[currentIndex] != null },
+    )
+}
+
 /**
  * Brings the [SavedQueue] back for a Play that finds no queue, because Android ended the app in the
  * meantime. The songs' details come from the library snapshot the car uses, as Flutter does not run
@@ -35,18 +54,10 @@ class QueueResumption(
 
     private fun find(saved: SavedQueue?): Found {
         checkNotNull(saved) { "No queue is saved" }
-        val library = library()
-        val onPhone = songsOnPhone()
-        val songs = saved.songIds.map { songId ->
-            library.song(songId)?.takeIf(onPhone::has)
+        val left = checkNotNull(saved.songsLeft(library(), songsOnPhone())) {
+            "None of the ${saved.songIds.size} saved songs is left"
         }
-        val items = songs.filterNotNull().map(itemOf)
-        check(items.isNotEmpty()) { "None of the ${songs.size} saved songs is left" }
-        // With the current song gone, the next one starts from its beginning.
-        val isCurrentLeft = songs[saved.currentIndex] != null
-        val keptBefore = songs.take(saved.currentIndex).count { it != null }
-        val start = keptBefore.coerceAtMost(items.lastIndex)
-        val positionMs = if (isCurrentLeft) saved.positionMs else C.TIME_UNSET
-        return Found(MediaItemsWithStartPosition(items, start, positionMs), saved.repeatMode)
+        val queue = MediaItemsWithStartPosition(left.songs.map(itemOf), left.start, left.positionMs ?: C.TIME_UNSET)
+        return Found(queue, saved.repeatMode)
     }
 }

@@ -806,7 +806,8 @@ hidden are never saved, and while one of them plays nothing is.
 - **Next and Previous** on the media card or a headset bring the saved queue back too, skip in it, and play. With no
   saved queue they do nothing.
 - **Play, Next and Previous on a home-screen widget** go on with the saved queue too (`PlaybackService.goOnForWidget`),
-  as on the media card. With no saved queue, or none of its songs left, they start Shuffle all.
+  as on the media card. With no saved queue, or none of its songs left, they start Shuffle all. After Android ended the
+  app, the widget shows the saved song, its position and Play, also when the music was playing at that moment.
 - **Forgetting it.** The saved queue is deleted when the media card goes: the card is dismissed, the queue is
   emptied, or the app is closed from the recent apps while the music is paused (the service then ends). The next start
   does not bring it back.

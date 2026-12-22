@@ -39,7 +39,7 @@ sealed interface PlayerWidgetState {
         const val PROGRESS_MAX = 1000
 
         /**
-         * The state for [player] (null when the playback service is not running), with the
+         * The state for [player] (null when there is no song to play or go on with), with the
          * heart from [fromApp] when it is about this song, else from the [favouriteSongIds] that the
          * app saved before it ended, and [songCount] songs for Shuffle all.
          * [isAppConnected]: Flutter runs and can carry out a Like.
