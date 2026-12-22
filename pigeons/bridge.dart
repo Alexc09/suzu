@@ -1669,12 +1669,16 @@ enum SongPutBackOutcome {
 }
 
 class SongPutBackResult {
-  SongPutBackResult({required this.outcome, this.rescuedPath});
+  SongPutBackResult({required this.outcome, this.rescuedPath, this.otherFilePath});
 
   SongPutBackOutcome outcome;
 
   /// As in [SongTagWriteResult].
   String? rescuedPath;
+
+  /// Where the file is now that lay in the song's place and was not the song, such as
+  /// `Music/Rescued songs/Song.mp3` (the user copied it there); null when there was none.
+  String? otherFilePath;
 }
 
 @HostApi()

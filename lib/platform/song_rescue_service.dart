@@ -16,7 +16,13 @@ enum SongPutBackOutcome {
 
 /// `rescuedPath`, after [SongPutBackOutcome.failed]: where the old file is, such as
 /// `Music/Rescued songs/Song.mp3`; null when the app keeps it and offers it again.
-typedef SongPutBackResult = ({SongPutBackOutcome outcome, String? rescuedPath});
+/// `otherFilePath`: where the file is now that lay in the song's place and was not the song; null
+/// when there was none.
+typedef SongPutBackResult = ({
+  SongPutBackOutcome outcome,
+  String? rescuedPath,
+  String? otherFilePath,
+});
 
 /// Finds songs that a trim or a tag save left broken, and puts their old file back (Kotlin
 /// `songwrite/`).
@@ -66,6 +72,7 @@ class PigeonSongRescueService implements SongRescueService {
         pg.SongPutBackOutcome.failed => SongPutBackOutcome.failed,
       },
       rescuedPath: result.rescuedPath,
+      otherFilePath: result.otherFilePath,
     );
   }
 }

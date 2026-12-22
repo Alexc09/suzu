@@ -68,12 +68,19 @@ class SongRescueFlow {
     );
     if (result == null || !context.mounted) return false;
     if (result.outcome == SongPutBackOutcome.putBack) {
-      showAppSnackBar(context, message: AppLocalizations.of(context).songRescueDone(title));
+      final l10n = AppLocalizations.of(context);
+      final otherFilePath = result.otherFilePath;
+      showAppSnackBar(
+        context,
+        message: otherFilePath == null
+            ? l10n.songRescueDone(title)
+            : l10n.songRescueDoneOtherFile(title, otherFilePath),
+      );
       return true;
     }
     await showAppBottomSheet<void>(
       context: context,
-      builder: (_) => SongRescueFailedSheet(title: title, rescuedPath: result.rescuedPath),
+      builder: (_) => SongRescueFailedSheet(title: title, result: result),
     );
     return false;
   }
@@ -90,7 +97,7 @@ class SongRescueFlow {
     } on Exception catch (error) {
       debugPrint('Could not put a song back: $error');
       await goBack?.call();
-      return (outcome: SongPutBackOutcome.failed, rescuedPath: null);
+      return (outcome: SongPutBackOutcome.failed, rescuedPath: null, otherFilePath: null);
     }
     if (result.outcome == SongPutBackOutcome.putBack) {
       unawaited(_readAgain(songIds));

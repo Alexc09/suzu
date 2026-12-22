@@ -32,6 +32,10 @@ class FakeSongFileStore(var bytes: ByteArray, var mediaStoreId: Long = 42) : Son
 
     override fun open(song: SongFileInfo) = if (isPresent) bytes.inputStream() else throw IOException("no file")
 
+    override fun checkWritable(song: SongFileInfo) {
+        if (denyWrite) throw SecurityException("no grant")
+    }
+
     override fun overwrite(song: SongFileInfo, source: File) {
         if (denyWrite) throw SecurityException("no grant")
         overwriteCount++

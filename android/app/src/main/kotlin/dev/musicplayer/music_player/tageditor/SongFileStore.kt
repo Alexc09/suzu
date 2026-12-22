@@ -25,6 +25,9 @@ interface SongFileStore {
     /** The song's bytes. Throws IOException. */
     fun open(song: SongFileInfo): InputStream
 
+    /** Throws what [overwrite] would when it may not or can not write the song; changes nothing. */
+    fun checkWritable(song: SongFileInfo)
+
     /**
      * Replaces the song's bytes with [source] (truncate, write, flush, sync). Throws SecurityException without write access, IOException when
      * writing fails.

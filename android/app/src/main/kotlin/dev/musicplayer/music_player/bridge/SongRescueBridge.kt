@@ -25,12 +25,12 @@ class SongRescueBridge(
         // No song: its file is gone, so there is nothing to ask for and the copy is rescued.
         val song = withContext(Dispatchers.IO) { songWrite.songToPutBack(mediaStoreId) }
         if (song != null && !isAllowed(song.mediaStoreId)) return SongPutBackResult(SongPutBackOutcome.ACCESS_DENIED)
-        val result = withContext(Dispatchers.IO) { songWrite.putBack(mediaStoreId, users) }
+        val (result, otherFilePath) = withContext(Dispatchers.IO) { songWrite.putBack(mediaStoreId, users) }
         song?.let { rescan.rescan(it.dataPath) }
         return when (result) {
-            SongWriteResult.LeftAsItWas -> SongPutBackResult(SongPutBackOutcome.PUT_BACK)
+            SongWriteResult.LeftAsItWas -> SongPutBackResult(SongPutBackOutcome.PUT_BACK, otherFilePath = otherFilePath)
             SongWriteResult.AccessDenied -> SongPutBackResult(SongPutBackOutcome.ACCESS_DENIED)
-            is SongWriteResult.Broken -> SongPutBackResult(SongPutBackOutcome.FAILED, result.rescuedPath)
+            is SongWriteResult.Broken -> SongPutBackResult(SongPutBackOutcome.FAILED, result.rescuedPath, otherFilePath)
             else -> error("putBack does not end in $result")
         }
     }

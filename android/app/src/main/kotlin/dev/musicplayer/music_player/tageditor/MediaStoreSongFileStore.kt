@@ -51,6 +51,12 @@ class MediaStoreSongFileStore(
     override fun open(song: SongFileInfo): InputStream =
         resolver.openInputStream(uriOf(song.mediaStoreId)) ?: throw IOException("no input stream")
 
+    override fun checkWritable(song: SongFileInfo) {
+        // Without "t": nothing is cut off.
+        val pfd = resolver.openFileDescriptor(uriOf(song.mediaStoreId), "rw") ?: throw IOException("no descriptor")
+        pfd.close()
+    }
+
     override fun overwrite(song: SongFileInfo, source: File) {
         val uri = uriOf(song.mediaStoreId)
         val pfd = resolver.openFileDescriptor(uri, "rwt") ?: throw IOException("no descriptor")

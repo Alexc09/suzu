@@ -1,10 +1,13 @@
 package dev.musicplayer.music_player.songwrite
 
+import com.google.common.io.ByteStreams
 import dev.musicplayer.music_player.tageditor.SongFileInfo
 import dev.musicplayer.music_player.tageditor.SongFileStore
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.SequenceInputStream
 
 /** What [SafeSongWrite] did with a song. */
 sealed interface SongWriteResult {
@@ -28,6 +31,12 @@ sealed interface SongWriteResult {
     /** An earlier write of this song was cut off, and the song is not put back yet. */
     data object BrokenEarlier : SongWriteResult
 }
+
+/**
+ * What [SafeSongWrite.putBack] did. [otherFilePath] is where the file went that lay in the song's
+ * place and was not the song (the user copied it there); null when there was none.
+ */
+data class PutBack(val result: SongWriteResult, val otherFilePath: String? = null)
 
 /**
  * Writes new bytes over a song in place (same media store id) without ever losing it, also when
@@ -95,13 +104,24 @@ class SafeSongWrite(
      * place) is saved with the rescued songs first; if it can't be, it stays and the old song goes
      * there instead.
      */
-    fun putBack(mediaStoreId: Long, users: SongFileUsers = SongFileUsers.None): SongWriteResult = synchronized(oneAtATime) {
-        val note = notes.read(mediaStoreId) ?: return SongWriteResult.LeftAsItWas
-        if (!isBroken(note)) return SongWriteResult.LeftAsItWas
+    fun putBack(mediaStoreId: Long, users: SongFileUsers = SongFileUsers.None): PutBack = synchronized(oneAtATime) {
+        val note = notes.read(mediaStoreId) ?: return PutBack(SongWriteResult.LeftAsItWas)
+        if (!isBroken(note)) return PutBack(SongWriteResult.LeftAsItWas)
         val original = notes.originalOf(note)
-        val song = songOf(note) ?: return rescue(note, original)
-        if (!isCutOffWrite(song, note) && !savePresent(song, note)) return rescue(note, original)
-        return users.whileOff(song.mediaStoreId) { overwriteWithOld(song, note, original) }
+        val song = songOf(note) ?: return PutBack(rescue(note, original))
+        var otherFilePath: String? = null
+        if (!isCutOffWrite(song, note)) {
+            // Before the file is saved: else each refused try would leave one more copy of it.
+            try {
+                files.checkWritable(song)
+            } catch (e: SecurityException) {
+                return PutBack(SongWriteResult.AccessDenied)
+            } catch (e: IOException) {
+                return PutBack(rescue(note, original))
+            }
+            otherFilePath = savePresent(song, note) ?: return PutBack(rescue(note, original))
+        }
+        return PutBack(users.whileOff(song.mediaStoreId) { overwriteWithOld(song, note, original) }, otherFilePath)
     }
 
     private fun overwriteWithOld(song: SongFileInfo, note: SongWriteNote, original: File): SongWriteResult {
@@ -118,7 +138,8 @@ class SafeSongWrite(
 
     /** Whether the song holds the start of its new or its old bytes, and nothing else. */
     private fun isCutOffWrite(song: SongFileInfo, note: SongWriteNote): Boolean =
-        listOf(notes.newOf(note), notes.originalOf(note)).any { it.isFile && holdsStartOf(song, it) }
+        listOf(notes.newOf(note), notes.originalOf(note)).any { it.isFile && holdsStartOf(song, it) } ||
+            isNewWithEndOfOld(song, note)
 
     /** Zeros may follow the start: a file system leaves them where it had no time to write. */
     private fun holdsStartOf(song: SongFileInfo, whole: File): Boolean =
@@ -142,12 +163,37 @@ class SafeSongWrite(
             false
         }
 
-    /** Saves the file that is in the song's place now with the rescued songs. */
-    private fun savePresent(song: SongFileInfo, note: SongWriteNote): Boolean {
+    /**
+     * Whether the song and the end of the old file make up the new file, by its noted sum. Older
+     * versions of the app kept no new file to compare with. It holds when only the start changed (the
+     * tags of a FLAC, Ogg or Opus file) and the write got past it. A tag save also changes the end
+     * of an MP3, so there nothing tells its rest from a file of the user's.
+     */
+    private fun isNewWithEndOfOld(song: SongFileInfo, note: SongWriteNote): Boolean =
+        try {
+            val old = notes.originalOf(note)
+            val writtenBytes = files.open(song).use(::sizeWithoutZerosAtEnd)
+            val missingBytes = note.new.sizeBytes - writtenBytes
+            if (missingBytes !in 1..old.length()) {
+                false
+            } else {
+                old.inputStream().use { end ->
+                    end.channel.position(old.length() - missingBytes)
+                    FileSum.of(SequenceInputStream(ByteStreams.limit(files.open(song), writtenBytes), end)) == note.new
+                }
+            }
+        } catch (e: IOException) {
+            false
+        } catch (e: SecurityException) {
+            false
+        }
+
+    /** Saves the file that is in the song's place now with the rescued songs; returns its place there. */
+    private fun savePresent(song: SongFileInfo, note: SongWriteNote): String? {
         val present = notes.presentFile(note)
         try {
-            val sum = copy(song, present) ?: return false
-            return rescued.save(present, song.displayName, sum) != null
+            val sum = copy(song, present) ?: return null
+            return rescued.save(present, song.displayName, sum)
         } finally {
             present.delete()
         }
@@ -230,5 +276,17 @@ class SafeSongWrite(
         // Also across a screen that closed and opened again: the trim and the tag editor of the old
         // one may still write, and their copies are not leftovers.
         val oneAtATime = Any()
+    }
+}
+
+private fun sizeWithoutZerosAtEnd(input: InputStream): Long {
+    val buffered = input.buffered()
+    var readBytes = 0L
+    var size = 0L
+    while (true) {
+        val byte = buffered.read()
+        if (byte < 0) return size
+        readBytes++
+        if (byte != 0) size = readBytes
     }
 }

@@ -54,7 +54,7 @@ class SafeSongWriteTest {
         assertEquals(1500, store.bytes.size)
         val broken = songWrite().findBroken().single()
         assertEquals("song.mp3", broken.displayName)
-        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(broken.mediaStoreId))
+        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(broken.mediaStoreId).result)
         assertArrayEquals(original, store.bytes)
         assertTrue(dir.list()!!.isEmpty())
     }
@@ -90,7 +90,7 @@ class SafeSongWriteTest {
             dir = disk
         }
         assertEquals(2500, store.bytes.size)
-        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(store.mediaStoreId))
+        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(store.mediaStoreId).result)
         assertArrayEquals(original, store.bytes)
     }
 
@@ -98,7 +98,7 @@ class SafeSongWriteTest {
     fun noAccessKeepsTheCopy() {
         killWhileWriting()
         store.denyWrite = true
-        assertEquals(SongWriteResult.AccessDenied, songWrite().putBack(store.mediaStoreId))
+        assertEquals(SongWriteResult.AccessDenied, songWrite().putBack(store.mediaStoreId).result)
         assertArrayEquals(original, keptCopies().single())
     }
 
@@ -119,7 +119,7 @@ class SafeSongWriteTest {
         store.displayName = "other.mp3"
         val other = ByteArray(10)
         store.bytes = other
-        assertEquals(SongWriteResult.Broken("Music/Rescued songs/song.mp3"), songWrite().putBack(store.mediaStoreId))
+        assertEquals(SongWriteResult.Broken("Music/Rescued songs/song.mp3"), songWrite().putBack(store.mediaStoreId).result)
         assertArrayEquals(other, store.bytes)
         assertArrayEquals(original, rescued.songs["song.mp3"])
         assertTrue(dir.list()!!.isEmpty())
@@ -130,7 +130,8 @@ class SafeSongWriteTest {
         killWhileWriting()
         val users = ByteArray(1500) { 3 }
         store.bytes = users
-        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(store.mediaStoreId))
+        // The user is told where their file went.
+        assertEquals(PutBack(SongWriteResult.LeftAsItWas, "Music/Rescued songs/song.mp3"), songWrite().putBack(store.mediaStoreId))
         assertArrayEquals(original, store.bytes)
         assertArrayEquals(users, rescued.songs["song.mp3"])
         assertTrue(dir.list()!!.isEmpty())
@@ -142,7 +143,7 @@ class SafeSongWriteTest {
         val users = new + 9
         store.bytes = users
         rescued.isFull = true
-        assertEquals(SongWriteResult.Broken(null), songWrite().putBack(store.mediaStoreId))
+        assertEquals(SongWriteResult.Broken(null), songWrite().putBack(store.mediaStoreId).result)
         assertArrayEquals(users, store.bytes)
         assertArrayEquals(original, keptCopies().single())
     }
@@ -153,7 +154,7 @@ class SafeSongWriteTest {
             store.bytes = original
             killWhileWriting()
             store.bytes = left
-            assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(store.mediaStoreId))
+            assertEquals(PutBack(SongWriteResult.LeftAsItWas), songWrite().putBack(store.mediaStoreId))
             assertArrayEquals(original, store.bytes)
         }
         assertTrue(rescued.songs.isEmpty())
@@ -165,8 +166,77 @@ class SafeSongWriteTest {
         killWhileWriting()
         assertTrue(File(dir, "42.new.mp3").delete())
         val left = store.bytes
-        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(store.mediaStoreId))
+        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(store.mediaStoreId).result)
         assertArrayEquals(left, rescued.songs["song.mp3"])
+    }
+
+    /** As an older version of the app left it: no new file next to the note. */
+    private fun killOldVersionWhileWriting(bytes: ByteArray) {
+        killWhileWriting(bytes)
+        assertTrue(File(dir, "42.new.mp3").delete())
+    }
+
+    /** New tags before the same sound, as in a FLAC, Ogg or Opus file. */
+    private val newTags = ByteArray(700) { 77 } + original.copyOfRange(500, 5000)
+
+    @Test
+    fun aSongCutOffByAnOlderVersionGoesBackWithFullStorage() {
+        rescued.isFull = true
+        for (left in listOf(newTags.copyOf(2600), newTags.copyOf(700), newTags.copyOf(5199), newTags.copyOf(2600) + ByteArray(900))) {
+            store.bytes = original
+            killOldVersionWhileWriting(newTags)
+            store.bytes = left
+            assertEquals(PutBack(SongWriteResult.LeftAsItWas), songWrite().putBack(store.mediaStoreId))
+            assertArrayEquals(original, store.bytes)
+            assertTrue(dir.list()!!.isEmpty())
+        }
+    }
+
+    @Test
+    fun afterAnOlderVersionAFileThatMayBeTheUsersIsNeverWrittenOverWithoutACopy() {
+        rescued.isFull = true
+        val otherTags = newTags.copyOf(2600).also { it[10] = 78 }
+        val anotherCut = newTags.copyOf(700) + original.copyOfRange(900, 2000)
+        // Cut off inside the tags: the old file does not hold the rest, so nothing proves it.
+        val insideTheTags = newTags.copyOf(300)
+        for (users in listOf(otherTags, anotherCut, insideTheTags, newTags + 1, ByteArray(1500) { 3 })) {
+            store.bytes = original
+            killOldVersionWhileWriting(newTags)
+            store.bytes = users
+            assertEquals(PutBack(SongWriteResult.Broken(null)), songWrite().putBack(store.mediaStoreId))
+            assertArrayEquals(users, store.bytes)
+            assertArrayEquals(original, keptCopies().single())
+        }
+    }
+
+    @Test
+    fun refusedTriesMakeNoCopiesOfTheUsersFile() {
+        killWhileWriting()
+        val users = ByteArray(1500) { 3 }
+        store.bytes = users
+        store.denyWrite = true
+        repeat(3) { assertEquals(PutBack(SongWriteResult.AccessDenied), songWrite().putBack(store.mediaStoreId)) }
+        assertTrue(rescued.songs.isEmpty())
+        assertArrayEquals(users, store.bytes)
+        store.denyWrite = false
+        songWrite().putBack(store.mediaStoreId)
+        assertArrayEquals(users, rescued.songs.values.single())
+        assertArrayEquals(original, store.bytes)
+    }
+
+    @Test
+    fun theUsersFileIsSavedBeforeTheFirstByteIsWritten() {
+        killWhileWriting()
+        val users = ByteArray(1500) { 3 }
+        store.bytes = users
+        store.overwriteCount = 0
+        store.failNextOverwriteHalfway = true
+        assertEquals(
+            PutBack(SongWriteResult.Broken("Music/Rescued songs/song (1).mp3"), "Music/Rescued songs/song.mp3"),
+            songWrite().putBack(store.mediaStoreId),
+        )
+        assertArrayEquals(users, rescued.songs["song.mp3"])
+        assertArrayEquals(original, rescued.songs["song (1).mp3"])
     }
 
     @Test
@@ -191,7 +261,7 @@ class SafeSongWriteTest {
         val notedId = store.mediaStoreId
         store.mediaStoreId = 99
         assertEquals(99L, songWrite().songToPutBack(notedId)!!.mediaStoreId)
-        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(notedId))
+        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(notedId).result)
         assertArrayEquals(original, store.bytes)
     }
 

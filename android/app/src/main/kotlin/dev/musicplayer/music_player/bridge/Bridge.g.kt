@@ -3037,20 +3037,27 @@ data class BrokenSong (
 data class SongPutBackResult (
   val outcome: SongPutBackOutcome,
   /** As in [SongTagWriteResult]. */
-  val rescuedPath: String? = null
+  val rescuedPath: String? = null,
+  /**
+   * Where the file is now that lay in the song's place and was not the song, such as
+   * `Music/Rescued songs/Song.mp3` (the user copied it there); null when there was none.
+   */
+  val otherFilePath: String? = null
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): SongPutBackResult {
       val outcome = pigeonVar_list[0] as SongPutBackOutcome
       val rescuedPath = pigeonVar_list[1] as String?
-      return SongPutBackResult(outcome, rescuedPath)
+      val otherFilePath = pigeonVar_list[2] as String?
+      return SongPutBackResult(outcome, rescuedPath, otherFilePath)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       outcome,
       rescuedPath,
+      otherFilePath,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -3061,17 +3068,18 @@ data class SongPutBackResult (
       return true
     }
     val other = other as SongPutBackResult
-    return BridgePigeonUtils.deepEquals(this.outcome, other.outcome) && BridgePigeonUtils.deepEquals(this.rescuedPath, other.rescuedPath)
+    return BridgePigeonUtils.deepEquals(this.outcome, other.outcome) && BridgePigeonUtils.deepEquals(this.rescuedPath, other.rescuedPath) && BridgePigeonUtils.deepEquals(this.otherFilePath, other.otherFilePath)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + BridgePigeonUtils.deepHash(this.outcome)
     result = 31 * result + BridgePigeonUtils.deepHash(this.rescuedPath)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.otherFilePath)
     return result
   }
   override fun toString(): String {
-    return "SongPutBackResult(outcome=$outcome, rescuedPath=$rescuedPath)"
+    return "SongPutBackResult(outcome=$outcome, rescuedPath=$rescuedPath, otherFilePath=$otherFilePath)"
   }
 }
 

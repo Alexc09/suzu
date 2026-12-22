@@ -24,7 +24,7 @@ class FakeSongRescueService implements SongRescueService {
     putBackIds.add(mediaStoreId);
     await gate?.future;
     final result = nextResults.isEmpty
-        ? (outcome: SongPutBackOutcome.putBack, rescuedPath: null)
+        ? (outcome: SongPutBackOutcome.putBack, rescuedPath: null, otherFilePath: null)
         : nextResults.removeAt(0);
     if (result.outcome != SongPutBackOutcome.accessDenied) await beforeWrite();
     final isSettled = result.outcome == SongPutBackOutcome.putBack || result.rescuedPath != null;

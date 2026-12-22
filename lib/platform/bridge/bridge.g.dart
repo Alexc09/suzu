@@ -3165,6 +3165,7 @@ class SongPutBackResult {
   SongPutBackResult({
     required this.outcome,
     this.rescuedPath,
+    this.otherFilePath,
   });
 
   SongPutBackOutcome outcome;
@@ -3172,10 +3173,15 @@ class SongPutBackResult {
   /// As in [SongTagWriteResult].
   String? rescuedPath;
 
+  /// Where the file is now that lay in the song's place and was not the song, such as
+  /// `Music/Rescued songs/Song.mp3` (the user copied it there); null when there was none.
+  String? otherFilePath;
+
   List<Object?> _toList() {
     return <Object?>[
       outcome,
       rescuedPath,
+      otherFilePath,
     ];
   }
 
@@ -3187,6 +3193,7 @@ class SongPutBackResult {
     return SongPutBackResult(
       outcome: result[0]! as SongPutBackOutcome,
       rescuedPath: result[1] as String?,
+      otherFilePath: result[2] as String?,
     );
   }
 
@@ -3199,7 +3206,7 @@ class SongPutBackResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(outcome, other.outcome) && _deepEquals(rescuedPath, other.rescuedPath);
+    return _deepEquals(outcome, other.outcome) && _deepEquals(rescuedPath, other.rescuedPath) && _deepEquals(otherFilePath, other.otherFilePath);
   }
 
   @override
@@ -3208,7 +3215,7 @@ class SongPutBackResult {
 
   @override
   String toString() {
-    return 'SongPutBackResult(outcome: $outcome, rescuedPath: $rescuedPath)';
+    return 'SongPutBackResult(outcome: $outcome, rescuedPath: $rescuedPath, otherFilePath: $otherFilePath)';
   }
 }
 
