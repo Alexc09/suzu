@@ -20,7 +20,8 @@ import 'shuffle_message.dart';
 /// the Queue's Shuffle row and empty state, the notification's button (each tap = the next kind),
 /// and a snackbar's "Options". A shuffle covers the list
 /// the user is in (user decision, 2026-12-05). Every queue change goes through the player bar's
-/// [PlayerController], one bridge call each.
+/// [PlayerController], one bridge call each. The message after it comes only when the order was
+/// used: a list started, or a kind picked, while it was worked out has replaced it.
 class ShuffleFlow {
   ShuffleFlow(this._ref);
 
@@ -55,7 +56,7 @@ class ShuffleFlow {
       if (picked == null) return;
       kind = picked;
     }
-    await _controller.playShuffled(
+    final isUsed = await _controller.playShuffled(
       songIds,
       listName: listName,
       kind: kind,
@@ -64,7 +65,7 @@ class ShuffleFlow {
       listId: listId,
       listKey: listKey,
     );
-    await _announce(kind);
+    if (isUsed) await _announce(kind);
   }
 
   /// The Shuffle sheet for what plays now (Queue › Shuffle row, Now playing's long-press, a
@@ -97,8 +98,7 @@ class ShuffleFlow {
     final picked = await showShuffleSheet(context, options);
     final isUnchanged = picked == _ref.read(playerControllerProvider).shuffleKind;
     if (picked == null || isUnchanged) return;
-    await _controller.setShuffle(picked);
-    await _announce(picked);
+    if (await _controller.setShuffle(picked)) await _announce(picked);
   }
 
   /// Now playing's shuffle button (user pick 2026-12-10, "Tap goes round"): each tap goes on
@@ -111,8 +111,7 @@ class ShuffleFlow {
     final reorder = _controller.setShuffle(next);
     // Plain Shuffle's message says whether Shuffle by similarity comes next.
     final tapCheck = next == ShuffleKind.random ? await _playingSimilarityCheck() : check;
-    await reorder;
-    await _announce(next, isButtonTap: true, check: tapCheck);
+    if (await reorder) await _announce(next, isButtonTap: true, check: tapCheck);
   }
 
   /// What a tap on Now playing's or the notification's Shuffle button turns on: Shuffle, then
@@ -142,16 +141,18 @@ class ShuffleFlow {
   /// The Shuffle button on the media notification and the lock screen.
   Future<void> onNotificationTap() async {
     final kind = await kindAfterTap();
-    await _controller.setShuffle(kind);
-    await _announce(kind);
+    if (await _controller.setShuffle(kind)) await _announce(kind);
   }
 
   /// The empty Queue's "Shuffle whole library": every other library song after the current one,
   /// in random order. Playing from then names the whole library.
   Future<void> shuffleWholeLibrary(BuildContext context) async {
     final wholeLibraryName = AppLocalizations.of(context).shuffleScopeWholeLibrary;
-    await _controller.shuffleWholeLibrary(listName: wholeLibraryName, kind: ShuffleKind.random);
-    await _announce(ShuffleKind.random);
+    final isUsed = await _controller.shuffleWholeLibrary(
+      listName: wholeLibraryName,
+      kind: ShuffleKind.random,
+    );
+    if (isUsed) await _announce(ShuffleKind.random);
   }
 
   /// The AI features were turned off: "Shuffle by similarity" becomes plain Shuffle (design
@@ -160,7 +161,7 @@ class ShuffleFlow {
     if (_ref.read(playerControllerProvider).shuffleKind != ShuffleKind.similarity) {
       return;
     }
-    await _controller.setShuffle(ShuffleKind.random);
+    if (!await _controller.setShuffle(ShuffleKind.random)) return;
     final context = _ref.read(rootNavigatorKeyProvider).currentContext;
     // The app is not on screen yet: nobody to tell.
     if (context == null || !context.mounted) return;
@@ -207,6 +208,8 @@ class ShuffleFlow {
     // The app is not on screen yet: nobody to tell.
     if (key.currentContext == null) return;
     final session = _ref.read(playerControllerProvider);
+    // Another list started since the order was used (a button's similarity check takes a moment).
+    if (session.shuffleKind != kind) return;
     final library = _ref.read(libraryRepositoryProvider);
     final libraryCount = await library.presentSongCount();
     final count = kind == ShuffleKind.similarity

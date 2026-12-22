@@ -409,16 +409,44 @@ Home picks mixes by how close each is to the mean of the last 5 songs played, wi
 
 ### Shuffle by similarity
 
-`similarityOrder`. The order starts at the song you name (or a song similar to the one playing now, or a random song with
-tags). Each next song is picked at random among the 3 remaining songs most similar to the one before
-(`similarityShuffleTopCount`; 1 would always take the most similar). Ties go to the earlier song in the list, so one
-random seed always gives one order. Songs without AI tags go at the end in random order. Plain shuffle is a random order
-with each song once.
+`similarityOrder`. The order starts with the song you name (`startSongId`), goes on from the song that plays before it
+(`followsSongId`, which is not part of the order), or starts with a random song that has tags. It is built in two steps:
+
+1. Each next song is picked at random among the 3 remaining songs most similar to the one before
+   (`similarityShuffleTopCount`; 1 would always take the most similar). This goes on until 30% of the songs are left
+   (`similarityShuffleFitInPercent`). Many of those fitted nowhere so far, and in one row at the end they would jump
+   between unlike songs.
+2. The songs left over are taken in random order. Each goes between the two neighbours where it fits best: where its
+   similarity to both, minus the similarity those two have to each other, is highest. None goes after the last song, so
+   the odd songs do not gather at the end.
+
+Almost no jumps between unlike songs are left. A song that is unlike everything else goes where it disturbs least, and
+that can be beside another such song.
+
+The same song listed twice, or two files of one recording, never play one right after the other while there is another
+place. Two songs count as one recording from a similarity of 0.97 (`duplicateSimilarity`, the limit the mixes use too).
+Step 1 leaves such a twin of the last song out before it takes the 3 most similar, and step 2 skips the places beside
+one. A copy of the song playing now does not come next either. In a list of 20 songs, a song listed twice would otherwise play twice in a row in about 6 of 10 shuffles.
+
+Ties go to the earlier song in the list, so one random seed always gives one order. Songs without AI tags go at the end
+in random order. Plain shuffle is a random order with each song once.
+
+To stay fast with thousands of songs, all songs are first compared through a short version of each embedding: 128
+numbers, made by adding up its 1,280 values in groups with fixed random signs. Only the 48 best are then compared with
+the full embeddings. `tool/shuffle_benchmark.dart` measures how smooth, how varied and how fast the orders are.
 
 The whole order is built once, when shuffle starts, in a background isolate (`similarityOrderInBackground`), and sent
 to the player in one call. Turning shuffle on in the middle of a queue reorders only the songs still to come (after the
-current song and the songs the user added to play next), and the order starts from the song just before them
-(`PlayerController.setShuffle`). Turning shuffle off puts those songs back in the list's own order.
+current song and the songs the user added to play next), and the order goes on from the song just before them
+(`PlayerController.setShuffle`).
+
+Working out the order can take a moment, and the queue can change meanwhile: you add a song, or the next one starts. So
+the app looks at the queue again before it changes it (`shuffle_work.dart`). When the songs still to come are no longer
+the same, it works the order out again, at most 3 times; after that it keeps the last order, leaves out the songs that
+are gone and puts new ones last. Songs you add while a list you play shuffled is being prepared come along into that
+list. When you start another list meanwhile, the order is dropped and that list plays.
+
+Turning shuffle off puts the songs still to come back in the list's own order.
 
 ## Search and smart playlist rules
 

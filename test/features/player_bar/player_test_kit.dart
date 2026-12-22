@@ -47,10 +47,11 @@ class PlayerHarness {
   }
 
   /// Seeds [songCount] made-up songs. [library] replaces the plain fake (no covers); [player]
-  /// replaces the plain fake player, made with the harness's timers.
+  /// replaces the plain fake player, made with the harness's timers; [random] the shuffles' own.
   static Future<PlayerHarness> start({
     int songCount = 8,
     int seed = 7,
+    Random? random,
     LibraryService? library,
     FakePlayerService Function(PeriodicTimerFactory periodicTimer)? player,
     List<Override> overrides = const [],
@@ -71,7 +72,7 @@ class PlayerHarness {
     final fake = player?.call(timers.create) ?? FakePlayerService(periodicTimer: timers.create);
     final container = ProviderContainer(
       overrides: [
-        ...playerOverrides(db, fake, seed: seed, library: library),
+        ...playerOverrides(db, fake, seed: seed, random: random, library: library),
         ...overrides,
       ],
     );
@@ -107,6 +108,7 @@ List<Override> playerOverrides(
   AppDatabase db,
   FakePlayerService player, {
   int seed = 7,
+  Random? random,
   LibraryService? library,
 }) => [
   databaseProvider.overrideWithValue(db),
@@ -114,11 +116,11 @@ List<Override> playerOverrides(
   libraryServiceProvider.overrideWithValue(
     library ?? FakeLibraryService(isPermissionGranted: true),
   ),
-  playerRandomProvider.overrideWithValue(Random(seed)),
+  playerRandomProvider.overrideWithValue(random ?? Random(seed)),
 ];
 
 /// Gives every song of [h] made-up AI tags whose embedding points along axis `index %
-/// clusterCount`, so songs of one axis are similar. Songs at [untaggedIndexes] get none.
+/// clusterCount`, so songs of one axis are similar (but not one recording). Songs at [untaggedIndexes] get none.
 Future<void> seedClusterEmbeddings(
   PlayerHarness h, {
   required int clusterCount,
@@ -131,7 +133,7 @@ Future<void> seedClusterEmbeddings(
       await seedAnalysis(
         h.db,
         h.songIds[i],
-        embedding: axisEmbedding(i % clusterCount, random),
+        embedding: axisEmbedding(i % clusterCount, random, dimensions: 40, noise: 0.3),
       );
     }
   });
@@ -144,13 +146,44 @@ List<int> clustersOf(PlayerHarness h, List<int> songIds, int clusterCount) => [
 ];
 
 /// The fake player, with [replaceUpcoming] held back until [hold] completes, or failing with
-/// [failure].
+/// [failure]; [setQueue] is held back by [setQueueHold] or fails with [setQueueFailure],
+/// and [getState] by [getStateHold].
 class HeldQueuePlayer extends FakePlayerService {
   HeldQueuePlayer({super.periodicTimer});
 
   Completer<void>? hold;
   Object? failure;
+  Completer<void>? setQueueHold;
+  Object? setQueueFailure;
+  Completer<void>? getStateHold;
   int replaceCount = 0;
+
+  @override
+  Future<PlayerState> getState() async {
+    await getStateHold?.future;
+    return super.getState();
+  }
+
+  @override
+  Future<void> setQueue(
+    List<QueueItem> items, {
+    int startIndex = 0,
+    int startPositionMs = 0,
+    bool playWhenReady = true,
+    int? openedFileId,
+  }) async {
+    final error = setQueueFailure;
+    if (error != null) throw error;
+    await super.setQueue(
+      items,
+      startIndex: startIndex,
+      startPositionMs: startPositionMs,
+      playWhenReady: playWhenReady,
+      openedFileId: openedFileId,
+    );
+    // The queue is there; the answer is still on its way.
+    await setQueueHold?.future;
+  }
 
   @override
   Future<void> replaceUpcoming(int fromIndex, List<QueueItem> items) async {

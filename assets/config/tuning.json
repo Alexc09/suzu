@@ -56,7 +56,8 @@
   },
   "queue": {
     "pageSize": 30,
-    "similarityShuffleTopCount": 3
+    "similarityShuffleTopCount": 3,
+    "similarityShuffleFitInPercent": 30
   },
   "analysis": {
     "saveBatchSongCount": 20
