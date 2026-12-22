@@ -68,6 +68,7 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         playerServiceProvider.overrideWithValue(player),
+        soundServiceProvider.overrideWithValue(sound),
         trimServiceProvider.overrideWithValue(files),
         trimSongSeamsOverride(),
       ],
