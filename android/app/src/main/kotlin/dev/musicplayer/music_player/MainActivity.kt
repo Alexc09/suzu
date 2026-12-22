@@ -54,6 +54,7 @@ import dev.musicplayer.music_player.trim.TrimFileTypes
 import dev.musicplayer.music_player.trim.TrimPreview
 import dev.musicplayer.music_player.bridge.QueueEditHostApi
 import dev.musicplayer.music_player.bridge.SongRescueBridge
+import dev.musicplayer.music_player.bridge.SongRescueEvents
 import dev.musicplayer.music_player.bridge.SongRescueHostApi
 import dev.musicplayer.music_player.bridge.SongTrashBridge
 import dev.musicplayer.music_player.bridge.SongTrashHostApi
@@ -88,6 +89,7 @@ import dev.musicplayer.music_player.sound.SoundEngine
 import dev.musicplayer.music_player.songwrite.MediaStoreRescuedSongs
 import dev.musicplayer.music_player.songwrite.SafeSongWrite
 import dev.musicplayer.music_player.songwrite.SongWriteNotes
+import dev.musicplayer.music_player.songwrite.TellAppFirst
 import dev.musicplayer.music_player.system.BackupFolderFiles
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
@@ -256,7 +258,12 @@ class MainActivity : FlutterActivity() {
         // Songs the app's end broke during a tag save or a trim.
         SongRescueHostApi.setUp(
             messenger,
-            SongRescueBridge(songWrite, tagWriteAccess, MediaRescan(applicationContext)),
+            SongRescueBridge(
+                songWrite,
+                tagWriteAccess,
+                MediaRescan(applicationContext),
+                TellAppFirst(PlayingFileHoldLink.inThisProcess, tell = SongRescueEvents(messenger)::onBeforePutBack),
+            ),
         )
         // Export: a playlist and its songs in one zip.
         val songZip = songZipBridge(SongZipEvents(messenger))
@@ -311,6 +318,7 @@ class MainActivity : FlutterActivity() {
             audio,
             songWrite,
             File(cacheDir, "trim"),
+            TellAppFirst(PlayingFileHoldLink.inThisProcess, tell = events::onBeforeWrite),
         ) { cacheDir.usableSpace }
         return TrimBridge(resolver, audio, safeTrim, tagWriteAccess, MediaRescan(applicationContext), events, ::setGestureExclusion) {
             listener -> TrimPreview(applicationContext, listener)

@@ -4,8 +4,10 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.io.OutputStream
 
 /** A file directly in a picked folder. [modifiedAtMs] is 0 when the provider does not say. */
 data class FolderFile(val name: String, val sizeBytes: Long, val modifiedAtMs: Long)
@@ -33,7 +35,14 @@ class BackupFolderFiles(
      * Writes [bytes] as [fileName] (already sanitised), replacing a file of that name. A new file that
      * could not be written to its end is deleted, so it never counts as a backup.
      */
-    fun write(treeUri: Uri, fileName: String, bytes: ByteArray): String {
+    fun write(treeUri: Uri, fileName: String, bytes: ByteArray): String =
+        write(treeUri, fileName) { it.write(bytes) }
+
+    /** As the other [write], with the bytes of [source], which are never all in memory. */
+    fun write(treeUri: Uri, fileName: String, source: File): String =
+        write(treeUri, fileName) { out -> source.inputStream().use { it.copyTo(out) } }
+
+    private fun write(treeUri: Uri, fileName: String, writeInto: (OutputStream) -> Unit): String {
         if (!hasWriteAccess(treeUri)) {
             throw ExportFolderUnavailableException("This app no longer has access to the backup folder")
         }
@@ -44,7 +53,7 @@ class BackupFolderFiles(
             // "wt" truncates, so a shorter file leaves no tail of the old one.
             val stream = resolver.openOutputStream(target, TRUNCATE_WRITE_MODE)
                 ?: throw FileNotFoundException("Can't open $fileName for writing")
-            stream.use { it.write(bytes) }
+            stream.use(writeInto)
             halfFile = null
             return displayNameOf(target) ?: fileName
         } catch (e: IOException) {

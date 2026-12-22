@@ -11,6 +11,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/features/player_bar/song_queue_items.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_song_rescue_service.dart';
@@ -134,6 +135,34 @@ void main() {
     await tester.tap(find.text('Put the song back'));
     await tester.pumpAndSettle();
     expect(find.text('Put the song back'), findsOneWidget);
+  });
+
+  testWidgets('a no to Android’s question leaves the player on the song', (tester) async {
+    songs.nextResults.add((outcome: SongPutBackOutcome.accessDenied, rescuedPath: null));
+    final rows = await container.read(libraryRepositoryProvider).songsByIds(ids);
+    await player.setQueue([
+      for (final song in songsInOrder(ids, rows)) queueItemForSong(song),
+    ], startPositionMs: 60000);
+    final commandsBefore = player.commandCount;
+    await show(tester);
+    await start(tester);
+    await tester.tap(find.text('Put the song back'));
+    await tester.pumpAndSettle();
+    expect(player.commandCount, commandsBefore);
+    expect((player.state.currentSongId, player.state.isPlaying), (ids[0], true));
+    await player.pause();
+  });
+
+  testWidgets('the player leaves the song before it is put back', (tester) async {
+    final rows = await container.read(libraryRepositoryProvider).songsByIds(ids);
+    await player.setQueue([for (final song in songsInOrder(ids, rows)) queueItemForSong(song)]);
+    await show(tester);
+    await start(tester);
+    await tester.tap(find.text('Put the song back'));
+    await tester.pumpAndSettle();
+    expect(player.state.currentSongId, ids[1]);
+    await player.pause();
+    await tester.pumpAndSettle(const Duration(seconds: 10));
   });
 
   testWidgets('a song that can’t be put back: says where the old one is', (tester) async {

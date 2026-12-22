@@ -59,6 +59,14 @@ class BackupFolderFilesTest {
     }
 
     @Test
+    fun aFileOfTheAppIsCopiedIn() {
+        val bytes = ByteArray(100_000) { (it * 7).toByte() }
+        val source = File.createTempFile("source", ".zip").apply { writeBytes(bytes) }
+        assertEquals("tags.zip", files.write(treeUri, "tags.zip", source))
+        assertArrayEquals(bytes, files.read(treeUri, "tags.zip"))
+    }
+
+    @Test
     fun aNewFileThatCouldNotBeWrittenIsDeleted() {
         provider.isFull = true
         assertThrows(ExportWriteFailedException::class.java) {

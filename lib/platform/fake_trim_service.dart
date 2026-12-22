@@ -9,6 +9,9 @@ class FakeTrimService implements TrimService {
 
   final Map<int, TrimFileInfo> files;
 
+  /// The decoded length of songs whose [files] length is wrong.
+  final Map<int, int> decodedMs = {};
+
   /// The next trims' problem (null saves).
   TrimProblem? nextProblem;
   String? nextRescuedPath;
@@ -25,10 +28,13 @@ class FakeTrimService implements TrimService {
   /// When set, a trim waits for it (to show "Trimming…").
   Completer<void>? trimGate;
 
+  /// The problems that come up only once the file is written.
+  static const _writeProblems = {TrimProblem.writeFailed, TrimProblem.restoreFailed};
+
   /// How long one block of the made-up waveform is, about the real one's.
   static const double blockMs = 23;
 
-  final List<({int mediaStoreId, int startMs, int endMs})> trims = [];
+  final List<({int mediaStoreId, int startMs, int endMs, int shownMs})> trims = [];
   final List<({int mediaStoreId, int fromMs, int toMs})> previews = [];
   int stopCount = 0;
   ({int left, int top, int right, int bottom})? handleArea;
@@ -46,10 +52,12 @@ class FakeTrimService implements TrimService {
   }) async {
     await waveformGate?.future;
     if (isWaveformBroken) throw Exception('decode-failed');
-    final blockCount = (files[mediaStoreId]!.durationMs / blockMs).ceil();
+    final durationMs = decodedMs[mediaStoreId] ?? files[mediaStoreId]!.durationMs;
+    final blockCount = (durationMs / blockMs).ceil();
     return TrimWaveformLevels(
       levels: Uint8List.fromList([for (var i = 0; i < blockCount; i++) 25 * (i % 11)]),
       blockMs: blockMs,
+      durationMs: durationMs,
     );
   }
 
@@ -58,12 +66,15 @@ class FakeTrimService implements TrimService {
     int mediaStoreId, {
     required int startMs,
     required int endMs,
+    required int shownMs,
     required TrimDecoders decoding,
+    required Future<void> Function() beforeWrite,
   }) async {
-    trims.add((mediaStoreId: mediaStoreId, startMs: startMs, endMs: endMs));
+    trims.add((mediaStoreId: mediaStoreId, startMs: startMs, endMs: endMs, shownMs: shownMs));
     await trimGate?.future;
     final file = files[mediaStoreId]!;
     final problem = nextProblem;
+    if (problem == null || _writeProblems.contains(problem)) await beforeWrite();
     if (problem != null) {
       return TrimOutcome(
         problem: problem,

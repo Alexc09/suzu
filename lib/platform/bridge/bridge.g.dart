@@ -2789,6 +2789,7 @@ class TrimWaveformData {
   TrimWaveformData({
     required this.levels,
     required this.blockMs,
+    required this.durationMs,
   });
 
   /// The loudest sample of each block, 0–255, where 255 is the song's loudest one.
@@ -2797,10 +2798,15 @@ class TrimWaveformData {
   /// How long one block is.
   double blockMs;
 
+  /// The length of the decoded sound. The media store's can be far off (an MP3 of changing
+  /// bitrate without a header).
+  int durationMs;
+
   List<Object?> _toList() {
     return <Object?>[
       levels,
       blockMs,
+      durationMs,
     ];
   }
 
@@ -2812,6 +2818,7 @@ class TrimWaveformData {
     return TrimWaveformData(
       levels: result[0]! as Uint8List,
       blockMs: result[1]! as double,
+      durationMs: result[2]! as int,
     );
   }
 
@@ -2824,7 +2831,7 @@ class TrimWaveformData {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(levels, other.levels) && _deepEquals(blockMs, other.blockMs);
+    return _deepEquals(levels, other.levels) && _deepEquals(blockMs, other.blockMs) && _deepEquals(durationMs, other.durationMs);
   }
 
   @override
@@ -2833,7 +2840,7 @@ class TrimWaveformData {
 
   @override
   String toString() {
-    return 'TrimWaveformData(levels: $levels, blockMs: $blockMs)';
+    return 'TrimWaveformData(levels: $levels, blockMs: $blockMs, durationMs: $durationMs)';
   }
 }
 
@@ -5424,6 +5431,26 @@ class BackupFolderHostApi {
     return pigeonVar_replyValue! as String;
   }
 
+  /// As [writeFile], with the bytes of the app's own file at [sourcePath]: for files too big to
+  /// send in one piece.
+  Future<String> writeFileFrom(String treeUri, String fileName, String sourcePath) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.BackupFolderHostApi.writeFileFrom$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[treeUri, fileName, sourcePath]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as String;
+  }
+
   /// The files directly in the folder.
   Future<List<FolderFileInfo>> listFiles(String treeUri) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.BackupFolderHostApi.listFiles$pigeonVar_messageChannelSuffix';
@@ -6015,15 +6042,16 @@ class TrimHostApi {
 
   /// Asks for write access (one system prompt, not again when already granted), cuts the song
   /// to [startMs]–[endMs] through a checked copy in the cache, writes it over the file and has
-  /// the media store read it again.
-  Future<TrimResult> trimSong(int mediaStoreId, int startMs, int endMs, TrimDecoding decoding) async {
+  /// the media store read it again. [shownMs] is the song's length as the page showed it: an
+  /// [endMs] there keeps the song to its end, and a song of another length is left as it is.
+  Future<TrimResult> trimSong(int mediaStoreId, int startMs, int endMs, int shownMs, TrimDecoding decoding) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.TrimHostApi.trimSong$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreId, startMs, endMs, decoding]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreId, startMs, endMs, shownMs, decoding]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
         pigeonVar_replyList,
@@ -6099,6 +6127,9 @@ abstract class TrimEvents {
   /// The preview reached its end or failed.
   void onPreviewEnded();
 
+  /// The cut is made and checked, and the song's file is written next: the player moves on first.
+  Future<void> onBeforeWrite();
+
   static void setUp(TrimEvents? api, {
     BinaryMessenger? binaryMessenger,
     String messageChannelSuffix = '',
@@ -6137,6 +6168,25 @@ abstract class TrimEvents {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           try {
             api.onPreviewEnded();
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.music_player.TrimEvents.onBeforeWrite$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          try {
+            await api.onBeforeWrite();
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
@@ -6354,6 +6404,41 @@ class SongRescueHostApi {
     )
     ;
     return pigeonVar_replyValue! as SongPutBackResult;
+  }
+}
+
+/// Kotlin → Flutter, during [SongRescueHostApi.putSongBack].
+abstract class SongRescueEvents {
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  /// The user allowed it, and the song's file is written next: the player moves on first.
+  Future<void> onBeforePutBack();
+
+  static void setUp(SongRescueEvents? api, {
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) 
+{
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.music_player.SongRescueEvents.onBeforePutBack$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          try {
+            await api.onBeforePutBack();
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
   }
 }
 

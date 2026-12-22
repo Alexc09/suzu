@@ -51,10 +51,14 @@ class SafeSongWrite(
         makeNew: (original: File) -> File?,
     ): SongWriteResult = synchronized(oneAtATime) {
         notes.read(song.mediaStoreId)?.let { if (isBroken(it)) return SongWriteResult.BrokenEarlier }
-        val original = notes.originalFile(song.mediaStoreId, song.displayName.substringAfterLast('.', "").lowercase())
+        val extension = song.displayName.substringAfterLast('.', "").lowercase()
+        val original = notes.originalFile(song.mediaStoreId, extension)
+        val keptNew = notes.newFile(song.mediaStoreId, extension)
         try {
             val originalSum = copy(song, original) ?: return SongWriteResult.ReadFailed
-            val new = makeNew(original) ?: return SongWriteResult.NotMade
+            val made = makeNew(original) ?: return SongWriteResult.NotMade
+            // Without it (it could not be moved) a cut-off write is only not recognised as one.
+            val new = if (made.renameTo(keptNew)) keptNew else made
             val note: SongWriteNote
             try {
                 val newSum = FileSum.of(new.inputStream())
@@ -65,7 +69,10 @@ class SafeSongWrite(
             }
             return users.whileOff(song.mediaStoreId) { replace(song, note, original, new) }
         } finally {
-            if (notes.read(song.mediaStoreId) == null) original.delete()
+            if (notes.read(song.mediaStoreId) == null) {
+                original.delete()
+                keptNew.delete()
+            }
         }
     }
 
@@ -82,12 +89,22 @@ class SafeSongWrite(
     /** The song of a broken write as the media store has it now; null when its file is gone. */
     fun songToPutBack(mediaStoreId: Long): SongFileInfo? = notes.read(mediaStoreId)?.let(::songOf)
 
-    /** Writes the old bytes back. The copy stays unless the song is whole or the copy is rescued. */
-    fun putBack(mediaStoreId: Long): SongWriteResult = synchronized(oneAtATime) {
+    /**
+     * Writes the old bytes back. The copy stays unless the song is whole or the copy is rescued.
+     * A file there that is not what the cut-off write left (the user copied one to the song's
+     * place) is saved with the rescued songs first; if it can't be, it stays and the old song goes
+     * there instead.
+     */
+    fun putBack(mediaStoreId: Long, users: SongFileUsers = SongFileUsers.None): SongWriteResult = synchronized(oneAtATime) {
         val note = notes.read(mediaStoreId) ?: return SongWriteResult.LeftAsItWas
         if (!isBroken(note)) return SongWriteResult.LeftAsItWas
         val original = notes.originalOf(note)
         val song = songOf(note) ?: return rescue(note, original)
+        if (!isCutOffWrite(song, note) && !savePresent(song, note)) return rescue(note, original)
+        return users.whileOff(song.mediaStoreId) { overwriteWithOld(song, note, original) }
+    }
+
+    private fun overwriteWithOld(song: SongFileInfo, note: SongWriteNote, original: File): SongWriteResult {
         try {
             files.overwrite(song, original)
         } catch (e: SecurityException) {
@@ -97,6 +114,43 @@ class SafeSongWrite(
         }
         if (!isBroken(note)) return SongWriteResult.LeftAsItWas
         return rescue(note, original)
+    }
+
+    /** Whether the song holds the start of its new or its old bytes, and nothing else. */
+    private fun isCutOffWrite(song: SongFileInfo, note: SongWriteNote): Boolean =
+        listOf(notes.newOf(note), notes.originalOf(note)).any { it.isFile && holdsStartOf(song, it) }
+
+    /** Zeros may follow the start: a file system leaves them where it had no time to write. */
+    private fun holdsStartOf(song: SongFileInfo, whole: File): Boolean =
+        try {
+            files.open(song).buffered().use { present ->
+                whole.inputStream().buffered().use { expected ->
+                    var isInZeros = false
+                    while (true) {
+                        val byte = present.read()
+                        if (byte < 0) break
+                        if (!isInZeros && byte == expected.read()) continue
+                        if (byte != 0) return false
+                        isInZeros = true
+                    }
+                }
+            }
+            true
+        } catch (e: IOException) {
+            false
+        } catch (e: SecurityException) {
+            false
+        }
+
+    /** Saves the file that is in the song's place now with the rescued songs. */
+    private fun savePresent(song: SongFileInfo, note: SongWriteNote): Boolean {
+        val present = notes.presentFile(note)
+        try {
+            val sum = copy(song, present) ?: return false
+            return rescued.save(present, song.displayName, sum) != null
+        } finally {
+            present.delete()
+        }
     }
 
     private fun replace(song: SongFileInfo, note: SongWriteNote, original: File, new: File): SongWriteResult {

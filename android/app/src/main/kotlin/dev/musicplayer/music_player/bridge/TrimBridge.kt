@@ -94,10 +94,16 @@ class TrimBridge(
         } catch (e: AudioDecodeException) {
             throw BridgeError(DECODE_FAILED_CODE, e.message, null)
         }
-        return TrimWaveformData(waveform.levels, waveform.blockMs)
+        return TrimWaveformData(waveform.levels, waveform.blockMs, waveform.durationMs)
     }
 
-    override suspend fun trimSong(mediaStoreId: Long, startMs: Long, endMs: Long, decoding: TrimDecoding): TrimResult {
+    override suspend fun trimSong(
+        mediaStoreId: Long,
+        startMs: Long,
+        endMs: Long,
+        shownMs: Long,
+        decoding: TrimDecoding,
+    ): TrimResult {
         audio.useDecoders(decoding.decodersPerCore.toInt(), decoding.maxDecoders.toInt())
         preview.stop()
         val before = withContext(Dispatchers.IO) { facts(mediaStoreId) }
@@ -112,8 +118,8 @@ class TrimBridge(
             throw BridgeError(SystemBridge.PICKER_BUSY_CODE, e.message, null)
         }
         if (!isGranted) return failed(TrimProblem.ACCESS_DENIED)
-        // An end at (or past) the song's length means the end handle was not moved: keep it all.
-        val range = TrimRange(startMs, endMs.takeIf { it < before.durationMs })
+        // An end at (or past) the shown length means the end handle was not moved: keep it all.
+        val range = TrimRange(startMs, endMs.takeIf { it < shownMs })
         // The song's decoded length from its waveform, while the file is still the one that was read.
         val songMs = {
             stampOf(mediaStoreId)?.let(waveforms::get)?.durationMs.also {
@@ -122,7 +128,7 @@ class TrimBridge(
         }
         val outcome = withContext(Dispatchers.IO) {
             val startedAt = SystemClock.elapsedRealtime()
-            safeTrim.trim(mediaStoreId, range, songMs).also {
+            safeTrim.trim(mediaStoreId, range, shownMs, songMs).also {
                 Log.i(TAG, "Trim of song $mediaStoreId took ${SystemClock.elapsedRealtime() - startedAt} ms")
             }
         }

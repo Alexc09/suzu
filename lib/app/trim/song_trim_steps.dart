@@ -10,7 +10,8 @@ import '../wiring/playing_file_release.dart';
 
 /// The app's steps around Trim song ([TrimSongSeams]).
 ///
-/// Before: the player lets go of the song ([PlayingFileRelease]).
+/// Right before the file changes: the player lets go of the song ([PlayingFileRelease]), and goes
+/// back to it when the write fails.
 ///
 /// After a saved trim:
 /// - BPM/key and loudness are marked as not worked out yet (version 0), so the analysis job's
@@ -24,7 +25,8 @@ class SongTrimSteps {
 
   final Ref _ref;
 
-  Future<void> releaseSong(int songId) => _ref.read(playingFileReleaseProvider).release({songId});
+  Future<Future<void> Function()> releaseSong(int songId) =>
+      _ref.read(playingFileReleaseProvider).leave({songId});
 
   Future<void> afterTrim(int songId, TrimOutcome outcome) async {
     final db = _ref.read(databaseProvider);

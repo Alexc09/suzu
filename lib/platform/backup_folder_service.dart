@@ -73,6 +73,10 @@ abstract interface class BackupFolderService {
   /// Returns the name it was written under (characters Android rejects become `_`).
   Future<String> writeFile(String treeUri, String fileName, Uint8List bytes);
 
+  /// As [writeFile], with the bytes of the app's own file at [sourcePath], which never go through
+  /// memory as a whole.
+  Future<String> writeFileFrom(String treeUri, String fileName, String sourcePath);
+
   /// The files directly in the folder (not its subfolders).
   Future<List<FolderFile>> listFiles(String treeUri);
 

@@ -57,7 +57,10 @@ void main() {
           playerServiceProvider.overrideWithValue(player),
           trimSongSeamsProvider.overrideWithValue(
             TrimSongSeams(
-              releaseSong: (id) async => seamCalls.add('release $id'),
+              releaseSong: (id) async {
+                seamCalls.add('release $id');
+                return () async => seamCalls.add('back to $id');
+              },
               afterTrim: (id, outcome) async => seamCalls.add('after $id ${outcome.durationMs}'),
             ),
           ),
@@ -320,11 +323,36 @@ void main() {
     expect(find.text('Trimming…'), findsOneWidget);
     files.trimGate!.complete();
     await tester.pumpAndSettle();
-    expect(files.trims, [(mediaStoreId: 1, startMs: 1000, endMs: 199000)]);
+    expect(files.trims, [(mediaStoreId: 1, startMs: 1000, endMs: 199000, shownMs: 200000)]);
     expect(seamCalls, ['release $songId', 'after $songId 197970']);
     expect(find.byType(TrimSongPage), findsNothing);
     // 3:17.97, as the song lists show it.
     expect(find.text('Trimmed “Song 1” · 3:20 → 3:17'), findsOneWidget);
+  });
+
+  for (final decodedMs in [361300, 110000]) {
+    testWidgets('a decoded length far from Android’s ($decodedMs) is the one to cut', (
+      tester,
+    ) async {
+      files.decodedMs[1] = decodedMs;
+      await openPage(tester);
+      expect(keptOf(tester), (0, decodedMs));
+      expect(stateOf(tester).viewport!.durationMs, decodedMs);
+      await tester.tap(nudge('Move the end 1 second earlier'));
+      await tester.pump();
+      await tester.tap(saveButton());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cut and save'));
+      await tester.pumpAndSettle();
+      expect(files.trims.single.shownMs, decodedMs);
+      expect(files.trims.single.endMs, closeTo(decodedMs - 1000, 100));
+    });
+  }
+
+  testWidgets('a decoded length close to Android’s changes nothing', (tester) async {
+    files.decodedMs[1] = 199800;
+    await openPage(tester);
+    expect(keptOf(tester), (0, 200000));
   });
 
   for (final (problem, icon, reason) in [
@@ -356,7 +384,8 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       expect(keptOf(tester), (1000, 200000));
-      expect(seamCalls, ['release $songId']);
+      // Only a write moves the player off the song, and it stays off a song that is broken.
+      expect(seamCalls, [if (problem == TrimProblem.restoreFailed) 'release $songId']);
     });
   }
 

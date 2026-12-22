@@ -3,12 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../../features/player_bar/song_queue_items.dart';
+import '../../platform/models/player_state.dart';
 import '../../platform/player_service.dart';
 import '../../platform/providers.dart';
 
-/// Keeps the player off song files that are being replaced (Trim song, a song put back):
-/// the file is emptied and written again in place, so a player reading it would break off. Edit tags
-/// leaves the audio as it is, so there Kotlin's `PlayingFileHold` does it and the song goes on.
+/// Moves the player off a song whose sound changes (Trim song, a song put back), and back to it when
+/// the file stayed as it was. Kotlin's `PlayingFileHold` keeps the player off any file while it is
+/// written; it alone does for Edit tags, which leaves the sound as it is, so the song goes on.
 class PlayingFileRelease {
   PlayingFileRelease(this._ref);
 
@@ -63,6 +64,36 @@ class PlayingFileRelease {
     } on Object catch (error) {
       // The files are saved; only the notification keeps the old title until the next queue.
       debugPrint('Could not show the new tags in the queue: $error');
+    }
+  }
+
+  /// [release], and a function that undoes it when the file did not change after all: the player
+  /// goes back to the song and the place where it was, playing or paused as before.
+  Future<Future<void> Function()> leave(Set<int> songIds) async {
+    final before = await _player.getState();
+    if (!songIds.contains(before.currentSongId)) return () async {};
+    await release(songIds);
+    final after = await _player.getState();
+    return () => _goBack(before, after);
+  }
+
+  Future<void> _goBack(PlayerState before, PlayerState left) async {
+    try {
+      final now = await _player.getState();
+      // The user chose something else meanwhile.
+      if (now.currentIndex != left.currentIndex ||
+          !listEquals(now.queueSongIds, before.queueSongIds)) {
+        return;
+      }
+      if (left.currentIndex != before.currentIndex) {
+        await _player.skipToIndex(before.currentIndex);
+        await _player.seekTo(before.positionMs);
+      } else if (before.isPlaying && !now.isPlaying) {
+        await _player.play();
+      }
+    } on Object catch (error) {
+      // The song is whole; the player only stays where it is.
+      debugPrint('Could not go back to the song: $error');
     }
   }
 }

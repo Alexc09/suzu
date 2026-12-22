@@ -17,12 +17,16 @@ class FakeSongRescueService implements SongRescueService {
   Future<List<BrokenSong>> findBroken() async => [...broken];
 
   @override
-  Future<SongPutBackResult> putBack(int mediaStoreId) async {
+  Future<SongPutBackResult> putBack(
+    int mediaStoreId, {
+    required Future<void> Function() beforeWrite,
+  }) async {
     putBackIds.add(mediaStoreId);
     await gate?.future;
     final result = nextResults.isEmpty
         ? (outcome: SongPutBackOutcome.putBack, rescuedPath: null)
         : nextResults.removeAt(0);
+    if (result.outcome != SongPutBackOutcome.accessDenied) await beforeWrite();
     final isSettled = result.outcome == SongPutBackOutcome.putBack || result.rescuedPath != null;
     if (isSettled) broken.removeWhere((song) => song.mediaStoreId == mediaStoreId);
     return result;

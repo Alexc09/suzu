@@ -4,6 +4,7 @@ import dev.musicplayer.music_player.bridge.TrimProblem
 import dev.musicplayer.music_player.songwrite.FakeRescuedSongs
 import dev.musicplayer.music_player.songwrite.FakeSongFileStore
 import dev.musicplayer.music_player.songwrite.SafeSongWrite
+import dev.musicplayer.music_player.songwrite.SongFileUsers
 import dev.musicplayer.music_player.songwrite.SongWriteNotes
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -32,7 +33,7 @@ class SafeTrimTest {
     private val rescued = FakeRescuedSongs()
     private val songWrite get() = SafeSongWrite(store, SongWriteNotes(notesDir), rescued)
 
-    private fun trim(startMs: Long = 2000, endMs: Long? = 8000): SafeTrim.Outcome {
+    private fun trim(startMs: Long = 2000, endMs: Long? = 8000, shownMs: Long = SONG_MS): SafeTrim.Outcome {
         val procedure = SafeTrim(
             store,
             { extension -> if (extension == "mp3") Mp3Cutter() else null },
@@ -44,7 +45,7 @@ class SafeTrimTest {
             songWrite,
             workDir,
         ) { freeBytes }
-        return procedure.trim(ID, TrimRange(startMs, endMs))
+        return procedure.trim(ID, TrimRange(startMs, endMs), decodedMs ?: shownMs)
     }
 
     private fun assertUntouchedAndClean() {
@@ -76,13 +77,20 @@ class SafeTrimTest {
      * Trims a song that decodes to [songMs] with a cutter that says it wrote [cutMs], and a file
      * that decodes to just that.
      */
-    private fun trimTo(cutMs: Long, songMs: Long?, range: TrimRange, precisionMs: Long = 0): TrimProblem? {
+    private fun trimTo(
+        cutMs: Long,
+        songMs: Long?,
+        range: TrimRange,
+        precisionMs: Long = 0,
+        shownMs: Long = songMs ?: 10_000,
+        countedMs: Long? = null,
+    ): TrimProblem? {
         val cutter = SongCutter { source, target, _ ->
             source.copyTo(target, overwrite = true)
-            CutLength(cutMs, precisionMs)
+            CutLength(cutMs, precisionMs, countedMs)
         }
         val decoder = DecodedLength { file -> if (file.parentFile == workDir) cutMs else songMs }
-        return SafeTrim(store, { cutter }, decoder, songWrite, workDir) { freeBytes }.trim(ID, range).problem
+        return SafeTrim(store, { cutter }, decoder, songWrite, workDir) { freeBytes }.trim(ID, range, shownMs).problem
     }
 
     @Test
@@ -108,6 +116,65 @@ class SafeTrimTest {
         assertNull(trimTo(8000, 5000, TrimRange(2000, null)))
     }
 
+    @Test
+    fun aSongLongerThanTheUserWasShownKeepsItsEnd() {
+        // An MP3 of changing bitrate without a header: Android takes 61.3 s for 33.3 s. The user
+        // moved the end to 0:30; the page never showed them the other half.
+        assertEquals(TrimProblem.VERIFY_FAILED, trimTo(30_000, 61_300, TrimRange(0, 30_000), shownMs = 33_300))
+        // The decoder stops at 33.3 s because of a wrong header; the frames go on.
+        assertEquals(
+            TrimProblem.VERIFY_FAILED,
+            trimTo(30_000, 33_300, TrimRange(0, 30_000), countedMs = 61_300),
+        )
+        assertEquals(0, store.overwriteCount)
+        assertUntouchedAndClean()
+        // The end stays, with all that was not shown.
+        assertNull(trimTo(59_300, 33_300, TrimRange(2000, null), countedMs = 61_300))
+    }
+
+    @Test
+    fun aSongShorterThanTheUserWasShownIsLeftAlone() {
+        assertEquals(TrimProblem.VERIFY_FAILED, trimTo(8000, 10_000, TrimRange(2000, 15_000), shownMs = 20_000))
+        assertUntouchedAndClean()
+    }
+
+    @Test
+    fun aSmallDifferenceFromTheShownLengthIsFine() {
+        store.bytes = original
+        assertNull(trimTo(6000, 10_000, TrimRange(2000, 8000), shownMs = 9_750, countedMs = 10_070))
+        store.bytes = original
+        assertNull(trimTo(6000, 10_000, TrimRange(2000, 8000), shownMs = 10_250, countedMs = 10_070))
+    }
+
+    @Test
+    fun aRealMp3ThatTheDecoderReadsOnlyInPartKeepsItsEnd() {
+        val procedure = SafeTrim(store, { Mp3Cutter() }, { 5000L }, songWrite, workDir) { freeBytes }
+        assertEquals(TrimProblem.VERIFY_FAILED, procedure.trim(ID, TrimRange(0, 4000), 5000).problem)
+        assertUntouchedAndClean()
+    }
+
+    @Test
+    fun othersAreOffTheFileOnlyWhileItIsWritten() {
+        val seen = mutableListOf<String>()
+        val users = object : SongFileUsers {
+            override fun <T> whileOff(mediaStoreId: Long, write: () -> T): T {
+                seen += "off $mediaStoreId ${store.overwriteCount}"
+                return write().also { seen += "on ${store.overwriteCount}" }
+            }
+        }
+        fun trimWith(decoder: DecodedLength) = SafeTrim(store, { extension ->
+            SongCutter { source, target, _ ->
+                source.copyTo(target, overwrite = true)
+                CutLength(6000, 0)
+            }.takeIf { extension == "mp3" }
+        }, decoder, songWrite, workDir, users) { freeBytes }.trim(ID, TrimRange(2000, 8000), 10_000)
+
+        assertEquals(TrimProblem.VERIFY_FAILED, trimWith { null }.problem)
+        assertTrue(seen.isEmpty())
+        assertNull(trimWith { if (it.parentFile == workDir) 6000 else 10_000 }.problem)
+        assertEquals(listOf("off $ID 0", "on 1"), seen)
+    }
+
     /** As [trimTo], with the song's decoded length known from its waveform: the song is not decoded. */
     private fun trimKnowing(cutMs: Long, songMs: Long, range: TrimRange): TrimProblem? {
         val cutter = SongCutter { source, target, _ ->
@@ -119,7 +186,7 @@ class SafeTrimTest {
             decodeCalls++
             cutMs
         }
-        return SafeTrim(store, { cutter }, decoder, songWrite, workDir) { freeBytes }.trim(ID, range) { songMs }.problem
+        return SafeTrim(store, { cutter }, decoder, songWrite, workDir) { freeBytes }.trim(ID, range, songMs) { songMs }.problem
     }
 
     @Test
@@ -136,7 +203,7 @@ class SafeTrimTest {
     @Test
     fun aCutCopyThatDoesNotDecodeLeavesTheSong() {
         val procedure = SafeTrim(store, { Mp3Cutter() }, { null }, songWrite, workDir) { freeBytes }
-        assertEquals(TrimProblem.VERIFY_FAILED, procedure.trim(ID, TrimRange(2000, 8000)).problem)
+        assertEquals(TrimProblem.VERIFY_FAILED, procedure.trim(ID, TrimRange(2000, 8000), 6000).problem)
         assertUntouchedAndClean()
     }
 
@@ -180,7 +247,7 @@ class SafeTrimTest {
         assertEquals(TrimProblem.ACCESS_DENIED, trim().problem)
         store.isPresent = false
         assertEquals(TrimProblem.FILE_NOT_FOUND, trim().problem)
-        assertEquals(1, decodeCalls) // only the access-denied try got as far as the check
+        assertEquals(2, decodeCalls) // only the access-denied try got as far as the checks
         assertUntouchedAndClean()
     }
 
@@ -195,7 +262,7 @@ class SafeTrimTest {
     fun aFileThatNeedsTooMuchMemoryIsACutFailure() {
         val cutter = SongCutter { _, _, _ -> throw OutOfMemoryError("made up") }
         val procedure = SafeTrim(store, { cutter }, { null }, songWrite, workDir) { freeBytes }
-        assertEquals(TrimProblem.CUT_FAILED, procedure.trim(ID, TrimRange(2000, 8000)).problem)
+        assertEquals(TrimProblem.CUT_FAILED, procedure.trim(ID, TrimRange(2000, 8000), 6000).problem)
         assertEquals(0, store.overwriteCount)
         assertUntouchedAndClean()
     }
@@ -211,7 +278,7 @@ class SafeTrimTest {
             val procedure = SafeTrim(
                 store, { TrimFileTypes.cutterFor(it, Mp3Cutter()) }, { error("nothing to decode") }, songWrite, workDir,
             ) { freeBytes }
-            assertEquals(TrimProblem.CUT_FAILED, procedure.trim(ID, TrimRange(2000, 8000)).problem)
+            assertEquals(TrimProblem.CUT_FAILED, procedure.trim(ID, TrimRange(2000, 8000), 6000).problem)
             assertArrayEquals(damaged, store.bytes)
         }
         assertEquals(0, store.overwriteCount)
@@ -233,7 +300,7 @@ class SafeTrimTest {
         val procedure = SafeTrim(
             store, { asked += it; cutter.takeIf { _ -> it == "m4a" } }, { 6000L }, songWrite, workDir,
         ) { freeBytes }
-        assertNull(procedure.trim(ID, TrimRange(2000, 8000)).problem)
+        assertNull(procedure.trim(ID, TrimRange(2000, 8000), 6000).problem)
         assertEquals(listOf("m4a"), asked)
         assertEquals("song.mp3", store.displayName)
         assertArrayEquals(m4a.copyOf(3000), store.bytes)
@@ -255,7 +322,7 @@ class SafeTrimTest {
         val procedure = SafeTrim(
             store, { asked += it; cutter.takeIf { _ -> it == "flac" } }, { 6000L }, songWrite, workDir,
         ) { freeBytes }
-        assertNull(procedure.trim(ID, TrimRange(2000, 8000)).problem)
+        assertNull(procedure.trim(ID, TrimRange(2000, 8000), 6000).problem)
         assertEquals(listOf("flac"), asked)
         assertArrayEquals(flac.copyOf(3000), store.bytes)
         assertTrue(workDir.listFiles().isNullOrEmpty())
@@ -271,7 +338,7 @@ class SafeTrimTest {
         ) { freeBytes }
         for (name in listOf("book.m4b", "call.3gp", "call.3g2")) {
             store.displayName = name
-            assertEquals(TrimProblem.UNSUPPORTED_FILE_TYPE, procedure.trim(ID, TrimRange(2000, 8000)).problem)
+            assertEquals(TrimProblem.UNSUPPORTED_FILE_TYPE, procedure.trim(ID, TrimRange(2000, 8000), 6000).problem)
         }
         assertArrayEquals(mp4, store.bytes)
     }
@@ -285,5 +352,8 @@ class SafeTrimTest {
 
     private companion object {
         const val ID = 42L
+
+        /** What the 400 frames of the test song play. */
+        const val SONG_MS = 400L * 1152 * 1000 / 44100
     }
 }

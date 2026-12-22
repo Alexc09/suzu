@@ -126,6 +126,66 @@ class SafeSongWriteTest {
     }
 
     @Test
+    fun aFileTheUserCopiedToTheSongsPlaceIsSavedBeforeTheOldSongGoesBack() {
+        killWhileWriting()
+        val users = ByteArray(1500) { 3 }
+        store.bytes = users
+        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(store.mediaStoreId))
+        assertArrayEquals(original, store.bytes)
+        assertArrayEquals(users, rescued.songs["song.mp3"])
+        assertTrue(dir.list()!!.isEmpty())
+    }
+
+    @Test
+    fun aFileTheUserCopiedThatCanNotBeSavedStays() {
+        killWhileWriting()
+        val users = new + 9
+        store.bytes = users
+        rescued.isFull = true
+        assertEquals(SongWriteResult.Broken(null), songWrite().putBack(store.mediaStoreId))
+        assertArrayEquals(users, store.bytes)
+        assertArrayEquals(original, keptCopies().single())
+    }
+
+    @Test
+    fun whatACutOffWriteLeftIsNotSaved() {
+        for (left in listOf(ByteArray(0), new.copyOf(1), new.copyOf(2999), original.copyOf(4000), new.copyOf(1000) + ByteArray(500))) {
+            store.bytes = original
+            killWhileWriting()
+            store.bytes = left
+            assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(store.mediaStoreId))
+            assertArrayEquals(original, store.bytes)
+        }
+        assertTrue(rescued.songs.isEmpty())
+    }
+
+    @Test
+    fun withoutTheNewFileAnUnknownRestIsSaved() {
+        // As a write of an older version of the app left it.
+        killWhileWriting()
+        assertTrue(File(dir, "42.new.mp3").delete())
+        val left = store.bytes
+        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(store.mediaStoreId))
+        assertArrayEquals(left, rescued.songs["song.mp3"])
+    }
+
+    @Test
+    fun othersAreOffTheFileWhileTheOldSongGoesBack() {
+        killWhileWriting()
+        val writesBefore = store.overwriteCount
+        var seen = -1
+        val users = object : SongFileUsers {
+            override fun <T> whileOff(mediaStoreId: Long, write: () -> T): T {
+                seen = store.overwriteCount
+                return write()
+            }
+        }
+        songWrite().putBack(store.mediaStoreId, users)
+        assertEquals(writesBefore, seen)
+        assertArrayEquals(original, store.bytes)
+    }
+
+    @Test
     fun theSongIsFoundUnderANewId() {
         killWhileWriting()
         val notedId = store.mediaStoreId

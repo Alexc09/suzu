@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'backup_folder_service.dart';
@@ -56,6 +57,11 @@ class FakeBackupFolderService implements BackupFolderService {
     folder[name] = (bytes: Uint8List.fromList(bytes), modifiedAt: now);
     return name;
   }
+
+  // Not async file reading: that never ends under a widget test's fake clock.
+  @override
+  Future<String> writeFileFrom(String treeUri, String fileName, String sourcePath) =>
+      writeFile(treeUri, fileName, File(sourcePath).readAsBytesSync());
 
   @override
   Future<List<FolderFile>> listFiles(String treeUri) async => [

@@ -81,16 +81,21 @@ class SongRescueFlow {
   Future<SongPutBackResult> _putBack(BrokenSong song, Song? row) async {
     final files = _ref.read(playingFileReleaseProvider);
     final songIds = {?row?.id};
+    Future<void> Function()? goBack;
     final SongPutBackResult result;
     try {
-      await files.release(songIds);
-      result = await _ref.read(songRescueServiceProvider).putBack(song.mediaStoreId);
+      result = await _ref
+          .read(songRescueServiceProvider)
+          .putBack(song.mediaStoreId, beforeWrite: () async => goBack = await files.leave(songIds));
     } on Exception catch (error) {
       debugPrint('Could not put a song back: $error');
+      await goBack?.call();
       return (outcome: SongPutBackOutcome.failed, rescuedPath: null);
     }
     if (result.outcome == SongPutBackOutcome.putBack) {
       unawaited(_readAgain(songIds));
+    } else {
+      await goBack?.call();
     }
     return result;
   }

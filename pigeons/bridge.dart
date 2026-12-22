@@ -1066,6 +1066,11 @@ abstract class BackupFolderHostApi {
   @async
   String writeFile(String treeUri, String fileName, Uint8List bytes);
 
+  /// As [writeFile], with the bytes of the app's own file at [sourcePath]: for files too big to
+  /// send in one piece.
+  @async
+  String writeFileFrom(String treeUri, String fileName, String sourcePath);
+
   /// The files directly in the folder.
   @async
   List<FolderFileInfo> listFiles(String treeUri);
@@ -1433,13 +1438,17 @@ class TrimSongInfo {
 /// A song's waveform in blocks of about 23 ms: small enough (155 KB for an hour) to cross the
 /// bridge once and stay with the page, which zooms and scrolls without asking again.
 class TrimWaveformData {
-  TrimWaveformData({required this.levels, required this.blockMs});
+  TrimWaveformData({required this.levels, required this.blockMs, required this.durationMs});
 
   /// The loudest sample of each block, 0–255, where 255 is the song's loudest one.
   Uint8List levels;
 
   /// How long one block is.
   double blockMs;
+
+  /// The length of the decoded sound. The media store's can be far off (an MP3 of changing
+  /// bitrate without a header).
+  int durationMs;
 }
 
 /// Why a trim left the file as it was.
@@ -1527,9 +1536,16 @@ abstract class TrimHostApi {
 
   /// Asks for write access (one system prompt, not again when already granted), cuts the song
   /// to [startMs]–[endMs] through a checked copy in the cache, writes it over the file and has
-  /// the media store read it again.
+  /// the media store read it again. [shownMs] is the song's length as the page showed it: an
+  /// [endMs] there keeps the song to its end, and a song of another length is left as it is.
   @async
-  TrimResult trimSong(int mediaStoreId, int startMs, int endMs, TrimDecoding decoding);
+  TrimResult trimSong(
+    int mediaStoreId,
+    int startMs,
+    int endMs,
+    int shownMs,
+    TrimDecoding decoding,
+  );
 
   /// Plays [fromMs]–[toMs] of the song on a small player of its own (not the app's queue).
   @async
@@ -1551,6 +1567,10 @@ abstract class TrimEvents {
 
   /// The preview reached its end or failed.
   void onPreviewEnded();
+
+  /// The cut is made and checked, and the song's file is written next: the player moves on first.
+  @async
+  void onBeforeWrite();
 }
 
 // ---------------------------------------------------------------------------
@@ -1658,6 +1678,14 @@ abstract class SongRescueHostApi {
   /// Asks for write access (Android's prompt), writes the old file back and checks it.
   @async
   SongPutBackResult putSongBack(int mediaStoreId);
+}
+
+/// Kotlin → Flutter, during [SongRescueHostApi.putSongBack].
+@FlutterApi()
+abstract class SongRescueEvents {
+  /// The user allowed it, and the song's file is written next: the player moves on first.
+  @async
+  void onBeforePutBack();
 }
 
 // ---------------------------------------------------------------------------

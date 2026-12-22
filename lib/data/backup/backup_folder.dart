@@ -32,6 +32,10 @@ class BackupFolder {
   Future<String> writeFile(String fileName, Uint8List bytes) async =>
       _files.writeFile(await _treeUri(), fileName, bytes);
 
+  /// As [writeFile], with the bytes of the app's own file at [sourcePath].
+  Future<String> writeFileFrom(String fileName, String sourcePath) async =>
+      _files.writeFileFrom(await _treeUri(), fileName, sourcePath);
+
   Future<List<FolderFile>> listFiles() async => _files.listFiles(await _treeUri());
 
   Future<Uint8List> readFile(String fileName) async => _files.readFile(await _treeUri(), fileName);

@@ -850,11 +850,14 @@ is read again.
    and less free space than twice the song's file size.
 2. **Cut into a work file.** The cutter writes the cut song into a work file in the app's cache folder and says how
    long it should play.
-3. **Check the work file.** The work file is decoded the same way as for the waveform, counting the frames. Its
+3. **Check what was shown.** The trim page uses the length of the decoded sound when Android's length for the song is
+   more than 250 ms off. If the song is still more than 0.5 s longer or shorter than the page showed
+   (`SHOWN_TOLERANCE_MS`), the song is left as it is, so no sound is cut away that the user never saw.
+4. **Check the work file.** The work file is decoded the same way as for the waveform, counting the frames. Its
    length must be within 100 ms of what the cutter expected (`LENGTH_TOLERANCE_MS`), and it must fill the range that
-   was asked for, so a cutter that skips sound is caught. For a range that goes to the end of the song, the song's length comes from the
-   kept waveform, so the song is not decoded again.
-4. **Write over the song** (`SafeSongWrite.kt`). Before the song is touched, a whole copy of it and a note are saved in
+   was asked for, so a cutter that skips sound is caught. The song's own length comes from the kept waveform, so the song is not
+   decoded again.
+5. **Write over the song** (`SafeSongWrite.kt`). Before the song is touched, a whole copy of it and a note are saved in
    the app's `noBackupFilesDir`, which Android never empties. They are deleted only once the new file is known to be
    whole. If the app is ended half-way, it finds the note at its next start and can write the old song back from the
    copy.

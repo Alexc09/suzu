@@ -56,7 +56,16 @@ class SongWriteNotes(private val dir: File) {
     }
 
     fun originalOf(note: SongWriteNote): File =
-        originalFile(note.mediaStoreId, note.displayName.substringAfterLast('.', "").lowercase())
+        originalFile(note.mediaStoreId, extensionOf(note.displayName))
+
+    /** Where the new file stays while it is written over the song: it tells what a cut-off write left. */
+    fun newFile(mediaStoreId: Long, extension: String): File = File(dir, "$mediaStoreId.$NEW.$extension")
+
+    fun newOf(note: SongWriteNote): File = newFile(note.mediaStoreId, extensionOf(note.displayName))
+
+    /** Where a file that took the song's place is copied to on its way to the rescued songs. */
+    fun presentFile(note: SongWriteNote): File =
+        File(dir, "${note.mediaStoreId}.$PRESENT.${extensionOf(note.displayName)}")
 
     /** Waits for the disk: the song's bytes may be touched right after. Throws IOException. */
     fun write(note: SongWriteNote) {
@@ -88,24 +97,29 @@ class SongWriteNotes(private val dir: File) {
         dir.listFiles().orEmpty().filter { it.name.endsWith(NOTE_END) }
             .mapNotNull { it.name.removeSuffix(NOTE_END).toLongOrNull() }.sorted().mapNotNull(::read)
 
-    /** The note goes first: a copy left without one is deleted by [deleteLeftovers]. */
+    /** The note goes first: copies left without one is deleted by [deleteLeftovers]. */
     fun delete(note: SongWriteNote) {
         noteFile(note.mediaStoreId).delete()
         originalOf(note).delete()
+        newOf(note).delete()
     }
 
     /** Deletes copies and half notes of songs that were never touched. Not while a song is written. */
     fun deleteLeftovers() {
-        val kept = all().flatMap { listOf(noteFile(it.mediaStoreId), originalOf(it)) }.toSet()
+        val kept = all().flatMap { listOf(noteFile(it.mediaStoreId), originalOf(it), newOf(it)) }.toSet()
         dir.listFiles().orEmpty().filterNot { it in kept }.forEach { it.delete() }
     }
 
     private fun readSum(input: DataInputStream) = FileSum(input.readLong(), input.readUTF())
 
+    private fun extensionOf(displayName: String) = displayName.substringAfterLast('.', "").lowercase()
+
     private fun noteFile(mediaStoreId: Long) = File(dir, "$mediaStoreId$NOTE_END")
 
     private companion object {
         const val ORIGINAL = "original"
+        const val NEW = "new"
+        const val PRESENT = "present"
         const val NOTE_END = ".note"
     }
 }

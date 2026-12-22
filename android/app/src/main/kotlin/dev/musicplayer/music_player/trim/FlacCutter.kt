@@ -42,7 +42,8 @@ class FlacCutter : CheckingSongCutter {
         val sampleRate = layout.metadata.sampleRate
         // At most half a frame at each end, or one frame more than asked (see keptFrames).
         val precisionMs = layout.metadata.largestBlockSize * MS_PER_SECOND / sampleRate + 1
-        return CutLength(keptSamples * MS_PER_SECOND / sampleRate, precisionMs)
+        val songMs = (layout.sampleEdges.last() - layout.sampleEdges.first()) * MS_PER_SECOND / sampleRate
+        return CutLength(keptSamples * MS_PER_SECOND / sampleRate, precisionMs, songMs)
     }
 
     private fun keptFrames(layout: FlacLayout, range: TrimRange): IntRange {

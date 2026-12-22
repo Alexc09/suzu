@@ -8,7 +8,10 @@ import 'package:music_player/app/trim/song_trim_steps.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/player_bar/song_queue_items.dart';
+import 'package:music_player/features/trim_song/trim_selection.dart';
+import 'package:music_player/features/trim_song/trim_view_model.dart';
 import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/fake_trim_service.dart';
 import 'package:music_player/platform/providers.dart';
 import 'package:music_player/platform/trim_service.dart';
 
@@ -51,6 +54,78 @@ void main() {
     await steps().releaseSong(ids[0]);
     final state = await player.getState();
     expect((state.currentSongId, state.isPlaying), (ids[1], true));
+  });
+
+  /// Trims [songId] through the page's view model.
+  Future<TrimOutcome> trim(int songId, FakeTrimService files) async {
+    final withFiles = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        playerServiceProvider.overrideWithValue(player),
+        trimServiceProvider.overrideWithValue(files),
+        trimSongSeamsOverride(),
+      ],
+    );
+    addTearDown(withFiles.dispose);
+    final page = trimSongViewModelProvider(songId);
+    withFiles.listen(page, (_, _) {});
+    while (withFiles.read(page).view != TrimPageView.ready) {
+      await pumpEventQueue();
+    }
+    final viewModel = withFiles.read(page.notifier)..dragEdge(TrimEdge.start, 5000);
+    return (await viewModel.save())!.outcome;
+  }
+
+  FakeTrimService songFiles({TrimProblem? problem}) => FakeTrimService(
+    files: {
+      for (final id in [1, 2])
+        id: const TrimFileInfo(fileType: 'mp3', isSupported: true, durationMs: 200000),
+    },
+  )..nextProblem = problem;
+
+  test('a no to Android’s question, or a cut that fails, never touches the player', () async {
+    await playQueue(ids, 0);
+    await player.seekTo(60000);
+    for (final problem in [TrimProblem.accessDenied, TrimProblem.verifyFailed]) {
+      final commandsBefore = player.commandCount;
+      expect((await trim(ids[0], songFiles(problem: problem))).problem, problem);
+      expect(player.commandCount, commandsBefore);
+      final state = player.state;
+      expect((state.currentSongId, state.positionMs, state.isPlaying), (ids[0], 60000, true));
+    }
+  });
+
+  for (final index in [0, 1]) {
+    for (final isPlaying in [true, false]) {
+      final name = index == 0 ? 'with a next song' : 'the last song';
+      test('a write that fails: back to the song, $name, playing $isPlaying', () async {
+        await playQueue(ids, index);
+        await player.seekTo(60000);
+        if (!isPlaying) await player.pause();
+        await trim(ids[index], songFiles(problem: TrimProblem.writeFailed));
+        final state = await player.getState();
+        expect(
+          (state.currentSongId, state.positionMs, state.isPlaying),
+          (ids[index], 60000, isPlaying),
+        );
+      });
+    }
+  }
+
+  test('a saved trim leaves the player on the next song', () async {
+    await playQueue(ids, 0);
+    expect((await trim(ids[0], songFiles())).isSaved, isTrue);
+    expect((await player.getState()).currentSongId, ids[1]);
+  });
+
+  test('a song the user chose during the write stays', () async {
+    ids.addAll(await seedSongs(db, [scannedSong(3)]));
+    final queue = ids.toSet().toList();
+    await playQueue(queue, 0);
+    final goBack = await steps().releaseSong(queue[0]);
+    await player.skipToIndex(2);
+    await goBack();
+    expect((await player.getState()).currentIndex, 2);
   });
 
   test('the playing song is paused when it is the last one, then set again at its start', () async {

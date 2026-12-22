@@ -9,12 +9,21 @@ import 'trim_service.dart';
 /// [TrimService] backed by the Kotlin TrimBridge.
 class PigeonTrimService implements TrimService {
   PigeonTrimService({pg.TrimHostApi? hostApi}) : _hostApi = hostApi ?? pg.TrimHostApi() {
-    pg.TrimEvents.setUp(_TrimEventsReceiver(_previewPlaying.add, () => _previewEnded.add(null)));
+    pg.TrimEvents.setUp(
+      _TrimEventsReceiver(
+        _previewPlaying.add,
+        () => _previewEnded.add(null),
+        () async => _beforeWrite?.call(),
+      ),
+    );
   }
 
   final pg.TrimHostApi _hostApi;
   final _previewPlaying = StreamController<TrimPreviewMoment>.broadcast();
   final _previewEnded = StreamController<void>.broadcast();
+
+  /// Of the trim that runs now.
+  Future<void> Function()? _beforeWrite;
 
   @override
   Future<TrimFileInfo> readInfo(int mediaStoreId) async {
@@ -34,7 +43,11 @@ class PigeonTrimService implements TrimService {
     required TrimDecoders decoding,
   }) async {
     final data = await _hostApi.loadWaveform(mediaStoreId, _decoding(decoding));
-    return TrimWaveformLevels(levels: data.levels, blockMs: data.blockMs);
+    return TrimWaveformLevels(
+      levels: data.levels,
+      blockMs: data.blockMs,
+      durationMs: data.durationMs,
+    );
   }
 
   @override
@@ -42,11 +55,14 @@ class PigeonTrimService implements TrimService {
     int mediaStoreId, {
     required int startMs,
     required int endMs,
+    required int shownMs,
     required TrimDecoders decoding,
+    required Future<void> Function() beforeWrite,
   }) async {
+    _beforeWrite = beforeWrite;
     try {
       return trimOutcomeFromBridge(
-        await _hostApi.trimSong(mediaStoreId, startMs, endMs, _decoding(decoding)),
+        await _hostApi.trimSong(mediaStoreId, startMs, endMs, shownMs, _decoding(decoding)),
       );
     } on PlatformException catch (error) {
       // Another system prompt is showing: nothing was allowed this time.
@@ -59,6 +75,8 @@ class PigeonTrimService implements TrimService {
         );
       }
       rethrow;
+    } finally {
+      _beforeWrite = null;
     }
   }
 
@@ -90,10 +108,11 @@ class PigeonTrimService implements TrimService {
 }
 
 class _TrimEventsReceiver implements pg.TrimEvents {
-  _TrimEventsReceiver(this._onPlaying, this._onEnded);
+  _TrimEventsReceiver(this._onPlaying, this._onEnded, this._onBeforeWrite);
 
   final ValueChanged<TrimPreviewMoment> _onPlaying;
   final void Function() _onEnded;
+  final Future<void> Function() _onBeforeWrite;
 
   @override
   void onPreviewPlaying(bool isPlaying, int positionMs) =>
@@ -101,6 +120,9 @@ class _TrimEventsReceiver implements pg.TrimEvents {
 
   @override
   void onPreviewEnded() => _onEnded();
+
+  @override
+  Future<void> onBeforeWrite() => _onBeforeWrite();
 }
 
 TrimOutcome trimOutcomeFromBridge(pg.TrimResult result) => TrimOutcome(
