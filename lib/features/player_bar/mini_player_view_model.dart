@@ -60,7 +60,9 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
       state = null;
       return;
     }
-    if (_song?.id != songId) {
+    // Back on the shown song while another one still loads: that load must not win.
+    final isLoadingAnother = _loadingSongId != null && _loadingSongId != songId;
+    if (_song?.id != songId || isLoadingAnother) {
       if (_loadingSongId != songId) unawaited(_loadSong(songId));
       return;
     }

@@ -54,6 +54,20 @@ void main() {
     MiniPlayerViewState? viewState() => h.container.read(miniPlayerViewModelProvider);
     MiniPlayerViewModel viewModel() => h.container.read(miniPlayerViewModelProvider.notifier);
 
+    test('Next and at once Previous: shows the song that is current', () async {
+      await h.controller.playSongs(ids, listName: 'Rainy Day Mix');
+      await h.player.pause();
+      await pumpEventQueue();
+      final viewModel = h.container.read(miniPlayerViewModelProvider.notifier);
+      final title = h.container.read(miniPlayerViewModelProvider)?.title;
+      // The second tap comes while the row of the next song is still being read.
+      await viewModel.skipNext();
+      await viewModel.skipPrevious();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(h.player.state.currentSongId, ids[0]);
+      expect(h.container.read(miniPlayerViewModelProvider)?.title, title);
+    });
+
     test('is null while the queue is empty', () async {
       await pumpEventQueue();
       expect(viewState(), isNull);
