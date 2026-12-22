@@ -38,6 +38,8 @@ void main() {
   test('counts of a library with one song', () {
     expect(l10n.analysisStarting(1), 'Starting to analyse 1 song');
     expect(l10n.analysisStarting(2), 'Starting to analyse 2 songs');
+    expect(l10n.analysisRunning(0, 1), '0 of 1 song analysed');
+    expect(l10n.analysisRunning(1, 2), '1 of 2 songs analysed');
     expect(l10n.analysisSongsAnalysed(0, 1), '0 of 1 song analysed');
     expect(l10n.analysisSongsAnalysed(1, 2), '1 of 2 songs analysed');
     expect(l10n.settingsAiAllAnalysed(1), '1 song analysed');

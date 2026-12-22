@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/config/tuning.dart' show TrimSongTuning;
 import '../../data/database/app_database.dart';
+import '../../data/logic/guessed_length.dart';
 import '../../data/providers.dart';
 import '../../data/settings/settings_providers.dart';
 import '../../platform/providers.dart';
@@ -119,14 +120,10 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
   /// A preview that stops this close to its end was played to the end.
   static const double _endToleranceMs = 500;
 
-  /// The decoded length and the media store's differ by less than this in a song whose header is
-  /// right. Kotlin's `SafeTrim.SHOWN_TOLERANCE_MS` must be larger.
-  static const int _sameLengthMs = 250;
-
   /// The length to work with: a media store length that is clearly not the sound's would hide a
   /// part of the song, which a cut would then remove unseen.
   static int _lengthOf(TrimFileInfo info, TrimWaveformLevels waveform) =>
-      (waveform.durationMs - info.durationMs).abs() > _sameLengthMs
+      isLengthGuessed(androidMs: info.durationMs, decodedMs: waveform.durationMs)
       ? waveform.durationMs
       : info.durationMs;
 
@@ -327,6 +324,7 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
     final song = state.song;
     final selection = state.selection;
     if (song == null || selection == null || !state.canSave) return null;
+    final isGuessed = state.info?.durationMs != selection.durationMs;
     final keepAlive = ref.keepAlive();
     final seams = ref.read(trimSongSeamsProvider);
     final unfinished = ref.read(unfinishedTrimsStoreProvider);
@@ -338,11 +336,18 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
       final outcome = await ref.read(libraryRepositoryProvider).oneAtATime(() async {
         // For a scan after the app was closed in here. It stays when a step throws: the file may be
         // cut then.
-        final earlierMs = await unfinished.note(song.path, selection.keptMs);
+        final earlier = await unfinished.note(song.path, (
+          lengthMs: selection.keptMs,
+          isLengthGuessed: isGuessed,
+        ));
         final outcome = await _cut(song, selection, seams);
         if (outcome.isSaved) await seams.afterTrim(songId, outcome);
-        // A trim that left the file alone says nothing about an earlier one.
-        await unfinished.note(song.path, outcome.isSaved ? null : earlierMs);
+        if (!outcome.isSaved) {
+          // A trim that left the file alone says nothing about an earlier one.
+          await unfinished.note(song.path, earlier);
+        } else if (outcome.isReadByAndroid) {
+          await unfinished.note(song.path, null);
+        } // Else the row still has the old file's size, and the next scan needs the note.
         return outcome;
       });
       return TrimSaveResult(

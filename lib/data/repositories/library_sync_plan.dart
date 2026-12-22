@@ -1,5 +1,6 @@
 import '../config/tuning.dart';
 import '../database/app_database.dart';
+import '../settings/unfinished_trims_store.dart' show UnfinishedTrim;
 import 'scanned_song.dart';
 
 /// What a scan changes in the songs table. Pure data, built off the UI
@@ -75,17 +76,18 @@ class LibrarySyncPlan {
 /// A file that can't be judged now leaves its row's tags, size and length as they are
 /// ([_canBeJudged]), so that a later scan still compares with the whole old file.
 ///
-/// An unchanged file keeps its row's length: Trim song measures it, and Android only guesses it for an
-/// MP3 without a length header. What a changed file without a length gets: [_lengthOf].
+/// A length that Suzu measured stays while the file sounds the same ([_lengthOf]). Trim song measures
+/// it, and Android only guesses it for an MP3 without a length header. The guess is kept beside it
+/// ([Song.guessedDurationMs]), and Android's next length is compared with both ([_areLengthsApart]).
 ///
-/// A file that a trim cut right before the app was closed ([unfinishedTrims]: its new length by path)
-/// is the song of its row, when its title and about that length say so.
+/// A file that a trim cut right before the app was closed ([unfinishedTrims]: the notes by path) is
+/// the song of its row, when its title and length say so ([_isTrimmed]).
 LibrarySyncPlan planLibrarySync(
   List<Song> existing,
   List<ScannedSong> scan, {
   LibraryTuning tuning = const LibraryTuning(),
   Set<String>? cutOffPaths = const {},
-  Map<String, int> unfinishedTrims = const {},
+  Map<String, UnfinishedTrim> unfinishedTrims = const {},
 }) {
   final toleranceMs = (tuning.sameSongToleranceSeconds * Duration.millisecondsPerSecond).round();
   final rowByScanned = _matchRows(existing, scan, toleranceMs, cutOffPaths ?? const {});
@@ -121,19 +123,15 @@ LibrarySyncPlan planLibrarySync(
       changedFileIds.add(found.mediaStoreId);
       albumIdsOfChangedFiles.addAll([row.albumId, found.albumId]);
     }
-    final trimmedMs = unfinishedTrims[found.path];
+    final trim = unfinishedTrims[found.path];
     final scanned = canBeJudged
-        ? found.withLength(_lengthOf(row, found, trimmedMs))
+        ? found.withLength(_lengthOf(row, found, trim, toleranceMs))
         : _withFactsOf(row, found);
     final isMoved = row.mediaStoreId != scanned.mediaStoreId;
     if (isMoved) haveMediaStoreIdsMoved = true;
     final isChanged = !_hasSameSize(row, scanned) || row.durationMs != scanned.durationMs;
-    if (trimmedMs != null && isChanged) settledTrimPaths.add(scanned.path);
-    final isTrimmed =
-        trimmedMs != null &&
-        isChanged &&
-        _hasSameTitle(row, scanned) &&
-        (scanned.durationMs - trimmedMs).abs() <= toleranceMs;
+    if (trim != null && isChanged) settledTrimPaths.add(scanned.path);
+    final isTrimmed = trim != null && isChanged && _isTrimmed(row, scanned, trim, toleranceMs);
     if (isTrimmed) trimmedSongIds.add(row.id);
     final isOther = !isTrimmed && _isOtherSong(row, scanned, toleranceMs);
     if (isOther) {
@@ -197,16 +195,33 @@ bool _canBeJudged(Song row, ScannedSong found, int toleranceMs, Set<String>? cut
 }
 
 /// The length for [row] when its file is [found]. An unchanged file keeps the row's. So does a changed
-/// one in which Android finds no length, while its title is the same: then only tags or the cover
-/// changed (Edit tags has put a new title in the row already). After a trim that the app's end cut
-/// short it is the noted [trimmedMs]. With another title it may be another song: 0, not known.
-int _lengthOf(Song row, ScannedSong found, int? trimmedMs) {
+/// one when only its tags or the cover changed:
+/// - Android's guess is about the one it made before.
+/// - Android finds no length, and the title is the same (Edit tags has put a new title in the row
+///   already). With another title it may be another song: 0, not known.
+/// After a trim that the app's end cut short it is the noted one, if Android has none or guesses.
+int _lengthOf(Song row, ScannedSong found, UnfinishedTrim? trim, int toleranceMs) {
   final hasRowsLength =
       _isUnchangedFile(row, found) || (found.hasNoLength && _hasSameSize(row, found));
   if (hasRowsLength && row.durationMs > 0) return row.durationMs;
-  if (!found.hasNoLength || !_hasSameTitle(row, found)) return found.durationMs;
-  return trimmedMs ?? row.durationMs;
+  if (found.hasNoLength) {
+    return _hasSameTitle(row, found) ? trim?.lengthMs ?? row.durationMs : found.durationMs;
+  }
+  if (trim != null && _isTrimmed(row, found, trim, toleranceMs)) {
+    return trim.isLengthGuessed ? trim.lengthMs : found.durationMs;
+  }
+  final guessedMs = row.guessedDurationMs;
+  final isSameGuess = guessedMs != null && (guessedMs - found.durationMs).abs() <= toleranceMs;
+  return isSameGuess ? row.durationMs : found.durationMs;
 }
+
+/// Whether the changed file of [row] is the one [trim] cut: it has the title and about the noted
+/// length. A guessed length of the cut file can be anything, so there it is enough that it is not the
+/// old one: then only the tags changed, and the trim never got to its cut.
+bool _isTrimmed(Song row, ScannedSong scanned, UnfinishedTrim trim, int toleranceMs) =>
+    _hasSameTitle(row, scanned) &&
+    ((scanned.durationMs - trim.lengthMs).abs() <= toleranceMs ||
+        (trim.isLengthGuessed && _isOtherSong(row, scanned, toleranceMs)));
 
 /// Where the file of [found] is, with the tags, size and length of [row].
 ScannedSong _withFactsOf(Song row, ScannedSong found) => ScannedSong(
@@ -227,6 +242,7 @@ ScannedSong _withFactsOf(Song row, ScannedSong found) => ScannedSong(
   mimeType: found.mimeType,
   dateAddedSec: found.dateAddedSec,
   dateModifiedSec: found.dateModifiedSec,
+  guessedDurationMs: row.guessedDurationMs,
 );
 
 /// The row of each scanned song, in scan order; null for a new song. The steps, each for the whole
@@ -333,12 +349,13 @@ bool _isOtherSong(Song row, ScannedSong scanned, int toleranceMs) =>
     _areLengthsKnown(row, scanned) &&
     _areLengthsApart(row, scanned, toleranceMs);
 
-/// The file has the row's size and length. A length measured by Trim song is not Android's: then the
-/// title and the change date say it.
+/// The file has the row's size and length. A length measured by Trim song is not Android's: then
+/// Android's guess, or the title and the change date, say it.
 bool _isExactlyFile(Song row, ScannedSong scanned) =>
     _hasSameSize(row, scanned) &&
     _areLengthsKnown(row, scanned) &&
     (row.durationMs == scanned.durationMs ||
+        row.guessedDurationMs == scanned.durationMs ||
         (_isUnchangedFile(row, scanned) && _hasSameTitle(row, scanned)));
 
 bool _isUnchangedFile(Song row, ScannedSong scanned) =>
@@ -351,8 +368,12 @@ bool _hasSameSize(Song row, ScannedSong scanned) =>
 bool _areLengthsKnown(Song row, ScannedSong scanned) =>
     row.durationMs > 0 && scanned.durationMs > 0;
 
-bool _areLengthsApart(Song row, ScannedSong scanned, int toleranceMs) =>
-    (row.durationMs - scanned.durationMs).abs() > toleranceMs;
+/// From the row's length, and from Android's guess where there is one: a file made anew with a right
+/// length header, or by Suzu, has the measured one.
+bool _areLengthsApart(Song row, ScannedSong scanned, int toleranceMs) => [
+  row.durationMs,
+  ?row.guessedDurationMs,
+].every((lengthMs) => (lengthMs - scanned.durationMs).abs() > toleranceMs);
 
 bool _hasSameTitle(Song row, ScannedSong scanned) => row.title.trim() == scanned.title.trim();
 
@@ -373,6 +394,7 @@ bool _isSame(Song song, ScannedSong scanned) =>
     song.trackNumber == scanned.trackNumber &&
     song.year == scanned.year &&
     song.durationMs == scanned.durationMs &&
+    song.guessedDurationMs == scanned.guessedDurationMs &&
     song.sizeBytes == scanned.sizeBytes &&
     song.mimeType == scanned.mimeType &&
     song.dateAddedSec == scanned.dateAddedSec &&

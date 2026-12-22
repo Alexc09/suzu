@@ -1534,6 +1534,7 @@ class TrimResult {
     required this.sizeBytes,
     required this.dateModifiedSec,
     this.rescuedPath,
+    this.androidDurationMs,
   });
 
   /// Null when the file was cut and saved.
@@ -1541,11 +1542,17 @@ class TrimResult {
 
   /// The song's new length (the old one when [problem] is set).
   int durationMs;
+
+  /// The cut file's, from the media store; 0 while it has not read that file.
   int sizeBytes;
   int dateModifiedSec;
 
   /// As in [SongTagWriteResult].
   String? rescuedPath;
+
+  /// The media store's length of the cut file, which the next scan finds (only a guess for an MP3
+  /// without a length header); null when [problem] is set or it has not read the file.
+  int? androidDurationMs;
 }
 
 // Async because each call decodes or writes files, or shows the system prompt.

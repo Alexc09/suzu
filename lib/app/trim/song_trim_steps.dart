@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../data/analysis/analysis_running.dart';
 import '../../data/database/app_database.dart';
+import '../../data/logic/guessed_length.dart';
 import '../../data/providers.dart';
 import '../../data/queries/analysis_queries.dart';
 import '../../features/trim_song/trim_song_seams.dart';
@@ -45,6 +46,9 @@ class SongTrimSteps {
     await _ref.read(libraryRepositoryProvider).updateSongRows({
       songId: SongsCompanion(
         durationMs: Value(outcome.durationMs),
+        guessedDurationMs: Value(
+          guessedLengthOf(androidMs: outcome.androidDurationMs, decodedMs: outcome.durationMs),
+        ),
         sizeBytes: outcome.sizeBytes > 0 ? Value(outcome.sizeBytes) : const Value.absent(),
         dateModifiedSec: outcome.dateModifiedSec > 0
             ? Value(outcome.dateModifiedSec)

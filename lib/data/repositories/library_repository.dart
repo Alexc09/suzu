@@ -8,6 +8,7 @@ import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../queries/analysis_queries.dart' show trimmedSongAnalysis;
 import '../queries/library_song.dart';
+import '../settings/unfinished_trims_store.dart' show UnfinishedTrim;
 import 'library_sync_plan.dart';
 import 'scanned_song.dart';
 
@@ -106,12 +107,12 @@ class LibraryRepository {
   /// songs stay as they are, whatever the file looks like now. Null when that is not known: then a
   /// song whose file looks like another one stays as it is until a later scan.
   ///
-  /// [unfinishedTrims]: the new length by path of files that a trim may have cut just before the app
+  /// [unfinishedTrims]: the notes by path of files that a trim may have cut just before the app
   /// was closed. Such a file is the same song, and gets what [trimmedSongAnalysis] says.
   Future<LibrarySyncReport> applyScan(
     List<ScannedSong> scan, {
     Set<String>? cutOffPaths = const {},
-    Map<String, int> unfinishedTrims = const {},
+    Map<String, UnfinishedTrim> unfinishedTrims = const {},
   }) async {
     final existing = await _db.songQueries.allSongs();
     final plan = await _planInBackground(existing, scan, _tuning, cutOffPaths, unfinishedTrims);
@@ -217,7 +218,7 @@ Future<LibrarySyncPlan> _planInBackground(
   List<ScannedSong> scan,
   LibraryTuning tuning,
   Set<String>? cutOffPaths,
-  Map<String, int> unfinishedTrims,
+  Map<String, UnfinishedTrim> unfinishedTrims,
 ) => Isolate.run(
   () => planLibrarySync(
     existing,
@@ -246,6 +247,7 @@ SongsCompanion _insertRow(ScannedSong s) => SongsCompanion.insert(
   mimeType: s.mimeType,
   dateAddedSec: s.dateAddedSec,
   dateModifiedSec: s.dateModifiedSec,
+  guessedDurationMs: Value(s.guessedDurationMs),
 );
 
 /// A length of 0 is one Android does not know: it never replaces the one that the analysis may have

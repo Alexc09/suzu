@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'key_value_settings.dart';
 
+/// The note of one trim: the length the cut file gets, and whether Android only guesses this song's
+/// length, so that the one it gives the cut file says nothing.
+typedef UnfinishedTrim = ({int lengthMs, bool isLengthGuessed});
+
 /// Trims whose file may be cut while the library does not know it yet: each song's path and the
 /// length it gets. A note is made before the cut and goes once the library has the new length, so
 /// one that a scan finds means that the app was closed in between. Paths differ per phone, so a
@@ -13,29 +17,45 @@ class UnfinishedTrimsStore {
 
   static const String notesKey = 'trimSong.unfinished';
 
-  /// The new length in milliseconds by path.
-  Future<Map<String, int>> read() async {
+  static const String _lengthKey = 'lengthMs';
+  static const String _guessedKey = 'isLengthGuessed';
+
+  /// The notes by path.
+  Future<Map<String, UnfinishedTrim>> read() async {
     final value = await _settings.read(notesKey);
     return {
       if (value is Map)
         for (final MapEntry(:key, :value) in value.entries)
-          if (key is String && value is int) key: value,
+          if (key is String) key: ?_fromJson(value),
     };
   }
 
-  /// Notes the new length of the song at [path] (null: takes the note away). Returns the one that
-  /// was there.
-  Future<int?> note(String path, int? lengthMs) async {
+  /// Notes [trim] of the song at [path] (null: takes the note away). Returns the one that was there.
+  Future<UnfinishedTrim?> note(String path, UnfinishedTrim? trim) async {
     final notes = await read();
-    final earlierMs = notes[path];
-    if (earlierMs == lengthMs) return earlierMs;
-    lengthMs == null ? notes.remove(path) : notes[path] = lengthMs;
+    final earlier = notes[path];
+    if (earlier == trim) return earlier;
+    trim == null ? notes.remove(path) : notes[path] = trim;
+    final json = {for (final MapEntry(:key, :value) in notes.entries) key: _toJson(value)};
     try {
-      await _settings.write(notesKey, notes.isEmpty ? null : notes);
+      await _settings.write(notesKey, json.isEmpty ? null : json);
     } on Exception catch (error) {
       // Storage full: a trim or a scan must not fail for its note.
       debugPrint('Could not save the note of a trim: $error');
     }
-    return earlierMs;
+    return earlier;
   }
+
+  /// Only the length where Android's is right, as in nearly every song.
+  static Object _toJson(UnfinishedTrim trim) =>
+      trim.isLengthGuessed ? {_lengthKey: trim.lengthMs, _guessedKey: true} : trim.lengthMs;
+
+  static UnfinishedTrim? _fromJson(Object? json) => switch (json) {
+    final int lengthMs => (lengthMs: lengthMs, isLengthGuessed: false),
+    {_lengthKey: final int lengthMs, _guessedKey: true} => (
+      lengthMs: lengthMs,
+      isLengthGuessed: true,
+    ),
+    _ => null,
+  };
 }

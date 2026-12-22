@@ -331,8 +331,10 @@ void main() {
     Future<int> lengthMs() async => (await db.songQueries.songsByIds([songId])).single.durationMs;
 
     test('stays while the file is unchanged', () async {
-      final report = await repo.applyScan([inAndroid('a.mp3'), _file(2, 'b.mp3', 2)]);
-      expect(report.unchangedCount, 2);
+      final files = [inAndroid('a.mp3'), _file(2, 'b.mp3', 2)];
+      // The first scan notes Android's guess beside it.
+      await repo.applyScan(files);
+      expect((await repo.applyScan(files)).unchangedCount, 2);
       expect(await lengthMs(), 120000);
     });
 

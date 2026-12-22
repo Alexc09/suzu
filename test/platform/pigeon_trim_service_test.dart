@@ -14,8 +14,14 @@ void main() {
     }
     expect(TrimProblem.values.length, pg.TrimProblem.values.length);
     final saved = trimOutcomeFromBridge(
-      pg.TrimResult(durationMs: 201500, sizeBytes: 4000, dateModifiedSec: 1700000100),
+      pg.TrimResult(
+        durationMs: 201500,
+        sizeBytes: 4000,
+        dateModifiedSec: 1700000100,
+        androidDurationMs: 190000,
+      ),
     );
+    expect((saved.androidDurationMs, saved.isReadByAndroid), (190000, true));
     expect(
       (saved.isSaved, saved.durationMs, saved.sizeBytes, saved.dateModifiedSec),
       (true, 201500, 4000, 1700000100),
