@@ -26,14 +26,15 @@ import '../../core/shuffle/list_source.dart';
 enum SongListKind { album, artist, folder }
 
 /// The generic song list (spec §4.6), used for an album, an artist or a
-/// folder: large title, "12 songs" under it, Shuffle and Play, then song rows.
-class SongListPage extends ConsumerWidget {
-  const SongListPage({super.key, required this.title, required this.songIds, required this.kind});
+/// folder: large title, "12 songs" under it, Shuffle and Play, then song rows. It follows its group
+/// in the library.
+class SongListPage extends ConsumerStatefulWidget {
+  const SongListPage({super.key, required this.title, required this.group, required this.kind});
 
   final String title;
 
-  /// In list order.
-  final List<int> songIds;
+  /// The group as it is when the page opens.
+  final SongGroup group;
   final SongListKind kind;
 
   /// What the shuffle snackbar calls this list.
@@ -57,11 +58,33 @@ class SongListPage extends ConsumerWidget {
   Object get listKey => (kind.name, title);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SongListPage> createState() => _SongListPageState();
+}
+
+class _SongListPageState extends ConsumerState<SongListPage> {
+  /// The group as the library last had it. It stays when the group is gone (the album was renamed,
+  /// its last song left), so the page keeps the songs that are still on the phone.
+  late SongGroup _group = widget.group;
+
+  String get title => widget.title;
+  SongListKind get kind => widget.kind;
+  Object get listKey => widget.listKey;
+  ListSource get _source => widget._source;
+
+  @override
+  Widget build(BuildContext context) {
+    _group =
+        ref.watch(
+          libraryGroupsProvider.select(
+            (groups) => groups.value?.find(kind, _group.name, isUnknown: _group.isUnknown),
+          ),
+        ) ??
+        _group;
+    final songIds = _group.songIds;
     final l10n = AppLocalizations.of(context);
     final songsById = ref.watch(librarySongsByIdProvider);
     final actions = ref.watch(librarySongActionsProvider);
-    // A song may have gone missing since the page opened.
+    // The groups come a moment after the songs: a song that has just gone is still in its group.
     final songCount = switch (songsById) {
       AsyncData(value: final byId) => songIds.where(byId.containsKey).length,
       _ => 0,
@@ -73,7 +96,7 @@ class SongListPage extends ConsumerWidget {
           child: LargePageTitle(title, subtitle: songCount == 0 ? null : l10n.songCount(songCount)),
         ),
         ...switch (songsById) {
-          AsyncData(value: final byId) => _songSlivers(context, ref, byId, actions, l10n),
+          AsyncData(value: final byId) => _songSlivers(context, songIds, byId, actions, l10n),
           AsyncError() => [
             SliverToBoxAdapter(
               child: EmptyState(
@@ -97,12 +120,11 @@ class SongListPage extends ConsumerWidget {
 
   List<Widget> _songSlivers(
     BuildContext context,
-    WidgetRef ref,
+    List<int> songIds,
     Map<int, LibrarySong> byId,
     LibrarySongActions actions,
     AppLocalizations l10n,
   ) {
-    // A song may have gone missing since the page opened; show the rest.
     final songs = [for (final id in songIds) ?byId[id]];
     final ids = [for (final s in songs) s.id];
     final withStrip = SongListWithStrip.of(ref, listKey, ids);
@@ -271,23 +293,30 @@ Future<void> openSongGroup(BuildContext context, SongListKind kind, String name)
   } finally {
     groupsWhileLoading.close();
   }
-  final list = switch (kind) {
-    SongListKind.album => groups.albums,
-    SongListKind.artist => groups.artists,
-    SongListKind.folder => groups.folders,
-  };
-  final group = list.where((g) => !g.isUnknown && g.name == name).firstOrNull;
+  final group = groups.find(kind, name);
   if (group == null || !context.mounted) return;
-  pushSongList(context, kind: kind, title: name, songIds: group.songIds);
+  pushSongList(context, kind: kind, title: name, group: group);
 }
 
 void pushSongList(
   BuildContext context, {
   required SongListKind kind,
   required String title,
-  required List<int> songIds,
+  required SongGroup group,
 }) {
-  Navigator.of(context).push(songListRoute(kind: kind, title: title, songIds: songIds));
+  Navigator.of(context).push(songListRoute(kind: kind, title: title, group: group));
+}
+
+extension LibraryGroupsLookup on LibraryGroups {
+  /// The album, artist or folder called [name] ([SongGroup.name]), or null when the library has none.
+  SongGroup? find(SongListKind kind, String name, {bool isUnknown = false}) {
+    final groups = switch (kind) {
+      SongListKind.album => albums,
+      SongListKind.artist => artists,
+      SongListKind.folder => folders,
+    };
+    return groups.where((g) => g.isUnknown == isUnknown && g.name == name).firstOrNull;
+  }
 }
 
 /// The page of an album, an artist or a folder. Every way to open one goes through this: the route
@@ -295,8 +324,8 @@ void pushSongList(
 Route<void> songListRoute({
   required SongListKind kind,
   required String title,
-  required List<int> songIds,
+  required SongGroup group,
 }) => MaterialPageRoute<void>(
   settings: RouteSettings(arguments: ListPlace(SongListPage.sourceOf(kind), title)),
-  builder: (_) => SongListPage(title: title, songIds: songIds, kind: kind),
+  builder: (_) => SongListPage(title: title, group: group, kind: kind),
 );

@@ -6,6 +6,7 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/queries/library_song.dart';
 import 'package:music_player/features/library/library_page.dart';
+import 'package:music_player/features/library/library_groups.dart';
 import 'package:music_player/features/library/song_list_page.dart';
 import 'package:music_player/data/logic/song_sort.dart';
 import 'package:music_player/shared/song_lists/song_entries_sliver.dart';
@@ -82,12 +83,18 @@ void main() {
     usePhoneWindow(tester);
     final ids = (await tester.runAsync(seedLibrary))!;
     await tester.pumpWidget(
-      app(SongListPage(title: 'Night Market', songIds: [ids[0], ids[1]], kind: SongListKind.album)),
+      app(
+        SongListPage(
+          title: 'Night Market',
+          group: SongGroup(name: 'Night Market', songIds: [ids[1], ids[0]]),
+          kind: SongListKind.album,
+        ),
+      ),
     );
     await settle(tester);
     await deleteFromMenu(tester, 'Blue Static');
     expect(deletes.calls, [
-      '${[ids[1]]} place:(album, Night Market) ${[ids[0], ids[1]]}',
+      '${[ids[1]]} place:(album, Night Market) ${[ids[1], ids[0]]}',
     ]);
   });
 

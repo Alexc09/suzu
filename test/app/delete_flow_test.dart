@@ -15,6 +15,7 @@ import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
+import 'package:music_player/features/library/library_groups.dart';
 import 'package:music_player/features/library/song_list_page.dart';
 import 'package:music_player/platform/fake_song_trash_service.dart';
 import 'package:music_player/platform/pigeon_system_service.dart';
@@ -153,7 +154,11 @@ void main() {
             theme: buildAppTheme(AppThemeChoice.system, Brightness.light),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: SongListPage(title: folder, songIds: ids, kind: SongListKind.folder),
+            home: SongListPage(
+              title: folder,
+              group: SongGroup(name: folder, songIds: ids),
+              kind: SongListKind.folder,
+            ),
           ),
         ),
       );

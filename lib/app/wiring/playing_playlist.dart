@@ -90,17 +90,12 @@ final playingListPageProvider = Provider<PlayingListPage?>((ref) {
   if (songListKind != null) {
     final groups = ref.watch(libraryGroupsProvider).value;
     if (groups == null) return null;
-    final all = switch (songListKind) {
-      SongListKind.album => groups.albums,
-      SongListKind.artist => groups.artists,
-      SongListKind.folder => groups.folders,
-    };
-    final group = all.where((group) => !group.isUnknown && group.name == listName).firstOrNull;
+    final group = groups.find(songListKind, listName);
     if (group == null) return null;
     return (
       tab: MainTab.library,
       place: ListPlace(source, group.name),
-      route: () => songListRoute(kind: songListKind, title: group.name, songIds: group.songIds),
+      route: () => songListRoute(kind: songListKind, title: group.name, group: group),
     );
   }
   if (!ref.watch(aiEnabledProvider)) return null;

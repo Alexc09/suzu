@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/features/library/library_seams.dart';
+import 'package:music_player/features/library/library_groups.dart';
 import 'package:music_player/features/library/song_list_page.dart';
 import 'package:music_player/features/tag_editor/tag_editor_page.dart';
 import 'package:music_player/features/tag_editor/tag_editor_seams.dart';
@@ -647,7 +648,11 @@ void main() {
           ),
         ],
         child: themedApp(
-          SongListPage(title: 'Album A', songIds: ids, kind: SongListKind.album),
+          SongListPage(
+            title: 'Album A',
+            group: SongGroup(name: 'Album A', songIds: ids),
+            kind: SongListKind.album,
+          ),
           textScale: largeTextScale,
         ),
       ),

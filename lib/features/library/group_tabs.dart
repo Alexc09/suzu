@@ -119,8 +119,7 @@ class _AlbumTile extends ConsumerWidget {
       title: title,
       songCount: album.songCount,
       cover: CoverArt(seedKey: 'album:$title', title: title, artworkBytes: artwork),
-      onTap: () =>
-          pushSongList(context, kind: SongListKind.album, title: title, songIds: album.songIds),
+      onTap: () => pushSongList(context, kind: SongListKind.album, title: title, group: album),
     );
   }
 }
@@ -149,12 +148,8 @@ class ArtistsTabSliver extends StatelessWidget {
             title: name,
             isMuted: artist.isUnknown,
             subtitle: l10n.songCount(artist.songCount),
-            onTap: () => pushSongList(
-              context,
-              kind: SongListKind.artist,
-              title: name,
-              songIds: artist.songIds,
-            ),
+            onTap: () =>
+                pushSongList(context, kind: SongListKind.artist, title: name, group: artist),
           );
         },
       ),
@@ -197,12 +192,8 @@ class FoldersTabSliver extends StatelessWidget {
               icon: AppIcons.folder,
               title: name,
               subtitle: l10n.songCount(folder.songCount),
-              onTap: () => pushSongList(
-                context,
-                kind: SongListKind.folder,
-                title: name,
-                songIds: folder.songIds,
-              ),
+              onTap: () =>
+                  pushSongList(context, kind: SongListKind.folder, title: name, group: folder),
             );
           },
         ),

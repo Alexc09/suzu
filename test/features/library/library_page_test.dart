@@ -17,6 +17,7 @@ import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/library/library_tabs_row.dart';
 import 'package:music_player/shared/song_lists/active_filter_chips.dart';
 import 'package:music_player/features/library/library_seams.dart';
+import 'package:music_player/features/library/library_groups.dart';
 import 'package:music_player/features/library/song_list_page.dart';
 import 'package:music_player/data/logic/song_sort.dart';
 import 'package:music_player/features/library/songs_tab_view_model.dart';
@@ -407,7 +408,7 @@ void main() {
           child: themedApp(
             SongListPage(
               title: 'Night Market',
-              songIds: [ids[0], ids[1]],
+              group: SongGroup(name: 'Night Market', songIds: [ids[1], ids[0]]),
               kind: SongListKind.album,
             ),
           ),
@@ -430,15 +431,15 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Shuffle'));
       await tester.longPress(find.bySemanticsLabel('Shuffle'));
       expect(shuffled, [
-        '${[ids[0], ids[1]]} Night Market whole:false options:false',
-        '${[ids[0], ids[1]]} Night Market whole:false options:true',
+        '${[ids[1], ids[0]]} Night Market whole:false options:false',
+        '${[ids[1], ids[0]]} Night Market whole:false options:true',
       ]);
 
       // "Playing from" names the album, not the Library.
       shuffled.clear();
       await tester.tap(find.text('Play'));
       expect(shuffled, [
-        'play ${[ids[0], ids[1]]} from 0 in Night Market',
+        'play ${[ids[1], ids[0]]} from 0 in Night Market',
       ]);
       await expectAccessibleTapTargets(tester);
     });
