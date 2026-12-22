@@ -89,7 +89,7 @@ class PlaybackService : MediaLibraryService() {
     private var songLeveller: PlayingSongLeveller? = null
     private var playbackExtras: PlaybackExtras? = null
     private var fileHold: PlayingFileHold? = null
-    private var failuresInARow = 0
+    private val failedSongRule = FailedSongRule()
     private var watchdog: PlaybackWatchdog? = null
     private var freshOutput: FreshAudioOutput? = null
     private var pausedControls: PausedControls? = null
@@ -123,10 +123,6 @@ class PlaybackService : MediaLibraryService() {
         }
     }
     private val failureListener = object : Player.Listener {
-        override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (isPlaying) failuresInARow = 0
-        }
-
         override fun onPlayerError(error: PlaybackException) {
             val player = session?.player ?: return
             if (error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) {
@@ -137,6 +133,9 @@ class PlaybackService : MediaLibraryService() {
                 onUnfrozen(player, error)
             } else if (causes.any { it is FalseFloatException }) {
                 onFalseFloat(player, error)
+            } else if (failedSongRule.mayTryAgain(error.errorCode)) {
+                Log.w(TAG, "Opening the song again at ${player.currentPosition} ms after ${error.errorCodeName}", error)
+                playOnFromSamePlace(player)
             } else {
                 onSongFailed(player, error)
             }
@@ -148,8 +147,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             secondFreezeRule.onSongStarted()
-            // A new queue: the songs that failed in the one before don't count for it.
-            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) failuresInARow = 0
+            failedSongRule.onSongStarted(reason)
         }
     }
     private val playStatsListener = object : Player.Listener {
@@ -635,7 +633,6 @@ class PlaybackService : MediaLibraryService() {
      * says so in plain words. A paused player stays paused, as `prepare` keeps play or pause.
      */
     private fun onSongFailed(player: Player, error: PlaybackException) {
-        failuresInARow++
         val failedIndex = player.currentMediaItemIndex
         val songId = player.currentMediaItem?.let(::songIdOf)
         val format = (player as? ExoPlayer)?.audioFormat
@@ -647,11 +644,10 @@ class PlaybackService : MediaLibraryService() {
                 "speed ${player.playbackParameters.speed}, pitch ${player.playbackParameters.pitch}",
             error,
         )
-        val next = SkipAfterFailure.nextIndex(
+        val next = failedSongRule.nextIndex(
             failedIndex,
             player.mediaItemCount,
             isRepeatAll = player.repeatMode == Player.REPEAT_MODE_ALL,
-            failuresInARow = failuresInARow,
         )
         if (next != null) {
             player.seekTo(next, 0)
@@ -673,8 +669,7 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         Log.w(TAG, "Going on with song $songId at ${player.currentPosition} ms after the playback thread was unfrozen")
-        player.seekTo(player.currentMediaItemIndex, player.currentPosition)
-        player.prepare()
+        playOnFromSamePlace(player)
     }
 
     /**
@@ -683,6 +678,11 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun onFalseFloat(player: Player, error: PlaybackException) {
         Log.w(TAG, "Going on at ${player.currentPosition} ms with 16-bit decoding", error)
+        playOnFromSamePlace(player)
+    }
+
+    /** Opens the current song's file, decoder and output again. Play or pause, the queue and the settings stay. */
+    private fun playOnFromSamePlace(player: Player) {
         player.seekTo(player.currentMediaItemIndex, player.currentPosition)
         player.prepare()
     }
