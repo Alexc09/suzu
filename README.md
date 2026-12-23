@@ -58,7 +58,12 @@ Already have the lyrics? Suzu also shows lyrics that are saved inside the music 
 
 ## Play along with chords.
 
-See the chords as the song plays, with shapes for guitar, ukulele, bass or piano. Pick Shapes in Big chord, Cards or Table style, or Overview for just the chord names. The chords follow your speed and pitch, and with a capo they show the shapes you hold. Your phone works them out with one of two models: Fast uses [ChordMini BTC](https://github.com/ptnghia-j/ChordMini) (MIT) for basic chords in seconds, and Detailed uses [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) (code MIT, weights CC BY-NC 4.0) for more chord types and slash chords in a few minutes. The beats come from Essentia, the models run with [ONNX Runtime](https://onnxruntime.ai), and the chords are saved, so each song is analysed only once.
+See the chords as the song plays, with shapes for guitar, ukulele, bass or piano. Pick Shapes in Big chord, Cards or Table style, or Overview for just the chord names. The chords follow your speed and pitch, and with a capo they show the shapes you hold. Your phone works them out with one of two models: Fast uses [ChordMini BTC](https://github.com/ptnghia-j/ChordMini) (MIT) for basic chords in seconds, and Detailed uses [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) (code MIT, weights CC BY-NC 4.0) for more chord types and slash chords in a few minutes. The beats come from Essentia, the models run with [ONNX Runtime](https://onnxruntime.ai), and the chords are saved, so each song is analysed only once. You can also work out the chords of all your songs in one go from Settings.
+
+When a song keeps repeating the same few chords, Suzu shows them as numbers that work in any key, with a name when it is a
+well-known one, such as "1-5-6m-4 · Axis progression". It shows under the seek bar and in "Chords of this song". You can
+filter songs and build smart playlists by named progressions, such as the Royal road or the Axis progression, among the
+songs whose chords have been worked out.
 
 Suzu tidies the beats so a song that keeps one tempo gets one even tempo, and the chord box and the karaoke lyrics run on
 their own steady clock that the player only nudges, so they don't jump.
@@ -72,14 +77,15 @@ of a beat, or where the model hears a change.
 
 ## Search for a feeling.
 
-Stack up moods, styles, languages, voices and instruments, joined with "and" or "or" rules.
+Stack up moods, styles, languages, voices and instruments, joined with "and" or "or" rules. In the Library, "Filter songs" can also narrow the list by the chord progression a song repeats.
 
 <img src="docs/images/search.webp" alt="Search with two blocks, Party and Synth, and the line: Songs that are good for a party and with synth, 11 songs. Next to it, the Styles tab with pinned styles and languages.">
 
 ## Playlists that keep themselves up to date.
 
 Set rules once, such as relaxed, calm and under 100 beats per minute. New songs that fit join by themselves. Rules
-can also use the artist, album, folder, year, rating or how often you played a song.
+can also use the chord progression, artist, album, folder, year, rating, favourites or how often you played a song.
+A rule for a song's length has a range slider: shorter than, longer than or in between.
 
 <img src="docs/images/smart-playlists.webp" alt="A smart playlist called Quiet evening with its rules above the songs, the page where its three rules are edited, and the Add a rule list: style, mood, energy, instrument, tempo, key, vocals and language from the AI tags, then your files and listening.">
 
@@ -90,13 +96,16 @@ pitch and strength you want. The phone speaker, wired, USB and each Bluetooth de
 keep their own sound. There are 8,850 headphone corrections from the [AutoEq](https://github.com/jaakkopasanen/AutoEq) project on board. Loudness levelling analyzes the waveform of each song and plays each one at a similar volume.
 It measures how loud each song sounds the way broadcasters do ([EBU R128](https://tech.ebu.ch/docs/r/r128.pdf)), or
 uses the file's ReplayGain tag when it has one. Then it turns the song up or down to your Quiet, Normal or Loud level,
-and a limiter keeps a song that is turned up from clipping.
+and a limiter keeps a song that is turned up from clipping. Song info shows how loud a song is and what loudness
+levelling does to it.
 
 <img src="docs/images/equalizer.webp" alt="The Sound page twice: Simple with a curve, presets and the bass and treble sliders, and Advanced with the same curve and its five points.">
 
 ## Add effects to any song.
 
 The "EQ & FX" sheet has eleven effects: Reverb (Small room, Stage or Hall), Delay in time with the beat, Chorus, Flanger, Lower the vocals, Stereo width, Lo-fi, Compressor, 8D, Filter and Phaser. Tap a tile to turn it on and drag it sideways for how much; each effect also has its own settings. Ready-made sounds set several at once: Slowed + reverb, Nightcore, Vaporwave, Lo-fi, Old radio, Dreamy, Cathedral and Sing along. The effects run in the app's own sound engine on your phone, built on [DaisySP](https://github.com/electro-smith/DaisySP) and [CloudSeedCore](https://github.com/GhostNoteAudio/CloudSeedCore)'s reverb (both MIT), with no added delay.
+
+The same sheet sets speed and pitch. Save what you have set as your own sound, then change it, rename it or delete it whenever you like.
 
 <img src="docs/images/effects.webp" alt="EQ & FX sheet with effect tiles and a ready-made sound picked, and one effect's settings with their sliders.">
 
@@ -128,7 +137,7 @@ stays the same.
 - **Loudness levelling.** Plays every song at a similar volume: quiet, normal or loud. Each output has its own setting.
 - **Favourites and star ratings.** Both work as playlist rules.
 - **Playlists in and out.** Import M3U and M3U8 files. Export a playlist alone, or as one zip with its songs.
-- **Backup.** Playlists, settings and the song analysis, into a folder you choose, daily or weekly. A new phone doesn't
+- **Backup.** Playlists, settings, your own sounds, chords and the song analysis, into a folder you choose, daily or weekly. A new phone doesn't
   have to listen to everything again.
 - **Delete with Undo.** On Android 11 or newer, songs go to the phone's trash first.
 
