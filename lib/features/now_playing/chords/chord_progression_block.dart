@@ -9,6 +9,7 @@ import '../../../data/chords/chord_names.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../data/chords/known_progressions.dart';
 import '../../../data/chords/progression_finder.dart';
+import '../../../data/chords/progression_numbers.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
 import '../../../shared/song_lists/filter_parts.dart' show SheetGroupLabel;
 import 'chord_name_text.dart';
@@ -40,7 +41,9 @@ class ChordProgressionBlock extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final progressions = ref.watch(songProgressionsProvider(songId));
     final view = ref.watch(chordsViewProvider(songId));
+    final stepNumbers = ref.watch(songStepNumbersProvider(songId));
     if (progressions == null || view is! ChordsReady) return const SizedBox.shrink();
+    if (progressions.isNotEmpty && stepNumbers == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final chords = ShownChords(
       timeline: view.timeline,
@@ -58,7 +61,7 @@ class ChordProgressionBlock extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (inOrderHeard.isEmpty)
+              if (inOrderHeard.isEmpty || stepNumbers == null)
                 Padding(
                   padding: const EdgeInsets.only(top: _noneGap),
                   child: _NoneNote(songId: songId, songKey: chords.key),
@@ -66,11 +69,11 @@ class ChordProgressionBlock extends ConsumerWidget {
               else ...[
                 for (final progression in inOrderHeard) ...[
                   const SizedBox(height: _gap),
-                  _NumbersAndName(progression),
+                  _NumbersAndName(progression, stepNumbers),
                   _ChordRow(chords: chords, steps: progression.steps),
                 ],
                 const SizedBox(height: _gap),
-                _StepsNote(firstNote: chords.firstNoteName ?? ''),
+                _StepsNote(firstNote: chords.noteName(stepNumbers.firstNote)),
               ],
             ],
           ),
@@ -82,9 +85,10 @@ class ChordProgressionBlock extends ConsumerWidget {
 
 /// "1-6-2-5 Turnaround", or only the numbers.
 class _NumbersAndName extends StatelessWidget {
-  const _NumbersAndName(this.progression);
+  const _NumbersAndName(this.progression, this.stepNumbers);
 
   final FoundProgression progression;
+  final SongStepNumbers stepNumbers;
 
   /// `.ch-prog-n i { padding: 0 1px }`.
   static const WidgetSpan _besideDash = WidgetSpan(child: SizedBox(width: 1));
@@ -96,16 +100,16 @@ class _NumbersAndName extends StatelessWidget {
     final numbers = _scaled(context, AppChordsText.progressionNumbers, colors.onSurface);
     final dash = TextSpan(
       text: '-',
-      style: TextStyle(color: colors.onSurfaceVariant, fontWeight: AppChordsText.progressionDash),
+      style: TextStyle(color: colors.onSurfaceVariant),
     );
     return _SpokenText(
-      spoken: progression.spoken(l10n),
+      spoken: progression.spoken(l10n, stepNumbers),
       style: numbers,
       spans: [
         for (final (index, step) in progression.steps.indexed) ...[
           if (index > 0) ...[_besideDash, dash, _besideDash],
           ...chordTextSpans(
-            stepNumber(step.semitones),
+            stepNumbers.numberOf(step),
             size: numbers.fontSize!,
             color: colors.onSurface,
           ),
@@ -168,8 +172,8 @@ class _NoneNote extends ConsumerWidget {
     if (root == null || !ref.watch(repeatsOnlyOutsideKeyProvider(songId))) {
       return Text(l10n.chordProgressionNone, style: style, textScaler: TextScaler.noScaling);
     }
-    // The key of the chords is always Suzu's own: a key the user corrected in Song info is a tag
-    // of the song and does not reach its chords.
+    // This is the key found with the chords, which decides what fits. A key the user corrected in Song
+    // info only changes how the steps are numbered.
     return _TextWithNote(
       text: (note) => l10n.chordProgressionOutsideKey(
         l10n.tagFixKeyValue(note, songKey.isMinor ? 'minor' : 'major'),

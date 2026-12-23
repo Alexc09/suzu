@@ -31,6 +31,22 @@ class CarSearchTest {
     }
 
     @Test
+    fun anAlbumPlaysInTheOrderTheAppSentItsSongs() {
+        val tracks = listOf(7L, 3L, 9L).map { CarSong(it, 100 + it, "Song $it", "Mira Vale", "Night Market", 1_000) }
+        val library = CarLibrary.NOTHING_FROM_APP.let {
+            CarLibrary(
+                tracks, it.recentSongIds, it.recentLimit, it.favouriteSongIds, it.playlists, it.smartPlaylists, it.mixes,
+                it.folders, it.artists, it.isAiOn, it.playRule,
+            )
+        }
+
+        assertEquals(
+            VoiceMatch.Songs(listOf(7L, 3L, 9L)),
+            CarSearch(library, favouritesName = "Favourites").resolve(VoiceRequest("night market")),
+        )
+    }
+
+    @Test
     fun artistsAndPlaylistsAreFoundByName() {
         val results = search.search("road")
 

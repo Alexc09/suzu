@@ -1,6 +1,6 @@
-import '../logic/text_fold.dart';
+import 'text_fold.dart';
 
-/// A loose form of a file or folder name for matching saved tags to songs.
+/// A loose form of a file or folder name for finding the same file in the library.
 ///
 /// Files copied from a Mac often keep decomposed Unicode ("が" stored as
 /// "か" + a separate voicing mark), while other tools store the composed

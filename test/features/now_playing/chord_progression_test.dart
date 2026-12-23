@@ -6,8 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
+import 'package:music_player/data/chords/progression_numbers.dart';
 import 'package:music_player/data/chords/progression_times.dart';
+import 'package:music_player/data/database/enums.dart';
+import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/playback/speed_pitch_controller.dart';
+import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/now_playing/chords/chord_progression_block.dart';
 import 'package:music_player/features/now_playing/chords/chord_progression_line.dart';
 import 'package:music_player/features/now_playing/chords/chords_note.dart';
@@ -171,6 +175,66 @@ void main() {
     await kit.close();
   });
 
+  testWidgets('in a minor key 1 is its own first note, also after the user corrects the key', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    // E♭, B♭, Cm, A♭.
+    await kit.open(
+      chords: madeUpChords(
+        [
+          for (var round = 0; round < 12; round++) ...[
+            (3, '', 4),
+            (10, '', 4),
+            (0, 'm', 4),
+            (8, '', 4),
+          ],
+        ],
+        keyPitchClass: 0,
+        isMinorKey: true,
+      ),
+      keyTag: 'C minor',
+    );
+    expect(_shownLine(tester), '1-6-3-7 · Axis progression');
+    expect(
+      find.bySemanticsLabel('Chord progression: 1, 6, 3, 7, Axis progression'),
+      findsOneWidget,
+    );
+    await _openSheet(tester, kit);
+    expect(_inBlock(tester), ['1-6-3-7 Axis progression']);
+    expect(find.bySemanticsLabel('C minor, A flat major, E flat major, B flat major'), findsOne);
+    expect(find.bySemanticsLabel(RegExp('1 is C.\$')), findsOneWidget);
+
+    Future<void> correctKey(String key) async {
+      await tester.runAsync(
+        () => kit.container
+            .read(labelsRepositoryProvider)
+            .addFix(
+              UserLabelFix(
+                songId: kit.ids.first,
+                field: LabelField.key,
+                action: LabelFixAction.set,
+                value: key,
+              ),
+            ),
+      );
+      await kit.settle();
+    }
+
+    await correctKey('Eb major');
+    expect(_inBlock(tester), ['1-5-6-4 Axis progression']);
+    expect(find.bySemanticsLabel(RegExp('1 is E flat.\$')), findsOneWidget);
+    // Other notes than the key found with the chords: still the key that Song info shows.
+    await correctKey('G minor');
+    expect(find.bySemanticsLabel(RegExp('1 is G.\$')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Chord progression: 6, 3, 4, flat 2, Axis progression'),
+      findsWidgets,
+    );
+    await kit.close();
+  });
+
   testWidgets('the line moves nothing, in every style and size', (tester) async {
     for (final (size, textScale) in [
       (phoneSize, 1.0),
@@ -232,6 +296,7 @@ void main() {
         ProviderScope(
           overrides: [
             progressionTimesProvider.overrideWith((ref, songId) => progressionTimes),
+            songStepNumbersProvider.overrideWith((ref, songId) => SongStepNumbers.of(timeline)),
             playingChordStartProvider.overrideWith2((_) => _FirstChordPlays()),
           ],
           child: themedApp(

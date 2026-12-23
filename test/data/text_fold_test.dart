@@ -6,8 +6,7 @@ import 'package:music_player/data/logic/search_fold.dart';
 import 'package:music_player/data/logic/song_filter.dart';
 import 'package:music_player/data/logic/song_sort.dart';
 import 'package:music_player/data/logic/text_fold.dart';
-import 'package:music_player/data/saved_tags/file_match_key.dart';
-import 'package:music_player/data/saved_tags/saved_tags_matcher.dart';
+import 'package:music_player/data/logic/file_match_key.dart';
 
 // Letters and signs are written as escapes where one sign and two signs look the same.
 const _acute = '\u0301';
@@ -130,10 +129,11 @@ void main() {
   test('files that differ in a Vietnamese accent are never taken for each other', () {
     expect(fileMatchKey('Bạn.mp3'), isNot(fileMatchKey('Bán.mp3')));
     expect(fileMatchKey('Mưa.mp3'), isNot(fileMatchKey('Mua.mp3')));
-    final match = matchSavedTags(
-      const [TaggedLocation(relativePath: '', fileName: 'Bán.mp3')],
-      const [SongLocation(songId: 1, relativePath: 'Music/', fileName: 'Bạn.mp3')],
-    );
-    expect(match.entryIndexBySongId, isEmpty);
+  });
+
+  test('decomposed and composed file names match', () {
+    expect(fileMatchKey('\u304C.mp3'), fileMatchKey('\u304B\u3099.mp3'));
+    expect(fileMatchKey('\u30D1'), fileMatchKey('\u30CF\u309A'));
+    expect(fileMatchKey('C\u00E1f\u00E9'), fileMatchKey('Ca\u0301fe\u0301'));
   });
 }

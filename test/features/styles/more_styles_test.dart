@@ -13,6 +13,7 @@ import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/library/library_tabs_row.dart';
 import 'package:music_player/features/styles/styles_chips.dart';
+import 'package:music_player/features/styles/styles_providers.dart';
 import 'package:music_player/features/styles/styles_sort.dart';
 import 'package:music_player/features/styles/styles_state.dart';
 import 'package:music_player/features/styles/styles_tab.dart';
@@ -257,6 +258,66 @@ void main() {
       final headingTop = tester.getTopLeft(find.text('More styles')).dy;
       expect(headingTop, greaterThanOrEqualTo(tabsBottom));
       expect(headingTop, lessThan(tabsBottom + 60));
+    });
+
+    /// Taps "Not …" for every song of [key], as its page does.
+    Future<void> empty(WidgetTester tester, LabelKey key) async {
+      final container = ProviderScope.containerOf(tester.element(find.byType(LibraryPage)));
+      await tester.runAsync(() async {
+        final state = await container.read(stylesStateProvider.future);
+        for (final songId in state.songIdsOf(key)) {
+          await container.read(stylesActionsProvider).removeSong(songId, key);
+        }
+      });
+      await settle(tester);
+    }
+
+    testWidgets('a style emptied with "Not K-pop" stays, and its songs can be put back', (
+      tester,
+    ) async {
+      await show(tester);
+      await empty(tester, const LabelKey(LabelKind.style, 'Pop---K-pop'));
+      final showAll = find.text('Show all 8 styles');
+      await tester.scrollUntilVisible(showAll, 200, scrollable: find.byType(Scrollable).first);
+      await tester.tap(showAll);
+      await settle(tester);
+      await tester.scrollUntilVisible(
+        find.text('K-pop'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
+      expect(find.text('No songs'), findsOneWidget);
+
+      await tester.tap(find.text('K-pop'));
+      await settle(tester);
+      expect(find.text('Removed by you'), findsOneWidget);
+      await tester.tap(find.text('Put back').first);
+      await settle(tester);
+      expect(find.text('Pop · 1 song'), findsOneWidget);
+    });
+
+    testWidgets('an emptied language stays too, and holding it promises no songs', (tester) async {
+      await show(tester);
+      await empty(tester, const LabelKey(LabelKind.language, 'ja'));
+      await tester.scrollUntilVisible(
+        find.text('Hold a language to hide it.'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final japanese = find.ancestor(
+        of: find.text('Japanese'),
+        matching: find.byType(LanguageHoldChip),
+      );
+      expect(find.descendant(of: japanese, matching: find.text('0')), findsOneWidget);
+
+      final gesture = await tester.startGesture(tester.getCenter(japanese));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Hid “Japanese”.'), findsOneWidget);
+      await gesture.up();
+      await settle(tester);
+      expect(japanese, findsNothing);
+      expect(find.text('Hidden by you'), findsOneWidget);
     });
 
     testWidgets('holding a language chip hides it, with a message and Undo', (tester) async {

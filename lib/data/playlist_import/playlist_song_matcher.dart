@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../saved_tags/file_match_key.dart';
+import '../logic/file_match_key.dart';
 import 'playlist_file_parser.dart';
 
 /// The columns of a present song that matching needs.

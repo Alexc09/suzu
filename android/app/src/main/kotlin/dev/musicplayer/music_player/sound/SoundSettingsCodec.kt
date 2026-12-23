@@ -177,6 +177,7 @@ object SoundSettingsCodec {
             .put("autoEqFilters", autoEqFilters)
             .put("isLevellingOn", sound.isLevellingOn)
             .put("targetLufs", sound.targetLufs)
+            .put("isSofteningOn", sound.isSofteningOn)
     }
 
     private fun decodeSound(json: JSONObject): OutputSound {
@@ -205,6 +206,8 @@ object SoundSettingsCodec {
             },
             isLevellingOn = json.getBoolean("isLevellingOn"),
             targetLufs = json.getDouble("targetLufs"),
+            // Files from before it have no key: off.
+            isSofteningOn = json.optBoolean("isSofteningOn", false),
         )
     }
 }

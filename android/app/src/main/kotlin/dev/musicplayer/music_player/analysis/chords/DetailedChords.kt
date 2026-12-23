@@ -1,5 +1,7 @@
 package dev.musicplayer.music_player.analysis.chords
 
+import kotlin.math.abs
+
 /** Tsumugi's network: one window of stereo sound (all left samples, then all right ones) with its beats and key. */
 fun interface DetailedNetwork {
     /** Writes the window's [DetailedChords.WINDOW_FRAMES] rows into [into]. */
@@ -108,18 +110,20 @@ class DetailedChords(
 
     private fun decodePiece(stopIfCancelled: () -> Unit): List<DetailSegment> {
         val frames = pieceFilled
-        val heardHere = if (frames == piece.frames) piece else ChordProbabilities(frames).also { it.copyFrom(piece, 0, 0, frames) }
         val from = pieceStart / ChordGrid.FRAME_RATE
         val to = (pieceStart + frames) / ChordGrid.FRAME_RATE
         // Songs in one piece keep every beat, as Tsumugi does.
         fun inPiece(times: DoubleArray) =
             if (frames == songFrames) times else times.filter { it >= from && it < to }.map { it - from }.toDoubleArray()
-        return decoder.decode(heardHere, inPiece(rhythm.beats), inPiece(rhythm.downbeats), rhythm.majorTonic, stopIfCancelled)
+        return decoder.decode(piece.first(frames), inPiece(rhythm.beats), inPiece(rhythm.downbeats), rhythm.majorTonic, stopIfCancelled)
     }
 
-    /** Two pieces meet in the middle of their overlap. */
+    /**
+     * Two pieces meet at the chord change nearest to the middle of their overlap that both have, so that no chord is cut
+     * where nothing changes. In the middle when they have none.
+     */
     private fun addPiece(chords: List<DetailSegment>) {
-        val cut = if (pieceStart == 0) 0 else pieceStart + overlap / 2
+        val cut = if (pieceStart == 0) 0 else seam(chords)
         while (found.isNotEmpty() && found.last().start >= cut) found.removeAt(found.size - 1)
         if (found.isNotEmpty()) found[found.size - 1] = found.last().copy(end = cut)
         for (chord in chords) {
@@ -133,6 +137,13 @@ class DetailedChords(
                 found.add(chord.copy(start = start, end = end))
             }
         }
+    }
+
+    private fun seam(chords: List<DetailSegment>): Int {
+        val middle = pieceStart + overlap / 2
+        val changes = chords.drop(1).mapTo(HashSet()) { it.start + pieceStart }
+        return found.map { it.start }.filter { it > pieceStart && it < pieceStart + overlap && it in changes }
+            .minByOrNull { abs(it - middle) } ?: middle
     }
 
     /** One side's sound from the next window's start on. */

@@ -1,5 +1,6 @@
 import '../../../data/settings/backup_settings_store.dart';
 import '../../../data/settings/battery_helper_store.dart';
+import '../../../data/settings/delete_without_asking_store.dart';
 import '../../../data/settings/export_folder_store.dart';
 import '../../../data/settings/per_phone_settings.dart' as data;
 import '../../../data/settings/music_places_store.dart';
@@ -20,6 +21,9 @@ const Set<String> _perPhoneKeys = {
   AppSettings.onboardingKey,
   // The phone brand picked in the Battery helper.
   BatteryHelperStore.pickedMakerKey,
+  // Delete without asking: it works on top of this phone's Android permission, and a restore must
+  // never make deletes silent.
+  DeleteWithoutAskingStore.choiceKey,
   // Which Home mixes this phone showed lately; mixes come from this phone's analysis.
   ShownMixesStore.shownByDayKey,
   // "Playing from" and shuffle of the queue in this phone's player.

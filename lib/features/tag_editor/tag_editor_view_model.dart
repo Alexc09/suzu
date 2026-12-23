@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/backup/backup_providers.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
+import '../../data/logic/track_number.dart';
 import '../../data/tag_edit/song_tag_row.dart';
 import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
@@ -143,6 +144,7 @@ class TagEditorViewModel extends Notifier<TagEditorState> {
       fileTags: problem == null ? read!.tags : fileTagsFromSongRow(row),
       readProblem: problem,
       pictureCount: problem == null ? read!.pictureCount : 0,
+      disc: discOf(row.trackNumber),
     );
   }
 

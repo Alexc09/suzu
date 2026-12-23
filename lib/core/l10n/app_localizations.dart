@@ -1253,7 +1253,7 @@ abstract class AppLocalizations {
   /// No description provided for @stylesHidLanguage.
   ///
   /// In en, this message translates to:
-  /// **'Hid “{label}”. {count, plural, =1{Its 1 song stays.} other{Its {count} songs stay.}}'**
+  /// **'{count, plural, =0{Hid “{label}”.} =1{Hid “{label}”. Its 1 song stays.} other{Hid “{label}”. Its {count} songs stay.}}'**
   String stylesHidLanguage(String label, int count);
 
   /// No description provided for @stylesEmptyNow.
@@ -1940,7 +1940,7 @@ abstract class AppLocalizations {
   /// **'Couldn\'t check your music. Tap to try again.'**
   String get settingsRescanFailed;
 
-  /// Settings › Library switch row (Android 12+). Shows whether Android's Media management special access is on; a tap opens Android's page for it.
+  /// Settings › Library switch row (Android 12+). On needs Android's Media management special access; switching it on without that opens Android's page.
   ///
   /// In en, this message translates to:
   /// **'Delete without asking'**
@@ -1952,7 +1952,13 @@ abstract class AppLocalizations {
   /// **'Off. Android asks before each delete and each Undo. Allow this app in Media management (Samsung: Manage media).'**
   String get settingsDeleteWithoutAskingOffSubtitle;
 
-  /// Subtitle while Media management is on.
+  /// Subtitle while Media management is on but the user switched Delete without asking off in Suzu.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Suzu asks before each delete.'**
+  String get settingsDeleteWithoutAskingSuzuAsksSubtitle;
+
+  /// Subtitle while it is on (Media management is on too).
   ///
   /// In en, this message translates to:
   /// **'Songs go to the phone’s trash without a pop-up. Undo still brings them back.'**
@@ -1969,12 +1975,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete without asking is on. Deleted songs still go to the phone’s trash.'**
   String get settingsDeleteWithoutAskingTurnedOn;
-
-  /// Snackbar after the user comes back from Android's Media management page having turned the access off.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete without asking is off. Android will ask before each delete.'**
-  String get settingsDeleteWithoutAskingTurnedOff;
 
   /// No description provided for @settingsGroupAi.
   ///
@@ -2017,78 +2017,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI features on'**
   String get settingsAiOnSnack;
-
-  /// No description provided for @settingsImportTags.
-  ///
-  /// In en, this message translates to:
-  /// **'Import saved tags'**
-  String get settingsImportTags;
-
-  /// No description provided for @settingsImportTagsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tags made on a computer, from a file you pick'**
-  String get settingsImportTagsSubtitle;
-
-  /// No description provided for @settingsImporting.
-  ///
-  /// In en, this message translates to:
-  /// **'Importing tags…'**
-  String get settingsImporting;
-
-  /// No description provided for @settingsImportResultTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tags imported'**
-  String get settingsImportResultTitle;
-
-  /// No description provided for @settingsImportMatched.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{No songs on this phone got tags.} =1{1 song got tags.} other{{count} songs got tags.}}'**
-  String settingsImportMatched(int count);
-
-  /// No description provided for @settingsImportUnmatched.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song in the file is not on this phone.} other{{count} songs in the file are not on this phone.}}'**
-  String settingsImportUnmatched(int count);
-
-  /// No description provided for @settingsImportUnmatchedExamples.
-  ///
-  /// In en, this message translates to:
-  /// **'For example:'**
-  String get settingsImportUnmatchedExamples;
-
-  /// No description provided for @settingsImportAmbiguous.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song in the file fits more than one song here, so it was left out.} other{{count} songs in the file fit more than one song here, so they were left out.}}'**
-  String settingsImportAmbiguous(int count);
-
-  /// No description provided for @settingsImportInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 entry in the file was damaged and skipped.} other{{count} entries in the file were damaged and skipped.}}'**
-  String settingsImportInvalid(int count);
-
-  /// No description provided for @settingsImportKept.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song kept the tags made on this phone.} other{{count} songs kept the tags made on this phone.}}'**
-  String settingsImportKept(int count);
-
-  /// No description provided for @settingsImportNotTagsFile.
-  ///
-  /// In en, this message translates to:
-  /// **'This file isn\'t a saved-tags file, or it is damaged. Nothing was changed.'**
-  String get settingsImportNotTagsFile;
-
-  /// No description provided for @settingsImportUnreadable.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t read this file. Nothing was changed.'**
-  String get settingsImportUnreadable;
 
   /// No description provided for @settingsGroupLook.
   ///
@@ -3431,19 +3359,19 @@ abstract class AppLocalizations {
   /// A smart playlist rule's field, as the Add a rule sheet and the rule sheet's title name it.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{Tempo (BPM)} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} progression{Chord progression} year{Release year} plays{Play count} liked{Favourite} other{Rating}}'**
+  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{Tempo (BPM)} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} progression{Chord progression} year{Release year} length{Length} plays{Play count} liked{Favourite} other{Rating}}'**
   String smartFieldName(String field);
 
   /// A rule's field at the start of the rule in plain words (BPM below 100, Played more than 10 times) and on the operator chips.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{BPM} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} progression{Chord progression} year{Year} plays{Played} liked{Favourite} other{Rating}}'**
+  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{BPM} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} progression{Chord progression} year{Year} length{Length} plays{Played} liked{Favourite} other{Rating}}'**
   String smartFieldWord(String field);
 
-  /// How a rule matches, shown in bold inside the rule (Mood is not sad).
+  /// How a rule matches, shown in bold inside the rule (Mood is not sad). 'Longer than' and 'Shorter than' start a rule on the song length: Longer than 3:00.
   ///
   /// In en, this message translates to:
-  /// **'{op, select, is{is} isNot{is not} has{has} hasNo{has no} isIn{is in} isNotIn{is not in} below{below} orMore{or more} between{between} before{before} from{from} moreThan{more than} other{fewer than}}'**
+  /// **'{op, select, is{is} isNot{is not} has{has} hasNo{has no} isIn{is in} isNotIn{is not in} below{below} orMore{or more} between{between} before{before} from{from} moreThan{more than} longerThan{Longer than} shorterThan{Shorter than} other{fewer than}}'**
   String smartOpWord(String op);
 
   /// An operator chip on the rule sheet: Mood is not, BPM between.
@@ -3455,7 +3383,7 @@ abstract class AppLocalizations {
   /// The line under each field on the Add a rule sheet.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Like K-pop or Baroque} mood{Relaxed, happy, sad, aggressive, party, acoustic} energy{Calm, steady or energetic} instrument{Piano, synth, drums, guitar, violin} bpm{Like below 100, or 120 or more} key{Like C major} vocals{Has singing, or instrumental} language{Language sung, like Japanese} artist{One or more artists} album{One or more albums} folder{Where the files are} progression{Like 1-5-6-4 · Axis progression} year{Like from 2015} plays{Like more than 10 times} liked{Liked or not} other{Like 4 stars or more}}'**
+  /// **'{field, select, style{Like K-pop or Baroque} mood{Relaxed, happy, sad, aggressive, party, acoustic} energy{Calm, steady or energetic} instrument{Piano, synth, drums, guitar, violin} bpm{Like below 100, or 120 or more} key{Like C major} vocals{Has singing, or instrumental} language{Language sung, like Japanese} artist{One or more artists} album{One or more albums} folder{Where the files are} progression{Like 1-5-6-4 · Axis progression} year{Like from 2015} length{Like shorter than 5:00} plays{Like more than 10 times} liked{Liked or not} other{Like 4 stars or more}}'**
   String smartFieldSub(String field);
 
   /// No description provided for @smartEnergyValue.
@@ -3541,6 +3469,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{number} or more'**
   String smartOrMoreValue(int number);
+
+  /// A Length rule with both limits: Length 3:00 to 5:00.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String smartLengthRange(String from, String to);
+
+  /// Above the Length rule's slider while both handles are at the ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Any length'**
+  String get smartLengthAny;
+
+  /// Under the right end of the Length rule's slider: 1:00:00 and more.
+  ///
+  /// In en, this message translates to:
+  /// **'{time}+'**
+  String smartLengthAndMore(String time);
+
+  /// Screen reader value of the Length slider's left handle at its end.
+  ///
+  /// In en, this message translates to:
+  /// **'No shortest length'**
+  String get smartLengthNoShortest;
+
+  /// Screen reader value of the Length slider's right handle at its end.
+  ///
+  /// In en, this message translates to:
+  /// **'No longest length'**
+  String get smartLengthNoLongest;
+
+  /// Part of a length for the screen reader: 1 hour 5 minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour} other{{hours} hours}}'**
+  String smartSpokenHours(int hours);
+
+  /// Part of a length for the screen reader: 3 minutes 30 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String smartSpokenMinutes(int minutes);
+
+  /// Part of a length for the screen reader: 3 minutes 30 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{1 second} other{{seconds} seconds}}'**
+  String smartSpokenSeconds(int seconds);
 
   /// No description provided for @smartEditRules.
   ///
@@ -3865,6 +3841,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick a number to see how many songs match'**
   String get smartPickNumberToCount;
+
+  /// No description provided for @smartPickLengthToCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Move a handle to see how many songs match'**
+  String get smartPickLengthToCount;
 
   /// No description provided for @smartCancel.
   ///
@@ -6764,10 +6746,10 @@ abstract class AppLocalizations {
   /// **'Needs AI features. They are off in Settings.'**
   String get shuffleSimilarityAiOff;
 
-  /// Why Shuffle by similarity can't be picked: no song in the library has AI tags (milestone 1 gets them by importing saved tags).
+  /// Why Shuffle by similarity can't be picked: no song in the library has AI tags and song analysis is not running.
   ///
   /// In en, this message translates to:
-  /// **'Needs song analysis. No songs are analysed yet. Import saved tags in Settings.'**
+  /// **'Needs song analysis. No songs are analysed yet. Start it in Settings.'**
   String get shuffleSimilarityNoSongsAnalysed;
 
   /// Why Shuffle by similarity can't be picked yet: no song has AI tags, but on-phone analysis is running (or waiting for charging).
@@ -7061,7 +7043,7 @@ abstract class AppLocalizations {
   /// No description provided for @tagFamilyMoodRule.
   ///
   /// In en, this message translates to:
-  /// **'A mood shows when the AI is at least {percent}% sure. The strongest of the first four always shows.'**
+  /// **'A mood shows when the AI is at least {percent}% sure. The strongest of the first four always shows. A song that is both Sad and Relaxed shows only Sad.'**
   String tagFamilyMoodRule(int percent);
 
   /// Wrong mood? sheet: heading above the six switches.
@@ -7321,6 +7303,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{why, select, failed{The song may be silent, too short or damaged.} other{Suzu measures it when it analyses the song.}} Loudness levelling is off for {output}, so it doesn’t change this song.'**
   String songInfoLoudnessUnknownOff(String why, String output);
+
+  /// Small note under the sentence while the switch Soften loud parts (soundSoftening) is on: the sentence only says what levelling does to the whole song.
+  ///
+  /// In en, this message translates to:
+  /// **'“Soften loud parts” also turns down any loud parts in it.'**
+  String get songInfoLoudnessSoftening;
 
   /// Small note in the Loudness card, like the caption of the loudness target on the equalizer page.
   ///
@@ -10232,6 +10220,18 @@ abstract class AppLocalizations {
   /// **'In LUFS, the unit for how loud a song sounds on average.'**
   String get soundTargetCaption;
 
+  /// Switch below the loudness target, only while levelling is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Soften loud parts'**
+  String get soundSoftening;
+
+  /// Subtitle of that switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns down the loud parts inside a song, so they stand out less'**
+  String get soundSofteningSubtitle;
+
   /// Footer of the Sound page.
   ///
   /// In en, this message translates to:
@@ -12566,6 +12566,30 @@ abstract class AppLocalizations {
   /// **'Delete from phone'**
   String get deleteFromPhone;
 
+  /// Title of Suzu's own question before one song is deleted (Delete without asking is off and Android does not ask).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{title}”?'**
+  String deleteConfirmTitleOne(String title);
+
+  /// The same question for several songs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete this song?} other{Delete {count} songs?}}'**
+  String deleteConfirmTitleMany(int count);
+
+  /// Text of Suzu's own question before a delete.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The song goes to the phone’s trash and stays there for 30 days.} other{The songs go to the phone’s trash and stay there for 30 days.}}'**
+  String deleteConfirmBody(int count);
+
+  /// Closes the question; nothing is deleted. The other button is selectionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get deleteConfirmCancel;
+
   /// Undo card (one-line and timer styles): the bold first word.
   ///
   /// In en, this message translates to:
@@ -12794,7 +12818,7 @@ abstract class AppLocalizations {
   /// **'Save changes'**
   String get addToPlaylistSaveChanges;
 
-  /// Message after adding one song; where is addToPlaylistQuoted, Favourites, addToPlaylistTwo or addToPlaylistCount.
+  /// Message after adding one song, or several songs to several playlists that had some of them already; where is addToPlaylistQuoted, Favourites, addToPlaylistTwo or addToPlaylistCount.
   ///
   /// In en, this message translates to:
   /// **'Added to {where}'**
@@ -13043,7 +13067,7 @@ abstract class AppLocalizations {
   /// Usual names of well-known chord progressions; the ids are in assets/config/chord_progressions.json.
   ///
   /// In en, this message translates to:
-  /// **'{id, select, axis{Axis progression} fifties{50s progression} komuro{Komuro progression} turnaround{Turnaround} circleOfFifths{Circle of fifths} twoFiveOne{Two-five-one} threeChords{Three-chord trick} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us} andalusian{Andalusian cadence} canon{Pachelbel’s Canon} mixolydian{Mixolydian vamp} twelveBarBlues{12-bar blues} other{}}'**
+  /// **'{id, select, axis{Axis progression} fifties{50s progression} komuro{Komuro progression} turnaround{Turnaround} circleOfFifths{Circle of fifths} twoFiveOne{Two-five-one} threeChords{Three-chord trick} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us} andalusian{Andalusian cadence} canon{Pachelbel’s Canon} mixolydian{Mixolydian vamp} twelveBarBlues{12-bar blues} hopscotch{Hopscotch progression} marioCadence{Mario cadence} junjo{Junjo progression} ragtime{Ragtime progression} backdoor{Backdoor progression} dameronTurnaround{Tadd Dameron turnaround} coltraneChanges{Coltrane changes} minorTwoFiveOne{Minor two-five-one} aeolianShuttle{Aeolian shuttle} lament{Lament} extendedPlagal{Extended plagal progression} minorBlues{Minor blues} eightBarBlues{8-bar blues} sixteenBarBlues{16-bar blues} other{}}'**
   String chordProgressionName(String id);
 
   /// Under the chords, between the song's times, in Filter songs and in smart playlist rules.

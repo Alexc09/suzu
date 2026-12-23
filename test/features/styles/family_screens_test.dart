@@ -166,6 +166,32 @@ void main() {
     });
   }
 
+  testWidgets('a mood and an instrument emptied with "Not …" keep their chips', (tester) async {
+    await show(
+      tester,
+      app(const LibraryPage(stylesTab: StylesTabSliver(), initialTab: LibraryTab.styles)),
+    );
+    final container = ProviderScope.containerOf(tester.element(find.byType(LibraryPage)));
+    await tester.runAsync(() async {
+      final state = await container.read(stylesStateProvider.future);
+      for (final key in [const LabelKey(LabelKind.mood, 'party'), piano]) {
+        for (final songId in state.songIdsOf(key)) {
+          await container.read(stylesActionsProvider).removeSong(songId, key);
+        }
+      }
+    });
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.text('Moods and instruments'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
+    for (final label in ['Acoustic  3', 'Party  0', 'Piano  0']) {
+      expect(chipLabelled(label, StylesTagChip), findsOneWidget, reason: label);
+    }
+  });
+
   testWidgets('Pick labels marks each row Style or Mood', (tester) async {
     await show(tester, app(opener(showLabelPickerSheet)));
     await tester.tap(find.text('Open'));

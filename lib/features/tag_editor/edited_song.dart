@@ -18,6 +18,7 @@ class EditedSong {
     required this.fileTags,
     this.readProblem,
     this.pictureCount = 0,
+    this.disc = 0,
   });
 
   final int songId;
@@ -42,6 +43,9 @@ class EditedSong {
 
   /// How many pictures (covers) the file holds.
   final int pictureCount;
+
+  /// The disc of the song's album, from the database (0: none). The editor doesn't change it.
+  final int disc;
 
   bool get hasCover => pictureCount > 0;
 
@@ -71,6 +75,7 @@ class EditedSong {
       other.mediaStoreId == mediaStoreId &&
       other.readProblem == readProblem &&
       other.pictureCount == pictureCount &&
+      other.disc == disc &&
       const DeepCollectionEquality().equals(other.fileTags, fileTags);
 
   @override
