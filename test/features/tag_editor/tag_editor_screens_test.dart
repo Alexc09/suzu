@@ -16,6 +16,7 @@ import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 import 'package:music_player/platform/tag_editor_service.dart';
 
+import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 import 'tag_editor_test_kit.dart';
 
@@ -156,6 +157,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Alpha & Beta'), findsOneWidget);
     expect(find.text('Artists · 2'), findsNothing);
+  });
+
+  testWidgets('a double tap on Remove of the title\'s suggestion changes only the title', (
+    tester,
+  ) async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['Night Bus (Official Video)'],
+        'ARTIST': ['Alpha & Beta'],
+      },
+    ]);
+    await openEditor(tester, ids);
+    final remove = find.text('Remove');
+    // The artist's button, brought to where the finger is: how far it moves depends on the text.
+    final before = tester.getCenter(find.text('Split into 2 artists')).dy;
+    await tapAtTime(tester, tester.getCenter(remove), const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    final split = tester.getCenter(find.text('Split into 2 artists'));
+    expect(split.dy, lessThan(before));
+    await tapAtTime(tester, split, const Duration(milliseconds: 1160));
+    await tester.pumpAndSettle();
+    expect(find.text('Artists · 2'), findsNothing);
+    expect(find.text('Changed'), findsOneWidget);
   });
 
   for (final songCount in [1, 2]) {

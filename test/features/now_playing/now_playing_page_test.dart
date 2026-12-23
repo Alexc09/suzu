@@ -33,6 +33,7 @@ import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/providers.dart';
 
+import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
 import '../delete_test_kit.dart';
@@ -1020,6 +1021,35 @@ void main() {
     await tester.ensureVisible(find.text('Wrong?').first);
     await tester.tap(find.text('Wrong?').first);
     expect(host.wrongTagCalls, [(ids[0], LabelField.style), (ids[0], LabelField.vocals)]);
+    await finish(tester);
+  });
+
+  testWidgets('a double tap opens or closes the "Wrong tag?" view and presses nothing in it', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tapText(tester, 'Song info');
+    final wrong = find.text('Wrong?').first;
+    await tester.ensureVisible(wrong);
+    await tester.pump();
+    final wrongPlace = tester.getCenter(wrong);
+    await tapAtTime(tester, wrongPlace, const Duration(seconds: 1));
+    await tester.pump();
+    // The stand-in's one button is not where the finger is; the real view has its choices there.
+    final back = tester.getCenter(find.text(fakeFixViewBack));
+    await tapAtTime(tester, back, const Duration(milliseconds: 1160));
+    await tester.pump();
+    expect(find.text(fakeFixViewBack), findsOneWidget);
+
+    await tapAtTime(tester, back, const Duration(seconds: 2));
+    await tester.pump();
+    expect(find.text(fakeFixViewBack), findsNothing);
+    await tapAtTime(tester, wrongPlace, const Duration(milliseconds: 2160));
+    await tester.pump();
+    expect(find.text(fakeFixViewBack), findsNothing);
     await finish(tester);
   });
 

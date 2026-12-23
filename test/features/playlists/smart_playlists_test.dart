@@ -24,6 +24,7 @@ import 'package:music_player/features/playlists/smart/smart_widgets.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 
+import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
 import 'playlist_test_kit.dart';
@@ -330,6 +331,29 @@ void main() {
       // Both pages show it while one leaves: here neither lies in the shell's Scaffold.
       expect(find.text('Saved “Calm”', skipOffstage: false), findsWidgets);
       expect(find.text('Calm'), findsWidgets); // the song page's new title
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('a double tap on × removes one rule', (tester) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm band': [madeUpBand, relaxed],
+        },
+      );
+      await tester.pumpWidget(app(db));
+      await settleSmart(tester);
+      await scrollTo(tester, find.text('Calm band'));
+      await tester.tap(find.text('Calm band'));
+      await settleSmart(tester);
+      await tester.tap(find.text('Edit rules'));
+      await settleSmart(tester);
+      final remove = find.byTooltip(RegExp('^Remove rule'));
+      expect(remove, findsNWidgets(2));
+      await doubleTap(tester, remove.first);
+      await settleSmart(tester);
+      expect(remove, findsOneWidget);
       await closeDatabase(tester, db);
     });
 

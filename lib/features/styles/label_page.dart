@@ -9,6 +9,7 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/widgets/double_tap_guard.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
@@ -230,6 +231,7 @@ class LabelPage extends ConsumerWidget {
                 style: PillButtonStyle.outline,
                 isSmall: true,
                 onPressed: () async {
+                  DoubleTapGuard.ignoreSecondTap(context);
                   await ref.read(stylesActionsProvider).putBack(fix);
                   if (context.mounted) {
                     showAppSnackBar(context, message: l10n.stylesPutBackIn(name));

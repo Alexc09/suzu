@@ -15,6 +15,7 @@ import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/enums.dart';
 
+import '../../core/widgets/double_tap_guard.dart';
 import 'label_page.dart';
 import 'label_picker_sheet.dart';
 import 'label_row.dart';
@@ -315,6 +316,7 @@ class _HiddenRow extends ConsumerWidget {
             ),
             TextButton(
               onPressed: () async {
+                DoubleTapGuard.ignoreSecondTap(context);
                 await ref.read(stylesActionsProvider).showAgain(labelKey);
                 if (context.mounted) {
                   showAppSnackBar(

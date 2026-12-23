@@ -8,6 +8,9 @@ import 'package:music_player/core/selection/song_selection.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/data/repositories/labels_repository.dart';
 import 'package:music_player/data/settings/default_pins.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
@@ -22,6 +25,7 @@ import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
 
+import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
 import '../analysis_fakes.dart';
@@ -298,6 +302,56 @@ void main() {
     expect(find.text('Removed from K-pop'), findsOneWidget);
     expect(find.text('You said: not K-pop'), findsOneWidget);
     expect(find.text('Put back'), findsOneWidget);
+  });
+
+  testWidgets('a double tap on "Put back" puts one song back', (tester) async {
+    await show(tester, app(const LabelPage(labelKey: kpop)));
+    final actions = ProviderScope.containerOf(
+      tester.element(find.byType(LabelPage)),
+    ).read(stylesActionsProvider);
+    await tester.runAsync(() async {
+      // A third K-pop song.
+      await seedAnalysis(
+        db,
+        seededIds[3],
+        embedding: axisEmbedding(0, Random(2)),
+        languageCode: 'ko',
+      );
+      for (final id in [seededIds[1], seededIds[3]]) {
+        await actions.removeSong(id, kpop);
+      }
+    });
+    await settle(tester);
+    expect(find.text('Put back'), findsNWidgets(2));
+    // The song goes back into the list above, so the other removed song comes down to the finger.
+    await doubleTap(tester, find.text('Put back').last);
+    await settle(tester);
+    expect(find.text('Put back'), findsOneWidget);
+  });
+
+  testWidgets('a double tap on "Show again" shows one hidden style again', (tester) async {
+    await tester.runAsync(() async {
+      for (final (field, label) in [
+        (LabelField.style, kpop.label),
+        (LabelField.style, 'Electronic---Ambient'),
+        (LabelField.language, 'ja'),
+      ]) {
+        await LabelsRepository(db, DateTime.now, const LabelTuning()).addFix(
+          UserLabelFix(songId: null, field: field, action: LabelFixAction.hide, value: label),
+        );
+      }
+    });
+    await show(tester, app(stylesTab));
+    final again = find.text('Show again');
+    await tester.scrollUntilVisible(again.first, 200, scrollable: find.byType(Scrollable).last);
+    await settle(tester);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -400));
+    await settle(tester);
+    expect(again, findsNWidgets(3));
+    // At the end of the page the row above comes down to the finger.
+    await doubleTap(tester, again.last);
+    await settle(tester);
+    expect(again, findsNWidgets(2));
   });
 
   testWidgets('label page: a long-press starts selection and opens no menu', (tester) async {

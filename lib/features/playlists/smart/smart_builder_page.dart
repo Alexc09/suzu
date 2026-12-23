@@ -6,6 +6,7 @@ import '../../../core/settings/ai_enabled.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/double_tap_guard.dart';
 import '../../../core/widgets/own_route.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/option_rows.dart';
@@ -261,6 +262,7 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
   }
 
   void _removeRule(int index) {
+    DoubleTapGuard.ignoreSecondTap(context);
     final l10n = AppLocalizations.of(context);
     final wording = SmartWording(l10n, ref.read(allProgressionsProvider));
     final viewModel = ref.read(_provider.notifier);

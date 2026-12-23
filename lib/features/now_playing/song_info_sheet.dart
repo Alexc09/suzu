@@ -10,6 +10,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/double_tap_guard.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/sheet_message.dart';
 import '../../data/database/enums.dart';
@@ -66,16 +67,20 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
 
   int get songId => widget.songId;
 
-  void _closeFixView() => setState(() => _fixView = null);
+  void _showFixView(Widget? view) {
+    // Song info and a "Wrong tag?" view take each other's place.
+    DoubleTapGuard.ignoreSecondTap(context);
+    setState(() => _fixView = view);
+  }
 
-  void _fixTag(LabelField field) => setState(
-    () => _fixView = ref
-        .read(nowPlayingHostProvider)
-        .wrongTagView(context, songId, field, onClose: _closeFixView),
+  void _closeFixView() => _showFixView(null);
+
+  void _fixTag(LabelField field) => _showFixView(
+    ref.read(nowPlayingHostProvider).wrongTagView(context, songId, field, onClose: _closeFixView),
   );
 
-  void _fixFamily(TagFamily family, {String? tappedTag}) => setState(
-    () => _fixView = ref
+  void _fixFamily(TagFamily family, {String? tappedTag}) => _showFixView(
+    ref
         .read(nowPlayingHostProvider)
         .wrongFamilyTagView(context, songId, family, tappedTag: tappedTag, onClose: _closeFixView),
   );

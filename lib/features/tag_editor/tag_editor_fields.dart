@@ -5,6 +5,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/double_tap_guard.dart';
 import '../../core/widgets/pill_button.dart';
 import 'tag_edit_plan.dart';
 import 'tag_editor_style.dart';
@@ -157,6 +158,12 @@ class _FieldState extends State<_Field> {
     ];
   }
 
+  /// For a suggestion's button: the suggestion goes, and what is below it moves up.
+  void _swap(VoidCallback change) {
+    DoubleTapGuard.ignoreSecondTap(context);
+    change();
+  }
+
   Widget? _titleSuggestion(AppLocalizations l10n) {
     final suggestion = logic.titleSuggestion;
     if (suggestion == null) return null;
@@ -168,7 +175,7 @@ class _FieldState extends State<_Field> {
         style: PillButtonStyle.tonal,
         isSmall: true,
         height: tagEditorButtonHeight,
-        onPressed: viewModel.removeTitleJunk,
+        onPressed: () => _swap(viewModel.removeTitleJunk),
       ),
     );
   }
@@ -203,7 +210,7 @@ class _FieldState extends State<_Field> {
         style: PillButtonStyle.tonal,
         isSmall: true,
         height: tagEditorButtonHeight,
-        onPressed: () => viewModel.split(field),
+        onPressed: () => _swap(() => viewModel.split(field)),
       ),
     );
   }
@@ -219,7 +226,7 @@ class _FieldState extends State<_Field> {
             ? l10n.tagEditorWillSplitArtists(count)
             : l10n.tagEditorWillSplitGenres(count),
         action: TextButton(
-          onPressed: () => viewModel.setSplitEach(field, isOn: false),
+          onPressed: () => _swap(() => viewModel.setSplitEach(field, isOn: false)),
           child: Text(l10n.tagEditorDontSplit),
         ),
       );
@@ -238,7 +245,7 @@ class _FieldState extends State<_Field> {
         style: PillButtonStyle.tonal,
         isSmall: true,
         height: tagEditorButtonHeight,
-        onPressed: () => viewModel.setSplitEach(field, isOn: true),
+        onPressed: () => _swap(() => viewModel.setSplitEach(field, isOn: true)),
       ),
     );
   }
@@ -263,7 +270,7 @@ class _FieldState extends State<_Field> {
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton(
-              onPressed: () => viewModel.join(field),
+              onPressed: () => _swap(() => viewModel.join(field)),
               child: Text(l10n.tagEditorJoin),
             ),
           ),
