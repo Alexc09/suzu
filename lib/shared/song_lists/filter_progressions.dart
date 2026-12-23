@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../data/chords/library_progressions.dart';
 import '../../data/chords/library_progressions_repository.dart';
+import '../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
 import '../../data/logic/song_filter.dart';
-import '../../data/providers.dart' show knownProgressionsProvider;
 import 'filter_parts.dart';
 import 'progression_words.dart';
 import 'song_filter_scope.dart';
@@ -46,7 +46,7 @@ class _FilterProgressionGroupState extends ConsumerState<FilterProgressionGroup>
     final l10n = AppLocalizations.of(context);
     final FilterProgressionGroup(:selection, :counts, :progressions, :notifier, :isInPlaylist) =
         widget;
-    final known = ref.watch(knownProgressionsProvider);
+    final known = ref.watch(allProgressionsProvider);
     String lineOf(String name) => progressionLine(l10n, name, known);
     final shown = _order.withNew(
       // A picked one stays, so it can be taken off, also when its last song is gone.

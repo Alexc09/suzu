@@ -9885,6 +9885,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'This version of Suzu doesn’t know the chord progression in the rules. Update Suzu, or pick another one.';
 
   @override
+  String get progressionDeletedRule =>
+      'Each chord progression in the rule was deleted, so no songs match. Pick another one.';
+
+  @override
+  String get progressionDeletedFilter =>
+      'Each chord progression you picked was deleted, so no songs match.';
+
+  @override
+  String get progressionDeleted => 'Deleted progression';
+
+  @override
+  String progressionMajorStep(String step) {
+    return 'major $step';
+  }
+
+  @override
+  String progressionMinorStep(String step) {
+    return 'minor $step';
+  }
+
+  @override
   String get progressionUnknown => 'Unknown progression';
 
   @override

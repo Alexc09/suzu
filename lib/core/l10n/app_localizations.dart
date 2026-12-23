@@ -13670,6 +13670,36 @@ abstract class AppLocalizations {
   /// **'This version of Suzu doesn’t know the chord progression in the rules. Update Suzu, or pick another one.'**
   String get progressionUnknownRule;
 
+  /// In place of the songs of a smart playlist whose rule 'Chord progression' ('is' or 'is not') only names the user's own progressions that they deleted since.
+  ///
+  /// In en, this message translates to:
+  /// **'Each chord progression in the rule was deleted, so no songs match. Pick another one.'**
+  String get progressionDeletedRule;
+
+  /// In place of the songs of a list, when Filter songs asks only for the user's own chord progressions that they deleted since.
+  ///
+  /// In en, this message translates to:
+  /// **'Each chord progression you picked was deleted, so no songs match.'**
+  String get progressionDeletedFilter;
+
+  /// In place of the name of one of the user's own chord progressions that they deleted, while a rule or filter still has it.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted progression'**
+  String get progressionDeleted;
+
+  /// After the numbers, in place of a name, for one of two common loops whose numbers are the same: '1-3-6-4 · major 3'. The chord on step 3 is a major chord.
+  ///
+  /// In en, this message translates to:
+  /// **'major {step}'**
+  String progressionMajorStep(String step);
+
+  /// The other one: '1-3-6-4 · minor 3'.
+  ///
+  /// In en, this message translates to:
+  /// **'minor {step}'**
+  String progressionMinorStep(String step);
+
   /// A chord progression picked in a smart playlist by another version of the app, which this one does not know.
   ///
   /// In en, this message translates to:

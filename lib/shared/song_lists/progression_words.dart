@@ -1,36 +1,70 @@
 import '../../core/l10n/app_localizations.dart';
 import '../../data/chords/known_progressions.dart';
+import '../../data/chords/own_progression.dart' show isOwnProgressionId;
 
 KnownProgression? _progressionOf(String id, List<KnownProgression> known) =>
     known.where((progression) => progression.name == id).firstOrNull;
 
-/// False for one that a newer version of the app saved in a rule.
+/// False for one that a newer version of the app saved in a rule, and for a deleted one of the user.
 bool isKnownProgression(AppLocalizations l10n, String id, List<KnownProgression> known) =>
     _progressionOf(id, known) != null || l10n.chordProgressionName(id).isNotEmpty;
 
-/// "Axis progression" for the id "axis"; null for a common loop without a usual name.
-String? _nameOf(AppLocalizations l10n, String id, KnownProgression? progression) {
-  if (progression?.hasUsualName == false) return null;
+/// The user deleted it, but a rule or filter still holds it. [all] has the user's own ones too.
+bool isDeletedProgression(String id, List<KnownProgression> all) =>
+    isOwnProgressionId(id) && _progressionOf(id, all) == null;
+
+/// "Axis progression" for the id "axis", or the user's own name; null for a common loop without a usual
+/// name whose numbers no other loop has.
+String? _nameOf(AppLocalizations l10n, String id, List<KnownProgression> known) {
+  final progression = _progressionOf(id, known);
+  if (progression?.ownName case final ownName?) return ownName;
+  if (progression?.hasUsualName == false) return _differenceOf(l10n, progression!, known);
+  if (isDeletedProgression(id, known)) return l10n.progressionDeleted;
   final words = l10n.chordProgressionName(id);
   return words.isEmpty ? l10n.progressionUnknown : words;
+}
+
+/// "major 3" for the common loop 1-3-6-4 when another one is 1-3m-6-4: the numbers leave out what is
+/// minor, so both read the same.
+String? _differenceOf(AppLocalizations l10n, KnownProgression loop, List<KnownProgression> known) {
+  final twin = known
+      .where(
+        (other) =>
+            !other.isOwn &&
+            !other.hasUsualName &&
+            other.name != loop.name &&
+            other.numbers == loop.numbers,
+      )
+      .firstOrNull;
+  if (twin == null) return null;
+  for (final (index, step) in loop.steps.indexed) {
+    if (step.isMinor == twin.steps[index].isMinor) continue;
+    final number = stepNumber(step.semitones);
+    return switch (step.isMinor) {
+      true => l10n.progressionMinorStep(number),
+      false => l10n.progressionMajorStep(number),
+      null => null,
+    };
+  }
+  return null;
 }
 
 /// "1-5-6-4 · Axis progression", or only "1-4-6-5" for a loop without a usual name: the numbers as it is
 /// usually written. One name can stand for several starting chords; the first of them in [known] counts.
 String progressionLine(AppLocalizations l10n, String id, List<KnownProgression> known) {
   final usual = _progressionOf(id, known);
-  final name = _nameOf(l10n, id, usual);
+  final name = _nameOf(l10n, id, known);
   if (usual == null) return name!;
   return name == null ? usual.numbers : l10n.chordProgressionLine(usual.numbers, name);
 }
 
 /// [progressionLine] for the screen reader: "1, flat 7, 4, Mixolydian vamp".
-String spokenProgressionLine(AppLocalizations l10n, String id, List<KnownProgression> known) {
-  final usual = _progressionOf(id, known);
-  return spokenProgression(l10n, [
-    for (final step in usual?.steps ?? const <KnownStep>[]) stepNumber(step.semitones),
-  ], _nameOf(l10n, id, usual));
-}
+String spokenProgressionLine(AppLocalizations l10n, String id, List<KnownProgression> known) =>
+    spokenProgression(
+      l10n,
+      _progressionOf(id, known)?.numbers.split('-') ?? const [],
+      _nameOf(l10n, id, known),
+    );
 
 /// "1, flat 7, 4, Mixolydian vamp", or only the numbers.
 String spokenProgression(AppLocalizations l10n, Iterable<String> numbers, String? name) => [
