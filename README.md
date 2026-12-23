@@ -16,6 +16,14 @@
   <img src="docs/images/hero.webp" alt="Three screens of Suzu: Home with recently played covers, the Now playing page with a sunset cover, and a playlist called Last train home with four covers across its top.">
 </p>
 
+## Sound familiar?
+
+- **Ads and sign-ups, just to play your own files?** Suzu has no ads and no account, and your music plays offline.
+- **Playlists you have to keep up by hand?** Set the rules once, and new songs that fit join by themselves.
+- **Can't remember a song's name, only its mood?** Suzu listens to your songs, so you can search for happy, relaxed or party ones.
+- **Reaching for the volume button between songs?** Loudness levelling plays them at a similar volume.
+- **Equalizer and effects behind a paywall?** In Suzu they are all there, free and open source.
+
 ## Smart tagging.
 
 Suzu uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB across 12 models) to analyze each song once and note the style, mood, tempo, key, instruments, and whether anyone sings. 
@@ -58,7 +66,7 @@ Already have the lyrics? Suzu also shows lyrics that are saved inside the music 
 
 ## Play along with chords.
 
-See the chords as the song plays, with shapes for guitar, ukulele, bass or piano. Pick Shapes in Big chord, Cards or Table style, or Overview for just the chord names. The chords follow your speed and pitch, and with a capo they show the shapes you hold. Your phone works them out with one of two models: Fast uses [ChordMini BTC](https://github.com/ptnghia-j/ChordMini) (MIT) for basic chords in seconds, and Detailed uses [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) (code MIT, weights CC BY-NC 4.0) for more chord types and slash chords in a few minutes. The beats come from Essentia, the models run with [ONNX Runtime](https://onnxruntime.ai), and the chords are saved, so each song is analysed only once. You can also work out the chords of all your songs in one go from Settings.
+Want to play a song but don't know its chords? See the chords as the song plays, with shapes for guitar, ukulele, bass or piano. Pick Shapes in Big chord, Cards or Table style, or Overview for just the chord names. The chords follow your speed and pitch, and with a capo they show the shapes you hold. Your phone works them out with one of two models: Fast uses [ChordMini BTC](https://github.com/ptnghia-j/ChordMini) (MIT) for basic chords in seconds, and Detailed uses [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) (code MIT, weights CC BY-NC 4.0) for more chord types and slash chords in a few minutes. The beats come from Essentia, the models run with [ONNX Runtime](https://onnxruntime.ai), and the chords are saved, so each song is analysed only once. You can also work out the chords of all your songs in one go from Settings.
 
 When a song keeps repeating the same few chords, Suzu shows them as numbers that work in any key, with a name when it is a
 well-known one, such as "1-5-6m-4 · Axis progression". It shows under the seek bar and in "Chords of this song". You can
@@ -117,7 +125,7 @@ Your stats show the last four weeks: how long you listened, when, and to whom. T
 
 ## Skip the quiet and the noise.
 
-Trim songs with a built-in waveform editor that directly edits your files. MP3, WAV,
+A song that starts with a long silence, or ends in a minute of applause? Trim songs with a built-in waveform editor that directly edits your files. MP3, WAV,
 M4A (AAC), FLAC, Ogg Vorbis and Opus files are cut without encoding them again, so the sound
 stays the same.
 
