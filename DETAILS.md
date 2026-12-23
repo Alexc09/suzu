@@ -238,7 +238,7 @@ Both models run under ONNX Runtime. The user picks Fast or Detailed in the app, 
 a running Detailed song pauses for it and goes on after. If Android stops the work, a Detailed song goes on from its
 finished windows. Chords that finish while the app is closed are kept in memory and saved when it opens again; if Android
 ended the process first, they are worked out again on the next press. Results are saved per song and model (table `SongChordResults`), together with the model's version
-and the song's length. A trimmed song has another length, so its chords are made again.
+and the song's length. A trim deletes the song's chords, so they are made again.
 
 **All songs at once** (`K/analysis/chords/library/`, `lib/data/library_chords/`, `lib/features/settings/all_chords/`):
 Settings > AI features > "Analyse chords for all songs" works out the Fast or Detailed chords of every song that has none

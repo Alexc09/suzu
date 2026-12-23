@@ -25,6 +25,7 @@ import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 import 'package:music_player/platform/trim_service.dart';
 
+import '../../data/chords/library_progressions_kit.dart';
 import '../../data/test_kit.dart';
 
 /// What the analysis job is told about changed files.
@@ -197,9 +198,14 @@ void main() {
 
   test('a short cut, which a scan takes for the same song anyway, is measured again too', () async {
     await setTempoVersion();
+    for (final id in ids) {
+      await seedChords(db, id, 'C G Am F');
+    }
     await trim(seconds: 1, isEndedAfterCut: true);
     await scan([cut(durationMs: 199000), scannedSong(2)]);
     expect(await songOne(), ('Pop---K-pop', 0, null, 199000));
+    // The old chords would come a second late.
+    expect([for (final row in await db.select(db.songChordResults).get()) row.songId], [ids[1]]);
   });
 
   test('the note waits while Android still gives the old facts, or none', () async {

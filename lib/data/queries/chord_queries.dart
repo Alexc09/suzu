@@ -21,6 +21,10 @@ class ChordQueries extends DatabaseAccessor<AppDatabase> with _$ChordQueriesMixi
   Future<void> saveAll(List<SongChordResultsCompanion> rows) =>
       batch((batch) => batch.insertAll(songChordResults, rows, mode: InsertMode.insertOrReplace));
 
+  /// What was worked out from the chords (`song_progression_results`) goes with them.
+  Future<void> deleteOf(int songId) =>
+      (delete(songChordResults)..where((row) => row.songId.equals(songId))).go();
+
   Stream<ChordModel?> watchPick(int songId) =>
       (select(songChordPicks)..where((row) => row.songId.equals(songId)))
           .map((row) => row.model)
