@@ -13,12 +13,20 @@ fun interface ChordNetwork {
  * settings of its README, but chords keep their own start times: less smoothing, frames centred on their
  * time, and changes moved to a beat or half beat nearby.
  *
- * Push the song's mono sound at [SAMPLE_RATE] into [push], then call [finish] and [find].
+ * Push the song's mono sound at [SAMPLE_RATE] into [push], then call [finish] and [find]. Call [listen] after each push
+ * and [settle] when more beats are known, and the memory stays the same for a song of any length; the chords do too.
  */
 class FastChords {
     private val features = FrameTable(FEATURE_BINS)
     private val notes = NoteTable()
     private var samples = 0L
+
+    /** The best class of each frame that the network is done with. */
+    private var labels = IntArray(FIRST_LABELS)
+    private var nextWindow = 0
+
+    /** The scores of the last window's second half, which the next window adds to. */
+    private var carried = FloatArray(STRIDE * CLASSES)
 
     private val cqt = ConstantQ(SAMPLE_RATE, HOP, FEATURE_OCTAVES, FEATURE_BINS / FEATURE_OCTAVES) { frame, firstBin, values, count ->
         for (i in 0 until count) features.set(frame, firstBin + i, ln(values[i] + LOG_FLOOR))
@@ -35,6 +43,15 @@ class FastChords {
         notes.finish()
     }
 
+    /** Runs the network over the sound that is there. */
+    fun listen(network: ChordNetwork) {
+        // The song's last window is another one: it has the song's end and gives all its rows. So only with sound after it.
+        while (cqt.completeFrames > nextWindow * STRIDE + WINDOW_FRAMES) runWindow(network, Int.MAX_VALUE, isLast = false)
+    }
+
+    /** [beats] are the first ones of the song and will not change any more. */
+    fun settle(beats: DoubleArray) = notes.rememberChanges(ChordTiming.grid(beats))
+
     /** [onWindow] gets the part of the network's work that is done; it may throw to stop. */
     fun find(network: ChordNetwork, beats: DoubleArray, onWindow: (Double) -> Unit): List<SongChord> {
         val seconds = samples.toDouble() / SAMPLE_RATE
@@ -49,25 +66,29 @@ class FastChords {
         val frames = cqt.frameCount
         val padded = (frames + WINDOW_FRAMES - 1) / WINDOW_FRAMES * WINDOW_FRAMES
         val windows = if (frames == 0) 0 else (padded - WINDOW_FRAMES) / STRIDE + 1
-        val labels = IntArray(frames)
-        val window = FloatArray(WINDOW_FRAMES * FEATURE_BINS)
-        // The scores of the window's second half, which the next window adds to.
-        var carried = FloatArray(STRIDE * CLASSES)
-        for (w in 0 until windows) {
-            val start = w * STRIDE
-            for (f in 0 until WINDOW_FRAMES) for (b in 0 until FEATURE_BINS) {
-                // Rows after the song's end are 0 before the scaling, as in ChordMini.
-                val value = if (start + f < frames) features.get(start + f, b) else 0f
-                window[f * FEATURE_BINS + b] = (value - FEATURE_MEAN) / FEATURE_STD
-            }
-            val scores = smooth(network.scores(window))
-            for (i in carried.indices) scores[i] += carried[i]
-            val done = if (w == windows - 1) WINDOW_FRAMES else STRIDE
-            for (f in 0 until minOf(done, frames - start)) labels[start + f] = best(scores, f * CLASSES)
-            carried = scores.copyOfRange(STRIDE * CLASSES, WINDOW_FRAMES * CLASSES)
-            onWindow((w + 1.0) / windows)
+        while (nextWindow < windows) {
+            runWindow(network, frames, isLast = nextWindow == windows - 1)
+            onWindow(nextWindow.toDouble() / windows)
         }
-        return labels
+        return labels.copyOf(frames)
+    }
+
+    private fun runWindow(network: ChordNetwork, frames: Int, isLast: Boolean) {
+        val start = nextWindow * STRIDE
+        val window = FloatArray(WINDOW_FRAMES * FEATURE_BINS)
+        for (f in 0 until WINDOW_FRAMES) for (b in 0 until FEATURE_BINS) {
+            // Rows after the song's end are 0 before the scaling, as in ChordMini.
+            val value = if (start + f < frames) features.get(start + f, b) else 0f
+            window[f * FEATURE_BINS + b] = (value - FEATURE_MEAN) / FEATURE_STD
+        }
+        val scores = smooth(network.scores(window))
+        for (i in carried.indices) scores[i] += carried[i]
+        val done = minOf(if (isLast) WINDOW_FRAMES else STRIDE, frames - start)
+        if (start + done > labels.size) labels = labels.copyOf(2 * labels.size + WINDOW_FRAMES)
+        for (f in 0 until done) labels[start + f] = best(scores, f * CLASSES)
+        carried = scores.copyOfRange(STRIDE * CLASSES, WINDOW_FRAMES * CLASSES)
+        nextWindow++
+        features.forgetBefore(start + STRIDE)
     }
 
     private fun smooth(scores: FloatArray): FloatArray {
@@ -110,6 +131,7 @@ class FastChords {
         private const val HOP = 2048
         private const val FEATURE_OCTAVES = 6
         private const val STRIDE = WINDOW_FRAMES / 2
+        private const val FIRST_LABELS = 4096
         private const val LOG_FLOOR = 1e-6f
 
         /** The training set's mean and spread, from the model file ("normalization"). */
