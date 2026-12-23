@@ -13178,6 +13178,228 @@ abstract class AppLocalizations {
   /// **'Chord detail'**
   String get chordsDetail;
 
+  /// Settings › AI features: the row, and the title of its sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyse chords for all songs'**
+  String get allChordsTitle;
+
+  /// Under the row while nothing runs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song without chords} other{{count} songs without chords}}'**
+  String allChordsWithout(int count);
+
+  /// No description provided for @allChordsNoSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no songs in your library yet'**
+  String get allChordsNoSongs;
+
+  /// The row while it runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing chords for all songs'**
+  String get allChordsRunning;
+
+  /// Under the row while it runs.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{{done} of 1 song} other{{done} of {total} songs}}'**
+  String allChordsProgress(int done, int total);
+
+  /// After allChordsProgress and the kind of chords.
+  ///
+  /// In en, this message translates to:
+  /// **'about {time} left'**
+  String allChordsTimeLeft(String time);
+
+  /// No description provided for @allChordsTimeLeftUnderAMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'less than a minute left'**
+  String get allChordsTimeLeftUnderAMinute;
+
+  /// Second line under the row while the song analysis goes first.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes on after the song analysis'**
+  String get allChordsAfterAnalysis;
+
+  /// No description provided for @allChordsStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get allChordsStop;
+
+  /// No description provided for @allChordsStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Stopped. No songs got chords.} =1{Stopped. 1 song got chords.} other{Stopped. {count} songs got chords.}}'**
+  String allChordsStopped(int count);
+
+  /// Message after the last song.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Chords ready for 1 song} other{Chords ready for {count} songs}}'**
+  String allChordsReady(int count);
+
+  /// Under the row when no song is left.
+  ///
+  /// In en, this message translates to:
+  /// **'Every song has chords.'**
+  String get allChordsEverySong;
+
+  /// Under the row when only long songs are left.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every song has chords, except 1 song over {length}.} other{Every song has chords, except {count} songs over {length}.}}'**
+  String allChordsEverySongExcept(int count, String length);
+
+  /// Second line under the row, after allChordsEverySong.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song could not be analysed.} other{{count} songs could not be analysed.}}'**
+  String allChordsFailed(int count);
+
+  /// Under the sheet’s title.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song doesn’t have {model} chords yet.} other{{count} songs don’t have {model} chords yet.}}'**
+  String allChordsMissing(int count, String model);
+
+  /// After allChordsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song already does.} other{{count} songs already do.}}'**
+  String allChordsHaveThem(int count);
+
+  /// Under the sheet’s title; the button is off.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no song left to analyse with {model}.'**
+  String allChordsNoneMissing(String model);
+
+  /// No description provided for @allChordsFastText.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{Basic chords, such as minor, seventh and sus4. About 1 second a song.} other{Basic chords, such as minor, seventh and sus4. About {seconds} seconds a song.}}'**
+  String allChordsFastText(int seconds);
+
+  /// No description provided for @allChordsDetailedText.
+  ///
+  /// In en, this message translates to:
+  /// **'More chord types, such as C/E and add9. About as long as each song.'**
+  String get allChordsDetailedText;
+
+  /// Last line of the choice Fast or Detailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song: about {time}} other{All {count} songs: about {time}}}'**
+  String allChordsAllSongs(int count, String time);
+
+  /// No description provided for @allChordsAllSongsUnderAMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song: less than a minute} other{All {count} songs: less than a minute}}'**
+  String allChordsAllSongsUnderAMinute(int count);
+
+  /// No description provided for @allChordsMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String allChordsMinutes(int minutes);
+
+  /// No description provided for @allChordsHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String allChordsHours(int hours);
+
+  /// No description provided for @allChordsHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String allChordsHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @allChordsBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses battery and goes on in the background'**
+  String get allChordsBattery;
+
+  /// No description provided for @allChordsBatteryText.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep listening or close the app.'**
+  String get allChordsBatteryText;
+
+  /// No description provided for @allChordsBatteryCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Only while the phone charges, as you chose. You can keep listening or close the app.'**
+  String get allChordsBatteryCharging;
+
+  /// No description provided for @allChordsLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song over {length} is left out} other{{count} songs over {length} are left out}}'**
+  String allChordsLeftOut(int count, String length);
+
+  /// No description provided for @allChordsLeftOutText.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{To analyse it, play it and open Chords.} other{To analyse one, play it and open Chords.}}'**
+  String allChordsLeftOutText(int count);
+
+  /// The longest length, in allChordsLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour} other{{hours} hours}}'**
+  String allChordsLengthHours(int hours);
+
+  /// As allChordsLengthHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String allChordsLengthMinutes(int minutes);
+
+  /// No description provided for @allChordsUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song can’t be read and is left out} other{{count} songs can’t be read and are left out}}'**
+  String allChordsUnreadable(int count);
+
+  /// No description provided for @allChordsUnreadableText.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu can’t tell how long they are, or the app closed while analysing them.'**
+  String get allChordsUnreadableText;
+
+  /// When the user picks the other kind than the one in Settings › Chords.
+  ///
+  /// In en, this message translates to:
+  /// **'Your songs show {shown} chords now'**
+  String allChordsOtherShown(String shown);
+
+  /// No description provided for @allChordsOtherShownText.
+  ///
+  /// In en, this message translates to:
+  /// **'To see the new ones everywhere, pick {model} in Settings › Chords.'**
+  String allChordsOtherShownText(String model);
+
+  /// No description provided for @allChordsCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get allChordsCancel;
+
+  /// The sheet’s button.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Analyse} =1{Analyse 1 song} other{Analyse {count} songs}}'**
+  String allChordsStart(int count);
+
   /// Above the next chord.
   ///
   /// In en, this message translates to:
