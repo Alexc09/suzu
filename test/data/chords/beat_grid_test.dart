@@ -93,18 +93,122 @@ void main() {
     expect(grid.length, beatGrid(steady(beat), songLength).length);
   });
 
-  test('a free start and a slower ending keep their beats as heard, the middle is steady', () {
-    // The tracker finds its way in over the first 4 beats, 160 to 70 ms early; the last 10 beats get slower and slower.
-    final beats = <Duration>[
-      for (final (i, at) in steady(beat, endMs: 56000).indexed) i < 4 ? at - ms(160 - 30 * i) : at,
-    ];
-    for (var i = 1; i <= 10; i++) {
-      beats.add(beats.last + ms(beat + 50 + 10 * i));
+  /// [count] beats of [beatMs] each, from 400 ms on.
+  List<Duration> beatsOf(int count, double beatMs) => [
+    for (var i = 0; i < count; i++) ms(400 + beatMs * i),
+  ];
+
+  /// [beats] and after them one more beat for each of [gapsMs].
+  List<Duration> followedBy(List<Duration> beats, Iterable<num> gapsMs) {
+    final all = [...beats];
+    for (final gap in gapsMs) {
+      all.add(all.last + ms(gap));
     }
-    final grid = beatGrid(beats, ms(61000));
-    expect(grid.sublist(1, 5), beats.sublist(0, 4));
-    expect(grid.sublist(grid.length - 11, grid.length - 1), beats.sublist(beats.length - 10));
-    expectSteady(grid.sublist(5, grid.length - 11), beat);
+    return all;
+  }
+
+  /// [beats] played the other way round, in a song of [songLength].
+  List<Duration> reversed(List<Duration> beats, Duration songLength) => [
+    for (final at in beats.reversed) songLength - at,
+  ];
+
+  group('one tempo from the first to the last beat, where the tracker', () {
+    test('finds its way in over the first beats', () {
+      final heard = [
+        for (final (i, at) in beatsOf(140, beat).indexed) i < 4 ? at - ms(160 - 30 * i) : at,
+      ];
+      expectSteady(beatGrid(heard, songLength), beat);
+    });
+
+    test('falls into a tempo of its own at the start or the end', () {
+      final heard = followedBy(beatsOf(200, beat), [
+        for (var i = 0; i < 20; i++) i.isEven ? 462 : 470,
+      ]);
+      expectSteady(beatGrid(heard, heard.last + ms(300)), beat);
+      final song = heard.last + ms(400);
+      expectSteady(beatGrid(reversed(heard, song), song), beat);
+    });
+
+    test('wanders at the end', () {
+      final heard = followedBy(beatsOf(300, beat), [
+        for (var i = 0; i < 36; i++) beat * (1 + 0.2 * sin(2 * pi * i / 24)),
+      ]);
+      expectSteady(beatGrid(heard, heard.last + ms(300)), beat);
+    });
+
+    for (final (where, from, to) in [('start', 0, 40), ('middle', 90, 115), ('end', 160, 200)]) {
+      test('takes the off-beats at the $where', () {
+        final heard = [
+          for (final (i, at) in beatsOf(200, beat).indexed)
+            i >= from && i < to ? at + ms(beat / 2) : at,
+        ];
+        expectSteady(beatGrid(heard, ms(400 + 200 * beat)), beat);
+      });
+    }
+
+    test('wanders in a break and comes back to the same beats', () {
+      final heard = [
+        for (final (i, at) in beatsOf(200, beat).indexed)
+          i >= 90 && i < 110 ? at + ms(170 * sin(pi * (i - 90) / 20)) : at,
+      ];
+      expectSteady(beatGrid(heard, ms(400 + 200 * beat)), beat);
+    });
+  });
+
+  group('the beats stay with the music', () {
+    test('when the song slows down at the end; the beats before are steady', () {
+      final heard = followedBy(beatsOf(140, beat), [
+        for (var i = 1; i <= 10; i++) beat + 50 + 10 * i,
+      ]);
+      final grid = beatGrid(heard, heard.last + ms(500));
+      expectNear(grid.sublist(1, heard.length + 1), heard, 15);
+      expectSteady(grid.sublist(0, 140), beat);
+    });
+
+    test('in a slower part in the middle', () {
+      final heard = followedBy(followedBy(beatsOf(100, beat), List.filled(50, 460)), [
+        for (var i = 0; i < 100; i++) beat,
+      ]);
+      final grid = beatGrid(heard, heard.last + ms(beat));
+      expectNear(grid.sublist(1, heard.length + 1), heard, 15);
+    });
+
+    for (final (name, gapMs, count) in [
+      ('another tempo', 470.0, 40),
+      ('half the tempo', 800.0, 20),
+      // Not 200 ms: that is the limit of the shortest beat.
+      ('about double the tempo', 210.0, 80),
+    ]) {
+      test('in a last part in $name', () {
+        final heard = followedBy(beatsOf(200, beat), List.filled(count, gapMs));
+        final grid = beatGrid(heard, heard.last + ms(gapMs));
+        expectNear(grid.sublist(1, heard.length + 1), heard, 15);
+      });
+    }
+
+    test('in a free start, before the song keeps time', () {
+      final random = Random(5);
+      final free = followedBy(
+        [ms(400)],
+        [for (var i = 0; i < 20; i++) beat * (0.9 + 0.5 * random.nextDouble())],
+      );
+      final heard = followedBy(free, List.filled(200, beat));
+      final grid = beatGrid(heard, heard.last + ms(beat));
+      expectNear(grid.sublist(1, heard.length + 1), heard, 60);
+      expectSteady(grid.sublist(21), beat);
+    });
+
+    test('when a band drifts slowly or plays a little around its tempo', () {
+      final drift = followedBy([ms(400)], [for (var i = 0; i < 400; i++) 500 - 0.02 * i]);
+      final wobble = followedBy(
+        [ms(400)],
+        [for (var i = 0; i < 400; i++) 500 * (1 + 0.01 * sin(2 * pi * i / 80))],
+      );
+      for (final heard in [drift, wobble]) {
+        final grid = beatGrid(heard, heard.last + ms(500));
+        expectNear(grid.sublist(1, heard.length + 1), heard, 8);
+      }
+    });
   });
 
   test('a song that slowly gets faster keeps the beats as heard', () {

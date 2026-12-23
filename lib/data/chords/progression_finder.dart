@@ -7,12 +7,12 @@ import 'progression_steps.dart';
 /// (`library_progressions.dart`). Besides this file, these decide the names:
 /// - `progression_steps.dart`, and `chord_quality.dart` (major, minor or neither);
 /// - `chord_timeline.dart` (which chords there are, and how many beats each lasts), with the beats from
-///   `beat_grid.dart`, `steady_tempo.dart` and `smooth_tempo.dart`;
+///   `beat_grid.dart`, `steady_tempo.dart`, `loose_beats.dart` and `smooth_tempo.dart`;
 /// - `song_chords_codec.dart` (how the saved chords are read).
 ///
 /// `progression_names_test.dart` fails when one of them gives its made-up songs other names. The known
 /// progressions and the numbers in tuning.json need nothing: they are part of `progressionRulesKey`.
-const int progressionFinderVersion = 1;
+const int progressionFinderVersion = 2;
 
 /// A part of the song, from its time [start] to [end].
 typedef SongStretch = ({Duration start, Duration end});
