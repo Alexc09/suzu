@@ -12,6 +12,7 @@ import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.CarTestKit
 import dev.musicplayer.music_player.extras.ExtrasFromApp
 import dev.musicplayer.music_player.extras.ExtrasTap
+import dev.musicplayer.music_player.extras.ExtrasThemeMode
 import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.ShuffleState
 import dev.musicplayer.music_player.playback.PlaybackService
@@ -363,6 +364,60 @@ class PlayerWidgetTest {
         assertEquals("nothing new", 0, drawsAfter(null))
         assertEquals(1, drawsAfter(playing.copy(mediaStoreId = null)))
         assertEquals("the queue was emptied", 1, drawsAfter(null))
+    }
+
+    @Test
+    @org.robolectric.annotation.Config(sdk = [30])
+    fun theWidgetsAreDrawnAgainWhenThePhoneTurnsDark() {
+        ReflectionHelpers.setStaticField(PlayerWidgetUpdater::class.java, "shared", null)
+        val app = context as android.app.Application
+        shadowOf(android.appwidget.AppWidgetManager.getInstance(app))
+            .createWidget(SmallPlayerWidget::class.java, android.R.layout.simple_list_item_1)
+        val updater = PlayerWidgetUpdater.inThisProcess(app)
+        val worker = java.util.concurrent.ThreadPoolExecutor(
+            1, 1, 0, java.util.concurrent.TimeUnit.SECONDS, java.util.concurrent.LinkedBlockingQueue(),
+        )
+        ReflectionHelpers.setField(updater, "worker", worker)
+
+        /** Whether changing the phone's settings to [qualifiers] draws the widgets. */
+        fun draws(qualifiers: String): Boolean {
+            val before = worker.taskCount
+            org.robolectric.RuntimeEnvironment.setQualifiers(qualifiers)
+            app.onConfigurationChanged(app.resources.configuration)
+            return worker.taskCount > before
+        }
+        try {
+            assertTrue(draws("+night"))
+            assertFalse("only turned on its side", draws("+land"))
+            assertTrue(draws("+notnight"))
+        } finally {
+            worker.shutdown()
+            ReflectionHelpers.setStaticField(PlayerWidgetUpdater::class.java, "shared", null)
+        }
+    }
+
+    /** With the app closed nothing can draw the widget again: it must hold the colours for both. */
+    @Test
+    @org.robolectric.annotation.Config(sdk = [34])
+    fun everyColourOfAWidgetFollowsThePhoneOnlyUnderFollowSystem() {
+        val light = ExtrasColourStore.FALLBACK_LIGHT
+        val dark = ExtrasColourStore.FALLBACK_DARK
+        for (size in PlayerWidgetSize.entries) {
+            for ((mode, isSame) in mapOf(ExtrasThemeMode.LIGHT to true, ExtrasThemeMode.DARK to true, ExtrasThemeMode.SYSTEM to false)) {
+                val views = PlayerWidgetViews(context, PlayerWidgetIntents(context), FakeWords)
+                    .build(size, song(), WidgetColours.of(light, dark, mode), cover = null)
+                val actions = ReflectionHelpers.getField<List<Any>>(views, "mActions")
+                val colours = actions.filter { it.javaClass.simpleName == "NightModeReflectionAction" }
+                assertEquals("$size $mode", if (size == PlayerWidgetSize.LARGE) 12 else 8, colours.size)
+                for (colour in colours) {
+                    val day = ReflectionHelpers.getField<Any>(colour, "mLightValue").toString()
+                    val night = ReflectionHelpers.getField<Any>(colour, "mDarkValue").toString()
+                    assertEquals("$size $mode", isSame, day == night)
+                }
+            }
+        }
+        assertEquals(WidgetColours(dark, dark), WidgetColours.of(light, dark, ExtrasThemeMode.DARK))
+        assertEquals(WidgetColours(light, light), WidgetColours.of(light, dark, ExtrasThemeMode.LIGHT))
     }
 
     @Test

@@ -4,10 +4,12 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.BroadcastReceiver
+import android.content.ComponentCallbacks
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
 import android.view.KeyEvent
@@ -247,11 +249,8 @@ class PlayerWidgetUpdater(
         val songs = library()
         val state = stateFor(songs)
         val fromApp = extras.colours
-        val colours = if (fromApp != null) {
-            PlayerWidgetViews.coloursFor(context, fromApp, extras.themeMode)
-        } else {
-            PlayerWidgetViews.coloursFor(context, colourStore.load(), colourStore.loadMode())
-        }
+        val (light, dark) = fromApp ?: colourStore.load()
+        val colours = WidgetColours.of(light, dark, if (fromApp != null) extras.themeMode else colourStore.loadMode())
         val views = PlayerWidgetViews(context, PlayerWidgetIntents(context))
         for ((size, ids) in sizes) {
             val cover = (state as? PlayerWidgetState.Song)?.mediaStoreId?.let { coverOf(it, size) }
@@ -295,11 +294,27 @@ class PlayerWidgetUpdater(
                 CoverVersions.inThisProcess.addListener { updater.redraw() }
                 // Its title comes from the app's songs then; with a song playing, the service pushes it.
                 CarLibraryStore.inThisProcess(app).addListener { if (!updater.hasSong) updater.redraw() }
+                app.registerComponentCallbacks(NightListener(app) { updater.redraw() })
                 shared = updater
                 updater
             }
         }
     }
+}
+
+/** Calls [onChange] when the phone turns dark or light. */
+private class NightListener(context: Context, private val onChange: () -> Unit) : ComponentCallbacks {
+    private var isNight = PlayerWidgetViews.isNight(context.resources.configuration)
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        val isNightNow = PlayerWidgetViews.isNight(newConfig)
+        if (isNightNow == isNight) return
+        isNight = isNightNow
+        onChange()
+    }
+
+    @Deprecated("Android no longer calls it")
+    override fun onLowMemory() = Unit
 }
 
 /**
