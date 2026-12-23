@@ -73,8 +73,7 @@ void main() {
         for (final text in tester.widgetList<RichText>(
           find.descendant(of: names, matching: find.byType(RichText)),
         ))
-          (text.text as TextSpan).style?.fontWeight ??
-              ((text.text as TextSpan).children!.first as TextSpan).style!.fontWeight,
+          ((text.text as TextSpan).children!.first as TextSpan).style!.fontWeight,
       },
       {AppChordsText.nameWeight},
     );
