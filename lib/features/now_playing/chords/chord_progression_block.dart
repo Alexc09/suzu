@@ -100,7 +100,7 @@ class _NumbersAndName extends StatelessWidget {
     final numbers = _scaled(context, AppChordsText.progressionNumbers, colors.onSurface);
     final dash = TextSpan(
       text: '-',
-      style: TextStyle(color: colors.onSurfaceVariant, fontWeight: AppChordsText.progressionDash),
+      style: TextStyle(color: colors.onSurfaceVariant),
     );
     return _SpokenText(
       spoken: progression.spoken(l10n, stepNumbers),

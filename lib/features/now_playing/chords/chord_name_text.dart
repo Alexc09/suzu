@@ -20,7 +20,6 @@ class ChordNameText extends StatelessWidget {
     required this.color,
     this.alignment = Alignment.center,
     this.restShare = 0.46,
-    this.weight,
     this.isStacked = false,
     this.shorterNames = const [],
   });
@@ -32,7 +31,6 @@ class ChordNameText extends StatelessWidget {
 
   /// How large the rest is beside the root (`.ch-qual { font-size: .46em }`).
   final double restShare;
-  final FontWeight? weight;
 
   /// The rest stands under the root, so that the root stays large where there is little width.
   final bool isStacked;
@@ -84,10 +82,7 @@ class ChordNameText extends StatelessWidget {
         width += size * (signHeight * sign.width / ChordSign.height + 2 * ChordSign.gap);
       } else {
         final painter = TextPainter(
-          text: TextSpan(
-            text: part,
-            style: AppChordsText.name(size).copyWith(fontWeight: weight),
-          ),
+          text: TextSpan(text: part, style: AppChordsText.name(size)),
           textDirection: TextDirection.ltr,
         )..layout();
         width += painter.width;
@@ -98,7 +93,7 @@ class ChordNameText extends StatelessWidget {
   }
 
   Widget _drawn(ChordName name) {
-    final style = AppChordsText.name(size).copyWith(color: color, fontWeight: weight);
+    final style = AppChordsText.name(size).copyWith(color: color);
     final restSize = size * restShare;
     final restStyle = style.copyWith(
       fontSize: restSize,

@@ -46,7 +46,6 @@ class ChordBeatBox extends StatelessWidget {
   static const EdgeInsets _namePadding = EdgeInsets.only(left: 10, right: 6);
   static const double _restShare = 0.7;
   static const double _nowRingWidth = 2.5;
-  static const FontWeight _againWeight = FontWeight(550);
   static const String _noChordDash = '–';
 
   @override
@@ -80,13 +79,10 @@ class ChordBeatBox extends StatelessWidget {
   Widget _tile(BuildContext context, {required bool isFirst}) {
     final colors = ChordColors.of(context);
     final name = chords.nameOf(chords.timeline.items[chordIndex]);
-    final isAgain = isRowStart && !isFirst;
     final ink = isChordNow
         ? colors.text
         : name == null
         ? colors.pale
-        : isAgain
-        ? colors.nameAgain
         : colors.text;
     return Container(
       decoration: BoxDecoration(
@@ -120,7 +116,6 @@ class ChordBeatBox extends StatelessWidget {
               alignment: Alignment.centerLeft,
               restShare: _restShare,
               shorterNames: chords.namesOf(chords.timeline.items[chordIndex]).skip(1).toList(),
-              weight: isAgain ? _againWeight : null,
             ),
     );
   }
