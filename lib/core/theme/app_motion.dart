@@ -74,6 +74,11 @@ abstract final class AppMotion {
   /// A pushed view slides in this far from the right while fading in.
   static const double pushSlide = 56;
 
+  /// The feature tour comes in and goes (tonal-tour.css `.tr`), and its pages slide in from this far.
+  static const Duration tourOpen = Duration(milliseconds: 240);
+  static const Duration tourClose = Duration(milliseconds: 220);
+  static const double tourPageSlide = 48;
+
   /// Theme hue change (spec §1.1).
   static const Duration hueChange = Duration(milliseconds: 420);
   static const Curve hueChangeCurve = Cubic(0.2, 0, 0, 1);

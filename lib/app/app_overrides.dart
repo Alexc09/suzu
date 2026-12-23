@@ -26,6 +26,7 @@ import '../features/sound/effects/effects_sheet.dart';
 import '../features/sound/sound_page.dart';
 import '../platform/providers.dart';
 import 'analysis/analysis_wiring.dart';
+import 'feature_tour/all_features_page.dart';
 import 'shell/main_tab.dart';
 import 'theme_settings.dart';
 import 'wiring/app_navigation.dart';
@@ -136,6 +137,7 @@ List<Override> appOverrides(StartupValues startup) => [
     (ref) =>
         (BuildContext _) => const MusicFoldersPage(),
   ),
+  settingsAllFeaturesPageProvider.overrideWithValue((_) => const AllFeaturesPage()),
   settingsSoundPageProvider.overrideWithValue(
     ({required bool showLevelling}) => SoundPage(showLevelling: showLevelling),
   ),

@@ -1444,6 +1444,292 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsColoursFollowSongNoteOff => 'Off. The colours stay the same for every song.';
 
   @override
+  String get allFeaturesTitle => 'All features';
+
+  @override
+  String get allFeaturesRowSubtitle => 'What Suzu can do';
+
+  @override
+  String allFeaturesIntro(int count) {
+    return 'What Suzu can do, in $count features.';
+  }
+
+  @override
+  String get featureGroupUnderstands => 'It understands your music';
+
+  @override
+  String get featureGroupSound => 'Sound';
+
+  @override
+  String get featureGroupPlayAlong => 'Play along';
+
+  @override
+  String get featureGroupLibrary => 'Your library';
+
+  @override
+  String get featureGroupPhone => 'Around your phone';
+
+  @override
+  String get featureSongAnalysisName => 'Song analysis';
+
+  @override
+  String get featureSongAnalysisLine =>
+      'On-phone AI tags each song’s style, mood, tempo, key and language.';
+
+  @override
+  String get featureSearchName => 'Search by feeling';
+
+  @override
+  String get featureSearchLine => 'Search by mood, style, language, voice and instrument.';
+
+  @override
+  String get featureSmartPlaylistsName => 'Smart playlists';
+
+  @override
+  String get featureSmartPlaylistsLine => 'Set rules once; songs that fit join by themselves.';
+
+  @override
+  String get featureSoundMixesName => 'Sound mixes';
+
+  @override
+  String get featureSoundMixesLine =>
+      'Home groups your library into mixes of songs that sound alike.';
+
+  @override
+  String get featureMoreLikeThisName => 'More like this';
+
+  @override
+  String get featureMoreLikeThisLine =>
+      'Songs in your library that sound close to the one playing.';
+
+  @override
+  String get featureShuffleSimilarityName => 'Shuffle by similarity';
+
+  @override
+  String get featureShuffleSimilarityLine => 'Each next song sounds like the one before.';
+
+  @override
+  String get featureEqualizerName => 'Equalizer';
+
+  @override
+  String get featureEqualizerLine =>
+      'Simple or Advanced, with 8,850 headphone corrections on board.';
+
+  @override
+  String get featureLoudnessName => 'Loudness levelling';
+
+  @override
+  String get featureLoudnessLine => 'Every song plays at a similar volume: Quiet, Normal or Loud.';
+
+  @override
+  String get featureEffectsName => 'EQ & FX';
+
+  @override
+  String get featureEffectsLine => 'Eleven effects and ready-made sounds. Save your own sounds.';
+
+  @override
+  String get featureSpeedPitchName => 'Speed and pitch';
+
+  @override
+  String get featureSpeedPitchLine => 'From half to double speed, and six semitones up or down.';
+
+  @override
+  String get featureChordsName => 'Chords';
+
+  @override
+  String get featureChordsLine =>
+      'The chords as the song plays, for guitar, piano, bass and ukulele.';
+
+  @override
+  String get featureProgressionsName => 'Chord progressions';
+
+  @override
+  String get featureProgressionsLine =>
+      'The chords that repeat, as steps of the scale. Filter by them.';
+
+  @override
+  String get featureLyricsName => 'Karaoke lyrics';
+
+  @override
+  String get featureLyricsLine => 'Lyrics follow the song line by line, or word by word.';
+
+  @override
+  String get featureTrimName => 'Trim song';
+
+  @override
+  String get featureTrimLine => 'Cut the quiet or the noise from the start or end of a song.';
+
+  @override
+  String get featureEditTagsName => 'Edit tags';
+
+  @override
+  String get featureEditTagsLine => 'Title, artist, album, cover, lyrics and more, with Undo.';
+
+  @override
+  String get featureStatsName => 'Your stats';
+
+  @override
+  String get featureStatsLine => 'How long you listened, when, and to whom. Counted on your phone.';
+
+  @override
+  String get featureFavouritesName => 'Favourites and ratings';
+
+  @override
+  String get featureFavouritesLine => 'A heart and 1 to 5 stars. Both work as playlist rules.';
+
+  @override
+  String get featurePlaylistFilesName => 'Import and export playlists';
+
+  @override
+  String get featurePlaylistFilesLine => 'M3U and M3U8 in; out alone or as a zip with the songs.';
+
+  @override
+  String get featureBackupName => 'Backup';
+
+  @override
+  String get featureBackupLine =>
+      'Playlists, settings and song analysis, into a folder you choose.';
+
+  @override
+  String get featureDeleteName => 'Delete with Undo';
+
+  @override
+  String get featureDeleteLine => 'Deleted songs go to the phone’s trash first.';
+
+  @override
+  String get featureCarName => 'Android Auto';
+
+  @override
+  String get featureCarLine => 'Your playlists, sound mixes, folders and artists in the car.';
+
+  @override
+  String get featureWidgetsName => 'Widgets';
+
+  @override
+  String get featureWidgetsLine =>
+      'Two home-screen widgets: play and skip, and Like on the large one.';
+
+  @override
+  String get featureSleepTimerName => 'Sleep timer';
+
+  @override
+  String get featureSleepTimerLine =>
+      'Fades out after some minutes, or stops at the end of the song.';
+
+  @override
+  String get featureThemesName => 'Themes';
+
+  @override
+  String get featureThemesLine => 'Light, Dark, AMOLED black and four pastel themes.';
+
+  @override
+  String get featureTourLabel => 'What Suzu can do';
+
+  @override
+  String get featureTourSkip => 'Skip';
+
+  @override
+  String get featureTourNext => 'Next';
+
+  @override
+  String get featureTourDone => 'OK, let’s go';
+
+  @override
+  String get featureTourSeeAll => 'See all features';
+
+  @override
+  String featureTourDot(int number, int count, String title) {
+    return '$number of $count: $title';
+  }
+
+  @override
+  String get featureTourAnalysisTitle => 'Suzu understands your songs';
+
+  @override
+  String get featureTourAnalysisText =>
+      'On-phone AI listens to each song once and tags its style, mood, tempo, key and the language sung.';
+
+  @override
+  String get featureTourSmartTitle => 'Playlists that keep themselves up to date';
+
+  @override
+  String get featureTourSmartText =>
+      'Set rules once, such as a mood and a tempo. New songs that fit join by themselves.';
+
+  @override
+  String get featureTourEffectsTitle => 'Make any song sound your way';
+
+  @override
+  String get featureTourEffectsText =>
+      'EQ & FX has eleven effects and ready-made sounds. Save the sounds you make as your own.';
+
+  @override
+  String get featureTourChordsTitle => 'Play along with the chords';
+
+  @override
+  String get featureTourChordsText =>
+      'See the chords as the song plays, for guitar, piano, bass or ukulele, and the chord progression that repeats.';
+
+  @override
+  String get featureTourSimilarTitle => 'More like this';
+
+  @override
+  String get featureTourSimilarText =>
+      'Play songs that sound close to the one you love, or shuffle so each song leads into the next.';
+
+  @override
+  String featureTourSampleSong(String song) {
+    String _temp0 = intl.Intl.selectLogic(song, {
+      'a': 'Paper Lanterns',
+      'b': 'Slow Harbour',
+      'c': 'Tin Umbrella',
+      'd': 'Morning Tram',
+      'e': 'Quiet Orbit',
+      'other': 'Glass Garden',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String featureTourSampleArtist(String song) {
+    String _temp0 = intl.Intl.selectLogic(song, {'a': 'Mira Vale', 'other': 'The Low Tides'});
+    return '$_temp0';
+  }
+
+  @override
+  String get featureTourSampleStyle => 'Dream Pop';
+
+  @override
+  String get featureTourSampleSound => 'Late drive';
+
+  @override
+  String featureTourRuleMood(String mood) {
+    return 'Mood is $mood';
+  }
+
+  @override
+  String featureTourRuleTempo(String tempo) {
+    return 'Tempo under $tempo';
+  }
+
+  @override
+  String get featureTourJoinCaption => 'New songs that fit join by themselves';
+
+  @override
+  String featureTourInstruments(String guitar, String piano, String bass, String ukulele) {
+    return '$guitar · $piano · $bass · $ukulele';
+  }
+
+  @override
+  String featureTourMoreLike(String title) {
+    return 'More like $title';
+  }
+
+  @override
+  String get featureTourShuffleCaption =>
+      'Shuffle by similarity: each next song sounds like the one before';
+
+  @override
   String get settingsGroupAbout => 'About';
 
   @override
