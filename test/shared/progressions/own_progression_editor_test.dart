@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/glass/glass.dart';
@@ -286,6 +288,33 @@ void main() {
     expect(find.byType(OwnProgressionEditorPage), findsNothing);
     expect(own.all, isEmpty);
   });
+
+  for (final button in ['Save changes', 'Delete progression']) {
+    testWidgets('$button and Back at the same moment: the page closes', (tester) async {
+      await open(tester, edited: ownOf('Dark corner', _darkLoop));
+      await name(tester, 'Darker corner');
+      final done = own.pause = Completer<void>();
+      await tester.ensureVisible(find.text(button));
+      await tester.pumpAndSettle();
+      // Back is handled before the page knows of the tap.
+      final page = tester.state<NavigatorState>(find.byType(Navigator).first);
+      final tapped = tester.widget<Widget>(
+        find.ancestor(of: find.text(button), matching: find.bySubtype<ButtonStyleButton>()).first,
+      );
+      page.maybePop().ignore();
+      (tapped as ButtonStyleButton).onPressed!();
+      await tester.pumpAndSettle();
+      expect(find.text('Discard your changes?'), findsOneWidget);
+      done.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Discard your changes?'), findsNothing);
+      expect(find.byType(OwnProgressionEditorPage), findsNothing);
+      expect(
+        own.all.map((own) => own.name),
+        button == 'Save changes' ? ['Darker corner'] : isEmpty,
+      );
+    });
+  }
 
   testWidgets('Back with changes to a saved one speaks of the changes', (tester) async {
     await open(tester, edited: ownOf('Dark corner', _darkLoop));

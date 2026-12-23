@@ -96,7 +96,8 @@ class _OwnProgressionEditorPageState extends ConsumerState<OwnProgressionEditorP
   }) {
     if (!mounted) return;
     if (isDone) {
-      closeOwnRoute(context, result);
+      // Back at the same moment has opened "Discard your changes?".
+      closeOwnRouteAndAbove(context, result);
     } else {
       showAppSnackBar(context, message: failure(AppLocalizations.of(context)));
     }

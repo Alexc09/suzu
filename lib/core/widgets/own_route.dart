@@ -6,6 +6,16 @@ void closeOwnRoute<T>(BuildContext context, [T? result]) {
   if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.of(context).pop(result);
 }
 
+/// As [closeOwnRoute], but also closes what lies above: for a page whose work is done while its own
+/// question ("Discard your changes?") is open. That question then has nothing left to ask.
+void closeOwnRouteAndAbove<T>(BuildContext context, [T? result]) {
+  final own = ModalRoute.of(context);
+  if (own == null || !own.isActive) return;
+  Navigator.of(context)
+    ..popUntil((route) => route == own)
+    ..pop(result);
+}
+
 /// For a sheet or page with buttons that work for a moment before it closes: one tap at a time.
 mixin OneActionAtATime<T extends StatefulWidget> on State<T> {
   bool _isActionRunning = false;

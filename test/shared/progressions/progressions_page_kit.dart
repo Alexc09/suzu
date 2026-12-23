@@ -22,6 +22,9 @@ class FakeOwnProgressions implements OwnProgressionsRepository {
 
   List<OwnProgression> all;
   bool fails = false;
+
+  /// Changes wait for this.
+  Completer<void>? pause;
   int _added = 0;
 
   void Function()? onChange;
@@ -48,19 +51,25 @@ class FakeOwnProgressions implements OwnProgressionsRepository {
   }
 
   @override
-  Future<void> change(OwnProgression old, String name, List<OwnStep> steps) async => _set([
-    for (final own in all)
-      if (own.id == old.id)
-        OwnProgression(id: old.id, name: name.trim(), steps: steps, createdAt: old.createdAt)
-      else
-        own,
-  ]);
+  Future<void> change(OwnProgression old, String name, List<OwnStep> steps) async {
+    await pause?.future;
+    _set([
+      for (final own in all)
+        if (own.id == old.id)
+          OwnProgression(id: old.id, name: name.trim(), steps: steps, createdAt: old.createdAt)
+        else
+          own,
+    ]);
+  }
 
   @override
-  Future<void> delete(OwnProgression progression) async => _set([
-    for (final own in all)
-      if (own.id != progression.id) own,
-  ]);
+  Future<void> delete(OwnProgression progression) async {
+    await pause?.future;
+    _set([
+      for (final own in all)
+        if (own.id != progression.id) own,
+    ]);
+  }
 
   @override
   Future<void> putBack(OwnProgression progression) async => _set([...all, progression]);
