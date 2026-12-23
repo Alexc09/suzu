@@ -49,7 +49,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowActivityManager
 
 /** Unit tests have none of the app's own resources: every word of the notification is empty here. */
-private class WordlessContext(base: Context) : ContextWrapper(base) {
+internal class WordlessContext(base: Context) : ContextWrapper(base) {
     @Suppress("DEPRECATION")
     private val wordless = object : Resources(base.assets, base.resources.displayMetrics, base.resources.configuration) {
         override fun getText(id: Int): CharSequence = ""

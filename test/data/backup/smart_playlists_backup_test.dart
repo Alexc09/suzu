@@ -84,7 +84,7 @@ void main() {
       SmartRule(
         field: SmartField.progression,
         op: SmartOp.isAny,
-        values: ['axis', 'fromANewerApp'],
+        values: ['axis', 'loop-1-4-6m-5', 'fromANewerApp'],
       ),
     ];
     await repoOf(oldPhone).create('Four chords', rules);

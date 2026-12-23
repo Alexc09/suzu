@@ -47,6 +47,9 @@ final settingsRescanProvider = Provider<Future<void> Function()?>((ref) => null)
 /// Builds the Music folders page (library_scan's `MusicFoldersPage`). Null hides the row.
 final settingsMusicFoldersPageProvider = Provider<WidgetBuilder?>((ref) => null);
 
+/// Builds the page "All features". Null hides the row.
+final settingsAllFeaturesPageProvider = Provider<WidgetBuilder?>((ref) => null);
+
 /// Builds the Sound page (sound's `SoundPage`); [showLevelling] scrolls to loudness levelling.
 typedef SettingsSoundPageBuilder = Widget Function({required bool showLevelling});
 

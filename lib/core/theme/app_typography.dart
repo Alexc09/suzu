@@ -360,17 +360,26 @@ abstract final class AppChordsText {
   /// `.ch-note`: the line under the chords.
   static final TextStyle note = _body(12, 16, FontWeight.w400);
 
-  /// `.ch-prog-n`: a progression's numbers in "Chords of this song".
-  static final TextStyle progressionNumbers = _display(
-    20,
-    28,
+  /// `.pg-n`: a progression's numbers in the sheet "Chord progression", and in its card in Song info.
+  static final TextStyle progressionNumbers = _progressionNumbers(24, 32);
+  static final TextStyle progressionCardNumbers = _progressionNumbers(15, 21);
+
+  static TextStyle _progressionNumbers(double size, double lineHeight) => _display(
+    size,
+    lineHeight,
     nameWeight,
-    letterSpacing: 0.2,
+    letterSpacing: size * 0.01,
   ).copyWith(fontFeatures: AppFonts.tabularFigures);
 
-  /// `.ch-prog-name`, `.ch-prog-chords`.
-  static final TextStyle progressionName = _body(14, 20, const FontWeight(550));
+  /// `.pg-name`, `.pg-unnamed`.
+  static final TextStyle progressionName = _body(15, 20, FontWeight.w600);
+  static final TextStyle progressionNoName = _body(15, 20, FontWeight.w500);
+
+  /// `.pg-chords > span` and `.pg-say.pg-on`.
   static final TextStyle progressionChords = _body(14, 20, FontWeight.w400);
+
+  /// `.pg-now`.
+  static final TextStyle progressionPlaying = _body(12, 16, FontWeight.w600);
 
   /// `.ch-view b`: the words on a tile of the sheet.
   static final TextStyle tile = _body(15, 20, FontWeight.w600);

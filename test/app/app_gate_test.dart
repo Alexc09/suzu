@@ -8,8 +8,11 @@ import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/app/app.dart';
 import 'package:music_player/app/app_overrides.dart';
+import 'package:music_player/app/feature_tour/all_features_page.dart';
+import 'package:music_player/app/feature_tour/feature_tour_page.dart';
 import 'package:music_player/platform/automatic_backup_service.dart';
 import 'package:music_player/platform/fake_playback_settings_service.dart';
+import 'package:music_player/platform/fake_song_trash_service.dart';
 import 'package:music_player/platform/playback_settings_service.dart';
 import 'package:music_player/platform/fake_car_service.dart';
 import 'package:music_player/app/shell/app_shell.dart';
@@ -32,9 +35,11 @@ import 'package:music_player/features/player_bar/song_queue_items.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/search/search_page.dart';
 import 'package:music_player/features/settings/app_settings.dart';
+import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/platform/fake_analysis_job_service.dart';
 import 'package:music_player/platform/fake_chord_service.dart';
 import 'package:music_player/platform/fake_contrast_service.dart';
+import 'package:music_player/platform/fake_library_chords_service.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_system_service.dart';
@@ -85,6 +90,8 @@ class _App {
 
   final FakeChordService chords = FakeChordService();
 
+  final FakeLibraryChordsService libraryChords = FakeLibraryChordsService();
+
   final FakeAutomaticBackupService automaticBackup = FakeAutomaticBackupService();
 
   final FakeContrastService contrast = FakeContrastService();
@@ -109,6 +116,8 @@ class _App {
           contrastServiceProvider.overrideWithValue(contrast),
           carServiceProvider.overrideWithValue(car),
           chordServiceProvider.overrideWithValue(chords),
+          songTrashServiceProvider.overrideWithValue(FakeSongTrashService()),
+          libraryChordsServiceProvider.overrideWithValue(libraryChords),
           automaticBackupServiceProvider.overrideWithValue(automaticBackup),
           playbackSettingsServiceProvider.overrideWithValue(FakePlaybackSettingsService()),
           analysisJobServiceProvider.overrideWithValue(FakeAnalysisJobService()),
@@ -179,6 +188,7 @@ void main() {
       expect(_onboarding, findsNothing);
       expect(_shell, findsOneWidget);
       expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(FeatureTourPage), findsNothing, reason: 'only after the first setup');
       expect(tester.takeException(), isNull);
     });
 
@@ -201,11 +211,43 @@ void main() {
 
       await app.tap(tester, find.text('Done'));
       expect(_onboarding, findsNothing);
+      expect(find.byType(FeatureTourPage), findsOneWidget, reason: 'the tour opens over the shell');
+      await app.tap(tester, find.text('Skip'));
+      expect(find.byType(FeatureTourPage), findsNothing);
       expect(_shell, findsOneWidget);
       expect(find.byType(HomePage), findsOneWidget);
       final saved = await tester.runAsync(app.store.read);
       expect(saved!['onboardingFinished'], isTrue);
       expect(saved['analysisStart'], AnalysisStart.notNow.name);
+    });
+
+    testWidgets('two quick taps on Done open one feature tour', (tester) async {
+      final app = _App(isOnboardingFinished: false);
+      await app.pump(tester);
+      await app.tap(tester, find.text('Get started'));
+      await app.tap(tester, find.text('Continue'));
+      await app.tap(tester, find.text('Not now'));
+      await tester.tap(find.text('Done'));
+      await tester.tap(find.text('Done'));
+      await app.settle(tester);
+      expect(find.byType(FeatureTourPage, skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets('Settings, About opens "All features"', (tester) async {
+      final app = _App(isOnboardingFinished: true);
+      await app.pump(tester);
+      await app.tap(tester, find.byTooltip('More options').hitTestable().first);
+      await app.tap(tester, find.text('Settings'));
+      await tester.scrollUntilVisible(
+        find.text('All features'),
+        400,
+        scrollable: find.byType(Scrollable).last,
+      );
+      // Away from the bars, which lie over the list.
+      await Scrollable.ensureVisible(tester.element(find.text('All features')), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await app.tap(tester, find.text('All features'));
+      expect(find.byType(AllFeaturesPage), findsOneWidget);
     });
   });
 
@@ -319,6 +361,54 @@ void main() {
     expect(saved!.map((row) => (row.songId, row.model)), [
       for (final songId in songIds) (songId, ChordModel.detailed),
     ]);
+  });
+
+  testWidgets('the run over all songs saves its chords at the start and waits while AI is off', (
+    tester,
+  ) async {
+    final app = _App(isOnboardingFinished: true);
+    await tester.runAsync(
+      () => LibraryRepository(app.db, DateTime.now).setPickedFolders([
+        const PickedFolder(path: musicRoot, relativePath: 'Music/'),
+      ]),
+    );
+    app.libraryChords.pending = [
+      for (final song in [songRecord(1), songRecord(2)])
+        (mediaStoreId: song.mediaStoreId, durationMs: song.durationMs),
+    ];
+    app.libraryChords.finishNext(const SongChords(model: ChordModel.fast, chords: []));
+    await app.pump(tester);
+    Future<int> savedCount() async =>
+        (await tester.runAsync(app.db.select(app.db.songChordResults).get))!.length;
+    // Only after the scan, which takes the database several steps.
+    for (var i = 0; i < 10 && await savedCount() == 0; i++) {
+      await app.settle(tester);
+    }
+    expect(await savedCount(), 1);
+    expect([for (final song in app.libraryChords.pending) song.mediaStoreId], [2]);
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(MusicPlayerApp)));
+    final settings = container.read(appSettingsProvider.notifier);
+    expect(app.libraryChords.isAllowed, isTrue);
+    // The song analysis starts too and its bar never settles: frames one by one.
+    Future<void> change(Future<void> Function() setting) async {
+      await tester.runAsync(setting);
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await change(() => settings.setAnalysisStart(AnalysisStart.now));
+    expect(app.libraryChords.onlyWhileCharging, isFalse);
+    await change(() => settings.setAiEnabled(false));
+    expect(app.libraryChords.isAllowed, isFalse);
+
+    app.libraryChords
+      ..finishNext(const SongChords(model: ChordModel.fast, chords: []))
+      ..send();
+    await change(() async {});
+    expect(find.text('Chords ready for 2 songs'), findsOneWidget);
   });
 
   testWidgets('the chords notification shows the chords in the Now playing that is open', (

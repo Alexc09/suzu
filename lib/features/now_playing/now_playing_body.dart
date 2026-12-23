@@ -7,6 +7,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/ai_tag_chip.dart';
 import '../../core/widgets/even_button_row.dart';
+import '../../core/widgets/min_touch_target.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../platform/models.dart';
 import 'clearer_borders.dart';
@@ -105,51 +106,58 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
     };
     if (view case (final tools, final pane)) {
       if (widget.mode == NowPlayingMode.chords && ChordsRoom.isLandscape(context)) {
-        return ChordsLandscapeLayout(
+        return MinTouchTargetArea(
+          child: ChordsLandscapeLayout(
+            songId: songId,
+            swap: _swap,
+            tools: tools,
+            pane: pane,
+            menuButton: _menuButton,
+            titleRow: _part(
+              OpeningPart.title,
+              NowPlayingTitle(songId: songId, isCompact: true, isOneLine: true),
+            ),
+            seekBar: _part(
+              OpeningPart.seekBar,
+              NowPlayingSeekBar(
+                gapAbove: NowPlayingGaps.lyricsSeek,
+                betweenTimes: ChordProgressionLine(songId: songId),
+              ),
+            ),
+            controls: const OpeningPart(
+              index: OpeningPart.controls,
+              fades: false,
+              child: NowPlayingControls(size: NowPlayingControlsSize.slim),
+            ),
+            onPaneRect: widget.onPaneRect,
+          ),
+        );
+      }
+      return MinTouchTargetArea(
+        child: PaneModeLayout(
           songId: songId,
           swap: _swap,
           tools: tools,
           pane: pane,
-          menuButton: _menuButton,
+          head: _head(),
           titleRow: _part(
             OpeningPart.title,
-            NowPlayingTitle(songId: songId, isCompact: true, isOneLine: true),
+            NowPlayingTitle(songId: widget.songId, isCompact: true),
           ),
           seekBar: _part(
             OpeningPart.seekBar,
             NowPlayingSeekBar(
               gapAbove: NowPlayingGaps.lyricsSeek,
-              betweenTimes: ChordProgressionLine(songId: songId),
+              betweenTimes: widget.mode == NowPlayingMode.chords
+                  ? ChordProgressionLine(songId: songId)
+                  : null,
             ),
           ),
-          controls: const OpeningPart(
-            index: OpeningPart.controls,
-            fades: false,
-            child: NowPlayingControls(size: NowPlayingControlsSize.slim),
-          ),
+          controls: _controls,
+          quickActions: quickActions,
+          landscapeLeftShare: _landscapeLeftShare,
           onPaneRect: widget.onPaneRect,
-        );
-      }
-      return PaneModeLayout(
-        songId: songId,
-        swap: _swap,
-        tools: tools,
-        pane: pane,
-        head: _head(),
-        titleRow: _part(OpeningPart.title, NowPlayingTitle(songId: widget.songId, isCompact: true)),
-        seekBar: _part(
-          OpeningPart.seekBar,
-          NowPlayingSeekBar(
-            gapAbove: NowPlayingGaps.lyricsSeek,
-            betweenTimes: widget.mode == NowPlayingMode.chords
-                ? ChordProgressionLine(songId: songId)
-                : null,
-          ),
         ),
-        controls: _controls,
-        quickActions: quickActions,
-        landscapeLeftShare: _landscapeLeftShare,
-        onPaneRect: widget.onPaneRect,
       );
     }
     return _coverMode(context, quickActions);

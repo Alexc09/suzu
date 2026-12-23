@@ -2096,6 +2096,498 @@ abstract class AppLocalizations {
   /// **'Off. The colours stay the same for every song.'**
   String get settingsColoursFollowSongNoteOff;
 
+  /// A page with one card for each feature, and its row in Settings, About.
+  ///
+  /// In en, this message translates to:
+  /// **'All features'**
+  String get allFeaturesTitle;
+
+  /// No description provided for @allFeaturesRowSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What Suzu can do'**
+  String get allFeaturesRowSubtitle;
+
+  /// No description provided for @allFeaturesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What Suzu can do, in {count} features.'**
+  String allFeaturesIntro(int count);
+
+  /// No description provided for @featureGroupUnderstands.
+  ///
+  /// In en, this message translates to:
+  /// **'It understands your music'**
+  String get featureGroupUnderstands;
+
+  /// No description provided for @featureGroupSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get featureGroupSound;
+
+  /// No description provided for @featureGroupPlayAlong.
+  ///
+  /// In en, this message translates to:
+  /// **'Play along'**
+  String get featureGroupPlayAlong;
+
+  /// No description provided for @featureGroupLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Your library'**
+  String get featureGroupLibrary;
+
+  /// No description provided for @featureGroupPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Around your phone'**
+  String get featureGroupPhone;
+
+  /// No description provided for @featureSongAnalysisName.
+  ///
+  /// In en, this message translates to:
+  /// **'Song analysis'**
+  String get featureSongAnalysisName;
+
+  /// No description provided for @featureSongAnalysisLine.
+  ///
+  /// In en, this message translates to:
+  /// **'On-phone AI tags each song’s style, mood, tempo, key and language.'**
+  String get featureSongAnalysisLine;
+
+  /// No description provided for @featureSearchName.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by feeling'**
+  String get featureSearchName;
+
+  /// No description provided for @featureSearchLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by mood, style, language, voice and instrument.'**
+  String get featureSearchLine;
+
+  /// No description provided for @featureSmartPlaylistsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart playlists'**
+  String get featureSmartPlaylistsName;
+
+  /// No description provided for @featureSmartPlaylistsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Set rules once; songs that fit join by themselves.'**
+  String get featureSmartPlaylistsLine;
+
+  /// No description provided for @featureSoundMixesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound mixes'**
+  String get featureSoundMixesName;
+
+  /// No description provided for @featureSoundMixesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Home groups your library into mixes of songs that sound alike.'**
+  String get featureSoundMixesLine;
+
+  /// No description provided for @featureMoreLikeThisName.
+  ///
+  /// In en, this message translates to:
+  /// **'More like this'**
+  String get featureMoreLikeThisName;
+
+  /// No description provided for @featureMoreLikeThisLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs in your library that sound close to the one playing.'**
+  String get featureMoreLikeThisLine;
+
+  /// No description provided for @featureShuffleSimilarityName.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle by similarity'**
+  String get featureShuffleSimilarityName;
+
+  /// No description provided for @featureShuffleSimilarityLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Each next song sounds like the one before.'**
+  String get featureShuffleSimilarityLine;
+
+  /// No description provided for @featureEqualizerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer'**
+  String get featureEqualizerName;
+
+  /// No description provided for @featureEqualizerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple or Advanced, with 8,850 headphone corrections on board.'**
+  String get featureEqualizerLine;
+
+  /// No description provided for @featureLoudnessName.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness levelling'**
+  String get featureLoudnessName;
+
+  /// No description provided for @featureLoudnessLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Every song plays at a similar volume: Quiet, Normal or Loud.'**
+  String get featureLoudnessLine;
+
+  /// No description provided for @featureEffectsName.
+  ///
+  /// In en, this message translates to:
+  /// **'EQ & FX'**
+  String get featureEffectsName;
+
+  /// No description provided for @featureEffectsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Eleven effects and ready-made sounds. Save your own sounds.'**
+  String get featureEffectsLine;
+
+  /// No description provided for @featureSpeedPitchName.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed and pitch'**
+  String get featureSpeedPitchName;
+
+  /// No description provided for @featureSpeedPitchLine.
+  ///
+  /// In en, this message translates to:
+  /// **'From half to double speed, and six semitones up or down.'**
+  String get featureSpeedPitchLine;
+
+  /// No description provided for @featureChordsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords'**
+  String get featureChordsName;
+
+  /// No description provided for @featureChordsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'The chords as the song plays, for guitar, piano, bass and ukulele.'**
+  String get featureChordsLine;
+
+  /// No description provided for @featureProgressionsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Chord progressions'**
+  String get featureProgressionsName;
+
+  /// No description provided for @featureProgressionsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'The chords that repeat, as steps of the scale. Filter by them.'**
+  String get featureProgressionsLine;
+
+  /// No description provided for @featureLyricsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Karaoke lyrics'**
+  String get featureLyricsName;
+
+  /// No description provided for @featureLyricsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics follow the song line by line, or word by word.'**
+  String get featureLyricsLine;
+
+  /// No description provided for @featureTrimName.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim song'**
+  String get featureTrimName;
+
+  /// No description provided for @featureTrimLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut the quiet or the noise from the start or end of a song.'**
+  String get featureTrimLine;
+
+  /// No description provided for @featureEditTagsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tags'**
+  String get featureEditTagsName;
+
+  /// No description provided for @featureEditTagsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Title, artist, album, cover, lyrics and more, with Undo.'**
+  String get featureEditTagsLine;
+
+  /// No description provided for @featureStatsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your stats'**
+  String get featureStatsName;
+
+  /// No description provided for @featureStatsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'How long you listened, when, and to whom. Counted on your phone.'**
+  String get featureStatsLine;
+
+  /// No description provided for @featureFavouritesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites and ratings'**
+  String get featureFavouritesName;
+
+  /// No description provided for @featureFavouritesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'A heart and 1 to 5 stars. Both work as playlist rules.'**
+  String get featureFavouritesLine;
+
+  /// No description provided for @featurePlaylistFilesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Import and export playlists'**
+  String get featurePlaylistFilesName;
+
+  /// No description provided for @featurePlaylistFilesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'M3U and M3U8 in; out alone or as a zip with the songs.'**
+  String get featurePlaylistFilesLine;
+
+  /// No description provided for @featureBackupName.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get featureBackupName;
+
+  /// No description provided for @featureBackupLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists, settings and song analysis, into a folder you choose.'**
+  String get featureBackupLine;
+
+  /// No description provided for @featureDeleteName.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete with Undo'**
+  String get featureDeleteName;
+
+  /// No description provided for @featureDeleteLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted songs go to the phone’s trash first.'**
+  String get featureDeleteLine;
+
+  /// No description provided for @featureCarName.
+  ///
+  /// In en, this message translates to:
+  /// **'Android Auto'**
+  String get featureCarName;
+
+  /// No description provided for @featureCarLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your playlists, sound mixes, folders and artists in the car.'**
+  String get featureCarLine;
+
+  /// No description provided for @featureWidgetsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Widgets'**
+  String get featureWidgetsName;
+
+  /// No description provided for @featureWidgetsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Two home-screen widgets: play and skip, and Like on the large one.'**
+  String get featureWidgetsLine;
+
+  /// No description provided for @featureSleepTimerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer'**
+  String get featureSleepTimerName;
+
+  /// No description provided for @featureSleepTimerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Fades out after some minutes, or stops at the end of the song.'**
+  String get featureSleepTimerLine;
+
+  /// No description provided for @featureThemesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Themes'**
+  String get featureThemesName;
+
+  /// No description provided for @featureThemesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Light, Dark, AMOLED black and four pastel themes.'**
+  String get featureThemesLine;
+
+  /// Screen reader: the name of the feature tour, which opens once after the first-start setup.
+  ///
+  /// In en, this message translates to:
+  /// **'What Suzu can do'**
+  String get featureTourLabel;
+
+  /// No description provided for @featureTourSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get featureTourSkip;
+
+  /// No description provided for @featureTourNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get featureTourNext;
+
+  /// No description provided for @featureTourDone.
+  ///
+  /// In en, this message translates to:
+  /// **'OK, let’s go'**
+  String get featureTourDone;
+
+  /// No description provided for @featureTourSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all features'**
+  String get featureTourSeeAll;
+
+  /// Screen reader: a dot at the top of the feature tour, a button to that page.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} of {count}: {title}'**
+  String featureTourDot(int number, int count, String title);
+
+  /// No description provided for @featureTourAnalysisTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu understands your songs'**
+  String get featureTourAnalysisTitle;
+
+  /// No description provided for @featureTourAnalysisText.
+  ///
+  /// In en, this message translates to:
+  /// **'On-phone AI listens to each song once and tags its style, mood, tempo, key and the language sung.'**
+  String get featureTourAnalysisText;
+
+  /// No description provided for @featureTourSmartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists that keep themselves up to date'**
+  String get featureTourSmartTitle;
+
+  /// No description provided for @featureTourSmartText.
+  ///
+  /// In en, this message translates to:
+  /// **'Set rules once, such as a mood and a tempo. New songs that fit join by themselves.'**
+  String get featureTourSmartText;
+
+  /// No description provided for @featureTourEffectsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make any song sound your way'**
+  String get featureTourEffectsTitle;
+
+  /// No description provided for @featureTourEffectsText.
+  ///
+  /// In en, this message translates to:
+  /// **'EQ & FX has eleven effects and ready-made sounds. Save the sounds you make as your own.'**
+  String get featureTourEffectsText;
+
+  /// No description provided for @featureTourChordsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play along with the chords'**
+  String get featureTourChordsTitle;
+
+  /// No description provided for @featureTourChordsText.
+  ///
+  /// In en, this message translates to:
+  /// **'See the chords as the song plays, for guitar, piano, bass or ukulele, and the chord progression that repeats.'**
+  String get featureTourChordsText;
+
+  /// No description provided for @featureTourSimilarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More like this'**
+  String get featureTourSimilarTitle;
+
+  /// No description provided for @featureTourSimilarText.
+  ///
+  /// In en, this message translates to:
+  /// **'Play songs that sound close to the one you love, or shuffle so each song leads into the next.'**
+  String get featureTourSimilarText;
+
+  /// Made-up songs in the pictures of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'{song, select, a{Paper Lanterns} b{Slow Harbour} c{Tin Umbrella} d{Morning Tram} e{Quiet Orbit} other{Glass Garden}}'**
+  String featureTourSampleSong(String song);
+
+  /// Made-up artists in the pictures of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'{song, select, a{Mira Vale} other{The Low Tides}}'**
+  String featureTourSampleArtist(String song);
+
+  /// A style tag in a picture of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'Dream Pop'**
+  String get featureTourSampleStyle;
+
+  /// The name of an own sound in a picture of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'Late drive'**
+  String get featureTourSampleSound;
+
+  /// Picture of the feature tour: a smart playlist rule. The mood is bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Mood is {mood}'**
+  String featureTourRuleMood(String mood);
+
+  /// Picture of the feature tour: a smart playlist rule. The tempo, such as 110 BPM, is bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo under {tempo}'**
+  String featureTourRuleTempo(String tempo);
+
+  /// No description provided for @featureTourJoinCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'New songs that fit join by themselves'**
+  String get featureTourJoinCaption;
+
+  /// Picture of the feature tour: the instruments that chords show for.
+  ///
+  /// In en, this message translates to:
+  /// **'{guitar} · {piano} · {bass} · {ukulele}'**
+  String featureTourInstruments(String guitar, String piano, String bass, String ukulele);
+
+  /// Picture of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'More like {title}'**
+  String featureTourMoreLike(String title);
+
+  /// No description provided for @featureTourShuffleCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle by similarity: each next song sounds like the one before'**
+  String get featureTourShuffleCaption;
+
   /// No description provided for @settingsGroupAbout.
   ///
   /// In en, this message translates to:
@@ -13058,7 +13550,7 @@ abstract class AppLocalizations {
   /// **'Chords of this song'**
   String get chordsOfThisSong;
 
-  /// Sheet 'Chords of this song': above the chords that repeat in the song.
+  /// The chords that repeat in a song: the title of their sheet, which the line under the seek bar opens, and the label of their card in Song info.
   ///
   /// In en, this message translates to:
   /// **'Chord progression'**
@@ -13082,23 +13574,53 @@ abstract class AppLocalizations {
   /// **'Chord progression: {numbers}'**
   String chordProgressionSpoken(String numbers);
 
-  /// Sheet 'Chords of this song': under the progression and its chords.
+  /// Sheet 'Chord progression' and its card in Song info: above two progressions.
   ///
   /// In en, this message translates to:
-  /// **'These chords repeat in this song. Each number is a step of the scale, and 1 is {note}.'**
-  String chordProgressionText(String note);
+  /// **'Two loops repeat in this song.'**
+  String get chordProgressionTwo;
 
-  /// Sheet 'Chords of this song': no chord progression covers enough of the song. Never 'found': it sounds like a search.
+  /// The same place: on the one of two progressions that the song plays at this moment.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing now'**
+  String get chordProgressionPlaying;
+
+  /// The same place: under the numbers of a progression that has no usual name.
+  ///
+  /// In en, this message translates to:
+  /// **'No name'**
+  String get chordProgressionNoName;
+
+  /// The same place: under the progressions. {key} is the key that the numbers count from, moved with Pitch and the capo.
+  ///
+  /// In en, this message translates to:
+  /// **'Each number is a step of the {key} scale, so 1 is {note}.'**
+  String chordProgressionText(String key, String note);
+
+  /// The same place: no chord progression covers enough of the song. Never 'found': it sounds like a search.
   ///
   /// In en, this message translates to:
   /// **'No repeating chords detected in this song.'**
   String get chordProgressionNone;
 
-  /// The same place, when chords repeat but are not named because the key does not fit them. {key} follows Pitch and the capo, as the chords do.
+  /// The same place, above the chords, when they repeat but are not named because the key does not fit them. {key} follows Pitch and the capo, as the chords do.
   ///
   /// In en, this message translates to:
-  /// **'The same chords repeat, but not all of them fit the key Suzu detected ({key}).'**
+  /// **'The same chords repeat, but not all of them fit the key Suzu detected ({key}), so they get no numbers.'**
   String chordProgressionOutsideKey(String key);
+
+  /// Song info, card 'Chord progression', for a song without chords. The button chordProgressionOpenChords is under it.
+  ///
+  /// In en, this message translates to:
+  /// **'The chords of this song aren’t analysed yet. Its chord progression shows once they are.'**
+  String get chordProgressionNotAnalysed;
+
+  /// Closes Song info and shows the chords on Now playing. It starts no analysis.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Chords'**
+  String get chordProgressionOpenChords;
 
   /// Filter songs in the Library, above the progressions, and the smart playlist rule 'Chord progression' (in progressionRuleHint): only songs whose chords were worked out can match.
   ///
@@ -13201,6 +13723,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Chord detail'**
   String get chordsDetail;
+
+  /// Settings › AI features: the row, and the title of its sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyse chords for all songs'**
+  String get allChordsTitle;
+
+  /// Under the row while nothing runs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song without chords} other{{count} songs without chords}}'**
+  String allChordsWithout(int count);
+
+  /// No description provided for @allChordsNoSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no songs in your library yet'**
+  String get allChordsNoSongs;
+
+  /// The row while it runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing chords for all songs'**
+  String get allChordsRunning;
+
+  /// Under the row while it runs.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{{done} of 1 song} other{{done} of {total} songs}}'**
+  String allChordsProgress(int done, int total);
+
+  /// After allChordsProgress and the kind of chords.
+  ///
+  /// In en, this message translates to:
+  /// **'about {time} left'**
+  String allChordsTimeLeft(String time);
+
+  /// No description provided for @allChordsTimeLeftUnderAMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'less than a minute left'**
+  String get allChordsTimeLeftUnderAMinute;
+
+  /// Second line under the row while the song analysis goes first.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes on after the song analysis'**
+  String get allChordsAfterAnalysis;
+
+  /// No description provided for @allChordsStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get allChordsStop;
+
+  /// No description provided for @allChordsStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Stopped. No songs got chords.} =1{Stopped. 1 song got chords.} other{Stopped. {count} songs got chords.}}'**
+  String allChordsStopped(int count);
+
+  /// Message after the last song.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Chords ready for 1 song} other{Chords ready for {count} songs}}'**
+  String allChordsReady(int count);
+
+  /// Under the row when no song is left.
+  ///
+  /// In en, this message translates to:
+  /// **'Every song has chords.'**
+  String get allChordsEverySong;
+
+  /// Under the row when only long songs are left.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every song has chords, except 1 song over {length}.} other{Every song has chords, except {count} songs over {length}.}}'**
+  String allChordsEverySongExcept(int count, String length);
+
+  /// Second line under the row, after allChordsEverySong.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song could not be analysed.} other{{count} songs could not be analysed.}}'**
+  String allChordsFailed(int count);
+
+  /// Under the sheet’s title.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song doesn’t have {model} chords yet.} other{{count} songs don’t have {model} chords yet.}}'**
+  String allChordsMissing(int count, String model);
+
+  /// After allChordsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song already does.} other{{count} songs already do.}}'**
+  String allChordsHaveThem(int count);
+
+  /// Under the sheet’s title; the button is off.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no song left to analyse with {model}.'**
+  String allChordsNoneMissing(String model);
+
+  /// No description provided for @allChordsFastText.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{Basic chords, such as minor, seventh and sus4. About 1 second a song.} other{Basic chords, such as minor, seventh and sus4. About {seconds} seconds a song.}}'**
+  String allChordsFastText(int seconds);
+
+  /// No description provided for @allChordsDetailedText.
+  ///
+  /// In en, this message translates to:
+  /// **'More chord types, such as C/E and add9. About as long as each song.'**
+  String get allChordsDetailedText;
+
+  /// Last line of the choice Fast or Detailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song: about {time}} other{All {count} songs: about {time}}}'**
+  String allChordsAllSongs(int count, String time);
+
+  /// No description provided for @allChordsAllSongsUnderAMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song: less than a minute} other{All {count} songs: less than a minute}}'**
+  String allChordsAllSongsUnderAMinute(int count);
+
+  /// No description provided for @allChordsMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String allChordsMinutes(int minutes);
+
+  /// No description provided for @allChordsHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String allChordsHours(int hours);
+
+  /// No description provided for @allChordsHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String allChordsHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @allChordsBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses battery and goes on in the background'**
+  String get allChordsBattery;
+
+  /// No description provided for @allChordsBatteryText.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep listening or close the app.'**
+  String get allChordsBatteryText;
+
+  /// No description provided for @allChordsBatteryCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Only while the phone charges, as you chose. You can keep listening or close the app.'**
+  String get allChordsBatteryCharging;
+
+  /// No description provided for @allChordsLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song over {length} is left out} other{{count} songs over {length} are left out}}'**
+  String allChordsLeftOut(int count, String length);
+
+  /// No description provided for @allChordsLeftOutText.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{To analyse it, play it and open Chords.} other{To analyse one, play it and open Chords.}}'**
+  String allChordsLeftOutText(int count);
+
+  /// The longest length, in allChordsLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour} other{{hours} hours}}'**
+  String allChordsLengthHours(int hours);
+
+  /// As allChordsLengthHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String allChordsLengthMinutes(int minutes);
+
+  /// No description provided for @allChordsUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song can’t be read and is left out} other{{count} songs can’t be read and are left out}}'**
+  String allChordsUnreadable(int count);
+
+  /// No description provided for @allChordsUnreadableText.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu can’t tell how long they are, or the app closed while analysing them.'**
+  String get allChordsUnreadableText;
+
+  /// When the user picks the other kind than the one in Settings › Chords.
+  ///
+  /// In en, this message translates to:
+  /// **'Your songs show {shown} chords now'**
+  String allChordsOtherShown(String shown);
+
+  /// No description provided for @allChordsOtherShownText.
+  ///
+  /// In en, this message translates to:
+  /// **'To see the new ones everywhere, pick {model} in Settings › Chords.'**
+  String allChordsOtherShownText(String model);
+
+  /// No description provided for @allChordsCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get allChordsCancel;
+
+  /// The sheet’s button.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Analyse} =1{Analyse 1 song} other{Analyse {count} songs}}'**
+  String allChordsStart(int count);
 
   /// Above the next chord.
   ///

@@ -21,6 +21,7 @@ part 'car_tuning.dart';
 
 // Later sections.
 part 'chord_progression_tuning.dart';
+part 'library_chords_tuning.dart';
 part 'effects_tuning.dart';
 part 'library_tuning.dart';
 part 'long_mix_tuning.dart';
@@ -60,6 +61,7 @@ class Tuning {
     this.trimSong = const TrimSongTuning(),
     this.longMixes = const LongMixTuning(),
     this.chordProgressions = const ChordProgressionTuning(),
+    this.libraryChords = const LibraryChordsTuning(),
     this.smartLength = const SmartLengthTuning(),
   });
 
@@ -92,6 +94,7 @@ class Tuning {
   final TrimSongTuning trimSong;
   final LongMixTuning longMixes;
   final ChordProgressionTuning chordProgressions;
+  final LibraryChordsTuning libraryChords;
   final SmartLengthTuning smartLength;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
@@ -136,6 +139,7 @@ class Tuning {
       trimSong: TrimSongTuning._read(reader.section('trimSong')),
       longMixes: LongMixTuning._read(reader.section('longMixes')),
       chordProgressions: ChordProgressionTuning._read(reader.section('chordProgressions')),
+      libraryChords: LibraryChordsTuning._read(reader.section('libraryChords')),
       smartLength: SmartLengthTuning._read(reader.section('smartLength')),
     );
     return TuningLoadResult(tuning, problems);

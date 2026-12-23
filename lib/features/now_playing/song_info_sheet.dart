@@ -23,6 +23,7 @@ import 'song_info_seams.dart';
 import 'song_instrument_rows.dart';
 import 'song_loudness.dart';
 import 'song_loudness_card.dart';
+import 'song_progression_card.dart';
 import 'song_tags.dart';
 import 'song_tags_wording.dart';
 
@@ -180,6 +181,8 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
                   footer: _addInstrument(tags),
                 ),
             ],
+            const SizedBox(height: AppSpacing.md),
+            SongProgressionCard(songId: songId),
             // Shown before the answer too, so that it doesn't push the rest down later. It goes only
             // when the phone can't read the file.
             if (loudness.value != null || (loudness.isLoading && !loudness.hasValue)) ...[

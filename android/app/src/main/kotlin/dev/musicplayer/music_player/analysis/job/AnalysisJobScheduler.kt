@@ -64,6 +64,10 @@ class AnalysisJobScheduler(context: Context, private val repository: AnalysisJob
     fun isRunning(): Flow<Boolean> =
         workManager.getWorkInfosForUniqueWorkFlow(WORK_NAME).map { infos -> infos.any { it.state == WorkInfo.State.RUNNING } }
 
+    /** True while WorkManager holds the worker, running or waiting for its turn. */
+    fun isScheduled(): Flow<Boolean> =
+        workManager.getWorkInfosForUniqueWorkFlow(WORK_NAME).map { infos -> infos.any { !it.state.isFinished } }
+
     companion object {
         const val WORK_NAME = "song-analysis"
     }

@@ -45,6 +45,13 @@ void main() {
     }
   });
 
+  test('a loop without a usual name keeps the start of the song, also in a minor key', () {
+    const id = 'loop-6m-5-4-1';
+    expect(_shown('Cm B♭ A♭ E♭', isMinor: true), ('1-7-6-3', id));
+    expect(_shown('A♭ E♭ Cm B♭', isMinor: true), ('6-3-1-7', id));
+    expect(_shown('F C Am G'), ('4-1-6-5', id));
+  });
+
   test('the key shown for the song counts, whatever key was found with the chords', () {
     const loop = 'C G Am F';
     expect(_shown(loop), ('1-5-6-4', 'axis'));

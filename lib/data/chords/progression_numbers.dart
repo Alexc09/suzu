@@ -31,6 +31,9 @@ class SongStepNumbers {
   /// The note that is 1, before Pitch and capo.
   final int firstNote;
 
+  /// The key they count from, before Pitch and capo.
+  ChordKey get key => ChordKey(firstNote, isMinor: _isMinor);
+
   /// From the finder's first note up to [firstNote].
   final int _semitonesAbove;
   final bool _isMinor;
@@ -41,7 +44,8 @@ class SongStepNumbers {
   List<String> numbersOf(FoundProgression progression) => progression.steps.map(numberOf).toList();
 
   /// In a minor key a loop is usually written from 1, as 1-6-3-7. [progression] starts there when its
-  /// name allows that start too; otherwise the start is what gives it its name.
+  /// name allows that start too; otherwise the start is what gives it its name. A loop without a usual
+  /// name stays as the song starts it.
   FoundProgression inUsualOrder(FoundProgression progression, List<KnownProgression> known) {
     final steps = progression.steps;
     final start = steps.indexWhere((step) => step.semitones == _semitonesAbove);
@@ -49,6 +53,7 @@ class SongStepNumbers {
     final fromOne = [...steps.skip(start), ...steps.take(start)];
     final hasSameName = known.any(
       (other) =>
+          other.hasUsualName &&
           other.name == progression.name &&
           other.steps.length == steps.length &&
           (other.isChain || _isWrittenAs(other, fromOne)),

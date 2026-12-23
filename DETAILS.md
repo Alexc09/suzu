@@ -237,6 +237,16 @@ finished windows. Chords that finish while the app is closed are kept in memory 
 ended the process first, they are worked out again on the next press. Results are saved per song and model (table `SongChordResults`), together with the model's version
 and the song's length. A trimmed song has another length, so its chords are made again.
 
+**All songs at once** (`K/analysis/chords/library/`, `lib/data/library_chords/`, `lib/features/settings/all_chords/`):
+Settings > AI features > "Analyse chords for all songs" works out the Fast or Detailed chords of every song that has none
+of that kind. Songs over 1 hour (`libraryChords.longestSongMinutes` in `tuning.json`) and songs without a known length are
+left out; playing one and opening Chords still analyses it. The list of songs is on disk and each result is a file until the app has saved it, so the run goes on
+after the app is swiped away, ended by Android or the phone restarts. It makes room, also in the middle of a song, for the
+chords of a song the user opens and for the song analysis, and keeps "Analyse only while charging". A song that can't be
+analysed is tried once per run. A song on which the app crashes twice is left out until the next app update. The time in the
+sheet is the length of the music x this phone's measured speed (after 3 songs), before that x `fastWorkPerMusic` or
+`detailedWorkPerMusic`.
+
 Both start the same way: decode, find the beats and the key with Essentia (see above), and resample with a clean
 Kaiser-windowed sinc resampler (`SincResampler.kt`, about 100 dB). This is not the unfiltered resampler of the song
 analysis: the chord models were trained on well-filtered audio.
@@ -346,12 +356,19 @@ is worse than none.
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
   likely, only the numbers show. Each name has a group, such as jazz, for a list of all of them; the group decides no
   names. The source of each name is in `assets/config/README.md`.
+- **Common loops without a usual name.** 13 more entries, such as 1-4-6m-5 and 1-5-4, have only an id
+  (`hasUsualName` is false), and the screen shows only their numbers. The finder looks at them last, when the loop it
+  picked has no name, and from any starting chord. So they never take a song from a name; they only make such a loop
+  one that Filter songs and smart playlists can find.
 - **Outside the key.** A loop without a name shows only when all its chords fit the song's key. When they don't, the key
-  is often wrong, and so would the numbers be. The sheet "Chords of this song" then says that the same chords repeat,
-  but not all of them fit the key.
+  is often wrong, and so would the numbers be. The sheet "Chord progression" then shows the chords without numbers, and
+  says that not all of them fit the key.
 
-The progression shows in two places: in the sheet "Chords of this song" (of two, the one heard first is on top), and on
-one line between the two times under the seek bar, where nothing else moves for it. Where the line does not fit, the
+The progression shows on one line between the two times under the seek bar, where nothing else moves for it. A tap on
+the line opens the sheet "Chord progression", and Song info has a card with the same content: of two loops, the one heard
+first is on top, and the one that plays has "Playing now". The card also says that nothing repeats or that the chords are
+not analysed yet, when there is no line to tap. It reads the saved chords once the sheet has stopped moving and never
+starts an analysis. Where the line does not fit, the
 name goes first, then the whole line. It follows the song (`ProgressionTimes`): other chords for up to 12 beats
 (`longestBreakBeats`) keep the progression before them (at the start of the song, the one after them); a longer part
 with other chords shows none. The chords view tells the line which chord plays now, so the two change in the same frame.
@@ -367,7 +384,7 @@ meanwhile. Play takes the songs on screen, which all match. A song that can't be
 one without chords: neither "is" nor "is not" matches it, and nothing waits for it. If the whole update fails, nothing waits for it. The next change of
 songs or chords, the next start and an export try again; the car never does. When an export's try fails too, it writes no
 file. A song counts with the chords it shows, Fast or Detailed. Only songs whose chords were already worked out can match, and only progressions
-with a name are listed: the one most songs of the whole library have first, also in a playlist. One that shows never
+of `chord_progressions.json` are listed, those without a usual name as their numbers alone ("1-4-6-5"): the one most songs of the whole library have first, also in a playlist. One that shows never
 moves while the sheet is open.
 
 ## How chords and lyrics follow the playing position

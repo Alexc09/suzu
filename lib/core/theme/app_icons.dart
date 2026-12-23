@@ -17,6 +17,7 @@ abstract final class AppIcons {
   static const IconData air = IconData(0xefd8, fontFamily: fontFamily); // air
   static const IconData album = IconData(0xe019, fontFamily: fontFamily); // album
   static const IconData animation = IconData(0xe71c, fontFamily: fontFamily); // animation
+  static const IconData apps = IconData(0xe5c3, fontFamily: fontFamily); // apps
   static const IconData arrowBack = IconData(0xe5c4, fontFamily: fontFamily); // arrow_back
   static const IconData arrowDownward = IconData(0xe5db, fontFamily: fontFamily); // arrow_downward
   static const IconData arrowDropDown = IconData(0xe5c5, fontFamily: fontFamily); // arrow_drop_down
@@ -51,6 +52,7 @@ abstract final class AppIcons {
   static const IconData blurLinear = IconData(0xe3a3, fontFamily: fontFamily); // blur_linear
   static const IconData bolt = IconData(0xea0b, fontFamily: fontFamily); // bolt
   static const IconData bookmark = IconData(0xe8e7, fontFamily: fontFamily); // bookmark
+  static const IconData bubbleChart = IconData(0xe6dd, fontFamily: fontFamily); // bubble_chart
   static const IconData calendarMonth = IconData(0xebcc, fontFamily: fontFamily); // calendar_month
   static const IconData call = IconData(0xe0b0, fontFamily: fontFamily); // call
   static const IconData callSplit = IconData(0xe0b6, fontFamily: fontFamily); // call_split
@@ -124,6 +126,7 @@ abstract final class AppIcons {
   static const IconData hourglassTop = IconData(0xea5b, fontFamily: fontFamily); // hourglass_top
   static const IconData image = IconData(0xe3f4, fontFamily: fontFamily); // image
   static const IconData info = IconData(0xe88e, fontFamily: fontFamily); // info
+  static const IconData insights = IconData(0xf092, fontFamily: fontFamily); // insights
   static const IconData joinInner = IconData(0xeaf4, fontFamily: fontFamily); // join_inner
   static const IconData keyIcon = IconData(0xe73c, fontFamily: fontFamily); // key
   static const IconData keyboardArrowDown = IconData(
@@ -155,6 +158,10 @@ abstract final class AppIcons {
   static const IconData playArrow = IconData(0xe037, fontFamily: fontFamily); // play_arrow
   static const IconData playCircle = IconData(0xe1c4, fontFamily: fontFamily); // play_circle
   static const IconData playlistAdd = IconData(0xe03b, fontFamily: fontFamily); // playlist_add
+  static const IconData playlistAddCheck = IconData(
+    0xe065,
+    fontFamily: fontFamily,
+  ); // playlist_add_check
   static const IconData playlistPlay = IconData(0xe05f, fontFamily: fontFamily); // playlist_play
   static const IconData pushPin = IconData(0xf10d, fontFamily: fontFamily); // push_pin
   static const IconData radioButtonChecked = IconData(
@@ -244,6 +251,7 @@ abstract final class AppIcons {
   static const IconData warning = IconData(0xf083, fontFamily: fontFamily); // warning
   static const IconData waves = IconData(0xe176, fontFamily: fontFamily); // waves
   static const IconData wbTwilight = IconData(0xe1c6, fontFamily: fontFamily); // wb_twilight
+  static const IconData widgets = IconData(0xe1bd, fontFamily: fontFamily); // widgets
   static const IconData wifiOff = IconData(0xe648, fontFamily: fontFamily); // wifi_off
   static const IconData zoomIn = IconData(0xe8ff, fontFamily: fontFamily); // zoom_in
   static const IconData zoomOut = IconData(0xe900, fontFamily: fontFamily); // zoom_out

@@ -30,8 +30,9 @@ bool isLongTimeline(ChordTimeline timeline) =>
 Future<ChordTimeline?> timelineInBackground(SongChords chords, Duration songLength) =>
     Isolate.run(() => ChordTimeline.of(chords, songLength));
 
-/// [findProgressions], and [repeatsOnlyOutsideKey] when there are none.
-Future<({List<FoundProgression> found, bool isOutsideKey})> progressionsInBackground(
+/// [findProgressions], and [progressionsOutsideKey] when there are none.
+Future<({List<FoundProgression> found, List<FoundProgression> outsideKey})>
+progressionsInBackground(
   ChordTimeline timeline, {
   required List<KnownProgression> known,
   required ChordProgressionTuning tuning,
@@ -39,7 +40,9 @@ Future<({List<FoundProgression> found, bool isOutsideKey})> progressionsInBackgr
   final found = findProgressions(timeline, known: known, tuning: tuning);
   return (
     found: found,
-    isOutsideKey: found.isEmpty && repeatsOnlyOutsideKey(timeline, known: known, tuning: tuning),
+    outsideKey: found.isEmpty
+        ? progressionsOutsideKey(timeline, known: known, tuning: tuning)
+        : const <FoundProgression>[],
   );
 });
 

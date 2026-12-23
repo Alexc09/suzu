@@ -81,7 +81,7 @@ void main() {
       await save(chords, length);
 
       container.listen(songProgressionsProvider(songId), (_, _) {});
-      container.listen(repeatsOnlyOutsideKeyProvider(songId), (_, _) {});
+      container.listen(progressionsOutsideKeyProvider(songId), (_, _) {});
       ChordsViewState? view;
       var showsBeforeSearch = false;
       List<FoundProgression>? found;
@@ -89,7 +89,11 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 5));
         view = container.read(chordsViewProvider(songId));
         found = container.read(songProgressionsProvider(songId));
-        showsBeforeSearch |= view is ChordsReady && found == null;
+        if (view is ChordsReady && found == null) {
+          showsBeforeSearch = true;
+          // Not empty, which would say "No repeating chords detected in this song."
+          expect(container.read(progressionsOutsideKeyProvider(songId)), isNull);
+        }
         expect(view, anyOf(isNull, isA<ChordsReady>()), reason: 'never "not analysed"');
       }
 
@@ -103,7 +107,7 @@ void main() {
         [for (final item in expected.items) item.startBeat],
       );
       expect([for (final step in found.single.steps) step.semitones], [0, 7, 9, 5]);
-      expect(container.read(repeatsOnlyOutsideKeyProvider(songId)), isFalse);
+      expect(container.read(progressionsOutsideKeyProvider(songId)), isEmpty);
     },
   );
 

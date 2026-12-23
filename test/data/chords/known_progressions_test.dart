@@ -33,6 +33,26 @@ void main() {
     }
   });
 
+  test('a loop without a usual name is no other starting point of another entry', () {
+    String turned(List<KnownStep> steps, int start) =>
+        '${[...steps.skip(start), ...steps.take(start)]}';
+    final loops = [
+      for (final known in KnownProgressions.parse(
+        File(KnownProgressions.assetPath).readAsStringSync(),
+      ).progressions)
+        if (!known.isChain && known.bars == null) known,
+    ];
+    final unnamed = loops.where((known) => !known.hasUsualName);
+    expect(unnamed, isNotEmpty);
+    for (final one in unnamed) {
+      expect(one.name, startsWith('loop-'));
+      for (final other in loops.where((other) => other != one)) {
+        final starts = [for (var i = 0; i < other.steps.length; i++) turned(other.steps, i)];
+        expect(starts, isNot(contains('${one.steps}')), reason: '${one.name}, ${other.name}');
+      }
+    }
+  });
+
   test('two entries for the same chords are found, also when "*" hides it', () {
     List<String> sameIn(String entries) => _sameLoops(
       KnownProgressions.parse('{"version": 1, "progressions": [$entries]}').progressions,
@@ -62,6 +82,21 @@ void main() {
     for (final name in known.map((progression) => progression.name).toSet()) {
       expect(readme, matches(RegExp('\\| `$name` \\|.*\\]\\(https://')), reason: name);
     }
+  });
+
+  test('an entry has a usual name or only an id, never both', () {
+    final result = KnownProgressions.parse('''
+{"version": 1, "progressions": [
+  {"name": "axis", "group": "pop", "steps": ["1", "5", "6m", "4"]},
+  {"id": "loop-1-5-4", "group": "pop", "steps": ["1", "5", "4"]},
+  {"name": "axis", "id": "loop-1-5-6m", "group": "pop", "steps": ["1", "5", "6m"]},
+  {"id": "", "group": "pop", "steps": ["1", "5", "6m"]}
+]}''');
+    expect(
+      [for (final known in result.progressions) (known.name, known.hasUsualName)],
+      [('axis', true), ('loop-1-5-4', false)],
+    );
+    expect(result.problems, hasLength(2));
   });
 
   test('reads major, minor, either and flat steps', () {

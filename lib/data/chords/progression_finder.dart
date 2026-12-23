@@ -28,7 +28,8 @@ class FoundProgression {
 
   final List<ProgressionStep> steps;
 
-  /// The id of a known progression's name; null: the loop has none.
+  /// The id of the known progression; null: the loop is none of them, or which one is not sure. One
+  /// without a usual name has an id too ([KnownProgression.hasUsualName]).
   final String? name;
 
   /// The part of the song's time with chords that it covers, 0 to 1.
@@ -70,15 +71,15 @@ List<FoundProgression> findProgressions(
   required ChordProgressionTuning tuning,
 }) => _progressionsOf(timeline, known: known, tuning: tuning, keepsOutsideKey: false);
 
-/// Whether chords repeat often enough to show, but [findProgressions] leaves them out because not
-/// all of them fit the song's key.
-bool repeatsOnlyOutsideKey(
+/// The loops that repeat often enough to show, but that [findProgressions] leaves out because not all
+/// of their chords fit the song's key. Empty when it finds any that do.
+List<FoundProgression> progressionsOutsideKey(
   ChordTimeline timeline, {
   required List<KnownProgression> known,
   required ChordProgressionTuning tuning,
-}) =>
-    findProgressions(timeline, known: known, tuning: tuning).isEmpty &&
-    _progressionsOf(timeline, known: known, tuning: tuning, keepsOutsideKey: true).isNotEmpty;
+}) => findProgressions(timeline, known: known, tuning: tuning).isEmpty
+    ? _progressionsOf(timeline, known: known, tuning: tuning, keepsOutsideKey: true)
+    : const [];
 
 List<FoundProgression> _progressionsOf(
   ChordTimeline timeline, {
@@ -156,7 +157,7 @@ class _Cover {
   final List<KnownProgression> _known;
   final Duration length;
 
-  /// In the table, also when its name is not sure.
+  /// It has a usual name, also when it is not sure which.
   bool get isKnown => shown?.isKnown ?? false;
 
   /// Null: not a loop to show, because it has no name and does not fit the key. Often the key is wrong
@@ -169,17 +170,18 @@ class _Cover {
 
   ({List<ProgressionStep> steps, String? name, bool isKnown})? _shown() {
     final count = loop.length;
-    final chain = _known
+    final withName = _known.where((progression) => progression.hasUsualName);
+    final chain = withName
         .where((progression) => progression.isChain && identical(progression.steps, loop))
         .firstOrNull;
     if (chain != null) return (steps: _stepsFrom(0), name: chain.name, isKnown: true);
     final starts = _startTimes();
     final names = {
       for (var start = 0; start < count; start++)
-        start: _known.where((progression) => _isAt(progression, start)).firstOrNull?.name,
+        start: withName.where((progression) => _isAt(progression, start)).firstOrNull?.name,
     };
     final named = [
-      for (final progression in _known)
+      for (final progression in withName)
         for (var start = 0; start < count; start++)
           if (_isAt(progression, start)) start,
     ];
@@ -187,7 +189,10 @@ class _Cover {
     int likeliest(Iterable<int> steps) =>
         steps.reduce((best, step) => starts[step] > starts[best] ? step : best);
     final all = Iterable<int>.generate(count);
-    if (named.isEmpty) return (steps: _stepsFrom(likeliest(all)), name: null, isKnown: false);
+    if (named.isEmpty) {
+      // Not known, so that such a short loop never wins against one with a name that it is part of.
+      return (steps: _stepsFrom(likeliest(all)), name: _idWithoutName, isKnown: false);
+    }
     final best = likeliest(named);
     final isUnsure = named.any(
       (step) => names[step] != names[best] && starts[step] >= starts[best] * _aboutAsLikely,
@@ -196,6 +201,16 @@ class _Cover {
         ? (steps: _stepsFrom(likeliest(all)), name: null, isKnown: true)
         : (steps: _stepsFrom(best), name: names[best], isKnown: true);
   }
+
+  /// The id of the common loop without a usual name that this is, from any of its steps.
+  String? get _idWithoutName => _known
+      .where(
+        (progression) =>
+            !progression.hasUsualName &&
+            Iterable<int>.generate(loop.length).any((start) => _isAt(progression, start)),
+      )
+      .firstOrNull
+      ?.name;
 
   List<ProgressionStep> _stepsFrom(int start) => [
     for (final (semitones: semitones, isMinor: isMinor) in [
@@ -278,7 +293,7 @@ _Cover? _bestOf(
   // A loop that changes its ending every second time never goes round twice unchanged.
   final changing = [
     for (final progression in known)
-      if (!progression.isChain)
+      if (progression.hasUsualName && !progression.isChain)
         _coverOf(
           parts,
           progression.steps,
@@ -291,7 +306,7 @@ _Cover? _bestOf(
   if (isEnough(named)) return named;
   final chains = [
     for (final progression in known)
-      if (progression.isChain)
+      if (progression.hasUsualName && progression.isChain)
         _coverOf(parts, progression.steps, known, minSteps: _minChainSteps, isChain: true),
   ];
   return _pick([?named, ...chains]);
