@@ -247,6 +247,23 @@ void main() {
       expect(await oldPhone.db.select(oldPhone.db.playEvents).get(), hasLength(2));
     });
 
+    test('nor is one without a key when the backup comes from its file', () async {
+      final song = (await seedSongs(oldPhone.db, [scannedSong(1)])).single;
+      await seedPlay(oldPhone.db, song, DateTime(2026, 7, 1, 20));
+      final file = encodeBackupZip(await oldPhone.service.snapshot());
+      for (var restore = 1; restore <= 2; restore++) {
+        final outcome = await oldPhone.service.restore(await oldPhone.service.read(file));
+        expect(outcome.addedPlayCount, 0, reason: 'restore $restore');
+      }
+      expect(await oldPhone.db.select(oldPhone.db.playEvents).get(), hasLength(1));
+      // On another phone it is added, once.
+      await seedSongs(newPhone.db, [scannedSong(1)]);
+      for (final added in [1, 0]) {
+        final outcome = await newPhone.service.restore(await newPhone.service.read(file));
+        expect(outcome.addedPlayCount, added);
+      }
+    });
+
     test('Undo restore puts back how things were and takes out the added plays', () async {
       await seedUserData(oldPhone);
       final document = await oldPhone.service.snapshot();
