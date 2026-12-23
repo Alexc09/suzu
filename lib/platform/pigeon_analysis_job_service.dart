@@ -22,6 +22,10 @@ class PigeonAnalysisJobService implements AnalysisJobService {
   }) => _hostApi.startJob(mediaStoreIds, onlyWhileCharging);
 
   @override
+  Future<void> startAgain(List<int> mediaStoreIds, {required bool onlyWhileCharging}) =>
+      _hostApi.startJobAgain(mediaStoreIds, onlyWhileCharging);
+
+  @override
   Future<void> startFillIn({
     required List<int> lengthIds,
     required List<int> languageIds,

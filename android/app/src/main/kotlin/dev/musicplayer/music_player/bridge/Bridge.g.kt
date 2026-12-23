@@ -5104,6 +5104,12 @@ interface AnalysisHostApi {
    */
   suspend fun startJob(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean)
   /**
+   * The user wants these songs analysed again: each gets a full analysis, also one that failed or
+   * that waited for a fill-in only. Ends a pause. A failure stays noted until the song is
+   * analysed, so after [cancelJob] it is as before. [onlyWhileCharging] as in [startJob].
+   */
+  suspend fun startJobAgain(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean)
+  /**
    * Adds fill-ins for songs that already have their tags: [languageIds] are sung songs that
    * need their language, [tempoKeyIds] need BPM and key. [lengthIds] have no length: only a whole
    * analysis measures it, so they get one. Skips songs as [startJob] does.
@@ -5178,6 +5184,27 @@ interface AnalysisHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.startJob(mediaStoreIdsArg, onlyWhileChargingArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.startJobAgain$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mediaStoreIdsArg = args[0] as List<Long>
+            val onlyWhileChargingArg = args[1] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.startJobAgain(mediaStoreIdsArg, onlyWhileChargingArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)

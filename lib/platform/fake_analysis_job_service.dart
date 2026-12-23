@@ -129,6 +129,7 @@ class FakeAnalysisJobService implements AnalysisJobService {
     if (result == null) {
       failed.add(id);
     } else {
+      failed.remove(id);
       waitingResults[id] = _wholeSong(id, result);
     }
     _emit();
@@ -216,6 +217,25 @@ class FakeAnalysisJobService implements AnalysisJobService {
     pending.addAll(fresh);
     totalCount += fresh.length;
     this.onlyWhileCharging = onlyWhileCharging;
+    _emit();
+  }
+
+  @override
+  Future<void> startAgain(List<int> mediaStoreIds, {required bool onlyWhileCharging}) async {
+    if (pending.length == fillIns.length) {
+      doneCount = 0;
+      totalCount = 0;
+    }
+    final fresh = [
+      for (final id in mediaStoreIds.toSet())
+        if (!pending.contains(id) || fillIns.containsKey(id)) id,
+    ];
+    pending.removeWhere(fresh.contains);
+    fresh.forEach(fillIns.remove);
+    pending.addAll(fresh);
+    totalCount += fresh.length;
+    this.onlyWhileCharging = onlyWhileCharging;
+    isPaused = false;
     _emit();
   }
 

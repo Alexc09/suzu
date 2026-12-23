@@ -5023,6 +5023,26 @@ class AnalysisHostApi {
     ;
   }
 
+  /// The user wants these songs analysed again: each gets a full analysis, also one that failed or
+  /// that waited for a fill-in only. Ends a pause. A failure stays noted until the song is
+  /// analysed, so after [cancelJob] it is as before. [onlyWhileCharging] as in [startJob].
+  Future<void> startJobAgain(List<int> mediaStoreIds, bool onlyWhileCharging) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.startJobAgain$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreIds, onlyWhileCharging]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
   /// Adds fill-ins for songs that already have their tags: [languageIds] are sung songs that
   /// need their language, [tempoKeyIds] need BPM and key. [lengthIds] have no length: only a whole
   /// analysis measures it, so they get one. Skips songs as [startJob] does.

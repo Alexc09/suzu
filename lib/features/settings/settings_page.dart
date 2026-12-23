@@ -236,7 +236,9 @@ class _AiGroup extends ConsumerWidget {
             icon: AppIcons.restartAlt,
             title: l10n.settingsReanalyse,
             subtitle: l10n.settingsReanalyseSubtitle,
-            onTap: () => confirmReanalyse(context, ref),
+            onTap: ref.watch(reanalyseCountsProvider).value?.songCount == 0
+                ? null
+                : () => confirmReanalyse(context, ref),
           ),
         if (isAiEnabled) const AllChordsRow(),
       ],

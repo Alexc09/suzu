@@ -69,6 +69,11 @@ class AnalysisBridge(
         scheduler.apply()
     }
 
+    override suspend fun startJobAgain(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean) = onDisk {
+        job.startAgain(mediaStoreIds, onlyWhileCharging)
+        scheduler.apply()
+    }
+
     override suspend fun startFillIn(
         lengthIds: List<Long>,
         languageIds: List<Long>,

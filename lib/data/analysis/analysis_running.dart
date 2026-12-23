@@ -106,14 +106,18 @@ abstract interface class AnalysisControls {
 
   Future<void> resume();
 
-  /// Settings' "Re-analyse library": analyses every song tagged on the phone again. New results
-  /// replace the old guesses; the user's tag fixes are kept apart and always win. Runs only when
-  /// the user wants analysis (now or while charging).
-  Future<void> reanalyseAll();
+  /// How many songs [reanalyseAll] would analyse.
+  Future<int> reanalysableSongCount();
+
+  /// Settings' "Re-analyse library": analyses every song again, also those that failed or have no
+  /// tags yet, but not those with imported tags, which stay. New results replace the old guesses;
+  /// the user's tag fixes are kept apart and always win. Runs only when the user wants analysis
+  /// (now or while charging). Ends a pause, and returns whether there was one.
+  Future<bool> reanalyseAll();
 
   /// Cancel of [reanalyseAll]: stops the job; songs it did not reach keep their tags. Songs
-  /// without tags are queued again as usual.
-  Future<void> stopReanalysis();
+  /// without tags are queued again as usual, paused when [isPausedAgain].
+  Future<void> stopReanalysis({required bool isPausedAgain});
 
   /// A restored backup brought the tags of these songs (MediaStore ids): they
   /// are not analysed again, and Home, the mixes and Search reload.
@@ -149,10 +153,13 @@ class _NoAnalysis implements AnalysisProgressSource, AnalysisControls {
   Future<void> resume() async {}
 
   @override
-  Future<void> reanalyseAll() async {}
+  Future<int> reanalysableSongCount() async => 0;
 
   @override
-  Future<void> stopReanalysis() async {}
+  Future<bool> reanalyseAll() async => false;
+
+  @override
+  Future<void> stopReanalysis({required bool isPausedAgain}) async {}
 
   @override
   Future<void> resultsRestored(List<int> mediaStoreIds) async {}

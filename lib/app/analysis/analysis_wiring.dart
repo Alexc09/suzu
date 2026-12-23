@@ -99,12 +99,16 @@ class _AppAnalysisControls implements AnalysisControls {
   Future<void> resume() => _ref.read(analysisJobControllerProvider).resume();
 
   @override
-  Future<void> reanalyseAll() =>
+  Future<int> reanalysableSongCount() =>
+      _ref.read(analysisJobControllerProvider).reanalysableSongCount();
+
+  @override
+  Future<bool> reanalyseAll() =>
       _ref.read(analysisJobControllerProvider).reanalyseAll();
 
   @override
-  Future<void> stopReanalysis() =>
-      _ref.read(analysisJobControllerProvider).stopReanalysis();
+  Future<void> stopReanalysis({required bool isPausedAgain}) =>
+      _ref.read(analysisJobControllerProvider).stopReanalysis(isPausedAgain: isPausedAgain);
 
   @override
   Future<void> resultsRestored(List<int> mediaStoreIds) =>

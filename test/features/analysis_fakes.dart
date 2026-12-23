@@ -15,6 +15,9 @@ class FakeAnalysis implements AnalysisProgressSource, AnalysisControls {
   /// 'reanalyseAll', 'stopReanalysis'.
   final List<String> calls = [];
 
+  /// What [reanalysableSongCount] answers.
+  int reanalysableSongs = 1;
+
   AnalysisProgress get progress => _progress;
 
   set progress(AnalysisProgress next) {
@@ -47,10 +50,16 @@ class FakeAnalysis implements AnalysisProgressSource, AnalysisControls {
   Future<void> resume() async => calls.add('resume');
 
   @override
-  Future<void> reanalyseAll() async => calls.add('reanalyseAll');
+  Future<int> reanalysableSongCount() async => reanalysableSongs;
 
   @override
-  Future<void> stopReanalysis() async => calls.add('stopReanalysis');
+  Future<bool> reanalyseAll() async {
+    calls.add('reanalyseAll');
+    return false;
+  }
+
+  @override
+  Future<void> stopReanalysis({required bool isPausedAgain}) async => calls.add('stopReanalysis');
 
   /// The songs of each [resultsRestored] call.
   final List<List<int>> restored = [];

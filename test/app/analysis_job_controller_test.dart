@@ -753,7 +753,7 @@ void main() {
         expect(c.current.activity, AnalysisActivity.running);
         expect(c.current.analysedCount, 1, reason: 'the songs waiting count as not analysed yet');
 
-        await c.stopReanalysis();
+        await c.stopReanalysis(isPausedAgain: false);
         expect(job.pending, isEmpty);
         expect(await phoneRows(), 7, reason: 'songs not reached keep their tags');
         await c.dispose();

@@ -34,6 +34,32 @@ class AnalysisJobPlanTest {
     }
 
     @Test
+    fun analysingAgainQueuesFailedSongsAndFillInsWholeAndEndsAPause() {
+        val state = empty.copy(
+            pending = listOf(1L, 2L, 3L), fillIn = mapOf(2L to SongPart.LOUDNESS.mask, 3L to SongPart.LANGUAGE.mask),
+            fillInTotalCount = 2, doneCount = 4, totalCount = 5, failed = setOf(5L), isPaused = true,
+        )
+        val again = AnalysisJobPlan.addAgain(state, listOf(1L, 2L, 4L, 5L), onlyWhileCharging = false)
+
+        assertEquals(listOf(1L, 3L, 2L, 4L, 5L), again.pending)
+        assertEquals(setOf(3L), again.fillIn.keys)
+        assertEquals(1, again.fillInTotalCount)
+        assertEquals(4, again.doneCount)
+        assertEquals(8, again.totalCount)
+        assertEquals(AnalysisSchedule.Run(requiresCharging = false), AnalysisJobPlan.schedule(again))
+    }
+
+    @Test
+    fun aFailedSongAnalysedAgainIsNoLongerFailedOnceItWorksAndStaysSoWhenCancelled() {
+        val again = AnalysisJobPlan.addAgain(empty.copy(failed = setOf(5L)), listOf(5L), onlyWhileCharging = false)
+
+        assertEquals(emptySet<Long>(), AnalysisJobPlan.finished(again, 5L, hasFailed = false).failed)
+        assertEquals(setOf(5L), AnalysisJobPlan.finished(again, 5L, hasFailed = true).failed)
+        val cancelled = AnalysisJobPlan.cancel(again)
+        assertEquals(emptyList<Long>(), AnalysisJobPlan.add(cancelled, listOf(5L), emptySet(), false).pending)
+    }
+
+    @Test
     fun finishingCountsTheSongAndRemembersFailures() {
         val running = empty.copy(pending = listOf(1L, 2L), totalCount = 2)
         val afterOk = AnalysisJobPlan.finished(running, 1L, hasFailed = false)

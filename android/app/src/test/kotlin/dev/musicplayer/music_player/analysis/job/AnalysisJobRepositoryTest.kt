@@ -223,4 +223,20 @@ class AnalysisJobRepositoryTest {
         repository.songFilesChanged(listOf(11L, 12L), isSoundSame = false)
         assertEquals(WaitingResults(0, 0), repository.waiting.value)
     }
+
+    @Test
+    fun aFillInAtWorkIsDroppedWhenTheWholeSongIsWantedAgain() {
+        val repository =
+            AnalysisJobRepository(MemoryStorage(), AnalysisInbox(folder.newFolder("a")), AnalysisInbox(folder.newFolder("b")), appBuild = 1L)
+        repository.update { AnalysisJobPlan.addFillIn(it, emptyList(), emptyList(), listOf(11L), emptySet(), false) }
+        repository.stateWithNextOrEnd()
+
+        repository.startAgain(listOf(11L), onlyWhileCharging = false)
+
+        assertEquals(false, repository.saveResult(11L, SongAnalysisCodec.encode(AnalysedSong(null, extras(), 0)), isFillIn = true))
+        assertEquals(listOf(11L), repository.state.value.pending)
+        repository.stateWithNextOrEnd()
+        assertEquals(true, repository.saveResult(11L, SongAnalysisCodec.encode(full()), isFillIn = false))
+        assertEquals(emptyList<Long>(), repository.state.value.pending)
+    }
 }
