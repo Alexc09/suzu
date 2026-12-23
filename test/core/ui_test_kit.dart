@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/widgets/double_tap_guard.dart';
 
 /// Shared kit for widget tests: real bundled fonts, the app theme, English wording, and the
 /// 412 dp phone width the design uses.
@@ -58,7 +59,11 @@ Widget themedApp(
     data: MediaQuery.of(
       context,
     ).copyWith(textScaler: TextScaler.linear(textScale), disableAnimations: disableAnimations),
-    child: textDirection == null ? app! : Directionality(textDirection: textDirection, child: app!),
+    child: DoubleTapGuard(
+      child: textDirection == null
+          ? app!
+          : Directionality(textDirection: textDirection, child: app!),
+    ),
   ),
   home: Scaffold(body: child),
 );

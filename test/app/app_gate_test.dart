@@ -19,6 +19,7 @@ import 'package:music_player/app/shell/app_shell.dart';
 import 'package:music_player/app/shell/main_tab.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
+import 'package:music_player/core/widgets/double_tap_guard.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -171,6 +172,13 @@ void main() {
     expect(isSolid(), isTrue);
   });
 
+  testWidgets('the whole app can ignore the second tap of a double tap', (tester) async {
+    await _App(isOnboardingFinished: true).pump(tester);
+    expect(find.ancestor(of: _shell, matching: find.byType(DoubleTapGuard)), findsOneWidget);
+    final navigator = tester.element(find.byType(Navigator).first);
+    expect(navigator.findAncestorWidgetOfExactType<DoubleTapGuard>(), isNotNull);
+  });
+
   group('onboarding gate', () {
     testWidgets('a fresh install shows onboarding, not the main screens', (tester) async {
       await _App(isOnboardingFinished: false).pump(tester);
@@ -252,38 +260,35 @@ void main() {
   });
 
   for (final isScanDone in [true, false]) {
-    testWidgets(
-      '"Start now" ${isScanDone ? 'says how many songs' : 'gives no number before'} '
-      'the first scan ${isScanDone ? 'found' : 'has ended'}',
-      (tester) async {
-        final app = _App(isOnboardingFinished: false);
-        await app.pump(tester);
-        final gate = Completer<void>();
-        if (!isScanDone) app.library.scanGate = gate;
-        await app.tap(tester, find.text('Get started'));
-        await app.tap(tester, find.text('Continue'));
-        await app.tap(tester, find.text('Start now'));
-        await tester.tap(find.text('Done'));
-        for (var i = 0; i < 100 && find.textContaining('All set.').evaluate().isEmpty; i++) {
-          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
-          await tester.pump(const Duration(milliseconds: 10));
-        }
-        expect(
-          find.text(
-            isScanDone
-                ? 'All set. Analysing 2 songs in the background.'
-                : 'All set. Analysing your songs in the background.',
-          ),
-          findsOneWidget,
-        );
-        gate.complete();
-        // Home now shows the analysis, which never settles.
-        for (var i = 0; i < 5; i++) {
-          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
-          await tester.pump(const Duration(milliseconds: 100));
-        }
-      },
-    );
+    testWidgets('"Start now" ${isScanDone ? 'says how many songs' : 'gives no number before'} '
+        'the first scan ${isScanDone ? 'found' : 'has ended'}', (tester) async {
+      final app = _App(isOnboardingFinished: false);
+      await app.pump(tester);
+      final gate = Completer<void>();
+      if (!isScanDone) app.library.scanGate = gate;
+      await app.tap(tester, find.text('Get started'));
+      await app.tap(tester, find.text('Continue'));
+      await app.tap(tester, find.text('Start now'));
+      await tester.tap(find.text('Done'));
+      for (var i = 0; i < 100 && find.textContaining('All set.').evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(
+        find.text(
+          isScanDone
+              ? 'All set. Analysing 2 songs in the background.'
+              : 'All set. Analysing your songs in the background.',
+        ),
+        findsOneWidget,
+      );
+      gate.complete();
+      // Home now shows the analysis, which never settles.
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    });
   }
 
   testWidgets('music access turned on in the settings takes the note on Home away', (tester) async {
@@ -368,9 +373,10 @@ void main() {
   ) async {
     final app = _App(isOnboardingFinished: true);
     await tester.runAsync(
-      () => LibraryRepository(app.db, DateTime.now).setPickedFolders([
-        const PickedFolder(path: musicRoot, relativePath: 'Music/'),
-      ]),
+      () => LibraryRepository(
+        app.db,
+        DateTime.now,
+      ).setPickedFolders([const PickedFolder(path: musicRoot, relativePath: 'Music/')]),
     );
     app.libraryChords.pending = [
       for (final song in [songRecord(1), songRecord(2)])
@@ -416,9 +422,10 @@ void main() {
   ) async {
     final app = _App(isOnboardingFinished: true);
     await tester.runAsync(
-      () => LibraryRepository(app.db, DateTime.now).setPickedFolders([
-        const PickedFolder(path: musicRoot, relativePath: 'Music/'),
-      ]),
+      () => LibraryRepository(
+        app.db,
+        DateTime.now,
+      ).setPickedFolders([const PickedFolder(path: musicRoot, relativePath: 'Music/')]),
     );
     await app.pump(tester); // Scans the fake phone's two songs.
     final song = (await tester.runAsync(app.db.songQueries.allSongs))!.first;
@@ -522,9 +529,10 @@ void main() {
     testWidgets('that is in the library plays as that song', (tester) async {
       final app = _App(isOnboardingFinished: true);
       await tester.runAsync(
-        () => LibraryRepository(app.db, DateTime.now).setPickedFolders([
-          const PickedFolder(path: musicRoot, relativePath: 'Music/'),
-        ]),
+        () => LibraryRepository(
+          app.db,
+          DateTime.now,
+        ).setPickedFolders([const PickedFolder(path: musicRoot, relativePath: 'Music/')]),
       );
       await app.pump(tester); // Scans the fake phone's two songs.
       final song = (await tester.runAsync(app.db.songQueries.allSongs))!.first;

@@ -10,6 +10,7 @@ import '../core/theme/app_theme.dart';
 import '../features/settings/app_languages.dart';
 import '../features/settings/app_settings_view_model.dart';
 import '../platform/providers.dart';
+import '../core/widgets/double_tap_guard.dart';
 import 'app_gate.dart';
 import 'theme_settings.dart';
 import 'wiring/app_navigation.dart';
@@ -45,7 +46,9 @@ class MusicPlayerApp extends ConsumerWidget {
       // Null follows the phone's language (Settings › Look › App language).
       locale: pickedAppLanguage(appLanguage),
       builder: (context, child) => AppStatusBarStyle(
-        child: GlassHost(isTransparencyReduced: isHighContrastText, child: child!),
+        child: DoubleTapGuard(
+          child: GlassHost(isTransparencyReduced: isHighContrastText, child: child!),
+        ),
       ),
       home: const AppGate(),
     );
