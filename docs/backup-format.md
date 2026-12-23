@@ -83,7 +83,8 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   `energy`, `language`, `key`, `artist`, `album`, `progression` (`is`, `isNot`); `instrument` (`has`,
   `hasNo`); `folder` (`isIn`, `isNotIn`); `vocals`, `liked`, `rating` (`is`, one value); `bpm`
   (`below`, `orMore`, `between`); `year` (`before`, `from`, `between`); `plays` (`moreThan`,
-  `fewerThan`). Values never name a song: styles are full labels (`Classical---Baroque`) or a
+  `fewerThan`); `length`, in seconds (`longerThan`, `shorterThan`, `between`; an app before 1.4.0 does
+  not know it and drops it). Values never name a song: styles are full labels (`Classical---Baroque`) or a
   whole family (`Electronic---`), languages
   codes (`ja`), instruments their names (`violin`), moods `relaxed`, `happy`, `sad`,
   `aggressive`, `party`, `acoustic`, energy `calm`, `steady`, `energetic`, keys like `C major`,

@@ -27,6 +27,7 @@ part 'long_mix_tuning.dart';
 part 'playback_tuning.dart';
 part 'saved_tags_import_tuning.dart';
 part 'tag_fix_tuning.dart';
+part 'smart_length_tuning.dart';
 part 'trim_song_tuning.dart';
 
 /// Tunable numbers for the AI features, read once at start from
@@ -61,6 +62,7 @@ class Tuning {
     this.trimSong = const TrimSongTuning(),
     this.longMixes = const LongMixTuning(),
     this.chordProgressions = const ChordProgressionTuning(),
+    this.smartLength = const SmartLengthTuning(),
   });
 
   /// The asset path of the editable file.
@@ -93,6 +95,7 @@ class Tuning {
   final TrimSongTuning trimSong;
   final LongMixTuning longMixes;
   final ChordProgressionTuning chordProgressions;
+  final SmartLengthTuning smartLength;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -137,6 +140,7 @@ class Tuning {
       trimSong: TrimSongTuning._read(reader.section('trimSong')),
       longMixes: LongMixTuning._read(reader.section('longMixes')),
       chordProgressions: ChordProgressionTuning._read(reader.section('chordProgressions')),
+      smartLength: SmartLengthTuning._read(reader.section('smartLength')),
     );
     return TuningLoadResult(tuning, problems);
   }

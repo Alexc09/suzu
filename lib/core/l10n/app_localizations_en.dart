@@ -2425,6 +2425,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'folder': 'Folder',
       'progression': 'Chord progression',
       'year': 'Release year',
+      'length': 'Length',
       'plays': 'Play count',
       'liked': 'Favourite',
       'other': 'Rating',
@@ -2448,6 +2449,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'folder': 'Folder',
       'progression': 'Chord progression',
       'year': 'Year',
+      'length': 'Length',
       'plays': 'Played',
       'liked': 'Favourite',
       'other': 'Rating',
@@ -2470,6 +2472,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'before': 'before',
       'from': 'from',
       'moreThan': 'more than',
+      'longerThan': 'Longer than',
+      'shorterThan': 'Shorter than',
       'other': 'fewer than',
     });
     return '$_temp0';
@@ -2496,6 +2500,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'folder': 'Where the files are',
       'progression': 'Like 1-5-6-4 · Axis progression',
       'year': 'Like from 2015',
+      'length': 'Like shorter than 5:00',
       'plays': 'Like more than 10 times',
       'liked': 'Liked or not',
       'other': 'Like 4 stars or more',
@@ -2589,6 +2594,58 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String smartOrMoreValue(int number) {
     return '$number or more';
+  }
+
+  @override
+  String smartLengthRange(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get smartLengthAny => 'Any length';
+
+  @override
+  String smartLengthAndMore(String time) {
+    return '$time+';
+  }
+
+  @override
+  String get smartLengthNoShortest => 'No shortest length';
+
+  @override
+  String get smartLengthNoLongest => 'No longest length';
+
+  @override
+  String smartSpokenHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smartSpokenMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smartSpokenSeconds(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$seconds seconds',
+      one: '1 second',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2871,6 +2928,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartPickNumberToCount => 'Pick a number to see how many songs match';
+
+  @override
+  String get smartPickLengthToCount => 'Move a handle to see how many songs match';
 
   @override
   String get smartCancel => 'Cancel';
