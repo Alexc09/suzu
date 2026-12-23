@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 
+import '../double_tap.dart';
 import '../ui_test_kit.dart';
 
 void main() {
@@ -39,5 +40,31 @@ void main() {
     expect(find.text('Add'), findsNothing);
     await tester.tapAt(button);
     expect(pressed, 1);
+  });
+
+  testWidgets('a double tap on the button that opens a sheet leaves it open', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      themedApp(
+        Builder(
+          builder: (context) => Align(
+            alignment: Alignment.topCenter,
+            child: TextButton(
+              onPressed: () => showAppBottomSheet<void>(
+                context: context,
+                builder: (_) => const BottomSheetFrame(title: 'Pick one', child: Text('Add')),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await doubleTap(tester, find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add'), findsOneWidget);
+    await tester.tapAt(tester.getCenter(find.text('Open', skipOffstage: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('Add'), findsNothing);
   });
 }

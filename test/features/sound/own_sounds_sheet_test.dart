@@ -1228,6 +1228,17 @@ void main() {
       });
     }
 
+    testWidgets('on "Copy" in the bar leaves the save step open', (tester) async {
+      await open(tester);
+      await tap(tester, readyMade('Nightcore'));
+      await doubleTap(tester, inBar('Copy'));
+      await settle(tester);
+      expect(find.byType(SaveStep), findsOneWidget);
+      await tap(tester, inBar('Copy'));
+      expect(find.byType(SaveStep), findsNothing);
+      await finish(tester);
+    });
+
     testWidgets('on "Add your own sound" changes nothing at the top of the sheet', (tester) async {
       await open(tester, size: const Size(360, 640), more: 6);
       final before = amounts();

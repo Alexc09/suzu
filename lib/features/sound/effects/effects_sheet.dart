@@ -126,6 +126,7 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
 
   /// Save in the bar closes the step it opened. From far down the sheet it goes back to it instead.
   void _onSave() {
+    DoubleTapGuard.ignoreSecondTap(context);
     if (ref.read(ownSoundsViewProvider).isSaving && !_isSaveStepInSight) {
       _goToSaveStep();
     } else {
