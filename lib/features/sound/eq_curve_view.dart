@@ -96,6 +96,9 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
   /// The dragged point as it was before the drag.
   EqPoint? _dragStart;
   bool _isRemoving = false;
+
+  /// The point a pinch began on: the page names the selected one only after its next frame.
+  int? _pinchIndex;
   double? _pinchStartQ;
   double _pinchStartScale = 1;
 
@@ -195,12 +198,13 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
   }
 
   void _onScaleUpdate(EqCurveGeometry geometry, ScaleUpdateDetails details, SoundFormat format) {
-    final index = _dragIndex ?? widget.selectedPoint;
+    final index = _pinchIndex ?? _dragIndex ?? widget.selectedPoint;
     if (index == null || index >= widget.sound.points.length) return;
     final point = widget.sound.points[index];
     if (details.pointerCount >= 2) {
       // Pinch: wider when the fingers spread (design: Q × start distance / distance).
       if (_pinchStartQ == null) {
+        _pinchIndex = index;
         _pinchStartQ = point.q;
         _pinchStartScale = details.scale;
       }
@@ -250,6 +254,7 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
       _isRemoving = false;
       _dragIndex = null;
       _dragStart = null;
+      _pinchIndex = null;
       _pinchStartQ = null;
       _pinchStartScale = 1;
       _tooltip = null;
