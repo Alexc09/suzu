@@ -32,19 +32,29 @@ void main() {
   });
 
   group('playSongs', () {
-    test('queues the list in order, starts at the start index and names the list', () async {
-      await h.controller.playSongs(ids, listName: 'Rainy Day Mix', startIndex: 2);
-      expect(h.queue, ids);
-      expect(h.player.state.currentIndex, 2);
-      expect(h.player.state.currentSongId, ids[2]);
-      expect(h.player.state.isPlaying, isTrue);
-      expect(h.session.listName, 'Rainy Day Mix');
-      expect(h.session.listSongIds, ids);
-      expect(h.session.isShuffleOn, isFalse);
-    });
+    test(
+      'queues the list in order, starts at the start index and names the list',
+      () async {
+        await h.controller.playSongs(
+          ids,
+          listName: 'Rainy Day Mix',
+          startIndex: 2,
+        );
+        expect(h.queue, ids);
+        expect(h.player.state.currentIndex, 2);
+        expect(h.player.state.currentSongId, ids[2]);
+        expect(h.player.state.isPlaying, isTrue);
+        expect(h.session.listName, 'Rainy Day Mix');
+        expect(h.session.listSongIds, ids);
+        expect(h.session.isShuffleOn, isFalse);
+      },
+    );
 
     test('an empty list throws and leaves the queue alone', () async {
-      await h.controller.playSongs(ids.sublist(0, 3), listName: 'Rainy Day Mix');
+      await h.controller.playSongs(
+        ids.sublist(0, 3),
+        listName: 'Rainy Day Mix',
+      );
       await expectLater(
         h.controller.playSongs(const [], listName: 'Nothing'),
         throwsA(isA<ArgumentError>()),
@@ -70,7 +80,10 @@ void main() {
     });
 
     test('playing a new list clears the Added by you marks', () async {
-      await h.controller.playSongs(ids.sublist(0, 4), listName: 'Rainy Day Mix');
+      await h.controller.playSongs(
+        ids.sublist(0, 4),
+        listName: 'Rainy Day Mix',
+      );
       await h.controller.playNext(ids[3]);
       expect(h.session.addedByYouSongIds, {ids[3]});
       await h.controller.playSongs(ids.sublist(4), listName: 'Night Drive');
@@ -78,48 +91,79 @@ void main() {
       expect(h.session.listName, 'Night Drive');
     });
 
-    test('playShuffled plays from the first song of the shuffled order', () async {
-      await h.controller.playShuffled(ids, listName: 'Rainy Day Mix', kind: ShuffleKind.random);
-      expect(h.player.state.currentIndex, 0);
-      expect(h.player.state.currentSongId, h.queue.first);
-      expect(h.queue.toSet(), ids.toSet());
-      expect(h.queue, hasLength(ids.length));
-      expect(h.queue, isNot(ids), reason: 'seed 7 must give a different order');
-      expect(h.session.shuffleKind, ShuffleKind.random);
-      expect(h.session.isWholeLibrary, isFalse);
-      expect(h.session.listSongIds, ids, reason: 'the list order is kept to undo shuffle');
-    });
+    test(
+      'playShuffled plays from the first song of the shuffled order',
+      () async {
+        await h.controller.playShuffled(
+          ids,
+          listName: 'Rainy Day Mix',
+          kind: ShuffleKind.random,
+        );
+        expect(h.player.state.currentIndex, 0);
+        expect(h.player.state.currentSongId, h.queue.first);
+        expect(h.queue.toSet(), ids.toSet());
+        expect(h.queue, hasLength(ids.length));
+        expect(
+          h.queue,
+          isNot(ids),
+          reason: 'seed 7 must give a different order',
+        );
+        expect(h.session.shuffleKind, ShuffleKind.random);
+        expect(h.session.isWholeLibrary, isFalse);
+        expect(
+          h.session.listSongIds,
+          ids,
+          reason: 'the list order is kept to undo shuffle',
+        );
+      },
+    );
   });
 
-  group('shuffle the upcoming songs', () {
+  group('shuffle around the playing song', () {
     // Plays song 3 of 8 with song 7 moved up as "Added by you", 1 s into song 3.
     Future<void> playWithAddedSong() async {
-      await h.controller.playSongs(ids, listName: 'Rainy Day Mix', startIndex: 2);
+      await h.controller.playSongs(
+        ids,
+        listName: 'Rainy Day Mix',
+        startIndex: 2,
+      );
       await h.controller.playNext(ids[6]);
       h.timers.fire(2); // 1 s played: a skip now would be reported.
       await pumpEventQueue();
       h.playEvents.clear();
     }
 
-    final head = [0, 1, 2, 6]; // Played, current, Added by you.
-    final rest = [3, 4, 5, 7];
+    final head = [2, 6]; // Current, Added by you.
+    final others = [0, 1, 3, 4, 5, 7];
 
     test(
-      'on: the current song stays, only songs after the added run are reordered, no skips',
+      'on: the current song stays, all others come shuffled after the added run, no skips',
       () async {
         await playWithAddedSong();
         await h.controller.setShuffle(ShuffleKind.random);
         await pumpEventQueue();
 
-        expect(h.player.state.currentIndex, 2);
+        expect(h.player.state.currentIndex, 0);
         expect(h.player.state.currentSongId, ids[2]);
-        expect(h.player.state.positionMs, 1000, reason: 'the song keeps playing where it was');
-        expect(h.queue.sublist(0, 4), [for (final i in head) ids[i]]);
-        final tail = h.queue.sublist(4);
-        expect(tail.toSet(), {for (final i in rest) ids[i]});
-        expect(tail, hasLength(rest.length));
-        expect(tail, isNot([for (final i in rest) ids[i]]), reason: 'seed 7 must reorder them');
-        expect(h.playEvents, isEmpty, reason: 'shuffle must not skip or restart the song');
+        expect(
+          h.player.state.positionMs,
+          1000,
+          reason: 'the song keeps playing where it was',
+        );
+        expect(h.queue.sublist(0, 2), [for (final i in head) ids[i]]);
+        final tail = h.queue.sublist(2);
+        expect(tail.toSet(), {for (final i in others) ids[i]});
+        expect(tail, hasLength(others.length));
+        expect(
+          tail,
+          isNot([for (final i in others) ids[i]]),
+          reason: 'seed 7 must reorder them',
+        );
+        expect(
+          h.playEvents,
+          isEmpty,
+          reason: 'shuffle must not skip or restart the song',
+        );
         expect(h.session.shuffleKind, ShuffleKind.random);
         expect(h.session.addedByYouSongIds, {ids[6]});
       },
@@ -132,7 +176,7 @@ void main() {
       await pumpEventQueue();
 
       expect(h.queue, [
-        for (final i in [...head, ...rest]) ids[i],
+        for (final i in [0, 1, ...head, 3, 4, 5, 7]) ids[i],
       ]);
       expect(h.player.state.currentIndex, 2);
       expect(h.session.shuffleKind, ShuffleKind.off);
@@ -142,81 +186,106 @@ void main() {
   });
 
   group('shuffle kinds', () {
-    test('Shuffle uses every song once and repeats for the same seed', () async {
-      await h.controller.playShuffled(ids, listName: 'Rainy Day Mix', kind: ShuffleKind.random);
-      final first = [...h.queue];
-      expect(first, unorderedEquals(ids));
+    test(
+      'Shuffle uses every song once and repeats for the same seed',
+      () async {
+        await h.controller.playShuffled(
+          ids,
+          listName: 'Rainy Day Mix',
+          kind: ShuffleKind.random,
+        );
+        final first = [...h.queue];
+        expect(first, unorderedEquals(ids));
 
-      final again = await PlayerHarness.start(); // Same seed, same songs.
-      addTearDown(again.dispose);
-      await again.controller.playShuffled(
-        again.songIds,
-        listName: 'Rainy Day Mix',
-        kind: ShuffleKind.random,
-      );
-      expect(again.queue, first);
+        final again = await PlayerHarness.start(); // Same seed, same songs.
+        addTearDown(again.dispose);
+        await again.controller.playShuffled(
+          again.songIds,
+          listName: 'Rainy Day Mix',
+          kind: ShuffleKind.random,
+        );
+        expect(again.queue, first);
 
-      final other = await PlayerHarness.start(seed: 8);
-      addTearDown(other.dispose);
-      await other.controller.playShuffled(
-        other.songIds,
-        listName: 'Rainy Day Mix',
-        kind: ShuffleKind.random,
-      );
-      expect(other.queue, isNot(first), reason: 'another seed, another order');
-    });
+        final other = await PlayerHarness.start(seed: 8);
+        addTearDown(other.dispose);
+        await other.controller.playShuffled(
+          other.songIds,
+          listName: 'Rainy Day Mix',
+          kind: ShuffleKind.random,
+        );
+        expect(
+          other.queue,
+          isNot(first),
+          reason: 'another seed, another order',
+        );
+      },
+    );
 
-    test('Shuffle by similarity keeps each cluster together, untagged songs last', () async {
-      final s = await PlayerHarness.start(
-        songCount: 12,
-        overrides: [
-          tuningProvider.overrideWithValue(
-            const Tuning(queue: QueueTuning(similarityShuffleTopCount: 1)),
-          ),
-        ],
-      );
-      addTearDown(s.dispose);
-      await seedClusterEmbeddings(s, clusterCount: 3, untaggedIndexes: {4, 10});
-      await s.controller.playShuffled(
-        s.songIds,
-        listName: 'Rainy Day Mix',
-        kind: ShuffleKind.similarity,
-      );
-      final queue = s.queue;
-      expect(queue, unorderedEquals(s.songIds));
-      expect(queue.sublist(10).toSet(), {
-        s.songIds[4],
-        s.songIds[10],
-      }, reason: 'songs without AI tags go last');
-      final clusters = clustersOf(s, queue.sublist(0, 10), 3);
-      var changes = 0;
-      for (var i = 1; i < clusters.length; i++) {
-        if (clusters[i] != clusters[i - 1]) changes++;
-      }
-      expect(changes, 2, reason: 'each of the 3 clusters plays in one run');
-      expect(s.session.shuffleKind, ShuffleKind.similarity);
-    });
+    test(
+      'Shuffle by similarity keeps each cluster together, untagged songs last',
+      () async {
+        final s = await PlayerHarness.start(
+          songCount: 12,
+          overrides: [
+            tuningProvider.overrideWithValue(
+              const Tuning(queue: QueueTuning(similarityShuffleTopCount: 1)),
+            ),
+          ],
+        );
+        addTearDown(s.dispose);
+        await seedClusterEmbeddings(
+          s,
+          clusterCount: 3,
+          untaggedIndexes: {4, 10},
+        );
+        await s.controller.playShuffled(
+          s.songIds,
+          listName: 'Rainy Day Mix',
+          kind: ShuffleKind.similarity,
+        );
+        final queue = s.queue;
+        expect(queue, unorderedEquals(s.songIds));
+        expect(queue.sublist(10).toSet(), {
+          s.songIds[4],
+          s.songIds[10],
+        }, reason: 'songs without AI tags go last');
+        final clusters = clustersOf(s, queue.sublist(0, 10), 3);
+        var changes = 0;
+        for (var i = 1; i < clusters.length; i++) {
+          if (clusters[i] != clusters[i - 1]) changes++;
+        }
+        expect(changes, 2, reason: 'each of the 3 clusters plays in one run');
+        expect(s.session.shuffleKind, ShuffleKind.similarity);
+      },
+    );
 
-    test('Shuffle by similarity on the queue starts near the song that plays', () async {
-      final s = await PlayerHarness.start(
-        songCount: 12,
-        overrides: [
-          tuningProvider.overrideWithValue(
-            const Tuning(queue: QueueTuning(similarityShuffleTopCount: 1)),
-          ),
-        ],
-      );
-      addTearDown(s.dispose);
-      await seedClusterEmbeddings(s, clusterCount: 3);
-      await s.controller.playSongs(s.songIds, listName: 'Rainy Day Mix', startIndex: 1);
-      await s.controller.setShuffle(ShuffleKind.similarity);
-      expect(s.player.state.currentSongId, s.songIds[1]);
-      expect(
-        clustersOf(s, s.queue.sublist(2, 5), 3),
-        [1, 1, 1],
-        reason: 'the 3 other songs of the playing song\'s cluster come next',
-      );
-    });
+    test(
+      'Shuffle by similarity on the queue starts near the song that plays',
+      () async {
+        final s = await PlayerHarness.start(
+          songCount: 12,
+          overrides: [
+            tuningProvider.overrideWithValue(
+              const Tuning(queue: QueueTuning(similarityShuffleTopCount: 1)),
+            ),
+          ],
+        );
+        addTearDown(s.dispose);
+        await seedClusterEmbeddings(s, clusterCount: 3);
+        await s.controller.playSongs(
+          s.songIds,
+          listName: 'Rainy Day Mix',
+          startIndex: 1,
+        );
+        await s.controller.setShuffle(ShuffleKind.similarity);
+        expect(s.player.state.currentSongId, s.songIds[1]);
+        expect(
+          clustersOf(s, s.queue.sublist(1, 4), 3),
+          [1, 1, 1],
+          reason: 'the 3 other songs of the playing song\'s cluster come next',
+        );
+      },
+    );
   });
 
   test('Shuffle by similarity does not repeat the playing song when it is queued again', () async {
@@ -347,19 +416,35 @@ void main() {
   });
 
   group('playNext', () {
-    test('moves a queued song right after the current one, marked; undo moves it back', () async {
-      await h.controller.playSongs(ids, listName: 'Rainy Day Mix');
-      final undo = await h.controller.playNext(ids[5]);
-      expect(h.queue, [ids[0], ids[5], ids[1], ids[2], ids[3], ids[4], ids[6], ids[7]]);
-      expect(h.session.addedByYouSongIds, {ids[5]});
+    test(
+      'moves a queued song right after the current one, marked; undo moves it back',
+      () async {
+        await h.controller.playSongs(ids, listName: 'Rainy Day Mix');
+        final undo = await h.controller.playNext(ids[5]);
+        expect(h.queue, [
+          ids[0],
+          ids[5],
+          ids[1],
+          ids[2],
+          ids[3],
+          ids[4],
+          ids[6],
+          ids[7],
+        ]);
+        expect(h.session.addedByYouSongIds, {ids[5]});
 
-      await undo();
-      expect(h.queue, ids);
-      expect(h.session.addedByYouSongIds, isEmpty);
-    });
+        await undo();
+        expect(h.queue, ids);
+        expect(h.session.addedByYouSongIds, isEmpty);
+      },
+    );
 
     test('inserts a song from outside the queue; undo removes it', () async {
-      await h.controller.playSongs(ids.sublist(0, 4), listName: 'Rainy Day Mix', startIndex: 1);
+      await h.controller.playSongs(
+        ids.sublist(0, 4),
+        listName: 'Rainy Day Mix',
+        startIndex: 1,
+      );
       final undo = await h.controller.playNext(ids[6]);
       expect(h.queue, [ids[0], ids[1], ids[6], ids[2], ids[3]]);
       expect(h.session.addedByYouSongIds, {ids[6]});
@@ -370,19 +455,32 @@ void main() {
     });
 
     test('the song playing now throws SongIsPlayingException', () async {
-      await h.controller.playSongs(ids, listName: 'Rainy Day Mix', startIndex: 1);
-      await expectLater(h.controller.playNext(ids[1]), throwsA(isA<SongIsPlayingException>()));
+      await h.controller.playSongs(
+        ids,
+        listName: 'Rainy Day Mix',
+        startIndex: 1,
+      );
+      await expectLater(
+        h.controller.playNext(ids[1]),
+        throwsA(isA<SongIsPlayingException>()),
+      );
       expect(h.queue, ids);
       expect(h.session.addedByYouSongIds, isEmpty);
     });
 
-    test('playAllNext puts the songs after the current one in the given order', () async {
-      await h.controller.playSongs(ids.sublist(0, 4), listName: 'Rainy Day Mix');
-      await h.controller.playAllNext([ids[6], ids[0], ids[3], ids[7]]);
-      // The current song (ids[0]) is skipped; ids[3] moves up from the end.
-      expect(h.queue, [ids[0], ids[6], ids[3], ids[7], ids[1], ids[2]]);
-      expect(h.session.addedByYouSongIds, {ids[6], ids[3], ids[7]});
-    });
+    test(
+      'playAllNext puts the songs after the current one in the given order',
+      () async {
+        await h.controller.playSongs(
+          ids.sublist(0, 4),
+          listName: 'Rainy Day Mix',
+        );
+        await h.controller.playAllNext([ids[6], ids[0], ids[3], ids[7]]);
+        // The current song (ids[0]) is skipped; ids[3] moves up from the end.
+        expect(h.queue, [ids[0], ids[6], ids[3], ids[7], ids[1], ids[2]]);
+        expect(h.session.addedByYouSongIds, {ids[6], ids[3], ids[7]});
+      },
+    );
 
     test('Play next moves only the nearest copy of a song; undo brings back the queue', () async {
       final [a, b, c, d, ...] = ids;
@@ -419,27 +517,46 @@ void main() {
   });
 
   group('addToEnd', () {
-    test('puts the song last, returns its 1-based place; undo removes it', () async {
-      await h.controller.playSongs(ids.sublist(0, 4), listName: 'Rainy Day Mix');
-      final (place, undo) = await h.controller.addToEnd(ids[6]);
-      expect(place, 5);
-      expect(h.queue, [...ids.sublist(0, 4), ids[6]]);
-      expect(h.session.addedByYouSongIds, isEmpty, reason: 'only Play next marks songs');
+    test(
+      'puts the song last, returns its 1-based place; undo removes it',
+      () async {
+        await h.controller.playSongs(
+          ids.sublist(0, 4),
+          listName: 'Rainy Day Mix',
+        );
+        final (place, undo) = await h.controller.addToEnd(ids[6]);
+        expect(place, 5);
+        expect(h.queue, [...ids.sublist(0, 4), ids[6]]);
+        expect(
+          h.session.addedByYouSongIds,
+          isEmpty,
+          reason: 'only Play next marks songs',
+        );
 
-      await undo();
-      expect(h.queue, ids.sublist(0, 4));
-    });
+        await undo();
+        expect(h.queue, ids.sublist(0, 4));
+      },
+    );
 
     test('the song playing now throws SongIsPlayingException', () async {
-      await h.controller.playSongs(ids.sublist(0, 4), listName: 'Rainy Day Mix');
-      await expectLater(h.controller.addToEnd(ids[0]), throwsA(isA<SongIsPlayingException>()));
+      await h.controller.playSongs(
+        ids.sublist(0, 4),
+        listName: 'Rainy Day Mix',
+      );
+      await expectLater(
+        h.controller.addToEnd(ids[0]),
+        throwsA(isA<SongIsPlayingException>()),
+      );
       expect(h.queue, ids.sublist(0, 4));
     });
   });
 
   group('added to the end of the queue (the "Added by you" tag)', () {
     test('addToEnd marks the song; its undo takes the mark away', () async {
-      await h.controller.playSongs(ids.sublist(0, 4), listName: 'Rainy Day Mix');
+      await h.controller.playSongs(
+        ids.sublist(0, 4),
+        listName: 'Rainy Day Mix',
+      );
       final (_, undo) = await h.controller.addToEnd(ids[6]);
       expect(h.session.addedToEndSongIds, {ids[6]});
 
@@ -447,29 +564,44 @@ void main() {
       expect(h.session.addedToEndSongIds, isEmpty);
     });
 
-    test('addAllToEnd marks every added song; its undo takes the marks away', () async {
-      await h.controller.playSongs(ids.sublist(0, 4), listName: 'Rainy Day Mix');
-      final undo = await h.controller.addAllToEnd([ids[5], ids[6]]);
-      expect(h.session.addedToEndSongIds, {ids[5], ids[6]});
-      expect(h.session.addedByYouSongIds, isEmpty);
+    test(
+      'addAllToEnd marks every added song; its undo takes the marks away',
+      () async {
+        await h.controller.playSongs(
+          ids.sublist(0, 4),
+          listName: 'Rainy Day Mix',
+        );
+        final undo = await h.controller.addAllToEnd([ids[5], ids[6]]);
+        expect(h.session.addedToEndSongIds, {ids[5], ids[6]});
+        expect(h.session.addedByYouSongIds, isEmpty);
 
-      await undo!();
-      expect(h.session.addedToEndSongIds, isEmpty);
-    });
+        await undo!();
+        expect(h.session.addedToEndSongIds, isEmpty);
+      },
+    );
 
-    test('removing a marked song drops its mark; undo brings it back', () async {
-      await h.controller.playSongs(ids.sublist(0, 4), listName: 'Rainy Day Mix');
-      await h.controller.addToEnd(ids[6]);
+    test(
+      'removing a marked song drops its mark; undo brings it back',
+      () async {
+        await h.controller.playSongs(
+          ids.sublist(0, 4),
+          listName: 'Rainy Day Mix',
+        );
+        await h.controller.addToEnd(ids[6]);
 
-      final undo = await h.controller.removeAt(4);
-      expect(h.session.addedToEndSongIds, isEmpty);
+        final undo = await h.controller.removeAt(4);
+        expect(h.session.addedToEndSongIds, isEmpty);
 
-      await undo();
-      expect(h.session.addedToEndSongIds, {ids[6]});
-    });
+        await undo();
+        expect(h.session.addedToEndSongIds, {ids[6]});
+      },
+    );
 
     test('playing a new list clears the marks', () async {
-      await h.controller.playSongs(ids.sublist(0, 4), listName: 'Rainy Day Mix');
+      await h.controller.playSongs(
+        ids.sublist(0, 4),
+        listName: 'Rainy Day Mix',
+      );
       await h.controller.addToEnd(ids[6]);
 
       await h.controller.playSongs(ids.sublist(0, 2), listName: 'Night Drive');
@@ -477,7 +609,10 @@ void main() {
     });
 
     test('a song that starts playing loses its mark', () async {
-      await h.controller.playSongs(ids.sublist(0, 2), listName: 'Rainy Day Mix');
+      await h.controller.playSongs(
+        ids.sublist(0, 2),
+        listName: 'Rainy Day Mix',
+      );
       await h.controller.addToEnd(ids[6]);
       await h.controller.addToEnd(ids[7]);
 
@@ -491,7 +626,11 @@ void main() {
 
   group('removeAt', () {
     test('removes a later song; undo puts it back at the same place', () async {
-      await h.controller.playSongs(ids, listName: 'Rainy Day Mix', startIndex: 2);
+      await h.controller.playSongs(
+        ids,
+        listName: 'Rainy Day Mix',
+        startIndex: 2,
+      );
       final undo = await h.controller.removeAt(4);
       expect(h.queue, [...ids.sublist(0, 4), ...ids.sublist(5)]);
 
@@ -500,35 +639,52 @@ void main() {
       expect(h.player.state.currentIndex, 2);
     });
 
-    test('removes an earlier song; undo restores it and the current song stays', () async {
-      await h.controller.playSongs(ids, listName: 'Rainy Day Mix', startIndex: 2);
-      final undo = await h.controller.removeAt(0);
-      expect(h.queue, ids.sublist(1));
-      expect(h.player.state.currentSongId, ids[2]);
+    test(
+      'removes an earlier song; undo restores it and the current song stays',
+      () async {
+        await h.controller.playSongs(
+          ids,
+          listName: 'Rainy Day Mix',
+          startIndex: 2,
+        );
+        final undo = await h.controller.removeAt(0);
+        expect(h.queue, ids.sublist(1));
+        expect(h.player.state.currentSongId, ids[2]);
 
-      await undo();
-      expect(h.queue, ids);
-      expect(h.player.state.currentIndex, 2);
-      expect(h.player.state.currentSongId, ids[2]);
-    });
+        await undo();
+        expect(h.queue, ids);
+        expect(h.player.state.currentIndex, 2);
+        expect(h.player.state.currentSongId, ids[2]);
+      },
+    );
 
-    test('removing an added song drops its "Added by you" mark; undo brings it back', () async {
-      await h.controller.playSongs(ids, listName: 'Rainy Day Mix');
-      await h.controller.playNext(ids[5]);
-      expect(h.session.addedByYouSongIds, {ids[5]});
+    test(
+      'removing an added song drops its "Added by you" mark; undo brings it back',
+      () async {
+        await h.controller.playSongs(ids, listName: 'Rainy Day Mix');
+        await h.controller.playNext(ids[5]);
+        expect(h.session.addedByYouSongIds, {ids[5]});
 
-      final undo = await h.controller.removeAt(1);
-      expect(h.queue, isNot(contains(ids[5])));
-      expect(h.session.addedByYouSongIds, isEmpty);
+        final undo = await h.controller.removeAt(1);
+        expect(h.queue, isNot(contains(ids[5])));
+        expect(h.session.addedByYouSongIds, isEmpty);
 
-      await undo();
-      expect(h.queue[1], ids[5]);
-      expect(h.session.addedByYouSongIds, {ids[5]});
-    });
+        await undo();
+        expect(h.queue[1], ids[5]);
+        expect(h.session.addedByYouSongIds, {ids[5]});
+      },
+    );
 
     test('the current index throws SongIsPlayingException', () async {
-      await h.controller.playSongs(ids, listName: 'Rainy Day Mix', startIndex: 2);
-      await expectLater(h.controller.removeAt(2), throwsA(isA<SongIsPlayingException>()));
+      await h.controller.playSongs(
+        ids,
+        listName: 'Rainy Day Mix',
+        startIndex: 2,
+      );
+      await expectLater(
+        h.controller.removeAt(2),
+        throwsA(isA<SongIsPlayingException>()),
+      );
       expect(h.queue, ids);
     });
   });
@@ -538,7 +694,10 @@ void main() {
       'queues every other library song after the current one, shuffled, and turns shuffle on',
       () async {
         await h.controller.playSongs([ids[3]], listName: 'Rainy Day Mix');
-        await h.controller.shuffleWholeLibrary(listName: 'Whole library', kind: ShuffleKind.random);
+        await h.controller.shuffleWholeLibrary(
+          listName: 'Whole library',
+          kind: ShuffleKind.random,
+        );
         expect(h.queue.first, ids[3]);
         expect(h.queue.toSet(), ids.toSet());
         expect(h.queue.length, ids.length);
@@ -549,23 +708,30 @@ void main() {
       },
     );
 
-    test('turning shuffle off afterwards puts the library in its own (title) order', () async {
-      await h.controller.playSongs([ids[3]], listName: 'Rainy Day Mix');
-      await h.controller.shuffleWholeLibrary(listName: 'Whole library', kind: ShuffleKind.random);
-      await h.controller.setShuffle(ShuffleKind.off);
-      // The library's own order is by title.
-      final byTitle = [
-        for (final song in await h.db.songQueries.watchPresentSongs().first) song.id,
-      ];
-      expect(h.queue, [
-        ids[3],
-        for (final id in byTitle)
-          if (id != ids[3]) id,
-      ]);
-    });
+    test(
+      'turning shuffle off afterwards puts the library in its own (title) order',
+      () async {
+        await h.controller.playSongs([ids[3]], listName: 'Rainy Day Mix');
+        await h.controller.shuffleWholeLibrary(
+          listName: 'Whole library',
+          kind: ShuffleKind.random,
+        );
+        await h.controller.setShuffle(ShuffleKind.off);
+        // The library's own order is by title.
+        final byTitle = [
+          for (final song in await h.db.songQueries.watchPresentSongs().first)
+            song.id,
+        ];
+        expect(h.queue, byTitle);
+        expect(h.player.state.currentSongId, ids[3]);
+      },
+    );
 
     test('with nothing playing, plays the whole library shuffled', () async {
-      await h.controller.shuffleWholeLibrary(listName: 'Whole library', kind: ShuffleKind.random);
+      await h.controller.shuffleWholeLibrary(
+        listName: 'Whole library',
+        kind: ShuffleKind.random,
+      );
       expect(h.queue.toSet(), ids.toSet());
       expect(h.session.isShuffleOn, isTrue);
       expect(h.session.listName, 'Whole library');
@@ -580,7 +746,11 @@ void main() {
     setUp(() async {
       big = await PlayerHarness.start(songCount: 600);
       await seedClusterEmbeddings(big, clusterCount: 3);
-      await big.controller.playSongs(big.songIds, listName: 'Rainy Day Mix', startIndex: 1);
+      await big.controller.playSongs(
+        big.songIds,
+        listName: 'Rainy Day Mix',
+        startIndex: 1,
+      );
     });
     tearDown(() => big.dispose());
 
@@ -597,7 +767,10 @@ void main() {
         expect(await commandsFor(() => big.controller.setShuffle(kind)), 3);
         expect(big.queue.toSet(), big.songIds.toSet());
         expect(big.queue, isNot(big.songIds));
-        expect(await commandsFor(() => big.controller.setShuffle(ShuffleKind.off)), 3);
+        expect(
+          await commandsFor(() => big.controller.setShuffle(ShuffleKind.off)),
+          2, // Nothing to work out: reads the state once.
+        );
         expect(big.queue, big.songIds);
         expect(big.player.state.currentSongId, current);
         expect(big.player.state.currentIndex, 1);
@@ -606,7 +779,11 @@ void main() {
       test('$kind of a new list', () async {
         expect(
           await commandsFor(
-            () => big.controller.playShuffled(big.songIds, listName: 'Rainy Day Mix', kind: kind),
+            () => big.controller.playShuffled(
+              big.songIds,
+              listName: 'Rainy Day Mix',
+              kind: kind,
+            ),
           ),
           1, // One setQueue.
         );
@@ -617,7 +794,10 @@ void main() {
         final current = big.player.state.currentSongId;
         expect(
           await commandsFor(
-            () => big.controller.shuffleWholeLibrary(listName: 'Whole library', kind: kind),
+            () => big.controller.shuffleWholeLibrary(
+              listName: 'Whole library',
+              kind: kind,
+            ),
           ),
           3, // Reads the state twice, then one replace.
         );
@@ -636,3 +816,4 @@ void main() {
     });
   });
 }
+

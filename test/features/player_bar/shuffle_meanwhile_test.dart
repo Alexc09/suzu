@@ -85,13 +85,13 @@ void main() {
       expect(sound.workCount, 2);
     });
 
-    test('the next song starts meanwhile: only what is still to come is shuffled', () async {
+    test('the next song starts meanwhile: all others follow the one that plays now', () async {
       duringTheFirst(() async {
         await h.player.skipToNext();
         await h.player.skipToNext();
       });
       await h.controller.setShuffle(ShuffleKind.similarity);
-      expect(h.queue.take(3), listA.take(3));
+      expect(h.player.state.currentIndex, 0);
       expect(h.player.state.currentSongId, listA[2]);
       expect(h.queue, unorderedEquals(listA));
       expect(h.queue, isNot(listA));
@@ -126,7 +126,8 @@ void main() {
       };
       await h.controller.setShuffle(ShuffleKind.similarity);
       expect(sound.workCount, 3);
-      expect(h.queue.take(4), listA.take(4));
+      expect(h.player.state.currentIndex, 0);
+      expect(h.player.state.currentSongId, listA[3]);
       expect(h.queue, unorderedEquals(listA));
       expect(h.queue, isNot(listA));
       expect(h.session.shuffleKind, ShuffleKind.similarity);

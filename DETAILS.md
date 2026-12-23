@@ -561,19 +561,30 @@ numbers, made by adding up its 1,280 values in groups with fixed random signs. O
 the full embeddings. `tool/shuffle_benchmark.dart` measures how smooth, how varied and how fast the orders are.
 
 The whole order is built once, when shuffle starts, in a background isolate (`similarityOrderInBackground`), and sent
-to the player in one call. Turning shuffle on in the middle of a queue reorders only the songs still to come (after the
-current song and the songs the user added to play next), and the order goes on from the song just before them
-(`PlayerController.setShuffle`).
+to the player in one call.
+
+Turning shuffle on in the middle of a list mixes the whole list (`PlayerController.setShuffle`): the song that plays goes
+on, the songs the user added to play next stay right after it, and then come all other songs of the list, also those that
+stood before it. Shuffle by similarity goes on from the last song in front of them. Switching between the two kinds of
+shuffle puts only the songs still to come in a new order, so the songs heard in this shuffle do not come again. A song
+the user removed from the queue stays away. A song that is not in the list and was already heard stays before the one
+that plays; a song never comes right after itself when another one can stand between.
 
 Working out the order can take a moment, and the queue can change meanwhile: you add a song, or the next one starts. So
-the app looks at the queue again before it changes it (`shuffle_work.dart`). When the songs still to come are no longer
+the app looks at the queue again before it changes it (`shuffle_work.dart`). When it is no longer
 the same, it works the order out again, at most 3 times; after that it keeps the last order, leaves out the songs that
 are gone and puts new ones last. The last look and the change happen in one go: anything else that changes the queue waits its
 turn (`queue_edits.dart`), so no edit is lost or hits another song. Songs you add while a list you play shuffled is being prepared come along into that
 list. When you start another list meanwhile, the order is dropped and that list plays.
 
-Turning shuffle off puts the songs still to come back in the list's own order. A song that is in the list twice
-goes back to both of its places; when one of the two was played, the other goes to the later place.
+Turning shuffle off puts the list's own order around the song that plays (`list_order.dart`): the songs before it in the
+list stand before it, the later ones follow, whichever were heard. This also holds for a list that was started shuffled.
+A song that is in the list twice goes back to both of its places; the one that plays counts as the first copy not heard
+yet. When a song plays that is not in the list, the list goes on after the last song of it that was heard; with none
+heard, all of it follows. Songs the user added to the end stay after the list.
+
+Both changes set the songs before and after the current one with one call (`replaceAroundCurrent`), and the current one
+is not loaded again.
 
 ## Search and smart playlist rules
 

@@ -119,11 +119,10 @@ void main() {
     await tester.runAsync(() => h.controller.setShuffle(ShuffleKind.off));
 
     expect(h.session.isShuffleOn, isFalse);
-    // The current song (the first of the service's queue) stays; the rest follow in library order.
-    expect(h.queue.first, h.songIds.last);
-    final libraryOrder = h.session.listSongIds.where((id) => id != h.songIds.last);
-    expect(h.queue.skip(1), libraryOrder);
-    expect(h.queue.skip(1), isNot(h.songIds.reversed.skip(1)), reason: 'not the service order');
+    // The current song (the first of the service's queue) stays; the library stands around it.
+    expect(h.player.state.currentSongId, h.songIds.last);
+    expect(h.queue, h.session.listSongIds);
+    expect(h.queue, isNot(h.songIds.reversed), reason: 'not the service order');
   });
 
   testWidgets('a change made while the app was closed is taken at start-up when the queue still '

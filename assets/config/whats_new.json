@@ -38,6 +38,9 @@
           "en": "Shuffle by similarity stays smooth to the end of the list, and shuffle no longer repeats the song that plays"
         },
         {
+          "en": "Shuffle switched on in the middle of a list mixes the whole list"
+        },
+        {
           "en": "Albums play in track order"
         },
         {

@@ -367,7 +367,7 @@ void main() {
   // Each queue command reaches the phone's media notification: these must cost the
   // same few calls at any queue size.
   testWidgets('600 songs: each tap of the round and the AI-off fallback cost '
-      'three player calls', (tester) async {
+      'at most three player calls', (tester) async {
     await start(tester, songCount: 600);
     await tester.runAsync(() async {
       await seedClusterEmbeddings(h, clusterCount: 3);
@@ -382,11 +382,12 @@ void main() {
     expect(await commandsFor(() => flow().tapShuffle()), 3);
     expect(await commandsFor(() => flow().tapShuffle()), 3);
     expect(h.session.shuffleKind, ShuffleKind.similarity);
-    expect(await commandsFor(() => flow().tapShuffle()), 3);
+    // Off has nothing to work out: it reads the state once.
+    expect(await commandsFor(() => flow().tapShuffle()), 2);
     expect(h.session.shuffleKind, ShuffleKind.off);
     await tester.runAsync(() => h.controller.setShuffle(ShuffleKind.similarity));
     expect(await commandsFor(() => flow().onAiTurnedOff()), 3);
     expect(h.queue.toSet(), h.songIds.toSet());
-    expect(h.player.state.currentIndex, 1);
+    expect(h.player.state.currentSongId, h.songIds[1]);
   });
 }
