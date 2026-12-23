@@ -52,7 +52,7 @@ class LibraryChordsController extends Notifier<LibraryChordsStatus> {
     // Not on new chords: the run knows its own, and other ones only make it do a song again.
     final songChanges = db
         .tableUpdates(TableUpdateQuery.onTable(db.songs))
-        .listen((_) => unawaited(_follow()));
+        .listen((_) => unawaited(followLibrary()));
     ref.onDispose(statuses.cancel);
     ref.onDispose(songChanges.cancel);
     unawaited(_start());
@@ -68,7 +68,7 @@ class LibraryChordsController extends Notifier<LibraryChordsStatus> {
       _mayTakeResults = true;
       await _saveResults();
       // Also has the work scheduled again, should Android have dropped it.
-      await _follow();
+      await followLibrary();
     } on Object catch (error, stack) {
       debugPrint('Chords of all songs: could not start: $error\n$stack');
     }
@@ -106,9 +106,10 @@ class LibraryChordsController extends Notifier<LibraryChordsStatus> {
     ];
   }
 
-  /// The library changed. In [_serial] with the saves: a song whose chords are just being saved
+  /// The library changed, or a restore brought chords or took them back: the run goes on with the
+  /// songs that have none. In [_serial] with the saves: a song whose chords are just being saved
   /// would otherwise look as if it had none.
-  Future<void> _follow() => _logged(
+  Future<void> followLibrary() => _logged(
     () => _serial(() async {
       final status = await _service.status();
       if (status.hasSongsLeft) await _service.follow(await _songsWithout(status.model));

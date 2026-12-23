@@ -70,8 +70,9 @@ final automaticBackupScheduleProvider = Provider<Future<void> Function({required
   (ref) => ({required bool isOn}) async {},
 );
 
-/// Called after a restore (or its undo) wrote the settings file, so other features' screens
-/// read their saved settings again. lib/app fills it in; the default does nothing.
+/// Called after a restore (or its undo) wrote the settings file and the database: other features'
+/// screens read their saved settings again, and "Analyse chords for all songs" leaves out the songs
+/// that have their chords now. lib/app fills it in; the default does nothing.
 final settingsRestoredProvider = Provider<void Function()>((ref) => () {});
 
 /// Opens the app's public code in the browser (the "Open the code" button of the open-source

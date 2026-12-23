@@ -8,6 +8,7 @@ import '../core/settings/ai_enabled.dart';
 import '../core/settings/colours_follow_song.dart';
 import '../data/chords/known_progressions.dart';
 import '../data/config/tuning.dart';
+import '../data/library_chords/library_chords_controller.dart';
 import '../data/providers.dart' as data;
 import '../data/settings/settings_providers.dart';
 import '../data/sound/effects_controller.dart';
@@ -101,23 +102,23 @@ List<Override> appOverrides(StartupValues startup) => [
   ),
   // Until the first scan ends, the library has none or only some of the songs.
   onboardingSongCountProvider.overrideWith(
-    (ref) => () => switch (ref.read(libraryScanProvider)) {
-      LibraryScanFinished(:final songCount) => songCount,
-      _ => null,
-    },
+    (ref) =>
+        () => switch (ref.read(libraryScanProvider)) {
+          LibraryScanFinished(:final songCount) => songCount,
+          _ => null,
+        },
   ),
   settingsScanStatusProvider.overrideWith((ref) => _scanStatus(ref.watch(libraryScanProvider))),
   settingsRescanProvider.overrideWith(
-    (ref) =>
-        () async {
-          final library = ref.read(libraryScanProvider.notifier);
-          // "Music access is off. Tap to turn it back on."
-          if (ref.read(libraryScanProvider) is LibraryScanAccessLost) {
-            await library.turnAccessBackOn();
-          } else {
-            await library.scan();
-          }
-        },
+    (ref) => () async {
+      final library = ref.read(libraryScanProvider.notifier);
+      // "Music access is off. Tap to turn it back on."
+      if (ref.read(libraryScanProvider) is LibraryScanAccessLost) {
+        await library.turnAccessBackOn();
+      } else {
+        await library.scan();
+      }
+    },
   ),
   // A restore wrote the settings file: Library's saved sort and Settings › Playback (sent to the
   // player again) are read again.
@@ -127,6 +128,8 @@ List<Override> appOverrides(StartupValues startup) => [
       ref.invalidate(playbackSettingsProvider);
       // The backup replaced the effects in the playback service.
       unawaited(ref.read(effectsProvider.notifier).reloadSaved());
+      // Songs got their chords from the backup, or lost them again.
+      unawaited(ref.read(libraryChordsProvider.notifier).followLibrary());
     },
   ),
   automaticBackupScheduleProvider.overrideWith(
