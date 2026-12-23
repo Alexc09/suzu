@@ -15,6 +15,7 @@ import '../rescue/song_rescue_flow.dart';
 import '../wiring/app_navigation.dart';
 import '../wiring/feature_actions.dart';
 import '../wiring/player_wiring.dart';
+import '../../core/widgets/double_tap_guard.dart';
 
 /// What selection mode's action bar does (design tonal-select.js `onBar`). Every action works
 /// on the ticked songs in list order and leaves selection mode.
@@ -72,6 +73,7 @@ class SelectionActions {
     final playlistId = selectingInPlaylist;
     final songIds = _pickedSongIds;
     if (playlistId == null || songIds.isEmpty) return;
+    DoubleTapGuard.ignoreSecondTap(context);
     _selection.exit();
     final playlist = await _ref.read(playlistRepositoryProvider).playlistById(playlistId);
     if (playlist == null || !context.mounted) return;

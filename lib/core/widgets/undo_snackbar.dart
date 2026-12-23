@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import 'double_tap_guard.dart';
 import 'floating_message.dart';
 
 /// Shows the app's snackbar: a message on glass for 4 s, with an optional action ("Undo" by
@@ -117,7 +118,11 @@ class _SnackBarContent extends StatelessWidget {
       child: SnackBarAction(
         label: action.label,
         textColor: Color.lerp(colors.onSurface, colors.primary, _actionPrimaryShare),
-        onPressed: action.onPressed,
+        onPressed: () {
+          // Without animations the message is gone at once.
+          DoubleTapGuard.ignoreSecondTap(context);
+          action.onPressed();
+        },
       ),
     );
     return Padding(

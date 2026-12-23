@@ -4,6 +4,7 @@ import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/widgets/app_menu.dart';
 import 'package:music_player/core/widgets/app_menu_layout.dart';
 
+import '../double_tap.dart';
 import '../ui_test_kit.dart';
 
 const _screen = Size(360, 780);
@@ -134,6 +135,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Rename'), findsNothing);
     expect(page.button, findsOneWidget);
+  });
+
+  testWidgets('the second tap of a double tap does not press the page below', (tester) async {
+    final page = await pumpPage(tester);
+    final under = tester.getCenter(find.text('Under the menu'));
+    await tester.tap(page.button);
+    await tester.pumpAndSettle();
+    await doubleTapAt(tester, under);
+    await tester.pumpAndSettle();
+    expect(find.text('Rename'), findsNothing);
+    expect(page.picked, isEmpty);
+    await tester.tapAt(under);
+    expect(page.picked, ['under']);
   });
 
   testWidgets('closing half-way goes back into the button without a jump', (tester) async {

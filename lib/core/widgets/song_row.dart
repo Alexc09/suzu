@@ -15,6 +15,7 @@ import '../theme/app_icons.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
+import 'double_tap_guard.dart';
 import 'playing_indicator.dart';
 import 'pressable.dart';
 import 'row_highlight.dart';
@@ -235,7 +236,11 @@ class _SelectableSongRowState extends ConsumerState<_SelectableSongRow> {
     final row = widget.row._buildRow(
       context,
       selection: selection,
-      onSelectTap: () => ref.read(songSelectionProvider.notifier).toggle(songId),
+      onSelectTap: () {
+        ref.read(songSelectionProvider.notifier).toggle(songId);
+        // Unticking the last song ended the selecting: another tap would play this one.
+        if (!ref.read(songSelectionProvider).isActive) DoubleTapGuard.ignoreSecondTap(context);
+      },
     );
     return Semantics(
       checked: selection,

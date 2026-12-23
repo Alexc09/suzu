@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 
+import '../double_tap.dart';
 import '../ui_test_kit.dart';
 
 void main() {
@@ -65,5 +66,34 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await finger.up();
     expect(undoCount, 1);
+  });
+
+  testWidgets('without animations a double tap on Undo does not press the page below', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    var undone = 0;
+    var pressed = 0;
+    await tester.pumpWidget(
+      themedApp(
+        Builder(
+          builder: (context) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => pressed++,
+            onLongPress: () => showAppSnackBar(context, message: 'Gone', onUndo: () => undone++),
+            child: const SizedBox.expand(),
+          ),
+        ),
+        disableAnimations: true,
+      ),
+    );
+    await tester.longPressAt(const Offset(100, 100));
+    await tester.pumpAndSettle();
+    await doubleTap(tester, find.text('Undo'));
+    expect((undone, pressed), (1, 0));
   });
 }

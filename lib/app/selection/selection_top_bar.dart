@@ -9,6 +9,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_top_bar.dart';
+import '../../core/widgets/double_tap_guard.dart';
 
 /// Selection mode's contextual top bar (design tonal-select.css `.sel-bar`): ✕, "3 selected"
 /// ("Select songs" while none is ticked) and Select all / Deselect all, in place of the page's own top bar's buttons. It has no fill, only
@@ -87,7 +88,11 @@ class _SelectionTopBarState extends ConsumerState<SelectionTopBar> {
           child: Row(
             children: [
               IconButton(
-                onPressed: selection.exit,
+                onPressed: () {
+                  // The page's Back button comes back in its place.
+                  DoubleTapGuard.ignoreSecondTap(context);
+                  selection.exit();
+                },
                 tooltip: l10n.selectionClose,
                 icon: Icon(AppIcons.close, color: colors.onSurface),
               ),

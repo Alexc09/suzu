@@ -6,6 +6,7 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import '../widgets/double_tap_guard.dart';
 import 'undo_countdown.dart';
 
 /// The Undo of a single deleted song, shown as a strip where its row was (design style 4
@@ -154,6 +155,7 @@ class InListUndoStrip extends ConsumerWidget {
             ),
             TextButton(
               onPressed: () {
+                DoubleTapGuard.ignoreSecondTap(context);
                 ref.read(inListUndoProvider.notifier).hide(only: undo);
                 undo.onUndo();
               },

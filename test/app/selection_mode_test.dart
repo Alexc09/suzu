@@ -13,6 +13,7 @@ import 'package:music_player/core/selection/song_selection.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/glass/glass.dart';
+import 'package:music_player/core/widgets/double_tap_guard.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
 import 'package:music_player/core/widgets/app_top_bar.dart';
 import 'package:music_player/core/widgets/app_menu.dart';
@@ -21,6 +22,7 @@ import 'package:music_player/core/widgets/song_row.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/playlists/remove_from_playlist.dart';
 
+import '../core/double_tap.dart';
 import '../core/ui_test_kit.dart';
 import '../features/player_bar/player_test_kit.dart';
 
@@ -75,7 +77,7 @@ class _Shell {
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, app) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-            child: app!,
+            child: DoubleTapGuard(child: app!),
           ),
           home: AppShell(
             miniPlayer: const SizedBox(height: 64, child: Text(_miniPlayerText)),
@@ -118,11 +120,21 @@ class _Shell {
 }
 
 class _SongsPage extends StatelessWidget {
-  const _SongsPage({required this.listKey, required this.songIds, this.title});
+  const _SongsPage({
+    required this.listKey,
+    required this.songIds,
+    this.title,
+    this.onTopTap,
+    this.onPlay,
+  });
 
   final Object listKey;
   final List<int> songIds;
   final String? title;
+
+  /// A tap on the page's own top bar.
+  final VoidCallback? onTopTap;
+  final VoidCallback? onPlay;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -132,7 +144,11 @@ class _SongsPage extends StatelessWidget {
       child: ListView(
         children: [
           // Room for the page's own top bar, which the selection bar covers.
-          SizedBox(height: 120, child: title == null ? null : Text(title!)),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTopTap,
+            child: SizedBox(height: 120, child: title == null ? null : Text(title!)),
+          ),
           for (final (i, id) in songIds.indexed)
             SongRow(
               songId: id,
@@ -140,6 +156,7 @@ class _SongsPage extends StatelessWidget {
               artist: harnessArtists[i % harnessArtists.length],
               duration: const Duration(minutes: 3),
               cover: CoverArt(seedKey: '$id', title: harnessTitles[i]),
+              onTap: onPlay,
             ),
         ],
       ),
@@ -273,6 +290,33 @@ void main() {
     await _tap(tester, find.byTooltip('Close selection'));
     _expectNotSelecting(shell);
   });
+
+  for (final onRow in [false, true]) {
+    testWidgets('a double tap on ${onRow ? 'the last ticked song' : '✕'} does nothing more', (
+      tester,
+    ) async {
+      final shell = _Shell();
+      await shell.pump(tester);
+      final pressed = <String>[];
+      _tabNavigator(tester).push(
+        MaterialPageRoute<void>(
+          builder: (_) => _SongsPage(
+            listKey: 'pushed',
+            songIds: shell.songIds,
+            title: _pushedPageText,
+            onTopTap: () => pressed.add('top bar'),
+            onPlay: () => pressed.add('song'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _longPress(tester, 1);
+      await doubleTap(tester, onRow ? _row(1) : find.byTooltip('Close selection'));
+      await tester.pumpAndSettle();
+      _expectNotSelecting(shell);
+      expect(pressed, isEmpty);
+    });
+  }
 
   testWidgets('system Back leaves selection mode without popping the page; then pops it', (
     tester,
@@ -482,7 +526,10 @@ void main() {
     await tester.tapAt(Offset.zero);
     await tester.pumpAndSettle();
 
-    await _tap(tester, find.descendant(of: _actionBar, matching: find.text('Remove')));
+    // The nav bar comes back in the action bar's place.
+    await doubleTap(tester, find.descendant(of: _actionBar, matching: find.text('Remove')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<AppBottomNav>(_nav).selectedIndex, 0);
     await shell.settleAsync(tester);
     _expectNotSelecting(shell);
     Future<List<int>> entries() async => [for (final e in await repo.entries(id)) e.songId];

@@ -10,6 +10,7 @@ import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/widgets/floating_message.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 
+import '../double_tap.dart';
 import '../ui_test_kit.dart';
 
 void main() {
@@ -193,6 +194,27 @@ void main() {
     expect(timeouts, 0, reason: 'only 0.5 s was left, it gets 1.2 s');
     await tester.pump(const Duration(milliseconds: 200));
     expect(timeouts, 1);
+  });
+
+  testWidgets('a double tap on Undo does not press what the card covered', (tester) async {
+    var isShown = true;
+    var pressed = 0;
+    await show(
+      tester,
+      StatefulBuilder(
+        builder: (_, setState) => SizedBox(
+          height: 80,
+          child: isShown
+              ? Center(
+                  child: UndoPill(label: 'Undo', onPressed: () => setState(() => isShown = false)),
+                )
+              : GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => pressed++),
+        ),
+      ),
+      disableAnimations: true,
+    );
+    await doubleTap(tester, find.byType(UndoPill));
+    expect((isShown, pressed), (false, 0));
   });
 
   testWidgets('Remove animations: the fill grows in 5 steps, one each second', (tester) async {

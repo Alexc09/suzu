@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import '../widgets/double_tap_guard.dart';
 import '../widgets/song_cover.dart';
 import 'undo_countdown.dart';
 import 'undo_countdown_look.dart';
@@ -251,7 +252,11 @@ class UndoPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return FilledButton(
-      onPressed: onPressed,
+      onPressed: () {
+        // Without animations the card is gone at once.
+        DoubleTapGuard.ignoreSecondTap(context);
+        onPressed();
+      },
       style: FilledButton.styleFrom(
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
