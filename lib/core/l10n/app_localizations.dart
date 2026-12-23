@@ -14173,6 +14173,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turns the shapes around'**
   String get chordsLeftHandedText;
+
+  /// Title of the page with all chord progressions that the app knows and the user's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Chord progressions'**
+  String get progressionsPageTitle;
+
+  /// Page Chord progressions, at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs have chords yet. Play a song and open Chords on Now playing.'**
+  String get progressionsPageNoChords;
+
+  /// Page Chord progressions, at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'Each number is a step of the scale.'**
+  String get progressionsPageStep;
+
+  /// Page Chord progressions, at the top: how many with a usual name the user's songs have.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No known chord progressions detected yet.} =1{1 known chord progression detected.} other{{count} known chord progressions detected.}}'**
+  String progressionsPageDetected(int count);
+
+  /// Page Chord progressions: heading above the user's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours'**
+  String get progressionsPageYours;
+
+  /// Page Chord progressions: button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own progression'**
+  String get progressionsPageAdd;
+
+  /// Screen reader: the pencil beside one of the user's own progressions.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String progressionsPageEdit(String name);
+
+  /// Page Chord progressions: headings.
+  ///
+  /// In en, this message translates to:
+  /// **'{group, select, pop{Pop} japanesePop{Japanese pop} jazz{Jazz} gospelSoul{Gospel and soul} bluesRock{Blues and rock} other{}}'**
+  String progressionsPageGroup(String group);
+
+  /// Page Chord progressions: heading above loops that have no usual name.
+  ///
+  /// In en, this message translates to:
+  /// **'Common pop loops'**
+  String get progressionsPageLoops;
+
+  /// Page Chord progressions, under Common pop loops.
+  ///
+  /// In en, this message translates to:
+  /// **'No usual name, so only the numbers show.'**
+  String get progressionsPageLoopsNote;
+
+  /// Page Chord progressions: how many of the user's songs have it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None of your songs yet} =1{1 song} other{{count} songs}}'**
+  String progressionsPageSongs(int count);
+
+  /// Page Chord progressions: how the same loop is counted in a minor key.
+  ///
+  /// In en, this message translates to:
+  /// **'In a minor key {numbers}'**
+  String progressionsPageInMinor(String numbers);
+
+  /// Page Chord progressions: tells Andalusian cadence from Lament, which has the same numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends on a major chord.'**
+  String get progressionsPageEndsMajor;
+
+  /// Page Chord progressions: tells Lament from Andalusian cadence, which has the same numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends on a minor chord.'**
+  String get progressionsPageEndsMinor;
+
+  /// Page Chord progressions: tells 12-bar blues from 16-bar blues, which has the same numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords last {bars} and {last} bars.'**
+  String progressionsPageBars(String bars, int last);
+
+  /// Page Chord progressions: tells two loops with the numbers 1-3-6-4 apart.
+  ///
+  /// In en, this message translates to:
+  /// **'The 3 is a major chord.'**
+  String get progressionsPageMajorThree;
+
+  /// Page Chord progressions: tells two loops with the numbers 1-3-6-4 apart.
+  ///
+  /// In en, this message translates to:
+  /// **'The 3 is a minor chord.'**
+  String get progressionsPageMinorThree;
+
+  /// Title of the page where the user makes a chord progression.
+  ///
+  /// In en, this message translates to:
+  /// **'New progression'**
+  String get ownProgressionNew;
+
+  /// Title of the page where the user changes their own chord progression.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit progression'**
+  String get ownProgressionEdit;
+
+  /// Page New progression: label of the text field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get ownProgressionName;
+
+  /// Page New progression: in the empty name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Like Rainy day loop'**
+  String get ownProgressionNameHint;
+
+  /// Page New progression: heading above the steps.
+  ///
+  /// In en, this message translates to:
+  /// **'The loop'**
+  String get ownProgressionLoop;
+
+  /// Page New progression: in the box, before the first step.
+  ///
+  /// In en, this message translates to:
+  /// **'Your loop shows here'**
+  String get ownProgressionLoopEmpty;
+
+  /// Page New progression.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the numbers to build the loop. A loop has {fewest} to {most} steps.'**
+  String ownProgressionStart(int fewest, int most);
+
+  /// Page New progression.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 more step.} other{Add {count} more steps.}} A loop has {fewest} to {most}.'**
+  String ownProgressionMoreSteps(int count, int fewest, int most);
+
+  /// Page New progression: after 'Add 1 more step', when the loop has enough steps but some are the same chord.
+  ///
+  /// In en, this message translates to:
+  /// **'The same chord twice in a row counts as one step.'**
+  String get ownProgressionSameChord;
+
+  /// Page New progression: the typed loop has a usual name.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the {name}. Suzu already knows it, so songs with it show under that name.'**
+  String ownProgressionKnown(String name);
+
+  /// Page New progression: the typed loop has a usual name that also needs the right chord lengths.
+  ///
+  /// In en, this message translates to:
+  /// **'These are the chords of the {name}, which Suzu already knows. Songs show under that name when each chord also lasts as long as in the {name}.'**
+  String ownProgressionKnownBars(String name);
+
+  /// Page New progression.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have this loop: {name}.'**
+  String ownProgressionYoursAlready(String name);
+
+  /// Page New progression.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name to save it.'**
+  String get ownProgressionNeedsName;
+
+  /// Page New progression: while the app looks how many songs have it.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting your songs with this loop…'**
+  String get ownProgressionCounting;
+
+  /// Page New progression: the loop can be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None of your songs repeat this loop yet. Suzu looks for it in every song whose chords are analysed.} =1{1 of your songs repeats this loop.} other{{count} of your songs repeat this loop.}}'**
+  String ownProgressionSongs(int count);
+
+  /// Page New progression: the loop can be saved, but the songs could not be counted.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu looks for this loop in every song whose chords are analysed.'**
+  String get ownProgressionReady;
+
+  /// Page New progression: beside the buttons for the picked step.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {number}'**
+  String ownProgressionStep(int number);
+
+  /// Screen reader: one step of the loop. step is its number and kind, such as 'flat 6, minor'.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {number}, {step}'**
+  String ownProgressionStepSpoken(int number, String step);
+
+  /// Screen reader: key of the number pad.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove step {number}'**
+  String ownProgressionRemoveStep(int number);
+
+  /// Screen reader: the choice of ♭, ♮ and ♯.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat or sharp'**
+  String get ownProgressionSignChoice;
+
+  /// Screen reader: ♭.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get ownProgressionFlat;
+
+  /// Screen reader: ♮.
+  ///
+  /// In en, this message translates to:
+  /// **'Neither flat nor sharp'**
+  String get ownProgressionNatural;
+
+  /// Screen reader: ♯.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp'**
+  String get ownProgressionSharp;
+
+  /// Screen reader: the choice of Major, Minor and Either.
+  ///
+  /// In en, this message translates to:
+  /// **'Major or minor'**
+  String get ownProgressionKindChoice;
+
+  /// Page New progression: the chord of the picked step.
+  ///
+  /// In en, this message translates to:
+  /// **'Major'**
+  String get ownProgressionMajor;
+
+  /// Page New progression: the chord of the picked step.
+  ///
+  /// In en, this message translates to:
+  /// **'Minor'**
+  String get ownProgressionMinor;
+
+  /// Page New progression: the chord of the picked step can be major or minor.
+  ///
+  /// In en, this message translates to:
+  /// **'Either'**
+  String get ownProgressionEither;
+
+  /// Page New progression.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a step above to make it flat, sharp, major or minor.'**
+  String get ownProgressionPickStep;
+
+  /// Page New progression.
+  ///
+  /// In en, this message translates to:
+  /// **'{most} steps is the most.'**
+  String ownProgressionFull(int most);
+
+  /// Page New progression, under the number pad.
+  ///
+  /// In en, this message translates to:
+  /// **'Each number is a step of a major scale, as in the list. Suzu also detects the loop in a minor key, and from any starting chord.'**
+  String get ownProgressionExplain;
+
+  /// Page New progression: button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get ownProgressionSave;
+
+  /// Page Edit progression: button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get ownProgressionSaveChanges;
+
+  /// Page Edit progression: button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete progression'**
+  String get ownProgressionDelete;
+
+  /// Message after a new progression was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved “{name}”'**
+  String ownProgressionSaved(String name);
+
+  /// Message after a progression was changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved changes to “{name}”'**
+  String ownProgressionChanged(String name);
+
+  /// Message with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted “{name}”'**
+  String ownProgressionDeleted(String name);
+
+  /// Message when saving did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save “{name}”. Try again.'**
+  String ownProgressionFailed(String name);
+
+  /// Message when deleting did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t delete “{name}”. Try again.'**
+  String ownProgressionDeleteFailed(String name);
+
+  /// Sheet on Back with unsaved changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get ownProgressionDiscardTitle;
+
+  /// Sheet on Back with unsaved changes.
+  ///
+  /// In en, this message translates to:
+  /// **'The progression is not saved yet.'**
+  String get ownProgressionDiscardBody;
+
+  /// Button of the sheet on Back.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get ownProgressionKeepEditing;
+
+  /// Button of the sheet on Back.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get ownProgressionDiscard;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

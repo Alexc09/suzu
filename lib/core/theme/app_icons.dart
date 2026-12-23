@@ -28,6 +28,7 @@ abstract final class AppIcons {
   static const IconData autoAwesome = IconData(0xe65f, fontFamily: fontFamily); // auto_awesome
   static const IconData autoDelete = IconData(0xea4c, fontFamily: fontFamily); // auto_delete
   static const IconData autoFixHigh = IconData(0xe663, fontFamily: fontFamily); // auto_fix_high
+  static const IconData backspace = IconData(0xe14a, fontFamily: fontFamily); // backspace
   static const IconData backup = IconData(0xe864, fontFamily: fontFamily); // backup
   static const IconData barChart = IconData(0xe26b, fontFamily: fontFamily); // bar_chart
   static const IconData batteryAlert = IconData(0xe19c, fontFamily: fontFamily); // battery_alert

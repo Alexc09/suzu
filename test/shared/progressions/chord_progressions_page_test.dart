@@ -1,0 +1,261 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations_en.dart';
+import 'package:music_player/data/chords/known_progressions.dart';
+import 'package:music_player/data/chords/library_progressions.dart';
+import 'package:music_player/data/chords/own_progression.dart';
+import 'package:music_player/shared/progressions/chord_progressions_page.dart';
+import 'package:music_player/shared/progressions/open_progressions.dart';
+import 'package:music_player/shared/progressions/progression_entry.dart';
+import 'package:music_player/shared/progressions/progression_facts.dart';
+
+import '../../core/ui_test_kit.dart';
+import '../../data/chords/library_progressions_kit.dart';
+import 'progressions_page_kit.dart';
+
+final _l10n = AppLocalizationsEn();
+
+final _evening = ownOf('Slow evening', const [
+  OwnStep(4),
+  OwnStep(5),
+  OwnStep(3),
+  OwnStep(6, isMinor: true),
+  OwnStep(2),
+  OwnStep(5),
+]);
+
+/// So tall that the lazy list builds every entry.
+const _wholePage = Size(412, 6000);
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  Finder entry(String name) => find.byWidgetPredicate(
+    (widget) => widget is ProgressionEntry && widget.name == name,
+    description: 'entry $name',
+  );
+  Finder loop(String numbers) => find.byWidgetPredicate(
+    (widget) =>
+        widget is ProgressionEntry && widget.name == null && widget.numbers.join('-') == numbers,
+    description: 'loop $numbers',
+  );
+  Finder textIn(Finder entry, String text) => find.descendant(of: entry, matching: find.text(text));
+
+  test('each name once, in the groups of the file; loops without a name apart', () {
+    final lists = progressionListsOf(realKnownProgressions);
+    expect(
+      {for (final group in ProgressionGroup.values) group: lists.named[group]!.length},
+      {
+        ProgressionGroup.pop: 5,
+        ProgressionGroup.japanesePop: 3,
+        ProgressionGroup.jazz: 7,
+        ProgressionGroup.gospelSoul: 2,
+        ProgressionGroup.bluesRock: 10,
+      },
+    );
+    expect(lists.loops.map((loop) => loop.numbers), [
+      '1-5-4', '4-5-6', '6-4-1', '6-5-4', '2-3-6', '1-5-6', '6-5-4-1', '1-4-6-5', //
+      '1-3-6-4', '1-3-6-4', '1-4-5-4', '1-5-4-5', '1-3-4-5',
+    ]);
+  });
+
+  test('numbers in a minor key', () {
+    final lists = progressionListsOf(realKnownProgressions);
+    String? minorOf(String id) {
+      final progression = [
+        ...lists.named.values.expand((group) => group),
+        ...lists.loops,
+      ].singleWhere((progression) => progression.name == id);
+      return minorNumbersOf([
+        for (final step in progression.steps) step.semitones,
+      ], id: id)?.join('-');
+    }
+
+    expect(minorOf('axis'), '1-6-3-7');
+    expect(minorOf('minorTwoFiveOne'), '2-5-1');
+    expect(minorOf('aeolianShuttle'), '1-7-6-7');
+    expect(minorOf('lament'), '1-7-6-5');
+    expect(minorOf('minorBlues'), '1-4-1-6-5');
+    expect(minorOf('threeChords'), isNull);
+    expect(minorOf('marioCadence'), isNull);
+  });
+
+  for (final variant in themeVariants) {
+    for (final width in [360.0, 412.0]) {
+      testWidgets('shows everything (${variant.name}, $width wide)', (tester) async {
+        usePhoneWindow(tester, size: Size(width, variant.textScale > 1 ? 14000 : 6000));
+        await tester.pumpWidget(
+          progressionsApp(
+            const ChordProgressionsPage(),
+            own: FakeOwnProgressions([_evening]),
+            brightness: variant.brightness,
+            textScale: variant.textScale,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(ProgressionEntry), findsNWidgets(1 + 27 + 13));
+        for (final heading in [
+          'Yours',
+          'Pop',
+          'Common pop loops',
+          'Japanese pop',
+          'Jazz',
+          'Gospel and soul',
+          'Blues and rock',
+        ]) {
+          expect(find.text(heading), findsOneWidget);
+        }
+        expect(
+          find.text(
+            'Only your 42 songs with chords can match. Each number is a step of the scale. '
+            '6 known chord progressions detected.',
+          ),
+          findsOneWidget,
+        );
+        expect(textIn(entry('Axis progression'), '17 songs'), findsOneWidget);
+        expect(textIn(entry('50s progression'), '1 song'), findsOneWidget);
+        expect(textIn(entry('Lament'), 'None of your songs yet'), findsOneWidget);
+        expect(textIn(entry('Slow evening'), '8 songs'), findsOneWidget);
+        expect(textIn(loop('1-4-6-5'), '7 songs'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await expectAccessibleTapTargets(tester);
+      });
+    }
+  }
+
+  testWidgets('those with the same numbers say how they differ', (tester) async {
+    usePhoneWindow(tester, size: _wholePage);
+    await tester.pumpWidget(
+      progressionsApp(const ChordProgressionsPage(), own: FakeOwnProgressions()),
+    );
+    await tester.pumpAndSettle();
+    for (final (name, line) in [
+      ('Andalusian cadence', 'Ends on a major chord.'),
+      ('Lament', 'Ends on a minor chord.'),
+      ('12-bar blues', 'Chords last 6, 2, 2, 1 and 1 bars.'),
+      ('16-bar blues', 'Chords last 10, 2, 2, 1 and 1 bars.'),
+    ]) {
+      expect(textIn(entry(name), line), findsOneWidget);
+    }
+    expect(textIn(loop('1-3-6-4').first, 'The 3 is a major chord.'), findsOneWidget);
+    expect(textIn(loop('1-3-6-4').last, 'The 3 is a minor chord.'), findsOneWidget);
+  });
+
+  testWidgets('while songs wait, "none" is not said', (tester) async {
+    usePhoneWindow(tester, size: _wholePage);
+    await tester.pumpWidget(
+      progressionsApp(
+        const ChordProgressionsPage(),
+        own: FakeOwnProgressions([_evening]),
+        library: libraryOf({'axis': 2}, waiting: 3),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('None of your songs yet'), findsNothing);
+    expect(textIn(entry('Axis progression'), '2 songs'), findsOneWidget);
+    expect(find.textContaining(_l10n.progressionWorkingOut), findsOneWidget);
+  });
+
+  testWidgets('no songs with chords', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      progressionsApp(
+        const ChordProgressionsPage(),
+        own: FakeOwnProgressions(),
+        library: LibraryProgressions.none,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'No songs have chords yet. Play a song and open Chords on Now playing. '
+        'Each number is a step of the scale.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the screen reader hears an entry as one', (tester) async {
+    usePhoneWindow(tester, size: _wholePage);
+    await tester.pumpWidget(
+      progressionsApp(const ChordProgressionsPage(), own: FakeOwnProgressions([_evening])),
+    );
+    await tester.pumpAndSettle();
+    expect(find.semantics.byLabel('1, flat 7, 4, Mixolydian vamp. 2 songs'), findsOne);
+    expect(
+      find.semantics.byLabel('1, 5, 6, 4, Axis progression. 17 songs. In a minor key 1, 6, 3, 7'),
+      findsOne,
+    );
+    expect(find.byTooltip('Edit Slow evening'), findsOneWidget);
+  });
+
+  testWidgets('Back returns to the sheet it was opened from', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      progressionsApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              builder: (context) => TextButton(
+                onPressed: () => openChordProgressions(context),
+                child: const Text('In the sheet'),
+              ),
+            ),
+            child: const Text('Open the sheet'),
+          ),
+        ),
+        own: FakeOwnProgressions(),
+      ),
+    );
+    await tester.tap(find.text('Open the sheet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('In the sheet'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChordProgressionsPage), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChordProgressionsPage), findsNothing);
+    expect(find.text('In the sheet').hitTestable(), findsOneWidget);
+  });
+
+  for (final (name, brightness, size, scale, direction) in [
+    ('page-light', Brightness.light, phoneSize, 1.0, TextDirection.ltr),
+    ('page-dark', Brightness.dark, phoneSize, 1.0, TextDirection.ltr),
+    ('page-360', Brightness.light, const Size(360, 780), 1.0, TextDirection.ltr),
+    ('page-200', Brightness.light, const Size(360, 780), 2.0, TextDirection.ltr),
+    ('page-rtl', Brightness.light, phoneSize, 1.0, TextDirection.rtl),
+    ('page-landscape', Brightness.light, const Size(891, 411), 1.0, TextDirection.ltr),
+  ]) {
+    testWidgets('looks: $name', (tester) async {
+      usePhoneWindow(tester, size: size);
+      await tester.pumpWidget(
+        progressionsApp(
+          const ChordProgressionsPage(),
+          own: FakeOwnProgressions([
+            _evening,
+            ownOf('Dark corner', const [
+              OwnStep(1),
+              OwnStep(7, accidental: -1),
+              OwnStep(6),
+            ], day: 2),
+          ]),
+          brightness: brightness,
+          textScale: scale,
+          textDirection: direction,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await savePicture(tester, name);
+      await tester.scrollUntilVisible(
+        find.text('Common pop loops'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+      await tester.pumpAndSettle();
+      await savePicture(tester, '$name-loops');
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

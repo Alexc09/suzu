@@ -10356,4 +10356,262 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chordsLeftHandedText => 'Turns the shapes around';
+
+  @override
+  String get progressionsPageTitle => 'Chord progressions';
+
+  @override
+  String get progressionsPageNoChords =>
+      'No songs have chords yet. Play a song and open Chords on Now playing.';
+
+  @override
+  String get progressionsPageStep => 'Each number is a step of the scale.';
+
+  @override
+  String progressionsPageDetected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count known chord progressions detected.',
+      one: '1 known chord progression detected.',
+      zero: 'No known chord progressions detected yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get progressionsPageYours => 'Yours';
+
+  @override
+  String get progressionsPageAdd => 'Add your own progression';
+
+  @override
+  String progressionsPageEdit(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String progressionsPageGroup(String group) {
+    String _temp0 = intl.Intl.selectLogic(group, {
+      'pop': 'Pop',
+      'japanesePop': 'Japanese pop',
+      'jazz': 'Jazz',
+      'gospelSoul': 'Gospel and soul',
+      'bluesRock': 'Blues and rock',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get progressionsPageLoops => 'Common pop loops';
+
+  @override
+  String get progressionsPageLoopsNote => 'No usual name, so only the numbers show.';
+
+  @override
+  String progressionsPageSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+      zero: 'None of your songs yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String progressionsPageInMinor(String numbers) {
+    return 'In a minor key $numbers';
+  }
+
+  @override
+  String get progressionsPageEndsMajor => 'Ends on a major chord.';
+
+  @override
+  String get progressionsPageEndsMinor => 'Ends on a minor chord.';
+
+  @override
+  String progressionsPageBars(String bars, int last) {
+    return 'Chords last $bars and $last bars.';
+  }
+
+  @override
+  String get progressionsPageMajorThree => 'The 3 is a major chord.';
+
+  @override
+  String get progressionsPageMinorThree => 'The 3 is a minor chord.';
+
+  @override
+  String get ownProgressionNew => 'New progression';
+
+  @override
+  String get ownProgressionEdit => 'Edit progression';
+
+  @override
+  String get ownProgressionName => 'Name';
+
+  @override
+  String get ownProgressionNameHint => 'Like Rainy day loop';
+
+  @override
+  String get ownProgressionLoop => 'The loop';
+
+  @override
+  String get ownProgressionLoopEmpty => 'Your loop shows here';
+
+  @override
+  String ownProgressionStart(int fewest, int most) {
+    return 'Tap the numbers to build the loop. A loop has $fewest to $most steps.';
+  }
+
+  @override
+  String ownProgressionMoreSteps(int count, int fewest, int most) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count more steps.',
+      one: 'Add 1 more step.',
+    );
+    return '$_temp0 A loop has $fewest to $most.';
+  }
+
+  @override
+  String get ownProgressionSameChord => 'The same chord twice in a row counts as one step.';
+
+  @override
+  String ownProgressionKnown(String name) {
+    return 'This is the $name. Suzu already knows it, so songs with it show under that name.';
+  }
+
+  @override
+  String ownProgressionKnownBars(String name) {
+    return 'These are the chords of the $name, which Suzu already knows. Songs show under that name when each chord also lasts as long as in the $name.';
+  }
+
+  @override
+  String ownProgressionYoursAlready(String name) {
+    return 'You already have this loop: $name.';
+  }
+
+  @override
+  String get ownProgressionNeedsName => 'Give it a name to save it.';
+
+  @override
+  String get ownProgressionCounting => 'Counting your songs with this loop…';
+
+  @override
+  String ownProgressionSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count of your songs repeat this loop.',
+      one: '1 of your songs repeats this loop.',
+      zero:
+          'None of your songs repeat this loop yet. Suzu looks for it in every song whose chords are analysed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ownProgressionReady =>
+      'Suzu looks for this loop in every song whose chords are analysed.';
+
+  @override
+  String ownProgressionStep(int number) {
+    return 'Step $number';
+  }
+
+  @override
+  String ownProgressionStepSpoken(int number, String step) {
+    return 'Step $number, $step';
+  }
+
+  @override
+  String ownProgressionRemoveStep(int number) {
+    return 'Remove step $number';
+  }
+
+  @override
+  String get ownProgressionSignChoice => 'Flat or sharp';
+
+  @override
+  String get ownProgressionFlat => 'Flat';
+
+  @override
+  String get ownProgressionNatural => 'Neither flat nor sharp';
+
+  @override
+  String get ownProgressionSharp => 'Sharp';
+
+  @override
+  String get ownProgressionKindChoice => 'Major or minor';
+
+  @override
+  String get ownProgressionMajor => 'Major';
+
+  @override
+  String get ownProgressionMinor => 'Minor';
+
+  @override
+  String get ownProgressionEither => 'Either';
+
+  @override
+  String get ownProgressionPickStep => 'Tap a step above to make it flat, sharp, major or minor.';
+
+  @override
+  String ownProgressionFull(int most) {
+    return '$most steps is the most.';
+  }
+
+  @override
+  String get ownProgressionExplain =>
+      'Each number is a step of a major scale, as in the list. Suzu also detects the loop in a minor key, and from any starting chord.';
+
+  @override
+  String get ownProgressionSave => 'Save';
+
+  @override
+  String get ownProgressionSaveChanges => 'Save changes';
+
+  @override
+  String get ownProgressionDelete => 'Delete progression';
+
+  @override
+  String ownProgressionSaved(String name) {
+    return 'Saved “$name”';
+  }
+
+  @override
+  String ownProgressionChanged(String name) {
+    return 'Saved changes to “$name”';
+  }
+
+  @override
+  String ownProgressionDeleted(String name) {
+    return 'Deleted “$name”';
+  }
+
+  @override
+  String ownProgressionFailed(String name) {
+    return 'Couldn’t save “$name”. Try again.';
+  }
+
+  @override
+  String ownProgressionDeleteFailed(String name) {
+    return 'Couldn’t delete “$name”. Try again.';
+  }
+
+  @override
+  String get ownProgressionDiscardTitle => 'Discard your changes?';
+
+  @override
+  String get ownProgressionDiscardBody => 'The progression is not saved yet.';
+
+  @override
+  String get ownProgressionKeepEditing => 'Keep editing';
+
+  @override
+  String get ownProgressionDiscard => 'Discard';
 }

@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_typography.dart';
-import 'chord_sign.dart';
+import '../../../core/widgets/chord_sign.dart';
 
 /// Numbers smaller than this on the screen can't be read, so they are left out.
 const double smallestShapeDigit = 9;
