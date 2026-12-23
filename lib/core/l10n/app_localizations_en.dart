@@ -1366,6 +1366,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Off. Android asks before each delete and each Undo. Allow this app in Media management (Samsung: Manage media).';
 
   @override
+  String get settingsDeleteWithoutAskingSuzuAsksSubtitle => 'Off. Suzu asks before each delete.';
+
+  @override
   String get settingsDeleteWithoutAskingOnSubtitle =>
       'Songs go to the phone’s trash without a pop-up. Undo still brings them back.';
 
@@ -1376,10 +1379,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsDeleteWithoutAskingTurnedOn =>
       'Delete without asking is on. Deleted songs still go to the phone’s trash.';
-
-  @override
-  String get settingsDeleteWithoutAskingTurnedOff =>
-      'Delete without asking is off. Android will ask before each delete.';
 
   @override
   String get settingsGroupAi => 'AI features';
@@ -9089,6 +9088,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteFromPhone => 'Delete from phone';
+
+  @override
+  String deleteConfirmTitleOne(String title) {
+    return 'Delete “$title”?';
+  }
+
+  @override
+  String deleteConfirmTitleMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count songs?',
+      one: 'Delete this song?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteConfirmBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The songs go to the phone’s trash and stay there for 30 days.',
+      one: 'The song goes to the phone’s trash and stays there for 30 days.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteConfirmCancel => 'Cancel';
 
   @override
   String get deleteUndoDeleted => 'Deleted';

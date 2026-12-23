@@ -1940,7 +1940,7 @@ abstract class AppLocalizations {
   /// **'Couldn\'t check your music. Tap to try again.'**
   String get settingsRescanFailed;
 
-  /// Settings › Library switch row (Android 12+). Shows whether Android's Media management special access is on; a tap opens Android's page for it.
+  /// Settings › Library switch row (Android 12+). On needs Android's Media management special access; switching it on without that opens Android's page.
   ///
   /// In en, this message translates to:
   /// **'Delete without asking'**
@@ -1952,7 +1952,13 @@ abstract class AppLocalizations {
   /// **'Off. Android asks before each delete and each Undo. Allow this app in Media management (Samsung: Manage media).'**
   String get settingsDeleteWithoutAskingOffSubtitle;
 
-  /// Subtitle while Media management is on.
+  /// Subtitle while Media management is on but the user switched Delete without asking off in Suzu.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Suzu asks before each delete.'**
+  String get settingsDeleteWithoutAskingSuzuAsksSubtitle;
+
+  /// Subtitle while it is on (Media management is on too).
   ///
   /// In en, this message translates to:
   /// **'Songs go to the phone’s trash without a pop-up. Undo still brings them back.'**
@@ -1969,12 +1975,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete without asking is on. Deleted songs still go to the phone’s trash.'**
   String get settingsDeleteWithoutAskingTurnedOn;
-
-  /// Snackbar after the user comes back from Android's Media management page having turned the access off.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete without asking is off. Android will ask before each delete.'**
-  String get settingsDeleteWithoutAskingTurnedOff;
 
   /// No description provided for @settingsGroupAi.
   ///
@@ -12565,6 +12565,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete from phone'**
   String get deleteFromPhone;
+
+  /// Title of Suzu's own question before one song is deleted (Delete without asking is off and Android does not ask).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{title}”?'**
+  String deleteConfirmTitleOne(String title);
+
+  /// The same question for several songs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete this song?} other{Delete {count} songs?}}'**
+  String deleteConfirmTitleMany(int count);
+
+  /// Text of Suzu's own question before a delete.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The song goes to the phone’s trash and stays there for 30 days.} other{The songs go to the phone’s trash and stay there for 30 days.}}'**
+  String deleteConfirmBody(int count);
+
+  /// Closes the question; nothing is deleted. The other button is selectionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get deleteConfirmCancel;
 
   /// Undo card (one-line and timer styles): the bold first word.
   ///

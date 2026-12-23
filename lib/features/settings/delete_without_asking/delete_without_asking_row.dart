@@ -5,13 +5,12 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/settings_group.dart';
 import '../../../core/widgets/undo_snackbar.dart';
-import '../../../platform/song_trash_service.dart';
 import 'delete_without_asking_view_model.dart';
 
-/// "Delete without asking" (Settings › Library): a switch that shows whether Android's
-/// "Media management" is on for the app. Only Android can turn it on or off, so a tap opens
-/// its page; the switch is read again when the user comes back, with a message when the user
-/// turned it on or off there. Hidden before Android 12.
+/// "Delete without asking" (Settings › Library). It needs Android's "Media management": switching
+/// it on without that opens Android's page, and the row says so when the user comes back having
+/// allowed it. Switching it off changes only Suzu, which then asks by itself. Hidden before
+/// Android 12.
 class DeleteWithoutAskingRow extends ConsumerStatefulWidget {
   const DeleteWithoutAskingRow({super.key});
 
@@ -35,43 +34,43 @@ class _DeleteWithoutAskingRowState extends ConsumerState<DeleteWithoutAskingRow>
   }
 
   Future<void> _refresh() async {
-    final switchedTo = await ref.read(deleteWithoutAskingProvider.notifier).refresh();
-    if (switchedTo == null || !mounted) return;
-    final l10n = AppLocalizations.of(context);
+    final isJustAllowed = await ref.read(deleteWithoutAskingProvider.notifier).refresh();
+    if (!isJustAllowed || !mounted) return;
     showAppSnackBar(
       context,
-      message: switchedTo == MediaManagementAccess.on
-          ? l10n.settingsDeleteWithoutAskingTurnedOn
-          : l10n.settingsDeleteWithoutAskingTurnedOff,
+      message: AppLocalizations.of(context).settingsDeleteWithoutAskingTurnedOn,
     );
   }
 
-  Future<void> _openSettings() async {
+  Future<void> _onChanged(bool isOn) async {
     final l10n = AppLocalizations.of(context);
-    final isOpened = await ref.read(deleteWithoutAskingProvider.notifier).openSettings();
-    if (!isOpened && mounted) {
+    final viewModel = ref.read(deleteWithoutAskingProvider.notifier);
+    if (!isOn) return viewModel.switchOff();
+    final isDone = await viewModel.switchOn();
+    if (!isDone && mounted) {
       showAppSnackBar(context, message: l10n.settingsDeleteWithoutAskingOpenFailed);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final access = ref.watch(deleteWithoutAskingProvider);
-    if (access == null || access == MediaManagementAccess.notAvailable) {
+    final state = ref.watch(deleteWithoutAskingProvider);
+    if (state == null || state == DeleteWithoutAskingState.notAvailable) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
-    final isOn = access == MediaManagementAccess.on;
     return SettingsSwitchRow(
       icon: AppIcons.autoDelete,
       // The subtitle runs 3–4 lines, so the icon and switch line up with the title.
       isTopAligned: true,
       title: l10n.settingsDeleteWithoutAsking,
-      subtitle: isOn
-          ? l10n.settingsDeleteWithoutAskingOnSubtitle
-          : l10n.settingsDeleteWithoutAskingOffSubtitle,
-      value: isOn,
-      onChanged: (_) => _openSettings(),
+      subtitle: switch (state) {
+        DeleteWithoutAskingState.on => l10n.settingsDeleteWithoutAskingOnSubtitle,
+        DeleteWithoutAskingState.suzuAsks => l10n.settingsDeleteWithoutAskingSuzuAsksSubtitle,
+        _ => l10n.settingsDeleteWithoutAskingOffSubtitle,
+      },
+      value: state == DeleteWithoutAskingState.on,
+      onChanged: _onChanged,
     );
   }
 }
