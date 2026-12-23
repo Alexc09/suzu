@@ -374,17 +374,24 @@ class PlayerWidgetTest {
         shadowOf(android.appwidget.AppWidgetManager.getInstance(app))
             .createWidget(SmallPlayerWidget::class.java, android.R.layout.simple_list_item_1)
         val updater = PlayerWidgetUpdater.inThisProcess(app)
-        val worker = java.util.concurrent.ThreadPoolExecutor(
+        // Counted here: the worker's own taskCount misses a task that is just being taken up.
+        val drawn = java.util.concurrent.atomic.AtomicInteger()
+        val worker = object : java.util.concurrent.ThreadPoolExecutor(
             1, 1, 0, java.util.concurrent.TimeUnit.SECONDS, java.util.concurrent.LinkedBlockingQueue(),
-        )
+        ) {
+            override fun execute(command: Runnable) {
+                drawn.incrementAndGet()
+                super.execute(command)
+            }
+        }
         ReflectionHelpers.setField(updater, "worker", worker)
 
         /** Whether changing the phone's settings to [qualifiers] draws the widgets. */
         fun draws(qualifiers: String): Boolean {
-            val before = worker.taskCount
+            val before = drawn.get()
             org.robolectric.RuntimeEnvironment.setQualifiers(qualifiers)
             app.onConfigurationChanged(app.resources.configuration)
-            return worker.taskCount > before
+            return drawn.get() > before
         }
         try {
             assertTrue(draws("+night"))
