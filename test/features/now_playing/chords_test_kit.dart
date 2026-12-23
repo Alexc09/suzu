@@ -18,6 +18,7 @@ import 'package:music_player/platform/fake_chord_service.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_screen_awake_service.dart';
+import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -102,6 +103,7 @@ class ChordsKit {
   late final List<int> ids;
   final FakePlayerService player = idlePlayer();
   final FakeChordService service = FakeChordService();
+  final FakeSoundService sound = FakeSoundService();
   final FakeScreenAwakeService screen = FakeScreenAwakeService();
   final LyricsFakes _lyrics = LyricsFakes(isOnlineOn: false);
 
@@ -165,6 +167,7 @@ class ChordsKit {
           ..._lyrics.overrides,
           chordServiceProvider.overrideWithValue(service),
           screenAwakeServiceProvider.overrideWithValue(screen),
+          soundServiceProvider.overrideWithValue(sound),
         ],
         child: themedApp(
           const NowPlayingPage(),

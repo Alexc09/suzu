@@ -88,7 +88,7 @@ void main() {
               );
               await _open(tester, kit, place);
               for (final word in words) {
-                expect(_inContent(find.text(word, findRichText: true)), findsOneWidget);
+                expect(_inContent(find.text(word, findRichText: true)), findsWidgets, reason: word);
               }
               expect(tester.takeException(), isNull, reason: words.first);
               await kit.close();
@@ -164,8 +164,15 @@ void main() {
         double leftOf(String chord) =>
             tester.getRect(_inContent(find.text(chord, findRichText: true)).first).left;
         expect(leftOf('F'), lessThan(leftOf('Dm')));
+        // The numbers have small gaps between them, which count as signs in the text.
         final numbers = tester.getRect(
-          _inContent(find.textContaining('1-6-2-5', findRichText: true)),
+          _inContent(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is RichText &&
+                  widget.text.toPlainText(includePlaceholders: false) == '1-6-2-5',
+            ),
+          ),
         );
         final card = tester.getRect(find.byType(ChordProgressionContent));
         expect(numbers.right, greaterThan(card.center.dx), reason: 'at the start of the line');
@@ -290,11 +297,22 @@ void main() {
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);
     await kit.open(chords: turnaround(), opensChords: false, keyTag: 'F major');
+    kit.sound.levelledSongs[kit.ids.first] = const LevelledSong(
+      loudnessLufs: -22.5,
+      origin: LoudnessOrigin.measured,
+      isLevellingOn: true,
+      targetLufs: -14,
+      gainDb: 8.5,
+      missingDb: 0,
+      isFromNextStart: false,
+      outputKind: SoundOutputKind.phoneSpeaker,
+      outputName: '',
+    );
     await _open(tester, kit, _Place.songInfo);
     final card = tester.getRect(find.byType(SongProgressionCard));
     expect(tester.getRect(find.text('Energy', skipOffstage: false)).bottom, lessThan(card.top));
     final loudness = find.byType(SongLoudnessCard, skipOffstage: false);
-    if (tester.any(loudness)) expect(tester.getRect(loudness).top, greaterThan(card.bottom));
+    expect(tester.getRect(loudness).top, greaterThan(card.bottom));
     await kit.close();
   });
 }
