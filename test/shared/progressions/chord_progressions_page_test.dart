@@ -187,6 +187,19 @@ void main() {
       findsOne,
     );
     expect(find.byTooltip('Edit Slow evening'), findsOneWidget);
+    expect(find.semantics.byLabel(RegExp('The 3 is a major chord. In a minor key')), findsOne);
+    expect(find.semantics.byLabel(RegExp(r'\.\.')), findsNothing);
+  });
+
+  testWidgets('one that was just made shows no count until its songs are known', (tester) async {
+    usePhoneWindow(tester, size: _wholePage);
+    final own = FakeOwnProgressions([_evening]);
+    await tester.pumpWidget(progressionsApp(const ChordProgressionsPage(), own: own));
+    await tester.pumpAndSettle();
+    await own.add('Rainy day', const [OwnStep(1), OwnStep(2), OwnStep(3)]);
+    await tester.pumpAndSettle();
+    expect(textIn(entry('Rainy day'), 'None of your songs yet'), findsNothing);
+    expect(textIn(entry('Axis progression'), '17 songs'), findsOneWidget);
   });
 
   testWidgets('Back returns to the sheet it was opened from', (tester) async {

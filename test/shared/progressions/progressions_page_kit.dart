@@ -4,10 +4,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/data/chords/library_progressions.dart';
 import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/chords/own_progression.dart';
@@ -98,6 +96,14 @@ LibraryProgressions libraryOf(Map<String, int> songs, {int waiting = 0}) {
   );
 }
 
+/// [library] as it is loaded with the user's [own] progressions.
+LibraryProgressions _withOwn(LibraryProgressions library, List<OwnProgression> own) =>
+    LibraryProgressions(
+      namesBySongId: library.namesBySongId,
+      waitingSongIds: library.waitingSongIds,
+      ownIds: {for (final progression in own) progression.id},
+    );
+
 const sampleSongCounts = {
   'own-1': 8,
   'axis': 17,
@@ -109,15 +115,6 @@ const sampleSongCounts = {
   'loop-1-4-6m-5': 7,
   'loop-1-3-6m-4': 2,
 };
-
-/// The chord signs in button words come from a font of the phone; for the pictures, one of the Mac.
-Future<void> loadSignFont() async {
-  if (Platform.environment['PROGRESSION_PICTURES'] == null) return;
-  final font = File('/System/Library/Fonts/Apple Symbols.ttf').readAsBytesSync();
-  await (FontLoader(
-    AppFonts.cjkFallback.first,
-  )..addFont(Future.value(ByteData.sublistView(font)))).load();
-}
 
 Widget progressionsApp(
   Widget page, {
@@ -137,7 +134,7 @@ Widget progressionsApp(
       return Stream.value(own.all);
     }),
     libraryProgressionsProvider.overrideWith(
-      (ref) => Stream.value(library ?? libraryOf(sampleSongCounts)),
+      (ref) => Stream.value(_withOwn(library ?? libraryOf(sampleSongCounts), own.all)),
     ),
     hasProgressionsFailedProvider.overrideWithValue(hasFailed),
     if (counter != null) libraryProgressionsRepositoryProvider.overrideWithValue(counter),

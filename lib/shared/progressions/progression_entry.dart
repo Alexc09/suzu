@@ -96,13 +96,13 @@ class ProgressionEntry extends StatelessWidget {
         Semantics(
           container: true,
           excludeSemantics: true,
-          label: [
+          label: _sentences([
             spokenProgression(l10n, numbers, name),
             if (songCount != null) l10n.progressionsPageSongs(songCount),
             ?difference,
             if (minorNumbers != null)
               l10n.progressionsPageInMinor(spokenProgression(l10n, minorNumbers, null)),
-          ].join('. '),
+          ]),
           child: SizedBox(width: double.infinity, child: content),
         ),
         if (onEdit != null)
@@ -118,6 +118,12 @@ class ProgressionEntry extends StatelessWidget {
       ],
     );
   }
+
+  /// Some of [parts] end with a full stop already.
+  static String _sentences(List<String> parts) => [
+    for (final (index, part) in parts.indexed)
+      index == parts.length - 1 || part.endsWith('.') ? part : '$part.',
+  ].join(' ');
 
   Widget _top(BuildContext context, {required Widget title, required Widget? count}) {
     final isLargeText = MediaQuery.textScalerOf(context).scale(1) > _oneLineMaxScale;
