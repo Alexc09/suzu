@@ -364,7 +364,8 @@ They are looked for only in what the progressions with a usual name leave of a s
 one. They may have chords outside the key. The same chord twice in a row is one step. A loop with a usual name can't be
 added, from any starting chord. A common loop without a name can: the song then has both ids, so older rules on that loop
 keep their songs. A change of the steps works all songs out again, as a change of the known progressions does; a new name
-does not. A rule or filter that only holds deleted ones matches no song, also with "is not".
+does not. A rule or filter that only holds deleted ones matches no song, also with "is not", and says why. They show by
+their name everywhere, with "Yours" on a song; a deleted one that a rule or filter still holds is "Deleted progression".
 
 **Finding songs by progression.** Filter songs and the smart playlist rule "Chord progression" need the names of every
 song with chords. Working them out for 650 made-up songs takes about 0.8 s on a laptop, reading stored ones about 0.01 s,
@@ -376,9 +377,12 @@ names. The car keeps its last list of a smart playlist that needs them, also aft
 meanwhile. Play takes the songs on screen, which all match. A song that can't be worked through counts as
 one without chords: neither "is" nor "is not" matches it, and nothing waits for it. If the whole update fails, nothing waits for it. The next change of
 songs or chords, the next start and an export try again; the car never does. When an export's try fails too, it writes no
-file. A song counts with the chords it shows, Fast or Detailed. Only songs whose chords were already worked out can match, and only progressions
-of `chord_progressions.json` are listed, those without a usual name as their numbers alone ("1-4-6-5"): the one most songs of the whole library have first, also in a playlist. One that shows never
-moves while the sheet is open.
+file. A song counts with the chords it shows, Fast or Detailed. Only songs whose chords were already worked out can match. The list has all
+of the user's own first (the newest on top), then those of `chord_progressions.json` that songs have: the ones with a
+name, then the common loops as their numbers alone ("1-4-6-5"; two loops with the same numbers add "major 3" or "minor
+3"). In both parts the one most songs of the whole library have is first, also in a playlist. One that shows never moves
+while the sheet is open, so one that is worked out meanwhile comes last (`ProgressionOrder`). The page and the editor open
+over the sheet (`progressionPagesProvider`), so its picks are still there after Back.
 
 ## How chords and lyrics follow the playing position
 
