@@ -163,12 +163,12 @@ class LabelCountsCard extends StatelessWidget {
     super.key,
     required this.title,
     required this.counts,
-    required this.isSoFar,
+    required this.library,
   });
 
   final String title;
   final List<StatsLabelCount> counts;
-  final bool isSoFar;
+  final StatsLibrary library;
 
   /// `.st-row`: 6 above and below, 12 between name and count, bar 4 high 2 below.
   static const double _rowPadding = 6;
@@ -185,10 +185,10 @@ class LabelCountsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          StatsCardTitle(title, tag: isSoFar ? const _SoFarTag() : null),
+          StatsCardTitle(title, tag: library.isSoFar ? const _SoFarTag() : null),
           if (counts.isEmpty)
             Text(
-              l10n.statsNoneAnalysed,
+              library.analysedCount == 0 ? l10n.statsNoneAnalysed : l10n.statsNoneDetected,
               style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
             ),
           for (final count in counts)

@@ -381,7 +381,20 @@ void main() {
         scrollable: pageScroll.first,
       );
       expect(find.text('So far'), findsNothing);
+      expect(find.text('None detected in your songs.'), findsNWidgets(3));
+    });
+
+    testWidgets('before the first song is analysed the cards say so', (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(page(_month, library: const StatsLibrary(songCount: 10)));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Top languages sung'),
+        200,
+        scrollable: pageScroll.first,
+      );
       expect(find.text('No songs analysed yet.'), findsNWidgets(3));
+      expect(find.text('So far'), findsWidgets);
     });
 
     testWidgets('AI off: only the song total shows', (tester) async {

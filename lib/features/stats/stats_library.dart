@@ -18,6 +18,7 @@ class StatsLibrary {
   const StatsLibrary({
     required this.songCount,
     this.analysedCount = 0,
+    this.isAnalysisDone = false,
     this.vocalsCount = 0,
     this.instrumentalCount = 0,
     this.moods = const [],
@@ -30,6 +31,9 @@ class StatsLibrary {
 
   /// Present songs with AI tags (0 when the AI features are off).
   final int analysedCount;
+
+  /// No song is left to analyse; some may have failed.
+  final bool isAnalysisDone;
   final int vocalsCount;
   final int instrumentalCount;
 
@@ -40,8 +44,8 @@ class StatsLibrary {
   final List<StatsLabelCount> topStyles;
   final List<StatsLabelCount> topLanguages;
 
-  /// Not every song is analysed yet: the AI cards say "So far".
-  bool get isSoFar => analysedCount < songCount;
+  /// More songs may get tags: the AI cards say "So far".
+  bool get isSoFar => !isAnalysisDone && analysedCount < songCount;
 }
 
 /// How many styles and languages the cards list (design: top 5 styles, top 4 languages).
@@ -58,6 +62,15 @@ List<StatsLabelCount> _top(List<LabelCount> counts, LabelKind kind, int shown) =
 final statsLibraryProvider = FutureProvider.autoDispose<StatsLibrary>((ref) async {
   final isAiOn = ref.watch(aiEnabledProvider);
   if (isAiOn) ref.watch(analysisResultsRevisionProvider);
+  final isAnalysisDone = ref.watch(
+    analysisProgressProvider.select(
+      // Without a song the job has not looked at the library yet.
+      (progress) => switch (progress.value) {
+        final now? => now.songCount > 0 && !now.hasSongsLeft,
+        null => false,
+      },
+    ),
+  );
   final library = ref.read(libraryRepositoryProvider);
   final changes = library.watchSongsChanged().listen((_) => ref.invalidateSelf());
   ref.onDispose(changes.cancel);
@@ -68,6 +81,7 @@ final statsLibraryProvider = FutureProvider.autoDispose<StatsLibrary>((ref) asyn
   return StatsLibrary(
     songCount: songCount,
     analysedCount: facts.factsBySongId.length,
+    isAnalysisDone: isAnalysisDone,
     vocalsCount: vocals,
     instrumentalCount: facts.factsBySongId.length - vocals,
     moods: facts.labels.families.moodCounts,

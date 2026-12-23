@@ -2114,6 +2114,8 @@
   "@statsMoods": { "description": "Card with every mood and how many songs show it. A song can have several moods." },
   "statsTopLanguages": "Top languages sung",
   "statsNoneAnalysed": "No songs analysed yet.",
+  "statsNoneDetected": "None detected in your songs.",
+  "@statsNoneDetected": {"description": "NEW wording, not in the design. Your stats, a card (Top styles, Moods, Top languages sung) with nothing to list although songs are analysed, e.g. only instrumental songs."},
   "@@x_milestone5_search": "Forgiving search: the typo line and the Lyrics group (milestone 5).",
   "searchShowingResultsFor": "Showing results for {words}",
   "@searchShowingResultsFor": {"description": "Shown when the best result needed a typo fix. {words} is the typed text with the fixes, shown in bold.", "placeholders": {"words": {"type": "String", "example": "paper lanterns"}}},

@@ -6487,6 +6487,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsNoneAnalysed => 'No songs analysed yet.';
 
   @override
+  String get statsNoneDetected => 'None detected in your songs.';
+
+  @override
   String searchShowingResultsFor(String words) {
     return 'Showing results for $words';
   }

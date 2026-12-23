@@ -8774,6 +8774,12 @@ abstract class AppLocalizations {
   /// **'No songs analysed yet.'**
   String get statsNoneAnalysed;
 
+  /// NEW wording, not in the design. Your stats, a card (Top styles, Moods, Top languages sung) with nothing to list although songs are analysed, e.g. only instrumental songs.
+  ///
+  /// In en, this message translates to:
+  /// **'None detected in your songs.'**
+  String get statsNoneDetected;
+
   /// Shown when the best result needed a typo fix. {words} is the typed text with the fixes, shown in bold.
   ///
   /// In en, this message translates to:

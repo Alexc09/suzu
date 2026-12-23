@@ -110,6 +110,25 @@ void main() {
     expect(happyCount(), songCount);
   });
 
+  test('Your stats are complete once the songs without tags are those that failed', () async {
+    await analyseAll();
+    await (db.delete(db.songAnalysis)..where((row) => row.songId.equals(ids.first))).go();
+    final stats = container.listen(statsLibraryProvider, (_, _) {});
+    final controller = container.read(analysisJobControllerProvider);
+    unawaited(controller.start());
+    await controller.apply(AnalysisWish.onlyWhileCharging);
+    await settle();
+    expect(stats.read().value!.isSoFar, isTrue);
+
+    await container.read(analysisControlsProvider).queueSongs();
+    job.setCharging(true);
+    while (job.finishNext() != null) {}
+    await settle();
+    expect(job.failed, {1});
+    expect(stats.read().value!.analysedCount, songCount - 1);
+    expect(stats.read().value!.isSoFar, isFalse);
+  });
+
   test('Home and the mixes follow "This is a mix"', () async {
     await analyseAll();
     await seedPlay(db, ids[1], _now.subtract(const Duration(hours: 3)));

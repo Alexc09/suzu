@@ -66,7 +66,7 @@ class StatsPage extends ConsumerWidget {
               child: LabelCountsCard(
                 title: l10n.statsTopStyles,
                 counts: library.topStyles,
-                isSoFar: library.isSoFar,
+                library: library,
               ),
             ),
             SliverToBoxAdapter(
@@ -76,14 +76,14 @@ class StatsPage extends ConsumerWidget {
                   for (final count in library.moods)
                     (name: l10n.moodName(count.label), songCount: count.songCount),
                 ],
-                isSoFar: library.isSoFar,
+                library: library,
               ),
             ),
             SliverToBoxAdapter(
               child: LabelCountsCard(
                 title: l10n.statsTopLanguages,
                 counts: library.topLanguages,
-                isSoFar: library.isSoFar,
+                library: library,
               ),
             ),
           ],
