@@ -139,8 +139,9 @@ class SoundViewModel extends Notifier<SoundPageState> {
     return _edit((s) => edits.lowerPreamp(s) ?? s);
   }
 
-  SoundUndo? applyAutoEq(AutoEqModel model) =>
-      _edit((s) => edits.applyAutoEq(s, model.id, model.filters));
+  /// For [outputId], which may no longer be the selected one: the list of models was open meanwhile.
+  SoundUndo? applyAutoEq(AutoEqModel model, {required String outputId}) =>
+      _edit((s) => edits.applyAutoEq(s, model.id, model.filters), outputId: outputId);
 
   SoundUndo? removeAutoEq() => _edit(edits.removeAutoEq);
 

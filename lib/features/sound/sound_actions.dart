@@ -108,7 +108,9 @@ class SoundActions {
       appliedId: output.sound.autoEqId,
     );
     if (model == null || !context.mounted || model.id == output.sound.autoEqId) return;
-    final undo = _viewModel.applyAutoEq(model);
+    final undo = _viewModel.applyAutoEq(model, outputId: output.id);
+    // The output was forgotten meanwhile.
+    if (undo == null) return;
     _snack(_l10n.soundAutoEqOn(_format.outputName(output), model.name), undo: undo);
   }
 

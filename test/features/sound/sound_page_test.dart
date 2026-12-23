@@ -8,6 +8,7 @@ import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/sound/autoeq_index.dart';
 import 'package:music_player/data/sound/autoeq_loader.dart';
+import 'package:music_player/features/sound/eq_curve_geometry.dart';
 import 'package:music_player/features/sound/eq_curve_view.dart';
 import 'package:music_player/features/sound/sound_level_slider.dart';
 import 'package:music_player/features/sound/sound_page.dart';
@@ -558,6 +559,59 @@ void main() {
     expect(tester.takeException(), isNull);
     await finish(tester);
   });
+
+  testWidgets('the correction goes to the device it was picked for, also when that one goes away', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    engine.connect('Buds');
+    await settle(tester);
+    await tapText(tester, 'Find your headphones');
+    expect(find.textContaining('sound for Buds'), findsOneWidget);
+    engine.playOn(SoundOutput.phoneId);
+    await settle(tester);
+    await tester.tap(find.text('Sennheiser HD 600').last);
+    await settle(tester);
+    expect(find.text('AutoEq on for Buds: Sennheiser HD 600'), findsOneWidget);
+    final sound = await engine.read();
+    expect(sound.outputById('bt:Buds')!.sound.autoEqId, 'o-hd-600');
+    expect(sound.outputById(SoundOutput.phoneId)!.sound.autoEqId, isNull);
+    await finish(tester);
+  });
+
+  for (final (edge, step) in [('top', -20.0), ('bottom', 20.0)]) {
+    testWidgets('Undo puts a point dragged off the $edge back where it was', (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(app());
+      await settle(tester);
+      await tapText(tester, 'Advanced');
+      const index = 2;
+      await Scrollable.ensureVisible(
+        tester.element(find.bySemanticsLabel(RegExp('^Point ${index + 1}'))),
+        alignment: 0.5,
+      );
+      await tester.pump();
+      final before = (await engine.read()).activeOutput!.sound.points;
+      final graph = tester.getRect(find.byType(EqCurveView));
+      final finger = await tester.startGesture(
+        graph.topLeft +
+            EqCurveGeometry(graph.size).pointAt(before[index].frequencyHz, before[index].gainDb),
+      );
+      for (var i = 0; i < 16; i++) {
+        await finger.moveBy(Offset(0, step));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(find.text('Release to remove'), findsWidgets);
+      await finger.up();
+      await settle(tester);
+      expect((await engine.read()).activeOutput!.sound.points, hasLength(before.length - 1));
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect((await engine.read()).activeOutput!.sound.points, before);
+      await finish(tester);
+    });
+  }
 
   testWidgets('turning levelling off from the shortcut keeps the page where it is', (tester) async {
     // The S23 screen (1080 x 2340 px at 2.625), where the review saw the jump to the top.

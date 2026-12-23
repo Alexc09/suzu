@@ -92,6 +92,9 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
   bool _isDragging = false;
   int? _dragIndex;
   Offset _dragOffset = Offset.zero;
+
+  /// The dragged point as it was before the drag.
+  EqPoint? _dragStart;
   bool _isRemoving = false;
   double? _pinchStartQ;
   double _pinchStartScale = 1;
@@ -185,6 +188,7 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
     if (hit == null) return;
     final point = widget.sound.points[hit];
     _dragIndex = hit;
+    _dragStart = point;
     _dragOffset = geometry.pointAt(point.frequencyHz, point.gainDb) - details.localFocalPoint;
     widget.gestures.onSelectPoint(hit);
     setState(() => _isDragging = true);
@@ -234,11 +238,18 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
 
   void _onScaleEnd() {
     final index = _dragIndex;
-    if (_isRemoving && index != null) widget.gestures.onRemovePoint(index);
+    if (_isRemoving && index != null) {
+      // Off the graph it stood at the edge: first back to its place, where Undo puts it again.
+      if (_dragStart case final start?) {
+        widget.gestures.onMovePoint(index, start.frequencyHz, start.gainDb);
+      }
+      widget.gestures.onRemovePoint(index);
+    }
     setState(() {
       _isDragging = false;
       _isRemoving = false;
       _dragIndex = null;
+      _dragStart = null;
       _pinchStartQ = null;
       _pinchStartScale = 1;
       _tooltip = null;

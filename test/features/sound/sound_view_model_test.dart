@@ -256,6 +256,7 @@ void main() {
           fit: AutoEqFit.overEar,
           filters: [filter],
         ),
+        outputId: SoundOutput.phoneId,
       );
       final undo = viewModel().removeAutoEq()!;
       viewModel().setPreamp(-3);
