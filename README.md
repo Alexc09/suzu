@@ -66,10 +66,10 @@ Already have the lyrics? Suzu also shows lyrics that are saved inside the music 
 
 ## Play along with chords.
 
-Want to play a song but don't know its chords? See the chords as the song plays, with shapes for guitar, ukulele, bass or piano. Pick Shapes in Big chord, Cards or Table style, or Overview for just the chord names. The chords follow your speed and pitch, and with a capo they show the shapes you hold. Your phone works them out with one of two models: Fast uses [ChordMini BTC](https://github.com/ptnghia-j/ChordMini) (MIT) for basic chords in seconds, and Detailed uses [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) (code MIT, weights CC BY-NC 4.0) for more chord types and slash chords in a few minutes. The beats come from Essentia, the models run with [ONNX Runtime](https://onnxruntime.ai), and the chords are saved, so each song is analysed only once. You can also work out the chords of all your songs in one go from Settings.
+Want to play a song but don't know its chords? See the chords as the song plays, with shapes for guitar, ukulele, bass or piano. Pick Shapes in Big chord, Cards or Table style, or Overview for just the chord names. The chords follow your speed and pitch, and with a capo they show the shapes you hold. Your phone works them out with one of two models: Fast uses [ChordMini BTC](https://github.com/ptnghia-j/ChordMini) (MIT) for basic chords in seconds, and Detailed uses [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) (code MIT, weights CC BY-NC 4.0) for more chord types and slash chords in a few minutes. The beats come from Essentia, the models run with [ONNX Runtime](https://onnxruntime.ai), and the chords are saved, so each song is analysed only once. You can also work out the chords of all your songs up to 1 hour long in one go from Settings.
 
 When a song keeps repeating the same few chords, Suzu shows them as numbers that work in any key, with a name when it is a
-well-known one, such as "1-5-6-4 · Axis progression". It shows under the seek bar and in "Chords of this song". You can
+well-known one, such as "1-5-6-4 · Axis progression". It shows under the seek bar and in "Song info". You can
 filter songs and build smart playlists by named progressions, such as the Royal road or the Axis progression, among the
 songs whose chords have been worked out.
 
@@ -138,8 +138,8 @@ stays the same.
 - **Edit tags.** Title, artist, album, cover, lyrics and more, for one song or a whole album, with Undo. Written with
   [TagLib](https://taglib.org).
 - **In the car.** Android Auto with your playlists, sound mixes, folders and artists, plus its search.
-- **On the home screen.** Two widgets, with Like and Shuffle.
-- **Sleep timer.** Stops after some minutes or at the end of the song, and fades out first.
+- **On the home screen.** Two widgets: a small one with play and next, and a large one with previous and Like as well.
+- **Sleep timer.** Fades out after some minutes, or stops at the end of the song.
 - **Speed and pitch.** From half to double speed, and six semitones up or down.
 - **Gapless playback**, or a short or long fade between songs.
 - **Loudness levelling.** Plays every song at a similar volume: quiet, normal or loud. Each output has its own setting.
