@@ -12794,7 +12794,7 @@ abstract class AppLocalizations {
   /// **'Save changes'**
   String get addToPlaylistSaveChanges;
 
-  /// Message after adding one song; where is addToPlaylistQuoted, Favourites, addToPlaylistTwo or addToPlaylistCount.
+  /// Message after adding one song, or several songs to several playlists that had some of them already; where is addToPlaylistQuoted, Favourites, addToPlaylistTwo or addToPlaylistCount.
   ///
   /// In en, this message translates to:
   /// **'Added to {where}'**

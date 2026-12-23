@@ -3487,7 +3487,7 @@
   "addToPlaylistSaveChanges": "Save changes",
   "@addToPlaylistSaveChanges": {"description": "Add to playlist sheet: the button when lists were ticked and others unticked."},
   "addToPlaylistAdded": "Added to {where}",
-  "@addToPlaylistAdded": {"description": "Message after adding one song; where is addToPlaylistQuoted, Favourites, addToPlaylistTwo or addToPlaylistCount.", "placeholders": {"where": {"type": "String"}}},
+  "@addToPlaylistAdded": {"description": "Message after adding one song, or several songs to several playlists that had some of them already; where is addToPlaylistQuoted, Favourites, addToPlaylistTwo or addToPlaylistCount.", "placeholders": {"where": {"type": "String"}}},
   "addToPlaylistRemoved": "Removed from {where}",
   "@addToPlaylistRemoved": {"description": "Message after taking one song out; where is as in addToPlaylistAdded.", "placeholders": {"where": {"type": "String"}}},
   "addToPlaylistQuoted": "“{name}”",
