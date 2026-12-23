@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_icons.dart';
+import '../../core/widgets/double_tap_guard.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/config/tuning.dart';
 import '../../data/providers.dart';
@@ -91,13 +92,17 @@ class SoundActions {
       _snack(_l10n.soundPointRemoved, undo: _viewModel.removePoint(index));
 
   void lowerPreamp() {
+    DoubleTapGuard.ignoreSecondTap(context);
     final undo = _viewModel.lowerPreamp();
     final sound = _state.selectedOutput?.sound;
     if (undo == null || sound == null) return;
     _snack(_l10n.soundPreampLowered(_format.signed(EqMath.preampOf(sound))), undo: undo);
   }
 
-  void removeAutoEq() => _snack(_l10n.soundCorrectionRemoved, undo: _viewModel.removeAutoEq());
+  void removeAutoEq() {
+    DoubleTapGuard.ignoreSecondTap(context);
+    _snack(_l10n.soundCorrectionRemoved, undo: _viewModel.removeAutoEq());
+  }
 
   Future<void> openAutoEq() async {
     final output = _state.selectedOutput;

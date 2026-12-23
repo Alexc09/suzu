@@ -10,6 +10,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
+import '../../../core/widgets/double_tap_guard.dart';
 import '../../../core/widgets/fading_scroll_edges.dart';
 import '../../../core/widgets/settings_group.dart';
 import '../../../core/widgets/sheet_layout.dart';
@@ -133,6 +134,8 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
   }
 
   void _onAdd() {
+    // The sheet jumps to its top.
+    DoubleTapGuard.ignoreSecondTap(context);
     final wasOpen = ref.read(ownSoundsViewProvider).isSaving;
     ref.read(ownSoundsViewProvider.notifier).startAdding();
     // Opening it shows it.

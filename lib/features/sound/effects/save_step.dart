@@ -10,6 +10,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/balanced_text.dart';
+import '../../../core/widgets/double_tap_guard.dart';
 import '../../../core/widgets/even_button_row.dart';
 import '../../../core/widgets/focus_only_overlay.dart';
 import '../../../core/widgets/pressable.dart';
@@ -155,6 +156,7 @@ class SaveStepState extends ConsumerState<SaveStep> {
       undo = actions.saveNew(name);
       view.finishSaving();
     }
+    DoubleTapGuard.ignoreSecondTap(context);
     showSnackBarOverSheet(context, message: message, onUndo: undo);
     widget.onClosed();
   }
@@ -175,6 +177,7 @@ class SaveStepState extends ConsumerState<SaveStep> {
   }
 
   void _cancel() {
+    DoubleTapGuard.ignoreSecondTap(context);
     ref.read(ownSoundsViewProvider.notifier).close();
     widget.onClosed();
   }

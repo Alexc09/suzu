@@ -6,6 +6,7 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/double_tap_guard.dart';
 import '../../../core/widgets/even_button_row.dart';
 import '../../../core/widgets/focus_only_overlay.dart';
 import '../../../core/widgets/pressable.dart';
@@ -67,11 +68,14 @@ class _SoundRow extends ConsumerWidget {
   static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(16, 6, 4, 6);
 
   /// At once, with Undo in place of a question.
-  void _delete(BuildContext context, WidgetRef ref) => showSnackBarOverSheet(
-    context,
-    message: AppLocalizations.of(context).effectsSoundDeleted(sound.name),
-    onUndo: ref.read(ownSoundActionsProvider).delete(sound.id),
-  );
+  void _delete(BuildContext context, WidgetRef ref) {
+    DoubleTapGuard.ignoreSecondTap(context);
+    showSnackBarOverSheet(
+      context,
+      message: AppLocalizations.of(context).effectsSoundDeleted(sound.name),
+      onUndo: ref.read(ownSoundActionsProvider).delete(sound.id),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -178,10 +182,15 @@ class _RenamingState extends ConsumerState<_Renaming> {
     super.dispose();
   }
 
+  void _close() {
+    DoubleTapGuard.ignoreSecondTap(context);
+    ref.read(ownSoundsViewProvider.notifier).stopRenaming();
+  }
+
   void _rename() {
     final name = _field.currentState?.accept();
     if (name == null) return;
-    ref.read(ownSoundsViewProvider.notifier).stopRenaming();
+    _close();
     if (name == widget.sound.name) return;
     showSnackBarOverSheet(
       context,
@@ -194,11 +203,7 @@ class _RenamingState extends ConsumerState<_Renaming> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final buttons = [
-      QuietButton.tonal(
-        label: l10n.effectsCancel,
-        isSmall: true,
-        onTap: ref.read(ownSoundsViewProvider.notifier).stopRenaming,
-      ),
+      QuietButton.tonal(label: l10n.effectsCancel, isSmall: true, onTap: _close),
       QuietButton.filled(label: l10n.effectsRename, isSmall: true, onTap: _rename),
     ];
     return Semantics(

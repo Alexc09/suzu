@@ -19,6 +19,7 @@ import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 
+import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 import '../../data/sound/autoeq_fixture.dart';
 
@@ -455,6 +456,56 @@ void main() {
     expect(saved.preampDb, lessThan(0));
     expect(saved.isPreampAuto, isFalse);
     expect(tester.takeException(), isNull);
+    await finish(tester);
+  });
+
+  testWidgets('a double tap on Remove of the headphone correction adds no point', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.tap(find.text('Wired').first);
+    await settle(tester);
+    await tapText(tester, 'Find your headphones');
+    await tester.tap(find.text('Sennheiser HD 600').last);
+    await settle(tester);
+    await tapText(tester, 'Advanced');
+    final points = engine.saved.last.sound.points.length;
+    final remove = find.text('Remove');
+    await Scrollable.ensureVisible(tester.element(remove), alignment: 0.5);
+    await tester.pump();
+    await doubleTap(tester, remove);
+    await settle(tester);
+    expect(engine.saved.last.sound.autoEqId, isNull);
+    expect(engine.saved.last.sound.points, hasLength(points));
+    await finish(tester);
+  });
+
+  testWidgets('a double tap on Lower preamp switches nothing below', (tester) async {
+    usePhoneWindow(tester);
+    final loud = FakeSoundService.flat.copyWith(
+      preset: 'custom',
+      bassDb: 6,
+      isPreampAuto: false,
+      preampDb: 0,
+    );
+    await tester.pumpWidget(
+      app(
+        outputs: [
+          for (final output in FakeSoundService.fixedOutputs())
+            output.id == SoundOutput.phoneId ? output.copyWith(sound: loud) : output,
+        ],
+      ),
+    );
+    await settle(tester);
+    final lower = find.text('Lower preamp');
+    await tester.scrollUntilVisible(lower, 300, scrollable: _page.first);
+    await Scrollable.ensureVisible(tester.element(lower), alignment: 0.5);
+    await tester.pump();
+    await doubleTap(tester, lower);
+    await settle(tester);
+    expect(find.text('Some songs may distort.'), findsNothing);
+    expect(engine.saved, hasLength(1));
+    expect(find.byType(BottomSheet), findsNothing);
     await finish(tester);
   });
 

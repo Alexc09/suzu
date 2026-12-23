@@ -22,6 +22,7 @@ import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 
+import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 
 /// The user's own sounds in the sheet "EQ & FX": the button in the bar, the chips, the save step, and
@@ -1172,5 +1173,72 @@ void main() {
     expect(state().effects.isOn, isTrue);
     expect(height(), before);
     await finish(tester);
+  });
+
+  group('a double tap', () {
+    Map<SoundEffect, int> amounts() => {
+      for (final effect in SoundEffect.values) effect: state().amountOf(effect),
+    };
+
+    testWidgets('on the bin deletes one sound, and Undo brings it back', (tester) async {
+      await open(tester);
+      await tap(tester, find.text('Edit'));
+      await doubleTap(tester, find.bySemanticsLabel('Delete “Gym”'));
+      await settle(tester);
+      expect(names(), ['Late drive']);
+      await tap(tester, find.text('Undo'));
+      expect(names(), unorderedEquals(['Gym', 'Late drive']));
+      await finish(tester);
+    });
+
+    testWidgets('on Rename of a sound deletes no sound', (tester) async {
+      await open(tester, more: 6);
+      final count = names().length;
+      await tap(tester, find.text('Edit'));
+      await tap(tester, find.bySemanticsLabel('Rename “Gym”'));
+      // The end of the button, where the bin of a row comes.
+      final place = tester.getRect(
+        find.ancestor(of: find.text('Rename'), matching: find.byType(QuietButton)),
+      );
+      await doubleTapAt(tester, place.centerRight - const Offset(4, 12));
+      await settle(tester);
+      expect(names(), hasLength(count));
+      expect(find.byType(TextField), findsNothing);
+      await finish(tester);
+    });
+
+    for (final button in ['Save copy', 'Cancel']) {
+      testWidgets('on "$button" of the save step changes no effect', (tester) async {
+        await open(tester);
+        await tap(tester, readyMade('Nightcore'));
+        await tap(tester, inBar('Copy'));
+        await tester.ensureVisible(inStep(button));
+        await tester.pump();
+        final before = (amounts(), state().pickedId);
+        // At its left end, where a tile comes, not that tile's settings button.
+        final place = tester.getRect(
+          find.ancestor(of: inStep(button), matching: find.byType(QuietButton)),
+        );
+        await doubleTapAt(tester, place.centerLeft + const Offset(8, 0));
+        await settle(tester);
+        expect(find.byType(SaveStep), findsNothing);
+        expect(amounts(), before.$1);
+        if (button == 'Cancel') expect(state().pickedId, before.$2);
+        await finish(tester);
+      });
+    }
+
+    testWidgets('on "Add your own sound" changes nothing at the top of the sheet', (tester) async {
+      await open(tester, size: const Size(360, 640), more: 6);
+      final before = amounts();
+      final add = find.byType(AddSoundChip).last;
+      await tester.ensureVisible(add);
+      await tester.pump();
+      await doubleTap(tester, add);
+      await settle(tester);
+      expect(find.byType(SaveStep), findsOneWidget);
+      expect(amounts(), before);
+      await finish(tester);
+    });
   });
 }
