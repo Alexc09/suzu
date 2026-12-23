@@ -65,7 +65,12 @@ class _RuleProgressionsState extends ConsumerState<RuleProgressions> {
         progression.id: progression,
     };
     final shown = _order.withNew(
-      [...songCounts.keys, ...widget.picked],
+      [
+        // The songs lose a deleted one a moment later.
+        for (final id in songCounts.keys)
+          if (!isDeletedProgression(id, widget.wording.progressions)) id,
+        ...widget.picked,
+      ],
       all: widget.wording.progressions,
       songCounts: progressions.songCountsByName,
       lineOf: _labelOf,

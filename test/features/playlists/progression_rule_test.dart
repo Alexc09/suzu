@@ -384,6 +384,30 @@ void main() {
       });
     }
 
+    testWidgets('one that is deleted without a tick goes at once, and comes back with Undo', (
+      tester,
+    ) async {
+      final own = StreamController<List<OwnProgression>>()..add([rainyDay]);
+      addTearDown(own.close);
+      await openOver(
+        tester,
+        own,
+        pages: const ProgressionPages(),
+        songs: {
+          1: {'axis', rainyDay.id},
+        },
+      );
+      final before = titles(tester);
+      expect(before, contains('1-4-6-5 · Rainy day'));
+      // The songs still have it.
+      own.add([]);
+      await tester.pumpAndSettle();
+      expect(titles(tester), [...before]..remove('1-4-6-5 · Rainy day'));
+      own.add([rainyDay]);
+      await tester.pumpAndSettle();
+      expect(titles(tester), before);
+    });
+
     testWidgets('what is ticked survives the page and the editor, and a new one shows', (
       tester,
     ) async {

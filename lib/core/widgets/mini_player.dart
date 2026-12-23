@@ -171,6 +171,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
   late final AnimationController _songOffset = AnimationController.unbounded(vsync: this, value: 0);
   double _dragDistance = 0;
   bool _isDragging = false;
+  double _fingerDownX = 0;
 
   /// [MiniPlayerViewState.startsAgainOnPrevious] when the swipe began, so that the song that comes
   /// in does not change under the finger while the music plays on.
@@ -240,10 +241,16 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
     _songOffset.value = isAtEnd ? _dragDistance * _endResistance : _dragDistance;
   }
 
-  void _onDragEnd(double velocity, {required double width, required double pageWidth}) {
+  void _onDragEnd(DragEndDetails details, {required double width, required double pageWidth}) {
+    final velocity = details.primaryVelocity ?? 0;
+    // Android can report a very quick swipe as one single move, which only starts the drag.
+    if (!_isDragging) {
+      _dragDistance = details.localPosition.dx - _fingerDownX;
+      _swipeStartsAgain = widget.state.startsAgainOnPrevious;
+    }
     final isFarEnough = _dragDistance.abs() > width * AppGestures.miniPlayerSkipFraction;
     final isFlick = velocity.abs() > AppGestures.miniPlayerSkipVelocity;
-    final isSkip = _isDragging && (isFarEnough || isFlick);
+    final isSkip = isFarEnough || isFlick;
     final direction = isFarEnough ? _dragDistance : velocity;
     _dragDistance = 0;
     _isDragging = false;
@@ -324,9 +331,10 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
             CustomSemanticsAction(label: l10n.previous): widget.onSkipPrevious,
           },
           child: GestureDetector(
+            onHorizontalDragDown: (details) => _fingerDownX = details.localPosition.dx,
             onHorizontalDragUpdate: _onDragUpdate,
             onHorizontalDragEnd: (details) =>
-                _onDragEnd(details.primaryVelocity ?? 0, width: width, pageWidth: pageWidth),
+                _onDragEnd(details, width: width, pageWidth: pageWidth),
             onHorizontalDragCancel: _onDragCancel,
             child: AnimatedBuilder(
               animation: _press,

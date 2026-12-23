@@ -64,7 +64,11 @@ class _FilterProgressionGroupState extends ConsumerState<FilterProgressionGroup>
     };
     final shown = _order.withNew(
       // A picked one stays, so it can be taken off, also when its last song is gone.
-      [...counts.progressionCounts.keys, ...selection.progressions],
+      [
+        for (final name in counts.progressionCounts.keys)
+          if (!isDeletedProgression(name, known)) name,
+        ...selection.progressions,
+      ],
       all: known,
       songCounts: progressions.songCountsByName,
       lineOf: lineOf,

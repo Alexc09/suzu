@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/feature_tour/all_features_page.dart';
 import 'package:music_player/app/feature_tour/feature_tour_page.dart';
+import 'package:music_player/app/feature_tour/tour_pictures.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
+import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/features/now_playing/chords/chord_name_text.dart';
 
@@ -186,6 +188,11 @@ void main() {
     for (var number = 1; number <= _titles.length; number++) {
       await _tap(tester, _dot(number));
       expect(tester.getRect(find.text(_titles[number - 1])).bottom, lessThan(phoneSize.width / 2));
+      expect(
+        tester.getRect(find.byType(TourPictureFrame)).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byType(PillButton).first).top),
+        reason: 'the whole picture stands above the buttons',
+      );
     }
     expect(tester.takeException(), isNull);
   });

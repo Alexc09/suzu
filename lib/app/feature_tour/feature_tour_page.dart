@@ -313,20 +313,24 @@ class _FeatureView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final picture = TourPictureFrame(child: feature.picture);
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: _isLandscape(context)
-          ? [
-              // Under the picture, the title would start below the end of the screen.
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: picture),
-                  Expanded(child: _words(context)),
-                ],
-              ),
-            ]
-          : [picture, _words(context)],
+    if (!_isLandscape(context)) {
+      return ListView(padding: EdgeInsets.zero, children: [picture, _words(context)]);
+    }
+    // Under the picture, the title would start below the end of the screen.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) => FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topCenter,
+              child: SizedBox(width: constraints.maxWidth, child: picture),
+            ),
+          ),
+        ),
+        Expanded(child: SingleChildScrollView(child: _words(context))),
+      ],
     );
   }
 

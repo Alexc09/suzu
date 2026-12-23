@@ -198,6 +198,30 @@ void main() {
       expect(await pumpAndSwipe(tester, const Offset(200, 0)), ['previous']);
     });
 
+    for (final (distance, call) in [(-180.0, 'next'), (180.0, 'previous')]) {
+      testWidgets('a swipe that comes as one single move goes to the $call song', (tester) async {
+        final calls = <String>[];
+        usePhoneWindow(tester);
+        await tester.pumpWidget(
+          themedApp(
+            MiniPlayer(
+              state: miniPlayerSample,
+              progress: miniPlayerSampleProgress,
+              onOpen: () => calls.add('open'),
+              onPlayPause: () {},
+              onSkipNext: () => calls.add('next'),
+              onSkipPrevious: () => calls.add('previous'),
+            ),
+          ),
+        );
+        final finger = await tester.startGesture(tester.getCenter(find.byType(MiniPlayer)));
+        await finger.moveBy(Offset(distance, 0), timeStamp: const Duration(milliseconds: 60));
+        await finger.up(timeStamp: const Duration(milliseconds: 90));
+        await tester.pumpAndSettle();
+        expect(calls, [call]);
+      });
+    }
+
     testWidgets('a short slow drag does not skip', (tester) async {
       final calls = <String>[];
       usePhoneWindow(tester);
