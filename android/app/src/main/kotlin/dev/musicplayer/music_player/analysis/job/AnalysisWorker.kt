@@ -2,10 +2,7 @@ package dev.musicplayer.music_player.analysis.job
 
 import android.content.ContentUris
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.net.Uri
-import android.os.BatteryManager
 import android.os.Process
 import android.provider.MediaStore
 import android.util.Log
@@ -85,7 +82,7 @@ class AnalysisWorker @JvmOverloads constructor(
                     Log.i(TAG, if (promoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
                     isForeground = promoted
                 }
-                priority = if (isPluggedIn()) PLUGGED_IN_PRIORITY else Process.THREAD_PRIORITY_BACKGROUND
+                priority = LibraryWorkPriority.now(applicationContext)
                 try {
                     withContext(dispatcher) {
                         Process.setThreadPriority(priority)
@@ -218,12 +215,6 @@ class AnalysisWorker @JvmOverloads constructor(
     /** Thread priority for the current song; read by the BPM/key thread. */
     @Volatile private var priority = Process.THREAD_PRIORITY_BACKGROUND
 
-    /** Plugged in to any charger (the battery may be full). */
-    private fun isPluggedIn(): Boolean {
-        val battery = applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        return (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
-    }
-
     /** The storage did not take a song's result. */
     private class ResultNotWrittenException(cause: IOException) : Exception(cause)
 
@@ -233,12 +224,6 @@ class AnalysisWorker @JvmOverloads constructor(
 
         /** Held by the worker that analyses, in the whole process. */
         val oneAtATime = Mutex()
-
-        /**
-         * Priority 9: just above [Process.THREAD_PRIORITY_BACKGROUND] (10), the lowest that stays
-         * out of the background CPU group; normal app threads run at 0.
-         */
-        const val PLUGGED_IN_PRIORITY = Process.THREAD_PRIORITY_BACKGROUND + Process.THREAD_PRIORITY_MORE_FAVORABLE
         const val NANOS_PER_MS = 1_000_000L
     }
 }
