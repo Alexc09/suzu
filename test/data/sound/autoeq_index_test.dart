@@ -43,6 +43,14 @@ void main() {
       expect(ids('   '), isEmpty);
     });
 
+    test('spaces and hyphens of a model may be left out', () {
+      for (final query in ['hd600', 'HD-600', 'sennheiser hd600', 'sennheiserhd600']) {
+        expect(ids(query), ['c-hd-600', 'o-hd-600'], reason: query);
+      }
+      expect(ids('d600'), isEmpty, reason: 'from the start of a word');
+      expect(ids('hd6000'), isEmpty);
+    });
+
     test('matches at the start of a word come before matches inside a word', () {
       expect(ids('hd'), ['c-hd-600', 'o-hd-600', 'o-thd']);
     });
@@ -64,6 +72,15 @@ void main() {
     test('every model reads (no entry is skipped)', () {
       final raw = jsonDecode(File(AutoEqIndex.assetPath).readAsStringSync()) as Map;
       expect(bundled.models, hasLength((raw['models'] as List).length));
+    });
+
+    test('a model typed without its space or hyphen is found', () {
+      for (final (typed, name) in [
+        ('hd600', 'Sennheiser HD 600'),
+        ('sony wh1000xm4', 'Sony WH-1000XM4'),
+      ]) {
+        expect(bundled.search(typed).map((model) => model.name), contains(name), reason: typed);
+      }
     });
 
     test('every popular id in tuning.json is in the database', () {

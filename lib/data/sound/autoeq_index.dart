@@ -49,18 +49,27 @@ class AutoEqIndex {
   /// The models in [ids] that exist, in that order ("Popular models").
   List<AutoEqModel> byIds(List<String> ids) => [for (final id in ids) ?_byId[id]];
 
-  /// Models whose name and source contain every word of [query], accents and case ignored.
+  /// Models whose name and source contain every word of [query], accents and case ignored. Spaces
+  /// and hyphens inside a model's name may be left out: "hd600", "wh1000xm4".
   /// Models whose words all start a word come first, then by name, then by source.
   List<AutoEqModel> search(String query) {
     final words = foldForSearch(
       query,
     ).split(RegExp(r'\s+')).where((word) => word.isNotEmpty).toList();
     if (words.isEmpty) return const [];
+    final joined = [for (final word in words) _joinedPattern(word)];
     final wordStartHits = <AutoEqModel>[];
     final insideHits = <AutoEqModel>[];
     for (final (index, folded) in _folded.indexed) {
-      if (!words.every(folded.contains)) continue;
-      final atWordStarts = words.every((word) => _startsAWord(folded, word));
+      var isHit = true;
+      var atWordStarts = true;
+      for (final (at, word) in words.indexed) {
+        if (_startsAWord(folded, word) || (joined[at]?.hasMatch(folded) ?? false)) continue;
+        atWordStarts = false;
+        isHit = folded.contains(word);
+        if (!isHit) break;
+      }
+      if (!isHit) continue;
       (atWordStarts ? wordStartHits : insideHits).add(models[index]);
     }
     int byNameThenSource(AutoEqModel a, AutoEqModel b) {
@@ -69,6 +78,22 @@ class AutoEqIndex {
     }
 
     return [...wordStartHits..sort(byNameThenSource), ...insideHits..sort(byNameThenSource)];
+  }
+
+  /// [word] from the start of a word on, with spaces and signs between its letters and digits or
+  /// without. Null for a word of only letters or only digits: "hd" and "600" are words themselves,
+  /// and "one" is not "on ear".
+  static RegExp? _joinedPattern(String word) {
+    final signs = RegExp(r'[^\p{L}\p{N}]', unicode: true);
+    final plain = word.replaceAll(signs, '');
+    final hasBoth =
+        plain.contains(RegExp(r'\p{L}', unicode: true)) &&
+        plain.contains(RegExp(r'\p{N}', unicode: true));
+    if (!hasBoth) return null;
+    return RegExp(
+      r'(?<![\p{L}\p{N}])' + plain.runes.map(String.fromCharCode).join(r'[^\p{L}\p{N}]*'),
+      unicode: true,
+    );
   }
 
   static bool _startsAWord(String folded, String word) {
