@@ -80,7 +80,7 @@ class ArtworkLoader(private val context: Context) {
         }
         val decoded = BitmapFactory.decodeByteArray(pictureBytes, 0, pictureBytes.size, options)
             ?: return null
-        return scaleDown(decoded, sizePx)
+        return scaleDown(decoded, sizePx).onWhite()
     }
 
     private fun scaleDown(bitmap: Bitmap, sizePx: Int): Bitmap {

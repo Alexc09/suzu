@@ -4,14 +4,13 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.os.ext.SdkExtensions
 import android.provider.MediaStore
+import dev.musicplayer.music_player.library.onWhite
 import dev.musicplayer.music_player.system.PickerBusyException
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.Dispatchers
@@ -80,7 +79,7 @@ class CoverPicker(private val activity: Activity) {
         val scaled = Bitmap.createScaledBitmap(decoded, width, height, true)
         val upright = if (turn == null) scaled else Bitmap.createBitmap(scaled, 0, 0, width, height, turn, true)
         val out = ByteArrayOutputStream()
-        onWhite(upright).compress(Bitmap.CompressFormat.JPEG, CoverImageRules.JPEG_QUALITY, out)
+        upright.onWhite().compress(Bitmap.CompressFormat.JPEG, CoverImageRules.JPEG_QUALITY, out)
         return CoverPicture(out.toByteArray(), "image/jpeg")
     }
 
@@ -90,15 +89,6 @@ class CoverPicker(private val activity: Activity) {
             .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
     } catch (e: IOException) {
         ExifInterface.ORIENTATION_NORMAL // No Exif in this kind of image.
-    }
-
-    /** JPEG has no transparency: without this, the transparent parts become black. */
-    private fun onWhite(picture: Bitmap): Bitmap {
-        if (!picture.hasAlpha()) return picture
-        return Bitmap.createBitmap(picture.width, picture.height, Bitmap.Config.ARGB_8888).also {
-            it.eraseColor(Color.WHITE)
-            Canvas(it).drawBitmap(picture, 0f, 0f, null)
-        }
     }
 
     private companion object {
