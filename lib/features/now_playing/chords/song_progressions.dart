@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../data/chords/chord_timeline.dart';
+import '../../../data/chords/long_song_chords.dart';
 import '../../../data/chords/progression_finder.dart';
 import '../../../data/chords/progression_times.dart';
 import '../../../data/providers.dart';
@@ -14,14 +15,25 @@ final _shownTimelineProvider = Provider.autoDispose.family<ChordTimeline?, int>(
   ),
 );
 
+/// Both answers for an hours-long song, without holding up the screen.
+final _longSongProvider = FutureProvider.autoDispose
+    .family<({List<FoundProgression> found, bool isOutsideKey}), int>(
+      (ref, songId) => progressionsInBackground(
+        ref.watch(_shownTimelineProvider(songId))!,
+        known: ref.watch(knownProgressionsProvider),
+        tuning: ref.watch(tuningProvider).chordProgressions,
+      ),
+    );
+
 /// The progressions of the chords on screen, worked out once for a song and its chords. Null while
-/// there are no chords.
+/// there are no chords, or while those of a long song are worked out.
 final songProgressionsProvider = Provider.autoDispose.family<List<FoundProgression>?, int>((
   ref,
   songId,
 ) {
   final timeline = ref.watch(_shownTimelineProvider(songId));
   if (timeline == null) return null;
+  if (isLongTimeline(timeline)) return ref.watch(_longSongProvider(songId)).value?.found;
   return findProgressions(
     timeline,
     known: ref.watch(knownProgressionsProvider),
@@ -33,6 +45,9 @@ final songProgressionsProvider = Provider.autoDispose.family<List<FoundProgressi
 /// [songProgressionsProvider] leaves them out.
 final repeatsOnlyOutsideKeyProvider = Provider.autoDispose.family<bool, int>((ref, songId) {
   final timeline = ref.watch(_shownTimelineProvider(songId));
+  if (timeline != null && isLongTimeline(timeline)) {
+    return ref.watch(_longSongProvider(songId)).value?.isOutsideKey ?? false;
+  }
   return timeline != null &&
       repeatsOnlyOutsideKey(
         timeline,
