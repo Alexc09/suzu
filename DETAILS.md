@@ -336,11 +336,14 @@ is worse than none.
   picked has no name, and from any starting chord. So they never take a song from a name; they only make such a loop
   one that Filter songs and smart playlists can find.
 - **Outside the key.** A loop without a name shows only when all its chords fit the song's key. When they don't, the key
-  is often wrong, and so would the numbers be. The sheet "Chords of this song" then says that the same chords repeat,
-  but not all of them fit the key.
+  is often wrong, and so would the numbers be. The sheet "Chord progression" then shows the chords without numbers, and
+  says that not all of them fit the key.
 
-The progression shows in two places: in the sheet "Chords of this song" (of two, the one heard first is on top), and on
-one line between the two times under the seek bar, where nothing else moves for it. Where the line does not fit, the
+The progression shows on one line between the two times under the seek bar, where nothing else moves for it. A tap on
+the line opens the sheet "Chord progression", and Song info has a card with the same content: of two loops, the one heard
+first is on top, and the one that plays has "Playing now". The card also says that nothing repeats or that the chords are
+not analysed yet, when there is no line to tap. It reads the saved chords once the sheet has stopped moving and never
+starts an analysis. Where the line does not fit, the
 name goes first, then the whole line. It follows the song (`ProgressionTimes`): other chords for up to 12 beats
 (`longestBreakBeats`) keep the progression before them (at the start of the song, the one after them); a longer part
 with other chords shows none. The chords view tells the line which chord plays now, so the two change in the same frame.

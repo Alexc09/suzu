@@ -11,6 +11,7 @@ import '../../../data/providers.dart';
 import '../../../shared/song_lists/progression_words.dart';
 import '../now_playing_view_model.dart';
 import 'chords_view_model.dart';
+import 'playing_chord.dart';
 
 final _shownTimelineProvider = Provider.autoDispose.family<ChordTimeline?, int>(
   (ref, songId) => ref.watch(
@@ -20,7 +21,7 @@ final _shownTimelineProvider = Provider.autoDispose.family<ChordTimeline?, int>(
 
 /// Both answers for an hours-long song, without holding up the screen.
 final _longSongProvider = FutureProvider.autoDispose
-    .family<({List<FoundProgression> found, bool isOutsideKey}), int>(
+    .family<({List<FoundProgression> found, List<FoundProgression> outsideKey}), int>(
       (ref, songId) => progressionsInBackground(
         ref.watch(_shownTimelineProvider(songId))!,
         known: ref.watch(knownProgressionsProvider),
@@ -65,19 +66,21 @@ final songProgressionsProvider = Provider.autoDispose.family<List<FoundProgressi
       : [for (final progression in found) stepNumbers.inUsualOrder(progression, known)];
 });
 
-/// Whether the chords on screen repeat, but don't all fit the key, so that
-/// [songProgressionsProvider] leaves them out.
-final repeatsOnlyOutsideKeyProvider = Provider.autoDispose.family<bool, int>((ref, songId) {
+/// The loops of the chords on screen that [songProgressionsProvider] leaves out, because not all of
+/// their chords fit the key. Null while there are no chords, or while those of a long song are worked
+/// out.
+final progressionsOutsideKeyProvider = Provider.autoDispose.family<List<FoundProgression>?, int>((
+  ref,
+  songId,
+) {
   final timeline = ref.watch(_shownTimelineProvider(songId));
-  if (timeline != null && isLongTimeline(timeline)) {
-    return ref.watch(_longSongProvider(songId)).value?.isOutsideKey ?? false;
-  }
-  return timeline != null &&
-      repeatsOnlyOutsideKey(
-        timeline,
-        known: ref.watch(knownProgressionsProvider),
-        tuning: ref.watch(tuningProvider).chordProgressions,
-      );
+  if (timeline == null) return null;
+  if (isLongTimeline(timeline)) return ref.watch(_longSongProvider(songId)).value?.outsideKey;
+  return progressionsOutsideKey(
+    timeline,
+    known: ref.watch(knownProgressionsProvider),
+    tuning: ref.watch(tuningProvider).chordProgressions,
+  );
 });
 
 /// Which of them plays when. Null while there are no chords.
@@ -89,6 +92,22 @@ final progressionTimesProvider = Provider.autoDispose.family<ProgressionTimes?, 
     timeline,
     found,
     longestBreakBeats: ref.watch(tuningProvider).chordProgressions.longestBreakBeats,
+  );
+});
+
+/// The one that plays now. Beside the chords it changes with the chord they show; elsewhere it follows
+/// the player. Null: none, or another song plays.
+final playingProgressionProvider = Provider.autoDispose.family<FoundProgression?, int>((
+  ref,
+  songId,
+) {
+  final times = ref.watch(progressionTimesProvider(songId));
+  if (times == null || ref.watch(nowPlayingSongIdProvider) != songId) return null;
+  if (ref.watch(playingChordStartProvider(songId)) case final start?) return times.at(start);
+  return ref.watch(
+    nowPlayingPlayerStateProvider.select(
+      (state) => times.at(Duration(milliseconds: state.value?.positionMs ?? 0)),
+    ),
   );
 });
 

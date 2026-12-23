@@ -57,8 +57,11 @@ List<KnownProgression> get _known =>
 List<FoundProgression> findIn(ChordTimeline timeline) =>
     findProgressions(timeline, known: _known, tuning: const ChordProgressionTuning());
 
-bool isOutsideKey(ChordTimeline timeline) =>
-    repeatsOnlyOutsideKey(timeline, known: _known, tuning: const ChordProgressionTuning());
+bool isOutsideKey(ChordTimeline timeline) => progressionsOutsideKey(
+  timeline,
+  known: _known,
+  tuning: const ChordProgressionTuning(),
+).isNotEmpty;
 
 /// The chords of [known] in C major, once through, a bar of 4 beats for each unit of its `bars`.
 String songOf(KnownProgression known) => [

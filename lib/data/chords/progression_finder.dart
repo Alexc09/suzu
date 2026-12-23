@@ -71,15 +71,15 @@ List<FoundProgression> findProgressions(
   required ChordProgressionTuning tuning,
 }) => _progressionsOf(timeline, known: known, tuning: tuning, keepsOutsideKey: false);
 
-/// Whether chords repeat often enough to show, but [findProgressions] leaves them out because not
-/// all of them fit the song's key.
-bool repeatsOnlyOutsideKey(
+/// The loops that repeat often enough to show, but that [findProgressions] leaves out because not all
+/// of their chords fit the song's key. Empty when it finds any that do.
+List<FoundProgression> progressionsOutsideKey(
   ChordTimeline timeline, {
   required List<KnownProgression> known,
   required ChordProgressionTuning tuning,
-}) =>
-    findProgressions(timeline, known: known, tuning: tuning).isEmpty &&
-    _progressionsOf(timeline, known: known, tuning: tuning, keepsOutsideKey: true).isNotEmpty;
+}) => findProgressions(timeline, known: known, tuning: tuning).isEmpty
+    ? _progressionsOf(timeline, known: known, tuning: tuning, keepsOutsideKey: true)
+    : const [];
 
 List<FoundProgression> _progressionsOf(
   ChordTimeline timeline, {
