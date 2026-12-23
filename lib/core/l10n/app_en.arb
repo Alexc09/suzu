@@ -970,6 +970,8 @@
   "@smartSearchValues": { "placeholders": { "field": { "type": "String" } } },
   "smartMoreValues": "{count} more. Type to find them.",
   "@smartMoreValues": { "placeholders": { "count": { "type": "int" } } },
+  "smartNoValues": "{source, select, ai{None detected in your songs yet.} other{None in your songs yet.}}",
+  "@smartNoValues": { "description": "NEW wording, not in the design. The rule sheet of Style, Key or Language (ai), or Artist, Album or Folder (other), when no song has a value to list.", "placeholders": { "source": { "type": "String" } } },
   "smartNothingCalled": "Nothing called “{query}”.",
   "@smartNothingCalled": { "placeholders": { "query": { "type": "String" } } },
   "smartValueSongs": "{count, plural, =1{1 song} other{{count} songs}}",

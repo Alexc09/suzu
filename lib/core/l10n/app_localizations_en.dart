@@ -3068,6 +3068,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String smartNoValues(String source) {
+    String _temp0 = intl.Intl.selectLogic(source, {
+      'ai': 'None detected in your songs yet.',
+      'other': 'None in your songs yet.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String smartNothingCalled(String query) {
     return 'Nothing called “$query”.';
   }

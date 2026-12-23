@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
@@ -15,6 +16,7 @@ import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/data/repositories/song_facts_repository.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/features/playlists/playlist_widgets.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/playlists/smart/smart_playlist_page.dart';
@@ -385,10 +387,16 @@ void main() {
   });
 
   /// The rule builder alone, editing the first smart playlist.
-  Widget builderApp(AppDatabase db, {bool isAiOn = true}) => pageApp(
+  Widget builderApp(
+    AppDatabase db, {
+    bool isAiOn = true,
+    int? playlistId = 1,
+    List<Override> extraOverrides = const [],
+  }) => pageApp(
     db,
-    const SmartBuilderPage(playlistId: 1),
+    SmartBuilderPage(playlistId: playlistId),
     overrides: [
+      ...extraOverrides,
       libraryServiceProvider.overrideWithValue(FakeLibraryService()),
       aiEnabledProvider.overrideWithValue(isAiOn),
     ],
@@ -605,6 +613,87 @@ void main() {
       expect(find.bySemanticsLabel('Change rule: Played more than 10 times'), findsOneWidget);
       await closeDatabase(tester, db);
     });
+
+    testWidgets('a rule sheet takes the keyboard away, also after it closed', (tester) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm band': [relaxed],
+        },
+      );
+      await tester.pumpWidget(builderApp(db));
+      await settleSmart(tester);
+      await tester.enterText(find.byType(TextField), 'Calm');
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.tap(find.bySemanticsLabel('Change rule: Mood is relaxed'));
+      await settleSmart(tester);
+      await tester.tap(find.text('Done'));
+      await settleSmart(tester);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(tester.testTextInput.isVisible, isFalse, reason: 'it would cover Save changes');
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('a list with no values says so, and not that a search found nothing', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm band': [relaxed],
+        },
+      );
+      await tester.runAsync(() => db.delete(db.songAnalysis).go());
+      await tester.pumpWidget(builderApp(db));
+      await settleSmart(tester);
+      await openField(tester, 'Language');
+      expect(find.text('None detected in your songs yet.'), findsOneWidget);
+      await tester.enterText(inSheet(find.byType(TextField)), 'xy');
+      await tester.pump();
+      expect(find.text('Nothing called “xy”.'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+
+    for (final playlistId in [1, null]) {
+      testWidgets('a preview song plays as the smart playlist (id $playlistId)', (tester) async {
+        usePhoneWindow(tester);
+        final (db, _) = await seeded(
+          tester,
+          smart: {
+            'Calm band': [relaxed],
+          },
+        );
+        final played = <(ListSource?, int?, String?)>[];
+        await tester.pumpWidget(
+          builderApp(
+            db,
+            playlistId: playlistId,
+            extraOverrides: [
+              playlistsActionsProvider.overrideWithValue(
+                PlaylistsActions(
+                  onPlaySongs: (songIds, {startIndex = 0, listName, source, listId}) =>
+                      played.add((source, listId, listName)),
+                ),
+              ),
+            ],
+          ),
+        );
+        await settleSmart(tester);
+        await tester.tap(find.byType(PlaylistSongRow).first);
+        await settleSmart(tester);
+        expect(played, [
+          (
+            ListSource.smartPlaylist,
+            playlistId,
+            playlistId == null ? 'New smart playlist' : 'Calm band',
+          ),
+        ]);
+        await closeDatabase(tester, db);
+      });
+    }
 
     testWidgets('one value: radio rows; Add rule waits for a pick', (tester) async {
       usePhoneWindow(tester);

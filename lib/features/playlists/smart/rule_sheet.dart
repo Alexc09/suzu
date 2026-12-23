@@ -294,7 +294,9 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
             vertical: AppSpacing.md,
           ),
           child: Text(
-            l10n.smartNothingCalled(_query.trim()),
+            _query.trim().isEmpty
+                ? l10n.smartNoValues(_field.ai ? 'ai' : 'other')
+                : l10n.smartNothingCalled(_query.trim()),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
         )

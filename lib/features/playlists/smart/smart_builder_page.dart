@@ -220,6 +220,7 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
                       hasProgressionsFailed: ref.watch(hasProgressionsFailedProvider),
                     ),
                     listName: state.name.trim().isEmpty ? l10n.smartNew : state.name.trim(),
+                    playlistId: widget.playlistId,
                   ),
               ],
             ),
@@ -227,6 +228,7 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
   }
 
   Future<void> _addRule(SmartLibrary library) async {
+    _nameFocus.unfocus();
     final viewModel = ref.read(_provider.notifier);
     final field = await showAddRuleSheet(
       context,
@@ -249,6 +251,8 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
   }
 
   Future<SmartRule?> _openRuleSheet(SmartRule rule, int? index) {
+    // Or the keyboard comes back with the end of the sheet, over Save.
+    _nameFocus.unfocus();
     final rules = ref.read(_provider).rules;
     return showRuleSheet(
       context,

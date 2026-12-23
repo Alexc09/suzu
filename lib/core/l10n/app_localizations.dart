@@ -4268,6 +4268,12 @@ abstract class AppLocalizations {
   /// **'{count} more. Type to find them.'**
   String smartMoreValues(int count);
 
+  /// NEW wording, not in the design. The rule sheet of Style, Key or Language (ai), or Artist, Album or Folder (other), when no song has a value to list.
+  ///
+  /// In en, this message translates to:
+  /// **'{source, select, ai{None detected in your songs yet.} other{None in your songs yet.}}'**
+  String smartNoValues(String source);
+
   /// No description provided for @smartNothingCalled.
   ///
   /// In en, this message translates to:

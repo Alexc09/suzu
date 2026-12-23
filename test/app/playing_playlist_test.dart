@@ -125,6 +125,19 @@ void main() {
       }
     });
 
+    test('a song played from the rule builder opens the smart playlist once it is saved', () async {
+      await follow();
+      await play('Slow', ListSource.smartPlaylist);
+      await pumpEventQueue();
+      expect(shown().canOpenList, isFalse);
+
+      final smart = h.container.read(smartPlaylistRepositoryProvider);
+      final id = await smart.create('Slow', const []);
+      await pumpEventQueue();
+      expect(shown().canOpenList, isTrue);
+      expect(h.container.read(playerControllerProvider).listId, id);
+    });
+
     test('Favourites opens; an album or a search with a playlist’s name does not', () async {
       await follow();
       await newPlaylist('Road trip');

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/shuffle/list_source.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
@@ -22,6 +23,7 @@ class SmartBuilderPreview extends ConsumerWidget {
     required this.rules,
     required this.soFar,
     required this.listName,
+    required this.playlistId,
   });
 
   final List<int> matches;
@@ -33,6 +35,10 @@ class SmartBuilderPreview extends ConsumerWidget {
 
   /// What "Playing from" says when a preview song is played.
   final String listName;
+
+  /// The smart playlist that is edited; null for a new one, which "Playing from" finds by its name
+  /// once it is saved.
+  final int? playlistId;
 
   /// The design shows the first 5 matching songs.
   static const int previewCount = 5;
@@ -147,7 +153,13 @@ class SmartBuilderPreview extends ConsumerWidget {
                   song: song,
                   onTap: () => ref
                       .read(playlistsActionsProvider)
-                      .onPlaySongs(matches, startIndex: index, listName: listName),
+                      .onPlaySongs(
+                        matches,
+                        startIndex: index,
+                        listName: listName,
+                        source: ListSource.smartPlaylist,
+                        listId: playlistId,
+                      ),
                 ),
               if (count > previewCount)
                 Padding(
