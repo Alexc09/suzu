@@ -120,7 +120,8 @@ class CarBrowseTree(
         val artists = results.artists.map { artistRow(it, group = words.searchArtists) }
         val favourites = if (results.hasFavourites) listOf(favouritesRow(group = words.searchPlaylists)) else emptyList()
         val playlists = results.playlists.map { playlistRow(it, group = words.searchPlaylists) }
-        return songs + artists + favourites + playlists
+        val smartPlaylists = results.smartPlaylists.map { smartPlaylistRow(it, group = words.searchPlaylists) }
+        return songs + artists + favourites + playlists + smartPlaylists
     }
 
     private fun hasMixesTab() = library.isAiOn && library.mixes.isNotEmpty()
@@ -141,11 +142,9 @@ class CarBrowseTree(
 
     /** Favourites, then the smart playlists (only while AI is on), then the user's playlists. */
     private fun playlistRows(): List<MediaItem> =
-        listOf(favouritesRow()) + smartPlaylists().map(::smartPlaylistRow) + library.playlists.map(::playlistRow)
+        listOf(favouritesRow()) + library.shownSmartPlaylists.map(::smartPlaylistRow) + library.playlists.map(::playlistRow)
 
-    private fun smartPlaylists(): List<CarPlaylist> = if (library.isAiOn) library.smartPlaylists else emptyList()
-
-    private fun smartPlaylist(id: Long): CarPlaylist? = smartPlaylists().firstOrNull { it.id == id }
+    private fun smartPlaylist(id: Long): CarPlaylist? = library.shownSmartPlaylists.firstOrNull { it.id == id }
 
     /** The mix with the title that the car shows; null when songs were grouped again and it is gone. */
     private fun mix(id: CarMediaId.Mix): CarMix? {
@@ -215,9 +214,9 @@ class CarBrowseTree(
         isBrowsable = true, isPlayable = true, group = group,
     )
 
-    private fun smartPlaylistRow(playlist: CarPlaylist) = item(
+    private fun smartPlaylistRow(playlist: CarPlaylist, group: String? = null) = item(
         CarMediaId.SmartPlaylist(playlist.id), playlist.name, words.smartPlaylistSubtitle,
-        isBrowsable = true, isPlayable = true,
+        isBrowsable = true, isPlayable = true, group = group,
     )
 
     private fun mixRow(mix: CarMix) =
