@@ -24,7 +24,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `mixes.iterations` | 50 | 1–1000 | k-means rounds. |
 | `mixes.exampleSongCount` | 3 | 1–10 | Example songs per mix (the first 2 name the mix). |
 | `mixes.maxExampleSeconds` | 600 | ≥ 1 | Files longer than this are never examples. |
-| `mixes.duplicateSimilarity` | 0.97 | 0–1 | Two songs this similar are never both examples, and "Shuffle by similarity" does not play them one right after the other while there is another place. |
+| `mixes.duplicateSimilarity` | 0.97 | 0–1 | Two songs this similar are never both examples, and "Shuffle by similarity" keeps them far apart. |
 | `mixes.medleyWords` | `["medley"]` | non-empty strings | A file name with one of these words (any case) is never an example. |
 | `mixes.calmEnergyBelow` | 0.0 | −1–1 | A mix whose mean energy is below this is "Calm", else "Energetic". Energy = (danceability + happy + aggressive)/3 − relaxed/3. |
 | `mixes.homeMixCount` | 2 | 0–20 | Mixes shown on Home. |
