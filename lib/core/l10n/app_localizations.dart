@@ -1253,7 +1253,7 @@ abstract class AppLocalizations {
   /// No description provided for @stylesHidLanguage.
   ///
   /// In en, this message translates to:
-  /// **'Hid “{label}”. {count, plural, =1{Its 1 song stays.} other{Its {count} songs stay.}}'**
+  /// **'{count, plural, =0{Hid “{label}”.} =1{Hid “{label}”. Its 1 song stays.} other{Hid “{label}”. Its {count} songs stay.}}'**
   String stylesHidLanguage(String label, int count);
 
   /// No description provided for @stylesEmptyNow.
@@ -12794,7 +12794,7 @@ abstract class AppLocalizations {
   /// **'Save changes'**
   String get addToPlaylistSaveChanges;
 
-  /// Message after adding one song; where is addToPlaylistQuoted, Favourites, addToPlaylistTwo or addToPlaylistCount.
+  /// Message after adding one song, or several songs to several playlists that had some of them already; where is addToPlaylistQuoted, Favourites, addToPlaylistTwo or addToPlaylistCount.
   ///
   /// In en, this message translates to:
   /// **'Added to {where}'**

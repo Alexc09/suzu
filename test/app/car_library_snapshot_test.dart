@@ -15,8 +15,9 @@ LibrarySong _song(
   String artist,
   String album,
   String folder,
-  int durationMs,
-) => LibrarySong(
+  int durationMs, {
+  int? trackNumber,
+}) => LibrarySong(
   id: id,
   mediaStoreId: 100 + id,
   title: title,
@@ -25,12 +26,21 @@ LibrarySong _song(
   relativePath: folder,
   durationMs: durationMs,
   dateAddedSec: 0,
+  trackNumber: trackNumber,
 );
 
 /// Made-up songs, never the owner's library.
 final _songs = [
-  _song(1, 'Paper Lanterns', 'Mira Vale', 'Night Market', 'Music/Anime/OST/', 200000),
-  _song(2, 'Ember Road', 'Mira Vale', 'Night Market', 'Music/Anime/OST/', 180000),
+  _song(
+    1,
+    'Paper Lanterns',
+    'Mira Vale',
+    'Night Market',
+    'Music/Anime/OST/',
+    200000,
+    trackNumber: 1,
+  ),
+  _song(2, 'Ember Road', 'Mira Vale', 'Night Market', 'Music/Anime/OST/', 180000, trackNumber: 2),
   _song(3, 'Glass Harbour', 'The Quiet Hours', 'Hymns', 'Music/', 240000),
   _song(4, 'Café Noir', ' ', '', 'Music/', 150000),
   _song(5, 'ほたる', 'Aoi', 'Natsu', 'Music/Anime/OST/', 210000),
@@ -88,6 +98,21 @@ void main() {
     final expected = jsonDecode(File(_sharedFixture).readAsStringSync());
 
     expect(_snapshot(_inputs()), expected);
+  });
+
+  // The car's search lists the songs it finds in the order they are sent.
+  test('songs go album by album, in track order, disc by disc; songs without an album last', () {
+    final songs = [
+      _song(1, 'Amber', 'Mira Vale', '', 'Music/', 1000, trackNumber: 1),
+      _song(2, 'Birch', 'Mira Vale', 'Night Market', 'Music/', 1000, trackNumber: 2001),
+      _song(3, 'Cedar', 'Mira Vale', 'Night Market', 'Music/', 1000),
+      _song(4, 'Dune', 'Mira Vale', 'Night Market', 'Music/', 1000, trackNumber: 1002),
+      _song(5, 'Ember', 'Mira Vale', 'Hymns', 'Music/', 1000, trackNumber: 7),
+      _song(6, 'Fable', 'Mira Vale', 'Night Market', 'Music/', 1000, trackNumber: 1001),
+    ];
+    final snapshot = _snapshot(_inputs(songs: songs));
+
+    expect([for (final s in snapshot['songs']! as List) (s as Map)['id']], [5, 6, 4, 2, 3, 1]);
   });
 
   test('folders with the most songs come first, artists with no name last', () {

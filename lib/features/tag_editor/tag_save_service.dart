@@ -196,6 +196,7 @@ class TagSaveService {
           change.song.songId: songRowFromFileTags(
             _tagsAfter(change),
             fileName: change.song.fileName,
+            disc: change.song.disc,
           ),
       });
       await _showNewCovers(saved);
@@ -316,6 +317,7 @@ class TagSaveService {
           fileName: change.song.fileName,
           fileTags: _tagsAfter(change),
           pictureCount: change.newPictures?.length ?? change.song.pictureCount,
+          disc: change.song.disc,
         ),
         newTags: {
           for (final key in change.newTags.keys) key: change.song.fileTags[key] ?? const [],

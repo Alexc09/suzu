@@ -379,11 +379,28 @@ void main() {
       await tick(tester, 'Favourites');
       await tick(tester, 'Beta');
       await tapAndWrite(tester, 'Add to 2 playlists');
-      expect(find.text('Added 3 songs to Favourites and “Beta”'), findsOneWidget);
+      expect(find.text('Added to Favourites and “Beta”'), findsOneWidget);
       expect((await favouritesOf(tester, db)).toSet(), {ids[0], ids[1], ids[2]});
       await tapAndWrite(tester, 'Undo');
       expect(await favouritesOf(tester, db), [ids[1]]);
       expect(await entriesOf(tester, db, 'Beta'), isEmpty);
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('a new playlist and a list with some of the songs: no number either', (
+      tester,
+    ) async {
+      final (db, _) = await open(
+        tester,
+        count: 3,
+        setUp: (playlists, favourites, ids) => favourites.addFavourite(ids[1]),
+      );
+      await tick(tester, 'Favourites');
+      await tester.tap(find.text('New playlist'));
+      await settle(tester);
+      await settle(tester);
+      await tapAndWrite(tester, 'Create');
+      expect(find.text('Added to “New playlist” and Favourites'), findsOneWidget);
       await closeDatabase(tester, db);
     });
 
