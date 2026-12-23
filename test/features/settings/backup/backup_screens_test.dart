@@ -11,6 +11,7 @@ import 'package:music_player/core/clock.dart' as core;
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/data/backup/backup_document.dart';
+import 'package:music_player/data/chords/own_progression.dart';
 import 'package:music_player/data/backup/backup_file_exception.dart';
 import 'package:music_player/data/backup/backup_providers.dart';
 import 'package:music_player/data/backup/backup_zip.dart';
@@ -944,6 +945,71 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(row('None'), findsOneWidget);
+    });
+
+    testWidgets('own chord progressions: counted where there are any, and named in the warning', (
+      tester,
+    ) async {
+      OwnProgression own(int number) => OwnProgression(
+        id: 'own-$number',
+        name: 'Loop $number',
+        steps: const [OwnStep(1), OwnStep(2), OwnStep(3)],
+        createdAt: DateTime.utc(2026, 12, number),
+      );
+      phone.store.saved = {..._Phone.withFolder};
+      for (final (name, count) in [
+        ('backup-2026-12-05-0300.zip', 2),
+        ('backup-2026-12-05-0200.zip', 0),
+      ]) {
+        final document = BackupDocument(
+          createdAt: DateTime.utc(2026, 12, 5),
+          settings: const {EffectsStore.ownSoundsKey: <Object?>[]},
+          ownProgressions: [for (var number = 1; number <= count; number++) own(number)],
+        );
+        phone.folder.addFile(_folderUri, name, encodeBackupZip(document));
+      }
+      Finder label(Type inside) =>
+          find.descendant(of: find.byType(inside), matching: find.text('Your chord progressions'));
+      Finder count(String value) => find.descendant(
+        of: find.ancestor(
+          of: find.text('Your chord progressions'),
+          matching: find.byType(BackupCountRow),
+        ),
+        matching: find.text(value),
+      );
+      Future<void> open(String when) async {
+        await tester.scrollUntilVisible(find.text(when), 200);
+        await tester.ensureVisible(find.text(when));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(when));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining(
+            'settings, own sounds in EQ & FX and own chord progressions.',
+            findRichText: true,
+          ),
+          findsOneWidget,
+        );
+      }
+
+      await show(tester, const BackupPage());
+      expect(label(BackupPage), findsNothing);
+      await open('Yesterday, 2:00 AM');
+      expect(label(RestoreConfirmSheet), findsNothing);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await open('Yesterday, 3:00 AM');
+      expect(label(RestoreConfirmSheet), findsOneWidget);
+      expect(count('2'), findsOneWidget);
+      await tester.ensureVisible(find.text('Restore'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Restore'));
+      await tester.pumpAndSettle();
+      expect(label(RestoreDoneSheet), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(label(BackupPage), findsOneWidget);
+      expect(count('2'), findsOneWidget);
     });
 
     testWidgets('a backup without AI results shows no Song analysis row', (tester) async {

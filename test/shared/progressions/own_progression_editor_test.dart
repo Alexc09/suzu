@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/glass/glass.dart';
+import 'package:music_player/core/widgets/chord_sign.dart';
+import 'package:music_player/core/widgets/chord_sign_text.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/chords/library_progressions.dart';
 import 'package:music_player/data/chords/own_progression.dart';
@@ -16,10 +19,7 @@ void main() {
   late FakeOwnProgressions own;
   late FakeSongCounter counter;
 
-  setUpAll(() async {
-    await loadAppFonts();
-    await loadSignFont();
-  });
+  setUpAll(loadAppFonts);
   setUp(() {
     own = FakeOwnProgressions();
     counter = FakeSongCounter();
@@ -63,6 +63,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Finder sign(ChordSign sign) => find.descendant(
+    of: find.byType(GlassChoice<int>),
+    matching: find.byWidgetPredicate((widget) => widget is ChordSignDrawing && widget.sign == sign),
+  );
   Finder key(int number) => find.bySemanticsLabel('$number');
   Future<void> type(WidgetTester tester, String numbers) async {
     for (final number in numbers.split('-')) {
@@ -189,9 +193,9 @@ void main() {
     own.all = [ownOf('Dark corner', _darkLoop)];
     await open(tester);
     await type(tester, '5-1-7');
-    await tapShown(tester, find.text('♭'));
+    await tapShown(tester, sign(ChordSign.flat));
     await type(tester, '6');
-    await tapShown(tester, find.text('♭'));
+    await tapShown(tester, sign(ChordSign.flat));
     expect(find.text('You already have this loop: Dark corner.'), findsOneWidget);
   });
 
@@ -222,7 +226,7 @@ void main() {
       isSemantics(isSelected: true, isButton: true, hasTapAction: true),
     );
     expect(find.text('6m'), findsOneWidget);
-    await tapShown(tester, find.text('♯'));
+    await tapShown(tester, sign(ChordSign.sharp));
     expect(find.bySemanticsLabel('Step 2, sharp 6 minor'), findsOneWidget);
     expect(find.bySemanticsLabel('Flat'), findsOneWidget);
     await tapShown(tester, find.bySemanticsLabel('Remove step 2'));
@@ -269,6 +273,7 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Discard your changes?'), findsOneWidget);
+    expect(find.text('The progression is not saved yet.'), findsOneWidget);
     await tester.tap(find.text('Keep editing'));
     await tester.pumpAndSettle();
     expect(find.byType(OwnProgressionEditorPage), findsOneWidget);
@@ -280,6 +285,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(OwnProgressionEditorPage), findsNothing);
     expect(own.all, isEmpty);
+  });
+
+  testWidgets('Back with changes to a saved one speaks of the changes', (tester) async {
+    await open(tester, edited: ownOf('Dark corner', _darkLoop));
+    await name(tester, 'Darker corner');
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your changes are not saved yet.'), findsOneWidget);
+    expect(find.text('The progression is not saved yet.'), findsNothing);
+  });
+
+  testWidgets('the signs to pick are drawn as high as the words beside them', (tester) async {
+    await open(tester, edited: ownOf('Dark corner', _darkLoop));
+    await tapShown(tester, find.bySemanticsLabel(RegExp('^Step 2')).first);
+    final signs = find.descendant(
+      of: find.byType(GlassChoice<int>),
+      matching: find.byType(ChordSignDrawing),
+    );
+    expect(
+      [for (final sign in tester.widgetList<ChordSignDrawing>(signs)) sign.sign],
+      [ChordSign.flat, ChordSign.natural, ChordSign.sharp],
+    );
+    final row = tester.getRect(find.byType(GlassChoice<int>));
+    for (final sign in signs.evaluate()) {
+      final box = tester.getRect(find.byWidget(sign.widget));
+      expect(box.height, 14);
+      expect(box.center.dy, closeTo(row.center.dy, 0.01));
+    }
   });
 
   testWidgets('the keyboard covers neither the name nor Save; a key of the pad closes it', (

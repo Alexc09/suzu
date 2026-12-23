@@ -11366,6 +11366,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{None} =1{1 sound} other{{count} sounds}}'**
   String backupSoundsCount(int count);
 
+  /// Count row after Your sounds: the chord progressions the user made. Only shown when there are any; the value is their number.
+  ///
+  /// In en, this message translates to:
+  /// **'Your chord progressions'**
+  String get backupHoldsProgressions;
+
   /// Note under the counts.
   ///
   /// In en, this message translates to:
@@ -11450,7 +11456,7 @@ abstract class AppLocalizations {
   /// **'Backed up to {folder}/{fileName}'**
   String backupSavedSnack(String folder, String fileName);
 
-  /// Snackbar after Back up now when the app holds nothing of the user's yet (no playlists, favourites, ratings, plays, own sounds, song analysis or chords), so no file was written.
+  /// Snackbar after Back up now when the app holds nothing of the user's yet (no playlists, favourites, ratings, plays, own sounds, own chord progressions, song analysis or chords), so no file was written.
   ///
   /// In en, this message translates to:
   /// **'Nothing to back up yet. Make a playlist, add a favourite or rate a song first.'**
@@ -11576,6 +11582,12 @@ abstract class AppLocalizations {
   /// **'This replaces your current playlists, favourites, ratings, tag fixes, settings and own sounds in EQ & FX.'**
   String get backupRestoreWarningStrongWithSounds;
 
+  /// Bold start of the warning, for a backup that also holds the user's own chord progressions (also when it holds none of them).
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces your current playlists, favourites, ratings, tag fixes, settings, own sounds in EQ & FX and own chord progressions.'**
+  String get backupRestoreWarningStrongWithProgressions;
+
   /// Rest of the warning.
   ///
   /// In en, this message translates to:
@@ -11645,7 +11657,7 @@ abstract class AppLocalizations {
   /// Card body.
   ///
   /// In en, this message translates to:
-  /// **'Your playlists, favourites, ratings, tag fixes, settings and own sounds in EQ & FX are as they were.'**
+  /// **'Your playlists, favourites, ratings, tag fixes, settings, own sounds in EQ & FX and own chord progressions are as they were.'**
   String get backupNothingChangedBody;
 
   /// Button: pick another file.
@@ -14588,11 +14600,17 @@ abstract class AppLocalizations {
   /// **'Discard your changes?'**
   String get ownProgressionDiscardTitle;
 
-  /// Sheet on Back with unsaved changes.
+  /// Sheet on Back with unsaved changes, for a new progression.
   ///
   /// In en, this message translates to:
   /// **'The progression is not saved yet.'**
   String get ownProgressionDiscardBody;
+
+  /// Sheet on Back with unsaved changes to a progression that was saved before.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes are not saved yet.'**
+  String get ownProgressionDiscardChangesBody;
 
   /// Button of the sheet on Back.
   ///

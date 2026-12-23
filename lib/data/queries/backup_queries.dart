@@ -18,6 +18,7 @@ typedef BackupCounts = ({
   int tagFixes,
   int analysedSongs,
   int chordSongs,
+  int ownProgressions,
 });
 
 /// Reads and writes for Settings › Backup and Restore from backup.
@@ -36,6 +37,7 @@ extension BackupQueries on AppDatabase {
       tagFixes: await count(labelFixes) + await count(tagFamilyFixes),
       analysedSongs: await analysisQueries.presentAnalysedSongCount(),
       chordSongs: await presentSongsWithChordsCount(),
+      ownProgressions: await count(ownProgressions),
     );
   }
 

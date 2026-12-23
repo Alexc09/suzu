@@ -66,7 +66,7 @@ class _OwnProgressionEditorPageState extends ConsumerState<OwnProgressionEditorP
   Future<void> _askToDiscard() async {
     final isDiscarding = await showAppBottomSheet<bool>(
       context: context,
-      builder: (_) => const _DiscardSheet(),
+      builder: (_) => _DiscardSheet(isNew: widget.edited == null),
     );
     if ((isDiscarding ?? false) && mounted) closeOwnRoute(context);
   }
@@ -246,7 +246,10 @@ class _QuietText extends StatelessWidget {
 
 /// "Discard your changes?" on Back, as in Edit tags. Closes with true when the user discards.
 class _DiscardSheet extends StatelessWidget {
-  const _DiscardSheet();
+  const _DiscardSheet({required this.isNew});
+
+  /// Not one that is saved already.
+  final bool isNew;
 
   @override
   Widget build(BuildContext context) {
@@ -270,7 +273,7 @@ class _DiscardSheet extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
         child: Text(
-          l10n.ownProgressionDiscardBody,
+          isNew ? l10n.ownProgressionDiscardBody : l10n.ownProgressionDiscardChangesBody,
           style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
         ),
       ),

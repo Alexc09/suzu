@@ -8094,6 +8094,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get backupHoldsProgressions => 'Your chord progressions';
+
+  @override
   String get backupMusicNotCopied => 'Your music files are not copied. They stay where they are.';
 
   @override
@@ -8243,6 +8246,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This replaces your current playlists, favourites, ratings, tag fixes, settings and own sounds in EQ & FX.';
 
   @override
+  String get backupRestoreWarningStrongWithProgressions =>
+      'This replaces your current playlists, favourites, ratings, tag fixes, settings, own sounds in EQ & FX and own chord progressions.';
+
+  @override
   String get backupRestoreWarningRest =>
       'Your music files are not touched. The app backs up how things are now first, so you can go back.';
 
@@ -8284,7 +8291,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupNothingChangedBody =>
-      'Your playlists, favourites, ratings, tag fixes, settings and own sounds in EQ & FX are as they were.';
+      'Your playlists, favourites, ratings, tag fixes, settings, own sounds in EQ & FX and own chord progressions are as they were.';
 
   @override
   String get backupChooseAnother => 'Choose another';
@@ -10655,6 +10662,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownProgressionDiscardBody => 'The progression is not saved yet.';
+
+  @override
+  String get ownProgressionDiscardChangesBody => 'Your changes are not saved yet.';
 
   @override
   String get ownProgressionKeepEditing => 'Keep editing';

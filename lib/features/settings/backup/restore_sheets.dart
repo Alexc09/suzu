@@ -102,6 +102,7 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
               ratings: document.ratings?.length ?? 0,
               tagFixes: document.tagFixCount,
               ownSounds: document.ownSoundCount,
+              ownProgressions: document.ownProgressions?.length ?? 0,
               analysis: switch (document.analysis) {
                 null => null,
                 final analysis => (
@@ -143,7 +144,10 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
                       TextSpan(
                         children: [
                           TextSpan(
-                            text: document.ownSoundCount == null
+                            // Every backup with own progressions says something about sounds too.
+                            text: document.ownProgressions != null
+                                ? l10n.backupRestoreWarningStrongWithProgressions
+                                : document.ownSoundCount == null
                                 ? l10n.backupRestoreWarningStrong
                                 : l10n.backupRestoreWarningStrongWithSounds,
                             style: const TextStyle(fontWeight: AppFontWeights.semiBoldPlus),
@@ -329,6 +333,7 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
             ratings: widget.outcome.shown.ratings,
             tagFixes: widget.outcome.shown.tagFixes,
             ownSounds: restored.ownSoundCount,
+            ownProgressions: restored.ownProgressions?.length ?? 0,
             analysis: _analysisThatCameBack(l10n),
             chords: _chordsThatCameBack(l10n),
             hasSettings: restored.settings != null,

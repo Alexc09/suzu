@@ -146,6 +146,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               ratings: counts.ratings,
               tagFixes: counts.tagFixes,
               ownSounds: state.ownSoundCount,
+              ownProgressions: counts.ownProgressions,
               analysis: (
                 value: counts.analysedSongs == 0
                     ? l10n.backupAnalysisNone
