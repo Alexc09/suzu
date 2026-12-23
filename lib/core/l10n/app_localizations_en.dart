@@ -9861,6 +9861,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get progressionsAbout => 'About chord progressions';
+
+  @override
+  String get progressionCommonLoop => 'Common pop loop';
+
+  @override
+  String get progressionAddOwn => 'Add your own progression';
+
+  @override
+  String progressionEditOwn(String name) {
+    return 'Edit $name';
+  }
+
+  @override
   String progressionNoneNamed(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

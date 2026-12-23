@@ -75,28 +75,53 @@ String spokenProgression(AppLocalizations l10n, Iterable<String> numbers, String
   ?name,
 ].join(', ');
 
-/// The progressions of a sheet to pick from: the one most songs of the library have first. One that
-/// shows never moves, also when it is picked or when others are worked out meanwhile: those come after it.
+/// A common loop of the app that musicians have no name for.
+bool isCommonLoop(String id, List<KnownProgression> all) {
+  final progression = _progressionOf(id, all);
+  return progression != null && !progression.isOwn && !progression.hasUsualName;
+}
+
+/// The progressions of a sheet to pick from: the user's own, then those with a name, then the common loops
+/// without one, then those that nobody knows any more. In each part the one that most songs of the
+/// library have comes first. One that shows never moves, also when it is picked or when others are worked
+/// out meanwhile: those come after it. Only one that the user adds in the meantime goes on top.
 class ProgressionOrder {
   final List<String> _shown = [];
 
-  /// All of [names], and those that showed before. [songCounts] are of the whole library, so that every
-  /// list has the same order; [lineOf] decides between equal ones.
+  /// The user's own of [all], also without songs, then [names] and those that showed before. [songCounts]
+  /// are of the whole library, so that every list has the same order; [lineOf] decides between equal ones.
   List<String> withNew(
     Iterable<String> names, {
+    required List<KnownProgression> all,
     required Map<String, int> songCounts,
     required String Function(String name) lineOf,
   }) {
+    final own = {
+      for (final progression in all)
+        if (progression.isOwn) progression.name,
+    };
+    final usual = {for (final progression in all.where((p) => p.hasUsualName)) progression.name};
+    int partOf(String name) => usual.contains(name)
+        ? 0
+        : isCommonLoop(name, all)
+        ? 1
+        : 2;
     final added = [
       for (final name in names.toSet())
-        if (!_shown.contains(name)) name,
+        if (!own.contains(name) && !_shown.contains(name)) name,
     ];
     added.sort((a, b) {
+      final byPart = partOf(a).compareTo(partOf(b));
+      if (byPart != 0) return byPart;
       final byCount = (songCounts[b] ?? 0).compareTo(songCounts[a] ?? 0);
       return byCount != 0 ? byCount : lineOf(a).compareTo(lineOf(b));
     });
     _shown.addAll(added);
-    return List.unmodifiable(_shown);
+    return [
+      ...own,
+      for (final name in _shown)
+        if (!own.contains(name)) name,
+    ];
   }
 }
 

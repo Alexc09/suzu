@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,15 +10,20 @@ import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/chords/library_progressions.dart';
 import 'package:music_player/data/chords/library_progressions_repository.dart';
+import 'package:music_player/data/chords/own_progression.dart';
+import 'package:music_player/data/chords/own_progressions_repository.dart';
 import 'package:music_player/data/logic/song_filter.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
 import 'package:music_player/features/playlists/smart/add_rule_sheet.dart';
 import 'package:music_player/features/playlists/smart/rule_sheet.dart';
+import 'package:music_player/features/playlists/smart/rule_value_row.dart';
 import 'package:music_player/features/playlists/smart/smart_wording.dart';
+import 'package:music_player/shared/song_lists/progression_pages.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/chords/library_progressions_kit.dart';
+import '../../data/chords/own_progressions_kit.dart';
 
 List<OptionRow> _rows(WidgetTester tester) =>
     tester.widgetList<OptionRow>(find.byType(OptionRow)).toList();
@@ -29,6 +36,8 @@ Future<void> _open(
   Brightness brightness = Brightness.light,
   double textScale = 1,
   Size size = phoneSize,
+  Stream<List<OwnProgression>> own = const Stream.empty(),
+  ProgressionPages pages = const ProgressionPages(),
 }) async {
   usePhoneWindow(tester, size: size);
   final library = SmartLibrary(
@@ -54,6 +63,8 @@ Future<void> _open(
       overrides: [
         smartLibraryProvider.overrideWith((ref) async => library),
         knownProgressionsProvider.overrideWithValue(realKnownProgressions),
+        ownProgressionsProvider.overrideWith((ref) => own),
+        progressionPagesProvider.overrideWithValue(pages),
         isAnalysisRunningProvider.overrideWithValue(false),
         aiEnabledProvider.overrideWithValue(true),
         hasProgressionsFailedProvider.overrideWithValue(false),
@@ -142,7 +153,11 @@ void main() {
       2: {id},
       3: {id},
     });
-    expect([for (final row in _rows(tester)) row.title], ['1-4-6-5', '1-5-6-4 · Axis progression']);
+    expect(
+      [for (final row in _rows(tester)) (row.title, row.subtitle)],
+      [('1-5-6-4 · Axis progression', '1 song'), ('1-4-6-5', 'Common pop loop · 2 songs')],
+      reason: 'the names first, though the loop has more songs',
+    );
     final wording = SmartWording(AppLocalizationsEn(), realKnownProgressions);
     expect(wording.ruleValue(SmartField.progression, id), '1-4-6-5');
     expect(wording.spoken.ruleValue(SmartField.progression, id), '1, 4, 6, 5');
@@ -206,6 +221,7 @@ void main() {
             (ref) async => SmartLibrary.empty.withProgressions(ref.watch(_progressions)),
           ),
           knownProgressionsProvider.overrideWithValue(realKnownProgressions),
+          ownProgressionsProvider.overrideWith((ref) => const Stream.empty()),
           isAnalysisRunningProvider.overrideWithValue(false),
           aiEnabledProvider.overrideWithValue(true),
           hasProgressionsFailedProvider.overrideWithValue(false),
@@ -248,6 +264,152 @@ void main() {
     expect(message.hitTestable(), findsNothing);
     expect(find.semantics.byLabel(RegExp('still working out')), findsNothing);
     expect(places(), before);
+  });
+
+  group('the user\'s own', () {
+    final rainyDay = ownProgression('Rainy day', ['1', '4', '6m', '5']);
+    final bridge = ownProgression('Bridge idea', ['4', '5', '3']);
+
+    /// The real sheet over a page, so that "back" has somewhere to go.
+    Future<void> openOver(
+      WidgetTester tester,
+      StreamController<List<OwnProgression>> own, {
+      required ProgressionPages pages,
+      Map<int, Set<String>>? songs,
+      Brightness brightness = Brightness.light,
+      double textScale = 1,
+    }) async {
+      await _open(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showRuleSheet(
+              context,
+              rule: SmartRule.start(SmartField.progression),
+              isNew: true,
+              otherRules: const [],
+            ),
+            child: const Text('open'),
+          ),
+        ),
+        songs ?? names,
+        own: own.stream,
+        pages: pages,
+        size: const Size(360, 800),
+        brightness: brightness,
+        textScale: textScale,
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pushPage(BuildContext context) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('the page'))));
+    Future<void> goBack(WidgetTester tester) async {
+      Navigator.of(tester.element(find.text('the page'))).pop();
+      await tester.pumpAndSettle();
+    }
+
+    List<String> titles(WidgetTester tester) => [for (final row in _rows(tester)) row.title];
+
+    for (final variant in themeVariants) {
+      testWidgets('come first, also without songs (${variant.name})', (tester) async {
+        final own = StreamController<List<OwnProgression>>()..add([bridge, rainyDay]);
+        addTearDown(own.close);
+        await openOver(
+          tester,
+          own,
+          pages: const ProgressionPages(),
+          songs: {
+            1: {'axis', rainyDay.id},
+            2: {'loop-1-4-5-4', rainyDay.id},
+            3: {'loop-1-4-5-4'},
+          },
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+        );
+        expect(
+          [for (final row in _rows(tester)) (row.title, row.subtitle)],
+          [
+            ('4-5-3 · Bridge idea', 'Yours · 0 songs'),
+            ('1-4-6-5 · Rainy day', 'Yours · 2 songs'),
+            ('1-5-6-4 · Axis progression', '1 song'),
+            ('1-4-5-4', 'Common pop loop · 2 songs'),
+          ],
+        );
+        expect(tester.takeException(), isNull);
+        final before = titles(tester);
+        await tester.ensureVisible(find.text(before[1]));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(before[1]));
+        await tester.pumpAndSettle();
+        expect(titles(tester), before);
+        expect(find.textContaining('songs match', findRichText: true), findsOneWidget);
+      });
+    }
+
+    testWidgets('what is ticked survives the page and the editor, and a new one shows', (
+      tester,
+    ) async {
+      final own = StreamController<List<OwnProgression>>()..add([rainyDay]);
+      addTearDown(own.close);
+      final opened = <String>[];
+      await openOver(
+        tester,
+        own,
+        pages: ProgressionPages(
+          openAll: (context) {
+            opened.add('all');
+            return pushPage(context);
+          },
+          openEditor: (context, {edited}) {
+            opened.add(edited?.name ?? 'new');
+            return pushPage(context);
+          },
+        ),
+      );
+      bool isTicked(String title) =>
+          tester.widget<RuleValueRow>(find.widgetWithText(RuleValueRow, title)).isPicked;
+      const turnaround = '1-6-2-5 · Turnaround';
+      await tester.tap(find.widgetWithText(FilterChip, 'Chord progression is not'));
+      await tester.tap(find.text(turnaround));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('About chord progressions'));
+      await tester.pumpAndSettle();
+      await goBack(tester);
+      expect(isTicked(turnaround), isTrue);
+
+      await tester.ensureVisible(find.text('Add your own progression'));
+      await tester.tap(find.text('Add your own progression'));
+      await tester.pumpAndSettle();
+      own.add([bridge, rainyDay]);
+      await goBack(tester);
+      expect(titles(tester), [
+        '4-5-3 · Bridge idea',
+        '1-4-6-5 · Rainy day',
+        '1-5-6-4 · Axis progression',
+        turnaround,
+      ]);
+      expect(isTicked(turnaround), isTrue);
+      final isNot = tester.widget<FilterChip>(
+        find.widgetWithText(FilterChip, 'Chord progression is not'),
+      );
+      expect(isNot.selected, isTrue);
+
+      // A ticked one that is deleted stays, so that it can be unticked; another one goes.
+      await tester.ensureVisible(find.text('1-4-6-5 · Rainy day'));
+      await tester.tap(find.text('1-4-6-5 · Rainy day'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Edit Rainy day'));
+      await tester.pumpAndSettle();
+      own.add([]);
+      await goBack(tester);
+      expect(titles(tester), ['1-5-6-4 · Axis progression', turnaround, 'Deleted progression']);
+      expect(isTicked('Deleted progression'), isTrue);
+      expect(opened, ['all', 'new', 'Rainy day']);
+    });
   });
 
   testWidgets('the screen reader hears "flat 7"', (tester) async {

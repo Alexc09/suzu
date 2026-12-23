@@ -13658,6 +13658,30 @@ abstract class AppLocalizations {
   /// **'{songs} Each number is a step of the scale.'**
   String progressionRuleHint(String songs);
 
+  /// Screen reader and tooltip: the info button beside the title of that rule. It opens the page with every chord progression.
+  ///
+  /// In en, this message translates to:
+  /// **'About chord progressions'**
+  String get progressionsAbout;
+
+  /// The same rule: in the line under a progression that shows only its numbers, because it has no usual name: 'Common pop loop · 7 songs'.
+  ///
+  /// In en, this message translates to:
+  /// **'Common pop loop'**
+  String get progressionCommonLoop;
+
+  /// The same rule: button under the progressions. It opens the page 'New progression'.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own progression'**
+  String get progressionAddOwn;
+
+  /// Screen reader and tooltip: the pencil beside a chord progression that the user made.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String progressionEditOwn(String name);
+
   /// In place of the progressions: there are songs with chords, but none repeats a progression that has a name.
   ///
   /// In en, this message translates to:
