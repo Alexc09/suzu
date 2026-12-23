@@ -541,14 +541,18 @@ Where in the code: `lib/data/logic/smart_rules.dart`, `smart_rule_matching.dart`
 
 - A smart playlist is a list of rules. A song must match every finished rule. An unfinished rule is ignored. With no
   finished rule every song matches.
-- There are 16 rule fields: the AI tags first (style, mood, energy, instrument, tempo, key, vocals, language), then chord
-  progression, then the user's files and listening (artist, album, folder, year, rating, favourite, plays). While no
+- There are 17 rule fields: the AI tags first (style, mood, energy, instrument, tempo, key, vocals, language), then chord
+  progression, then the user's files and listening (artist, album, folder, year, length, rating, favourite, plays). While no
   song has chords, chord progression is greyed in the sheet "Add a rule".
 - Inside one rule, any of its values is enough, unless the rule asks for all of them. "is not", "has no" and "is not in"
   match the songs that have none of the values.
 - A rule on AI tags only matches analysed songs, and it uses the tags after the user's fixes. A song with no value for
   a number rule (no BPM, no year) never matches it. A rule on chord progressions only matches songs with chords, also
   with "is not". A progression this app does not know stays in the rule and matches no song.
+- The rule "Length" is one slider with two handles (`length_scale.dart`, numbers under `smartLength` in `tuning.json`):
+  15-second steps up to 10 minutes, 5-minute steps up to an hour. A handle at its end sets no limit. "Longer than" and
+  "Shorter than" leave out the time they name; "3:00 to 5:00" includes both. Lengths count in whole seconds, as shown. A
+  song of unknown length never matches.
 - The rule sheet lists every value the rule has, also one that no song has any more (with 0 songs), so it can be
   unticked.
 - The rules are saved as JSON in the `smart_playlists.rules_json` column: `{"version":1,"rules":[…]}`.

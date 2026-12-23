@@ -273,5 +273,11 @@
     "minShareTogether": 0.65,
     "shortestChordBeats": 1,
     "longestBreakBeats": 12
+  },
+  "smartLength": {
+    "fineStepSeconds": 15,
+    "fineUpToSeconds": 600,
+    "coarseStepSeconds": 300,
+    "upToSeconds": 3600
   }
 }

@@ -120,6 +120,10 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `chordProgressions.minShareTogether` | 0.65 | 0.1–1 | Two progressions that each reach `minSecondShare`, but not `minShare`, show when they cover at least this share together (a verse and a chorus of 40% each). Higher = fewer names, and fewer wrong ones. |
 | `chordProgressions.shortestChordBeats` | 1 | 0–8 | A chord shorter than this many beats is only passing: it counts as part of the chord before it. |
 | `chordProgressions.longestBreakBeats` | 12 | 0–64 | The progression under the seek bar stays over other chords for up to this many beats (12 = three bars of four), so a few wrong chords do not make it flicker. Over a longer part with other chords nothing shows. |
+| `smartLength.fineStepSeconds` | 15 | 5–60 | Smart playlist rule "Length": the slider's step, in seconds, up to `fineUpToSeconds`, where most songs are. |
+| `smartLength.fineUpToSeconds` | 600 | 60–3600 | …up to this length. |
+| `smartLength.coarseStepSeconds` | 300 | 60–3600 | The slider's step above it. |
+| `smartLength.upToSeconds` | 3600 | 3600–36000 | The highest limit that can be picked. One place further right means no upper limit. |
 | `sound.presets` | Flat, Bass boost, Vocal, Treble boost, Classical, Late night (spec §6.16) | each of `flat`, `bass`, `vocal`, `treble`, `classical`, `night` once, in that order; points `[Hz 20–20000, dB −24–24, Q > 0]` | Sound page presets: the peaking points each one sets. Kotlin keeps its own copy of the phone speaker's starting Vocal points. |
 | `sound.gainLimitDb` | 12 | 1–24 | Bass, Treble and each point go from −this to +this dB. |
 | `sound.gainStepDb` | 0.5 | 0.1–2 | …in steps of this size. |

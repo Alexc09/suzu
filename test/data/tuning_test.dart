@@ -287,6 +287,18 @@ void main() {
       );
     });
 
+    test('the smartLength block matches the built-in default, and a bad value falls back', () {
+      final t = Tuning.parse(File(Tuning.assetPath).readAsStringSync()).tuning.smartLength;
+      const d = SmartLengthTuning();
+      expect(
+        [t.fineStepSeconds, t.fineUpToSeconds, t.coarseStepSeconds, t.upToSeconds],
+        [d.fineStepSeconds, d.fineUpToSeconds, d.coarseStepSeconds, d.upToSeconds],
+      );
+      final bad = Tuning.parse('{"version": 1, "smartLength": {"fineStepSeconds": 0}}');
+      expect(bad.tuning.smartLength.fineStepSeconds, 15);
+      expect(bad.problems, contains(startsWith('smartLength.fineStepSeconds = 0 is not valid')));
+    });
+
     test('an unknown version uses defaults', () {
       final result = Tuning.parse('{"version": 2, "labels": {"styleMinScore": 0.5}}');
       expect(result.tuning.labels.styleMinScore, 0.1);

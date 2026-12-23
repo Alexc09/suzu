@@ -3359,19 +3359,19 @@ abstract class AppLocalizations {
   /// A smart playlist rule's field, as the Add a rule sheet and the rule sheet's title name it.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{Tempo (BPM)} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} progression{Chord progression} year{Release year} plays{Play count} liked{Favourite} other{Rating}}'**
+  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{Tempo (BPM)} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} progression{Chord progression} year{Release year} length{Length} plays{Play count} liked{Favourite} other{Rating}}'**
   String smartFieldName(String field);
 
   /// A rule's field at the start of the rule in plain words (BPM below 100, Played more than 10 times) and on the operator chips.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{BPM} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} progression{Chord progression} year{Year} plays{Played} liked{Favourite} other{Rating}}'**
+  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{BPM} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} progression{Chord progression} year{Year} length{Length} plays{Played} liked{Favourite} other{Rating}}'**
   String smartFieldWord(String field);
 
-  /// How a rule matches, shown in bold inside the rule (Mood is not sad).
+  /// How a rule matches, shown in bold inside the rule (Mood is not sad). 'Longer than' and 'Shorter than' start a rule on the song length: Longer than 3:00.
   ///
   /// In en, this message translates to:
-  /// **'{op, select, is{is} isNot{is not} has{has} hasNo{has no} isIn{is in} isNotIn{is not in} below{below} orMore{or more} between{between} before{before} from{from} moreThan{more than} other{fewer than}}'**
+  /// **'{op, select, is{is} isNot{is not} has{has} hasNo{has no} isIn{is in} isNotIn{is not in} below{below} orMore{or more} between{between} before{before} from{from} moreThan{more than} longerThan{Longer than} shorterThan{Shorter than} other{fewer than}}'**
   String smartOpWord(String op);
 
   /// An operator chip on the rule sheet: Mood is not, BPM between.
@@ -3383,7 +3383,7 @@ abstract class AppLocalizations {
   /// The line under each field on the Add a rule sheet.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Like K-pop or Baroque} mood{Relaxed, happy, sad, aggressive, party, acoustic} energy{Calm, steady or energetic} instrument{Piano, synth, drums, guitar, violin} bpm{Like below 100, or 120 or more} key{Like C major} vocals{Has singing, or instrumental} language{Language sung, like Japanese} artist{One or more artists} album{One or more albums} folder{Where the files are} progression{Like 1-5-6-4 · Axis progression} year{Like from 2015} plays{Like more than 10 times} liked{Liked or not} other{Like 4 stars or more}}'**
+  /// **'{field, select, style{Like K-pop or Baroque} mood{Relaxed, happy, sad, aggressive, party, acoustic} energy{Calm, steady or energetic} instrument{Piano, synth, drums, guitar, violin} bpm{Like below 100, or 120 or more} key{Like C major} vocals{Has singing, or instrumental} language{Language sung, like Japanese} artist{One or more artists} album{One or more albums} folder{Where the files are} progression{Like 1-5-6-4 · Axis progression} year{Like from 2015} length{Like shorter than 5:00} plays{Like more than 10 times} liked{Liked or not} other{Like 4 stars or more}}'**
   String smartFieldSub(String field);
 
   /// No description provided for @smartEnergyValue.
@@ -3469,6 +3469,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{number} or more'**
   String smartOrMoreValue(int number);
+
+  /// A Length rule with both limits: Length 3:00 to 5:00.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String smartLengthRange(String from, String to);
+
+  /// Above the Length rule's slider while both handles are at the ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Any length'**
+  String get smartLengthAny;
+
+  /// Under the right end of the Length rule's slider: 1:00:00 and more.
+  ///
+  /// In en, this message translates to:
+  /// **'{time}+'**
+  String smartLengthAndMore(String time);
+
+  /// Screen reader value of the Length slider's left handle at its end.
+  ///
+  /// In en, this message translates to:
+  /// **'No shortest length'**
+  String get smartLengthNoShortest;
+
+  /// Screen reader value of the Length slider's right handle at its end.
+  ///
+  /// In en, this message translates to:
+  /// **'No longest length'**
+  String get smartLengthNoLongest;
+
+  /// Part of a length for the screen reader: 1 hour 5 minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour} other{{hours} hours}}'**
+  String smartSpokenHours(int hours);
+
+  /// Part of a length for the screen reader: 3 minutes 30 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String smartSpokenMinutes(int minutes);
+
+  /// Part of a length for the screen reader: 3 minutes 30 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{1 second} other{{seconds} seconds}}'**
+  String smartSpokenSeconds(int seconds);
 
   /// No description provided for @smartEditRules.
   ///
@@ -3793,6 +3841,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick a number to see how many songs match'**
   String get smartPickNumberToCount;
+
+  /// No description provided for @smartPickLengthToCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Move a handle to see how many songs match'**
+  String get smartPickLengthToCount;
 
   /// No description provided for @smartCancel.
   ///
