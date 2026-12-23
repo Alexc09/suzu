@@ -7,21 +7,6 @@ import 'library_song.dart';
 
 part 'song_queries.g.dart';
 
-/// The few columns the saved-tag importer needs to match songs.
-class SongFileKey {
-  const SongFileKey({
-    required this.songId,
-    required this.relativePath,
-    required this.fileName,
-    required this.durationMs,
-  });
-
-  final int songId;
-  final String relativePath;
-  final String fileName;
-  final int durationMs;
-}
-
 @DriftAccessor(tables: [Songs, MusicFolders])
 class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin {
   SongQueries(super.attachedDatabase);
@@ -178,23 +163,6 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
       ..addColumns([songs.relativePath])
       ..where(songs.isMissing.equals(false));
     return [for (final row in await query.get()) row.read(songs.relativePath)!];
-  }
-
-  /// Path keys of present songs, for matching saved tags.
-  Future<List<SongFileKey>> presentSongFileKeys() async {
-    final query = selectOnly(songs)
-      ..addColumns([songs.id, songs.relativePath, songs.fileName, songs.durationMs])
-      ..where(songs.isMissing.equals(false));
-    final rows = await query.get();
-    return [
-      for (final row in rows)
-        SongFileKey(
-          songId: row.read(songs.id)!,
-          relativePath: row.read(songs.relativePath)!,
-          fileName: row.read(songs.fileName)!,
-          durationMs: row.read(songs.durationMs)!,
-        ),
-    ];
   }
 
   /// Applies a library sync in one transaction. The songs of [staleResultIds] lose their analysis

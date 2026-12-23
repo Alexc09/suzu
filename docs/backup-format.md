@@ -209,6 +209,8 @@ These keys are never saved in a backup, and a restore never replaces them:
   and the name and fingerprint (SHA-256) of the last backup file the app saved.
 - `onboardingFinished`: whether this phone finished the first-start screens.
 - `batteryHelper.pickedMaker`: the phone brand picked in the Battery helper.
+- `library.deleteWithoutAsking`: Delete without asking (it works on top of this phone's Android
+  permission, and a restore must never make deletes silent).
 - `home.mixesShownByDay`: which Home mixes this phone showed lately (it depends on this phone's
   analysis).
 - `player.session`: "Playing from", shuffle and "Added by you" of the queue in this phone's

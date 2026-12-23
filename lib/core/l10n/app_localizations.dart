@@ -1940,7 +1940,7 @@ abstract class AppLocalizations {
   /// **'Couldn\'t check your music. Tap to try again.'**
   String get settingsRescanFailed;
 
-  /// Settings › Library switch row (Android 12+). Shows whether Android's Media management special access is on; a tap opens Android's page for it.
+  /// Settings › Library switch row (Android 12+). On needs Android's Media management special access; switching it on without that opens Android's page.
   ///
   /// In en, this message translates to:
   /// **'Delete without asking'**
@@ -1952,7 +1952,13 @@ abstract class AppLocalizations {
   /// **'Off. Android asks before each delete and each Undo. Allow this app in Media management (Samsung: Manage media).'**
   String get settingsDeleteWithoutAskingOffSubtitle;
 
-  /// Subtitle while Media management is on.
+  /// Subtitle while Media management is on but the user switched Delete without asking off in Suzu.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Suzu asks before each delete.'**
+  String get settingsDeleteWithoutAskingSuzuAsksSubtitle;
+
+  /// Subtitle while it is on (Media management is on too).
   ///
   /// In en, this message translates to:
   /// **'Songs go to the phone’s trash without a pop-up. Undo still brings them back.'**
@@ -1969,12 +1975,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete without asking is on. Deleted songs still go to the phone’s trash.'**
   String get settingsDeleteWithoutAskingTurnedOn;
-
-  /// Snackbar after the user comes back from Android's Media management page having turned the access off.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete without asking is off. Android will ask before each delete.'**
-  String get settingsDeleteWithoutAskingTurnedOff;
 
   /// No description provided for @settingsGroupAi.
   ///
@@ -2017,78 +2017,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI features on'**
   String get settingsAiOnSnack;
-
-  /// No description provided for @settingsImportTags.
-  ///
-  /// In en, this message translates to:
-  /// **'Import saved tags'**
-  String get settingsImportTags;
-
-  /// No description provided for @settingsImportTagsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tags made on a computer, from a file you pick'**
-  String get settingsImportTagsSubtitle;
-
-  /// No description provided for @settingsImporting.
-  ///
-  /// In en, this message translates to:
-  /// **'Importing tags…'**
-  String get settingsImporting;
-
-  /// No description provided for @settingsImportResultTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tags imported'**
-  String get settingsImportResultTitle;
-
-  /// No description provided for @settingsImportMatched.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{No songs on this phone got tags.} =1{1 song got tags.} other{{count} songs got tags.}}'**
-  String settingsImportMatched(int count);
-
-  /// No description provided for @settingsImportUnmatched.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song in the file is not on this phone.} other{{count} songs in the file are not on this phone.}}'**
-  String settingsImportUnmatched(int count);
-
-  /// No description provided for @settingsImportUnmatchedExamples.
-  ///
-  /// In en, this message translates to:
-  /// **'For example:'**
-  String get settingsImportUnmatchedExamples;
-
-  /// No description provided for @settingsImportAmbiguous.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song in the file fits more than one song here, so it was left out.} other{{count} songs in the file fit more than one song here, so they were left out.}}'**
-  String settingsImportAmbiguous(int count);
-
-  /// No description provided for @settingsImportInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 entry in the file was damaged and skipped.} other{{count} entries in the file were damaged and skipped.}}'**
-  String settingsImportInvalid(int count);
-
-  /// No description provided for @settingsImportKept.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song kept the tags made on this phone.} other{{count} songs kept the tags made on this phone.}}'**
-  String settingsImportKept(int count);
-
-  /// No description provided for @settingsImportNotTagsFile.
-  ///
-  /// In en, this message translates to:
-  /// **'This file isn\'t a saved-tags file, or it is damaged. Nothing was changed.'**
-  String get settingsImportNotTagsFile;
-
-  /// No description provided for @settingsImportUnreadable.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t read this file. Nothing was changed.'**
-  String get settingsImportUnreadable;
 
   /// No description provided for @settingsGroupLook.
   ///
@@ -6764,10 +6692,10 @@ abstract class AppLocalizations {
   /// **'Needs AI features. They are off in Settings.'**
   String get shuffleSimilarityAiOff;
 
-  /// Why Shuffle by similarity can't be picked: no song in the library has AI tags (milestone 1 gets them by importing saved tags).
+  /// Why Shuffle by similarity can't be picked: no song in the library has AI tags and song analysis is not running.
   ///
   /// In en, this message translates to:
-  /// **'Needs song analysis. No songs are analysed yet. Import saved tags in Settings.'**
+  /// **'Needs song analysis. No songs are analysed yet. Start it in Settings.'**
   String get shuffleSimilarityNoSongsAnalysed;
 
   /// Why Shuffle by similarity can't be picked yet: no song has AI tags, but on-phone analysis is running (or waiting for charging).
@@ -12565,6 +12493,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete from phone'**
   String get deleteFromPhone;
+
+  /// Title of Suzu's own question before one song is deleted (Delete without asking is off and Android does not ask).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{title}”?'**
+  String deleteConfirmTitleOne(String title);
+
+  /// The same question for several songs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete this song?} other{Delete {count} songs?}}'**
+  String deleteConfirmTitleMany(int count);
+
+  /// Text of Suzu's own question before a delete.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The song goes to the phone’s trash and stays there for 30 days.} other{The songs go to the phone’s trash and stay there for 30 days.}}'**
+  String deleteConfirmBody(int count);
+
+  /// Closes the question; nothing is deleted. The other button is selectionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get deleteConfirmCancel;
 
   /// Undo card (one-line and timer styles): the bold first word.
   ///

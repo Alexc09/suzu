@@ -1222,8 +1222,7 @@ data class AnalysisTimings (
 }
 
 /**
- * One song's AI tags, the values the computer's tagger saves
- * (docs/saved-tags-format.md), made on the phone.
+ * One song's AI tags, made on the phone.
  *
  * Generated class from Pigeon that represents data sent in messages.
  */

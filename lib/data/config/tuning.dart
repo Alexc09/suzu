@@ -25,7 +25,6 @@ part 'effects_tuning.dart';
 part 'library_tuning.dart';
 part 'long_mix_tuning.dart';
 part 'playback_tuning.dart';
-part 'saved_tags_import_tuning.dart';
 part 'tag_fix_tuning.dart';
 part 'trim_song_tuning.dart';
 
@@ -52,7 +51,6 @@ class Tuning {
     this.sound = const SoundTuning(),
     this.effects = const EffectsTuning(),
     this.playlistImport = const PlaylistImportTuning(),
-    this.savedTagsImport = const SavedTagsImportTuning(),
     this.backup = const BackupTuning(),
     this.car = const CarTuning(),
     this.library = const LibraryTuning(),
@@ -84,7 +82,6 @@ class Tuning {
   final SoundTuning sound;
   final EffectsTuning effects;
   final PlaylistImportTuning playlistImport;
-  final SavedTagsImportTuning savedTagsImport;
   final BackupTuning backup;
   final CarTuning car;
   final LibraryTuning library;
@@ -128,7 +125,6 @@ class Tuning {
       sound: SoundTuning._read(reader.section('sound')),
       effects: EffectsTuning._read(reader.section('effects')),
       playlistImport: PlaylistImportTuning._read(reader.section('playlistImport')),
-      savedTagsImport: SavedTagsImportTuning._read(reader.section('savedTagsImport')),
       backup: BackupTuning._read(reader.section('backup')),
       car: CarTuning._read(reader.section('car')),
       library: LibraryTuning._read(reader.section('library')),

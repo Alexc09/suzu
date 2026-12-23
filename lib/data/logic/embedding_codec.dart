@@ -15,7 +15,7 @@ const int _bytesPerFloat = 4;
 const int embeddingBytes = embeddingSize * _bytesPerFloat;
 
 /// Embeddings are stored as little-endian float32 bytes, in the database
-/// blob and (base64) in the saved-tags file.
+/// blob and in a backup's `embeddings.bin`.
 Uint8List encodeEmbedding(Float32List values) {
   final bytes = ByteData(values.length * _bytesPerFloat);
   for (var i = 0; i < values.length; i++) {

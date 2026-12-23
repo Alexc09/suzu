@@ -228,9 +228,6 @@
     "durationToleranceSeconds": 2,
     "maxFileMegabytes": 16
   },
-  "savedTagsImport": {
-    "maxFileMegabytes": 256
-  },
   "backup": {
     "keepCount": 10,
     "restoreDurationToleranceSeconds": 2,

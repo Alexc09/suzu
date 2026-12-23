@@ -1367,6 +1367,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Off. Android asks before each delete and each Undo. Allow this app in Media management (Samsung: Manage media).';
 
   @override
+  String get settingsDeleteWithoutAskingSuzuAsksSubtitle => 'Off. Suzu asks before each delete.';
+
+  @override
   String get settingsDeleteWithoutAskingOnSubtitle =>
       'Songs go to the phone’s trash without a pop-up. Undo still brings them back.';
 
@@ -1377,10 +1380,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsDeleteWithoutAskingTurnedOn =>
       'Delete without asking is on. Deleted songs still go to the phone’s trash.';
-
-  @override
-  String get settingsDeleteWithoutAskingTurnedOff =>
-      'Delete without asking is off. Android will ask before each delete.';
 
   @override
   String get settingsGroupAi => 'AI features';
@@ -1402,84 +1401,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAiOnSnack => 'AI features on';
-
-  @override
-  String get settingsImportTags => 'Import saved tags';
-
-  @override
-  String get settingsImportTagsSubtitle => 'Tags made on a computer, from a file you pick';
-
-  @override
-  String get settingsImporting => 'Importing tags…';
-
-  @override
-  String get settingsImportResultTitle => 'Tags imported';
-
-  @override
-  String settingsImportMatched(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs got tags.',
-      one: '1 song got tags.',
-      zero: 'No songs on this phone got tags.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String settingsImportUnmatched(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs in the file are not on this phone.',
-      one: '1 song in the file is not on this phone.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get settingsImportUnmatchedExamples => 'For example:';
-
-  @override
-  String settingsImportAmbiguous(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs in the file fit more than one song here, so they were left out.',
-      one: '1 song in the file fits more than one song here, so it was left out.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String settingsImportInvalid(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count entries in the file were damaged and skipped.',
-      one: '1 entry in the file was damaged and skipped.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String settingsImportKept(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs kept the tags made on this phone.',
-      one: '1 song kept the tags made on this phone.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get settingsImportNotTagsFile =>
-      'This file isn\'t a saved-tags file, or it is damaged. Nothing was changed.';
-
-  @override
-  String get settingsImportUnreadable => 'Couldn\'t read this file. Nothing was changed.';
 
   @override
   String get settingsGroupLook => 'Look';
@@ -5015,7 +4936,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shuffleSimilarityNoSongsAnalysed =>
-      'Needs song analysis. No songs are analysed yet. Import saved tags in Settings.';
+      'Needs song analysis. No songs are analysed yet. Start it in Settings.';
 
   @override
   String get shuffleSimilarityAnalysing =>
@@ -9090,6 +9011,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteFromPhone => 'Delete from phone';
+
+  @override
+  String deleteConfirmTitleOne(String title) {
+    return 'Delete “$title”?';
+  }
+
+  @override
+  String deleteConfirmTitleMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count songs?',
+      one: 'Delete this song?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteConfirmBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The songs go to the phone’s trash and stay there for 30 days.',
+      one: 'The song goes to the phone’s trash and stays there for 30 days.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteConfirmCancel => 'Cancel';
 
   @override
   String get deleteUndoDeleted => 'Deleted';

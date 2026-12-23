@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../selection/selectable_song_list.dart';
 
-/// "Delete from phone" (design tonal-select.js): moves the songs' files to Android's trash at
-/// once (no question) and shows the Undo. [place] is the list the delete came from, so a single
+/// "Delete from phone" (design tonal-select.js): moves the songs' files to Android's trash,
+/// with a question first unless Delete without asking is on, and shows the Undo. [place] is the list the delete came from, so a single
 /// song's Undo can sit where its row was; null when it came from outside a list (Now playing,
 /// the queue).
 typedef DeleteSongs =
