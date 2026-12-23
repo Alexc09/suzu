@@ -104,19 +104,30 @@ class _ArtistLine extends StatelessWidget {
   final String? speedBadge;
   final VoidCallback? onSpeedBadgeTap;
 
+  /// Design `.sp-badge.sm { margin-right: 6px }`.
+  static const double _badgeGap = 6;
+
   @override
   Widget build(BuildContext context) {
     final artistText = Text(artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
     final badge = speedBadge;
     final onTap = onSpeedBadgeTap;
     if (badge == null || onTap == null) return artistText;
-    return Row(
-      children: [
-        SpeedBadge(text: badge, onTap: onTap, size: SpeedBadgeSize.small),
-        // Design `.sp-badge.sm { margin-right: 6px }`.
-        const SizedBox(width: 6),
-        Flexible(child: artistText),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth - _badgeGap),
+            // At large text on a narrow phone the badge can be wider than the line.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SpeedBadge(text: badge, onTap: onTap, size: SpeedBadgeSize.small),
+            ),
+          ),
+          const SizedBox(width: _badgeGap),
+          Flexible(child: artistText),
+        ],
+      ),
     );
   }
 }
