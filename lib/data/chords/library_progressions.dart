@@ -8,13 +8,18 @@ import '../../platform/models.dart' show ChordModel;
 import '../config/tuning.dart';
 import 'chord_timeline.dart';
 import 'known_progressions.dart';
+import 'own_progression.dart' show isOwnProgressionId;
 import 'progression_finder.dart';
 import 'song_chords_codec.dart';
 
 /// The known progressions of every song with chords.
 @immutable
 class LibraryProgressions {
-  const LibraryProgressions({required this.namesBySongId, this.waitingSongIds = const {}});
+  const LibraryProgressions({
+    required this.namesBySongId,
+    this.waitingSongIds = const {},
+    this.ownIds = const {},
+  });
 
   static const LibraryProgressions none = LibraryProgressions(namesBySongId: {});
 
@@ -25,6 +30,12 @@ class LibraryProgressions {
   /// Songs with chords whose names are not worked out yet: nobody knows whether they have a name or
   /// not, so neither "is" nor "is not" may match them.
   final Set<int> waitingSongIds;
+
+  /// The ids of the user's own progressions.
+  final Set<String> ownIds;
+
+  /// The user deleted it, but a rule or filter still holds it.
+  bool isDeleted(String id) => isOwnProgressionId(id) && !ownIds.contains(id);
 
   bool hasChords(int songId) =>
       namesBySongId.containsKey(songId) || waitingSongIds.contains(songId);
@@ -46,11 +57,15 @@ class LibraryProgressions {
   bool operator ==(Object other) =>
       other is LibraryProgressions &&
       _equality.equals(other.namesBySongId, namesBySongId) &&
-      setEquals(other.waitingSongIds, waitingSongIds);
+      setEquals(other.waitingSongIds, waitingSongIds) &&
+      setEquals(other.ownIds, ownIds);
 
   @override
-  int get hashCode =>
-      Object.hash(_equality.hash(namesBySongId), Object.hashAllUnordered(waitingSongIds));
+  int get hashCode => Object.hash(
+    _equality.hash(namesBySongId),
+    Object.hashAllUnordered(waitingSongIds),
+    Object.hashAllUnordered(ownIds),
+  );
 }
 
 /// One saved chord result of a song on the phone, that the app can show.
@@ -68,9 +83,8 @@ typedef SavedProgressions = ({
   Set<String>? names,
 });
 
-/// The progressions of the chords each song shows: of its own pick, else of [setting], else of the
-/// other model (as `SongChordChoice.shown`).
-LibraryProgressions libraryProgressionsOf(
+/// The chord result that each song shows, by its id; see [libraryProgressionsOf].
+Map<int, SavedProgressions> shownChordsOf(
   Iterable<SavedProgressions> saved, {
   required ChordModel setting,
 }) {
@@ -80,7 +94,19 @@ LibraryProgressions libraryProgressionsOf(
       shown[result.songId] = result;
     }
   }
+  return shown;
+}
+
+/// The progressions of the chords each song shows: of its own pick, else of [setting], else of the
+/// other model (as `SongChordChoice.shown`).
+LibraryProgressions libraryProgressionsOf(
+  Iterable<SavedProgressions> saved, {
+  required ChordModel setting,
+  Set<String> ownIds = const {},
+}) {
+  final shown = shownChordsOf(saved, setting: setting);
   return LibraryProgressions(
+    ownIds: ownIds,
     namesBySongId: {
       for (final result in shown.values)
         if (result.isReady) result.songId: ?result.names,

@@ -4,6 +4,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../data/chords/chord_names.dart';
 import '../../../data/chords/chord_timeline.dart';
 import '../../../data/chords/long_song_chords.dart';
+import '../../../data/chords/own_progressions_repository.dart';
 import '../../../data/chords/progression_finder.dart';
 import '../../../data/chords/progression_numbers.dart';
 import '../../../data/chords/progression_times.dart';
@@ -24,7 +25,7 @@ final _longSongProvider = FutureProvider.autoDispose
     .family<({List<FoundProgression> found, List<FoundProgression> outsideKey}), int>(
       (ref, songId) => progressionsInBackground(
         ref.watch(_shownTimelineProvider(songId))!,
-        known: ref.watch(knownProgressionsProvider),
+        known: ref.watch(allProgressionsProvider),
         tuning: ref.watch(tuningProvider).chordProgressions,
       ),
     );
@@ -51,7 +52,7 @@ final songProgressionsProvider = Provider.autoDispose.family<List<FoundProgressi
 ) {
   final timeline = ref.watch(_shownTimelineProvider(songId));
   if (timeline == null) return null;
-  final known = ref.watch(knownProgressionsProvider);
+  final known = ref.watch(allProgressionsProvider);
   final stepNumbers = ref.watch(songStepNumbersProvider(songId));
   final found = isLongTimeline(timeline)
       ? ref.watch(_longSongProvider(songId)).value?.found
@@ -78,7 +79,7 @@ final progressionsOutsideKeyProvider = Provider.autoDispose.family<List<FoundPro
   if (isLongTimeline(timeline)) return ref.watch(_longSongProvider(songId)).value?.outsideKey;
   return progressionsOutsideKey(
     timeline,
-    known: ref.watch(knownProgressionsProvider),
+    known: ref.watch(allProgressionsProvider),
     tuning: ref.watch(tuningProvider).chordProgressions,
   );
 });

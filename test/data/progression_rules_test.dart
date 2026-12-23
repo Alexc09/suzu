@@ -41,6 +41,19 @@ void main() {
       expect(match(rule(SmartOp.isNot, ['axis'])), [2, 3]);
     });
 
+    test('a deleted own progression matches no song, also with "is not"', () {
+      List<int> match(SmartRule rule, {Set<String> ownIds = const {}}) => songIdsMatchingSmartRule(
+        rule,
+        library.withProgressions(LibraryProgressions(namesBySongId: names, ownIds: ownIds)),
+      );
+      expect(match(rule(SmartOp.isAny, ['own-1'])), isEmpty);
+      expect(match(rule(SmartOp.isNot, ['own-1'])), isEmpty);
+      expect(match(rule(SmartOp.isNot, ['own-1']), ownIds: {'own-1'}), [1, 2, 3]);
+      // The rest of the rule still counts.
+      expect(match(rule(SmartOp.isAny, ['own-1', 'axis'])), [1]);
+      expect(match(rule(SmartOp.isNot, ['own-1', 'axis'])), [2, 3]);
+    });
+
     test('the sheet lists the names songs have, with counts, and a picked one without songs', () {
       expect(smartValueCounts(SmartField.progression, library), hasLength(3));
       expect(

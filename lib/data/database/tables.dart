@@ -297,3 +297,18 @@ class SongProgressionResults extends Table {
     'FOREIGN KEY (song_id, model) REFERENCES song_chord_results (song_id, model) ON DELETE CASCADE',
   ];
 }
+
+/// The chord progressions the user made (schema v14; `lib/data/chords/own_progression.dart`).
+@DataClassName('OwnProgressionRow')
+class OwnProgressions extends Table {
+  /// "own-…": rules, filters and [SongProgressionResults] hold it.
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+
+  /// Always read and written whole (`ownStepsToJsonText`).
+  TextColumn get stepsJson => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
