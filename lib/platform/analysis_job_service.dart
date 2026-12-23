@@ -12,6 +12,11 @@ abstract interface class AnalysisJobService {
     required bool onlyWhileCharging,
   });
 
+  /// The user wants these songs analysed again: each gets a full analysis, also one that failed or
+  /// that waited for a fill-in only. Ends a pause. A failure stays noted until the song is
+  /// analysed, so after [cancel] it is as before.
+  Future<void> startAgain(List<int> mediaStoreIds, {required bool onlyWhileCharging});
+
   /// Adds fill-ins for songs that already have their tags: [languageIds] are sung songs that need
   /// their language, [tempoKeyIds] need BPM and key, [loudnessIds] need their loudness measured
   /// (imported songs too), [lengthIds] have no length, which only a whole analysis measures: their

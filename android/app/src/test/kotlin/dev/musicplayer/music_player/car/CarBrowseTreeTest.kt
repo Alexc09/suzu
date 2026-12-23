@@ -200,6 +200,15 @@ class CarBrowseTreeTest {
     }
 
     @Test
+    fun searchRowsShowSmartPlaylistsAfterTheUsersOwn() {
+        val library = CarTestKit.library(smartPlaylists = listOf(CarPlaylist(4, "Road songs", listOf(5))))
+        val rows = CarTestKit.tree(library).searchRows(CarSearch(library, "Favourites").search("road")).takeLast(2)
+
+        assertEquals(listOf(CarMediaId.Playlist(9).text, CarMediaId.SmartPlaylist(4).text), rows.map { it.mediaId })
+        assertEquals(rows[0].mediaMetadata.extras.toString(), rows[1].mediaMetadata.extras.toString())
+    }
+
+    @Test
     fun searchRowsAreGroupedAsSongsArtistsAndPlaylists() {
         val library = CarTestKit.library()
         val rows = CarTestKit.tree(library).searchRows(CarSearch(library, "Favourites").search("road"))

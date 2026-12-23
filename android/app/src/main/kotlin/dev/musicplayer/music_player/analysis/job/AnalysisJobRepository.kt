@@ -112,8 +112,11 @@ class AnalysisJobRepository(
     /** The song the worker of this process took last. */
     private var takenSong: Long? = null
 
-    /** The file of [takenSong] changed since the worker took it: what comes out is not that file's. */
-    private var hasTakenSongChanged = false
+    /**
+     * What comes out of [takenSong] is not wanted any more: its file changed since the worker took it, or a full
+     * analysis is wanted and it was taken for a fill-in.
+     */
+    private var isTakenSongOutdated = false
 
     /** The state when it has a next song. Null ends the worker ([isWorkerEnding]); no song can slip in between. */
     @Synchronized
@@ -122,16 +125,23 @@ class AnalysisJobRepository(
         val next = AnalysisJobPlan.next(state)
         isWorkerEnding = next == null
         takenSong = next
-        hasTakenSongChanged = false
+        isTakenSongOutdated = false
         return if (isWorkerEnding) null else state
     }
 
-    private fun isOfOldFile(mediaStoreId: Long) = hasTakenSongChanged && mediaStoreId == takenSong
+    private fun isOutdated(mediaStoreId: Long) = isTakenSongOutdated && mediaStoreId == takenSong
+
+    /** See [AnalysisJobPlan.addAgain]. */
+    @Synchronized
+    fun startAgain(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean) {
+        if (takenSong in mediaStoreIds && takenSong in mutableState.value.fillIn) isTakenSongOutdated = true
+        update { AnalysisJobPlan.addAgain(it, mediaStoreIds, onlyWhileCharging) }
+    }
 
     /** See [AnalysisJobPlan.songFilesChanged]; also drops results of the old files when the sound is another one. */
     @Synchronized
     fun songFilesChanged(mediaStoreIds: List<Long>, isSoundSame: Boolean) {
-        if (takenSong in mediaStoreIds) hasTakenSongChanged = true
+        if (takenSong in mediaStoreIds) isTakenSongOutdated = true
         // The note of a process that died on the old file.
         storage.songAtWork?.songId?.let { if (it in mediaStoreIds && it != takenSong) storage.songAtWork = null }
         if (!isSoundSame) confirmResults(mediaStoreIds)
@@ -139,12 +149,12 @@ class AnalysisJobRepository(
     }
 
     /**
-     * The song could not be analysed ([AnalysisJobPlan.finished]). False when its file changed meanwhile: then it
+     * The song could not be analysed ([AnalysisJobPlan.finished]). False when it is outdated ([isTakenSongOutdated]): then it
      * says nothing about the song, which stays in the queue if it is there.
      */
     @Synchronized
     fun markFailed(mediaStoreId: Long, isRetriedAtStart: Boolean): Boolean {
-        if (isOfOldFile(mediaStoreId)) return false
+        if (isOutdated(mediaStoreId)) return false
         update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = true, isRetriedAtStart = isRetriedAtStart) }
         return true
     }
@@ -155,7 +165,7 @@ class AnalysisJobRepository(
      * out empty; they are left out of [encoded] and not tried again in this app build. [measured]: what
      * the song says about this phone's speed, if anything. [alsoSave] keeps what else goes with it.
      *
-     * False, and nothing saved, when the song's file changed meanwhile. Throws an IOException when the result can't be
+     * False, and nothing saved, when the result is outdated ([isTakenSongOutdated]). Throws an IOException when the result can't be
      * written; the song then stays in the queue.
      */
     @Synchronized
@@ -167,7 +177,7 @@ class AnalysisJobRepository(
         measured: MeasuredSong? = null,
         alsoSave: () -> Unit = {},
     ): Boolean {
-        if (isOfOldFile(mediaStoreId)) return false
+        if (isOutdated(mediaStoreId)) return false
         (if (isFillIn) fillInInbox else inbox).write(mediaStoreId, encoded)
         alsoSave()
         mutableWaiting.value = waitingCounts()

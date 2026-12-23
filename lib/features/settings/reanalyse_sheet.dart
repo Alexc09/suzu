@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,14 +17,22 @@ import 'app_settings.dart';
 import 'app_settings_view_model.dart';
 import 'settings_parts.dart';
 
-/// What the Re-analyse sheet counts: songs it analyses again (tagged on the phone) and songs
-/// with tag fixes of their own.
+/// What the Re-analyse sheet counts: songs it analyses again and songs with tag fixes of their
+/// own.
 typedef ReanalyseCounts = ({int songCount, int fixCount});
 
 final reanalyseCountsProvider = FutureProvider.autoDispose<ReanalyseCounts>((ref) async {
-  final queries = ref.watch(databaseProvider).analysisQueries;
-  final ids = await queries.presentPhoneAnalysedMediaStoreIds();
-  return (songCount: ids.length, fixCount: await queries.songsWithTagFixesCount());
+  final db = ref.watch(databaseProvider);
+  final changes = db
+      .tableUpdates(
+        TableUpdateQuery.onAllTables([db.songs, db.songAnalysis, db.labelFixes, db.tagFamilyFixes]),
+      )
+      .listen((_) => ref.invalidateSelf());
+  ref.onDispose(() => unawaited(changes.cancel()));
+  return (
+    songCount: await ref.watch(analysisControlsProvider).reanalysableSongCount(),
+    fixCount: await db.analysisQueries.songsWithTagFixesCount(),
+  );
 });
 
 /// Settings › AI features › "Re-analyse library" (design `openReanalyse`,
@@ -37,17 +48,19 @@ Future<void> confirmReanalyse(BuildContext context, WidgetRef ref) async {
   final hostContext = Navigator.of(context).context;
   final controls = ref.read(analysisControlsProvider);
   // A user who chose "Not now" at setup starts analysis as "Start song analysis" would.
-  if (ref.read(appSettingsProvider).analysisStart == AnalysisStart.notNow) {
-    await ref.read(analysisSettingsProvider.notifier).start();
-  }
-  await controls.reanalyseAll();
+  final analysisSettings = ref.read(analysisSettingsProvider.notifier);
+  final wasNotNow = ref.read(appSettingsProvider).analysisStart == AnalysisStart.notNow;
+  if (wasNotNow) await analysisSettings.start();
+  final hasEndedPause = await controls.reanalyseAll();
   if (!hostContext.mounted) return;
   showAppSnackBar(
     hostContext,
     message: l10n.settingsReanalyseStarted,
     actionLabel: l10n.settingsReanalyseStop,
     onUndo: () async {
-      await controls.stopReanalysis();
+      // First, so nothing is queued again.
+      if (wasNotNow) await analysisSettings.undoStart();
+      await controls.stopReanalysis(isPausedAgain: hasEndedPause);
       if (hostContext.mounted) {
         showAppSnackBar(hostContext, message: l10n.settingsReanalyseStopped);
       }
@@ -63,6 +76,8 @@ class ReanalyseSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final counts = ref.watch(reanalyseCountsProvider).value;
+    // The library can get empty while the sheet is open.
+    final hasNoSongs = counts?.songCount == 0;
     final analysisStart = ref.watch(appSettingsProvider.select((s) => s.analysisStart));
     ref.watch(analysisSettingsProvider);
     final isChargingOnly = ref
@@ -70,19 +85,22 @@ class ReanalyseSheet extends ConsumerWidget {
         .isChargingOnly(analysisStart);
     return BottomSheetFrame(
       title: l10n.settingsReanalyseTitle,
-      subtitle: counts == null ? null : l10n.settingsReanalyseBody(counts.songCount),
-      footer: SheetActions(gap: AppSpacing.md, children: [
-            PillButton(
-              label: l10n.settingsReanalyseCancel,
-              style: PillButtonStyle.tonal,
-              onPressed: () => Navigator.of(context).pop(false),
-            ),
-            PillButton(
-              label: l10n.settingsReanalyseConfirm,
-              icon: AppIcons.restartAlt,
-              onPressed: () => Navigator.of(context).pop(true),
-            ),
-          ]),
+      subtitle: counts == null || hasNoSongs ? null : l10n.settingsReanalyseBody(counts.songCount),
+      footer: SheetActions(
+        gap: AppSpacing.md,
+        children: [
+          PillButton(
+            label: l10n.settingsReanalyseCancel,
+            style: PillButtonStyle.tonal,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          PillButton(
+            label: l10n.settingsReanalyseConfirm,
+            icon: AppIcons.restartAlt,
+            onPressed: hasNoSongs ? null : () => Navigator.of(context).pop(true),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

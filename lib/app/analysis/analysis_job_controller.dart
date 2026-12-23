@@ -102,13 +102,18 @@ class AnalysisJobController implements AnalysisProgressSource {
   }
 
   /// Follows the user's choice: queues the songs without tags or length, or stops the job.
-  Future<void> apply(AnalysisWish wish) => _serial(() async {
+  Future<void> apply(AnalysisWish wish) => _serial(() {
     _wish = wish;
-    switch (wish) {
+    return _queueWished();
+  });
+
+  /// Part of [_serial] work.
+  Future<void> _queueWished() async {
+    switch (_wish) {
       case AnalysisWish.aiOff || AnalysisWish.notNow:
         await _service.cancel();
       case AnalysisWish.onlyWhileCharging || AnalysisWish.now:
-        final onlyWhileCharging = wish == AnalysisWish.onlyWhileCharging;
+        final onlyWhileCharging = _wish == AnalysisWish.onlyWhileCharging;
         final cutOffIds = await _cutOffSongIds();
         await _service.start([
           for (final id in await _queries.presentMediaStoreIdsWithoutAnalysis())
@@ -121,7 +126,7 @@ class AnalysisJobController implements AnalysisProgressSource {
     // shows as soon as the job runs (R1-A05).
     if (!_isDisposed) _status = await _service.status();
     _publish();
-  });
+  }
 
   /// Songs tagged on the phone whose language or BPM/key came from an older detector (or none),
   /// and tagged songs of either source whose loudness came from an older meter (or none); also
@@ -181,26 +186,42 @@ class AnalysisJobController implements AnalysisProgressSource {
 
   Future<void> pause() => _service.pause();
 
-  /// Settings' "Re-analyse library": queues every present song tagged on the phone, so new
-  /// results replace the old guesses (the user's fixes are kept apart and always win). Nothing
-  /// is queued unless the user wants analysis now or while charging.
-  Future<void> reanalyseAll() => _serial(() async {
-    if (_wish case AnalysisWish.now || AnalysisWish.onlyWhileCharging) {
-      await _service.start(
-        await _queries.presentPhoneAnalysedMediaStoreIds(),
-        onlyWhileCharging: _wish == AnalysisWish.onlyWhileCharging,
-      );
-      if (!_isDisposed) _status = await _service.status();
-      _publish();
-    }
+  /// The songs that [reanalyseAll] queues: every present song but those with imported tags, which
+  /// a phone analysis never replaces, and those whose save was cut off.
+  Future<List<int>> _idsToReanalyse() async {
+    final cutOffIds = await _cutOffSongIds();
+    return [
+      for (final id in await _queries.presentMediaStoreIdsToReanalyse())
+        if (!cutOffIds.contains(id)) id,
+    ];
+  }
+
+  Future<int> reanalysableSongCount() async => (await _idsToReanalyse()).length;
+
+  /// Settings' "Re-analyse library": queues every song that can be analysed, also those that failed
+  /// before, so new results replace the old guesses (the user's fixes are kept apart and always
+  /// win). Ends a pause: true when there was one, for [stopReanalysis]. Nothing is queued unless
+  /// the user wants analysis now or while charging.
+  Future<bool> reanalyseAll() => _serial(() async {
+    if (_wish != AnalysisWish.now && _wish != AnalysisWish.onlyWhileCharging) return false;
+    final before = await _service.status();
+    await _service.startAgain(
+      await _idsToReanalyse(),
+      onlyWhileCharging: _wish == AnalysisWish.onlyWhileCharging,
+    );
+    if (!_isDisposed) _status = await _service.status();
+    _publish();
+    return before.activity == AnalysisJobActivity.paused;
   });
 
   /// Cancel of [reanalyseAll]: stops the job (songs it did not reach keep their tags), then
-  /// queues the songs without tags again as [apply] does.
-  Future<void> stopReanalysis() async {
-    await _serial(_service.cancel);
-    await apply(_wish);
-  }
+  /// queues what [apply] does, paused again when [isPausedAgain].
+  Future<void> stopReanalysis({required bool isPausedAgain}) => _serial(() async {
+    await _service.cancel();
+    // Before any song is queued, so none starts.
+    if (isPausedAgain) await _service.pause();
+    await _queueWished();
+  });
 
   Future<void> resume() => _service.resume();
 
@@ -329,7 +350,7 @@ class AnalysisJobController implements AnalysisProgressSource {
   }
 
   /// Runs [work] after every earlier one. The caller gets its error; the next ones still run.
-  Future<void> _serial(Future<void> Function() work) {
+  Future<T> _serial<T>(Future<T> Function() work) {
     final run = _queue.then((_) => work());
     _queue = run.then<void>((_) {}, onError: (_) {});
     return run;

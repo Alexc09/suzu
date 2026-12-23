@@ -12,7 +12,10 @@ data class AnalysisJobState(
      * it. Every other pending song gets a full analysis for its tags.
      */
     val fillIn: Map<Long, Int> = emptyMap(),
-    /** Songs whose full analysis failed in app build [failuresBuild]; not queued again in that build. */
+    /**
+     * Songs whose full analysis failed in app build [failuresBuild]; not queued again in that build, unless the
+     * user asks for it ([AnalysisJobPlan.addAgain]). Such a song stays here until it is analysed.
+     */
     val failed: Set<Long> = emptySet(),
     /**
      * Parts ([SongPart] mask) that failed or came out empty (Whisper or the BPM/key detector gave
@@ -101,6 +104,25 @@ object AnalysisJobPlan {
     }
 
     /**
+     * The user wants [ids] analysed again: each waits for a full analysis afterwards, also a song that failed,
+     * one that waited for a fill-in only, and one whose result was not taken yet. Ends a pause. What failed
+     * stays noted until the song is done, so [cancel] leaves it as it was.
+     */
+    fun addAgain(state: AnalysisJobState, ids: List<Long>, onlyWhileCharging: Boolean): AnalysisJobState {
+        val waitingFullAnalysis = state.pending.filterNot { it in state.fillIn }.toHashSet()
+        val fresh = ids.distinct().filter { it !in waitingFullAnalysis }
+        val withoutFillIns = remove(state, fresh)
+        val isNewRun = waitingFullAnalysis.isEmpty()
+        return withoutFillIns.copy(
+            pending = withoutFillIns.pending + fresh,
+            doneCount = if (isNewRun) 0 else state.doneCount,
+            totalCount = (if (isNewRun) 0 else state.totalCount) + fresh.size,
+            onlyWhileCharging = onlyWhileCharging,
+            isPaused = false,
+        )
+    }
+
+    /**
      * Adds fill-ins: songs that have their tags but miss [SongPart.LANGUAGE] ([languageIds]),
      * [SongPart.TEMPO_KEY] ([tempoKeyIds]) or [SongPart.LOUDNESS] ([loudnessIds]; also songs with
      * imported tags). Songs without a length ([lengthIds]) get every part again: that decodes the whole song,
@@ -178,7 +200,11 @@ object AnalysisJobPlan {
             fillIn = state.fillIn - id,
             doneCount = if (isFillIn) state.doneCount else state.doneCount + 1,
             fillInDoneCount = if (isFillIn) state.fillInDoneCount + 1 else state.fillInDoneCount,
-            failed = if (hasFailed && !isFillIn) state.failed + id else state.failed,
+            failed = when {
+                isFillIn -> state.failed
+                hasFailed -> state.failed + id
+                else -> state.failed - id
+            },
             failedParts = if (newlyFailedParts == 0) state.failedParts
             else state.failedParts + (id to ((state.failedParts[id] ?: 0) or newlyFailedParts)),
             retryAtStart = if (hasFailed && isRetriedAtStart) state.retryAtStart + id else state.retryAtStart - id,
@@ -205,8 +231,8 @@ object AnalysisJobPlan {
 
     /**
      * Failures belong to one app build: after an update (a fix may have arrived) every failed song
-     * and part is tried once more. Within a build only [allowRetriesAtStart] and [songFilesChanged] let
-     * songs be tried again.
+     * and part is tried once more. Within a build only [allowRetriesAtStart], [songFilesChanged] and [addAgain]
+     * let songs be tried again.
      */
     fun forgetFailuresOfOtherBuilds(state: AnalysisJobState, build: Long): AnalysisJobState =
         if (state.failuresBuild == build) state

@@ -24,6 +24,7 @@ object CarTestKit {
         recentSongIds: List<Long> = listOf(3, 1),
         isAiOn: Boolean = true,
         mixes: List<CarMix> = listOf(CarMix("Calm · Glass Harbour, Ember Road & more", listOf(3, 2), id = 6, name = "Calm")),
+        smartPlaylists: List<CarPlaylist> = listOf(CarPlaylist(4, "Calm evenings", listOf(5, 3))),
     ) = CarLibrary(
         // In the app's order: by album, each in track order; the song without an album last.
         songs = listOf<Long>(3, 5, 1, 2, 4).map { id -> songs.first { it.id == id } },
@@ -31,7 +32,7 @@ object CarTestKit {
         recentLimit = 50,
         favouriteSongIds = listOf(2),
         playlists = listOf(CarPlaylist(9, "Road trip", listOf(2, 3, 2, 1))),
-        smartPlaylists = listOf(CarPlaylist(4, "Calm evenings", listOf(5, 3))),
+        smartPlaylists = smartPlaylists,
         mixes = mixes,
         // In the app's order: folders by song count, artists by song count then name, songs by title.
         folders = listOf(CarFolder("Music", "Anime/OST", listOf(2, 1, 5)), CarFolder("Music", "", listOf(4, 3))),

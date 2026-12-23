@@ -85,4 +85,36 @@ class CarSearchTest {
         assertEquals(VoiceMatch.Songs(listOf(2L)), search.resolve(song))
         assertEquals(VoiceMatch.List(CarMediaId.Playlist(9)), search.resolve(playlist))
     }
+
+    private fun voicePlaylist(name: String, library: CarLibrary = CarTestKit.library()) =
+        CarSearch(library, "Favourites").resolve(VoiceRequest(name, VoiceRequest.Focus.PLAYLIST, playlist = name))
+
+    @Test
+    fun smartPlaylistsAreFoundLikeOtherPlaylists() {
+        val calmEvenings = VoiceMatch.List(CarMediaId.SmartPlaylist(4))
+
+        assertEquals(calmEvenings, voicePlaylist("calm evenings"))
+        assertEquals(calmEvenings, voicePlaylist("evenings"))
+        assertEquals(calmEvenings, search.resolve(VoiceRequest("calm evenings")))
+        assertEquals(calmEvenings, search.resolve(VoiceRequest("evenings")))
+    }
+
+    @Test
+    fun smartPlaylistsAreNotFoundWhileTheAiFeaturesAreOff() {
+        val library = CarTestKit.library(isAiOn = false)
+
+        assertNull(voicePlaylist("calm evenings", library))
+        assertTrue(CarSearch(library, "Favourites").search("calm").isEmpty)
+    }
+
+    @Test
+    fun aNormalPlaylistWinsOverASmartOneOfTheSameMatch() {
+        fun library(vararg smart: String) =
+            CarTestKit.library(smartPlaylists = smart.mapIndexed { i, name -> CarPlaylist(20L + i, name, listOf(5)) })
+
+        assertEquals(VoiceMatch.List(CarMediaId.Playlist(9)), voicePlaylist("road trip", library("Road trip")))
+        assertEquals(VoiceMatch.List(CarMediaId.Playlist(9)), voicePlaylist("road", library("Road songs")))
+        // The whole name is the better match.
+        assertEquals(VoiceMatch.List(CarMediaId.SmartPlaylist(20)), voicePlaylist("road", library("Road")))
+    }
 }

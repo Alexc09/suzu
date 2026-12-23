@@ -524,6 +524,12 @@ abstract class AnalysisHostApi {
   @async
   void startJob(List<int> mediaStoreIds, bool onlyWhileCharging);
 
+  /// The user wants these songs analysed again: each gets a full analysis, also one that failed or
+  /// that waited for a fill-in only. Ends a pause. A failure stays noted until the song is
+  /// analysed, so after [cancelJob] it is as before. [onlyWhileCharging] as in [startJob].
+  @async
+  void startJobAgain(List<int> mediaStoreIds, bool onlyWhileCharging);
+
   /// Adds fill-ins for songs that already have their tags: [languageIds] are sung songs that
   /// need their language, [tempoKeyIds] need BPM and key. [lengthIds] have no length: only a whole
   /// analysis measures it, so they get one. Skips songs as [startJob] does.
