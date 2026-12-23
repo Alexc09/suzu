@@ -39,6 +39,8 @@ class KnownProgression {
     this.hasUsualName = true,
     this.isChain = false,
     this.bars,
+    this.ownName,
+    this.ownNumbers,
   });
 
   /// Its id: what songs, filters and rules store. With a usual name, the words are in the ARB file
@@ -50,8 +52,8 @@ class KnownProgression {
   final bool hasUsualName;
 
   /// The same for all entries with one name. It decides no names, so it is not part of
-  /// `progressionRulesKey`.
-  final ProgressionGroup group;
+  /// `progressionRulesKey`. Null for the user's own.
+  final ProgressionGroup? group;
 
   /// In the order it is usually written. The other starting points are the same loop.
   final List<KnownStep> steps;
@@ -62,8 +64,16 @@ class KnownProgression {
   /// How long each step lasts in relation to the others; null: any length.
   final List<int>? bars;
 
+  /// The user's words for one of their own (`own_progression.dart`); null for one of the file.
+  final String? ownName;
+
+  /// The steps of an own one as the user typed them.
+  final String? ownNumbers;
+
+  bool get isOwn => ownName != null;
+
   /// "1-5-6-4".
-  String get numbers => steps.map((step) => stepNumber(step.semitones)).join('-');
+  String get numbers => ownNumbers ?? steps.map((step) => stepNumber(step.semitones)).join('-');
 }
 
 /// Reads the known progressions.

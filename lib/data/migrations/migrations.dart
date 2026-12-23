@@ -25,7 +25,8 @@ import '../queries/unusable_tempo_keys.dart';
 /// - 11: the `song_progression_results` table. It starts empty: the app fills it in the background.
 /// - 12: same tables; tempos and keys the phone made up for silent songs are cleared.
 /// - 13: `songs.guessed_duration_ms` (Android's own length of a file, where Suzu measured another).
-const int currentSchemaVersion = 13;
+/// - 14: the `own_progressions` table.
+const int currentSchemaVersion = 14;
 
 /// Builds the migration strategy for [db].
 ///
@@ -51,6 +52,7 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
       if (from < 11) await migrator.createTable(db.songProgressionResults);
       if (from < 12) await clearUnusableTempoKeys(db);
       if (from < 13) await _addGuessedLength(db, migrator);
+      if (from < 14) await migrator.createTable(db.ownProgressions);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');

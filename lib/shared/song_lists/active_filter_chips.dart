@@ -13,7 +13,7 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/soft_buttons.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/chords/library_progressions_repository.dart';
-import '../../data/providers.dart' show knownProgressionsProvider;
+import '../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
 import '../../data/logic/song_filter.dart';
 import 'filter_sheet.dart';
 import 'filter_words.dart';
@@ -81,7 +81,7 @@ class ActiveFilterChips extends ConsumerWidget {
       if (selection.bpm case final range?)
         (tempoRangeText(l10n, range, bounds ?? const BpmRange(0, 0)), () => notifier.setBpm(null)),
     ];
-    final knownProgressions = ref.watch(knownProgressionsProvider);
+    final progressions = ref.watch(allProgressionsProvider);
     // The chips wrap onto more lines instead of scrolling sideways, so every filter and "Clear
     // all" show with the page's side margin (review R2-G05).
     return Padding(
@@ -98,10 +98,8 @@ class ActiveFilterChips extends ConsumerWidget {
             ),
           for (final id in selection.progressions)
             ActiveFilterChip(
-              label: progressionLine(l10n, id, knownProgressions),
-              removeLabel: l10n.libraryFilterRemove(
-                spokenProgressionLine(l10n, id, knownProgressions),
-              ),
+              label: progressionLine(l10n, id, progressions),
+              removeLabel: l10n.libraryFilterRemove(spokenProgressionLine(l10n, id, progressions)),
               onRemove: () => notifier.toggleProgression(id),
             ),
           ClearFiltersButton(
@@ -126,17 +124,21 @@ class NoSongsMatchFilters extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final undo = ref.watch(inListUndoProvider);
-    final waitMessage = ref.watch(scope.filter.select((filter) => filter.progressions.isNotEmpty))
-        ? progressionsWaitMessage(
+    final picked = ref.watch(scope.filter.select((filter) => filter.progressions));
+    final progressions = picked.isEmpty ? null : ref.watch(libraryProgressionsProvider).value;
+    final progressionMessage = progressions == null
+        ? null
+        : picked.every(progressions.isDeleted)
+        ? l10n.progressionDeletedFilter
+        : progressionsWaitMessage(
             l10n,
-            ref.watch(libraryProgressionsProvider).value?.waitingSongIds.length ?? 0,
+            progressions.waitingSongIds.length,
             hasFailed: ref.watch(hasProgressionsFailedProvider),
-          )
-        : null;
+          );
     final message = EmptyState(
       icon: AppIcons.filterListOff,
       title: l10n.libraryFilterEmptyTitle,
-      message: waitMessage ?? l10n.libraryFilterEmptyText,
+      message: progressionMessage ?? l10n.libraryFilterEmptyText,
       actions: [
         PillButton(
           label: l10n.libraryFilterClearFilters,

@@ -23,6 +23,7 @@ import '../features/settings/playback/playback_settings_view_model.dart';
 import '../platform/providers.dart';
 import 'analysis/analysis_wiring.dart';
 import 'car/car_library_sync.dart';
+import 'feature_tour/feature_tour_page.dart';
 import 'rescue/song_rescue_flow.dart';
 import 'shell/app_shell.dart';
 import 'wiring/auto_backup.dart';
@@ -70,9 +71,9 @@ class AppGate extends ConsumerWidget {
   const AppGate({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _OpenRequests(child: _page(ref));
+  Widget build(BuildContext context, WidgetRef ref) => _OpenRequests(child: _page(context, ref));
 
-  Widget _page(WidgetRef ref) {
+  Widget _page(BuildContext context, WidgetRef ref) {
     final isOnboardingFinished = ref.watch(
       appSettingsProvider.select((settings) => settings.isOnboardingFinished),
     );
@@ -86,11 +87,25 @@ class AppGate extends ConsumerWidget {
       return OnboardingFlow(
         folderStep: (context, {required header, required continueLabel, required onSaved}) =>
             MusicFolderPickerStep(header: header, continueLabel: continueLabel, onSaved: onSaved),
-        onFinished: (choice) =>
-            ref.read(appSettingsProvider.notifier).finishOnboarding(_analysisStart(choice)),
+        onFinished: (choice) => _finishOnboarding(context, ref, choice),
       );
     }
     return const _MainShell();
+  }
+
+  /// The feature tour opens here only, so it comes once, right after a first start, and never for
+  /// somebody who updates the app. Nothing about it is saved: closed in the middle, it is over.
+  Future<void> _finishOnboarding(
+    BuildContext context,
+    WidgetRef ref,
+    OnboardingAnalysisChoice choice,
+  ) async {
+    // A second tap on Done while the first one is still at work.
+    if (ref.read(appSettingsProvider).isOnboardingFinished) return;
+    await ref.read(appSettingsProvider.notifier).finishOnboarding(_analysisStart(choice));
+    if (context.mounted) {
+      unawaited(Navigator.of(context).push(FeatureTourPage.route(context)));
+    }
   }
 }
 

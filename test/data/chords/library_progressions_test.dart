@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
@@ -34,11 +36,16 @@ class _ThrowsOnce extends KnownProgression {
         ],
       );
 
-  /// The first read is for the key of the rules.
-  int _reads = 0;
+  /// The key of the rules is worked out here, the songs in another isolate.
+  final SendPort _here = Isolate.current.controlPort;
+  bool _hasBroken = false;
 
   @override
-  bool get isChain => ++_reads == 2 ? throw StateError('broken') : false;
+  bool get isChain {
+    if (_hasBroken || Isolate.current.controlPort == _here) return false;
+    _hasBroken = true;
+    throw StateError('broken');
+  }
 }
 
 const _tuning = ChordProgressionTuning();
@@ -168,7 +175,7 @@ void main() {
     await seedChords(db, ids[0], _axis);
     await repository().bringUpToDate();
     final seen = <LibraryProgressions>[];
-    final subscription = repository().watch(ChordModel.fast).listen(seen.add);
+    final subscription = repository().watch(ChordModel.fast, const []).listen(seen.add);
     addTearDown(subscription.cancel);
     Future<void> hideSong(int id) async {
       await db.customUpdate('UPDATE songs SET is_missing = 1 WHERE id = $id', updates: {db.songs});

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
+import 'package:music_player/data/chords/own_progressions_repository.dart';
 import 'package:music_player/data/chords/progression_numbers.dart';
 import 'package:music_player/data/chords/progression_times.dart';
 import 'package:music_player/data/database/enums.dart';
@@ -21,6 +22,7 @@ import 'package:music_player/features/now_playing/chords/playing_chord.dart';
 import 'package:music_player/features/now_playing/chords/song_progressions.dart';
 
 import '../../core/ui_test_kit.dart';
+import '../../data/chords/library_progressions_kit.dart';
 import '../../data/chords/progression_test_kit.dart';
 import 'chords_test_kit.dart';
 
@@ -275,6 +277,7 @@ void main() {
         ProviderScope(
           overrides: [
             progressionTimesProvider.overrideWith((ref, songId) => progressionTimes),
+            allProgressionsProvider.overrideWithValue(realKnownProgressions),
             songStepNumbersProvider.overrideWith((ref, songId) => SongStepNumbers.of(timeline)),
             playingChordStartProvider.overrideWith2((_) => _FirstChordPlays()),
           ],

@@ -1,7 +1,10 @@
 import '../config/tuning.dart';
 import 'chord_timeline.dart';
 import 'known_progressions.dart';
+import 'own_progression.dart' show isSameLoop;
 import 'progression_steps.dart';
+
+part 'own_progression_finder.dart';
 
 /// Raise it when a change can give a song other names: the stored ones are then worked out again
 /// (`library_progressions.dart`). Besides this file, these decide the names:
@@ -24,6 +27,8 @@ class FoundProgression {
     required this.name,
     required this.share,
     required this.stretches,
+    this.isWellKnown = false,
+    this.commonLoopId,
   });
 
   final List<ProgressionStep> steps;
@@ -32,6 +37,16 @@ class FoundProgression {
   /// without a usual name has an id too ([KnownProgression.hasUsualName]).
   final String? name;
 
+  /// It has a usual name, also when it is not sure which.
+  final bool isWellKnown;
+
+  /// For one of the user's own: the id of the common loop without a name that it is too. Rules and
+  /// filters on that one keep their songs.
+  final String? commonLoopId;
+
+  /// What rules and filters go by.
+  Iterable<String> get ids => [?name, ?commonLoopId];
+
   /// The part of the song's time with chords that it covers, 0 to 1.
   final double share;
 
@@ -39,8 +54,14 @@ class FoundProgression {
   final List<SongStretch> stretches;
 
   /// The same loop, written from another of its steps.
-  FoundProgression withSteps(List<ProgressionStep> steps) =>
-      FoundProgression(steps: steps, name: name, share: share, stretches: stretches);
+  FoundProgression withSteps(List<ProgressionStep> steps) => FoundProgression(
+    steps: steps,
+    name: name,
+    share: share,
+    stretches: stretches,
+    isWellKnown: isWellKnown,
+    commonLoopId: commonLoopId,
+  );
 }
 
 const int _shortestLoop = 3;
@@ -50,7 +71,7 @@ const int _longestLoop = 8;
 const int _minRounds = 2;
 
 /// A stretch of a chain, such as the circle of fifths, has at least this many chords.
-const int _minChainSteps = 5;
+const int minChainSteps = 5;
 
 /// A shorter loop, or one with a name, wins when it covers nearly as much as the best one: the longer
 /// one is then mostly the same loop with a change at the end.
@@ -64,12 +85,20 @@ const double _aboutAsLikely = 0.7;
 const double _barsTolerance = 0.07;
 
 /// The progressions of a song, the one that covers most of it first; at most two, and none when they
-/// do not cover enough of the song or its key is not known. [known] in the order of preference.
+/// do not cover enough of the song or its key is not known. [known] in the order of preference; the user's
+/// own only name what the others leave without a usual name.
 List<FoundProgression> findProgressions(
   ChordTimeline timeline, {
   required List<KnownProgression> known,
   required ChordProgressionTuning tuning,
-}) => _progressionsOf(timeline, known: known, tuning: tuning, keepsOutsideKey: false);
+}) {
+  final own = known.where((progression) => progression.isOwn).toList();
+  final others = known.where((progression) => !progression.isOwn).toList();
+  final found = _progressionsOf(timeline, known: others, tuning: tuning, keepsOutsideKey: false);
+  return own.isEmpty
+      ? found
+      : withOwnProgressions(timeline, found: found, own: own, others: others, tuning: tuning);
+}
 
 /// The loops that repeat often enough to show, but that [findProgressions] leaves out because not all
 /// of their chords fit the song's key. Empty when it finds any that do.
@@ -78,7 +107,12 @@ List<FoundProgression> progressionsOutsideKey(
   required List<KnownProgression> known,
   required ChordProgressionTuning tuning,
 }) => findProgressions(timeline, known: known, tuning: tuning).isEmpty
-    ? _progressionsOf(timeline, known: known, tuning: tuning, keepsOutsideKey: true)
+    ? _progressionsOf(
+        timeline,
+        known: known.where((progression) => !progression.isOwn).toList(),
+        tuning: tuning,
+        keepsOutsideKey: true,
+      )
     : const [];
 
 List<FoundProgression> _progressionsOf(
@@ -123,14 +157,17 @@ List<FoundProgression> _progressionsOf(
       steps: shown.steps,
       name: shown.name,
       share: share,
-      stretches: [
-        for (final run in best.runs)
-          (start: parts[run.part][run.from].start, end: parts[run.part][run.end - 1].end),
-      ],
+      isWellKnown: shown.isKnown,
+      stretches: _stretchesOf(parts, best.runs),
     ),
     rest: _without(parts, best.runs),
   );
 }
+
+List<SongStretch> _stretchesOf(List<List<SongStep>> parts, List<_Run> runs) => [
+  for (final run in runs)
+    (start: parts[run.part][run.from].start, end: parts[run.part][run.end - 1].end),
+];
 
 Duration _lengthOf(Iterable<SongStep> steps) =>
     steps.fold(Duration.zero, (sum, step) => sum + step.length);
@@ -307,7 +344,7 @@ _Cover? _bestOf(
   final chains = [
     for (final progression in known)
       if (progression.hasUsualName && progression.isChain)
-        _coverOf(parts, progression.steps, known, minSteps: _minChainSteps, isChain: true),
+        _coverOf(parts, progression.steps, known, minSteps: minChainSteps, isChain: true),
   ];
   return _pick([?named, ...chains]);
 }

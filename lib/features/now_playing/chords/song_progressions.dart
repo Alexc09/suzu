@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../data/chords/chord_names.dart';
 import '../../../data/chords/chord_timeline.dart';
+import '../../../data/chords/known_progressions.dart';
 import '../../../data/chords/long_song_chords.dart';
+import '../../../data/chords/own_progressions_repository.dart';
 import '../../../data/chords/progression_finder.dart';
 import '../../../data/chords/progression_numbers.dart';
 import '../../../data/chords/progression_times.dart';
@@ -24,7 +26,7 @@ final _longSongProvider = FutureProvider.autoDispose
     .family<({List<FoundProgression> found, List<FoundProgression> outsideKey}), int>(
       (ref, songId) => progressionsInBackground(
         ref.watch(_shownTimelineProvider(songId))!,
-        known: ref.watch(knownProgressionsProvider),
+        known: ref.watch(allProgressionsProvider),
         tuning: ref.watch(tuningProvider).chordProgressions,
       ),
     );
@@ -51,7 +53,7 @@ final songProgressionsProvider = Provider.autoDispose.family<List<FoundProgressi
 ) {
   final timeline = ref.watch(_shownTimelineProvider(songId));
   if (timeline == null) return null;
-  final known = ref.watch(knownProgressionsProvider);
+  final known = ref.watch(allProgressionsProvider);
   final stepNumbers = ref.watch(songStepNumbersProvider(songId));
   final found = isLongTimeline(timeline)
       ? ref.watch(_longSongProvider(songId)).value?.found
@@ -78,7 +80,7 @@ final progressionsOutsideKeyProvider = Provider.autoDispose.family<List<FoundPro
   if (isLongTimeline(timeline)) return ref.watch(_longSongProvider(songId)).value?.outsideKey;
   return progressionsOutsideKey(
     timeline,
-    known: ref.watch(knownProgressionsProvider),
+    known: ref.watch(allProgressionsProvider),
     tuning: ref.watch(tuningProvider).chordProgressions,
   );
 });
@@ -112,23 +114,33 @@ final playingProgressionProvider = Provider.autoDispose.family<FoundProgression?
 });
 
 extension FoundProgressionWording on FoundProgression {
-  /// Null: the progression has no usual name, or it is not sure.
-  String? nameIn(AppLocalizations l10n) {
+  /// The user made it.
+  bool isOwnIn(List<KnownProgression> all) => _ownNameIn(all) != null;
+
+  String? _ownNameIn(List<KnownProgression> all) =>
+      all.where((progression) => progression.name == name).firstOrNull?.ownName;
+
+  /// The user's own name for it, or the usual one. Null: it has none, or it is not sure which. [all]:
+  /// [allProgressionsProvider].
+  String? nameIn(AppLocalizations l10n, List<KnownProgression> all) {
+    if (_ownNameIn(all) case final ownName?) return ownName;
     final words = name == null ? '' : l10n.chordProgressionName(name!);
     return words.isEmpty ? null : words;
   }
 
   /// "1-6-2-5 · Turnaround", or only the numbers.
-  String line(AppLocalizations l10n, SongStepNumbers stepNumbers) => switch (nameIn(l10n)) {
-    final name? => l10n.chordProgressionLine(numbers(stepNumbers), name),
-    null => numbers(stepNumbers),
-  };
+  String line(AppLocalizations l10n, SongStepNumbers stepNumbers, List<KnownProgression> all) =>
+      switch (nameIn(l10n, all)) {
+        final name? => l10n.chordProgressionLine(numbers(stepNumbers), name),
+        null => numbers(stepNumbers),
+      };
 
   /// "1-6-2-5".
   String numbers(SongStepNumbers stepNumbers) => stepNumbers.numbersOf(this).join('-');
 
   /// For the screen reader: "Chord progression: 1, 6, 2, 5, Turnaround".
-  String spoken(AppLocalizations l10n, SongStepNumbers stepNumbers) => l10n.chordProgressionSpoken(
-    spokenProgression(l10n, stepNumbers.numbersOf(this), nameIn(l10n)),
-  );
+  String spoken(AppLocalizations l10n, SongStepNumbers stepNumbers, List<KnownProgression> all) =>
+      l10n.chordProgressionSpoken(
+        spokenProgression(l10n, stepNumbers.numbersOf(this), nameIn(l10n, all)),
+      );
 }

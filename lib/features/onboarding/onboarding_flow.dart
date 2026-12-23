@@ -4,8 +4,6 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
-import 'package:music_player/core/theme/app_motion.dart';
-import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 
 import 'analysis_step.dart';
@@ -13,6 +11,7 @@ import 'music_access_step.dart';
 import 'onboarding_state.dart';
 import 'onboarding_step_layout.dart';
 import 'onboarding_view_model.dart';
+import 'progress_dot.dart';
 import 'welcome_step.dart';
 
 /// Builds the "Pick music folders" step body (library_scan's `MusicFolderPickerStep`): [header]
@@ -196,48 +195,21 @@ class _StepBar extends StatelessWidget {
   }
 }
 
-/// One dot per step: the current one is a wide pill, done ones are tinted (prototype `.ob-dots`).
+/// One dot per step (prototype `.ob-dots`).
 class _ProgressDots extends StatelessWidget {
   const _ProgressDots({required this.stepNumber, required this.stepCount});
 
   final int stepNumber;
   final int stepCount;
 
-  static const double _dotSize = 8;
-  static const double _currentWidth = 24;
-  static const double _doneTint = 0.55;
-
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final doneColor = Color.lerp(
-      colors.outlineVariant,
-      colors.primary,
-      _doneTint,
-    );
-    final spring = AppMotion.standard;
-    final isReducedMotion = MediaQuery.disableAnimationsOf(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var number = 1; number <= stepCount; number++) ...[
-          if (number > 1) const SizedBox(width: AppSpacing.sm),
-          AnimatedContainer(
-            duration: isReducedMotion ? Duration.zero : spring.settleDuration,
-            curve: spring.curve,
-            width: number == stepNumber ? _currentWidth : _dotSize,
-            height: _dotSize,
-            decoration: BoxDecoration(
-              color: number == stepNumber
-                  ? colors.primary
-                  : number < stepNumber
-                  ? doneColor
-                  : colors.outlineVariant,
-              borderRadius: BorderRadius.circular(_dotSize / 2),
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var number = 1; number <= stepCount; number++) ...[
+        if (number > 1) const SizedBox(width: AppSpacing.sm),
+        ProgressDot(isCurrent: number == stepNumber, isDone: number < stepNumber),
       ],
-    );
-  }
+    ],
+  );
 }

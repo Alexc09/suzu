@@ -535,6 +535,8 @@ class Song extends DataClass implements Insertable<Song> {
   final String albumArtist;
   final int albumId;
   final String? genre;
+
+  /// Disc × 1000 + track, as Android gives it (`track_number.dart`).
   final int? trackNumber;
   final int? year;
   final int durationMs;
@@ -7339,6 +7341,318 @@ class SongProgressionResultsCompanion
   }
 }
 
+class $OwnProgressionsTable extends OwnProgressions
+    with TableInfo<$OwnProgressionsTable, OwnProgressionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OwnProgressionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stepsJsonMeta = const VerificationMeta(
+    'stepsJson',
+  );
+  @override
+  late final GeneratedColumn<String> stepsJson = GeneratedColumn<String>(
+    'steps_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, stepsJson, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'own_progressions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OwnProgressionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('steps_json')) {
+      context.handle(
+        _stepsJsonMeta,
+        stepsJson.isAcceptableOrUnknown(data['steps_json']!, _stepsJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stepsJsonMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OwnProgressionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OwnProgressionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      stepsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}steps_json'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $OwnProgressionsTable createAlias(String alias) {
+    return $OwnProgressionsTable(attachedDatabase, alias);
+  }
+}
+
+class OwnProgressionRow extends DataClass
+    implements Insertable<OwnProgressionRow> {
+  /// "own-…": rules, filters and [SongProgressionResults] hold it.
+  final String id;
+  final String name;
+
+  /// Always read and written whole (`ownStepsToJsonText`).
+  final String stepsJson;
+  final DateTime createdAt;
+  const OwnProgressionRow({
+    required this.id,
+    required this.name,
+    required this.stepsJson,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['steps_json'] = Variable<String>(stepsJson);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  OwnProgressionsCompanion toCompanion(bool nullToAbsent) {
+    return OwnProgressionsCompanion(
+      id: Value(id),
+      name: Value(name),
+      stepsJson: Value(stepsJson),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory OwnProgressionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OwnProgressionRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      stepsJson: serializer.fromJson<String>(json['stepsJson']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'stepsJson': serializer.toJson<String>(stepsJson),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  OwnProgressionRow copyWith({
+    String? id,
+    String? name,
+    String? stepsJson,
+    DateTime? createdAt,
+  }) => OwnProgressionRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    stepsJson: stepsJson ?? this.stepsJson,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  OwnProgressionRow copyWithCompanion(OwnProgressionsCompanion data) {
+    return OwnProgressionRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      stepsJson: data.stepsJson.present ? data.stepsJson.value : this.stepsJson,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OwnProgressionRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('stepsJson: $stepsJson, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, stepsJson, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OwnProgressionRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.stepsJson == this.stepsJson &&
+          other.createdAt == this.createdAt);
+}
+
+class OwnProgressionsCompanion extends UpdateCompanion<OwnProgressionRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> stepsJson;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const OwnProgressionsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.stepsJson = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OwnProgressionsCompanion.insert({
+    required String id,
+    required String name,
+    required String stepsJson,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       stepsJson = Value(stepsJson),
+       createdAt = Value(createdAt);
+  static Insertable<OwnProgressionRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? stepsJson,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (stepsJson != null) 'steps_json': stepsJson,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OwnProgressionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? stepsJson,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return OwnProgressionsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      stepsJson: stepsJson ?? this.stepsJson,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (stepsJson.present) {
+      map['steps_json'] = Variable<String>(stepsJson.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OwnProgressionsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('stepsJson: $stepsJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7360,6 +7674,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SongChordPicksTable songChordPicks = $SongChordPicksTable(this);
   late final $SongProgressionResultsTable songProgressionResults =
       $SongProgressionResultsTable(this);
+  late final $OwnProgressionsTable ownProgressions = $OwnProgressionsTable(
+    this,
+  );
   late final Index songsMediaStoreId = Index(
     'songs_media_store_id',
     'CREATE INDEX songs_media_store_id ON songs (media_store_id)',
@@ -7433,6 +7750,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     songChordResults,
     songChordPicks,
     songProgressionResults,
+    ownProgressions,
     songsMediaStoreId,
     songsFileName,
     labelFixesSong,
@@ -13373,6 +13691,202 @@ typedef $$SongProgressionResultsTableProcessedTableManager =
       SongProgressionsRow,
       PrefetchHooks Function()
     >;
+typedef $$OwnProgressionsTableCreateCompanionBuilder =
+    OwnProgressionsCompanion Function({
+      required String id,
+      required String name,
+      required String stepsJson,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$OwnProgressionsTableUpdateCompanionBuilder =
+    OwnProgressionsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> stepsJson,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$OwnProgressionsTableFilterComposer
+    extends Composer<_$AppDatabase, $OwnProgressionsTable> {
+  $$OwnProgressionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stepsJson => $composableBuilder(
+    column: $table.stepsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OwnProgressionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OwnProgressionsTable> {
+  $$OwnProgressionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stepsJson => $composableBuilder(
+    column: $table.stepsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OwnProgressionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OwnProgressionsTable> {
+  $$OwnProgressionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get stepsJson =>
+      $composableBuilder(column: $table.stepsJson, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$OwnProgressionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OwnProgressionsTable,
+          OwnProgressionRow,
+          $$OwnProgressionsTableFilterComposer,
+          $$OwnProgressionsTableOrderingComposer,
+          $$OwnProgressionsTableAnnotationComposer,
+          $$OwnProgressionsTableCreateCompanionBuilder,
+          $$OwnProgressionsTableUpdateCompanionBuilder,
+          (
+            OwnProgressionRow,
+            BaseReferences<
+              _$AppDatabase,
+              $OwnProgressionsTable,
+              OwnProgressionRow
+            >,
+          ),
+          OwnProgressionRow,
+          PrefetchHooks Function()
+        > {
+  $$OwnProgressionsTableTableManager(
+    _$AppDatabase db,
+    $OwnProgressionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OwnProgressionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OwnProgressionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OwnProgressionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> stepsJson = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OwnProgressionsCompanion(
+                id: id,
+                name: name,
+                stepsJson: stepsJson,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String stepsJson,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => OwnProgressionsCompanion.insert(
+                id: id,
+                name: name,
+                stepsJson: stepsJson,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OwnProgressionsTable, OwnProgressionRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $OwnProgressionsTable,
+                    OwnProgressionRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OwnProgressionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OwnProgressionsTable,
+      OwnProgressionRow,
+      $$OwnProgressionsTableFilterComposer,
+      $$OwnProgressionsTableOrderingComposer,
+      $$OwnProgressionsTableAnnotationComposer,
+      $$OwnProgressionsTableCreateCompanionBuilder,
+      $$OwnProgressionsTableUpdateCompanionBuilder,
+      (
+        OwnProgressionRow,
+        BaseReferences<_$AppDatabase, $OwnProgressionsTable, OwnProgressionRow>,
+      ),
+      OwnProgressionRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -13410,4 +13924,6 @@ class $AppDatabaseManager {
         _db,
         _db.songProgressionResults,
       );
+  $$OwnProgressionsTableTableManager get ownProgressions =>
+      $$OwnProgressionsTableTableManager(_db, _db.ownProgressions);
 }

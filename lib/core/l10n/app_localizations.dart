@@ -2096,6 +2096,498 @@ abstract class AppLocalizations {
   /// **'Off. The colours stay the same for every song.'**
   String get settingsColoursFollowSongNoteOff;
 
+  /// A page with one card for each feature, and its row in Settings, About.
+  ///
+  /// In en, this message translates to:
+  /// **'All features'**
+  String get allFeaturesTitle;
+
+  /// No description provided for @allFeaturesRowSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What Suzu can do'**
+  String get allFeaturesRowSubtitle;
+
+  /// No description provided for @allFeaturesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What Suzu can do, in {count} features.'**
+  String allFeaturesIntro(int count);
+
+  /// No description provided for @featureGroupUnderstands.
+  ///
+  /// In en, this message translates to:
+  /// **'It understands your music'**
+  String get featureGroupUnderstands;
+
+  /// No description provided for @featureGroupSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get featureGroupSound;
+
+  /// No description provided for @featureGroupPlayAlong.
+  ///
+  /// In en, this message translates to:
+  /// **'Play along'**
+  String get featureGroupPlayAlong;
+
+  /// No description provided for @featureGroupLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Your library'**
+  String get featureGroupLibrary;
+
+  /// No description provided for @featureGroupPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Around your phone'**
+  String get featureGroupPhone;
+
+  /// No description provided for @featureSongAnalysisName.
+  ///
+  /// In en, this message translates to:
+  /// **'Song analysis'**
+  String get featureSongAnalysisName;
+
+  /// No description provided for @featureSongAnalysisLine.
+  ///
+  /// In en, this message translates to:
+  /// **'On-phone AI tags each song’s style, mood, tempo, key and language.'**
+  String get featureSongAnalysisLine;
+
+  /// No description provided for @featureSearchName.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by feeling'**
+  String get featureSearchName;
+
+  /// No description provided for @featureSearchLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by mood, style, language, voice and instrument.'**
+  String get featureSearchLine;
+
+  /// No description provided for @featureSmartPlaylistsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart playlists'**
+  String get featureSmartPlaylistsName;
+
+  /// No description provided for @featureSmartPlaylistsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Set rules once; songs that fit join by themselves.'**
+  String get featureSmartPlaylistsLine;
+
+  /// No description provided for @featureSoundMixesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound mixes'**
+  String get featureSoundMixesName;
+
+  /// No description provided for @featureSoundMixesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Home groups your library into mixes of songs that sound alike.'**
+  String get featureSoundMixesLine;
+
+  /// No description provided for @featureMoreLikeThisName.
+  ///
+  /// In en, this message translates to:
+  /// **'More like this'**
+  String get featureMoreLikeThisName;
+
+  /// No description provided for @featureMoreLikeThisLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs in your library that sound close to the one playing.'**
+  String get featureMoreLikeThisLine;
+
+  /// No description provided for @featureShuffleSimilarityName.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle by similarity'**
+  String get featureShuffleSimilarityName;
+
+  /// No description provided for @featureShuffleSimilarityLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Each next song sounds like the one before.'**
+  String get featureShuffleSimilarityLine;
+
+  /// No description provided for @featureEqualizerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer'**
+  String get featureEqualizerName;
+
+  /// No description provided for @featureEqualizerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple or Advanced, with 8,850 headphone corrections on board.'**
+  String get featureEqualizerLine;
+
+  /// No description provided for @featureLoudnessName.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness levelling'**
+  String get featureLoudnessName;
+
+  /// No description provided for @featureLoudnessLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Every song plays at a similar volume: Quiet, Normal or Loud.'**
+  String get featureLoudnessLine;
+
+  /// No description provided for @featureEffectsName.
+  ///
+  /// In en, this message translates to:
+  /// **'EQ & FX'**
+  String get featureEffectsName;
+
+  /// No description provided for @featureEffectsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Eleven effects and ready-made sounds. Save your own sounds.'**
+  String get featureEffectsLine;
+
+  /// No description provided for @featureSpeedPitchName.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed and pitch'**
+  String get featureSpeedPitchName;
+
+  /// No description provided for @featureSpeedPitchLine.
+  ///
+  /// In en, this message translates to:
+  /// **'From half to double speed, and six semitones up or down.'**
+  String get featureSpeedPitchLine;
+
+  /// No description provided for @featureChordsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords'**
+  String get featureChordsName;
+
+  /// No description provided for @featureChordsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'The chords as the song plays, for guitar, piano, bass and ukulele.'**
+  String get featureChordsLine;
+
+  /// No description provided for @featureProgressionsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Chord progressions'**
+  String get featureProgressionsName;
+
+  /// No description provided for @featureProgressionsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'The chords that repeat, as steps of the scale. Filter by them.'**
+  String get featureProgressionsLine;
+
+  /// No description provided for @featureLyricsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Karaoke lyrics'**
+  String get featureLyricsName;
+
+  /// No description provided for @featureLyricsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics follow the song line by line, or word by word.'**
+  String get featureLyricsLine;
+
+  /// No description provided for @featureTrimName.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim song'**
+  String get featureTrimName;
+
+  /// No description provided for @featureTrimLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut the quiet or the noise from the start or end of a song.'**
+  String get featureTrimLine;
+
+  /// No description provided for @featureEditTagsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tags'**
+  String get featureEditTagsName;
+
+  /// No description provided for @featureEditTagsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Title, artist, album, cover, lyrics and more, with Undo.'**
+  String get featureEditTagsLine;
+
+  /// No description provided for @featureStatsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your stats'**
+  String get featureStatsName;
+
+  /// No description provided for @featureStatsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'How long you listened, when, and to whom. Counted on your phone.'**
+  String get featureStatsLine;
+
+  /// No description provided for @featureFavouritesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites and ratings'**
+  String get featureFavouritesName;
+
+  /// No description provided for @featureFavouritesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'A heart and 1 to 5 stars. Both work as playlist rules.'**
+  String get featureFavouritesLine;
+
+  /// No description provided for @featurePlaylistFilesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Import and export playlists'**
+  String get featurePlaylistFilesName;
+
+  /// No description provided for @featurePlaylistFilesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'M3U and M3U8 in; out alone or as a zip with the songs.'**
+  String get featurePlaylistFilesLine;
+
+  /// No description provided for @featureBackupName.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get featureBackupName;
+
+  /// No description provided for @featureBackupLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists, settings and song analysis, into a folder you choose.'**
+  String get featureBackupLine;
+
+  /// No description provided for @featureDeleteName.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete with Undo'**
+  String get featureDeleteName;
+
+  /// No description provided for @featureDeleteLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted songs go to the phone’s trash first.'**
+  String get featureDeleteLine;
+
+  /// No description provided for @featureCarName.
+  ///
+  /// In en, this message translates to:
+  /// **'Android Auto'**
+  String get featureCarName;
+
+  /// No description provided for @featureCarLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your playlists, sound mixes, folders and artists in the car.'**
+  String get featureCarLine;
+
+  /// No description provided for @featureWidgetsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Widgets'**
+  String get featureWidgetsName;
+
+  /// No description provided for @featureWidgetsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Two home-screen widgets: play and skip, and Like on the large one.'**
+  String get featureWidgetsLine;
+
+  /// No description provided for @featureSleepTimerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer'**
+  String get featureSleepTimerName;
+
+  /// No description provided for @featureSleepTimerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Fades out after some minutes, or stops at the end of the song.'**
+  String get featureSleepTimerLine;
+
+  /// No description provided for @featureThemesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Themes'**
+  String get featureThemesName;
+
+  /// No description provided for @featureThemesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Light, Dark, AMOLED black and four pastel themes.'**
+  String get featureThemesLine;
+
+  /// Screen reader: the name of the feature tour, which opens once after the first-start setup.
+  ///
+  /// In en, this message translates to:
+  /// **'What Suzu can do'**
+  String get featureTourLabel;
+
+  /// No description provided for @featureTourSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get featureTourSkip;
+
+  /// No description provided for @featureTourNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get featureTourNext;
+
+  /// No description provided for @featureTourDone.
+  ///
+  /// In en, this message translates to:
+  /// **'OK, let’s go'**
+  String get featureTourDone;
+
+  /// No description provided for @featureTourSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all features'**
+  String get featureTourSeeAll;
+
+  /// Screen reader: a dot at the top of the feature tour, a button to that page.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} of {count}: {title}'**
+  String featureTourDot(int number, int count, String title);
+
+  /// No description provided for @featureTourAnalysisTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu understands your songs'**
+  String get featureTourAnalysisTitle;
+
+  /// No description provided for @featureTourAnalysisText.
+  ///
+  /// In en, this message translates to:
+  /// **'On-phone AI listens to each song once and tags its style, mood, tempo, key and the language sung.'**
+  String get featureTourAnalysisText;
+
+  /// No description provided for @featureTourSmartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists that keep themselves up to date'**
+  String get featureTourSmartTitle;
+
+  /// No description provided for @featureTourSmartText.
+  ///
+  /// In en, this message translates to:
+  /// **'Set rules once, such as a mood and a tempo. New songs that fit join by themselves.'**
+  String get featureTourSmartText;
+
+  /// No description provided for @featureTourEffectsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make any song sound your way'**
+  String get featureTourEffectsTitle;
+
+  /// No description provided for @featureTourEffectsText.
+  ///
+  /// In en, this message translates to:
+  /// **'EQ & FX has eleven effects and ready-made sounds. Save the sounds you make as your own.'**
+  String get featureTourEffectsText;
+
+  /// No description provided for @featureTourChordsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play along with the chords'**
+  String get featureTourChordsTitle;
+
+  /// No description provided for @featureTourChordsText.
+  ///
+  /// In en, this message translates to:
+  /// **'See the chords as the song plays, for guitar, piano, bass or ukulele, and the chord progression that repeats.'**
+  String get featureTourChordsText;
+
+  /// No description provided for @featureTourSimilarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More like this'**
+  String get featureTourSimilarTitle;
+
+  /// No description provided for @featureTourSimilarText.
+  ///
+  /// In en, this message translates to:
+  /// **'Play songs that sound close to the one you love, or shuffle so each song leads into the next.'**
+  String get featureTourSimilarText;
+
+  /// Made-up songs in the pictures of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'{song, select, a{Paper Lanterns} b{Slow Harbour} c{Tin Umbrella} d{Morning Tram} e{Quiet Orbit} other{Glass Garden}}'**
+  String featureTourSampleSong(String song);
+
+  /// Made-up artists in the pictures of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'{song, select, a{Mira Vale} other{The Low Tides}}'**
+  String featureTourSampleArtist(String song);
+
+  /// A style tag in a picture of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'Dream Pop'**
+  String get featureTourSampleStyle;
+
+  /// The name of an own sound in a picture of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'Late drive'**
+  String get featureTourSampleSound;
+
+  /// Picture of the feature tour: a smart playlist rule. The mood is bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Mood is {mood}'**
+  String featureTourRuleMood(String mood);
+
+  /// Picture of the feature tour: a smart playlist rule. The tempo, such as 110 BPM, is bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo under {tempo}'**
+  String featureTourRuleTempo(String tempo);
+
+  /// No description provided for @featureTourJoinCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'New songs that fit join by themselves'**
+  String get featureTourJoinCaption;
+
+  /// Picture of the feature tour: the instruments that chords show for.
+  ///
+  /// In en, this message translates to:
+  /// **'{guitar} · {piano} · {bass} · {ukulele}'**
+  String featureTourInstruments(String guitar, String piano, String bass, String ukulele);
+
+  /// Picture of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'More like {title}'**
+  String featureTourMoreLike(String title);
+
+  /// No description provided for @featureTourShuffleCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle by similarity: each next song sounds like the one before'**
+  String get featureTourShuffleCaption;
+
   /// No description provided for @settingsGroupAbout.
   ///
   /// In en, this message translates to:
@@ -7238,35 +7730,23 @@ abstract class AppLocalizations {
   /// **'your target of {target} LUFS'**
   String songInfoLoudnessTargetUnnamed(String target);
 
-  /// {when} is 'later' for a song measured while it is in the player.
+  /// No description provided for @songInfoLoudnessReaches.
   ///
   /// In en, this message translates to:
-  /// **'Loudness levelling {when, select, later{will make} other{makes}} it {change} on {output}, to reach {target}.'**
-  String songInfoLoudnessReaches(String when, String change, String output, String target);
+  /// **'Loudness levelling makes it {change} on {output}, to reach {target}.'**
+  String songInfoLoudnessReaches(String change, String output, String target);
 
   /// A very quiet song: levelling adds 10 dB at most.
   ///
   /// In en, this message translates to:
-  /// **'Loudness levelling {when, select, later{will make} other{makes}} it {change} on {output}, the most Suzu adds. It stays {missing} than {target}.'**
-  String songInfoLoudnessMostAdded(
-    String when,
-    String change,
-    String output,
-    String missing,
-    String target,
-  );
+  /// **'Loudness levelling makes it {change} on {output}, the most Suzu adds. It stays {missing} than {target}.'**
+  String songInfoLoudnessMostAdded(String change, String output, String missing, String target);
 
   /// An extremely loud song: levelling takes away 20 dB at most.
   ///
   /// In en, this message translates to:
-  /// **'Loudness levelling {when, select, later{will make} other{makes}} it {change} on {output}, the most Suzu takes away. It stays {missing} than {target}.'**
-  String songInfoLoudnessMostTaken(
-    String when,
-    String change,
-    String output,
-    String missing,
-    String target,
-  );
+  /// **'Loudness levelling makes it {change} on {output}, the most Suzu takes away. It stays {missing} than {target}.'**
+  String songInfoLoudnessMostTaken(String change, String output, String missing, String target);
 
   /// Levelling is on and changes nothing.
   ///
@@ -7339,12 +7819,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'After levelling'**
   String get songInfoLoudnessKeyAfter;
-
-  /// The same when it starts the next time the song is played.
-  ///
-  /// In en, this message translates to:
-  /// **'After levelling, from the next play'**
-  String get songInfoLoudnessKeyAfterNextStart;
 
   /// Key of the scale: the loudness target.
   ///
@@ -10217,7 +10691,7 @@ abstract class AppLocalizations {
   /// Caption under the loudness target choice.
   ///
   /// In en, this message translates to:
-  /// **'In LUFS, the unit for how loud a song sounds on average.'**
+  /// **'LUFS is the unit for how loud a song sounds on average.'**
   String get soundTargetCaption;
 
   /// Switch below the loudness target, only while levelling is on.
@@ -13100,6 +13574,18 @@ abstract class AppLocalizations {
   /// **'No name'**
   String get chordProgressionNoName;
 
+  /// The same place: a small label beside the name of a chord progression that the user made.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours'**
+  String get progressionYours;
+
+  /// Link at the end of the sheet 'Chord progression'. It opens the page with every chord progression that Suzu knows and the user's own.
+  ///
+  /// In en, this message translates to:
+  /// **'All chord progressions'**
+  String get progressionAll;
+
   /// The same place: under the progressions. {key} is the key that the numbers count from, moved with Pitch and the capo.
   ///
   /// In en, this message translates to:
@@ -13172,6 +13658,36 @@ abstract class AppLocalizations {
   /// **'{songs} Each number is a step of the scale.'**
   String progressionRuleHint(String songs);
 
+  /// Screen reader and tooltip: the info button beside the title of that rule. It opens the page with every chord progression.
+  ///
+  /// In en, this message translates to:
+  /// **'About chord progressions'**
+  String get progressionsAbout;
+
+  /// The same rule: in the line under a progression that shows only its numbers, because it has no usual name: 'Common pop loop · 7 songs'.
+  ///
+  /// In en, this message translates to:
+  /// **'Common pop loop'**
+  String get progressionCommonLoop;
+
+  /// The same rule: button under the progressions. It opens the page 'New progression'.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own progression'**
+  String get progressionAddOwn;
+
+  /// Screen reader and tooltip: the pencil beside a chord progression that the user made.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String progressionEditOwn(String name);
+
+  /// Filter songs: link under the progressions. It opens the page with every chord progression, where the user's own are added and edited.
+  ///
+  /// In en, this message translates to:
+  /// **'Add or edit your own progressions'**
+  String get progressionEditOwnAll;
+
   /// In place of the progressions: there are songs with chords, but none repeats a progression that has a name.
   ///
   /// In en, this message translates to:
@@ -13195,6 +13711,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This version of Suzu doesn’t know the chord progression in the rules. Update Suzu, or pick another one.'**
   String get progressionUnknownRule;
+
+  /// In place of the songs of a smart playlist whose rule 'Chord progression' ('is' or 'is not') only names the user's own progressions that they deleted since.
+  ///
+  /// In en, this message translates to:
+  /// **'Each chord progression in the rule was deleted, so no songs match. Pick another one.'**
+  String get progressionDeletedRule;
+
+  /// In place of the songs of a list, when Filter songs asks only for the user's own chord progressions that they deleted since.
+  ///
+  /// In en, this message translates to:
+  /// **'Each chord progression you picked was deleted, so no songs match.'**
+  String get progressionDeletedFilter;
+
+  /// In place of the name of one of the user's own chord progressions that they deleted, while a rule or filter still has it.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted progression'**
+  String get progressionDeleted;
+
+  /// After the numbers, in place of a name, for one of two common loops whose numbers are the same: '1-3-6-4 · major 3'. The chord on step 3 is a major chord.
+  ///
+  /// In en, this message translates to:
+  /// **'major {step}'**
+  String progressionMajorStep(String step);
+
+  /// The other one: '1-3-6-4 · minor 3'.
+  ///
+  /// In en, this message translates to:
+  /// **'minor {step}'**
+  String progressionMinorStep(String step);
 
   /// A chord progression picked in a smart playlist by another version of the app, which this one does not know.
   ///
@@ -13699,6 +14245,366 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turns the shapes around'**
   String get chordsLeftHandedText;
+
+  /// Title of the page with all chord progressions that the app knows and the user's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Chord progressions'**
+  String get progressionsPageTitle;
+
+  /// Page Chord progressions, at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs have chords yet. Play a song and open Chords on Now playing.'**
+  String get progressionsPageNoChords;
+
+  /// Page Chord progressions, at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'Each number is a step of the scale.'**
+  String get progressionsPageStep;
+
+  /// Page Chord progressions, at the top: how many with a usual name the user's songs have.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No known chord progressions detected yet.} =1{1 known chord progression detected.} other{{count} known chord progressions detected.}}'**
+  String progressionsPageDetected(int count);
+
+  /// Page Chord progressions: heading above the user's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours'**
+  String get progressionsPageYours;
+
+  /// Page Chord progressions: button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own progression'**
+  String get progressionsPageAdd;
+
+  /// Screen reader: the pencil beside one of the user's own progressions.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String progressionsPageEdit(String name);
+
+  /// Page Chord progressions: headings.
+  ///
+  /// In en, this message translates to:
+  /// **'{group, select, pop{Pop} japanesePop{Japanese pop} jazz{Jazz} gospelSoul{Gospel and soul} bluesRock{Blues and rock} other{}}'**
+  String progressionsPageGroup(String group);
+
+  /// Page Chord progressions: heading above loops that have no usual name.
+  ///
+  /// In en, this message translates to:
+  /// **'Common pop loops'**
+  String get progressionsPageLoops;
+
+  /// Page Chord progressions, under Common pop loops.
+  ///
+  /// In en, this message translates to:
+  /// **'No usual name, so only the numbers show.'**
+  String get progressionsPageLoopsNote;
+
+  /// Page Chord progressions: how many of the user's songs have it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None of your songs yet} =1{1 song} other{{count} songs}}'**
+  String progressionsPageSongs(int count);
+
+  /// Page Chord progressions: how the same loop is counted in a minor key.
+  ///
+  /// In en, this message translates to:
+  /// **'In a minor key {numbers}'**
+  String progressionsPageInMinor(String numbers);
+
+  /// Page Chord progressions: tells Andalusian cadence from Lament, which has the same numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends on a major chord.'**
+  String get progressionsPageEndsMajor;
+
+  /// Page Chord progressions: tells Lament from Andalusian cadence, which has the same numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends on a minor chord.'**
+  String get progressionsPageEndsMinor;
+
+  /// Page Chord progressions: tells 12-bar blues from 16-bar blues, which has the same numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords last {bars} and {last} bars.'**
+  String progressionsPageBars(String bars, int last);
+
+  /// Page Chord progressions: tells two loops with the numbers 1-3-6-4 apart.
+  ///
+  /// In en, this message translates to:
+  /// **'The 3 is a major chord.'**
+  String get progressionsPageMajorThree;
+
+  /// Page Chord progressions: tells two loops with the numbers 1-3-6-4 apart.
+  ///
+  /// In en, this message translates to:
+  /// **'The 3 is a minor chord.'**
+  String get progressionsPageMinorThree;
+
+  /// Title of the page where the user makes a chord progression.
+  ///
+  /// In en, this message translates to:
+  /// **'New progression'**
+  String get ownProgressionNew;
+
+  /// Title of the page where the user changes their own chord progression.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit progression'**
+  String get ownProgressionEdit;
+
+  /// Page New progression: label of the text field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get ownProgressionName;
+
+  /// Page New progression: in the empty name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Like Rainy day loop'**
+  String get ownProgressionNameHint;
+
+  /// Page New progression: heading above the steps.
+  ///
+  /// In en, this message translates to:
+  /// **'The loop'**
+  String get ownProgressionLoop;
+
+  /// Page New progression: in the box, before the first step.
+  ///
+  /// In en, this message translates to:
+  /// **'Your loop shows here'**
+  String get ownProgressionLoopEmpty;
+
+  /// Page New progression.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the numbers to build the loop. A loop has {fewest} to {most} steps.'**
+  String ownProgressionStart(int fewest, int most);
+
+  /// Page New progression.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 more step.} other{Add {count} more steps.}} A loop has {fewest} to {most}.'**
+  String ownProgressionMoreSteps(int count, int fewest, int most);
+
+  /// Page New progression: after 'Add 1 more step', when steps repeat, such as 1-1-5 or 1-5-1-5.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeated steps count only once.'**
+  String get ownProgressionRepeats;
+
+  /// Page New progression: the typed loop has a usual name.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the {name}. Suzu already knows it, so songs with it show under that name.'**
+  String ownProgressionKnown(String name);
+
+  /// Page New progression: the typed loop has a usual name that also needs the right chord lengths.
+  ///
+  /// In en, this message translates to:
+  /// **'These are the chords of the {name}, which Suzu already knows. Songs show under that name when each chord also lasts as long as in the {name}.'**
+  String ownProgressionKnownBars(String name);
+
+  /// Page New progression.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have this loop: {name}.'**
+  String ownProgressionYoursAlready(String name);
+
+  /// Page New progression.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name to save it.'**
+  String get ownProgressionNeedsName;
+
+  /// Page New progression: while the app looks how many songs have it.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting your songs with this loop…'**
+  String get ownProgressionCounting;
+
+  /// Page New progression: the loop can be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None of your songs repeat this loop yet. Suzu looks for it in every song whose chords are analysed.} =1{1 of your songs repeats this loop.} other{{count} of your songs repeat this loop.}}'**
+  String ownProgressionSongs(int count);
+
+  /// Page New progression: the loop can be saved, but the songs could not be counted.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu looks for this loop in every song whose chords are analysed.'**
+  String get ownProgressionReady;
+
+  /// Page New progression: beside the buttons for the picked step.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {number}'**
+  String ownProgressionStep(int number);
+
+  /// Screen reader: one step of the loop. step is its number and kind, such as 'flat 6 minor'.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {number}, {step}'**
+  String ownProgressionStepSpoken(int number, String step);
+
+  /// Screen reader: key of the number pad.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove step {number}'**
+  String ownProgressionRemoveStep(int number);
+
+  /// Screen reader: key of the number pad, while there is no step.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the last step'**
+  String get ownProgressionRemoveLast;
+
+  /// Screen reader: the choice of ♭, ♮ and ♯.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat or sharp'**
+  String get ownProgressionSignChoice;
+
+  /// Screen reader: ♭.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get ownProgressionFlat;
+
+  /// Screen reader: ♮.
+  ///
+  /// In en, this message translates to:
+  /// **'Neither flat nor sharp'**
+  String get ownProgressionNatural;
+
+  /// Screen reader: ♯.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp'**
+  String get ownProgressionSharp;
+
+  /// Screen reader: the choice of Major, Minor and Either.
+  ///
+  /// In en, this message translates to:
+  /// **'Major or minor'**
+  String get ownProgressionKindChoice;
+
+  /// Page New progression: the chord of the picked step.
+  ///
+  /// In en, this message translates to:
+  /// **'Major'**
+  String get ownProgressionMajor;
+
+  /// Page New progression: the chord of the picked step.
+  ///
+  /// In en, this message translates to:
+  /// **'Minor'**
+  String get ownProgressionMinor;
+
+  /// Page New progression: the chord of the picked step can be major or minor.
+  ///
+  /// In en, this message translates to:
+  /// **'Either'**
+  String get ownProgressionEither;
+
+  /// Page New progression.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a step above to make it flat, sharp, major or minor.'**
+  String get ownProgressionPickStep;
+
+  /// Page New progression.
+  ///
+  /// In en, this message translates to:
+  /// **'{most} steps is the most.'**
+  String ownProgressionFull(int most);
+
+  /// Page New progression, under the number pad.
+  ///
+  /// In en, this message translates to:
+  /// **'Each number is a step of a major scale, as in the list. Suzu also detects the loop in a minor key, and from any starting chord.'**
+  String get ownProgressionExplain;
+
+  /// Page New progression: button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get ownProgressionSave;
+
+  /// Page Edit progression: button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get ownProgressionSaveChanges;
+
+  /// Page Edit progression: button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete progression'**
+  String get ownProgressionDelete;
+
+  /// Message after a new progression was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved “{name}”'**
+  String ownProgressionSaved(String name);
+
+  /// Message after a progression was changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved changes to “{name}”'**
+  String ownProgressionChanged(String name);
+
+  /// Message with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted “{name}”'**
+  String ownProgressionDeleted(String name);
+
+  /// Message when saving did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save “{name}”. Try again.'**
+  String ownProgressionFailed(String name);
+
+  /// Message when deleting did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t delete “{name}”. Try again.'**
+  String ownProgressionDeleteFailed(String name);
+
+  /// Sheet on Back with unsaved changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get ownProgressionDiscardTitle;
+
+  /// Sheet on Back with unsaved changes.
+  ///
+  /// In en, this message translates to:
+  /// **'The progression is not saved yet.'**
+  String get ownProgressionDiscardBody;
+
+  /// Button of the sheet on Back.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get ownProgressionKeepEditing;
+
+  /// Button of the sheet on Back.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get ownProgressionDiscard;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
