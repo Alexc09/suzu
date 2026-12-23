@@ -13043,7 +13043,7 @@ abstract class AppLocalizations {
   /// Usual names of well-known chord progressions; the ids are in assets/config/chord_progressions.json.
   ///
   /// In en, this message translates to:
-  /// **'{id, select, axis{Axis progression} fifties{50s progression} komuro{Komuro progression} turnaround{Turnaround} circleOfFifths{Circle of fifths} twoFiveOne{Two-five-one} threeChords{Three-chord trick} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us} andalusian{Andalusian cadence} canon{Pachelbel’s Canon} mixolydian{Mixolydian vamp} twelveBarBlues{12-bar blues} other{}}'**
+  /// **'{id, select, axis{Axis progression} fifties{50s progression} komuro{Komuro progression} turnaround{Turnaround} circleOfFifths{Circle of fifths} twoFiveOne{Two-five-one} threeChords{Three-chord trick} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us} andalusian{Andalusian cadence} canon{Pachelbel’s Canon} mixolydian{Mixolydian vamp} twelveBarBlues{12-bar blues} hopscotch{Hopscotch progression} marioCadence{Mario cadence} junjo{Junjo progression} ragtime{Ragtime progression} backdoor{Backdoor progression} dameronTurnaround{Tadd Dameron turnaround} coltraneChanges{Coltrane changes} minorTwoFiveOne{Minor two-five-one} aeolianShuttle{Aeolian shuttle} lament{Lament} extendedPlagal{Extended plagal progression} minorBlues{Minor blues} eightBarBlues{8-bar blues} sixteenBarBlues{16-bar blues} other{}}'**
   String chordProgressionName(String id);
 
   /// Under the chords, between the song's times, in Filter songs and in smart playlist rules.

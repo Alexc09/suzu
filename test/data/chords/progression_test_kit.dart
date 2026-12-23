@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:music_player/data/chords/chord_timeline.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
 import 'package:music_player/data/chords/progression_finder.dart';
+import 'package:music_player/data/chords/progression_steps.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/platform/models.dart';
 
@@ -57,6 +58,13 @@ List<FoundProgression> findIn(ChordTimeline timeline) =>
 
 bool isOutsideKey(ChordTimeline timeline) =>
     repeatsOnlyOutsideKey(timeline, known: _known, tuning: const ChordProgressionTuning());
+
+/// The chords of [known] in C major, once through, a bar of 4 beats for each unit of its `bars`.
+String songOf(KnownProgression known) => [
+  for (final (index, step) in known.steps.indexed)
+    '${_roots.keys.firstWhere((name) => _roots[name] == step.semitones)}'
+        '${step.isMinor ?? isMinorInScale(step.semitones) ? 'm' : ''}:${4 * (known.bars?[index] ?? 1)}',
+].join(' ');
 
 String times(int count, String chords) => List.filled(count, chords).join(' ');
 

@@ -319,10 +319,11 @@ is worse than none.
 - **Enough of the song.** One loop shows when it covers at least 45% of the song's time with chords (`minShare`). When
   none does, two loops (a verse and a chorus) show when each covers at least 25% (`minSecondShare`) and both together at
   least 65% (`minShareTogether`). At most two show.
-- **Names.** `chord_progressions.json` has 13 names in 23 entries, for example the axis progression (1-5-6m-4), the
+- **Names.** `chord_progressions.json` has 27 names in 44 entries, for example the axis progression (1-5-6m-4), the
   turnaround, the canon, the 12-bar blues and stretches of the circle of fifths (at least 5 chords). One loop can have
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
-  likely, only the numbers show.
+  likely, only the numbers show. Each name has a group, such as jazz, for a list of all of them; the group decides no
+  names. The source of each name is in `assets/config/README.md`.
 - **Outside the key.** A loop without a name shows only when all its chords fit the song's key. When they don't, the key
   is often wrong, and so would the numbers be. The sheet "Chords of this song" then says that the same chords repeat,
   but not all of them fit the key.
@@ -334,7 +335,7 @@ name goes first, then the whole line. It follows the song (`ProgressionTimes`): 
 with other chords shows none. The chords view tells the line which chord plays now, so the two change in the same frame.
 
 **Finding songs by progression.** Filter songs and the smart playlist rule "Chord progression" need the names of every
-song with chords. Working them out for 650 made-up songs takes about 0.7 s on a laptop, reading stored ones about 0.01 s,
+song with chords. Working them out for 650 made-up songs takes about 0.8 s on a laptop, reading stored ones about 0.01 s,
 so the names are stored (table `song_progression_results`; `library_progressions.dart`,
 `library_progressions_repository.dart`). A background isolate fills in what is missing. New chords delete the old names,
 and a change of the finder, the known progressions or their numbers makes all songs count as missing. Until a song's
