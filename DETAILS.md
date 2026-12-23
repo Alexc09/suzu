@@ -169,7 +169,9 @@ where new notes start. Each way gives its own guess of the beats. The tracker ke
 with most.
 
 Songs longer than 600 s are cut for the chord beats in pieces (`SongBeats.kt`): pieces of 600 s that overlap by 10 s.
-Two pieces meet in the middle of their overlap. The song's key is the key that most pieces found.
+Two pieces meet at the beat nearest to the middle of their overlap that both heard (within 70 ms), so no beat is lost or
+there twice. The song's key is the key that most of its time has. A piece is at most as many samples as 600 s at
+48,000 Hz (115 MB), so a long hi-res file gets shorter pieces.
 
 ### Tidying the beats for the chord views
 
@@ -235,6 +237,9 @@ analysis: the chord models were trained on well-filtered audio.
   168 is "unknown chord" and 169 is "no chord". Both look the same on screen.
 - Windows overlap by half (stride 54 frames). Each window's scores are smoothed in time with a Gaussian over 9 frames,
   the second half is added to the next window's first half, and each frame takes its best class.
+- The network runs while the song is decoded, a window as soon as its features are there, and the features are then freed.
+  The note changes that the snapping needs are worked out as soon as a piece of beats is known, and their table is freed
+  too. So a song of any length needs the same memory, and gets the same chords as with everything kept.
 - Equal neighbours are joined into segments. A frame is centred on its time, so a segment starts half a frame earlier.
   Chords shorter than 0.5 s are dropped, and their time goes to the chord after them.
 - **Snapping to the beat** (`ChordTiming.snap`). The places where a chord may change are the beats and the middle of
@@ -243,7 +248,7 @@ analysis: the chord models were trained on well-filtered audio.
   `exp(−(distance / 0.2 s)²)`, so a nearer place wins over a farther one. Chords that are shorter than 50 ms after the
   move are removed.
 - The ONNX session uses 2 threads, so the music keeps playing. Its memory arena is off, so memory goes back after each run.
-- A song takes seconds. The code shares the progress 90% to listening and beats and 10% to the network (`FAST_LISTEN_PART`).
+- A song takes seconds. The progress is 99% listening, network and beats, and 1% the song's last windows (`FAST_LISTEN_PART`).
 
 ### Detailed: Tsumugi Chords
 
@@ -276,7 +281,8 @@ analysis: the chord models were trained on well-filtered audio.
   the other, are joined into the one that the frames favour.
 - When the bass differs from the root it is a slash chord, such as C/E.
 - A song up to 10 minutes (15,000 frames) is decoded in one piece. Longer songs are cut into pieces of 10 minutes that
-  overlap by 30 s (750 frames), and two pieces meet in the middle of the overlap. Memory stays the same.
+  overlap by 30 s (750 frames), and two pieces meet at the chord change nearest to the middle of the overlap that both
+  have. Memory stays the same.
 - The ONNX session uses 4 threads, and its arena and memory pattern optimisation are off: with them on, one window
   takes 1.4 GB instead of 0.8 GB (the comment in `TsumugiNetwork.kt`). The network file is read straight from the APK
   (kept uncompressed there) so it is not copied into the heap.

@@ -25,7 +25,11 @@ class SongRhythm(
         val out = FloatArray(frames * BEAT_FEATURES)
         if (beats.size < 2) return out
         for ((column, marks) in listOf(beats, downbeats).withIndex()) {
-            for (mark in marks) {
+            // Only those near the window: an hour has thousands.
+            val near = marks.binarySearch(start / ChordGrid.FRAME_RATE - 1).let { if (it < 0) -it - 1 else it }
+            for (i in near until marks.size) {
+                val mark = marks[i]
+                if (mark > (start + frames) / ChordGrid.FRAME_RATE + 1) break
                 val frame = floor((mark - start / ChordGrid.FRAME_RATE) * ChordGrid.FRAME_RATE).toInt()
                 if (frame in 0 until frames) out[frame * BEAT_FEATURES + column] = 1f
             }
