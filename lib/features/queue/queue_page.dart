@@ -12,6 +12,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/shuffle/shuffle_kind_icon.dart';
+import '../../core/widgets/double_tap_guard.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/page_bar.dart';
@@ -72,7 +73,11 @@ class QueuePage extends ConsumerWidget {
                         return QueueHistoryRow(
                           key: ValueKey('history-${entry.queueIndex}-${entry.song.id}'),
                           entry: entry,
-                          onTap: () => viewModel.playAt(entry),
+                          onTap: () {
+                            // The list moves to that song.
+                            DoubleTapGuard.ignoreSecondTap(context);
+                            viewModel.playAt(entry);
+                          },
                         );
                       },
                     ),
@@ -138,7 +143,10 @@ class QueuePage extends ConsumerWidget {
                       child: QueueShowMore(
                         hiddenCount: state.hiddenUpNextCount,
                         nextCount: min(pageSize, state.hiddenUpNextCount),
-                        onPressed: viewModel.showMore,
+                        onPressed: () {
+                          DoubleTapGuard.ignoreSecondTap(context);
+                          viewModel.showMore();
+                        },
                       ),
                     ),
                 ],
@@ -165,6 +173,7 @@ class QueuePage extends ConsumerWidget {
   }
 
   Future<void> _clearAddedByYou(BuildContext context, QueueViewModel viewModel) async {
+    DoubleTapGuard.ignoreSecondTap(context);
     final (count, undo) = await viewModel.clearAddedByYou();
     if (count == 0 || !context.mounted) return;
     final l10n = AppLocalizations.of(context);
@@ -316,7 +325,11 @@ class _GroupState extends ConsumerState<_Group> {
           key: ValueKey('${entry.queueIndex}-${entry.song.id}'),
           index: index,
           entry: entry,
-          onTap: () => viewModel.playAt(entry),
+          onTap: () {
+            // The list moves to that song.
+            DoubleTapGuard.ignoreSecondTap(context);
+            viewModel.playAt(entry);
+          },
           onRemove: () => _withUndo(
             () => viewModel.remove(entry),
             l10n.queueRemoved(shortSnackTitle(entry.song.title)),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
+import '../../core/widgets/double_tap_guard.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
@@ -118,6 +119,12 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
     ref.read(_provider.notifier).setQuery(query);
   }
 
+  /// For a tap that puts other content under the finger, such as songs in place of a chip.
+  void _swap(VoidCallback change) {
+    DoubleTapGuard.ignoreSecondTap(context);
+    change();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -153,8 +160,8 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
             children: [
               RecentSearchesSection(
                 recent: state.recent,
-                onPick: _setText,
-                onRemove: viewModel.removeRecent,
+                onPick: (query) => _swap(() => _setText(query)),
+                onRemove: (query) => _swap(() => viewModel.removeRecent(query)),
                 onClearAll: () {
                   final cleared = viewModel.clearRecent();
                   final container = ProviderScope.containerOf(context, listen: false);
@@ -174,10 +181,12 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
               if (state.browseBy case final browseBy? when !browseBy.isEmpty)
                 BrowseBySection(
                   browseBy: browseBy,
-                  onAdd: (kind, label) => viewModel.addBlock(
-                    SearchBlockKey(
-                      kind == LabelKind.style ? SearchBlockKind.style : SearchBlockKind.language,
-                      label,
+                  onAdd: (kind, label) => _swap(
+                    () => viewModel.addBlock(
+                      SearchBlockKey(
+                        kind == LabelKind.style ? SearchBlockKind.style : SearchBlockKind.language,
+                        label,
+                      ),
                     ),
                   ),
                   onHideLanguage: _hideLanguage,
@@ -228,9 +237,9 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
           if (state.hasBlocks)
             SearchBlocksRow(
               blocks: state.blocks,
-              onRemove: viewModel.removeBlock,
+              onRemove: (key) => _swap(() => viewModel.removeBlock(key)),
               onFlip: viewModel.flipJoin,
-              onClear: viewModel.clearBlocks,
+              onClear: () => _swap(viewModel.clearBlocks),
             ),
         ],
       ),
@@ -262,10 +271,10 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
         SliverToBoxAdapter(
           child: SearchSuggestions(
             offers: suggestions,
-            onAdd: (key) {
+            onAdd: (key) => _swap(() {
               viewModel.addBlock(key);
               _setText('');
-            },
+            }),
           ),
         ),
       if (state.hasBlocks && !state.isLoading)
@@ -274,7 +283,7 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
             blocks: state.blocks,
             typed: typed,
             songCount: state.songCount,
-            onClear: viewModel.clearBlocks,
+            onClear: () => _swap(viewModel.clearBlocks),
             onOpenPage: openLabel == null || pageKind == null
                 ? null
                 : () => openLabel(context, pageKind, single!.value),
@@ -288,8 +297,8 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
               ? SearchBlocksNoResults(
                   blocks: state.blocks,
                   typed: typed,
-                  onSwitchToOr: viewModel.flipJoin,
-                  onClear: viewModel.clearBlocks,
+                  onSwitchToOr: (index) => _swap(() => viewModel.flipJoin(index)),
+                  onClear: () => _swap(viewModel.clearBlocks),
                 )
               : SearchEmptyState(
                   title: l10n.searchNoResults(typed),
@@ -298,7 +307,7 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
                     PillButton(
                       label: l10n.searchClearSearch,
                       style: PillButtonStyle.outline,
-                      onPressed: () => _setText(''),
+                      onPressed: () => _swap(() => _setText('')),
                     ),
                   ],
                 ),

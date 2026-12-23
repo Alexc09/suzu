@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/features/search/search_blocks.dart';
+import 'package:music_player/features/search/search_view_model.dart';
 import 'package:music_player/features/search/search_actions.dart';
 import 'package:music_player/features/search/search_engine.dart';
 import 'package:music_player/features/search/search_lyrics_source.dart';
@@ -12,6 +15,7 @@ import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/models/queue_item.dart';
 import 'package:music_player/platform/providers.dart';
 
+import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 import '../delete_test_kit.dart';
 import '../playlists/playlist_test_kit.dart';
@@ -257,6 +261,78 @@ void main() {
       find.text('Songs that are K-pop ·\u00A03\u00A0songs', findRichText: true),
       findsOneWidget,
     );
+  });
+
+  group('a double tap plays no song that comes under the finger:', () {
+    late List<List<int>> played;
+
+    Future<void> open(WidgetTester tester) async {
+      played = [];
+      await showBlocks(
+        tester,
+        overrides: [
+          searchActionsProvider.overrideWithValue(
+            SearchActions(
+              onPlaySongs: (songIds, {startIndex = 0, listName}) => played.add(songIds),
+            ),
+          ),
+        ],
+      );
+    }
+
+    SearchViewModel viewModel(WidgetTester tester) => ProviderScope.containerOf(
+      tester.element(find.byType(SearchPage)),
+    ).read(searchViewModelProvider('Favourites').notifier);
+    SearchState state(WidgetTester tester) => ProviderScope.containerOf(
+      tester.element(find.byType(SearchPage)),
+    ).read(searchViewModelProvider('Favourites'));
+
+    testWidgets('a Browse by chip', (tester) async {
+      await open(tester);
+      await doubleTap(tester, find.bySemanticsLabel('K-pop, 3 songs'));
+      await settle(tester);
+      expect(state(tester).blocks, hasLength(1));
+      expect(played, isEmpty);
+    });
+
+    for (final isRemove in [false, true]) {
+      testWidgets(isRemove ? '× takes out one recent search' : 'a recent search', (tester) async {
+        await open(tester);
+        for (final query in ['glass', 'river', 'paper']) {
+          viewModel(tester)
+            ..setQuery(query)
+            ..rememberQuery();
+        }
+        viewModel(tester).setQuery('');
+        await settle(tester);
+        final recent = state(tester).recent;
+        expect(recent, hasLength(3));
+        if (isRemove) {
+          await doubleTap(tester, find.byTooltip('Remove ${recent.first} from recent searches'));
+        } else {
+          await doubleTap(tester, find.text(recent.first));
+        }
+        await settle(tester);
+        if (isRemove) {
+          expect(state(tester).recent, recent.sublist(1));
+        } else {
+          expect(state(tester).query, recent.first);
+        }
+        expect(played, isEmpty);
+      });
+    }
+
+    testWidgets('× on a block takes out one block', (tester) async {
+      await open(tester);
+      for (final label in ['K-pop', 'Baroque']) {
+        viewModel(tester).addBlock(SearchBlockKey(SearchBlockKind.style, label));
+      }
+      await settle(tester);
+      expect(state(tester).blocks, hasLength(2));
+      await doubleTap(tester, find.bySemanticsLabel(RegExp('^Remove K-pop')));
+      await settle(tester);
+      expect(state(tester).blocks, hasLength(1));
+    });
   });
 
   testWidgets('with AI off there are no filter buttons or Browse by', (tester) async {

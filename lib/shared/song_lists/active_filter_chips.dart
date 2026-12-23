@@ -8,6 +8,7 @@ import '../../core/l10n/language_name.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/double_tap_guard.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/soft_buttons.dart';
@@ -40,6 +41,7 @@ class SongFilterButton extends ConsumerWidget {
 
 /// Clears the list's filters, with Undo.
 void _clearFilters(BuildContext context, SongFilterNotifier notifier) {
+  DoubleTapGuard.ignoreSecondTap(context);
   final before = notifier.clear();
   showAppSnackBar(
     context,
@@ -193,7 +195,10 @@ class ActiveFilterChip extends StatelessWidget {
       child: SizedBox(
         height: AppSizes.minTouchTarget,
         child: InkWell(
-          onTap: onRemove,
+          onTap: () {
+            DoubleTapGuard.ignoreSecondTap(context);
+            onRemove();
+          },
           borderRadius: AppRadii.chipRadius,
           child: Center(
             widthFactor: 1,

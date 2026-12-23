@@ -5,6 +5,7 @@ import 'package:music_player/core/selection/song_selection.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/delete/in_list_undo.dart';
 import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/widgets/app_menu.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/pressable.dart';
 import 'package:music_player/core/widgets/soft_buttons.dart';
@@ -17,7 +18,9 @@ import 'package:music_player/features/playlists/playlist_widgets.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/playlists/remove_from_playlist.dart';
 import 'package:music_player/features/playlists/shown_songs.dart';
+import 'package:music_player/shared/song_lists/active_filter_chips.dart';
 
+import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 import 'playlist_test_kit.dart';
 
@@ -308,6 +311,47 @@ void main() {
     await settle(tester);
     expect(isUndone, isTrue);
     expect(find.byType(InListUndoStrip), findsNothing);
+    await closeDatabase(tester, db);
+  });
+
+  for (final button in ['the × of a filter', 'Clear filters']) {
+    testWidgets('a double tap on $button plays no song', (tester) async {
+      await openPlaylist(tester, [4, 0, 2, 1]);
+      await settle(tester);
+      final isClear = button == 'Clear filters';
+      await filterByName(tester, isClear ? 'nothing like this' : 'made-up');
+      final target = isClear ? find.text(button) : find.byType(ActiveFilterChip);
+      await tester.ensureVisible(target);
+      await tester.pump();
+      await doubleTap(tester, target);
+      await settle(tester);
+      expect(isFilterOn(tester), isFalse);
+      expect(played, isEmpty);
+      await closeDatabase(tester, db);
+    });
+  }
+
+  testWidgets('a double tap on Undo of a deleted song plays no song', (tester) async {
+    await openPlaylist(tester, [0, 1, 2]);
+    await settle(tester);
+    containerOf(tester)
+        .read(inListUndoProvider.notifier)
+        .show(
+          InListUndo(
+            listKey: playlistListKey(playlistId),
+            songIdsBefore: [ids[4], ids[0], ids[1], ids[2]],
+            songId: ids[4],
+            title: 'Sunday Static',
+            onUndo: () {},
+          ),
+        );
+    await settle(tester);
+    final undo = tester.getCenter(find.text('Undo'));
+    await doubleTapAt(tester, undo);
+    await settle(tester);
+    expect(find.byType(InListUndoStrip), findsNothing);
+    expect(played, isEmpty);
+    expect(find.byType(AppMenuChoice), findsNothing);
     await closeDatabase(tester, db);
   });
 

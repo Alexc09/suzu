@@ -9,7 +9,9 @@ import 'package:music_player/core/widgets/playing_indicator.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/queue/queue_now_playing_card.dart';
 import 'package:music_player/features/queue/queue_page.dart';
+import 'package:music_player/features/queue/queue_row.dart';
 
+import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart' show axisEmbedding, seedAnalysis;
 import '../delete_test_kit.dart';
@@ -335,6 +337,34 @@ void main() {
     expect(h.queue, before);
     await tester.scrollUntilVisible(find.text('2 songs · play next'), 200);
   });
+
+  testWidgets('a double tap on a song plays that song, not the one that comes there', (
+    tester,
+  ) async {
+    final h = await showQueue(
+      tester,
+      play: (h) => h.controller.playSongs(h.songIds, listName: 'Rainy Day Mix'),
+    );
+    await doubleTap(tester, find.byType(QueueRow).at(1));
+    await settle(tester);
+    expect(h.player.state.currentSongId, h.songIds[2]);
+  });
+
+  for (final button in ['Clear', 'Show 3 more']) {
+    testWidgets('a double tap on "$button" plays no song and opens nothing', (tester) async {
+      final h = await showQueue(tester, play: playWithTwoAdded, pageSize: 3);
+      final playing = h.player.state.currentSongId;
+      await tester.scrollUntilVisible(find.text(button), 200);
+      await tester.pumpAndSettle();
+      final opened = find.byType(ModalBarrier, skipOffstage: false).evaluate().length;
+      await doubleTap(tester, find.text(button));
+      await settle(tester);
+      expect(find.text(button), findsNothing);
+      expect(h.player.state.currentSongId, playing);
+      expect(find.byType(ModalBarrier, skipOffstage: false), findsNWidgets(opened));
+      expect(h.host.calls, isNot(contains('chooseShuffle')));
+    });
+  }
 
   test('the Removed pop-up cuts titles past 28 characters', () {
     expect(shortSnackTitle('Blue Static'), 'Blue Static');
