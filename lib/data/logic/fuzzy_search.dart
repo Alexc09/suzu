@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import '../config/tuning.dart';
 import 'romaji_kana.dart';
-import 'search.dart' show SearchKind;
+import 'search.dart' show SearchKind, joinedPattern;
 import 'search_fold.dart';
 import 'typo_distance.dart';
 
@@ -13,6 +13,8 @@ import 'typo_distance.dart';
 /// - romaji also matches as kana ("hotaru" → ほたる), Korean initial consonants match whole
 ///   syllables ("ㅅㄹ" → 사랑), and a Korean last syllable still being typed matches ("사라" or
 ///   "살" → 사랑);
+/// - a word that is nowhere as typed also matches a main field that has other spaces or signs in it
+///   ("hiphop" → Hip Hop, "kpop" → K-pop);
 /// - matches in the main field (title, name, lyric line) get [SearchTuning.titleBonus]; folder
 ///   matches score [SearchTuning.folderWeight] as much.
 /// Results: all words at a word start first, then inside a word, then typo matches; then by
@@ -136,7 +138,7 @@ class FuzzySearchIndex {
     }
     _postings = [for (final p in postings) Int32List.fromList(p)];
     _letterSets = [for (final word in _words) _letterSet(word)];
-    final mainTexts = [
+    final mainTexts = _mainTexts = [
       for (final doc in docs) foldForMatching(doc.mainText).text,
     ];
     final byText = List<int>.generate(docs.length, (d) => d)
@@ -150,6 +152,7 @@ class FuzzySearchIndex {
   final List<SearchDoc> _docs;
   final SearchTuning _tuning;
   final List<String> _words = [];
+  late final List<String> _mainTexts;
 
   /// Per distinct word: (doc, field, start of the word in the folded field) triples.
   late final List<Int32List> _postings;
@@ -274,7 +277,33 @@ class FuzzySearchIndex {
         );
       }
     }
+    if (best.values.every((hit) => hit.step == MatchStep.typo)) {
+      _addJoined(matcher.word, only, best);
+    }
     return best;
+  }
+
+  /// Adds the docs whose main field has the letters of [word] with other spaces between them.
+  void _addJoined(
+    String word,
+    Map<int, List<_WordHit>>? only,
+    Map<int, _WordHit> best,
+  ) {
+    final pattern = joinedPattern(word);
+    if (pattern == null) return;
+    for (final doc in only?.keys ?? Iterable<int>.generate(_docs.length)) {
+      final match = pattern.firstMatch(_mainTexts[doc]);
+      if (match == null) continue;
+      best[doc] = _WordHit(
+        MatchStep.wordStart,
+        (match.start == 0 ? _tuning.scoreFieldStart : _tuning.scoreWordStart) +
+            _tuning.titleBonus,
+        0,
+        match.start,
+        match.end,
+        null,
+      );
+    }
   }
 }
 

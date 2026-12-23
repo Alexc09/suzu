@@ -43,6 +43,23 @@ List<String> highlighted(FuzzyHit hit) => [
 ];
 
 void main() {
+  test('a word that is nowhere as typed matches with other spaces and signs', () {
+    final index = indexOf([
+      for (final title in ['Hip Hop Nights', 'K-pop Days', 'J-pop Days', 'On Central Street'])
+        song(title, title),
+    ]);
+    expect(keys(index.search('hiphop')), ['Hip Hop Nights']);
+    expect(highlighted(index.search('hiphop').single), ['Hip Hop']);
+    expect(index.search('hiphop').single.usedTypo, isFalse);
+    expect(keys(index.search('kpop')).first, 'K-pop Days');
+    expect(keys(index.search('kpop days')).first, 'K-pop Days');
+    expect(keys(index.search('nights hiphop')), ['Hip Hop Nights']);
+
+    // Not when the word is there as typed: "on ce…" would come between.
+    final withOnce = indexOf([song('1', 'Only Once'), song('2', 'On Central Street')]);
+    expect(keys(withOnce.search('once')), ['1']);
+  });
+
   group('folding', () {
     test('case, accents and punctuation', () {
       expect(foldForMatching('Éclair, de LUNE!').text, 'eclair de lune');
