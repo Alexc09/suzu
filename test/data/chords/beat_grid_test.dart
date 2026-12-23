@@ -112,6 +112,21 @@ void main() {
     for (final at in beats.reversed) songLength - at,
   ];
 
+  /// Beats half a beat late from each first to each second number, with [switchBeats] beats to get
+  /// there and as many to get back.
+  List<Duration> onOffBeats(List<(int, int)> parts, {required int switchBeats}) => [
+    for (final (i, at) in beatsOf(400, beat).indexed)
+      at +
+          ms(
+            beat /
+                2 *
+                [
+                  for (final (from, to) in parts)
+                    min((i - from) / switchBeats, (to - i) / switchBeats).clamp(0.0, 1.0),
+                ].fold(0.0, max),
+          ),
+  ];
+
   group('one tempo from the first to the last beat, where the tracker', () {
     test('finds its way in over the first beats', () {
       final heard = [
@@ -145,6 +160,16 @@ void main() {
         expectSteady(beatGrid(heard, ms(400 + 200 * beat)), beat);
       });
     }
+
+    test('goes over to the off-beats for long parts, again and again', () {
+      final heard = onOffBeats([(60, 140), (220, 300)], switchBeats: 6);
+      expectSteady(beatGrid(heard, ms(400 + 400 * beat)), beat);
+    });
+
+    test('goes over to the off-beats and stays there to the end', () {
+      final heard = onOffBeats([(230, 1000)], switchBeats: 6);
+      expectSteady(beatGrid(heard, ms(400 + 400 * beat)), beat);
+    });
 
     test('wanders in a break and comes back to the same beats', () {
       final heard = [
@@ -196,6 +221,12 @@ void main() {
       final grid = beatGrid(heard, heard.last + ms(beat));
       expectNear(grid.sublist(1, heard.length + 1), heard, 60);
       expectSteady(grid.sublist(21), beat);
+    });
+
+    test('when a band slides half a beat away and back', () {
+      final heard = onOffBeats([(150, 290)], switchBeats: 40);
+      final grid = beatGrid(heard, ms(400 + 400 * beat));
+      expectNear(grid.sublist(1, heard.length + 1), heard, 15);
     });
 
     test('when a band drifts slowly or plays a little around its tempo', () {

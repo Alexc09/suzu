@@ -17,11 +17,6 @@ const double _leastRegular = 0.9;
 /// The tracker does not wander for longer than this many beats of the song.
 const double _longestMistake = 64;
 
-/// Beats further than this share of a beat from the line are between two beats of it: the tracker
-/// took the off-beats. When this share of the beats are, it did, however long.
-const double _offBeatShare = 0.4;
-const double _mostOffBeat = 0.8;
-
 /// Beats that leave the line for longer than this many beats but never get far off it: the music
 /// slowly gets faster or slower.
 const double _shortestDrift = 16;
@@ -67,8 +62,6 @@ bool isMusicOffTheLine(
     for (var i = first; i <= last; i++)
       ((times[i] - start) / period - ((times[i] - start) / period).round()).abs(),
   ];
-  final offBeats = offsets.where((offset) => offset > _offBeatShare).length;
-  if (offBeats > _mostOffBeat * offsets.length) return false;
   final beats = gaps.fold(0.0, (sum, gap) => sum + gap);
   final isDrift = beats > _shortestDrift && offsets.every((offset) => offset < farOffShare);
   return isDrift || beats > _longestMistake;

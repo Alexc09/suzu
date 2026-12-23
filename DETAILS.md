@@ -193,7 +193,10 @@ chord boxes and the position bar:
 **A song that keeps one tempo** (`steady_tempo.dart`). A straight line `time = start + number × period` is fitted to 24
 beats, then to twice as many around them until it holds the whole song, each time to the beats within 40 ms of it. This
 is done from 12 places of the song, and the line with the most beats in **runs** wins. A run is at least 8 beats in a
-row on the line: single beats near it, as in an ending where the tracker slides past it, do not count. The steady part
+row on the line: single beats near it, as in an ending where the tracker slides past it, do not count. The tracker often
+goes over to the off-beats for a long part of a song, and back. Such a part keeps the tempo, so a run half a beat off the
+line counts too, but only when no more than 8 beats lie between it and the runs beside it: a band that slides away from
+the line needs longer. The beats of the line are where the tracker found most of them. The steady part
 starts with the longest run and goes on to both sides as long as the beats between the runs, or up to the start or end of
 the song, are only a mistake of the tracker. The song is steady when all of these hold:
 
@@ -211,10 +214,10 @@ Then every beat of the steady part is put exactly on the line, so every bar take
 - they have another tempo, more than 6% from the song's, that is regular for 32 beats of the song (eight bars of four);
 - they are played freely at the start or the end: half the gaps differ from the one before by more than 6% of a beat;
 - they leave the line for more than 16 beats but never get a quarter of a beat off it (slow drift);
-- they go on for more than 64 beats of the song, unless 80% of them are half a beat off (the tracker took the off-beats).
+- they go on for more than 64 beats of the song.
 
-All else is a mistake of the tracker, and the line goes on through it: half a beat off, wandering, or a tempo of its own
-in an intro, a break or a fade-out. The heard beats alone cannot tell a fade-out from a real short ending in another
+All else is a mistake of the tracker, and the line goes on through it: wandering, or a tempo of its own in an intro, a
+break or a fade-out. The heard beats alone cannot tell a fade-out from a real short ending in another
 tempo. Under eight bars it counts as a mistake, so such an ending gets even beats in the tempo of the song.
 
 **A song that speeds up, slows down or drifts** (`smooth_tempo.dart`). Each beat is moved onto the steady tempo of the

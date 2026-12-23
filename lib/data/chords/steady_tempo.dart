@@ -12,6 +12,10 @@ const Duration _nearSteadyBeat = Duration(milliseconds: 40);
 /// that slide past the line are near it for a few beats too.
 const int _shortestRun = 8;
 
+/// The tracker goes over to the off-beats, and back, within this many beats. A band that slides half a
+/// beat away from the line needs longer.
+const int _longestSwitch = 8;
+
 /// The share of heard beats in the steady part that may be a little out of step: a few beats the
 /// tracker placed badly. More is a band playing freely around its tempo.
 const double _mostOutOfStep = 0.02;
@@ -110,7 +114,8 @@ _Run? _steadyPart(List<double> times, _Line line) {
   final last = joined.last.last;
   final steadyCount = last - first + 1;
   if (joined.map(_lengthOf).sum < _leastInRuns * steadyCount) return null;
-  bool isOn(int i) => _offsetOf(times[i], line).abs() <= _onSteadyBeat.inMicroseconds;
+  final halves = _halfBeatsOf(line);
+  bool isOn(int i) => _offsetOf(times[i], halves).abs() <= _onSteadyBeat.inMicroseconds;
   final steady = [
     for (var i = first; i <= last; i++)
       if (isOn(i)) i,
@@ -152,11 +157,13 @@ int _numberOf(double time, _Line line) => ((time - line.start) / line.period).ro
 double _offsetOf(double time, _Line line) =>
     time - line.start - line.period * _numberOf(time, line);
 
-/// How far the groups of [_driftBeats] of [times] are from [line], by their beats that are near it.
+/// How far the groups of [_driftBeats] of [times] are from [line], by their beats that are near it or
+/// half a beat after it.
 double _driftOf(List<double> times, _Line line) {
+  final halves = _halfBeatsOf(line);
   final offsets = [
     for (final time in times)
-      if (_offsetOf(time, line) case final offset
+      if (_offsetOf(time, halves) case final offset
           when offset.abs() <= _nearSteadyBeat.inMicroseconds)
         offset,
   ];
@@ -166,8 +173,30 @@ double _driftOf(List<double> times, _Line line) {
   ]);
 }
 
-/// The runs of at least [_shortestRun] heard beats that are on [line], one for each of its beats.
+/// The runs of heard beats that keep the tempo of [line], in order: those on its beats, and those on
+/// its off-beats when the tracker switched to them ([_longestSwitch]).
 List<_Run> _runsOnLine(List<double> times, _Line line) {
+  final onBeat = _runsAt(times, line).toSet();
+  final runs = [...onBeat, ..._runsAt(times, _offBeatsOf(line))]
+    ..sort((a, b) => a.first.compareTo(b.first));
+  bool isQuick(int next) =>
+      next == 0 ||
+      next == runs.length ||
+      runs[next].first - runs[next - 1].last - 1 <= _longestSwitch;
+  return [
+    for (final (i, run) in runs.indexed)
+      if (onBeat.contains(run) || (isQuick(i) && isQuick(i + 1))) run,
+  ];
+}
+
+/// [line] half a beat later.
+_Line _offBeatsOf(_Line line) => (start: line.start + line.period / 2, period: line.period);
+
+/// The beats of [line] and the half beats between them.
+_Line _halfBeatsOf(_Line line) => (start: line.start, period: line.period / 2);
+
+/// The runs of at least [_shortestRun] heard beats that are near [line], one for each of its beats.
+List<_Run> _runsAt(List<double> times, _Line line) {
   final runs = <_Run>[];
   int? first;
   for (var i = 0; i <= times.length; i++) {
@@ -197,7 +226,11 @@ _Line? _steadyLine(List<double> times) {
       mostInRuns = inRuns;
     }
   }
-  return best;
+  if (best == null) return null;
+  // The beats are where the tracker found most of them.
+  final offBeat = _offBeatsOf(best);
+  int beatsOn(_Line line) => _runsAt(times, line).map(_lengthOf).sum;
+  return beatsOn(offBeat) > beatsOn(best) ? offBeat : best;
 }
 
 /// The line through the beats from [seed] on, then through twice as many around them, until it holds
