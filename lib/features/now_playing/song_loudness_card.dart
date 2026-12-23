@@ -157,7 +157,8 @@ class _LoudnessFacts extends StatelessWidget {
             padding: const EdgeInsets.only(top: AppSpacing.xs),
             child: Text(note, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),
           ),
-        if (song.isLoudnessKnown) SongLoudnessScale(song: song, afterLabel: wording.scaleKeyAfter),
+        if (song.isLoudnessKnown)
+          SongLoudnessScale(song: song, afterLabel: l10n.songInfoLoudnessKeyAfter),
         if (wording.unitNote case final note?)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.sm),

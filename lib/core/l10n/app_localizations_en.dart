@@ -5742,33 +5742,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String songInfoLoudnessReaches(String when, String change, String output, String target) {
-    String _temp0 = intl.Intl.selectLogic(when, {'later': 'will make', 'other': 'makes'});
-    return 'Loudness levelling $_temp0 it $change on $output, to reach $target.';
+  String songInfoLoudnessReaches(String change, String output, String target) {
+    return 'Loudness levelling makes it $change on $output, to reach $target.';
   }
 
   @override
-  String songInfoLoudnessMostAdded(
-    String when,
-    String change,
-    String output,
-    String missing,
-    String target,
-  ) {
-    String _temp0 = intl.Intl.selectLogic(when, {'later': 'will make', 'other': 'makes'});
-    return 'Loudness levelling $_temp0 it $change on $output, the most Suzu adds. It stays $missing than $target.';
+  String songInfoLoudnessMostAdded(String change, String output, String missing, String target) {
+    return 'Loudness levelling makes it $change on $output, the most Suzu adds. It stays $missing than $target.';
   }
 
   @override
-  String songInfoLoudnessMostTaken(
-    String when,
-    String change,
-    String output,
-    String missing,
-    String target,
-  ) {
-    String _temp0 = intl.Intl.selectLogic(when, {'later': 'will make', 'other': 'makes'});
-    return 'Loudness levelling $_temp0 it $change on $output, the most Suzu takes away. It stays $missing than $target.';
+  String songInfoLoudnessMostTaken(String change, String output, String missing, String target) {
+    return 'Loudness levelling makes it $change on $output, the most Suzu takes away. It stays $missing than $target.';
   }
 
   @override
@@ -5829,9 +5814,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get songInfoLoudnessKeyAfter => 'After levelling';
-
-  @override
-  String get songInfoLoudnessKeyAfterNextStart => 'After levelling, from the next play';
 
   @override
   String get songInfoLoudnessKeyTarget => 'Your target';
@@ -7644,7 +7626,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundTargetLoud => 'Loud';
 
   @override
-  String get soundTargetCaption => 'In LUFS, the unit for how loud a song sounds on average.';
+  String get soundTargetCaption => 'LUFS is the unit for how loud a song sounds on average.';
 
   @override
   String get soundSoftening => 'Soften loud parts';

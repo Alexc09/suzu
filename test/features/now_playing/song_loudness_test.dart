@@ -72,7 +72,6 @@ void main() {
     ));
     expect(wordingOf(_louder).sentence.strongParts, ['8.5 dB louder']);
     expect(wordingOf(_louder).nextStartNote, isNull);
-    expect(wordingOf(_louder).scaleKeyAfter, 'After levelling');
   });
 
   test('a song at the limit says how far from the target it stays', () {
@@ -150,11 +149,10 @@ void main() {
     final wording = wordingOf(_louder.copyWith(isFromNextStart: true));
     expect(
       wording.sentence.text,
-      'Loudness levelling will make it 8.5 dB louder on Phone speaker, to reach your target of '
+      'Loudness levelling makes it 8.5 dB louder on Phone speaker, to reach your target of '
       '−14 LUFS (Normal).',
     );
     expect(wording.nextStartNote, 'This starts the next time you play the song.');
-    expect(wording.scaleKeyAfter, 'After levelling, from the next play');
   });
 
   group('the provider', () {
