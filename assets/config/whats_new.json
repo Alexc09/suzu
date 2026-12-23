@@ -5,19 +5,46 @@
       "version": "1.4.0",
       "changes": [
         {
-          "en": "Find songs by their chord progression, in Filter and in smart playlists"
+          "en": "Find songs by their chord progression, in Filter songs and in smart playlists"
+        },
+        {
+          "en": "A page with all chord progressions Suzu knows, such as Royal road, and your own: type the numbers and give them a name"
+        },
+        {
+          "en": "Tap the chord progression under the seek bar to see its chords. Song info shows it too."
+        },
+        {
+          "en": "Analyse the chords of all your songs in one go, in Settings"
+        },
+        {
+          "en": "A smart playlist rule for the length of a song"
+        },
+        {
+          "en": "Soften loud parts, under Loudness levelling: turns down the loud parts inside a song"
         },
         {
           "en": "Song info shows how loud a song is and what loudness levelling does to it"
         },
         {
-          "en": "Shuffle by similarity stays smooth to the end of the list"
+          "en": "Swipe the mini player to see the next or previous song come in"
+        },
+        {
+          "en": "A short tour of the main features, and a list of all of them in About"
+        },
+        {
+          "en": "Shuffle by similarity stays smooth to the end of the list, and shuffle no longer repeats the song that plays"
         },
         {
           "en": "Albums play in track order"
         },
         {
           "en": "A song that is both Sad and Relaxed now shows only Sad"
+        },
+        {
+          "en": "Turning off “Pitch follows speed” keeps the pitch you hear"
+        },
+        {
+          "en": "“Skip silence” no longer skips soft music"
         }
       ]
     },
