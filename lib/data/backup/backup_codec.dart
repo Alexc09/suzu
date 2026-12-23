@@ -1,3 +1,4 @@
+import '../chords/own_progression.dart';
 import '../logic/song_sort.dart';
 import '../database/enums.dart';
 import '../logic/old_sound_tags.dart';
@@ -22,9 +23,7 @@ Map<String, Object?> backupToJson(BackupDocument document) => {
   'version': backupFormatVersion,
   'createdAt': _time(document.createdAt),
   'appVersion': ?document.appVersion,
-  'songs': [
-    for (final song in document.songs) backupSongKeyToJson(song),
-  ],
+  'songs': [for (final song in document.songs) backupSongKeyToJson(song)],
   if (document.playlists case final playlists?)
     'playlists': [
       for (final playlist in playlists)
@@ -92,6 +91,16 @@ Map<String, Object?> backupToJson(BackupDocument document) => {
           'updatedAt': _time(playlist.updatedAt),
           'rules': smartRulesToJson(playlist.rules),
           if (playlist.sort case final sort?) 'sort': _sortToJson(sort),
+        },
+    ],
+  if (document.ownProgressions case final own?)
+    'ownProgressions': [
+      for (final progression in own)
+        {
+          'id': progression.id,
+          'name': progression.name,
+          'steps': [for (final step in progression.steps) step.toJson()],
+          'createdAt': _time(progression.createdAt),
         },
     ],
   if (document.chordPicks case final picks?)
@@ -179,6 +188,7 @@ class _Reader {
       settings: settings as Map<String, Object?>?,
       soundSettings: soundSettings as Map<String, Object?>?,
       smartPlaylists: _list('smartPlaylists', _smartPlaylist),
+      ownProgressions: _list('ownProgressions', _ownProgression),
       analysis: analysis,
       chordPicks: _chordPicks(),
       chords: chords,
@@ -200,8 +210,10 @@ class _Reader {
   List<BackupChordPick>? _chordPicks() => switch (_json['chordPicks']) {
     final List<Object?> picks => [
       for (final pick in picks)
-        if (pick case {'song': final int song, 'model': final String name}
-            when song >= 0 && song < _songCount)
+        if (pick case {
+          'song': final int song,
+          'model': final String name,
+        } when song >= 0 && song < _songCount)
           for (final model in ChordModel.values)
             if (model.name == name) BackupChordPick(song: song, model: model),
     ],
@@ -232,6 +244,19 @@ class _Reader {
 
   /// Rules this version does not know are dropped; a smart playlist left with no rule is
   /// skipped (it would hold every song).
+  /// Null for one that only a newer version of the app can read.
+  OwnProgression? _ownProgression(Map<String, Object?> e) {
+    final id = _string(e, 'id');
+    final steps = ownStepsFromJson(e['steps']);
+    if (!isOwnProgressionId(id) || steps == null) return null;
+    return OwnProgression(
+      id: id,
+      name: _string(e, 'name'),
+      steps: steps,
+      createdAt: _timeOf(e['createdAt'], 'own progression createdAt'),
+    );
+  }
+
   BackupSmartPlaylist? _smartPlaylist(Map<String, Object?> e) {
     final rules = e['rules'];
     if (rules is! List) _damaged('smart playlist rules');

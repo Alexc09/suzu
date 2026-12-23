@@ -1,3 +1,4 @@
+import '../chords/own_progression.dart';
 import '../logic/song_sort.dart';
 import '../database/enums.dart';
 import '../../platform/models.dart' show ChordModel;
@@ -17,17 +18,12 @@ class RestorePlan {
     this.tagFamilyFixes,
     this.pinnedLabels,
     this.smartPlaylists,
+    this.ownProgressions,
     this.chordPicks,
   });
 
   final List<
-    ({
-      String name,
-      DateTime createdAt,
-      DateTime updatedAt,
-      List<int> songIds,
-      SongSortChoice? sort,
-    })
+    ({String name, DateTime createdAt, DateTime updatedAt, List<int> songIds, SongSortChoice? sort})
   >?
   playlists;
   final List<({int songId, DateTime addedAt})>? favourites;
@@ -50,6 +46,7 @@ class RestorePlan {
 
   /// Replaces every smart playlist. No songs to find: their rules name no song.
   final List<BackupSmartPlaylist>? smartPlaylists;
+  final List<OwnProgression>? ownProgressions;
 
   /// Fast or Detailed chords by song id. Replaces every pick.
   final Map<int, ChordModel>? chordPicks;
@@ -221,6 +218,7 @@ class RestoreSkips {
     tagFamilyFixes: document.tagFamilyFixes == null ? null : tagFamilyFixes,
     pinnedLabels: document.pinnedLabels,
     smartPlaylists: document.smartPlaylists,
+    ownProgressions: document.ownProgressions,
     chordPicks: document.chordPicks == null ? null : chordPicks,
   );
   final skips = RestoreSkips(

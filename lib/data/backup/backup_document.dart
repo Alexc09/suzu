@@ -1,3 +1,4 @@
+import '../chords/own_progression.dart';
 import '../logic/song_sort.dart';
 import '../database/enums.dart';
 import '../logic/smart_rules.dart';
@@ -27,6 +28,7 @@ class BackupDocument {
     this.settings,
     this.soundSettings,
     this.smartPlaylists,
+    this.ownProgressions,
     this.analysis,
     this.chordPicks,
     this.chords,
@@ -57,6 +59,9 @@ class BackupDocument {
   /// Smart playlists' names and rules (no songs: their songs are worked out from the rules).
   /// Null in backups made before smart playlists existed: a restore then leaves them as they are.
   final List<BackupSmartPlaylist>? smartPlaylists;
+
+  /// Null in a backup from before the app had them: the phone keeps its own.
+  final List<OwnProgression>? ownProgressions;
 
   /// The AI results of a backup that was read; null when it has none this app can use. Not set on
   /// `BackupService.snapshot`: Undo keeps that in memory and leaves AI results alone.
