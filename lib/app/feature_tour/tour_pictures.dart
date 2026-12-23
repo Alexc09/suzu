@@ -43,6 +43,10 @@ class TourPictureFrame extends StatelessWidget {
   static const EdgeInsets _margin = EdgeInsets.fromLTRB(16, 4, 16, 16);
   static const EdgeInsets _padding = EdgeInsets.symmetric(horizontal: 16, vertical: 24);
 
+  /// A picture's text grows less than the page's: its tiles and cards are only so wide, and the
+  /// title below is what has to be read.
+  static const double _largestTextScale = 1.3;
+
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Container(
@@ -53,7 +57,10 @@ class TourPictureFrame extends StatelessWidget {
         color: context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(AppRadii.large),
       ),
-      child: Center(child: child),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: _largestTextScale,
+        child: Center(child: child),
+      ),
     ),
   );
 }
@@ -83,7 +90,8 @@ class _Cover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SongCover(
-    art: CoverArt(seedKey: 'tour-${song.name}', title: song.title(AppLocalizations.of(context))),
+    art: CoverArt(// With this prefix the six songs get six colours.
+      seedKey: 'sample${song.name}', title: song.title(AppLocalizations.of(context))),
     size: size,
     radius: radius,
   );

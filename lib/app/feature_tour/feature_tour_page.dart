@@ -41,6 +41,9 @@ List<_TourFeature> _tourFeatures(AppLocalizations l10n) => [
   ),
 ];
 
+bool _isLandscape(BuildContext context) =>
+    MediaQuery.orientationOf(context) == Orientation.landscape;
+
 /// The feature tour right after the first-start setup (tonal-tour.js, "One per page"): one feature
 /// on each page, with Next, a swipe or a dot to go to another. Android's Back goes to the page
 /// before, and closes the tour on the first.
@@ -304,45 +307,64 @@ class _FeatureView extends StatelessWidget {
   static const double _textSize = 16;
   static const double _textLineHeight = 24;
 
+  /// The title is 28 already: at 200% its longest word would not fit a line of a narrow phone.
+  static const double _largestTitleScale = 1.7;
+
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
+    final picture = TourPictureFrame(child: feature.picture);
     return ListView(
       padding: EdgeInsets.zero,
-      children: [
-        TourPictureFrame(child: feature.picture),
-        Padding(
-          padding: _textPadding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: _textGap,
-            children: [
-              Semantics(
-                header: true,
-                // Next stays under the screen reader's focus, so the new page says what it is.
-                liveRegion: true,
-                child: BalancedText(
-                  feature.title,
-                  style: textTheme.headlineMedium!.copyWith(
-                    color: colors.onSurface,
-                    letterSpacing: _titleLetterSpacing,
-                  ),
+      children: _isLandscape(context)
+          ? [
+              // Under the picture, the title would start below the end of the screen.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: picture),
+                  Expanded(child: _words(context)),
+                ],
+              ),
+            ]
+          : [picture, _words(context)],
+    );
+  }
+
+  Widget _words(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: _textPadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: _textGap,
+        children: [
+          Semantics(
+            header: true,
+            // Next stays under the screen reader's focus, so the new page says what it is.
+            liveRegion: true,
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: _largestTitleScale,
+              child: BalancedText(
+                feature.title,
+                style: textTheme.headlineMedium!.copyWith(
+                  color: colors.onSurface,
+                  letterSpacing: _titleLetterSpacing,
                 ),
               ),
-              Text(
-                feature.text,
-                style: textTheme.bodyLarge?.copyWith(
-                  fontSize: _textSize,
-                  height: _textLineHeight / _textSize,
-                  fontWeight: FontWeight.w400,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-      ],
+          Text(
+            feature.text,
+            style: textTheme.bodyLarge?.copyWith(
+              fontSize: _textSize,
+              height: _textLineHeight / _textSize,
+              fontWeight: FontWeight.w400,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -360,12 +382,17 @@ class _Buttons extends StatelessWidget {
     top: false,
     child: Padding(
       padding: _padding,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.sm,
-        children: children,
-      ),
+      child: _isLandscape(context)
+          ? Row(
+              spacing: AppSpacing.sm,
+              children: [for (final button in children) Expanded(child: button)],
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.sm,
+              children: children,
+            ),
     ),
   );
 }
