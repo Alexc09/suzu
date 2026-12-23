@@ -31,6 +31,9 @@ class SongStepNumbers {
   /// The note that is 1, before Pitch and capo.
   final int firstNote;
 
+  /// The key they count from, before Pitch and capo.
+  ChordKey get key => ChordKey(firstNote, isMinor: _isMinor);
+
   /// From the finder's first note up to [firstNote].
   final int _semitonesAbove;
   final bool _isMinor;

@@ -13040,7 +13040,7 @@ abstract class AppLocalizations {
   /// **'Chords of this song'**
   String get chordsOfThisSong;
 
-  /// Sheet 'Chords of this song': above the chords that repeat in the song.
+  /// The chords that repeat in a song: the title of their sheet, which the line under the seek bar opens, and the label of their card in Song info.
   ///
   /// In en, this message translates to:
   /// **'Chord progression'**
@@ -13064,23 +13064,53 @@ abstract class AppLocalizations {
   /// **'Chord progression: {numbers}'**
   String chordProgressionSpoken(String numbers);
 
-  /// Sheet 'Chords of this song': under the progression and its chords.
+  /// Sheet 'Chord progression' and its card in Song info: above two progressions.
   ///
   /// In en, this message translates to:
-  /// **'These chords repeat in this song. Each number is a step of the scale, and 1 is {note}.'**
-  String chordProgressionText(String note);
+  /// **'Two loops repeat in this song.'**
+  String get chordProgressionTwo;
 
-  /// Sheet 'Chords of this song': no chord progression covers enough of the song. Never 'found': it sounds like a search.
+  /// The same place: on the one of two progressions that the song plays at this moment.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing now'**
+  String get chordProgressionPlaying;
+
+  /// The same place: under the numbers of a progression that has no usual name.
+  ///
+  /// In en, this message translates to:
+  /// **'No name'**
+  String get chordProgressionNoName;
+
+  /// The same place: under the progressions. {key} is the key that the numbers count from, moved with Pitch and the capo.
+  ///
+  /// In en, this message translates to:
+  /// **'Each number is a step of the {key} scale, so 1 is {note}.'**
+  String chordProgressionText(String key, String note);
+
+  /// The same place: no chord progression covers enough of the song. Never 'found': it sounds like a search.
   ///
   /// In en, this message translates to:
   /// **'No repeating chords detected in this song.'**
   String get chordProgressionNone;
 
-  /// The same place, when chords repeat but are not named because the key does not fit them. {key} follows Pitch and the capo, as the chords do.
+  /// The same place, above the chords, when they repeat but are not named because the key does not fit them. {key} follows Pitch and the capo, as the chords do.
   ///
   /// In en, this message translates to:
-  /// **'The same chords repeat, but not all of them fit the key Suzu detected ({key}).'**
+  /// **'The same chords repeat, but not all of them fit the key Suzu detected ({key}), so they get no numbers.'**
   String chordProgressionOutsideKey(String key);
+
+  /// Song info, card 'Chord progression', for a song without chords. The button chordProgressionOpenChords is under it.
+  ///
+  /// In en, this message translates to:
+  /// **'The chords of this song aren’t analysed yet. Its chord progression shows once they are.'**
+  String get chordProgressionNotAnalysed;
+
+  /// Closes Song info and shows the chords on Now playing. It starts no analysis.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Chords'**
+  String get chordProgressionOpenChords;
 
   /// Filter songs in the Library, above the progressions, and the smart playlist rule 'Chord progression' (in progressionRuleHint): only songs whose chords were worked out can match.
   ///

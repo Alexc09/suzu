@@ -48,6 +48,7 @@ Widget themedApp(
   AppThemeChoice theme = AppThemeChoice.system,
   double textScale = 1,
   bool disableAnimations = false,
+  TextDirection? textDirection,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: buildAppTheme(theme, brightness),
@@ -57,7 +58,7 @@ Widget themedApp(
     data: MediaQuery.of(
       context,
     ).copyWith(textScaler: TextScaler.linear(textScale), disableAnimations: disableAnimations),
-    child: app!,
+    child: textDirection == null ? app! : Directionality(textDirection: textDirection, child: app!),
   ),
   home: Scaffold(body: child),
 );

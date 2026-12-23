@@ -90,29 +90,6 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            _sideInset,
-            widget.gapAbove + _areaHeight + _timesGap,
-            _sideInset,
-            0,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              ExcludeSemantics(
-                child: Text(
-                  position,
-                  style: isDragging
-                      ? timeStyle?.copyWith(color: colors.onSurface, fontWeight: FontWeight.w700)
-                      : timeStyle,
-                ),
-              ),
-              if (widget.betweenTimes case final line?) Expanded(child: line),
-              ExcludeSemantics(child: Text(duration, style: timeStyle)),
-            ],
-          ),
-        ),
         Positioned(
           // The slider is 48 high, with the line in its middle.
           top: widget.gapAbove + (_areaHeight - AppSizes.minTouchTarget) / 2,
@@ -142,9 +119,43 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
             ),
           ),
         ),
+        // Over the slider, whose touch area reaches into the line between the times.
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            _sideInset,
+            widget.gapAbove + _areaHeight + _timesGap,
+            _sideInset,
+            0,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _Time(
+                child: Text(
+                  position,
+                  style: isDragging
+                      ? timeStyle?.copyWith(color: colors.onSurface, fontWeight: FontWeight.w700)
+                      : timeStyle,
+                ),
+              ),
+              if (widget.betweenTimes case final line?) Expanded(child: line),
+              _Time(child: Text(duration, style: timeStyle)),
+            ],
+          ),
+        ),
       ],
     );
   }
+}
+
+/// One of the times under the bar. Touches go through it to the slider, which also says the times.
+class _Time extends StatelessWidget {
+  const _Time({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(child: ExcludeSemantics(child: child));
 }
 
 enum NowPlayingControlsSize {

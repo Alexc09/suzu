@@ -9483,8 +9483,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String chordProgressionText(String note) {
-    return 'These chords repeat in this song. Each number is a step of the scale, and 1 is $note.';
+  String get chordProgressionTwo => 'Two loops repeat in this song.';
+
+  @override
+  String get chordProgressionPlaying => 'Playing now';
+
+  @override
+  String get chordProgressionNoName => 'No name';
+
+  @override
+  String chordProgressionText(String key, String note) {
+    return 'Each number is a step of the $key scale, so 1 is $note.';
   }
 
   @override
@@ -9492,8 +9501,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String chordProgressionOutsideKey(String key) {
-    return 'The same chords repeat, but not all of them fit the key Suzu detected ($key).';
+    return 'The same chords repeat, but not all of them fit the key Suzu detected ($key), so they get no numbers.';
   }
+
+  @override
+  String get chordProgressionNotAnalysed =>
+      'The chords of this song aren’t analysed yet. Its chord progression shows once they are.';
+
+  @override
+  String get chordProgressionOpenChords => 'Open Chords';
 
   @override
   String progressionSongsWithChords(int count) {

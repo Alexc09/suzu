@@ -55,8 +55,11 @@ List<KnownProgression> get _known =>
 List<FoundProgression> findIn(ChordTimeline timeline) =>
     findProgressions(timeline, known: _known, tuning: const ChordProgressionTuning());
 
-bool isOutsideKey(ChordTimeline timeline) =>
-    repeatsOnlyOutsideKey(timeline, known: _known, tuning: const ChordProgressionTuning());
+bool isOutsideKey(ChordTimeline timeline) => progressionsOutsideKey(
+  timeline,
+  known: _known,
+  tuning: const ChordProgressionTuning(),
+).isNotEmpty;
 
 String times(int count, String chords) => List.filled(count, chords).join(' ');
 

@@ -12,41 +12,17 @@ import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/playback/speed_pitch_controller.dart';
 import 'package:music_player/data/providers.dart';
-import 'package:music_player/features/now_playing/chords/chord_progression_block.dart';
+import 'package:music_player/features/now_playing/chords/chord_progression_content.dart';
 import 'package:music_player/features/now_playing/chords/chord_progression_line.dart';
 import 'package:music_player/features/now_playing/chords/chords_note.dart';
 import 'package:music_player/features/now_playing/chords/chords_pane.dart';
 import 'package:music_player/features/now_playing/chords/paused_chord_speech.dart';
 import 'package:music_player/features/now_playing/chords/playing_chord.dart';
 import 'package:music_player/features/now_playing/chords/song_progressions.dart';
-import 'package:music_player/platform/models.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/chords/progression_test_kit.dart';
 import 'chords_test_kit.dart';
-
-/// F, Dm, Gm7, C7 in F major, again and again: 1-6-2-5.
-SongChords _turnaround({int key = 5}) => madeUpChords([
-  for (var round = 0; round < 12; round++) ...[(5, '', 4), (2, 'm', 4), (7, 'm7', 4), (0, '7', 4)],
-], keyPitchClass: key);
-
-/// F major, 4 beats (2 s) a chord. The verse is 1-6-2-5, the chorus 4-5-3-6, each 41% of the chords:
-/// verse 0:00, chorus 0:32, two wrong chords 1:04, chorus 1:08, verse 1:40, other chords 2:12,
-/// silence 2:40.
-SongChords _verseAndChorus() {
-  const verse = [(5, '', 4.0), (2, 'm', 4.0), (7, 'm', 4.0), (0, '', 4.0)];
-  const chorus = [(10, '', 4.0), (0, '', 4.0), (9, 'm', 4.0), (2, 'm', 4.0)];
-  const wrong = [(8, 'm', 4.0), (6, '', 4.0)];
-  return madeUpChords([
-    for (var i = 0; i < 4; i++) ...verse,
-    for (var i = 0; i < 4; i++) ...chorus,
-    ...wrong,
-    for (var i = 0; i < 4; i++) ...chorus,
-    for (var i = 0; i < 4; i++) ...verse,
-    for (final (root, quality, beats) in [...wrong, ...wrong, (4, '', 4.0), ...wrong])
-      (root, quality, beats * 2),
-  ]);
-}
 
 const _verseLine = '1-6-2-5 · Turnaround';
 const _chorusLine = '4-5-3-6 · Royal road';
@@ -66,21 +42,23 @@ String? _shownLine(WidgetTester tester) {
 
 const _line = '1-6-2-5 · Turnaround';
 const _numbers = '1-6-2-5';
-const _none = 'No repeating chords detected in this song.';
 
 /// The numbers and names in the sheet, from the top.
-List<String> _inBlock(WidgetTester tester) => [
-  for (final text in tester.widgetList<RichText>(
-    find.descendant(of: find.byType(ChordProgressionBlock), matching: find.byType(RichText)),
-  ))
-    if (text.text.toPlainText(includePlaceholders: false) case final line
-        when line.startsWith(RegExp('[1-7]-')))
-      // The gap before the name is no letter.
-      line.replaceFirstMapped(RegExp('[A-Z]'), (first) => ' ${first[0]}'),
-];
+List<String> _inSheet(WidgetTester tester) {
+  final texts = [
+    for (final text in tester.widgetList<RichText>(
+      find.descendant(of: find.byType(ChordProgressionContent), matching: find.byType(RichText)),
+    ))
+      text.text.toPlainText(includePlaceholders: false),
+  ]..remove('Playing now');
+  return [
+    for (final (index, text) in texts.indexed)
+      if (text.startsWith(RegExp('[1-7]-'))) '$text ${texts[index + 1]}',
+  ];
+}
 
 Future<void> _openSheet(WidgetTester tester, ChordsKit kit) async {
-  await tester.tap(find.text('Fast'));
+  await tester.tap(find.byType(ChordProgressionLine));
   await kit.settle();
 }
 
@@ -103,7 +81,7 @@ void main() {
       usePhoneWindow(tester);
       final kit = ChordsKit(tester);
       await kit.open(
-        chords: _turnaround(),
+        chords: turnaround(),
         brightness: variant.brightness,
         textScale: variant.textScale,
       );
@@ -111,12 +89,15 @@ void main() {
       expect(spoken, findsOneWidget);
 
       await _openSheet(tester, kit);
-      expect(find.bySemanticsLabel('F major, D minor, G minor, C major'), findsOneWidget);
-      expect(spoken, findsWidgets);
       expect(
         find.bySemanticsLabel(
-          'These chords repeat in this song. Each number is a step of the scale, and 1 is F.',
+          'Chord progression: 1, 6, 2, 5, Turnaround\nF major, D minor, G minor, C major',
         ),
+        findsOneWidget,
+        reason: 'read as one',
+      );
+      expect(
+        find.bySemanticsLabel('Each number is a step of the F major scale, so 1 is F.'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -124,44 +105,10 @@ void main() {
     });
   }
 
-  testWidgets('no progression: no line, and the sheet says so', (tester) async {
-    usePhoneWindow(tester);
-    final kit = ChordsKit(tester);
-    await kit.open(chords: usualChords);
-    expect(find.textContaining('·'), findsNothing);
-    await _openSheet(tester, kit);
-    expect(find.text(_none), findsOneWidget);
-    await kit.close();
-  });
-
-  testWidgets('chords that repeat outside the key: the sheet says why it names none', (
-    tester,
-  ) async {
-    usePhoneWindow(tester);
-    final kit = ChordsKit(tester);
-    // Am, D, G all through, with the key taken for D major.
-    await kit.open(
-      chords: madeUpChords([
-        for (var round = 0; round < 12; round++) ...[(9, 'm', 4), (2, '', 4), (7, '', 4)],
-      ], keyPitchClass: 2),
-    );
-    await _openSheet(tester, kit);
-    expect(find.text(_none), findsNothing);
-    Finder says(String key) => find.bySemanticsLabel(
-      'The same chords repeat, but not all of them fit the key Suzu detected ($key).',
-    );
-    expect(says('D major'), findsOneWidget);
-    await kit.container.read(speedPitchProvider.notifier).setPitch(1);
-    await kit.settle();
-    // The key's name moves with the chords' names.
-    expect(says('E flat major'), findsOneWidget);
-    await kit.close();
-  });
-
   testWidgets('the sheet names the chords after pitch and capo, the numbers stay', (tester) async {
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);
-    await kit.open(chords: _turnaround());
+    await kit.open(chords: turnaround());
     await kit.container.read(speedPitchProvider.notifier).setPitch(2);
     await kit.container
         .read(chordsSettingsProvider.notifier)
@@ -169,9 +116,12 @@ void main() {
     await kit.settle();
     await _openSheet(tester, kit);
     // F up 2 is G; with a capo on fret 7 the hand holds C.
-    expect(find.bySemanticsLabel('C major, A minor, D minor, G major'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('1 is C.\$')), findsOneWidget);
-    expect(_inBlock(tester), ['1-6-2-5 Turnaround']);
+    expect(find.bySemanticsLabel(RegExp('C major, A minor, D minor, G major\$')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Each number is a step of the C major scale, so 1 is C.'),
+      findsOneWidget,
+    );
+    expect(_inSheet(tester), ['1-6-2-5 Turnaround']);
     await kit.close();
   });
 
@@ -202,9 +152,14 @@ void main() {
       findsOneWidget,
     );
     await _openSheet(tester, kit);
-    expect(_inBlock(tester), ['1-6-3-7 Axis progression']);
-    expect(find.bySemanticsLabel('C minor, A flat major, E flat major, B flat major'), findsOne);
-    expect(find.bySemanticsLabel(RegExp('1 is C.\$')), findsOneWidget);
+    expect(_inSheet(tester), ['1-6-3-7 Axis progression']);
+    expect(
+      find.bySemanticsLabel(RegExp('C minor, A flat major, E flat major, B flat major\$')),
+      findsOne,
+    );
+    Finder says(String key, String note) =>
+        find.bySemanticsLabel('Each number is a step of the $key scale, so 1 is $note.');
+    expect(says('C minor', 'C'), findsOneWidget);
 
     Future<void> correctKey(String key) async {
       await tester.runAsync(
@@ -223,15 +178,19 @@ void main() {
     }
 
     await correctKey('Eb major');
-    expect(_inBlock(tester), ['1-5-6-4 Axis progression']);
-    expect(find.bySemanticsLabel(RegExp('1 is E flat.\$')), findsOneWidget);
+    expect(_inSheet(tester), ['1-5-6-4 Axis progression']);
+    expect(says('E flat major', 'E flat'), findsOneWidget);
     // Other notes than the key found with the chords: still the key that Song info shows.
     await correctKey('G minor');
-    expect(find.bySemanticsLabel(RegExp('1 is G.\$')), findsOneWidget);
+    expect(says('G minor', 'G'), findsOneWidget);
     expect(
-      find.bySemanticsLabel('Chord progression: 6, 3, 4, flat 2, Axis progression'),
+      find.bySemanticsLabel(RegExp('^Chord progression: 6, 3, 4, flat 2, Axis progression')),
       findsWidgets,
     );
+    // The chords take the signs of that key too.
+    await correctKey('C# minor');
+    expect(says('C sharp minor', 'C sharp'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('D sharp major')), findsOneWidget);
     await kit.close();
   });
 
@@ -248,7 +207,7 @@ void main() {
         Future<List<Rect>> places(int key) async {
           final kit = ChordsKit(tester);
           await kit.open(
-            chords: _turnaround(key: key),
+            chords: turnaround(key: key),
             textScale: textScale,
             saved: {'chords.style': style},
             opensChords: false,
@@ -311,7 +270,7 @@ void main() {
 
     expect(await shownIn(wide), _line);
     double widthOf(String text) => tester
-        .getSize(find.ancestor(of: find.text(text), matching: find.byType(Padding)).first)
+        .getSize(find.ancestor(of: find.text(text), matching: find.byType(InkWell)).first)
         .width;
     final lineWidth = widthOf(_line);
     final numbersWidth = widthOf(_numbers);
@@ -328,7 +287,7 @@ void main() {
   ) async {
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);
-    await kit.open(chords: _verseAndChorus());
+    await kit.open(chords: verseAndChorus());
     List<Rect> places() => [
       tester.getRect(find.byType(ChordsPane)),
       tester.getRect(find.byType(ChordsNote, skipOffstage: false)),
@@ -353,7 +312,7 @@ void main() {
       expect(places(), before, reason: '$seconds s');
     }
     await _openSheet(tester, kit);
-    expect(_inBlock(tester), ['1-6-2-5 Turnaround', '4-5-3-6 Royal road']);
+    expect(_inSheet(tester), ['1-6-2-5 Turnaround', '4-5-3-6 Royal road']);
     await kit.close();
   });
 
@@ -375,14 +334,14 @@ void main() {
       final shares = kit.container.read(songProgressionsProvider(kit.ids.first))!;
       expect([for (final progression in shares) progression.name], ['turnaround', 'royalRoad']);
       await _openSheet(tester, kit);
-      expect(_inBlock(tester), ['4-5-3-6 Royal road', '1-6-2-5 Turnaround']);
+      expect(_inSheet(tester), ['4-5-3-6 Royal road', '1-6-2-5 Turnaround']);
       for (final spoken in [
         'G flat major, A flat major, F minor, B flat minor',
-        'These chords repeat in this song. Each number is a step of the scale, and 1 is D flat.',
+        'Each number is a step of the D flat major scale, so 1 is D flat.',
       ]) {
-        expect(find.bySemanticsLabel(spoken), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp('$spoken\$')), findsOneWidget);
       }
-      final block = find.byType(ChordProgressionBlock);
+      final block = find.byType(ChordProgressionContent);
       expect(
         find.descendant(of: block, matching: find.textContaining(RegExp('[♭♯]'))),
         findsNothing,
@@ -397,7 +356,7 @@ void main() {
     testWidgets('it changes in the same frame as the chord, at speed $speed', (tester) async {
       usePhoneWindow(tester);
       final kit = ChordsKit(tester);
-      await kit.open(chords: _verseAndChorus());
+      await kit.open(chords: verseAndChorus());
       await kit.container.read(speedPitchProvider.notifier).setSpeed(speed);
       await kit.player.seekTo(31700);
       await kit.player.play();

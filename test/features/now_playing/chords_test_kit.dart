@@ -61,6 +61,29 @@ final SongChords usualChords = madeUpChords([
   (5, '', 4),
 ]);
 
+/// F, Dm, Gm7, C7 in F major, again and again: 1-6-2-5.
+SongChords turnaround({int key = 5}) => madeUpChords([
+  for (var round = 0; round < 12; round++) ...[(5, '', 4), (2, 'm', 4), (7, 'm7', 4), (0, '7', 4)],
+], keyPitchClass: key);
+
+/// F major, 4 beats (2 s) a chord. The verse is 1-6-2-5, the chorus 4-5-3-6, each 41% of the chords:
+/// verse 0:00, chorus 0:32, two wrong chords 1:04, chorus 1:08, verse 1:40, other chords 2:12,
+/// silence 2:40.
+SongChords verseAndChorus() {
+  const verse = [(5, '', 4.0), (2, 'm', 4.0), (7, 'm', 4.0), (0, '', 4.0)];
+  const chorus = [(10, '', 4.0), (0, '', 4.0), (9, 'm', 4.0), (2, 'm', 4.0)];
+  const wrong = [(8, 'm', 4.0), (6, '', 4.0)];
+  return madeUpChords([
+    for (var i = 0; i < 4; i++) ...verse,
+    for (var i = 0; i < 4; i++) ...chorus,
+    ...wrong,
+    for (var i = 0; i < 4; i++) ...chorus,
+    for (var i = 0; i < 4; i++) ...verse,
+    for (final (root, quality, beats) in [...wrong, ...wrong, (4, '', 4.0), ...wrong])
+      (root, quality, beats * 2),
+  ]);
+}
+
 /// Made-up lyrics for [usualChords]: B♭maj7 starts with "line" of the first line, G m7 with "made-up"
 /// and C7 after the last word of the second, whose words have times. The third has none.
 const String madeUpLrc = '''
@@ -99,6 +122,7 @@ class ChordsKit {
     bool opensChords = true,
     String? lrc,
     String? keyTag,
+    TextDirection? textDirection,
   }) async {
     await _lyrics.settings.write({...await _lyrics.settings.read(), ...saved});
     await tester.runAsync(() async {
@@ -144,6 +168,7 @@ class ChordsKit {
         ],
         child: themedApp(
           const NowPlayingPage(),
+          textDirection: textDirection,
           brightness: brightness,
           textScale: textScale,
           disableAnimations: disableAnimations,
