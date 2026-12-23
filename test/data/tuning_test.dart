@@ -54,6 +54,10 @@ void main() {
       expect(t.queue.similarityShuffleTopCount, 3);
       expect(t.queue.similarityShuffleFitInPercent, 30);
       expect(t.analysis.saveBatchSongCount, 20);
+      expect(t.libraryChords.longestSongMinutes, 60);
+      expect(t.libraryChords.fastWorkPerMusic, 0.053);
+      expect(t.libraryChords.detailedWorkPerMusic, 0.86);
+      expect(t.libraryChords.saveBatchFastSongCount, 5);
       expect(t.plays.countMinSeconds, 30);
       expect(t.plays.countMinPercent, 50);
       expect(t.stats.listeningWeekCount, 4);

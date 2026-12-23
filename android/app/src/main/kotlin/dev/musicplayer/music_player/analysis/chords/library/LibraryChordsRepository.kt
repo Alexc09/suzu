@@ -192,7 +192,7 @@ class LibraryChordsRepository(
         if (isSoundSame) return
         if (taken?.song?.mediaStoreId in mediaStoreIds) isTakenSongUnwanted = true
         if (setAside?.song?.mediaStoreId in mediaStoreIds) setAside = null
-        val dropped = results(Int.MAX_VALUE).filter { (id, _) -> id in mediaStoreIds }
+        val dropped = results(mediaStoreIds.size, only = mediaStoreIds.toSet())
         confirmResults(mediaStoreIds)
         for ((id, result) in dropped) {
             update { if (it.model == result.model) LibraryChordsPlan.doAgain(it, LibraryChordsSong(id, result.durationMs)) else it }
@@ -201,9 +201,9 @@ class LibraryChordsRepository(
 
     /** Up to [maxCount] results by MediaStore id, oldest first. A damaged one is deleted. */
     @Synchronized
-    fun results(maxCount: Int): List<Pair<Long, LibraryChordsResult>> {
+    fun results(maxCount: Int, only: Set<Long>? = null): List<Pair<Long, LibraryChordsResult>> {
         val damaged = ArrayList<Long>()
-        val results = inbox.read(maxCount).mapNotNull { (id, bytes) ->
+        val results = inbox.read(maxCount, only).mapNotNull { (id, bytes) ->
             LibraryChordsCodec.decode(bytes)?.let { id to it }.also { if (it == null) damaged += id }
         }
         if (damaged.isNotEmpty()) confirmResults(damaged)

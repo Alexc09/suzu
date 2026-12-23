@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../data/analysis/analysis_running.dart';
 import '../../data/analysis/phone_analysis_writer.dart';
+import '../../data/library_chords/library_chords_controller.dart';
 import '../../data/providers.dart';
 import '../../features/settings/app_settings.dart';
 import '../../features/settings/app_settings_view_model.dart';
@@ -33,7 +34,7 @@ final analysisJobControllerProvider = Provider<AnalysisJobController>((ref) {
     writer: PhoneAnalysisWriter(db, ref.watch(clockProvider)),
     queries: db.analysisQueries,
     presentSongCount: db.songQueries.presentSongCount,
-    cutOffSongIds: () => _cutOffSongIds(ref),
+    cutOffSongIds: () => cutOffSongIds(ref),
     startScanEnded: () => ref.read(startUpScanProvider).ended,
     saveBatchSongCount: ref.watch(tuningProvider).analysis.saveBatchSongCount,
     onResultsSaved: () {
@@ -46,7 +47,7 @@ final analysisJobControllerProvider = Provider<AnalysisJobController>((ref) {
 });
 
 /// The songs whose save was cut off and that are not put back yet.
-Future<Set<int>> _cutOffSongIds(Ref ref) async {
+Future<Set<int>> cutOffSongIds(Ref ref) async {
   try {
     final broken = await ref.read(songRescueServiceProvider).findBroken();
     return {for (final song in broken) song.mediaStoreId};
@@ -111,6 +112,14 @@ class _AppAnalysisControls implements AnalysisControls {
 
   @override
   Future<void> songFilesChanged(List<int> mediaStoreIds, {required bool isSoundSame}) async {
+    try {
+      await _ref
+          .read(libraryChordsProvider.notifier)
+          .songFilesChanged(mediaStoreIds, isSoundSame: isSoundSame);
+    } on Object catch (error) {
+      // As below.
+      debugPrint('Chords of all songs: could not tell the run about changed songs: $error');
+    }
     try {
       await _ref
           .read(analysisJobControllerProvider)

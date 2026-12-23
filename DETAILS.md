@@ -219,6 +219,16 @@ finished windows. Chords that finish while the app is closed are kept in memory 
 ended the process first, they are worked out again on the next press. Results are saved per song and model (table `SongChordResults`), together with the model's version
 and the song's length. A trimmed song has another length, so its chords are made again.
 
+**All songs at once** (`K/analysis/chords/library/`, `lib/data/library_chords/`, `lib/features/settings/all_chords/`):
+Settings > AI features > "Analyse chords for all songs" works out the Fast or Detailed chords of every song that has none
+of that kind. Songs over 1 hour (`libraryChords.longestSongMinutes` in `tuning.json`) and songs without a known length are
+left out; playing one and opening Chords still analyses it. The list of songs is on disk and each result is a file until the app has saved it, so the run goes on
+after the app is swiped away, ended by Android or the phone restarts. It makes room, also in the middle of a song, for the
+chords of a song the user opens and for the song analysis, and keeps "Analyse only while charging". A song that can't be
+analysed is tried once per run. A song on which the app crashes twice is left out until the next app update. The time in the
+sheet is the length of the music x this phone's measured speed (after 3 songs), before that x `fastWorkPerMusic` or
+`detailedWorkPerMusic`.
+
 Both start the same way: decode, find the beats and the key with Essentia (see above), and resample with a clean
 Kaiser-windowed sinc resampler (`SincResampler.kt`, about 100 dB). This is not the unfiltered resampler of the song
 analysis: the chord models were trained on well-filtered audio.
