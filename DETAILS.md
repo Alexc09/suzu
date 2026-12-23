@@ -133,7 +133,8 @@ the numbers are in `assets/config/tuning.json` under `labels`.
   Disco under Electronic and under Funk / Soul. The app shows each as one style, and every fix covers both.
 - **Voice.** The song "has vocals" when the voice head's best class is `voice`.
 - **Moods.** The six moods each show when the score is at least 0.7. The strongest of relaxed, happy, sad and
-  aggressive always shows, even under 0.7.
+  aggressive always shows, even under 0.7. A song that is both Sad and Relaxed shows only Sad, because nearly
+  every sad song also scores as relaxed.
 - **Instruments.** A tag shows when it is among the 3 highest of the 40 scores and the score is at least 0.3.
   The four guitar kinds all count as Guitar.
 - **Language.** Shows only for songs with singing, and only when Whisper's probability is at least 0.7.

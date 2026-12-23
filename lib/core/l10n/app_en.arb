@@ -1669,7 +1669,7 @@
   "@tagFamilyShown": { "description": "In 'The AI guessed': this Mood or Instrument tag shows on the song." },
   "tagFamilyNotShown": "Not shown",
   "@tagFamilyNotShown": { "description": "In 'The AI guessed': the AI's score is too low, so this tag does not show." },
-  "tagFamilyMoodRule": "A mood shows when the AI is at least {percent}% sure. The strongest of the first four always shows.",
+  "tagFamilyMoodRule": "A mood shows when the AI is at least {percent}% sure. The strongest of the first four always shows. A song that is both Sad and Relaxed shows only Sad.",
   "@tagFamilyMoodRule": { "placeholders": { "percent": { "type": "int" } } },
   "tagFamilyTurnOnMoods": "Turn on every mood that fits",
   "@tagFamilyTurnOnMoods": { "description": "Wrong mood? sheet: heading above the six switches." },

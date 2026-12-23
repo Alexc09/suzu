@@ -7061,7 +7061,7 @@ abstract class AppLocalizations {
   /// No description provided for @tagFamilyMoodRule.
   ///
   /// In en, this message translates to:
-  /// **'A mood shows when the AI is at least {percent}% sure. The strongest of the first four always shows.'**
+  /// **'A mood shows when the AI is at least {percent}% sure. The strongest of the first four always shows. A song that is both Sad and Relaxed shows only Sad.'**
   String tagFamilyMoodRule(int percent);
 
   /// Wrong mood? sheet: heading above the six switches.

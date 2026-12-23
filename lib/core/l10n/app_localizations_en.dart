@@ -5338,7 +5338,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tagFamilyMoodRule(int percent) {
-    return 'A mood shows when the AI is at least $percent% sure. The strongest of the first four always shows.';
+    return 'A mood shows when the AI is at least $percent% sure. The strongest of the first four always shows. A song that is both Sad and Relaxed shows only Sad.';
   }
 
   @override

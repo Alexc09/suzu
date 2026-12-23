@@ -39,7 +39,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `labels.styleTopGuesses` | 3 | 1–3 | A song counts under a style among its first this-many guesses… |
 | `labels.styleMinScore` | 0.1 | 0–1 | …with at least this score. |
 | `labels.languageMinConfidence` | 0.7 | 0–1 | A language shows only for songs with singing and at least this confidence. |
-| `labels.moodMinScore` | 0.7 | 0–1 | Each of the six moods shows when its score is at least this. A song can have several. The strongest of Relaxed, Happy, Sad and Aggressive always shows. |
+| `labels.moodMinScore` | 0.7 | 0–1 | Each of the six moods shows when its score is at least this. A song can have several. The strongest of Relaxed, Happy, Sad and Aggressive always shows. A song that is both Sad and Relaxed shows only Sad. |
 | `labels.instrumentTopRank` | 3 | 1–40 | An Instrument tag (Piano, Synth, Drums, Guitar, Violin) shows only when its label is among the song's this-many highest of the 40 instrument scores… |
 | `labels.instrumentMinScore` | 0.3 | 0–1 | …and its score is at least this. The four guitar kinds all count as Guitar (shown once). |
 | `home.recentlyPlayedCount` | 10 | 1–100 | Songs in Home's "Recently played" carousel. |
