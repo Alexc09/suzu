@@ -41,6 +41,7 @@ class TagDraft {
     this.texts = const {},
     this.names = const {},
     this.joined = const {},
+    this.beforeSplit = const {},
     this.splitEach = const {},
     this.cover,
   });
@@ -55,6 +56,10 @@ class TagDraft {
   /// Their text is in [texts].
   final Set<TagField> joined;
 
+  /// The typed text of the fields in [names] before the split, and whether it was in [joined]:
+  /// "Join into one name" shows it again.
+  final Map<TagField, ({String text, bool isJoined})> beforeSplit;
+
   /// Artist or genre fields whose "Split each one" is on (several songs).
   final Set<TagField> splitEach;
 
@@ -68,12 +73,14 @@ class TagDraft {
     Map<TagField, String>? texts,
     Map<TagField, List<String>>? names,
     Set<TagField>? joined,
+    Map<TagField, ({String text, bool isJoined})>? beforeSplit,
     Set<TagField>? splitEach,
     CoverDraft? Function()? cover,
   }) => TagDraft(
     texts: Map.unmodifiable(texts ?? this.texts),
     names: Map.unmodifiable(names ?? this.names),
     joined: Set.unmodifiable(joined ?? this.joined),
+    beforeSplit: Map.unmodifiable(beforeSplit ?? this.beforeSplit),
     splitEach: Set.unmodifiable(splitEach ?? this.splitEach),
     cover: cover != null ? cover() : this.cover,
   );
@@ -96,20 +103,30 @@ class TagDraft {
       _copy(texts: {...texts}..remove(field), joined: {...joined}..remove(field));
 
   /// "Split into N artists" / "Split": the field becomes these names.
-  TagDraft withSplit(TagField field, List<String> splitNames) => _copy(
-    names: {...names, field: List.unmodifiable(splitNames)},
-    texts: {...texts}..remove(field),
-    joined: {...joined}..remove(field),
-  );
+  TagDraft withSplit(TagField field, List<String> splitNames) {
+    final typed = texts[field];
+    return _copy(
+      names: {...names, field: List.unmodifiable(splitNames)},
+      texts: {...texts}..remove(field),
+      joined: {...joined}..remove(field),
+      // Other names than those of the typed text have no text to go back to.
+      beforeSplit: typed == null
+          ? ({...beforeSplit}..remove(field))
+          : {...beforeSplit, field: (text: typed, isJoined: joined.contains(field))},
+    );
+  }
 
-  /// "Join into one name". [fileHasNames] says whether the file itself holds several names:
-  /// then they become one, else the split the user made is dropped.
+  /// "Join into one name": the text that the user typed and split shows again. Without one,
+  /// [fileHasNames] says whether the file itself holds several names: then they become one, else
+  /// the split the user made is dropped.
   TagDraft withJoined(TagField field, List<String> shownNames, {required bool fileHasNames}) {
-    if (!fileHasNames) return _copy(names: {...names}..remove(field));
+    final before = beforeSplit[field];
+    final text = before?.text ?? (fileHasNames ? shownNames.join(tagValueJoiner) : null);
     return _copy(
       names: {...names}..remove(field),
-      texts: {...texts, field: shownNames.join(tagValueJoiner)},
-      joined: {...joined, field},
+      beforeSplit: {...beforeSplit}..remove(field),
+      texts: text == null ? null : {...texts, field: text},
+      joined: (before?.isJoined ?? fileHasNames) ? {...joined, field} : null,
     );
   }
 
@@ -125,9 +142,11 @@ class TagDraft {
       _equality.equals(other.texts, texts) &&
       _equality.equals(other.names, names) &&
       _equality.equals(other.joined, joined) &&
+      _equality.equals(other.beforeSplit, beforeSplit) &&
       _equality.equals(other.splitEach, splitEach) &&
       other.cover == cover;
 
   @override
-  int get hashCode => Object.hash(_equality.hash([texts, names, joined, splitEach]), cover);
+  int get hashCode =>
+      Object.hash(_equality.hash([texts, names, joined, beforeSplit, splitEach]), cover);
 }

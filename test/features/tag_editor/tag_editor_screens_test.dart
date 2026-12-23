@@ -158,6 +158,35 @@ void main() {
     expect(find.text('Artists · 2'), findsNothing);
   });
 
+  for (final songCount in [1, 2]) {
+    testWidgets('$songCount songs: Join after the split of a typed name shows that name', (
+      tester,
+    ) async {
+      final ids = await phone.seed([
+        for (var i = 1; i <= songCount; i++)
+          {
+            'TITLE': ['Track $i'],
+            'ARTIST': ['Unknown singer'],
+          },
+      ]);
+      await openEditor(tester, ids);
+      final typed = find.widgetWithText(TextField, 'Mira Vale & Aoi');
+      await tester.enterText(find.widgetWithText(TextField, 'Unknown singer'), 'Mira Vale & Aoi');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Split into 2 artists'));
+      await tester.pumpAndSettle();
+      expect(typed, findsNothing);
+      await tester.tap(find.text('Join into one name'));
+      await tester.pumpAndSettle();
+      expect(typed, findsOneWidget);
+      expect(find.text('Changed'), findsOneWidget);
+      await tester.tap(find.byTooltip('Undo change to Artist'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'Unknown singer'), findsOneWidget);
+      expect(find.text('Changed'), findsNothing);
+    });
+  }
+
   testWidgets('several songs: mixed values, Save, the snackbar and Undo', (tester) async {
     final ids = await phone.seed([
       for (var i = 1; i <= 5; i++)

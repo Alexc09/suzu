@@ -169,6 +169,55 @@ void main() {
     expect(joined.isEmpty, isTrue);
   });
 
+  test('Join after the split of a typed name shows the typed name again', () {
+    for (final songCount in [1, 3]) {
+      final songs = [
+        for (var id = 1; id <= songCount; id++)
+          editedSong(
+            id,
+            tags: {
+              'ARTIST': ['Unknown singer'],
+            },
+          ),
+      ];
+      final typed = const TagDraft().withTyped(
+        TagField.artist,
+        'Mira Vale & Aoi',
+        sameText: 'Unknown singer',
+      );
+      final split = typed.withSplit(TagField.artist, ['Mira Vale', 'Aoi']);
+      final joined = split.withJoined(TagField.artist, ['Mira Vale', 'Aoi'], fileHasNames: false);
+      expect(joined, typed);
+      expect(_logic(songs, joined).textOf(TagField.artist), 'Mira Vale & Aoi');
+      expect(_logic(songs, joined).plan().changes, hasLength(songCount));
+      expect(joined.withReverted(TagField.artist).isEmpty, isTrue);
+      // Split once more: the same again.
+      expect(joined.withSplit(TagField.artist, ['Mira Vale', 'Aoi']), split);
+    }
+  });
+
+  test('Join after other names than the typed ones joins as without typing', () {
+    final split = const TagDraft()
+        .withTyped(TagField.artist, 'Mira Vale & Aoi', sameText: 'Unknown singer')
+        .withSplit(TagField.artist, ['Mira Vale', 'Aoi'])
+        .withSplit(TagField.artist, ['Mira', 'Aoi']);
+    expect(split.withJoined(TagField.artist, ['Mira', 'Aoi'], fileHasNames: false).isEmpty, isTrue);
+    final joined = split.withJoined(TagField.artist, ['Mira', 'Aoi'], fileHasNames: true);
+    expect(joined.texts, {TagField.artist: 'Mira, Aoi'});
+    expect(joined.joined, {TagField.artist});
+  });
+
+  test('a file with several artists: joined, typed on, split and joined keeps the typed text', () {
+    final typed = const TagDraft()
+        .withJoined(TagField.artist, ['Alpha', 'Beta'], fileHasNames: true)
+        .withTyped(TagField.artist, 'Alpha, Beta & Gamma', sameText: 'Alpha, Beta');
+    final names = ['Alpha', 'Beta', 'Gamma'];
+    final joined = typed
+        .withSplit(TagField.artist, names)
+        .withJoined(TagField.artist, names, fileHasNames: true);
+    expect(joined, typed);
+  });
+
   test('a file with several artists: Join makes them one name', () {
     final song = editedSong(
       1,
