@@ -36,12 +36,18 @@ class KnownProgression {
     required this.name,
     required this.group,
     required this.steps,
+    this.hasUsualName = true,
     this.isChain = false,
     this.bars,
   });
 
-  /// The id of its name in the ARB file (`chordProgressionName`).
+  /// Its id: what songs, filters and rules store. With a usual name, the words are in the ARB file
+  /// (`chordProgressionName`). Never change one: the user's rules hold it.
   final String name;
+
+  /// False: a common loop that musicians have no name for. The screen shows only its numbers, and it
+  /// never takes a song away from one with a name.
+  final bool hasUsualName;
 
   /// The same for all entries with one name. It decides no names, so it is not part of
   /// `progressionRulesKey`.
@@ -109,7 +115,9 @@ abstract final class KnownProgressions {
 
   static KnownProgression? _progressionOf(Object? entry) {
     if (entry is! Map<String, Object?>) return null;
-    final name = entry['name'];
+    final hasUsualName = entry.containsKey('name');
+    if (hasUsualName && entry.containsKey('id')) return null;
+    final name = entry[hasUsualName ? 'name' : 'id'];
     final group = ProgressionGroup.values.asNameMap()[entry['group']];
     final steps = entry['steps'];
     final bars = entry['bars'];
@@ -128,6 +136,7 @@ abstract final class KnownProgressions {
       name: name,
       group: group,
       steps: known,
+      hasUsualName: hasUsualName,
       isChain: isChain,
       bars: (bars as List<Object?>?)?.cast<int>(),
     );

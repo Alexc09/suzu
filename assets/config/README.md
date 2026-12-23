@@ -249,6 +249,7 @@ Lyrics: the LRCLIB online lookup, the saved results and the lyrics view's timing
 The chord progressions the Chords view knows by name. Read by `lib/data/chords/known_progressions.dart`. A bad entry is skipped; without the file the app shows only the numbers. Run `flutter test test/data/chords/known_progressions_test.dart` after editing.
 
 - `name`: the id of the name on screen. The words are in `chordProgressionName` in `lib/core/l10n/app_en.arb`; a new id needs its words there. Several entries can have the same name.
+- `id`, instead of `name`: a common loop that musicians have no usual name for (see "Common loops without a usual name" below). It starts with `loop-`. Never change an `id` or a `name`: the user's smart playlists and backups hold it.
 - `group`: where a list of all known progressions shows the name: `pop`, `japanesePop`, `jazz`, `gospelSoul` or `bluesRock`. All entries with one name have the same group. It decides no names, so another group does not make the app work out all songs again.
 - `steps`: the chords in the order to show, as steps of the major scale, 3 to 8 of them: `5` is major, `6m` is minor, `3*` is either, `b7` is a half step lower. Count a minor key from its relative major (A minor from C): Am–G–F–E is `6m 5 4 3`. All starting points of a loop are the same loop. Add a second entry only for another order that is usual too; the app then shows the one the song starts with, and the first in this file when that is not clear.
 - `isChain` (optional): `true` when a stretch of at least 5 steps counts too, from any step, as in the circle of fifths.
@@ -256,7 +257,7 @@ The chord progressions the Chords view knows by name. Read by `lib/data/chords/k
 
 ### Where the names come from
 
-Every name needs a published source that gives both the name and the chords. Add a row for a new one. The steps are counted as in the file. Compare the names of many songs before and after: a short loop such as 4-5-6m (the Aeolian cadence, left out for this reason) is part of many others and takes their names.
+Every name needs a published source that gives both the name and the chords. Add a row for a new one. The steps are counted as in the file. Compare the names of many songs before and after: a short loop such as 4-5-6m (the Aeolian cadence) is part of many others and takes their names, so it has only an `id`.
 
 | `name` | Steps | Source |
 |---|---|---|
@@ -287,3 +288,23 @@ Every name needs a published source that gives both the name and the chords. Add
 | `minorBlues` | 6m-2m-6m-4-3, also with 3 at the end; 6m-2m-6m-3m-2m | [FaChords](https://www.fachords.com/chord-progression/12-bar-minor-blues/), [Premier Guitar](https://www.premierguitar.com/lessons/beyond-blues-playing-the-right-minor-blues-changes) (with 3m-2m) |
 | `eightBarBlues` | 1-5-4-1-5-1-5, 1-5-4-1-5-4-1-5 | [Eight-bar blues](https://en.wikipedia.org/wiki/Eight-bar_blues) |
 | `sixteenBarBlues` | 1-4-1-5-4, 1-4-1-4-1-5-4 | [Sixteen-bar blues](https://en.wikipedia.org/wiki/Sixteen-bar_blues) |
+
+### Common loops without a usual name
+
+These have an `id` instead of a `name`, and the app shows only their numbers. They rank below every name: the finder looks at them only when the loop it picked has no name, so they take no song away from one, however short they are. A song that starts one on another step still has it. Each needs a source that lists the loop as a common one. Pages call 1-4-5-4 after different songs and styles, so it has no usual name here. Not in the list: 1-4-5m-4, because 5m is outside the key and the same chords are 5-1-2m-1 in another key; 1-2m-4-5, because no source was found.
+
+| `id` | Steps | Source |
+|---|---|---|
+| `loop-1-5-4` | 1-5-4 | [Chordsonic, count of loops in uploaded songs](https://chordsonic.com/blog/what-is-the-most-common-chord-progression) |
+| `loop-4-5-6m` | 4-5-6m | [Chordsonic, count of loops in uploaded songs](https://chordsonic.com/blog/what-is-the-most-common-chord-progression) |
+| `loop-6m-4-1` | 6m-4-1 | [Chordsonic, count of loops in uploaded songs](https://chordsonic.com/blog/what-is-the-most-common-chord-progression) |
+| `loop-6m-5-4` | 6m-5-4 | [Chordsonic, count of loops in uploaded songs](https://chordsonic.com/blog/what-is-the-most-common-chord-progression) |
+| `loop-2m-3-6m` | 2m-3-6m | [Chordsonic, count of loops in uploaded songs](https://chordsonic.com/blog/what-is-the-most-common-chord-progression) |
+| `loop-1-5-6m` | 1-5-6m | [Chordsonic, count of loops in uploaded songs](https://chordsonic.com/blog/what-is-the-most-common-chord-progression) |
+| `loop-6m-5-4-1` | 6m-5-4-1; the same loop as 1-6m-5-4 | [Chordsonic, count of loops in uploaded songs](https://chordsonic.com/blog/what-is-the-most-common-chord-progression) |
+| `loop-1-4-6m-5` | 1-4-6m-5 | [Chordsonic, count of loops in uploaded songs](https://chordsonic.com/blog/what-is-the-most-common-chord-progression) |
+| `loop-1-3-6m-4` | 1-3-6m-4 | [Chordsonic, count of loops in uploaded songs](https://chordsonic.com/blog/what-is-the-most-common-chord-progression) |
+| `loop-1-3m-6m-4` | 1-3m-6m-4 | [Chordsonic, count of loops in uploaded songs](https://chordsonic.com/blog/what-is-the-most-common-chord-progression) |
+| `loop-1-4-5-4` | 1-4-5-4 | [FaChords](https://www.fachords.com/chord-progression/wild-thing-loop/) |
+| `loop-1-5-4-5` | 1-5-4-5 | [FaChords](https://www.fachords.com/chord-progression/i-v-iv-v/) |
+| `loop-1-3m-4-5` | 1-3m-4-5 | [FaChords](https://www.fachords.com/chord-progression/i-iii-iv-v/) |

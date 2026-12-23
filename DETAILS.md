@@ -331,6 +331,10 @@ is worse than none.
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
   likely, only the numbers show. Each name has a group, such as jazz, for a list of all of them; the group decides no
   names. The source of each name is in `assets/config/README.md`.
+- **Common loops without a usual name.** 13 more entries, such as 1-4-6m-5 and 1-5-4, have only an id
+  (`hasUsualName` is false), and the screen shows only their numbers. The finder looks at them last, when the loop it
+  picked has no name, and from any starting chord. So they never take a song from a name; they only make such a loop
+  one that Filter songs and smart playlists can find.
 - **Outside the key.** A loop without a name shows only when all its chords fit the song's key. When they don't, the key
   is often wrong, and so would the numbers be. The sheet "Chords of this song" then says that the same chords repeat,
   but not all of them fit the key.
@@ -352,7 +356,7 @@ meanwhile. Play takes the songs on screen, which all match. A song that can't be
 one without chords: neither "is" nor "is not" matches it, and nothing waits for it. If the whole update fails, nothing waits for it. The next change of
 songs or chords, the next start and an export try again; the car never does. When an export's try fails too, it writes no
 file. A song counts with the chords it shows, Fast or Detailed. Only songs whose chords were already worked out can match, and only progressions
-with a name are listed: the one most songs of the whole library have first, also in a playlist. One that shows never
+of `chord_progressions.json` are listed, those without a usual name as their numbers alone ("1-4-6-5"): the one most songs of the whole library have first, also in a playlist. One that shows never
 moves while the sheet is open.
 
 ## How chords and lyrics follow the playing position

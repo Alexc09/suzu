@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/chords/progression_finder.dart';
+import 'package:music_player/data/config/tuning.dart';
 
 import 'library_progressions_kit.dart';
 import 'progression_test_kit.dart';
@@ -160,6 +163,52 @@ void main() {
   test('a loop without a name shows its numbers, but only inside the key', () {
     expect(_names(_find(times(8, 'C Dm Em F'))), [('1-2-3-4', null)]);
     expect(_find(times(8, 'C D♭ E♭ F')), isEmpty);
+  });
+
+  test('a common loop without a usual name has its id, from whichever step the song starts', () {
+    for (final (chords, numbers) in [
+      ('C F Am G', '1-4-6-5'),
+      ('Am G C F', '6-5-1-4'),
+      ('G C F Am', '5-1-4-6'),
+    ]) {
+      expect(_names(_find(times(8, chords))), [(numbers, 'loop-1-4-6m-5')], reason: chords);
+    }
+    expect(_names(_find(times(8, 'C E Am F'))), [('1-3-6-4', 'loop-1-3-6m-4')]);
+    expect(_names(_find(times(8, 'C Em Am F'))), [('1-3-6-4', 'loop-1-3m-6m-4')]);
+  });
+
+  test('the loops without a usual name change nothing else in any song', () {
+    final named = realKnownProgressions.where((known) => known.hasUsualName).toList();
+    final idsWithoutName = {
+      for (final known in realKnownProgressions)
+        if (!known.hasUsualName) known.name,
+    };
+    final random = Random(1);
+    var newIds = 0;
+    var usualNames = 0;
+    for (var song = 0; song < 600; song++) {
+      final text = madeUpSong(random, realKnownProgressions);
+      final timeline = timelineOf(text);
+      final before = findProgressions(
+        timeline,
+        known: named,
+        tuning: const ChordProgressionTuning(),
+      );
+      final after = findIn(timeline);
+      expect(after, hasLength(before.length), reason: text);
+      for (final (index, old) in before.indexed) {
+        final now = after[index];
+        expect(now.steps, old.steps, reason: text);
+        expect(now.stretches, old.stretches, reason: text);
+        if (old.name != null) usualNames++;
+        if (now.name == old.name) continue;
+        expect(old.name, isNull, reason: text);
+        expect(idsWithoutName, contains(now.name), reason: text);
+        newIds++;
+      }
+    }
+    expect(usualNames, greaterThan(100));
+    expect(newIds, greaterThan(30));
   });
 
   test('nothing when no loop covers enough, when it goes round once, or without a key', () {

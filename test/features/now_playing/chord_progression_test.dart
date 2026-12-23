@@ -87,12 +87,12 @@ Future<void> _openSheet(WidgetTester tester, ChordsKit kit) async {
 void main() {
   setUpAll(loadAppFonts);
 
-  test('every known progression has a name on screen', () {
+  test('every known progression has a name on screen, unless it has no usual one', () {
     final known = KnownProgressions.parse(File(KnownProgressions.assetPath).readAsStringSync());
     for (final progression in known.progressions) {
       expect(
-        AppLocalizationsEn().chordProgressionName(progression.name),
-        isNotEmpty,
+        AppLocalizationsEn().chordProgressionName(progression.name).isNotEmpty,
+        progression.hasUsualName,
         reason: progression.name,
       );
     }
@@ -123,6 +123,26 @@ void main() {
       await kit.close();
     });
   }
+
+  testWidgets('a common loop without a usual name: only its numbers', (tester) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(
+      chords: madeUpChords([
+        for (var round = 0; round < 12; round++) ...[
+          (0, '', 4),
+          (5, '', 4),
+          (9, 'm', 4),
+          (7, '', 4),
+        ],
+      ], keyPitchClass: 0),
+    );
+    expect(_shownLine(tester), '1-4-6-5');
+    expect(find.bySemanticsLabel('Chord progression: 1, 4, 6, 5'), findsOneWidget);
+    await _openSheet(tester, kit);
+    expect(_inBlock(tester), ['1-4-6-5']);
+    await kit.close();
+  });
 
   testWidgets('no progression: no line, and the sheet says so', (tester) async {
     usePhoneWindow(tester);
