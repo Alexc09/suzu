@@ -51,7 +51,7 @@ final playerServiceProvider = Provider<PlayerService>((ref) {
 /// with a `FakeSystemService`.
 final systemServiceProvider = Provider<SystemService>((ref) => PigeonSystemService());
 
-/// Android's file picker, for backups, saved tags and playlists.
+/// Android's file picker, for backups and playlists.
 final filePickerServiceProvider = Provider<FilePickerService>((ref) => AndroidFilePickerService());
 
 /// Files in the backup folder. Tests override it with a `FakeBackupFolderService`.

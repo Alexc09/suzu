@@ -2018,78 +2018,6 @@ abstract class AppLocalizations {
   /// **'AI features on'**
   String get settingsAiOnSnack;
 
-  /// No description provided for @settingsImportTags.
-  ///
-  /// In en, this message translates to:
-  /// **'Import saved tags'**
-  String get settingsImportTags;
-
-  /// No description provided for @settingsImportTagsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tags made on a computer, from a file you pick'**
-  String get settingsImportTagsSubtitle;
-
-  /// No description provided for @settingsImporting.
-  ///
-  /// In en, this message translates to:
-  /// **'Importing tags…'**
-  String get settingsImporting;
-
-  /// No description provided for @settingsImportResultTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tags imported'**
-  String get settingsImportResultTitle;
-
-  /// No description provided for @settingsImportMatched.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{No songs on this phone got tags.} =1{1 song got tags.} other{{count} songs got tags.}}'**
-  String settingsImportMatched(int count);
-
-  /// No description provided for @settingsImportUnmatched.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song in the file is not on this phone.} other{{count} songs in the file are not on this phone.}}'**
-  String settingsImportUnmatched(int count);
-
-  /// No description provided for @settingsImportUnmatchedExamples.
-  ///
-  /// In en, this message translates to:
-  /// **'For example:'**
-  String get settingsImportUnmatchedExamples;
-
-  /// No description provided for @settingsImportAmbiguous.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song in the file fits more than one song here, so it was left out.} other{{count} songs in the file fit more than one song here, so they were left out.}}'**
-  String settingsImportAmbiguous(int count);
-
-  /// No description provided for @settingsImportInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 entry in the file was damaged and skipped.} other{{count} entries in the file were damaged and skipped.}}'**
-  String settingsImportInvalid(int count);
-
-  /// No description provided for @settingsImportKept.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song kept the tags made on this phone.} other{{count} songs kept the tags made on this phone.}}'**
-  String settingsImportKept(int count);
-
-  /// No description provided for @settingsImportNotTagsFile.
-  ///
-  /// In en, this message translates to:
-  /// **'This file isn\'t a saved-tags file, or it is damaged. Nothing was changed.'**
-  String get settingsImportNotTagsFile;
-
-  /// No description provided for @settingsImportUnreadable.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t read this file. Nothing was changed.'**
-  String get settingsImportUnreadable;
-
   /// No description provided for @settingsGroupLook.
   ///
   /// In en, this message translates to:
@@ -6764,10 +6692,10 @@ abstract class AppLocalizations {
   /// **'Needs AI features. They are off in Settings.'**
   String get shuffleSimilarityAiOff;
 
-  /// Why Shuffle by similarity can't be picked: no song in the library has AI tags (milestone 1 gets them by importing saved tags).
+  /// Why Shuffle by similarity can't be picked: no song in the library has AI tags and song analysis is not running.
   ///
   /// In en, this message translates to:
-  /// **'Needs song analysis. No songs are analysed yet. Import saved tags in Settings.'**
+  /// **'Needs song analysis. No songs are analysed yet. Start it in Settings.'**
   String get shuffleSimilarityNoSongsAnalysed;
 
   /// Why Shuffle by similarity can't be picked yet: no song has AI tags, but on-phone analysis is running (or waiting for charging).

@@ -469,8 +469,7 @@ class AnalysisTimings {
   int headsMs;
 }
 
-/// One song's AI tags, the values the computer's tagger saves
-/// (docs/saved-tags-format.md), made on the phone.
+/// One song's AI tags, made on the phone.
 class SongAnalysisResult {
   SongAnalysisResult({
     required this.embeddingFloat32Le,

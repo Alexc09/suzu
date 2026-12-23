@@ -180,15 +180,6 @@ void main() {
       );
     });
 
-    test('the saved tags import block matches the built-in default', () {
-      final t = Tuning.parse(text).tuning.savedTagsImport;
-      expect(t.maxFileMegabytes, const SavedTagsImportTuning().maxFileMegabytes);
-      expect(
-        Tuning.parse('{"version": 1, "savedTagsImport": {"maxFileMegabytes": 0}}').problems,
-        contains(startsWith('savedTagsImport.maxFileMegabytes = 0 is not valid')),
-      );
-    });
-
     test('the backup block matches the built-in default', () {
       final t = Tuning.parse(text).tuning.backup;
       const d = BackupTuning();

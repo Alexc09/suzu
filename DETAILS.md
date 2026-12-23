@@ -516,7 +516,7 @@ Where in the code: `lib/data/logic/fuzzy_search.dart`, `search.dart`, `search_fo
 - Every typed word must match a word of some field (title, artist, album, folder, playlist or label name, lyric line).
 - Text is folded first: accents and case are ignored, also an accent stored as a sign of its own after its letter (names
   from a Mac). Japanese and Korean letters stored in parts are joined, here, in the Library's name filter, in "Add songs"
-  and in sorting (`joined_letters.dart`). Matching files to saved tags and backups ignores only the common accents, so that
+  and in sorting (`joined_letters.dart`). Matching files to playlist files and backups ignores only the common accents, so that
   fewer files with different names look the same.
 - Per typed word, the best match counts: a word start (the start of the whole field scores 4, a word inside the field
   scores 3), then a match inside a word (2), then a word one typo away (1; at the start of a word 0.8).
