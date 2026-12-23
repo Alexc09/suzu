@@ -1623,6 +1623,113 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featureThemesLine => 'Light, Dark, AMOLED black and four pastel themes.';
 
   @override
+  String get featureTourLabel => 'What Suzu can do';
+
+  @override
+  String get featureTourSkip => 'Skip';
+
+  @override
+  String get featureTourNext => 'Next';
+
+  @override
+  String get featureTourDone => 'OK, let’s go';
+
+  @override
+  String get featureTourSeeAll => 'See all features';
+
+  @override
+  String featureTourDot(int number, int count, String title) {
+    return '$number of $count: $title';
+  }
+
+  @override
+  String get featureTourAnalysisTitle => 'Suzu understands your songs';
+
+  @override
+  String get featureTourAnalysisText =>
+      'On-phone AI listens to each song once and tags its style, mood, tempo, key and the language sung.';
+
+  @override
+  String get featureTourSmartTitle => 'Playlists that keep themselves up to date';
+
+  @override
+  String get featureTourSmartText =>
+      'Set rules once, such as a mood and a tempo. New songs that fit join by themselves.';
+
+  @override
+  String get featureTourEffectsTitle => 'Make any song sound your way';
+
+  @override
+  String get featureTourEffectsText =>
+      'EQ & FX has eleven effects and ready-made sounds. Save the sounds you make as your own.';
+
+  @override
+  String get featureTourChordsTitle => 'Play along with the chords';
+
+  @override
+  String get featureTourChordsText =>
+      'See the chords as the song plays, for guitar, piano, bass or ukulele, and the chord progression that repeats.';
+
+  @override
+  String get featureTourSimilarTitle => 'More like this';
+
+  @override
+  String get featureTourSimilarText =>
+      'Play songs that sound close to the one you love, or shuffle so each song leads into the next.';
+
+  @override
+  String featureTourSampleSong(String song) {
+    String _temp0 = intl.Intl.selectLogic(song, {
+      'a': 'Paper Lanterns',
+      'b': 'Slow Harbour',
+      'c': 'Tin Umbrella',
+      'd': 'Morning Tram',
+      'e': 'Quiet Orbit',
+      'other': 'Glass Garden',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String featureTourSampleArtist(String song) {
+    String _temp0 = intl.Intl.selectLogic(song, {'a': 'Mira Vale', 'other': 'The Low Tides'});
+    return '$_temp0';
+  }
+
+  @override
+  String get featureTourSampleStyle => 'Dream Pop';
+
+  @override
+  String get featureTourSampleSound => 'Late drive';
+
+  @override
+  String featureTourRuleMood(String mood) {
+    return 'Mood is $mood';
+  }
+
+  @override
+  String featureTourRuleTempo(String tempo) {
+    return 'Tempo under $tempo';
+  }
+
+  @override
+  String get featureTourJoinCaption => 'New songs that fit join by themselves';
+
+  @override
+  String featureTourInstruments(String guitar, String piano, String bass, String ukulele) {
+    return '$guitar · $piano · $bass · $ukulele';
+  }
+
+  @override
+  String featureTourMoreLike(String title) {
+    return 'More like $title';
+  }
+
+  @override
+  String get featureTourShuffleCaption =>
+      'Shuffle by similarity: each next song sounds like the one before';
+
+  @override
   String get settingsGroupAbout => 'About';
 
   @override

@@ -2432,6 +2432,162 @@ abstract class AppLocalizations {
   /// **'Light, Dark, AMOLED black and four pastel themes.'**
   String get featureThemesLine;
 
+  /// Screen reader: the name of the feature tour, which opens once after the first-start setup.
+  ///
+  /// In en, this message translates to:
+  /// **'What Suzu can do'**
+  String get featureTourLabel;
+
+  /// No description provided for @featureTourSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get featureTourSkip;
+
+  /// No description provided for @featureTourNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get featureTourNext;
+
+  /// No description provided for @featureTourDone.
+  ///
+  /// In en, this message translates to:
+  /// **'OK, let’s go'**
+  String get featureTourDone;
+
+  /// No description provided for @featureTourSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all features'**
+  String get featureTourSeeAll;
+
+  /// Screen reader: a dot at the top of the feature tour, a button to that page.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} of {count}: {title}'**
+  String featureTourDot(int number, int count, String title);
+
+  /// No description provided for @featureTourAnalysisTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu understands your songs'**
+  String get featureTourAnalysisTitle;
+
+  /// No description provided for @featureTourAnalysisText.
+  ///
+  /// In en, this message translates to:
+  /// **'On-phone AI listens to each song once and tags its style, mood, tempo, key and the language sung.'**
+  String get featureTourAnalysisText;
+
+  /// No description provided for @featureTourSmartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists that keep themselves up to date'**
+  String get featureTourSmartTitle;
+
+  /// No description provided for @featureTourSmartText.
+  ///
+  /// In en, this message translates to:
+  /// **'Set rules once, such as a mood and a tempo. New songs that fit join by themselves.'**
+  String get featureTourSmartText;
+
+  /// No description provided for @featureTourEffectsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make any song sound your way'**
+  String get featureTourEffectsTitle;
+
+  /// No description provided for @featureTourEffectsText.
+  ///
+  /// In en, this message translates to:
+  /// **'EQ & FX has eleven effects and ready-made sounds. Save the sounds you make as your own.'**
+  String get featureTourEffectsText;
+
+  /// No description provided for @featureTourChordsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play along with the chords'**
+  String get featureTourChordsTitle;
+
+  /// No description provided for @featureTourChordsText.
+  ///
+  /// In en, this message translates to:
+  /// **'See the chords as the song plays, for guitar, piano, bass or ukulele, and the chord progression that repeats.'**
+  String get featureTourChordsText;
+
+  /// No description provided for @featureTourSimilarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More like this'**
+  String get featureTourSimilarTitle;
+
+  /// No description provided for @featureTourSimilarText.
+  ///
+  /// In en, this message translates to:
+  /// **'Play songs that sound close to the one you love, or shuffle so each song leads into the next.'**
+  String get featureTourSimilarText;
+
+  /// Made-up songs in the pictures of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'{song, select, a{Paper Lanterns} b{Slow Harbour} c{Tin Umbrella} d{Morning Tram} e{Quiet Orbit} other{Glass Garden}}'**
+  String featureTourSampleSong(String song);
+
+  /// Made-up artists in the pictures of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'{song, select, a{Mira Vale} other{The Low Tides}}'**
+  String featureTourSampleArtist(String song);
+
+  /// A style tag in a picture of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'Dream Pop'**
+  String get featureTourSampleStyle;
+
+  /// The name of an own sound in a picture of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'Late drive'**
+  String get featureTourSampleSound;
+
+  /// Picture of the feature tour: a smart playlist rule. The mood is bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Mood is {mood}'**
+  String featureTourRuleMood(String mood);
+
+  /// Picture of the feature tour: a smart playlist rule. The tempo, such as 110 BPM, is bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo under {tempo}'**
+  String featureTourRuleTempo(String tempo);
+
+  /// No description provided for @featureTourJoinCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'New songs that fit join by themselves'**
+  String get featureTourJoinCaption;
+
+  /// Picture of the feature tour: the instruments that chords show for.
+  ///
+  /// In en, this message translates to:
+  /// **'{guitar} · {piano} · {bass} · {ukulele}'**
+  String featureTourInstruments(String guitar, String piano, String bass, String ukulele);
+
+  /// Picture of the feature tour.
+  ///
+  /// In en, this message translates to:
+  /// **'More like {title}'**
+  String featureTourMoreLike(String title);
+
+  /// No description provided for @featureTourShuffleCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle by similarity: each next song sounds like the one before'**
+  String get featureTourShuffleCaption;
+
   /// No description provided for @settingsGroupAbout.
   ///
   /// In en, this message translates to:
