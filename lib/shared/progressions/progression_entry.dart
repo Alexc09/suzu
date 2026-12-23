@@ -111,7 +111,7 @@ class ProgressionEntry extends StatelessWidget {
             end: _editEnd,
             child: IconButton(
               tooltip: l10n.progressionsPageEdit(name ?? ''),
-              icon: Icon(AppIcons.edit, color: colors.onSurfaceVariant),
+              icon: Icon(AppIcons.edit, color: colors.onSurface),
               onPressed: onEdit,
             ),
           ),
@@ -167,6 +167,8 @@ class _MinorLine extends StatelessWidget {
               TextSpan(
                 style: const TextStyle(fontWeight: FontWeight.w600),
                 children: [
+                  // `.pi-mnums { margin-left: 2px }`.
+                  const WidgetSpan(child: SizedBox(width: 2)),
                   _isolateStart,
                   ...loopNumberSpans(
                     numbers,

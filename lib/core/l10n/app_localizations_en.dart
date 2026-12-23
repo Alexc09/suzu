@@ -10478,7 +10478,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ownProgressionSameChord => 'The same chord twice in a row counts as one step.';
+  String get ownProgressionRepeats => 'Repeated steps count only once.';
 
   @override
   String ownProgressionKnown(String name) {
@@ -10532,6 +10532,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String ownProgressionRemoveStep(int number) {
     return 'Remove step $number';
   }
+
+  @override
+  String get ownProgressionRemoveLast => 'Remove the last step';
 
   @override
   String get ownProgressionSignChoice => 'Flat or sharp';

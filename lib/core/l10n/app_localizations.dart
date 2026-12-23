@@ -14324,11 +14324,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Add 1 more step.} other{Add {count} more steps.}} A loop has {fewest} to {most}.'**
   String ownProgressionMoreSteps(int count, int fewest, int most);
 
-  /// Page New progression: after 'Add 1 more step', when the loop has enough steps but some are the same chord.
+  /// Page New progression: after 'Add 1 more step', when steps repeat, such as 1-1-5 or 1-5-1-5.
   ///
   /// In en, this message translates to:
-  /// **'The same chord twice in a row counts as one step.'**
-  String get ownProgressionSameChord;
+  /// **'Repeated steps count only once.'**
+  String get ownProgressionRepeats;
 
   /// Page New progression: the typed loop has a usual name.
   ///
@@ -14378,7 +14378,7 @@ abstract class AppLocalizations {
   /// **'Step {number}'**
   String ownProgressionStep(int number);
 
-  /// Screen reader: one step of the loop. step is its number and kind, such as 'flat 6, minor'.
+  /// Screen reader: one step of the loop. step is its number and kind, such as 'flat 6 minor'.
   ///
   /// In en, this message translates to:
   /// **'Step {number}, {step}'**
@@ -14389,6 +14389,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove step {number}'**
   String ownProgressionRemoveStep(int number);
+
+  /// Screen reader: key of the number pad, while there is no step.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the last step'**
+  String get ownProgressionRemoveLast;
 
   /// Screen reader: the choice of ♭, ♮ and ♯.
   ///

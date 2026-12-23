@@ -4,8 +4,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/data/chords/library_progressions.dart';
 import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/chords/own_progression.dart';
@@ -107,6 +109,15 @@ const sampleSongCounts = {
   'loop-1-4-6m-5': 7,
   'loop-1-3-6m-4': 2,
 };
+
+/// The chord signs in button words come from a font of the phone; for the pictures, one of the Mac.
+Future<void> loadSignFont() async {
+  if (Platform.environment['PROGRESSION_PICTURES'] == null) return;
+  final font = File('/System/Library/Fonts/Apple Symbols.ttf').readAsBytesSync();
+  await (FontLoader(
+    AppFonts.cjkFallback.first,
+  )..addFont(Future.value(ByteData.sublistView(font)))).load();
+}
 
 Widget progressionsApp(
   Widget page, {

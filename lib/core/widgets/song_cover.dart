@@ -147,7 +147,9 @@ class DefaultCover extends StatelessWidget {
         builder: (context, constraints) {
           final side = constraints.biggest.shortestSide;
           return DecoratedBox(
-            decoration: BoxDecoration(gradient: coverColors.backgroundGradient),
+            decoration: BoxDecoration(
+              gradient: coverColors.backgroundGradient,
+            ),
             child: Padding(
               padding: EdgeInsets.all(side * discInset),
               child: DecoratedBox(

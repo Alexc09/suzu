@@ -365,6 +365,9 @@ one. They may have chords outside the key. The same chord twice in a row is one 
 added, from any starting chord. A common loop without a name can: the song then has both ids, so older rules on that loop
 keep their songs. A change of the steps works all songs out again, as a change of the known progressions does; a new name
 does not. A rule or filter that only holds deleted ones matches no song, also with "is not".
+The page "Chord progressions" (`lib/shared/progressions/`) lists them before all that Suzu knows, with their numbers and
+how many songs have each. The editor checks the loop at each tap and counts the songs that would repeat it; the next tap
+cancels that count. While songs still wait for their progressions, no page says that none has one.
 
 **Finding songs by progression.** Filter songs and the smart playlist rule "Chord progression" need the names of every
 song with chords. Working them out for 650 made-up songs takes about 0.8 s on a laptop, reading stored ones about 0.01 s,

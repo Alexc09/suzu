@@ -153,7 +153,9 @@ class PageBar extends StatelessWidget {
                       title,
                       maxLines: _maxTitleLines,
                       overflow: TextOverflow.ellipsis,
-                      style: context.appText.pageBarTitle.copyWith(color: context.colors.onSurface),
+                      style: context.appText.pageBarTitle.copyWith(
+                        color: context.colors.onSurface,
+                      ),
                     ),
                   ),
                 ),
@@ -208,10 +210,8 @@ class PageStillContent extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-    child: child,
-  );
+  Widget build(BuildContext context) =>
+      Padding(padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top), child: child);
 }
 
 /// Buttons that stay at the bottom of a [PageScaffold]. The page scrolls behind them and fades out
