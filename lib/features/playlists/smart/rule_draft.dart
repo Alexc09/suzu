@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../data/logic/search.dart';
 import '../../../data/logic/search_fold.dart';
 import '../../../data/smart_playlist_providers.dart';
 import 'length_scale.dart';
@@ -186,6 +187,8 @@ SmartListRows smartListRows({
 /// there (the design's `rank`, with the Search tab's folding).
 int _matchRank(String label, String foldedQuery) {
   final text = foldForMatching(label).text;
-  if (!text.contains(foldedQuery)) return -1;
+  if (!text.contains(foldedQuery)) {
+    return joinedPattern(foldedQuery)?.hasMatch(text) ?? false ? 0 : -1;
+  }
   return text.startsWith(foldedQuery) || text.contains(' $foldedQuery') ? 0 : 1;
 }

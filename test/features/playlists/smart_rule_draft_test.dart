@@ -188,6 +188,9 @@ void main() {
       // "Kim" and "Ana Kimura" start a word with "kim"; "Joakim" only has it inside.
       expect([for (final r in found.rows) r.value], ['Kim', 'Ana Kimura', 'Joakim']);
 
+      final joined = smartListRows(values: values, picked: [], query: 'anakim', labelOf: (v) => v);
+      expect([for (final r in joined.rows) r.value], ['Ana Kimura']);
+
       final none = smartListRows(values: values, picked: [], query: 'xyz', labelOf: (v) => v);
       expect(none.rows, isEmpty);
     });

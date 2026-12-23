@@ -397,8 +397,11 @@ class _RatingBlock extends ConsumerWidget {
                       children: [
                         for (var stars = minStars; stars <= maxStars; stars++)
                           IconButton(
-                            onPressed: () =>
-                                ref.read(songRatingProvider(songId).notifier).tapStar(stars),
+                            onPressed: () {
+                              // It would clear the stars that the first tap set.
+                              DoubleTapGuard.ignoreSecondTap(context);
+                              ref.read(songRatingProvider(songId).notifier).tapStar(stars);
+                            },
                             tooltip: l10n.nowPlayingRateStars(stars),
                             isSelected: rating != null && stars <= rating,
                             icon: Icon(

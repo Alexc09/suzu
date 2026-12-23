@@ -44,7 +44,7 @@ class SearchIndex {
   final List<(SearchItem, String)> _entries;
 
   /// Items whose text contains every word of [query] (accents and case
-  /// ignored). Order: all words at a word start first, then matches inside a
+  /// ignored), or all of it with other spaces and signs: "kpop" is K-pop. Order: all words at a word start first, then matches inside a
   /// word, then most [SearchItem.count], then text, then key.
   List<SearchHit> search(String query, {Set<SearchKind>? kinds}) {
     final words = foldForSearch(query)
@@ -52,10 +52,13 @@ class SearchIndex {
         .where((w) => w.isNotEmpty)
         .toList();
     if (words.isEmpty) return const [];
+    final joined = joinedPattern(words.join());
     final hits = <(SearchHit, String)>[];
     for (final (item, folded) in _entries) {
       if (kinds != null && !kinds.contains(item.kind)) continue;
-      final tier = _matchTier(folded, words);
+      final tier =
+          _matchTier(folded, words) ??
+          (joined != null && joined.hasMatch(folded) ? MatchTier.wordStart : null);
       if (tier != null) hits.add((SearchHit(item, tier), folded));
     }
     hits.sort((a, b) {
@@ -71,6 +74,20 @@ class SearchIndex {
 }
 
 final RegExp _letterOrDigit = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// Fewer letters would match by chance: "one" may be the end of "on" and the start of "ear".
+const int _joinedMinLetters = 4;
+
+/// Finds the letters and digits of [folded] from the start of a word on, whatever spaces and signs
+/// are between them. Null for a short text.
+RegExp? joinedPattern(String folded) {
+  final letters = [for (final match in _letterOrDigit.allMatches(folded)) match[0]!];
+  if (letters.length < _joinedMinLetters) return null;
+  return RegExp(
+    r'(?<![\p{L}\p{N}])' + letters.join(r'[^\p{L}\p{N}]*'),
+    unicode: true,
+  );
+}
 
 /// The worst tier over all words, or null if a word is missing.
 MatchTier? _matchTier(String folded, List<String> words) {

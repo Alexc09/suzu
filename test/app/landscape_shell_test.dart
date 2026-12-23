@@ -125,6 +125,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('landscape: a screen reader can change the tab', (tester) async {
+    final semantics = tester.ensureSemantics();
+    _useWindow(tester, const Size(2340, 1080));
+    await _pumpShell(tester);
+    for (final tab in ['Home', 'Library', 'Playlists']) {
+      expect(find.semantics.byLabel(RegExp(tab)), findsAtLeast(1));
+    }
+    semantics.dispose();
+  });
+
   testWidgets('portrait keeps the bottom navigation', (tester) async {
     _useWindow(tester, const Size(1080, 2340));
     await _pumpShell(tester);

@@ -43,6 +43,14 @@ void main() {
     expect(labels.search('   '), isEmpty);
   });
 
+  test('spaces and signs may be left out, from the start of a word on', () {
+    expect(texts(labels.search('kpop')), ['K-pop']);
+    expect(texts(labels.search('SynthPop')), ['Synth-pop']);
+    expect(texts(labels.search('poprock')), ['Pop Rock']);
+    expect(labels.search('oprock'), isEmpty);
+    expect(labels.search('kjaz'), isEmpty);
+  });
+
   test('songs, artists, albums and playlists can be searched or filtered', () {
     final index = SearchIndex(const [
       SearchItem(kind: SearchKind.song, key: '1', text: 'Blue Night'),
