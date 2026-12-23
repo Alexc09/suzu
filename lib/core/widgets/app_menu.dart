@@ -6,7 +6,6 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import 'app_menu_layout.dart';
-import 'double_tap_guard.dart';
 
 /// A line of a menu: an [AppMenuItem] or an [AppMenuDivider].
 sealed class AppMenuEntry {
@@ -98,13 +97,6 @@ class _AppMenuRoute extends PopupRoute<AppMenuItem> {
   @override
   Duration get reverseTransitionDuration =>
       _isReduced ? AppMenuMotion.reducedOut : AppMenuMotion.close;
-
-  /// Flutter lets a tap reach the page as soon as the menu begins to close.
-  @override
-  bool didPop(AppMenuItem? result) {
-    DoubleTapGuard.ignoreSecondTap(navigator!.context);
-    return super.didPop(result);
-  }
 
   @override
   Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> _) =>

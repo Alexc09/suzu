@@ -1,9 +1,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
-/// Lets a button that removes or closes something in place ignore the second tap of a double tap:
+/// Lets a button that removes, opens or closes something ignore the second tap of a double tap:
 /// by then something else has moved under the finger. Put once at the root of the app; the button
-/// calls [ignoreSecondTap].
+/// calls [ignoreSecondTap], and [DoubleTapRouteObserver] does it for every page and sheet.
 class DoubleTapGuard extends StatefulWidget {
   const DoubleTapGuard({super.key, required this.child});
 
@@ -48,6 +48,24 @@ class _DoubleTapGuardState extends State<DoubleTapGuard> {
       child: widget.child,
     ),
   );
+}
+
+/// Calls [DoubleTapGuard.ignoreSecondTap] whenever a page, sheet, menu or dialog opens or closes:
+/// the second tap of a double tap on what opened it would press what lies there now. One per
+/// navigator.
+class DoubleTapRouteObserver extends NavigatorObserver {
+  void _onChange() {
+    if (navigator case final navigator?) DoubleTapGuard.ignoreSecondTap(navigator.context);
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _onChange();
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _onChange();
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) => _onChange();
 }
 
 /// Wins a second tap at once, so that no button below gets it. Takes no part in any other touch.

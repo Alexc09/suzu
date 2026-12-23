@@ -83,6 +83,30 @@ int _wholeRows(WidgetTester tester, String tabName) {
 void main() {
   setUpAll(loadAppFonts);
 
+  for (final isUprightFirst in [true, false]) {
+    testWidgets('Back after the phone turned closes the page (upright first: $isUprightFirst)', (
+      tester,
+    ) async {
+      const upright = Size(1080, 2340);
+      final sideways = upright.flipped;
+      _useWindow(tester, isUprightFirst ? upright : sideways);
+      await _pumpShell(tester);
+      final context = tester.element(find.text('home row 0'));
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const Center(child: Text('opened page'))));
+      await tester.pumpAndSettle();
+
+      tester.view.physicalSize = isUprightFirst ? sideways : upright;
+      await tester.pumpAndSettle();
+      expect(find.text('opened page'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('opened page'), findsNothing);
+      expect(find.text('home row 0'), findsOneWidget);
+    });
+  }
+
   testWidgets('landscape: a navigation rail at the side, and at least 2 whole rows show', (
     tester,
   ) async {

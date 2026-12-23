@@ -52,6 +52,7 @@ Widget themedApp(
   TextDirection? textDirection,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
+  navigatorObservers: [DoubleTapRouteObserver()],
   theme: buildAppTheme(theme, brightness),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,

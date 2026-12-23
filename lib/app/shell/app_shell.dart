@@ -9,6 +9,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/widgets/app_bottom_nav.dart';
 import '../../core/widgets/app_nav_rail.dart';
 import '../../core/widgets/app_top_bar.dart';
+import '../../core/widgets/double_tap_guard.dart';
 import '../../core/widgets/tab_change.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../features/library_scan/library_scan_view_model.dart';
@@ -61,6 +62,9 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
   };
   late final Map<MainTab, NavigatorObserver> _leaveSelectionObservers = {
     for (final tab in MainTab.values) tab: LeaveSelectionObserver(_leaveSelection),
+  };
+  final Map<MainTab, NavigatorObserver> _doubleTapObservers = {
+    for (final tab in MainTab.values) tab: DoubleTapRouteObserver(),
   };
 
   /// Runs while the tab changes: the old page leaves, the new one comes in.
@@ -140,7 +144,7 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
       },
       child: Navigator(
         key: _navigatorKeys[tab],
-        observers: [_leaveSelectionObservers[tab]!],
+        observers: [_leaveSelectionObservers[tab]!, _doubleTapObservers[tab]!],
         onGenerateRoute: (settings) => widget.tabRouteBuilder(
           settings,
           tab: tab,
@@ -243,20 +247,21 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
         onRescan: _rescan,
         isCovered: isSelecting,
         child: GlassScope(
-          child: hasRail
-              // The rail sits outside the Scaffold, so snackbars and the mini player start right of
-              // it instead of covering its items (review R2-F03).
-              ? Row(
-                  children: [
-                    AppNavRail(
-                      labels: [for (final tab in MainTab.values) tab.label(l10n)],
-                      selectedIndex: _currentTab.index,
-                      onSelected: _onTabSelected,
-                    ),
-                    Expanded(child: scaffold),
-                  ],
-                )
-              : scaffold,
+          // The rail sits outside the Scaffold, so snackbars and the mini player start right of
+          // it instead of covering its items (review R2-F03).
+          child: Row(
+            children: [
+              if (hasRail)
+                AppNavRail(
+                  labels: [for (final tab in MainTab.values) tab.label(l10n)],
+                  selectedIndex: _currentTab.index,
+                  onSelected: _onTabSelected,
+                ),
+              // The same widget when the phone turns: a new NavigatorPopHandler does not know that
+              // a page is open, so Back would close the app.
+              Expanded(key: const ValueKey('pages'), child: scaffold),
+            ],
+          ),
         ),
       ),
     );

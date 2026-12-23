@@ -17,6 +17,11 @@ import 'wiring/app_navigation.dart';
 import 'wiring/now_playing_front.dart';
 import 'wiring/shuffle_wiring.dart';
 
+/// Kept while the app rebuilds, as a navigator's observers are compared one by one.
+final rootDoubleTapObserverProvider = Provider<DoubleTapRouteObserver>(
+  (ref) => DoubleTapRouteObserver(),
+);
+
 /// The app root: themes from [themeSettingsProvider], the app language, and onboarding or the
 /// main shell ([AppGate]).
 class MusicPlayerApp extends ConsumerWidget {
@@ -32,7 +37,10 @@ class MusicPlayerApp extends ConsumerWidget {
     });
     return MaterialApp(
       navigatorKey: ref.watch(rootNavigatorKeyProvider),
-      navigatorObservers: [ref.watch(nowPlayingObserverProvider)],
+      navigatorObservers: [
+        ref.watch(nowPlayingObserverProvider),
+        ref.watch(rootDoubleTapObserverProvider),
+      ],
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(settings.theme, Brightness.light, coverHue: settings.coverHue),

@@ -66,6 +66,53 @@ void main() {
     expect(rows, ['c', 'd', 'plain', 'plain']);
   });
 
+  testWidgets('the second tap that opens or closes a page does nothing on the page there now', (
+    tester,
+  ) async {
+    var pressed = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [DoubleTapRouteObserver()],
+        builder: (_, child) => DoubleTapGuard(child: child!),
+        home: Builder(
+          builder: (context) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              pressed++;
+              Navigator.of(context).push(
+                PageRouteBuilder<void>(
+                  transitionDuration: Duration.zero,
+                  reverseTransitionDuration: Duration.zero,
+                  pageBuilder: (context, _, _) => GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      pressed++;
+                      Navigator.of(context).pop();
+                    },
+                    child: const Text('opened page'),
+                  ),
+                ),
+              );
+            },
+            child: const Text('first page'),
+          ),
+        ),
+      ),
+    );
+    const place = Offset(100, 100);
+    await doubleTapAt(tester, place);
+    await tester.pumpAndSettle();
+    expect((pressed, find.text('opened page').evaluate().length), (1, 1));
+
+    // As on the phone, the next double tap comes later on the touches' clock.
+    for (final time in [const Duration(seconds: 2), const Duration(milliseconds: 2160)]) {
+      await tapAtTime(tester, place, time);
+      await tester.pump(const Duration(milliseconds: 160));
+    }
+    await tester.pumpAndSettle();
+    expect((pressed, find.text('opened page').evaluate().length), (2, 0));
+  });
+
   testWidgets('a screen reader sees nothing of it and is never held up', (tester) async {
     final semantics = tester.ensureSemantics();
     await show(tester);

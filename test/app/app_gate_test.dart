@@ -177,6 +177,12 @@ void main() {
     expect(find.ancestor(of: _shell, matching: find.byType(DoubleTapGuard)), findsOneWidget);
     final navigator = tester.element(find.byType(Navigator).first);
     expect(navigator.findAncestorWidgetOfExactType<DoubleTapGuard>(), isNotNull);
+    // Every navigator, or a page opened there gets the second tap.
+    for (final navigator in tester.widgetList<Navigator>(
+      find.byType(Navigator, skipOffstage: false),
+    )) {
+      expect(navigator.observers.whereType<DoubleTapRouteObserver>(), hasLength(1));
+    }
   });
 
   group('onboarding gate', () {
