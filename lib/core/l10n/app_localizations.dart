@@ -13574,6 +13574,18 @@ abstract class AppLocalizations {
   /// **'No name'**
   String get chordProgressionNoName;
 
+  /// The same place: a small label beside the name of a chord progression that the user made.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours'**
+  String get progressionYours;
+
+  /// Link at the end of the sheet 'Chord progression'. It opens the page with every chord progression that Suzu knows and the user's own.
+  ///
+  /// In en, this message translates to:
+  /// **'All chord progressions'**
+  String get progressionAll;
+
   /// The same place: under the progressions. {key} is the key that the numbers count from, moved with Pitch and the capo.
   ///
   /// In en, this message translates to:

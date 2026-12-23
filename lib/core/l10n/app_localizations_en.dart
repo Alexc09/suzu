@@ -9785,6 +9785,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chordProgressionNoName => 'No name';
 
   @override
+  String get progressionYours => 'Yours';
+
+  @override
+  String get progressionAll => 'All chord progressions';
+
+  @override
   String chordProgressionText(String key, String note) {
     return 'Each number is a step of the $key scale, so 1 is $note.';
   }

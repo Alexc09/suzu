@@ -12,7 +12,11 @@ import 'package:music_player/features/now_playing/song_progression_card.dart';
 import 'package:music_player/core/glass/glass_slider.dart';
 import 'package:music_player/platform/models.dart';
 
+import 'package:music_player/shared/progressions/yours_badge.dart';
+import 'package:music_player/shared/song_lists/progression_pages.dart';
+
 import '../../core/ui_test_kit.dart';
+import '../../data/chords/own_progressions_kit.dart';
 import 'chords_test_kit.dart';
 import 'now_playing_test_kit.dart';
 
@@ -181,6 +185,77 @@ void main() {
       });
     });
   }
+
+  group('one that the user made', () {
+    final own = ownProgression('Rainy day loop', ['1*', '2*', '3*', '6*']);
+
+    for (final place in _Place.values) {
+      for (final variant in themeVariants) {
+        testWidgets('has its name and "Yours" (${place.name}, ${variant.name})', (tester) async {
+          usePhoneWindow(tester, size: const Size(360, 800));
+          final kit = ChordsKit(tester);
+          await kit.open(
+            chords: _unnamed(),
+            own: own,
+            brightness: variant.brightness,
+            textScale: variant.textScale,
+            opensChords: false,
+          );
+          await _open(tester, kit, place);
+          expect(_inContent(find.text('Rainy day loop')), findsOneWidget);
+          expect(_inContent(find.byType(YoursBadge)), findsOneWidget);
+          expect(find.text('No name'), findsNothing);
+          expect(
+            find.bySemanticsLabel(
+              RegExp(r'Chord progression: 1, 2, 3, 6, Rainy day loop\nYours\n'),
+            ),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+          await kit.close();
+        });
+      }
+    }
+
+    testWidgets('its name shows under the seek bar', (tester) async {
+      usePhoneWindow(tester);
+      final kit = ChordsKit(tester);
+      await kit.open(chords: _unnamed(), own: own, positionMs: 1000);
+      expect(find.text('1-2-3-6 · Rainy day loop'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Chord progression: 1, 2, 3, 6, Rainy day loop'),
+        findsOneWidget,
+      );
+      await kit.close();
+    });
+  });
+
+  testWidgets('"All chord progressions" ends the sheet, not Song info, and Back returns to it', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(
+      chords: turnaround(),
+      opensChords: false,
+      pages: ProgressionPages(
+        openAll: (context) => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('the page')))),
+      ),
+    );
+    await _open(tester, kit, _Place.songInfo);
+    expect(find.text('All chord progressions'), findsNothing);
+    Navigator.of(tester.element(find.byType(ChordProgressionContent))).pop();
+    await kit.settle();
+    await _open(tester, kit, _Place.sheet);
+    await tester.tap(find.text('All chord progressions'));
+    await kit.settle();
+    Navigator.of(tester.element(find.text('the page'))).pop();
+    await kit.settle();
+    expect(find.text('All chord progressions').hitTestable(), findsOneWidget);
+    await kit.close();
+  });
 
   testWidgets('the line opens the sheet with the name of the song, and never seeks', (
     tester,
