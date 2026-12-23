@@ -1063,8 +1063,8 @@ database id, because ids differ per phone.
   `backUpNow` (`backup_service.dart`) writes no file when the app holds nothing of the user's, or when the last backup
   it saved holds the same and is still in the folder. Both count as a backup for the schedule
   (`backup_schedule.dart`). "The same" is a fingerprint (`encodeBackup` in `backup_zip.dart`): a SHA-256 hash over
-  every file in the zip, with the backup's time and app version left out, so two backups that hold the same have the
-  same fingerprint. The app saves the fingerprint of the last backup with its file name.
+  every file in the zip, with the backup's time, the app version and when each output last connected left out, so two
+  backups that hold the same have the same fingerprint. The app saves the fingerprint of the last backup with its file name.
 - A copy is saved just before a restore, and that copy deletes no older backups. It is skipped in the same two cases:
   when the app holds nothing of the user's, or when the last backup is the same and still in the folder (that file is
   the copy).

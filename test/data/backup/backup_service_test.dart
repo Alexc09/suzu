@@ -741,6 +741,32 @@ void main() {
       expect(settings.lastFailedAt, isNull);
     });
 
+    test('an output that connected again is no change; its sound is', () async {
+      Map<String, Object?> sound({required int connectedMs, double bassDb = 0}) => {
+        'version': 1,
+        'outputs': [
+          {
+            'id': 'phone',
+            'lastConnectedMs': connectedMs,
+            'sound': {'bassDb': bassDb},
+          },
+        ],
+      };
+      await seedUserData(oldPhone);
+      await oldPhone.pickFolder();
+      oldPhone.sound.exportedSettings = sound(connectedMs: 1000);
+      expect(await oldPhone.service.backUpNow(), isA<BackupWritten>());
+      final saved = await oldPhone.service.read(await onlyBackupBytes(oldPhone));
+      expect(saved.soundSettings, sound(connectedMs: 1000), reason: 'the file keeps the time');
+
+      oldPhone.clock.now = DateTime(2026, 12, 7, 9);
+      oldPhone.sound.exportedSettings = sound(connectedMs: 2000);
+      expect(await oldPhone.service.backUpNow(), isA<BackupSkipped>());
+
+      oldPhone.sound.exportedSettings = sound(connectedMs: 2000, bassDb: 3);
+      expect(await oldPhone.service.backUpNow(), isA<BackupWritten>());
+    });
+
     test('a change, or the last backup gone from the folder, writes a new file', () async {
       await seedUserData(oldPhone);
       await oldPhone.pickFolder();

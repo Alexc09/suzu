@@ -19,7 +19,8 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
 - No file is written when it would hold nothing of the user's: no playlists, smart playlists,
   favourites, ratings, plays, tag fixes, pinned labels, chord picks, own sounds, AI results or
   chords (settings and sound settings alone don't count). Nor when it would hold the same as the
-  last backup the app saved (same files in the zip, `createdAt` and `appVersion` aside) and that
+  last backup the app saved (same files in the zip, `createdAt`, `appVersion` and the outputs'
+  `lastConnectedMs` aside) and that
   file is still in the folder. Both count as a backup made for the automatic schedule. The copy
   before a restore follows the same two rules: Undo restore works from memory, and the last backup
   is then that copy.

@@ -43,7 +43,8 @@ Uint8List encodeBackupZip(
 ).bytes;
 
 /// As [encodeBackupZip], with the file's fingerprint: a hash of every file in the zip, with
-/// `createdAt` and `appVersion` left out of [backupEntryName].
+/// `createdAt`, `appVersion` and when each sound output last connected left out of
+/// [backupEntryName].
 EncodedBackup encodeBackup(
   BackupDocument document, {
   BackupAnalysis? analysis,
@@ -57,6 +58,9 @@ EncodedBackup encodeBackup(
   final sameContent = {...documentJson}
     ..remove('createdAt')
     ..remove('appVersion');
+  if (document.soundSettings case final sound?) {
+    sameContent['soundSettings'] = _withoutConnectionTimes(sound);
+  }
   final fingerprintParts = <(String, List<int>)>[
     (backupEntryName, utf8.encode(jsonEncode(sameContent))),
   ];
@@ -90,6 +94,17 @@ EncodedBackup encodeBackup(
     fingerprint: _fingerprintOf(fingerprintParts),
   );
 }
+
+/// [sound] without `lastConnectedMs`: Kotlin sets it to now each time the app starts, without the
+/// user changing anything.
+Map<String, Object?> _withoutConnectionTimes(Map<String, Object?> sound) => {
+  ...sound,
+  if (sound['outputs'] case final List<Object?> outputs)
+    'outputs': [
+      for (final output in outputs)
+        output is Map<String, Object?> ? ({...output}..remove('lastConnectedMs')) : output,
+    ],
+};
 
 /// SHA-256 over each part's name, length and bytes, so moving bytes between parts changes it.
 String _fingerprintOf(List<(String, List<int>)> parts) {
