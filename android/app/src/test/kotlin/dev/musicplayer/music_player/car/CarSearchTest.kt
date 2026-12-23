@@ -108,6 +108,18 @@ class CarSearchTest {
     }
 
     @Test
+    fun aPlaylistWithoutSongsDoesNotKeepItsNamesakeFromPlaying() {
+        // Also one whose only song is gone from the phone.
+        for (songIds in listOf(emptyList(), listOf(77L))) {
+            val library = CarTestKit.library(smartPlaylists = listOf(CarPlaylist(20, "Mira Vale", songIds)))
+            val artist = CarSearch(CarTestKit.library(), "Favourites").resolve(VoiceRequest("mira vale"))
+
+            assertEquals(artist, voicePlaylist("mira vale", library))
+            assertEquals(artist, CarSearch(library, "Favourites").resolve(VoiceRequest("mira vale")))
+        }
+    }
+
+    @Test
     fun aNormalPlaylistWinsOverASmartOneOfTheSameMatch() {
         fun library(vararg smart: String) =
             CarTestKit.library(smartPlaylists = smart.mapIndexed { i, name -> CarPlaylist(20L + i, name, listOf(5)) })

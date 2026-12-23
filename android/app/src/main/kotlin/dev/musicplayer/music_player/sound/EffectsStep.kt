@@ -77,7 +77,11 @@ class EffectsStep(
             this.channelCount = channelCount
             sound = ByteBuffer.allocateDirect(FRAMES_PER_CALL * channelCount * Float.SIZE_BYTES).order(ByteOrder.nativeOrder())
         }
-        isActive = isActive && isPossible
+        if (!isPossible) {
+            isActive = false
+            // The next song with one or two channels switches them on again.
+            appliedWish = null
+        }
         val engine = engine ?: return
         startedEngine = engine
         // The settings first: a fresh start begins with them, without a fade.

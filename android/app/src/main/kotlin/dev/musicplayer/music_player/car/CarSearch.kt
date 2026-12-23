@@ -101,8 +101,10 @@ class CarSearch(private val library: CarLibrary, private val favouritesName: Str
     }
 
     private fun playlistWhere(isMatch: (name: String) -> Boolean): VoiceMatch? {
-        val list = library.playlists.firstOrNull { isMatch(it.name) }?.let { CarMediaId.Playlist(it.id) }
-            ?: library.shownSmartPlaylists.firstOrNull { isMatch(it.name) }?.let { CarMediaId.SmartPlaylist(it.id) }
+        // One without songs has nothing to play: an artist or a song of that name may.
+        fun isFound(playlist: CarPlaylist) = isMatch(playlist.name) && library.songsOf(playlist.songIds).isNotEmpty()
+        val list = library.playlists.firstOrNull(::isFound)?.let { CarMediaId.Playlist(it.id) }
+            ?: library.shownSmartPlaylists.firstOrNull(::isFound)?.let { CarMediaId.SmartPlaylist(it.id) }
         return list?.let { VoiceMatch.List(it) }
     }
 

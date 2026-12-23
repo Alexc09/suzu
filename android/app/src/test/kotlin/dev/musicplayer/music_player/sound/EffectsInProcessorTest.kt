@@ -187,6 +187,17 @@ class EffectsInProcessorTest {
     }
 
     @Test
+    fun `the effects are on again in a two-channel song after a 5_1 one`() {
+        val song = SongForEffects(beatSeconds = 0.5f, level = 1f, isMono = false)
+        val step = EffectsStep(worker, hall) { engine }
+        val isActiveAfterStart = listOf(2, 6, 2).map { channels ->
+            step.start(44_100, channels, isFresh = false, song)
+            step.isActive
+        }
+        assertEquals(listOf(true, false, true), isActiveAfterStart)
+    }
+
+    @Test
     fun `one channel is mono, and its width stays the original`() {
         ProcessorHarness(processor(hall.copy(width = 1f)), channelCount = 1)
         assertEquals(listOf(true), monoNews)
