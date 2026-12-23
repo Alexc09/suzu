@@ -264,15 +264,18 @@ class QueueViewModel extends Notifier<QueueViewState?> {
       ref.read(queueHostProvider).shuffleWholeLibrary(context);
 
   /// Fills an empty queue with songs that sound like the current one (spec §4.17 "Empty").
-  Future<void> playMoreLikeThis() async {
+  /// False when there are none, as for a song that has not been analysed yet.
+  Future<bool> playMoreLikeThis() async {
     final current = _playerState.currentSongId;
-    if (current == null) return;
+    if (current == null) return false;
     // The page may close while the songs are looked up.
     final host = ref.read(queueHostProvider);
     final ids = await ref
         .read(soundRepositoryProvider)
         .moreLikeThisQueue(current, ref.read(tuningProvider).moreLikeThis.emptyQueueSongCount);
-    if (ids.isNotEmpty) await host.playAllNext(ids);
+    if (ids.isEmpty) return false;
+    await host.playAllNext(ids);
+    return true;
   }
 }
 

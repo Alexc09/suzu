@@ -103,7 +103,7 @@ class QueuePage extends ConsumerWidget {
                     child: _EmptyQueue(
                       hasMoreLikeThis: !isOpenedFile(state.current?.id ?? 0),
                       onShuffle: () => viewModel.shuffleWholeLibrary(context),
-                      onMoreLikeThis: viewModel.playMoreLikeThis,
+                      onMoreLikeThis: () => _playMoreLikeThis(context, viewModel),
                     ),
                   )
                 else ...[
@@ -148,6 +148,20 @@ class QueuePage extends ConsumerWidget {
               ],
             ),
     );
+  }
+
+  Future<void> _playMoreLikeThis(BuildContext context, QueueViewModel viewModel) async {
+    final l10n = AppLocalizations.of(context);
+    // The page may close while the songs are looked up.
+    final messengerContext = Navigator.of(context).context;
+    var message = l10n.nowPlayingMoreLikeNone;
+    try {
+      if (await viewModel.playMoreLikeThis()) return;
+    } on Object catch (error, stack) {
+      debugPrint('Queue: could not play more like this: $error\n$stack');
+      message = l10n.nowPlayingMoreLikeError;
+    }
+    if (messengerContext.mounted) showAppSnackBar(messengerContext, message: message);
   }
 
   Future<void> _clearAddedByYou(BuildContext context, QueueViewModel viewModel) async {
