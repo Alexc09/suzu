@@ -170,7 +170,9 @@ where new notes start. Each way gives its own guess of the beats. The tracker ke
 with most.
 
 Songs longer than 600 s are cut for the chord beats in pieces (`SongBeats.kt`): pieces of 600 s that overlap by 10 s.
-Two pieces meet in the middle of their overlap. The song's key is the key that most pieces found.
+Two pieces meet at the beat nearest to the middle of their overlap that both heard (within 70 ms), so no beat is lost or
+there twice. The song's key is the key that most of its time has. A piece is at most as many samples as 600 s at
+48,000 Hz (115 MB), so a long hi-res file gets shorter pieces.
 
 ### Tidying the beats for the chord views
 
@@ -220,6 +222,16 @@ finished windows. Chords that finish while the app is closed are kept in memory 
 ended the process first, they are worked out again on the next press. Results are saved per song and model (table `SongChordResults`), together with the model's version
 and the song's length. A trimmed song has another length, so its chords are made again.
 
+**All songs at once** (`K/analysis/chords/library/`, `lib/data/library_chords/`, `lib/features/settings/all_chords/`):
+Settings > AI features > "Analyse chords for all songs" works out the Fast or Detailed chords of every song that has none
+of that kind. Songs over 1 hour (`libraryChords.longestSongMinutes` in `tuning.json`) and songs without a known length are
+left out; playing one and opening Chords still analyses it. The list of songs is on disk and each result is a file until the app has saved it, so the run goes on
+after the app is swiped away, ended by Android or the phone restarts. It makes room, also in the middle of a song, for the
+chords of a song the user opens and for the song analysis, and keeps "Analyse only while charging". A song that can't be
+analysed is tried once per run. A song on which the app crashes twice is left out until the next app update. The time in the
+sheet is the length of the music x this phone's measured speed (after 3 songs), before that x `fastWorkPerMusic` or
+`detailedWorkPerMusic`.
+
 Both start the same way: decode, find the beats and the key with Essentia (see above), and resample with a clean
 Kaiser-windowed sinc resampler (`SincResampler.kt`, about 100 dB). This is not the unfiltered resampler of the song
 analysis: the chord models were trained on well-filtered audio.
@@ -236,6 +248,9 @@ analysis: the chord models were trained on well-filtered audio.
   168 is "unknown chord" and 169 is "no chord". Both look the same on screen.
 - Windows overlap by half (stride 54 frames). Each window's scores are smoothed in time with a Gaussian over 9 frames,
   the second half is added to the next window's first half, and each frame takes its best class.
+- The network runs while the song is decoded, a window as soon as its features are there, and the features are then freed.
+  The note changes that the snapping needs are worked out as soon as a piece of beats is known, and their table is freed
+  too. So a song of any length needs the same memory, and gets the same chords as with everything kept.
 - Equal neighbours are joined into segments. A frame is centred on its time, so a segment starts half a frame earlier.
   Chords shorter than 0.5 s are dropped, and their time goes to the chord after them.
 - **Snapping to the beat** (`ChordTiming.snap`). The places where a chord may change are the beats and the middle of
@@ -244,7 +259,7 @@ analysis: the chord models were trained on well-filtered audio.
   `exp(−(distance / 0.2 s)²)`, so a nearer place wins over a farther one. Chords that are shorter than 50 ms after the
   move are removed.
 - The ONNX session uses 2 threads, so the music keeps playing. Its memory arena is off, so memory goes back after each run.
-- A song takes seconds. The code shares the progress 90% to listening and beats and 10% to the network (`FAST_LISTEN_PART`).
+- A song takes seconds. The progress is 99% listening, network and beats, and 1% the song's last windows (`FAST_LISTEN_PART`).
 
 ### Detailed: Tsumugi Chords
 
@@ -277,7 +292,8 @@ analysis: the chord models were trained on well-filtered audio.
   the other, are joined into the one that the frames favour.
 - When the bass differs from the root it is a slash chord, such as C/E.
 - A song up to 10 minutes (15,000 frames) is decoded in one piece. Longer songs are cut into pieces of 10 minutes that
-  overlap by 30 s (750 frames), and two pieces meet in the middle of the overlap. Memory stays the same.
+  overlap by 30 s (750 frames), and two pieces meet at the chord change nearest to the middle of the overlap that both
+  have. Memory stays the same.
 - The ONNX session uses 4 threads, and its arena and memory pattern optimisation are off: with them on, one window
   takes 1.4 GB instead of 0.8 GB (the comment in `TsumugiNetwork.kt`). The network file is read straight from the APK
   (kept uncompressed there) so it is not copied into the heap.
@@ -320,22 +336,30 @@ is worse than none.
 - **Enough of the song.** One loop shows when it covers at least 45% of the song's time with chords (`minShare`). When
   none does, two loops (a verse and a chorus) show when each covers at least 25% (`minSecondShare`) and both together at
   least 65% (`minShareTogether`). At most two show.
-- **Names.** `chord_progressions.json` has 13 names in 23 entries, for example the axis progression (1-5-6m-4), the
+- **Names.** `chord_progressions.json` has 27 names in 44 entries, for example the axis progression (1-5-6m-4), the
   turnaround, the canon, the 12-bar blues and stretches of the circle of fifths (at least 5 chords). One loop can have
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
-  likely, only the numbers show.
+  likely, only the numbers show. Each name has a group, such as jazz, for a list of all of them; the group decides no
+  names. The source of each name is in `assets/config/README.md`.
+- **Common loops without a usual name.** 13 more entries, such as 1-4-6m-5 and 1-5-4, have only an id
+  (`hasUsualName` is false), and the screen shows only their numbers. The finder looks at them last, when the loop it
+  picked has no name, and from any starting chord. So they never take a song from a name; they only make such a loop
+  one that Filter songs and smart playlists can find.
 - **Outside the key.** A loop without a name shows only when all its chords fit the song's key. When they don't, the key
-  is often wrong, and so would the numbers be. The sheet "Chords of this song" then says that the same chords repeat,
-  but not all of them fit the key.
+  is often wrong, and so would the numbers be. The sheet "Chord progression" then shows the chords without numbers, and
+  says that not all of them fit the key.
 
-The progression shows in two places: in the sheet "Chords of this song" (of two, the one heard first is on top), and on
-one line between the two times under the seek bar, where nothing else moves for it. Where the line does not fit, the
+The progression shows on one line between the two times under the seek bar, where nothing else moves for it. A tap on
+the line opens the sheet "Chord progression", and Song info has a card with the same content: of two loops, the one heard
+first is on top, and the one that plays has "Playing now". The card also says that nothing repeats or that the chords are
+not analysed yet, when there is no line to tap. It reads the saved chords once the sheet has stopped moving and never
+starts an analysis. Where the line does not fit, the
 name goes first, then the whole line. It follows the song (`ProgressionTimes`): other chords for up to 12 beats
 (`longestBreakBeats`) keep the progression before them (at the start of the song, the one after them); a longer part
 with other chords shows none. The chords view tells the line which chord plays now, so the two change in the same frame.
 
 **Finding songs by progression.** Filter songs and the smart playlist rule "Chord progression" need the names of every
-song with chords. Working them out for 650 made-up songs takes about 0.7 s on a laptop, reading stored ones about 0.01 s,
+song with chords. Working them out for 650 made-up songs takes about 0.8 s on a laptop, reading stored ones about 0.01 s,
 so the names are stored (table `song_progression_results`; `library_progressions.dart`,
 `library_progressions_repository.dart`). A background isolate fills in what is missing. New chords delete the old names,
 and a change of the finder, the known progressions or their numbers makes all songs count as missing. Until a song's
@@ -345,7 +369,7 @@ meanwhile. Play takes the songs on screen, which all match. A song that can't be
 one without chords: neither "is" nor "is not" matches it, and nothing waits for it. If the whole update fails, nothing waits for it. The next change of
 songs or chords, the next start and an export try again; the car never does. When an export's try fails too, it writes no
 file. A song counts with the chords it shows, Fast or Detailed. Only songs whose chords were already worked out can match, and only progressions
-with a name are listed: the one most songs of the whole library have first, also in a playlist. One that shows never
+of `chord_progressions.json` are listed, those without a usual name as their numbers alone ("1-4-6-5"): the one most songs of the whole library have first, also in a playlist. One that shows never
 moves while the sheet is open.
 
 ## How chords and lyrics follow the playing position

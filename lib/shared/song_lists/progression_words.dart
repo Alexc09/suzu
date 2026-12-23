@@ -1,28 +1,35 @@
 import '../../core/l10n/app_localizations.dart';
 import '../../data/chords/known_progressions.dart';
 
+KnownProgression? _progressionOf(String id, List<KnownProgression> known) =>
+    known.where((progression) => progression.name == id).firstOrNull;
+
 /// False for one that a newer version of the app saved in a rule.
-bool isKnownProgression(AppLocalizations l10n, String id) =>
-    l10n.chordProgressionName(id).isNotEmpty;
+bool isKnownProgression(AppLocalizations l10n, String id, List<KnownProgression> known) =>
+    _progressionOf(id, known) != null || l10n.chordProgressionName(id).isNotEmpty;
 
-/// "Axis progression" for the name's id "axis".
-String progressionName(AppLocalizations l10n, String id) =>
-    isKnownProgression(l10n, id) ? l10n.chordProgressionName(id) : l10n.progressionUnknown;
+/// "Axis progression" for the id "axis"; null for a common loop without a usual name.
+String? _nameOf(AppLocalizations l10n, String id, KnownProgression? progression) {
+  if (progression?.hasUsualName == false) return null;
+  final words = l10n.chordProgressionName(id);
+  return words.isEmpty ? l10n.progressionUnknown : words;
+}
 
-/// "1-5-6-4 · Axis progression": the numbers as the name is usually written. One name can stand for
-/// several starting chords; the first of them in [known] counts.
+/// "1-5-6-4 · Axis progression", or only "1-4-6-5" for a loop without a usual name: the numbers as it is
+/// usually written. One name can stand for several starting chords; the first of them in [known] counts.
 String progressionLine(AppLocalizations l10n, String id, List<KnownProgression> known) {
-  final usual = known.where((progression) => progression.name == id).firstOrNull;
-  final name = progressionName(l10n, id);
-  return usual == null ? name : l10n.chordProgressionLine(usual.numbers, name);
+  final usual = _progressionOf(id, known);
+  final name = _nameOf(l10n, id, usual);
+  if (usual == null) return name!;
+  return name == null ? usual.numbers : l10n.chordProgressionLine(usual.numbers, name);
 }
 
 /// [progressionLine] for the screen reader: "1, flat 7, 4, Mixolydian vamp".
 String spokenProgressionLine(AppLocalizations l10n, String id, List<KnownProgression> known) {
-  final usual = known.where((progression) => progression.name == id).firstOrNull;
+  final usual = _progressionOf(id, known);
   return spokenProgression(l10n, [
     for (final step in usual?.steps ?? const <KnownStep>[]) stepNumber(step.semitones),
-  ], progressionName(l10n, id));
+  ], _nameOf(l10n, id, usual));
 }
 
 /// "1, flat 7, 4, Mixolydian vamp", or only the numbers.

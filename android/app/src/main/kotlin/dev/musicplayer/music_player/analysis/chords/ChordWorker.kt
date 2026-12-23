@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dev.musicplayer.music_player.analysis.AudioDecoder
+import dev.musicplayer.music_player.analysis.chords.library.LibraryChordsRepository
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
@@ -81,12 +82,23 @@ object ChordWork {
     private const val TAG = "ChordWork"
     private const val WORK_NAME = "song-chords"
     private var shared: ChordJobs? = null
+    private var sharedAnalyser: ChordAnalyser? = null
+
+    /** Held by whoever works on a song's chords, in the whole process: two at once would need the memory twice. */
+    val turn = ChordTurn()
 
     @Synchronized
     fun jobs(context: Context): ChordJobs = shared ?: create(context.applicationContext).also { shared = it }
 
+    @Synchronized
+    fun analyser(context: Context): ChordAnalyser = sharedAnalyser ?: context.applicationContext.let { app ->
+        ChordAnalyser(AudioDecoder(app), EssentiaBeatFinder(), TsumugiAssets(app.assets)) { ChordMiniNetwork(app.assets) }
+    }.also { sharedAnalyser = it }
+
     private fun create(context: Context): ChordJobs {
-        val analyser = ChordAnalyser(AudioDecoder(context), EssentiaBeatFinder(), TsumugiAssets(context.assets)) { ChordMiniNetwork(context.assets) }
+        val analysis = UserSongAnalysis(turn, { LibraryChordsRepository.get(context) }) { uri, model, unfinished, onProgress, isCancelled ->
+            analyser(context).analyse(Uri.parse(uri), model, unfinished, onProgress, isCancelled)
+        }
         return ChordJobs(
             // Appended: a worker that is just ending would miss a song added now.
             schedule = {
@@ -98,7 +110,7 @@ object ChordWork {
             },
             analyse = { request, unfinished, onProgress, isCancelled ->
                 val started = System.nanoTime()
-                analyser.analyse(Uri.parse(request.uri), request.model, unfinished, onProgress, isCancelled).also {
+                analysis.analyse(request, unfinished, onProgress, isCancelled).also {
                     Log.i(TAG, "Song ${request.songId}: ${it.chords.size} chords, ${request.model} in ${(System.nanoTime() - started) / 1_000_000} ms")
                 }
             },

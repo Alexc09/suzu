@@ -128,4 +128,19 @@ void main() {
     expect(axisLists().last, [ids[0]]);
     expect(axisLists().nonNulls, hasLength(1));
   });
+
+  test('a list by a common loop without a usual name goes out too', () async {
+    await seedChords(db, ids[1], times(12, 'G C F Am'));
+    await container.read(smartPlaylistRepositoryProvider).create('Loop', const [
+      SmartRule(field: SmartField.progression, op: SmartOp.isAny, values: ['loop-1-4-6m-5']),
+    ]);
+    repository.mayWork.complete();
+    container.read(carLibrarySyncProvider);
+    await settle();
+    final loop = lists(
+      car.sentSnapshots.last,
+      'smartPlaylists',
+    ).firstWhere((list) => list['name'] == 'Loop');
+    expect(loop['songIds'], [ids[1]]);
+  });
 }

@@ -149,6 +149,19 @@ void main() {
     expect(find.semantics.byLabel('Remove filter 1, flat 7, 4, Mixolydian vamp'), findsOne);
   });
 
+  testWidgets('a common loop without a usual name shows its numbers only, and filters', (
+    tester,
+  ) async {
+    await openSheet(tester, chords: const ['C F Am G', 'C G Am F', 'G C F Am']);
+    final loop = chip('1-4-6-5');
+    expect(loop, findsOneWidget);
+    expect(find.semantics.byLabel(RegExp('^1, 4, 6, 5')), findsOne);
+    expect(find.textContaining('Unknown'), findsNothing);
+    await tester.tap(loop);
+    await settle(tester);
+    expect(find.text('Show 2 songs'), findsOneWidget);
+  });
+
   testWidgets('without songs with chords it says how to get them', (tester) async {
     await openSheet(tester, chords: const []);
     expect(

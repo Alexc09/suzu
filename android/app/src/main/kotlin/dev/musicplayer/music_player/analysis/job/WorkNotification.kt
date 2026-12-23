@@ -88,8 +88,9 @@ class WorkNotification(private val context: Context, private val notificationId:
     companion object {
         private const val CHANNEL_ID = "song-analysis"
 
-        /** One number per worker, as both can run at once. Media3's playback notification uses 1001. */
+        /** One number per worker, as they can run at once. Media3's playback notification uses 1001. */
         const val LIBRARY_ID = 2001
         const val CHORDS_ID = 2002
+        const val LIBRARY_CHORDS_ID = 2003
     }
 }

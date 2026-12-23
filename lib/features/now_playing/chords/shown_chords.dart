@@ -20,7 +20,10 @@ class ShownChords {
   bool get isLeftHanded => settings.isLeftHanded;
 
   /// The key of the names shown.
-  late final ChordKey key = timeline.key.movedBy(_heldBy);
+  late final ChordKey key = held(timeline.key);
+
+  /// A [key] of the song as the hand holds it.
+  ChordKey held(ChordKey key) => key.movedBy(_heldBy);
 
   /// What the hand holds; null for "no chord".
   PlayedChord? heldOf(TimelineChord item) => playedChord(item.chord, semitones: _heldBy);
@@ -57,8 +60,9 @@ class ShownChords {
     return chordName(heard, timeline.key.movedBy(pitchSemitones));
   }
 
-  /// The chords of a progression in short, as the hand holds them: C, Am, Dm, G. Empty without a key.
-  List<ChordName> namesOfProgression(List<ProgressionStep> steps) =>
+  /// The chords of a progression in short, as the hand holds them: C, Am, Dm, G. Written with the
+  /// sharps or flats of [key], which is [held]. Empty without a key.
+  List<ChordName> namesOfProgression(List<ProgressionStep> steps, {required ChordKey key}) =>
       switch (firstNoteOf(timeline)) {
         final first? => [
           for (final step in steps)
@@ -70,7 +74,4 @@ class ShownChords {
         ],
         null => const [],
       };
-
-  /// The name of a [note] of the song as the hand holds it.
-  String noteName(int note) => key.noteName(note + _heldBy);
 }

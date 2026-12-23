@@ -13,6 +13,7 @@ import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/data/settings/speed_pitch_store.dart';
 import 'package:music_player/features/now_playing/speed_pitch_badge.dart';
 import 'package:music_player/features/now_playing/speed_pitch_sheet.dart';
+import 'package:music_player/core/speed_pitch/speed_badge.dart';
 import 'package:music_player/core/widgets/mini_player.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/platform/fake_player_service.dart';
@@ -313,5 +314,48 @@ void main() {
       await tester.tap(find.text('0.75×'));
       expect(openCount, 1);
     });
+
+    for (final (width, scale) in [(412.0, 1.0), (412.0, 2.0), (320.0, 2.0)]) {
+      testWidgets('the small badge shows its whole text, $width wide at $scale× text', (
+        tester,
+      ) async {
+        usePhoneWindow(tester, size: Size(width, 640));
+        const text = '0.75× · −12 st';
+        Widget miniPlayer({String? speedBadge}) => themedApp(
+          Align(
+            child: MiniPlayer(
+              state: const MiniPlayerViewState(
+                cover: CoverArt(seedKey: '1', title: 'Paper Lanterns'),
+                title: 'Paper Lanterns',
+                artist: 'Made-up Band',
+                isPlaying: true,
+              ),
+              progress: const AlwaysStoppedAnimation(0.2),
+              onOpen: () {},
+              onPlayPause: () {},
+              onSkipNext: () {},
+              onSkipPrevious: () {},
+              speedBadge: speedBadge,
+              onSpeedBadgeTap: () {},
+            ),
+          ),
+          textScale: scale,
+        );
+        await tester.pumpWidget(miniPlayer());
+        final heightWithout = tester.getSize(find.byType(MiniPlayer)).height;
+        await tester.pumpWidget(miniPlayer(speedBadge: text));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expectTextWhole(tester, find.text(text));
+        final pill = tester.getRect(
+          find.descendant(of: find.byType(SpeedBadge), matching: find.byType(Container)),
+        );
+        final words = tester.getRect(find.text(text));
+        expect(pill.top <= words.top && words.bottom <= pill.bottom, isTrue);
+        expect(pill.height, scale == 1 ? 18 : greaterThan(words.height));
+        expect(pill.right, lessThan(tester.getRect(find.byTooltip('Pause')).left));
+        expect(tester.getSize(find.byType(MiniPlayer)).height, heightWithout);
+      });
+    }
   });
 }

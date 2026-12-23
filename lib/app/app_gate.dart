@@ -36,6 +36,7 @@ import 'wiring/play_recorder.dart';
 import 'wiring/player_failure_messages.dart';
 import 'wiring/playing_playlist.dart';
 import 'wiring/interrupted_zip_message.dart';
+import 'wiring/library_chords_wiring.dart';
 import 'wiring/rescan_on_resume.dart';
 import 'wiring/song_loudness_sync.dart';
 import 'wiring/song_tempo_sync.dart';
@@ -226,6 +227,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(chordsSettingsProvider);
     // Chords asked for before the app was closed: saves those that finished meanwhile.
     ref.read(chordAnalysisProvider);
+    // Settings › "Analyse chords for all songs": saves what the run did meanwhile.
+    ref.read(libraryChordsRunnerProvider);
   }
 
   @override

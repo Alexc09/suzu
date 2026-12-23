@@ -133,6 +133,31 @@ void main() {
     });
   }
 
+  testWidgets('a common loop without a usual name: only its numbers, here and in the rule', (
+    tester,
+  ) async {
+    const id = 'loop-1-4-6m-5';
+    await openSheet(tester, const {
+      1: {'axis'},
+      2: {id},
+      3: {id},
+    });
+    expect([for (final row in _rows(tester)) row.title], ['1-4-6-5', '1-5-6-4 · Axis progression']);
+    final wording = SmartWording(AppLocalizationsEn(), realKnownProgressions);
+    expect(wording.ruleValue(SmartField.progression, id), '1-4-6-5');
+    expect(wording.spoken.ruleValue(SmartField.progression, id), '1, 4, 6, 5');
+    String? reasonFor(String id) => wording.noMatchReason(
+      [
+        SmartRule(field: SmartField.progression, op: SmartOp.isAny, values: [id]),
+      ],
+      null,
+      waitingSongCount: 0,
+      analysisText: '',
+    );
+    expect(reasonFor(id), isNull);
+    expect(reasonFor('loop-fromANewerApp'), isNotNull);
+  });
+
   testWidgets('progressions of as many songs keep the order of Filter songs when ticked', (
     tester,
   ) async {

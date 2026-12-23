@@ -31,6 +31,7 @@ import 'shell/main_tab.dart';
 import 'theme_settings.dart';
 import 'wiring/app_navigation.dart';
 import 'wiring/feature_actions.dart';
+import 'wiring/library_chords_wiring.dart';
 import 'wiring/lyrics_wiring.dart';
 import 'wiring/opened_files.dart';
 import 'wiring/player_wiring.dart';
@@ -144,5 +145,6 @@ List<Override> appOverrides(StartupValues startup) => [
   ...playerOverrides(),
   ...featureActionOverrides(),
   ...analysisOverrides(),
+  ...libraryChordsOverrides(),
   ...lyricsOverrides(),
 ];

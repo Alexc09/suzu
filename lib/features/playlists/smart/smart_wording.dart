@@ -131,7 +131,7 @@ class SmartWording {
           rule.isReady &&
           rule.field == SmartField.progression &&
           !rule.op.isNegative &&
-          !rule.values.any((id) => isKnownProgression(l10n, id)),
+          !rule.values.any((id) => isKnownProgression(l10n, id, knownProgressions)),
     );
     if (asksForUnknown) return l10n.progressionUnknownRule;
     return switch (soFar) {

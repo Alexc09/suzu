@@ -13,6 +13,7 @@ import 'package:music_player/data/analysis/analysis_running.dart';
 
 import 'about_page.dart';
 import 'analysis_settings_rows.dart';
+import 'all_chords/all_chords_row.dart';
 import 'analysis_settings_view_model.dart';
 import 'backup/backup_settings_group.dart';
 import 'battery_helper/battery_helper_page.dart';
@@ -237,6 +238,7 @@ class _AiGroup extends ConsumerWidget {
             subtitle: l10n.settingsReanalyseSubtitle,
             onTap: () => confirmReanalyse(context, ref),
           ),
+        if (isAiEnabled) const AllChordsRow(),
       ],
     );
   }
