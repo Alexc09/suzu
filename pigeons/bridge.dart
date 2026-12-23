@@ -824,6 +824,7 @@ class OutputSound {
     required this.autoEqFilters,
     required this.isLevellingOn,
     required this.targetLufs,
+    required this.isSofteningOn,
   });
 
   bool isEqOn;
@@ -855,6 +856,9 @@ class OutputSound {
 
   /// −18, −14 or −11 LUFS.
   double targetLufs;
+
+  /// "Soften loud parts": works only while levelling is on.
+  bool isSofteningOn;
 }
 
 class SoundOutput {
@@ -906,6 +910,7 @@ class LevelledSong {
     required this.isFromNextStart,
     required this.outputKind,
     required this.outputName,
+    required this.isSofteningOn,
   });
 
   double loudnessLufs;
@@ -929,6 +934,9 @@ class LevelledSong {
   /// The output in use, named as in [SoundOutput].
   SoundOutputKind outputKind;
   String outputName;
+
+  /// Levelling and "Soften loud parts" are on: loud parts are turned down on top of [gainDb].
+  bool isSofteningOn;
 }
 
 @HostApi()

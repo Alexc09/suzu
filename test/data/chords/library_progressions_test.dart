@@ -26,6 +26,7 @@ class _ThrowsOnce extends KnownProgression {
   _ThrowsOnce()
     : super(
         name: 'broken',
+        group: ProgressionGroup.pop,
         steps: const [
           (semitones: 1, isMinor: true),
           (semitones: 3, isMinor: true),
@@ -120,6 +121,7 @@ void main() {
       for (final known in realKnownProgressions)
         KnownProgression(
           name: known.name == 'axis' ? 'pop' : known.name,
+          group: known.group,
           steps: known.steps,
           isChain: known.isChain,
           bars: known.bars,
@@ -178,6 +180,22 @@ void main() {
     expect(seen, hasLength(1));
     await hideSong(ids[0]);
     expect(seen, hasLength(2));
+  });
+
+  test('another group does not work anything out again', () {
+    final regrouped = [
+      for (final known in realKnownProgressions)
+        KnownProgression(
+          name: known.name,
+          group: ProgressionGroup.values.firstWhere((group) => group != known.group),
+          steps: known.steps,
+          isChain: known.isChain,
+          bars: known.bars,
+        ),
+    ];
+    final key = progressionRulesKey(realKnownProgressions, _tuning);
+    expect(progressionRulesKey(regrouped, _tuning), key);
+    expect(progressionRulesKey(realKnownProgressions.skip(1).toList(), _tuning), isNot(key));
   });
 
   test('names of chords that were replaced meanwhile are not saved', () async {

@@ -15,8 +15,9 @@ class UnfinishedSong {
 }
 
 /**
- * Finds one song's chords. Everything streams from the decoder, so a song's length costs little memory: Fast keeps about
- * 100 MB for an hour, plus one piece of sound for the beats ([SongBeats]); Detailed keeps at most one piece of results.
+ * Finds one song's chords. Everything streams from the decoder and is done in pieces, so a song's length costs almost no
+ * memory: at most one piece of sound for the beats ([SongBeats]) or one piece of results ([DetailedChords]), and under
+ * 2 MB for each hour (the beats and chords themselves). LongChordsMemoryTest measures it.
  */
 class ChordAnalyser(
     private val decoder: AudioDecoder,
@@ -54,6 +55,13 @@ class ChordAnalyser(
         var networkFailure: Exception? = null
             private set
 
+        private fun <T> noteFailure(listen: () -> T): T = try {
+            listen()
+        } catch (e: Exception) {
+            networkFailure = e
+            throw e
+        }
+
         private fun stopIfCancelled() {
             if (isCancelled()) throw CancellationException("Cancelled")
         }
@@ -63,9 +71,13 @@ class ChordAnalyser(
             val network = openFast()
             try {
                 val chords = FastChords()
-                val (rhythm, _) = listenForBeats(FAST_LISTEN_PART, chords::push)
+                val watched = ChordNetwork { window -> noteFailure { network.scores(window) } }
+                val (rhythm, _) = listenForBeats(FAST_LISTEN_PART, chords::settle) { sound, count ->
+                    chords.push(sound, count)
+                    chords.listen(watched)
+                }
                 chords.finish()
-                val found = chords.find(network, rhythm.beats) { done ->
+                val found = chords.find(watched, rhythm.beats) { done ->
                     stopIfCancelled()
                     onProgress(FAST_LISTEN_PART + (1 - FAST_LISTEN_PART) * done)
                 }
@@ -92,7 +104,7 @@ class ChordAnalyser(
 
         private fun findRhythm(unfinished: UnfinishedSong, tables: TsumugiTables): SongRhythm {
             val notes = NoteTable(NoteTable.DOWNBEAT_HOP)
-            val (found, sound) = listenForBeats(DETAILED_LISTEN_PART, notes::push)
+            val (found, sound) = listenForBeats(DETAILED_LISTEN_PART, notes::rememberBeats, notes::push)
             notes.finish()
             val key = found.key?.let(::parseKey)
             val rhythm = SongRhythm(found.beats, SongRhythm.guessDownbeats(found.beats, notes), key?.first, key?.second ?: false)
@@ -112,14 +124,7 @@ class ChordAnalyser(
                 stopIfCancelled()
                 onProgress(DETAILED_LISTEN_PART + (1 - DETAILED_LISTEN_PART) * chords.done * WINDOWS_PART)
             }
-            val remembered = DetailedNetwork { sound, beats, keys, into ->
-                try {
-                    network.listen(sound, beats, keys, into)
-                } catch (e: Exception) {
-                    networkFailure = e
-                    throw e
-                }
-            }
+            val watched = DetailedNetwork { sound, beats, keys, into -> noteFailure { network.listen(sound, beats, keys, into) } }
             chords.restart()
             decoder.decode(
                 uri,
@@ -134,7 +139,7 @@ class ChordAnalyser(
                         right!!.push(samples, count)
                     }
                     stopIfCancelled()
-                    chords.run(remembered, onWindow)
+                    chords.run(watched, onWindow)
                 },
                 // Comes before the same sound in mono, which is used for both sides when the song is not stereo.
                 onInterleaved = { samples, frames, channels ->
@@ -150,11 +155,14 @@ class ChordAnalyser(
             )
             left!!.finish()
             right!!.finish()
-            return chords.finish(remembered, songMs, onWindow)
+            return chords.finish(watched, songMs, onWindow)
         }
 
-        /** Decodes the song, sends it as mono at [FastChords.SAMPLE_RATE] to [onSound], and finds its beats and key. */
-        private fun listenForBeats(part: Double, onSound: (FloatArray, Int) -> Unit): Pair<BeatsAndKey, SoundLength> {
+        /**
+         * Decodes the song, sends it as mono at [FastChords.SAMPLE_RATE] to [onSound], and finds its beats and key.
+         * [onSettled]: as in [SongBeats].
+         */
+        private fun listenForBeats(part: Double, onSettled: (DoubleArray) -> Unit, onSound: (FloatArray, Int) -> Unit): Pair<BeatsAndKey, SoundLength> {
             var beats: SongBeats? = null
             var resampler: SincResampler? = null
             var sampleRate = 0
@@ -170,7 +178,7 @@ class ChordAnalyser(
                 uri,
                 onFormat = { format ->
                     total = format.expectedFrames ?: 0
-                    beats = SongBeats(beatFinder, format.sampleRate, format.expectedFrames) { done ->
+                    beats = SongBeats(beatFinder, format.sampleRate, format.expectedFrames, onSettled = onSettled) { done ->
                         beatsDone = done
                         report()
                         !isCancelled()
@@ -204,8 +212,11 @@ class ChordAnalyser(
     private class SoundLength(val frames: Long, val sampleRate: Int)
 
     companion object {
-        /** How the time is shared between the steps, measured on an emulator: decoding and beats, and decoding of the two. */
-        private const val FAST_LISTEN_PART = 0.9
+        /**
+         * How the time is shared between the steps, measured on an emulator: decoding and beats, and decoding of
+         * the two. The Fast network listens while the song is decoded; only the song's last windows come after the beats.
+         */
+        private const val FAST_LISTEN_PART = 0.99
         private const val DETAILED_LISTEN_PART = 0.1
         private const val DECODE_SHARE = 1 / 3.0
 

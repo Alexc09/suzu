@@ -24,7 +24,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `mixes.iterations` | 50 | 1–1000 | k-means rounds. |
 | `mixes.exampleSongCount` | 3 | 1–10 | Example songs per mix (the first 2 name the mix). |
 | `mixes.maxExampleSeconds` | 600 | ≥ 1 | Files longer than this are never examples. |
-| `mixes.duplicateSimilarity` | 0.97 | 0–1 | Two songs this similar are never both examples, and "Shuffle by similarity" does not play them one right after the other while there is another place. |
+| `mixes.duplicateSimilarity` | 0.97 | 0–1 | Two songs this similar are never both examples, and "Shuffle by similarity" keeps them far apart. |
 | `mixes.medleyWords` | `["medley"]` | non-empty strings | A file name with one of these words (any case) is never an example. |
 | `mixes.calmEnergyBelow` | 0.0 | −1–1 | A mix whose mean energy is below this is "Calm", else "Energetic". Energy = (danceability + happy + aggressive)/3 − relaxed/3. |
 | `mixes.homeMixCount` | 2 | 0–20 | Mixes shown on Home. |
@@ -249,6 +249,41 @@ Lyrics: the LRCLIB online lookup, the saved results and the lyrics view's timing
 The chord progressions the Chords view knows by name. Read by `lib/data/chords/known_progressions.dart`. A bad entry is skipped; without the file the app shows only the numbers. Run `flutter test test/data/chords/known_progressions_test.dart` after editing.
 
 - `name`: the id of the name on screen. The words are in `chordProgressionName` in `lib/core/l10n/app_en.arb`; a new id needs its words there. Several entries can have the same name.
+- `group`: where a list of all known progressions shows the name: `pop`, `japanesePop`, `jazz`, `gospelSoul` or `bluesRock`. All entries with one name have the same group. It decides no names, so another group does not make the app work out all songs again.
 - `steps`: the chords in the order to show, as steps of the major scale, 3 to 8 of them: `5` is major, `6m` is minor, `3*` is either, `b7` is a half step lower. Count a minor key from its relative major (A minor from C): Am–G–F–E is `6m 5 4 3`. All starting points of a loop are the same loop. Add a second entry only for another order that is usual too; the app then shows the one the song starts with, and the first in this file when that is not clear.
 - `isChain` (optional): `true` when a stretch of at least 5 steps counts too, from any step, as in the circle of fifths.
-- `bars` (optional): how long each step lasts in relation to the others. Without it, any length fits.
+- `bars` (optional): how long each step lasts in relation to the others. Without it, any length fits. Two entries may have the same steps only with other `bars`.
+
+### Where the names come from
+
+Every name needs a published source that gives both the name and the chords. Add a row for a new one. The steps are counted as in the file. Compare the names of many songs before and after: a short loop such as 4-5-6m (the Aeolian cadence, left out for this reason) is part of many others and takes their names.
+
+| `name` | Steps | Source |
+|---|---|---|
+| `axis` | 1-5-6m-4, from any of its steps | [I–V–vi–IV progression](https://en.wikipedia.org/wiki/I%E2%80%93V%E2%80%93vi%E2%80%93IV_progression) |
+| `fifties` | 1-6m-4-5, 4-5-1-6m | [Open Music Theory, "Doo-wop"](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-pop-schemas/) |
+| `canon` | 1-5-6m-3m-4-1-4-5 | [List of chord progressions](https://en.wikipedia.org/wiki/List_of_chord_progressions) |
+| `hopscotch` | 4-5-6m-1 | [Open Music Theory, "Hopscotch"](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-pop-schemas/) |
+| `marioCadence` | ♭6-♭7-1; in a minor key with a major 1: 4-5-6 | [Open Music Theory, "Aeolian cadence"](https://viva.pressbooks.pub/openmusictheory/chapter/modal-schemas/) |
+| `royalRoad` | 4-5-3m-6m, also with 3 and with 2m-5-1 after it | [Royal road progression](https://en.wikipedia.org/wiki/Royal_road_progression) |
+| `komuro` | 6m-4-5-1 | [Flat, J-pop chord progressions](https://blog.flat.io/jpop-anime-chord-progressions/) |
+| `junjo` | 1-5-6m-3m-4-1-2m-5 (純情, "pure heart": the canon with another ending) | [亀田音楽専門学校, note 6](https://ja.wikipedia.org/wiki/%E4%BA%80%E7%94%B0%E9%9F%B3%E6%A5%BD%E5%B0%82%E9%96%80%E5%AD%A6%E6%A0%A1) |
+| `turnaround` | 1-6-2-5, 3m-6-2-5 | [Turnaround](https://en.wikipedia.org/wiki/Turnaround_(music)) |
+| `circleOfFifths` | 6-2-5-1; 1-4-7-3-6-2-5 | [Open Music Theory, "Circle-of-fifths"](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-pop-schemas/) |
+| `twoFiveOne` | 2m-5-1 | [ii–V–I progression](https://en.wikipedia.org/wiki/Ii%E2%80%93V%E2%80%93I_progression) |
+| `ragtime` | 3-6-2-5, all major | [Ragtime progression](https://en.wikipedia.org/wiki/Ragtime_progression) |
+| `backdoor` | 4m-♭7-1 | [Backdoor progression](https://en.wikipedia.org/wiki/Backdoor_progression) |
+| `dameronTurnaround` | 1-♭3-♭6-♭2 | [Tadd Dameron turnaround](https://en.wikipedia.org/wiki/Tadd_Dameron_turnaround) |
+| `coltraneChanges` | 1-♭3-♭6-7-3-5 (C E♭7 A♭ B7 E G7) | [List of chord progressions](https://en.wikipedia.org/wiki/List_of_chord_progressions) |
+| `justTheTwoOfUs` | 4-3-6m-5m-1, 4-3-6m-1 | [FaChords](https://www.fachords.com/chord-progression/just-the-two-of-us-progression/) |
+| `minorTwoFiveOne` | 7m-3-6m; gospel players call it 7-3-6 | [Hear and Play](https://hearandplay.com/main/7-3-6-chord-progression-vs-minor-2-5-1-chord-progression/) |
+| `threeChords` | 1-4-5 | [MuseScore](https://musescore.com/tools/chord-progression-player/i-iv-v) |
+| `andalusian` | 6m-5-4-3 | [Andalusian cadence](https://en.wikipedia.org/wiki/Andalusian_cadence) |
+| `mixolydian` | 1-♭7-4 | [MusicScene](https://musicscene.com.au/lessons/theory/progressions/i-bvii-iv/) |
+| `aeolianShuttle` | 6m-5-4-5 | [Open Music Theory, "Aeolian shuttle"](https://viva.pressbooks.pub/openmusictheory/chapter/modal-schemas/) |
+| `lament` | 6m-5-4-3m (with a major 3 it is the Andalusian cadence) | [Open Music Theory, "Lament"](https://viva.pressbooks.pub/openmusictheory/chapter/modal-schemas/) |
+| `extendedPlagal` | ♭6-♭3-♭7-4-1; in a minor key with a major 1: 4-1-5-2-6 | [Open Music Theory, "Extended Plagal"](https://viva.pressbooks.pub/openmusictheory/chapter/blues-based-schemas/) |
+| `twelveBarBlues` | three usual forms | [Twelve-bar blues](https://en.wikipedia.org/wiki/Twelve-bar_blues) |
+| `minorBlues` | 6m-2m-6m-4-3, also with 3 at the end; 6m-2m-6m-3m-2m | [FaChords](https://www.fachords.com/chord-progression/12-bar-minor-blues/), [Premier Guitar](https://www.premierguitar.com/lessons/beyond-blues-playing-the-right-minor-blues-changes) (with 3m-2m) |
+| `eightBarBlues` | 1-5-4-1-5-1-5, 1-5-4-1-5-4-1-5 | [Eight-bar blues](https://en.wikipedia.org/wiki/Eight-bar_blues) |
+| `sixteenBarBlues` | 1-4-1-5-4, 1-4-1-4-1-5-4 | [Sixteen-bar blues](https://en.wikipedia.org/wiki/Sixteen-bar_blues) |

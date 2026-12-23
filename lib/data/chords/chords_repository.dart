@@ -4,7 +4,7 @@ import '../../platform/models.dart' show ChordModel, SongChords;
 import '../clock.dart';
 import '../database/app_database.dart';
 import '../providers.dart';
-import 'song_chords_codec.dart';
+import 'long_song_chords.dart';
 
 /// The version of each model in this app. Raise one when that model gives better chords: songs with
 /// an older result then count as not analysed.
@@ -33,7 +33,8 @@ class ChordsRepository {
 
   /// Null while there is no result that fits the song and the model's version.
   Stream<SongChords?> watchChords(int songId, ChordModel model, {required int songDurationMs}) =>
-      _db.chordQueries.watch(songId, model).map((row) {
+      // Any song's new chords ask again; the same ones are not read again.
+      _db.chordQueries.watch(songId, model).distinct().asyncMap((row) async {
         if (row == null ||
             !isChordResultUsable(
               model,
@@ -43,18 +44,18 @@ class ChordsRepository {
             )) {
           return null;
         }
-        return songChordsFromJsonText(row.chordsJson, model);
+        return chordsOfSavedText(row.chordsJson, model);
       });
 
   /// [songDurationMs]: the song's length when its analysis started.
-  Future<void> save(int songId, SongChords chords, {required int songDurationMs}) =>
+  Future<void> save(int songId, SongChords chords, {required int songDurationMs}) async =>
       _db.chordQueries.save(
         SongChordResultsCompanion.insert(
           songId: songId,
           model: chords.model,
           modelVersion: chordModelVersions[chords.model]!,
           songDurationMs: songDurationMs,
-          chordsJson: songChordsToJsonText(chords),
+          chordsJson: await savedTextOf(chords),
           analysedAt: _clock(),
         ),
       );

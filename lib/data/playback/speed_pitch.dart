@@ -32,9 +32,10 @@ class SpeedPitch {
   /// 1.0 is normal speed.
   final double speed;
 
-  /// The pitch set: semitones up (+) or down (−); 0 is the song's own key. Whole when the user sets
-  /// it (a value saved before Pitch follows speed may not be). While [pitchFollowsSpeed] it is kept,
-  /// and [pitchHeard] plays instead.
+  /// The pitch set: semitones up (+) or down (−); 0 is the song's own key. Whole when the slider sets
+  /// it. After [pitchFollowsSpeed] was switched off it is the record pitch that was heard, exact (0.8×
+  /// is −3.86) and maybe beyond the slider's ends (0.5× is −12). While that is on, [pitchHeard] plays
+  /// instead.
   final double pitchSemitones;
 
   /// "Pitch follows speed" (design 2026-12-10): like a record, slower sounds lower and faster higher.
@@ -86,7 +87,7 @@ class SpeedPitch {
     final isFollowing = followLoan?.lent ?? pitchFollowsSpeed;
     return SoundSpeedPitch(
       speed: speed,
-      // Not heard while the pitch follows the speed; it waits for the switch, as the user's own does.
+      // Not heard while the pitch follows the speed.
       pitchSemitones: isFollowing || lentPitch == SpeedPitchTuning.normalPitchSemitones
           ? null
           : lentPitch,
@@ -134,11 +135,22 @@ class SpeedPitch {
   SpeedPitch get _withOwnSwitch =>
       _copy(pitchFollowsSpeed: followLoan?.own, followLoan: () => null);
 
-  /// As [withOwnSpeed], for the switch. The pitch set is kept, and comes back when it is off.
+  /// As [withOwnSpeed], for the switch. Off keeps the pitch that is heard, which can then be moved by
+  /// itself (user, 2026-12-23). While the loans play, a pitch of the sound ends with the switch.
   SpeedPitch withOwnPitchFollowsSpeed(bool isOn, {bool areLoansPlaying = true}) {
     // A sound saved without a switch of its own plays with the one that was set until now.
     final lent = followLoan?.lent ?? (_hasLentSpeed || _hasLentPitch ? pitchFollowsSpeed : null);
+    final waitingLoan = areLoansPlaying ? null : pitchLoan;
+    final ownPitch = pitchFollowsSpeed && !isOn
+        ? pitchHeard
+        : isOn && areLoansPlaying
+        ? pitchLoan?.own
+        : null;
     return _copy(
+      pitchSemitones: ownPitch,
+      pitchLoan: ownPitch == null
+          ? null
+          : () => waitingLoan == null ? null : (own: ownPitch, lent: waitingLoan.lent),
       pitchFollowsSpeed: isOn,
       followLoan: () => areLoansPlaying || lent == null ? null : (own: isOn, lent: lent),
     )._withoutIdleLoans;
@@ -156,10 +168,16 @@ class SpeedPitch {
   SpeedPitch withSoundPitch(double pitchSemitones) => _copy(
     pitchSemitones: pitchSemitones,
     pitchLoan: () => (own: pitchLoan?.own ?? this.pitchSemitones, lent: pitchSemitones),
-  ).withSoundPitchFollowsSpeed(false);
+  )._withSoundSwitch(false);
 
-  /// As [withSoundSpeed], for the switch.
-  SpeedPitch withSoundPitchFollowsSpeed(bool isOn) => _copy(
+  /// As [withSoundSpeed], for the switch. Off keeps the pitch that is heard, as the sound's own; on
+  /// ends a pitch of the sound.
+  SpeedPitch withSoundPitchFollowsSpeed(bool isOn) {
+    if (!isOn) return pitchFollowsSpeed ? withSoundPitch(pitchHeard) : _withSoundSwitch(false);
+    return _copy(pitchSemitones: pitchLoan?.own, pitchLoan: () => null)._withSoundSwitch(true);
+  }
+
+  SpeedPitch _withSoundSwitch(bool isOn) => _copy(
     pitchFollowsSpeed: isOn,
     followLoan: () => (own: followLoan?.own ?? pitchFollowsSpeed, lent: isOn),
   )._withoutIdleLoans;
@@ -234,7 +252,8 @@ class SpeedPitch {
   );
 
   /// The nearest value the sliders can show: speed on a step from the slowest speed, both inside
-  /// [tuning]'s ranges. The pitch keeps its decimals (one saved before Pitch follows speed).
+  /// [tuning]'s ranges. The pitch keeps its decimals, and may lie beyond the slider's ends as far as
+  /// Pitch follows speed can take it.
   SpeedPitch snappedTo(SpeedPitchTuning tuning) {
     final stepCount = ((speed - tuning.minSpeed) / tuning.speedStep).round();
     final steppedSpeed = (tuning.minSpeed + stepCount * tuning.speedStep).clamp(
@@ -244,7 +263,10 @@ class SpeedPitch {
     return _copy(
       speed: _withoutFloatNoise(steppedSpeed),
       pitchSemitones: pitchSemitones
-          .clamp(tuning.minPitchSemitones, tuning.maxPitchSemitones)
+          .clamp(
+            math.min(tuning.minPitchSemitones, recordPitchOf(tuning.minSpeed)),
+            math.max(tuning.maxPitchSemitones, recordPitchOf(tuning.maxSpeed)),
+          )
           .toDouble(),
     );
   }

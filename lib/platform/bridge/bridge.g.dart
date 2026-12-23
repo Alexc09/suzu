@@ -1808,6 +1808,7 @@ class OutputSound {
     required this.autoEqFilters,
     required this.isLevellingOn,
     required this.targetLufs,
+    required this.isSofteningOn,
   });
 
   bool isEqOn;
@@ -1841,6 +1842,9 @@ class OutputSound {
   /// −18, −14 or −11 LUFS.
   double targetLufs;
 
+  /// "Soften loud parts": works only while levelling is on.
+  bool isSofteningOn;
+
   List<Object?> _toList() {
     return <Object?>[
       isEqOn,
@@ -1854,6 +1858,7 @@ class OutputSound {
       autoEqFilters,
       isLevellingOn,
       targetLufs,
+      isSofteningOn,
     ];
   }
 
@@ -1874,6 +1879,7 @@ class OutputSound {
       autoEqFilters: (result[8]! as List<Object?>).cast<EqFilter>(),
       isLevellingOn: result[9]! as bool,
       targetLufs: result[10]! as double,
+      isSofteningOn: result[11]! as bool,
     );
   }
 
@@ -1886,7 +1892,7 @@ class OutputSound {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(isEqOn, other.isEqOn) && _deepEquals(preset, other.preset) && _deepEquals(bassDb, other.bassDb) && _deepEquals(trebleDb, other.trebleDb) && _deepEquals(points, other.points) && _deepEquals(isPreampAuto, other.isPreampAuto) && _deepEquals(preampDb, other.preampDb) && _deepEquals(autoEqId, other.autoEqId) && _deepEquals(autoEqFilters, other.autoEqFilters) && _deepEquals(isLevellingOn, other.isLevellingOn) && _deepEquals(targetLufs, other.targetLufs);
+    return _deepEquals(isEqOn, other.isEqOn) && _deepEquals(preset, other.preset) && _deepEquals(bassDb, other.bassDb) && _deepEquals(trebleDb, other.trebleDb) && _deepEquals(points, other.points) && _deepEquals(isPreampAuto, other.isPreampAuto) && _deepEquals(preampDb, other.preampDb) && _deepEquals(autoEqId, other.autoEqId) && _deepEquals(autoEqFilters, other.autoEqFilters) && _deepEquals(isLevellingOn, other.isLevellingOn) && _deepEquals(targetLufs, other.targetLufs) && _deepEquals(isSofteningOn, other.isSofteningOn);
   }
 
   @override
@@ -1895,7 +1901,7 @@ class OutputSound {
 
   @override
   String toString() {
-    return 'OutputSound(isEqOn: $isEqOn, preset: $preset, bassDb: $bassDb, trebleDb: $trebleDb, points: $points, isPreampAuto: $isPreampAuto, preampDb: $preampDb, autoEqId: $autoEqId, autoEqFilters: $autoEqFilters, isLevellingOn: $isLevellingOn, targetLufs: $targetLufs)';
+    return 'OutputSound(isEqOn: $isEqOn, preset: $preset, bassDb: $bassDb, trebleDb: $trebleDb, points: $points, isPreampAuto: $isPreampAuto, preampDb: $preampDb, autoEqId: $autoEqId, autoEqFilters: $autoEqFilters, isLevellingOn: $isLevellingOn, targetLufs: $targetLufs, isSofteningOn: $isSofteningOn)';
   }
 }
 
@@ -2032,6 +2038,7 @@ class LevelledSong {
     required this.isFromNextStart,
     required this.outputKind,
     required this.outputName,
+    required this.isSofteningOn,
   });
 
   double loudnessLufs;
@@ -2059,6 +2066,9 @@ class LevelledSong {
 
   String outputName;
 
+  /// Levelling and "Soften loud parts" are on: loud parts are turned down on top of [gainDb].
+  bool isSofteningOn;
+
   List<Object?> _toList() {
     return <Object?>[
       loudnessLufs,
@@ -2070,6 +2080,7 @@ class LevelledSong {
       isFromNextStart,
       outputKind,
       outputName,
+      isSofteningOn,
     ];
   }
 
@@ -2088,6 +2099,7 @@ class LevelledSong {
       isFromNextStart: result[6]! as bool,
       outputKind: result[7]! as SoundOutputKind,
       outputName: result[8]! as String,
+      isSofteningOn: result[9]! as bool,
     );
   }
 
@@ -2100,7 +2112,7 @@ class LevelledSong {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(loudnessLufs, other.loudnessLufs) && _deepEquals(origin, other.origin) && _deepEquals(isLevellingOn, other.isLevellingOn) && _deepEquals(targetLufs, other.targetLufs) && _deepEquals(gainDb, other.gainDb) && _deepEquals(missingDb, other.missingDb) && _deepEquals(isFromNextStart, other.isFromNextStart) && _deepEquals(outputKind, other.outputKind) && _deepEquals(outputName, other.outputName);
+    return _deepEquals(loudnessLufs, other.loudnessLufs) && _deepEquals(origin, other.origin) && _deepEquals(isLevellingOn, other.isLevellingOn) && _deepEquals(targetLufs, other.targetLufs) && _deepEquals(gainDb, other.gainDb) && _deepEquals(missingDb, other.missingDb) && _deepEquals(isFromNextStart, other.isFromNextStart) && _deepEquals(outputKind, other.outputKind) && _deepEquals(outputName, other.outputName) && _deepEquals(isSofteningOn, other.isSofteningOn);
   }
 
   @override
@@ -2109,7 +2121,7 @@ class LevelledSong {
 
   @override
   String toString() {
-    return 'LevelledSong(loudnessLufs: $loudnessLufs, origin: $origin, isLevellingOn: $isLevellingOn, targetLufs: $targetLufs, gainDb: $gainDb, missingDb: $missingDb, isFromNextStart: $isFromNextStart, outputKind: $outputKind, outputName: $outputName)';
+    return 'LevelledSong(loudnessLufs: $loudnessLufs, origin: $origin, isLevellingOn: $isLevellingOn, targetLufs: $targetLufs, gainDb: $gainDb, missingDb: $missingDb, isFromNextStart: $isFromNextStart, outputKind: $outputKind, outputName: $outputName, isSofteningOn: $isSofteningOn)';
   }
 }
 

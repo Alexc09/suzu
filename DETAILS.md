@@ -170,7 +170,9 @@ where new notes start. Each way gives its own guess of the beats. The tracker ke
 with most.
 
 Songs longer than 600 s are cut for the chord beats in pieces (`SongBeats.kt`): pieces of 600 s that overlap by 10 s.
-Two pieces meet in the middle of their overlap. The song's key is the key that most pieces found.
+Two pieces meet at the beat nearest to the middle of their overlap that both heard (within 70 ms), so no beat is lost or
+there twice. The song's key is the key that most of its time has. A piece is at most as many samples as 600 s at
+48,000 Hz (115 MB), so a long hi-res file gets shorter pieces.
 
 ### Tidying the beats for the chord views
 
@@ -236,6 +238,9 @@ analysis: the chord models were trained on well-filtered audio.
   168 is "unknown chord" and 169 is "no chord". Both look the same on screen.
 - Windows overlap by half (stride 54 frames). Each window's scores are smoothed in time with a Gaussian over 9 frames,
   the second half is added to the next window's first half, and each frame takes its best class.
+- The network runs while the song is decoded, a window as soon as its features are there, and the features are then freed.
+  The note changes that the snapping needs are worked out as soon as a piece of beats is known, and their table is freed
+  too. So a song of any length needs the same memory, and gets the same chords as with everything kept.
 - Equal neighbours are joined into segments. A frame is centred on its time, so a segment starts half a frame earlier.
   Chords shorter than 0.5 s are dropped, and their time goes to the chord after them.
 - **Snapping to the beat** (`ChordTiming.snap`). The places where a chord may change are the beats and the middle of
@@ -244,7 +249,7 @@ analysis: the chord models were trained on well-filtered audio.
   `exp(−(distance / 0.2 s)²)`, so a nearer place wins over a farther one. Chords that are shorter than 50 ms after the
   move are removed.
 - The ONNX session uses 2 threads, so the music keeps playing. Its memory arena is off, so memory goes back after each run.
-- A song takes seconds. The code shares the progress 90% to listening and beats and 10% to the network (`FAST_LISTEN_PART`).
+- A song takes seconds. The progress is 99% listening, network and beats, and 1% the song's last windows (`FAST_LISTEN_PART`).
 
 ### Detailed: Tsumugi Chords
 
@@ -277,7 +282,8 @@ analysis: the chord models were trained on well-filtered audio.
   the other, are joined into the one that the frames favour.
 - When the bass differs from the root it is a slash chord, such as C/E.
 - A song up to 10 minutes (15,000 frames) is decoded in one piece. Longer songs are cut into pieces of 10 minutes that
-  overlap by 30 s (750 frames), and two pieces meet in the middle of the overlap. Memory stays the same.
+  overlap by 30 s (750 frames), and two pieces meet at the chord change nearest to the middle of the overlap that both
+  have. Memory stays the same.
 - The ONNX session uses 4 threads, and its arena and memory pattern optimisation are off: with them on, one window
   takes 1.4 GB instead of 0.8 GB (the comment in `TsumugiNetwork.kt`). The network file is read straight from the APK
   (kept uncompressed there) so it is not copied into the heap.
@@ -320,10 +326,11 @@ is worse than none.
 - **Enough of the song.** One loop shows when it covers at least 45% of the song's time with chords (`minShare`). When
   none does, two loops (a verse and a chorus) show when each covers at least 25% (`minSecondShare`) and both together at
   least 65% (`minShareTogether`). At most two show.
-- **Names.** `chord_progressions.json` has 13 names in 23 entries, for example the axis progression (1-5-6m-4), the
+- **Names.** `chord_progressions.json` has 27 names in 44 entries, for example the axis progression (1-5-6m-4), the
   turnaround, the canon, the 12-bar blues and stretches of the circle of fifths (at least 5 chords). One loop can have
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
-  likely, only the numbers show.
+  likely, only the numbers show. Each name has a group, such as jazz, for a list of all of them; the group decides no
+  names. The source of each name is in `assets/config/README.md`.
 - **Outside the key.** A loop without a name shows only when all its chords fit the song's key. When they don't, the key
   is often wrong, and so would the numbers be. The sheet "Chord progression" then shows the chords without numbers, and
   says that not all of them fit the key.
@@ -338,7 +345,7 @@ name goes first, then the whole line. It follows the song (`ProgressionTimes`): 
 with other chords shows none. The chords view tells the line which chord plays now, so the two change in the same frame.
 
 **Finding songs by progression.** Filter songs and the smart playlist rule "Chord progression" need the names of every
-song with chords. Working them out for 650 made-up songs takes about 0.7 s on a laptop, reading stored ones about 0.01 s,
+song with chords. Working them out for 650 made-up songs takes about 0.8 s on a laptop, reading stored ones about 0.01 s,
 so the names are stored (table `song_progression_results`; `library_progressions.dart`,
 `library_progressions_repository.dart`). A background isolate fills in what is missing. New chords delete the old names,
 and a change of the finder, the known progressions or their numbers makes all songs count as missing. Until a song's
@@ -474,8 +481,9 @@ Home picks mixes by how close each is to the mean of the last 5 songs played, wi
 
 ### Shuffle by similarity
 
-`similarityOrder`. The order starts with the song you name (`startSongId`), goes on from the song that plays before it
-(`followsSongId`, which is not part of the order), or starts with a random song that has tags. It is built in two steps:
+`similarityOrder`. The order starts with the song you name (`startSongId`), goes on from the songs that play before it
+(`followsSongIds`: the one playing now and the ones added after it, which are not part of the order), or starts with a
+random song that has tags. It is built in three steps:
 
 1. Each next song is picked at random among the 3 remaining songs most similar to the one before
    (`similarityShuffleTopCount`; 1 would always take the most similar). This goes on until 30% of the songs are left
@@ -484,14 +492,17 @@ Home picks mixes by how close each is to the mean of the last 5 songs played, wi
 2. The songs left over are taken in random order. Each goes between the two neighbours where it fits best: where its
    similarity to both, minus the similarity those two have to each other, is highest. None goes after the last song, so
    the odd songs do not gather at the end.
+3. Copies of songs that have a place go in last, far from them (see below).
 
 Almost no jumps between unlike songs are left. A song that is unlike everything else goes where it disturbs least, and
 that can be beside another such song.
 
-The same song listed twice, or two files of one recording, never play one right after the other while there is another
-place. Two songs count as one recording from a similarity of 0.97 (`duplicateSimilarity`, the limit the mixes use too).
-Step 1 leaves such a twin of the last song out before it takes the 3 most similar, and step 2 skips the places beside
-one. A copy of the song playing now does not come next either. In a list of 20 songs, a song listed twice would otherwise play twice in a row in about 6 of 10 shuffles.
+The same song listed twice, or two files of one recording, are kept far apart, also from the song playing now. Nothing
+sounds as similar to a song as its own copy, so a copy that was only kept from coming next would often come two songs
+later and feel like a repeat. Two songs count as one recording from a similarity of 0.97 (`duplicateSimilarity`, the
+limit the mixes use too). Such a copy is set aside as soon as the first of them has its place. At the end it goes to the
+place where it fits best among those that are at least half as far from the others as the farthest place there is. So a
+second file of the song playing now comes in the second half of the list. No song is left out.
 
 Ties go to the earlier song in the list, so one random seed always gives one order. Songs without AI tags go at the end
 in random order. Plain shuffle is a random order with each song once.
@@ -594,9 +605,20 @@ The gain is `target − song loudness`, limited to between −20 dB and +10 dB. 
 Loud −11 LUFS (`sound.loudnessTargetsLufs`). Each output has its own setting. A gain change glides over 30 ms, so it
 never clicks. The peak limiter catches the peaks of any boost (see below).
 
+**Soften loud parts** (`K/sound/LoudPartSoftener.kt`, off by default, per output, only with levelling on). Levelling
+gives a song one gain, so a chorus that is 8 dB louder than the verse stays 8 dB louder. This switch listens to the
+loudness of about the last 1.5 s (K-weighted, as in the measurement) and turns down what is more than 0.5 dB above the
+target: 4 dB above that become 1 dB. It turns down over about 0.5 s and comes back over about 3 s, so it does not follow
+single drum hits or the beat. It never makes anything louder, both channels get the same gain, and what is below the
+target comes out bit for bit as without it. Preamp, equalizer and effects don't change what counts as loud. A new song,
+a repeat and a seek start afresh; a new speed goes on. All its numbers are in `SofteningRule`, each with its reason.
+
+Because loud parts weigh most in a song's average, a long chorus is only 2 to 3 dB above the target and comes down by
+about 1 dB. A short loud part in a softer song is further above it and comes down by 3 to 4 dB.
+
 **What Song info shows.** The Loudness card says how loud the song is and what levelling does to it on the output in
 use: "−22.5 LUFS. Loudness levelling makes it 8.5 dB louder on Phone speaker, to reach your target of −14 LUFS
-(Normal)." It speaks only of levelling. What is heard can differ, because the equalizer changes the volume too (see
+(Normal)." It speaks only of levelling, with a note under it while Soften loud parts is on. What is heard can differ, because the equalizer changes the volume too (see
 Auto preamp below). Kotlin works the numbers out with
 the player's own rules (`K/sound/LevelledSongReader.kt`), also for a song that is not playing: it reads the file's tag
 with Media3's extractors, then uses the same loudness lookup and gain as playback. A test plays a tone through the
@@ -694,6 +716,10 @@ semitones (`speedPitch`). Pitch never changes the speed. They run in Sonic, befo
 With "Pitch follows speed" on, the pitch moves with the speed, like a record: 12 × log2(speed) semitones, so 0.85× is
 −2.81 semitones (`SpeedPitch.recordPitchOf` in `lib/data/playback/speed_pitch.dart`). Then the player resamples and
 does not time-stretch.
+
+Switched off, the pitch stays where it was, exactly (−2.81, shown as "−2.8 st"), and no longer moves with the speed. The
+Pitch slider then moves it in whole semitones. At 0.5× that is −12 semitones, further than the slider goes: its drop
+stays at the end, and the number says the real pitch.
 
 ## The effects chain
 

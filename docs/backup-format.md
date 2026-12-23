@@ -120,8 +120,8 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   again as it is. When the sound in use is such a one, what plays stays, without a name.
 - `soundSettings` (optional, added after the first release of the format) is the sound engine's
   own file, `sound_settings.json`, as the playback service keeps it: each output's equalizer,
-  AutoEq model, preamp and loudness levelling (Phone speaker, Wired, USB, and each Bluetooth or
-  other device by name). Its format is Kotlin's `SoundSettingsCodec`
+  AutoEq model, preamp, loudness levelling and "Soften loud parts" (`isSofteningOn`; missing means
+  off) for Phone speaker, Wired, USB, and each Bluetooth or other device by name. Its format is Kotlin's `SoundSettingsCodec`
   (`android/.../sound/SoundSettingsCodec.kt`), with its own `version` (1). A restore replaces
   every output's settings with it, through the sound bridge (`SoundHostApi.importSoundSettings`),
   and the output playing now changes at once. Settings the sound engine can't read (no `outputs`

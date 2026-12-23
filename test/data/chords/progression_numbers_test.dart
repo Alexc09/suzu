@@ -33,6 +33,13 @@ void main() {
       ('A♭ B♭ Gm Cm', '6-7-5-1', 'royalRoad'),
       ('E♭ Cm Fm B♭', '3-1-4-7', 'turnaround'),
       ('Cm Fm B♭ E♭ A♭ Ddim G7', '1-4-7-3-6-2-5', 'circleOfFifths'),
+      ('A♭ B♭ Cm E♭', '6-7-1-3', 'hopscotch'),
+      ('A♭ B♭ C', '6-7-1', 'marioCadence'),
+      ('Dm7-5 G7 Cm', '2-5-1', 'minorTwoFiveOne'),
+      ('Cm B♭ A♭ B♭', '1-7-6-7', 'aeolianShuttle'),
+      ('Cm B♭ A♭ Gm', '1-7-6-5', 'lament'),
+      ('A♭ E♭ B♭ F C', '6-3-7-4-1', 'extendedPlagal'),
+      ('Cm:16 Fm:8 Cm:8 A♭ G7 Cm:8', '1-4-1-6-5', 'minorBlues'),
     ]) {
       expect(_shown(loop, isMinor: true), (numbers, name), reason: loop);
     }

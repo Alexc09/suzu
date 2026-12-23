@@ -19,7 +19,7 @@ data class StreamSong(val songId: Long, val loudness: SongLoudness, val bpm: Dou
 
 /**
  * The sound engine's audio step, last in ExoPlayer's chain (after speed and pitch). Each frame:
- * preamp and levelling gain → equalizer filters → effects ([EffectsStep]) → peak limiter. Takes 16-bit or float PCM with any
+ * preamp and levelling gain, loud parts softened ([LoudPartSoftener]) → equalizer filters → effects ([EffectsStep]) → peak limiter. Takes 16-bit or float PCM with any
  * rate and channel count and always sends float, so boosts keep their detail until the limiter.
  *
  * A one-channel file plays with one channel, except while 8D is on: 8D moves the sound between the
@@ -44,6 +44,7 @@ class SoundAudioProcessor(
     private val effects: EffectsStep? = null,
     private val onMonoChanged: (Boolean) -> Unit = {},
     private val onSongChanged: () -> Unit = {},
+    private val softeningRule: SofteningRule = SofteningRule(),
 ) : BaseAudioProcessor() {
     @Volatile
     private var pendingSpec: SoundChainSpec = initialSpec
@@ -79,6 +80,8 @@ class SoundAudioProcessor(
     private var fadeFrames = 0
     private var fadeFramesDone = 0
     private var gain = GainRamp(0)
+    private var softener: LoudPartSoftener? = null
+    private var streamPeriodUid: Any? = null
     private var limiter: PeakLimiter? = null
     private var frame = DoubleArray(0)
     private var limitedFrame = DoubleArray(0)
@@ -192,9 +195,18 @@ class SoundAudioProcessor(
         startMonoCheck()
         val isFresh = isSoundDropped
         isSoundDropped = false
+        if (isFresh || !isSameSongGoingOn(streamMetadata)) softener?.reset()
+        streamPeriodUid = streamMetadata.periodUid
         updateSongForEffects()
         effects?.start(sampleRateHz, channelCount, isFresh, songForEffects)
     }
+
+    /**
+     * A new speed starts a stream in the middle of a song: its loud part must stay turned down. The
+     * same song once more (repeat) starts at the beginning, and its end must not turn that down.
+     */
+    private fun isSameSongGoingOn(stream: StreamMetadata): Boolean =
+        stream.periodUid != null && stream.periodUid == streamPeriodUid && stream.positionOffsetUs >= SONG_START_US
 
     override fun onReset() {
         isTailPending = false
@@ -206,6 +218,8 @@ class SoundAudioProcessor(
         appliedSong = null
         fadingFromCascade = null
         limiter = null
+        softener = null
+        streamPeriodUid = null
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -326,7 +340,9 @@ class SoundAudioProcessor(
     }
 
     private fun processFrame() {
-        val frameGain = gain.next()
+        val softener = softener
+        val softenedBy = if (softener != null && softener.isActive) softener.next(frame) else 1.0
+        val frameGain = gain.next() * softenedBy
         for (channel in 0 until channelCount) frame[channel] *= frameGain
         val fadingFrom = fadingFromCascade
         if (fadingFrom == null) {
@@ -347,6 +363,9 @@ class SoundAudioProcessor(
     private fun prepareFor(format: AudioFormat, outputChannelCount: Int) {
         isFloatInput = format.encoding == C.ENCODING_PCM_FLOAT
         if (format.channelCount != inputChannelCount || outputChannelCount != channelCount) isStereoSwitchAsked = false
+        if (softener == null || format.sampleRate != sampleRateHz || format.channelCount != inputChannelCount) {
+            softener = LoudPartSoftener(format.sampleRate, format.channelCount, softeningRule)
+        }
         inputChannelCount = format.channelCount
         if (format.sampleRate == sampleRateHz && outputChannelCount == channelCount) {
             fadingFromCascade = null
@@ -377,6 +396,7 @@ class SoundAudioProcessor(
             song?.let(::logSong)
         }
         gain.glideTo(targetGain())
+        appliedSpec?.let { softener?.set(it.isSofteningOn, it.targetLufs - levellingGainDb(it)) }
     }
 
     private fun applySpec(spec: SoundChainSpec) {
@@ -397,9 +417,12 @@ class SoundAudioProcessor(
 
     private fun targetGain(): Double {
         val spec = appliedSpec ?: return 1.0
+        return decibelsToGain(spec.preampDb + levellingGainDb(spec))
+    }
+
+    private fun levellingGainDb(spec: SoundChainSpec): Double {
         val loudness = appliedSong?.loudness ?: SongLevelling.loudnessOf(null, null)
-        val gainDb = spec.preampDb + SongLevelling.gainDb(spec.isLevellingOn, spec.targetLufs, loudness)
-        return decibelsToGain(gainDb)
+        return SongLevelling.gainDb(spec.isLevellingOn, spec.targetLufs, loudness)
     }
 
     private fun logSong(song: StreamSong) {
@@ -427,6 +450,9 @@ class SoundAudioProcessor(
 
         /** A new equalizer curve fades in over this long. */
         const val CURVE_CROSSFADE_SECONDS = 0.02
+
+        /** A stream that starts before this is taken as the start of the song. */
+        private const val SONG_START_US = 1_000_000L
 
         private const val SECONDS_PER_MINUTE = 60.0
         private const val STEREO = 2

@@ -5,6 +5,7 @@ import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/data/settings/speed_pitch_store.dart';
 import 'package:music_player/data/sound/effects_controller.dart';
+import 'package:music_player/data/sound/own_sounds.dart';
 import 'package:music_player/platform/fake_effects_service.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -193,6 +194,83 @@ void main() {
     });
   });
 
+  group('Pitch follows speed switched off keeps the pitch that is heard', () {
+    final record = SpeedPitch.recordPitchOf(0.8);
+
+    test('of a sound: it becomes the sound\'s own pitch, and the user\'s own comes back', () async {
+      final c = await startWithOwn(speed: 1.1, pitch: 2);
+      effects(c)
+        ..pickSound('nightcore')
+        ..setSoundSpeed(0.8)
+        ..setSoundPitchFollowsSpeed(isOn: false);
+      expect((heard(c).speed, heard(c).pitchHeard), (0.8, record));
+      expect(summary(c).speedPitch, SoundSpeedPitch(speed: 0.8, pitchSemitones: record));
+      effects(c).setSoundSpeed(0.9);
+      expect(heard(c).pitchHeard, record);
+      effects(c).setSoundPitchFollowsSpeed(isOn: true);
+      expect(heard(c).pitchHeard, SpeedPitch.recordPitchOf(0.9));
+      effects(c).clear();
+      expect(heard(c), const SpeedPitch(speed: 1.1, pitchSemitones: 2));
+    });
+
+    test('of a saved own sound: picked again it plays exactly that pitch and is still picked after '
+        'a restart', () async {
+      final c = await start();
+      effects(c)
+        ..setSoundSpeed(0.5)
+        ..setSoundPitchFollowsSpeed(isOn: true)
+        ..setSoundPitchFollowsSpeed(isOn: false);
+      c.read(ownSoundActionsProvider).saveNew('Deep');
+      final id = summary(c).pickedId!;
+      effects(c)
+        ..clear()
+        ..pickSound(id);
+      expect((heard(c).pitchHeard, summary(c).pickedId), (-12, id));
+      await pumpEventQueue();
+      final again = await start();
+      expect((heard(again).pitchHeard, summary(again).pickedId), (-12, id));
+    });
+
+    test('of the user, while a sound without a speed plays: also over a pitch the sound had '
+        'before', () async {
+      final c = await startWithOwn(speed: 0.8);
+      effects(c)
+        ..toggle(SoundEffect.reverb)
+        ..setSoundPitch(2)
+        ..setOwnPitchFollowsSpeed(isOn: true)
+        ..setOwnPitchFollowsSpeed(isOn: false);
+      expect(heard(c), SpeedPitch(speed: 0.8, pitchSemitones: record));
+      effects(c).clear();
+      expect(heard(c), SpeedPitch(speed: 0.8, pitchSemitones: record));
+    });
+
+    test('of the user, while the effects are off: the sound keeps its own pitch', () async {
+      final c = await startWithOwn(speed: 0.8);
+      effects(c)
+        ..setSoundPitch(2)
+        ..setOn(isOn: false)
+        ..setOwnPitchFollowsSpeed(isOn: true)
+        ..setOwnPitchFollowsSpeed(isOn: false);
+      expect(heard(c).pitchHeard, record);
+      effects(c).setOn(isOn: true);
+      expect(heard(c).pitchHeard, 2);
+      effects(c).clear();
+      expect(heard(c), SpeedPitch(speed: 0.8, pitchSemitones: record));
+    });
+
+    test('a pitch that the switch ended does not come back later', () async {
+      final c = await start();
+      effects(c)
+        ..toggle(SoundEffect.reverb)
+        ..setSoundSpeed(0.8)
+        ..setSoundPitch(2)
+        ..setSoundPitchFollowsSpeed(isOn: true)
+        ..setSoundSpeed(1)
+        ..setOwnSpeed(1.2);
+      expect(heard(c), const SpeedPitch(speed: 1.2, pitchSemitones: 0));
+    });
+  });
+
   group('the user\'s own Pitch follows speed', () {
     test('switched on while the effects are off leaves the sound its pitch', () async {
       final c = await start();
@@ -281,7 +359,7 @@ void main() {
         ..setOwnPitchFollowsSpeed(isOn: true)
         ..toggle(SoundEffect.reverb)
         ..setSoundSpeed(0.85)
-        ..setSoundPitchFollowsSpeed(isOn: false)
+        ..setSoundPitch(0)
         ..setOn(isOn: false)
         ..togglePitch();
       // 1.25× plays at +3.9 st.

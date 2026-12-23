@@ -47,6 +47,9 @@ class SongLoudnessWording {
   /// "This starts the next time you play the song."
   String? get nextStartNote => _isFromNextStart ? _l10n.songInfoLoudnessNextStart : null;
 
+  /// The sentence speaks of one gain for the whole song; softening adds to it.
+  String? get softeningNote => _song.isSofteningOn ? _l10n.songInfoLoudnessSoftening : null;
+
   String get scaleKeyAfter =>
       _isFromNextStart ? _l10n.songInfoLoudnessKeyAfterNextStart : _l10n.songInfoLoudnessKeyAfter;
 

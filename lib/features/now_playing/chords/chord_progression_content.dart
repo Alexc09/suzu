@@ -93,7 +93,9 @@ class ChordProgressionContent extends ConsumerWidget {
       settings: ref.watch(chordsSettingsProvider),
       pitchSemitones: ref.watch(speedPitchProvider.select((v) => v.pitchHeard.round())),
     );
-    final progressions = _inOrderHeard(ref.watch(songProgressionsProvider(songId)) ?? const []);
+    final found = ref.watch(songProgressionsProvider(songId));
+    if (found == null) return const [];
+    final progressions = _inOrderHeard(found);
     if (progressions.isEmpty) return _noneOrOutsideKey(context, ref, chords);
     final stepNumbers = ref.watch(songStepNumbersProvider(songId));
     if (stepNumbers == null) return const [];
@@ -118,7 +120,8 @@ class ChordProgressionContent extends ConsumerWidget {
   /// Song info only changes how the steps are numbered.
   List<Widget> _noneOrOutsideKey(BuildContext context, WidgetRef ref, ShownChords chords) {
     final l10n = AppLocalizations.of(context);
-    final outsideKey = ref.watch(progressionsOutsideKeyProvider(songId)) ?? const [];
+    final outsideKey = ref.watch(progressionsOutsideKeyProvider(songId));
+    if (outsideKey == null) return const [];
     if (outsideKey.isEmpty) return [_text(context, l10n.chordProgressionNone)];
     return [
       _keyText(context, chords.key, (key, _) => l10n.chordProgressionOutsideKey(key)),

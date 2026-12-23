@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../data/chords/chord_names.dart';
 import '../../../data/chords/chord_timeline.dart';
+import '../../../data/chords/long_song_chords.dart';
 import '../../../data/chords/progression_finder.dart';
 import '../../../data/chords/progression_numbers.dart';
 import '../../../data/chords/progression_times.dart';
@@ -17,6 +18,16 @@ final _shownTimelineProvider = Provider.autoDispose.family<ChordTimeline?, int>(
     chordsViewProvider(songId).select((view) => view is ChordsReady ? view.timeline : null),
   ),
 );
+
+/// Both answers for an hours-long song, without holding up the screen.
+final _longSongProvider = FutureProvider.autoDispose
+    .family<({List<FoundProgression> found, List<FoundProgression> outsideKey}), int>(
+      (ref, songId) => progressionsInBackground(
+        ref.watch(_shownTimelineProvider(songId))!,
+        known: ref.watch(knownProgressionsProvider),
+        tuning: ref.watch(tuningProvider).chordProgressions,
+      ),
+    );
 
 /// How the song's steps are numbered: from the key that Song info shows, so also after the user
 /// corrected it. Null without a key, and until that key is read, so that the numbers never change just
@@ -33,7 +44,7 @@ final songStepNumbersProvider = Provider.autoDispose.family<SongStepNumbers?, in
 });
 
 /// The progressions of the chords on screen, worked out once for a song and its chords. Null while
-/// there are no chords.
+/// there are no chords, or while those of a long song are worked out.
 final songProgressionsProvider = Provider.autoDispose.family<List<FoundProgression>?, int>((
   ref,
   songId,
@@ -42,24 +53,29 @@ final songProgressionsProvider = Provider.autoDispose.family<List<FoundProgressi
   if (timeline == null) return null;
   final known = ref.watch(knownProgressionsProvider);
   final stepNumbers = ref.watch(songStepNumbersProvider(songId));
-  final found = findProgressions(
-    timeline,
-    known: known,
-    tuning: ref.watch(tuningProvider).chordProgressions,
-  );
+  final found = isLongTimeline(timeline)
+      ? ref.watch(_longSongProvider(songId)).value?.found
+      : findProgressions(
+          timeline,
+          known: known,
+          tuning: ref.watch(tuningProvider).chordProgressions,
+        );
+  if (found == null) return null;
   return stepNumbers == null
       ? found
       : [for (final progression in found) stepNumbers.inUsualOrder(progression, known)];
 });
 
 /// The loops of the chords on screen that [songProgressionsProvider] leaves out, because not all of
-/// their chords fit the key. Null while there are no chords.
+/// their chords fit the key. Null while there are no chords, or while those of a long song are worked
+/// out.
 final progressionsOutsideKeyProvider = Provider.autoDispose.family<List<FoundProgression>?, int>((
   ref,
   songId,
 ) {
   final timeline = ref.watch(_shownTimelineProvider(songId));
   if (timeline == null) return null;
+  if (isLongTimeline(timeline)) return ref.watch(_longSongProvider(songId)).value?.outsideKey;
   return progressionsOutsideKey(
     timeline,
     known: ref.watch(knownProgressionsProvider),

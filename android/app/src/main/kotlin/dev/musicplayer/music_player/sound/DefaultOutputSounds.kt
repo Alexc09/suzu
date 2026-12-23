@@ -34,6 +34,7 @@ object DefaultOutputSounds {
         autoEqFilters = emptyList(),
         isLevellingOn = true,
         targetLufs = DEFAULT_TARGET_LUFS,
+        isSofteningOn = false,
     )
 
     /**

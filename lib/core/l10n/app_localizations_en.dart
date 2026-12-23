@@ -5526,6 +5526,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get songInfoLoudnessSoftening =>
+      '“Soften loud parts” also turns down any loud parts in it.';
+
+  @override
   String get songInfoLoudnessUnit => 'LUFS is the unit for how loud a song sounds on average.';
 
   @override
@@ -7355,6 +7359,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get soundTargetCaption => 'In LUFS, the unit for how loud a song sounds on average.';
+
+  @override
+  String get soundSoftening => 'Soften loud parts';
+
+  @override
+  String get soundSofteningSubtitle =>
+      'Turns down the loud parts inside a song, so they stand out less';
 
   @override
   String get soundFooter => 'Changes are kept separately for each output.';
@@ -9467,6 +9478,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'canon': 'Pachelbel’s Canon',
       'mixolydian': 'Mixolydian vamp',
       'twelveBarBlues': '12-bar blues',
+      'hopscotch': 'Hopscotch progression',
+      'marioCadence': 'Mario cadence',
+      'junjo': 'Junjo progression',
+      'ragtime': 'Ragtime progression',
+      'backdoor': 'Backdoor progression',
+      'dameronTurnaround': 'Tadd Dameron turnaround',
+      'coltraneChanges': 'Coltrane changes',
+      'minorTwoFiveOne': 'Minor two-five-one',
+      'aeolianShuttle': 'Aeolian shuttle',
+      'lament': 'Lament',
+      'extendedPlagal': 'Extended plagal progression',
+      'minorBlues': 'Minor blues',
+      'eightBarBlues': '8-bar blues',
+      'sixteenBarBlues': '16-bar blues',
       'other': '',
     });
     return '$_temp0';

@@ -5,6 +5,7 @@ import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/player_bar/player_controller.dart';
+import 'package:music_player/platform/models.dart';
 
 import 'player_test_kit.dart';
 
@@ -299,6 +300,71 @@ void main() {
       expect(s.queue, unorderedEquals(list));
       expect(s.queue[1], isNot(playing), reason: 'shuffle $i');
     }
+  });
+
+  group('Shuffle by similarity: the song that plays now comes back late or never', () {
+    late PlayerHarness s;
+    setUp(() async {
+      s = await PlayerHarness.start(songCount: 24);
+      await seedClusterEmbeddings(s, clusterCount: 3);
+    });
+    tearDown(() => s.dispose());
+
+    /// How many songs after the playing one it comes again; null when it does not.
+    int? comesBackAfter() {
+      final state = s.player.state;
+      final next = state.queueSongIds.indexOf(state.currentSongId!, state.currentIndex + 1);
+      return next < 0 ? null : next - state.currentIndex;
+    }
+
+    test('in a list that has every song once it never does, wherever shuffle starts', () async {
+      for (final start in [0, 11, 23]) {
+        await s.controller.playSongs(s.songIds, listName: 'Rainy Day Mix', startIndex: start);
+        await s.player.setRepeatMode(RepeatMode.all);
+        for (final kind in [
+          ShuffleKind.similarity,
+          ShuffleKind.similarity,
+          ShuffleKind.off,
+          ShuffleKind.random,
+          ShuffleKind.similarity,
+        ]) {
+          await s.controller.setShuffle(kind);
+          expect(s.queue, unorderedEquals(s.songIds));
+        }
+        await s.controller.shuffleWholeLibrary(
+          listName: 'Whole library',
+          kind: ShuffleKind.similarity,
+        );
+        expect(comesBackAfter(), isNull);
+        await s.controller.playShuffled(
+          s.songIds,
+          listName: 'Rainy Day Mix',
+          kind: ShuffleKind.similarity,
+        );
+        expect(s.queue, unorderedEquals(s.songIds));
+      }
+    });
+
+    test('a second copy in the list comes in the second half', () async {
+      final list = [...s.songIds, s.songIds[4]];
+      await s.controller.playSongs(list, listName: 'Rainy Day Mix', startIndex: 4);
+      for (var i = 0; i < 10; i++) {
+        await s.controller.setShuffle(ShuffleKind.similarity);
+        expect(s.queue, unorderedEquals(list));
+        expect(comesBackAfter(), greaterThanOrEqualTo(10));
+      }
+    });
+
+    test('also behind songs added with Play next', () async {
+      final list = [...s.songIds, s.songIds[4]];
+      await s.controller.playSongs(list, listName: 'Rainy Day Mix', startIndex: 4);
+      await s.controller.playNext(s.songIds[7]);
+      for (var i = 0; i < 10; i++) {
+        await s.controller.setShuffle(ShuffleKind.similarity);
+        expect(s.queue, unorderedEquals(list));
+        expect(comesBackAfter(), greaterThanOrEqualTo(10));
+      }
+    });
   });
 
   group('a shuffle change shows at once, before the queue is reordered', () {

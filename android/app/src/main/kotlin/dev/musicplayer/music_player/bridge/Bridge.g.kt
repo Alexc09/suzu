@@ -1848,7 +1848,9 @@ data class OutputSound (
   val autoEqFilters: List<EqFilter>,
   val isLevellingOn: Boolean,
   /** −18, −14 or −11 LUFS. */
-  val targetLufs: Double
+  val targetLufs: Double,
+  /** "Soften loud parts": works only while levelling is on. */
+  val isSofteningOn: Boolean
 )
  {
   companion object {
@@ -1864,7 +1866,8 @@ data class OutputSound (
       val autoEqFilters = pigeonVar_list[8] as List<EqFilter>
       val isLevellingOn = pigeonVar_list[9] as Boolean
       val targetLufs = pigeonVar_list[10] as Double
-      return OutputSound(isEqOn, preset, bassDb, trebleDb, points, isPreampAuto, preampDb, autoEqId, autoEqFilters, isLevellingOn, targetLufs)
+      val isSofteningOn = pigeonVar_list[11] as Boolean
+      return OutputSound(isEqOn, preset, bassDb, trebleDb, points, isPreampAuto, preampDb, autoEqId, autoEqFilters, isLevellingOn, targetLufs, isSofteningOn)
     }
   }
   fun toList(): List<Any?> {
@@ -1880,6 +1883,7 @@ data class OutputSound (
       autoEqFilters,
       isLevellingOn,
       targetLufs,
+      isSofteningOn,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1890,7 +1894,7 @@ data class OutputSound (
       return true
     }
     val other = other as OutputSound
-    return BridgePigeonUtils.deepEquals(this.isEqOn, other.isEqOn) && BridgePigeonUtils.deepEquals(this.preset, other.preset) && BridgePigeonUtils.deepEquals(this.bassDb, other.bassDb) && BridgePigeonUtils.deepEquals(this.trebleDb, other.trebleDb) && BridgePigeonUtils.deepEquals(this.points, other.points) && BridgePigeonUtils.deepEquals(this.isPreampAuto, other.isPreampAuto) && BridgePigeonUtils.deepEquals(this.preampDb, other.preampDb) && BridgePigeonUtils.deepEquals(this.autoEqId, other.autoEqId) && BridgePigeonUtils.deepEquals(this.autoEqFilters, other.autoEqFilters) && BridgePigeonUtils.deepEquals(this.isLevellingOn, other.isLevellingOn) && BridgePigeonUtils.deepEquals(this.targetLufs, other.targetLufs)
+    return BridgePigeonUtils.deepEquals(this.isEqOn, other.isEqOn) && BridgePigeonUtils.deepEquals(this.preset, other.preset) && BridgePigeonUtils.deepEquals(this.bassDb, other.bassDb) && BridgePigeonUtils.deepEquals(this.trebleDb, other.trebleDb) && BridgePigeonUtils.deepEquals(this.points, other.points) && BridgePigeonUtils.deepEquals(this.isPreampAuto, other.isPreampAuto) && BridgePigeonUtils.deepEquals(this.preampDb, other.preampDb) && BridgePigeonUtils.deepEquals(this.autoEqId, other.autoEqId) && BridgePigeonUtils.deepEquals(this.autoEqFilters, other.autoEqFilters) && BridgePigeonUtils.deepEquals(this.isLevellingOn, other.isLevellingOn) && BridgePigeonUtils.deepEquals(this.targetLufs, other.targetLufs) && BridgePigeonUtils.deepEquals(this.isSofteningOn, other.isSofteningOn)
   }
 
   override fun hashCode(): Int {
@@ -1906,10 +1910,11 @@ data class OutputSound (
     result = 31 * result + BridgePigeonUtils.deepHash(this.autoEqFilters)
     result = 31 * result + BridgePigeonUtils.deepHash(this.isLevellingOn)
     result = 31 * result + BridgePigeonUtils.deepHash(this.targetLufs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isSofteningOn)
     return result
   }
   override fun toString(): String {
-    return "OutputSound(isEqOn=$isEqOn, preset=$preset, bassDb=$bassDb, trebleDb=$trebleDb, points=$points, isPreampAuto=$isPreampAuto, preampDb=$preampDb, autoEqId=$autoEqId, autoEqFilters=$autoEqFilters, isLevellingOn=$isLevellingOn, targetLufs=$targetLufs)"
+    return "OutputSound(isEqOn=$isEqOn, preset=$preset, bassDb=$bassDb, trebleDb=$trebleDb, points=$points, isPreampAuto=$isPreampAuto, preampDb=$preampDb, autoEqId=$autoEqId, autoEqFilters=$autoEqFilters, isLevellingOn=$isLevellingOn, targetLufs=$targetLufs, isSofteningOn=$isSofteningOn)"
   }
 }
 
@@ -2040,7 +2045,9 @@ data class LevelledSong (
   val isFromNextStart: Boolean,
   /** The output in use, named as in [SoundOutput]. */
   val outputKind: SoundOutputKind,
-  val outputName: String
+  val outputName: String,
+  /** Levelling and "Soften loud parts" are on: loud parts are turned down on top of [gainDb]. */
+  val isSofteningOn: Boolean
 )
  {
   companion object {
@@ -2054,7 +2061,8 @@ data class LevelledSong (
       val isFromNextStart = pigeonVar_list[6] as Boolean
       val outputKind = pigeonVar_list[7] as SoundOutputKind
       val outputName = pigeonVar_list[8] as String
-      return LevelledSong(loudnessLufs, origin, isLevellingOn, targetLufs, gainDb, missingDb, isFromNextStart, outputKind, outputName)
+      val isSofteningOn = pigeonVar_list[9] as Boolean
+      return LevelledSong(loudnessLufs, origin, isLevellingOn, targetLufs, gainDb, missingDb, isFromNextStart, outputKind, outputName, isSofteningOn)
     }
   }
   fun toList(): List<Any?> {
@@ -2068,6 +2076,7 @@ data class LevelledSong (
       isFromNextStart,
       outputKind,
       outputName,
+      isSofteningOn,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -2078,7 +2087,7 @@ data class LevelledSong (
       return true
     }
     val other = other as LevelledSong
-    return BridgePigeonUtils.deepEquals(this.loudnessLufs, other.loudnessLufs) && BridgePigeonUtils.deepEquals(this.origin, other.origin) && BridgePigeonUtils.deepEquals(this.isLevellingOn, other.isLevellingOn) && BridgePigeonUtils.deepEquals(this.targetLufs, other.targetLufs) && BridgePigeonUtils.deepEquals(this.gainDb, other.gainDb) && BridgePigeonUtils.deepEquals(this.missingDb, other.missingDb) && BridgePigeonUtils.deepEquals(this.isFromNextStart, other.isFromNextStart) && BridgePigeonUtils.deepEquals(this.outputKind, other.outputKind) && BridgePigeonUtils.deepEquals(this.outputName, other.outputName)
+    return BridgePigeonUtils.deepEquals(this.loudnessLufs, other.loudnessLufs) && BridgePigeonUtils.deepEquals(this.origin, other.origin) && BridgePigeonUtils.deepEquals(this.isLevellingOn, other.isLevellingOn) && BridgePigeonUtils.deepEquals(this.targetLufs, other.targetLufs) && BridgePigeonUtils.deepEquals(this.gainDb, other.gainDb) && BridgePigeonUtils.deepEquals(this.missingDb, other.missingDb) && BridgePigeonUtils.deepEquals(this.isFromNextStart, other.isFromNextStart) && BridgePigeonUtils.deepEquals(this.outputKind, other.outputKind) && BridgePigeonUtils.deepEquals(this.outputName, other.outputName) && BridgePigeonUtils.deepEquals(this.isSofteningOn, other.isSofteningOn)
   }
 
   override fun hashCode(): Int {
@@ -2092,10 +2101,11 @@ data class LevelledSong (
     result = 31 * result + BridgePigeonUtils.deepHash(this.isFromNextStart)
     result = 31 * result + BridgePigeonUtils.deepHash(this.outputKind)
     result = 31 * result + BridgePigeonUtils.deepHash(this.outputName)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isSofteningOn)
     return result
   }
   override fun toString(): String {
-    return "LevelledSong(loudnessLufs=$loudnessLufs, origin=$origin, isLevellingOn=$isLevellingOn, targetLufs=$targetLufs, gainDb=$gainDb, missingDb=$missingDb, isFromNextStart=$isFromNextStart, outputKind=$outputKind, outputName=$outputName)"
+    return "LevelledSong(loudnessLufs=$loudnessLufs, origin=$origin, isLevellingOn=$isLevellingOn, targetLufs=$targetLufs, gainDb=$gainDb, missingDb=$missingDb, isFromNextStart=$isFromNextStart, outputKind=$outputKind, outputName=$outputName, isSofteningOn=$isSofteningOn)"
   }
 }
 
