@@ -4,11 +4,11 @@
   "recentLimit": 50,
   "playRule": {"countMinSeconds": 30, "countMinPercent": 50},
   "songs": [
+    {"id": 3, "mediaStoreId": 103, "title": "Glass Harbour", "artist": "The Quiet Hours", "album": "Hymns", "durationMs": 240000, "path": "Music/harbour.flac", "modifiedSec": 1700000003},
+    {"id": 5, "mediaStoreId": 105, "title": "ほたる", "artist": "Aoi", "album": "Natsu", "durationMs": 210000, "path": "Music/Anime/OST/hotaru.mp3", "modifiedSec": 1700000005},
     {"id": 1, "mediaStoreId": 101, "title": "Paper Lanterns", "artist": "Mira Vale", "album": "Night Market", "durationMs": 200000, "path": "Music/Anime/OST/lanterns.mp3", "modifiedSec": 1700000001},
     {"id": 2, "mediaStoreId": 102, "title": "Ember Road", "artist": "Mira Vale", "album": "Night Market", "durationMs": 180000, "path": "Music/Anime/OST/ember.mp3", "modifiedSec": 1700000002},
-    {"id": 3, "mediaStoreId": 103, "title": "Glass Harbour", "artist": "The Quiet Hours", "album": "Hymns", "durationMs": 240000, "path": "Music/harbour.flac", "modifiedSec": 1700000003},
-    {"id": 4, "mediaStoreId": 104, "title": "Café Noir", "artist": "", "album": "", "durationMs": 150000, "path": "Music/cafe.mp3", "modifiedSec": 1700000004},
-    {"id": 5, "mediaStoreId": 105, "title": "ほたる", "artist": "Aoi", "album": "Natsu", "durationMs": 210000, "path": "Music/Anime/OST/hotaru.mp3", "modifiedSec": 1700000005}
+    {"id": 4, "mediaStoreId": 104, "title": "Café Noir", "artist": "", "album": "", "durationMs": 150000, "path": "Music/cafe.mp3", "modifiedSec": 1700000004}
   ],
   "recentSongIds": [3, 1],
   "favouriteSongIds": [2],

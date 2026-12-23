@@ -8,16 +8,21 @@ import '../../core/delete/in_list_undo.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/selection/selectable_song_list.dart';
 import '../../core/selection/song_selection.dart';
+import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/floating_message.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
+import '../../data/settings/delete_without_asking_store.dart';
 import '../../features/library/library_song_row.dart' show libraryRowArtworkPx;
 import '../../features/player_bar/song_queue_items.dart';
 import '../../platform/artwork_cache.dart';
 import '../../platform/pigeon_system_service.dart';
+import '../../platform/providers.dart';
+import '../../platform/song_trash_service.dart';
 import '../wiring/app_navigation.dart';
+import 'delete_confirm_sheet.dart';
 import 'song_deleter.dart';
 
 /// Tells a screen reader (TalkBack) [message] without moving its focus.
@@ -31,8 +36,8 @@ void _sendAnnouncement(BuildContext context, String message) {
 }
 
 /// "Delete from phone" from a song menu or selection mode (design tonal-select.js `doDelete`,
-/// `showUndo`, `doRestore`): deletes at once with no question, then shows the Undo the user
-/// picked: the In-list strip where a single song's row was when that row is on screen, else the
+/// `showUndo`, `doRestore`): deletes, then shows the Undo the user picked. Android asks
+/// first, or Suzu does ([_isAllowed]), or nobody when Delete without asking is on. The Undo: the In-list strip where a single song's row was when that row is on screen, else the
 /// Slim card for one song or the Card + timer for several.
 class DeleteFlow {
   DeleteFlow(this._ref);
@@ -63,6 +68,7 @@ class DeleteFlow {
         ? place
         : null;
 
+    if (!await _isAllowed(songIds.toSet())) return;
     final SongDeleteOutcome outcome;
     try {
       outcome = await _deleter.delete(songIds);
@@ -84,6 +90,30 @@ class DeleteFlow {
       case SongsDeleted(:final deleted):
         await _showUndo(deleted, inListPlace: inListPlace);
     }
+  }
+
+  /// Suzu's own question, for when Android would not ask but the user wants to be asked. True
+  /// when the delete may go on.
+  Future<bool> _isAllowed(Set<int> songIds) async {
+    final access = await _ref.read(songTrashServiceProvider).mediaManagementAccess();
+    if (access != MediaManagementAccess.on) return true;
+    if (await _ref.read(deleteWithoutAskingStoreProvider).read()) return true;
+    final songs = await _ref.read(libraryRepositoryProvider).songsByIds(songIds);
+    final present = [
+      for (final song in songs)
+        if (!song.isMissing) song,
+    ];
+    if (present.isEmpty) return false; // Already gone: nothing to ask about or to delete.
+    final rootContext = _rootKey.currentContext;
+    if (rootContext == null || !rootContext.mounted) return false; // Nobody to ask.
+    final isConfirmed = await showAppBottomSheet<bool>(
+      context: rootContext,
+      builder: (_) => DeleteConfirmSheet(
+        songCount: present.length,
+        title: present.length == 1 ? present.single.title : null,
+      ),
+    );
+    return isConfirmed ?? false;
   }
 
   Future<void> _showUndo(DeletedSongs deleted, {SongListPlace? inListPlace}) async {

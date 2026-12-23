@@ -525,7 +525,7 @@ void main() {
             ),
           },
         ),
-        speedPitch: const SpeedPitchTuning(maxSpeed: 1.5, maxPitchSemitones: 4),
+        speedPitch: const SpeedPitchTuning(maxSpeed: 1.2, maxPitchSemitones: 4),
       );
       final again = await start(tuning: narrow);
       expect(line(again), 'Loud');
@@ -537,7 +537,7 @@ void main() {
         (50, 40),
       );
       final heard = again.read(speedPitchProvider);
-      expect((heard.speed, heard.pitchHeard), (1.5, 4));
+      expect((heard.speed, heard.pitchHeard), (1.2, 4));
       await pumpEventQueue();
       final wide = await start();
       effects(wide)

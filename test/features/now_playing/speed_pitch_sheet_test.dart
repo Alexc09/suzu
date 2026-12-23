@@ -220,7 +220,7 @@ void main() {
 
     testWidgets(
       'the switch: the whole row flips it, the pitch slider then shows the pitch heard and cannot '
-      'move, Reset off, the number grey; off brings the own pitch back',
+      'move, Reset off, the number grey; off keeps that pitch, and it moves by itself',
       (tester) async {
         final container = await showSheet(tester);
         final controller = container.read(speedPitchProvider.notifier);
@@ -268,8 +268,14 @@ void main() {
 
         await tester.tap(find.text('Pitch follows speed'));
         await tester.pumpAndSettle();
-        expect(find.text('+2 st'), findsOneWidget, reason: 'the own pitch is kept');
-        expect(player.pitchSemitones, 2);
+        expect(find.text('−12 st'), findsOneWidget, reason: 'the pitch heard stays');
+        expect(player.pitchSemitones, -12);
+        final freed = tester.widget<ValueSlider>(find.byType(ValueSlider).last);
+        expect(freed.onChanged, isNotNull);
+        expect(freed.valueText(freed.value), '−12 st', reason: 'TalkBack');
+        await tester.tap(find.bySemanticsLabel('Reset pitch'));
+        await tester.pumpAndSettle();
+        expect((player.speed, player.pitchSemitones), (0.5, 0));
       },
     );
 

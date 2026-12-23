@@ -4,7 +4,8 @@ library;
 
 /// Where a song's tags came from.
 enum AnalysisSource {
-  /// Saved tags made on a computer and imported (milestone 1).
+  /// Tags made on a computer, imported by a version before 1.4.0. Nothing makes these any more, but
+  /// songs and backups that have them keep them.
   imported,
 
   /// Tagged on the phone.

@@ -6,18 +6,20 @@ import 'playback_session.dart';
 import 'queue_edits.dart';
 
 /// What a shuffle puts in order: [songIds], which go into the queue from [firstIndex] on, right
-/// after [followsSongId].
+/// after the last of [followsSongIds].
 @immutable
 class ShufflePart {
   const ShufflePart({
     required this.firstIndex,
-    required this.followsSongId,
+    required this.followsSongIds,
     required this.songIds,
     this.songIdsBefore = const [],
   });
 
   final int firstIndex;
-  final int? followsSongId;
+
+  /// The song that plays and the ones the user added after it.
+  final List<int> followsSongIds;
   final List<int> songIds;
 
   /// The queue before [firstIndex]. Only turning shuffle off needs it.
@@ -27,14 +29,14 @@ class ShufflePart {
   bool operator ==(Object other) =>
       other is ShufflePart &&
       other.firstIndex == firstIndex &&
-      other.followsSongId == followsSongId &&
+      const ListEquality<int>().equals(other.followsSongIds, followsSongIds) &&
       const ListEquality<int>().equals(other.songIds, songIds) &&
       const ListEquality<int>().equals(other.songIdsBefore, songIdsBefore);
 
   @override
   int get hashCode => Object.hash(
     firstIndex,
-    followsSongId,
+    const ListEquality<int>().hash(followsSongIds),
     const ListEquality<int>().hash(songIds),
     const ListEquality<int>().hash(songIdsBefore),
   );

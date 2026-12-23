@@ -471,7 +471,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
               before: part.songIdsBefore,
               addedToEndSongIds: state.addedToEndSongIds,
             )
-          : await _shuffledOrder(part.songIds, kind, followsSongId: part.followsSongId),
+          : await _shuffledOrder(part.songIds, kind, followsSongIds: part.followsSongIds),
       isObsolete: isObsolete,
       write: (part, order) async {
         if (listEquals(order, part.songIds)) return;
@@ -495,18 +495,19 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     final firstIndex = min(playerState.currentIndex + 1 + _addedRun(playerState), queue.length);
     return ShufflePart(
       firstIndex: firstIndex,
-      followsSongId: firstIndex > 0 ? queue[firstIndex - 1] : null,
+      followsSongIds: queue.sublist(playerState.currentIndex.clamp(0, firstIndex), firstIndex),
       songIds: queue.sublist(firstIndex),
       songIdsBefore: queue.sublist(0, firstIndex),
     );
   }
 
   /// [songIds] in a [kind] shuffled order. "Shuffle by similarity" goes on from
-  /// [followsSongId], the song before them, and runs in a background isolate.
+  /// [followsSongIds], the songs before them from the one that plays on, and runs in a background
+  /// isolate.
   Future<List<int>> _shuffledOrder(
     List<int> songIds,
     ShuffleKind kind, {
-    int? followsSongId,
+    List<int> followsSongIds = const [],
   }) async {
     final random = ref.read(playerRandomProvider);
     switch (kind) {
@@ -523,7 +524,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
           fitInPercent: tuning.queue.similarityShuffleFitInPercent,
           twinSimilarity: tuning.mixes.duplicateSimilarity,
           randomSeed: random.nextInt(_maxRandomSeed),
-          followsSongId: followsSongId,
+          followsSongIds: followsSongIds,
         );
     }
   }
@@ -552,7 +553,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     }
     ShufflePart othersThan(PlayerState now) => ShufflePart(
       firstIndex: now.currentIndex + 1,
-      followsSongId: now.currentSongId,
+      followsSongIds: [?now.currentSongId],
       songIds: [
         for (final song in library)
           if (song.id != now.currentSongId) song.id,
@@ -562,7 +563,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
       othersThan(playerState),
       edits: _edits,
       read: () async => othersThan(await player.getState()),
-      workOut: (part) => _shuffledOrder(part.songIds, kind, followsSongId: part.followsSongId),
+      workOut: (part) => _shuffledOrder(part.songIds, kind, followsSongIds: part.followsSongIds),
       isObsolete: () => _isListReplaced(request),
       write: (part, order) async {
         final added = addedMeanwhile.songs(player.state.queueSongIds, since: since);

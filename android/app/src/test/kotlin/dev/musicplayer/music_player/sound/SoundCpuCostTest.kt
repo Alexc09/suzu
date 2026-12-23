@@ -3,6 +3,7 @@ package dev.musicplayer.music_player.sound
 import dev.musicplayer.music_player.bridge.EqFilter
 import dev.musicplayer.music_player.bridge.EqFilterType
 import dev.musicplayer.music_player.bridge.EqPoint
+import dev.musicplayer.music_player.bridge.OutputSound
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -22,6 +23,16 @@ class SoundCpuCostTest {
             autoEqFilters = List(10) { EqFilter(EqFilterType.PEAK, 100.0 * (it + 1) * 1.7, -1.5, 2.0) },
             isLevellingOn = true,
         )
+        val withoutSoftening = costOf("full chain", sound)
+        val withSoftening = costOf("full chain, loud parts softened", sound.copy(isSofteningOn = true))
+        val flat = DefaultOutputSounds.flat
+        costOf("levelling and limiter", flat)
+        costOf("levelling and limiter, loud parts softened", flat.copy(isSofteningOn = true))
+        assertTrue(withoutSoftening < 1 && withSoftening < 1)
+    }
+
+    /** Seconds of work per second of sound. */
+    private fun costOf(name: String, sound: OutputSound): Double {
         val seconds = 60
         val random = Random(5)
         val block = FloatArray(4096 * 2) { (random.nextDouble() * 1.6 - 0.8).toFloat() }
@@ -34,7 +45,7 @@ class SoundCpuCostTest {
         repeat(blocks) { harness.feed(block, framesPerBlock = 4096) }
         val elapsedSeconds = (System.nanoTime() - started) / 1e9
         val audioSeconds = blocks * 4096 / 44_100.0
-        println("SOUND_CPU_COST: %.2f s of audio in %.3f s = %.0fx real time".format(audioSeconds, elapsedSeconds, audioSeconds / elapsedSeconds))
-        assertTrue(elapsedSeconds < audioSeconds)
+        println("SOUND_CPU_COST %s: %.2f ms per second of audio".format(name, elapsedSeconds / audioSeconds * 1000))
+        return elapsedSeconds / audioSeconds
     }
 }

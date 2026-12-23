@@ -81,16 +81,19 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
       SpeedPitch(speed: speed.toDouble(), pitchSemitones: 0).snappedTo(_tuning).speed;
 
   /// The nearest whole semitone of the Pitch slider.
-  double snappedPitch(num pitchSemitones) => SpeedPitch(
-    speed: SpeedPitchTuning.normalSpeed,
-    pitchSemitones: pitchSemitones.roundToDouble(),
-  ).snappedTo(_tuning).pitchSemitones;
+  double snappedPitch(num pitchSemitones) =>
+      pitchSemitones.round().clamp(_tuning.minPitchSemitones, _tuning.maxPitchSemitones).toDouble();
 
-  /// [sound] as [lend] plays it: on the sliders' steps and inside their ranges, which can have been
-  /// wider when the sound was saved.
+  /// [sound] as [lend] plays it: inside today's ranges, which can have been wider when the sound was
+  /// saved, and with a speed on the slider's steps. A pitch that followed the speed once is not whole.
   SoundSpeedPitch snappedSound(SoundSpeedPitch sound) {
     final speed = sound.speed == null ? null : snappedSpeed(sound.speed!);
-    final pitchSemitones = sound.pitchSemitones == null ? null : snappedPitch(sound.pitchSemitones!);
+    final pitchSemitones = sound.pitchSemitones == null
+        ? null
+        : SpeedPitch(
+            speed: SpeedPitchTuning.normalSpeed,
+            pitchSemitones: sound.pitchSemitones!,
+          ).snappedTo(_tuning).pitchSemitones;
     final hasSpeed = speed != null && speed != SpeedPitchTuning.normalSpeed;
     return SoundSpeedPitch(
       speed: hasSpeed ? speed : null,

@@ -137,6 +137,8 @@ class SoundEdits {
 
   OutputSound setTarget(OutputSound sound, double lufs) => sound.copyWith(targetLufs: lufs);
 
+  OutputSound setSoftening(OutputSound sound, bool isOn) => sound.copyWith(isSofteningOn: isOn);
+
   /// [now] without the change from [before] to [after]: what was changed since stays, also the other
   /// points when the change took one away. A ready-made sound that no longer plays as it was is
   /// Custom.
@@ -161,6 +163,7 @@ class SoundEdits {
           preampDb: kept((s) => s.preampDb),
           isLevellingOn: kept((s) => s.isLevellingOn),
           targetLufs: kept((s) => s.targetLufs),
+          isSofteningOn: kept((s) => s.isSofteningOn),
         );
     bool soundsAs(OutputSound other) =>
         restored.preset == other.preset &&
@@ -207,6 +210,7 @@ class SoundEdits {
       autoEqFilters: const [],
       isLevellingOn: true,
       targetLufs: tuning.loudnessTargetsLufs[_normalTargetIndex],
+      isSofteningOn: false,
     );
     return switch (output.kind) {
       SoundOutputKind.phoneSpeaker => choosePreset(flat, _vocalPreset),

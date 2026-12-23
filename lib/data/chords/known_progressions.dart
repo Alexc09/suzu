@@ -11,10 +11,17 @@ const List<int> majorScale = [0, 2, 4, 5, 7, 9, 11];
 /// One chord of a progression, counted from the first note of the major scale.
 typedef ProgressionStep = ({int semitones, bool isMinor});
 
-/// How musicians write a step: 1 to 7, with a flat for a note outside the scale ("♭7").
-String stepNumber(int semitones) {
-  final step = majorScale.indexOf(semitones);
-  return step >= 0 ? '${step + 1}' : '♭${majorScale.indexOf(semitones + 1) + 1}';
+/// The natural minor scale's steps in semitones above its first note.
+const List<int> minorScale = [0, 2, 3, 5, 7, 8, 10];
+
+/// How musicians write a step: 1 to 7, with a sign for a note outside the scale: "♭7" in major; in minor
+/// "♯6", because there 3, 6 and 7 are the low ones already.
+String stepNumber(int semitones, {bool isMinor = false}) {
+  final scale = isMinor ? minorScale : majorScale;
+  final step = scale.indexOf(semitones);
+  if (step >= 0) return '${step + 1}';
+  final majorStep = majorScale.indexOf(semitones);
+  return majorStep >= 0 ? '♯${majorStep + 1}' : '♭${majorScale.indexOf(semitones + 1) + 1}';
 }
 
 /// A step as a known progression asks for it; [isMinor] null accepts major and minor.

@@ -24,7 +24,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `mixes.iterations` | 50 | 1–1000 | k-means rounds. |
 | `mixes.exampleSongCount` | 3 | 1–10 | Example songs per mix (the first 2 name the mix). |
 | `mixes.maxExampleSeconds` | 600 | ≥ 1 | Files longer than this are never examples. |
-| `mixes.duplicateSimilarity` | 0.97 | 0–1 | Two songs this similar are never both examples, and "Shuffle by similarity" does not play them one right after the other while there is another place. |
+| `mixes.duplicateSimilarity` | 0.97 | 0–1 | Two songs this similar are never both examples, and "Shuffle by similarity" keeps them far apart. |
 | `mixes.medleyWords` | `["medley"]` | non-empty strings | A file name with one of these words (any case) is never an example. |
 | `mixes.calmEnergyBelow` | 0.0 | −1–1 | A mix whose mean energy is below this is "Calm", else "Energetic". Energy = (danceability + happy + aggressive)/3 − relaxed/3. |
 | `mixes.homeMixCount` | 2 | 0–20 | Mixes shown on Home. |
@@ -39,7 +39,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `labels.styleTopGuesses` | 3 | 1–3 | A song counts under a style among its first this-many guesses… |
 | `labels.styleMinScore` | 0.1 | 0–1 | …with at least this score. |
 | `labels.languageMinConfidence` | 0.7 | 0–1 | A language shows only for songs with singing and at least this confidence. |
-| `labels.moodMinScore` | 0.7 | 0–1 | Each of the six moods shows when its score is at least this. A song can have several. The strongest of Relaxed, Happy, Sad and Aggressive always shows. |
+| `labels.moodMinScore` | 0.7 | 0–1 | Each of the six moods shows when its score is at least this. A song can have several. The strongest of Relaxed, Happy, Sad and Aggressive always shows. A song that is both Sad and Relaxed shows only Sad. |
 | `labels.instrumentTopRank` | 3 | 1–40 | An Instrument tag (Piano, Synth, Drums, Guitar, Violin) shows only when its label is among the song's this-many highest of the 40 instrument scores… |
 | `labels.instrumentMinScore` | 0.3 | 0–1 | …and its score is at least this. The four guitar kinds all count as Guitar (shown once). |
 | `home.recentlyPlayedCount` | 10 | 1–100 | Songs in Home's "Recently played" carousel. |
@@ -120,6 +120,10 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `chordProgressions.minShareTogether` | 0.65 | 0.1–1 | Two progressions that each reach `minSecondShare`, but not `minShare`, show when they cover at least this share together (a verse and a chorus of 40% each). Higher = fewer names, and fewer wrong ones. |
 | `chordProgressions.shortestChordBeats` | 1 | 0–8 | A chord shorter than this many beats is only passing: it counts as part of the chord before it. |
 | `chordProgressions.longestBreakBeats` | 12 | 0–64 | The progression under the seek bar stays over other chords for up to this many beats (12 = three bars of four), so a few wrong chords do not make it flicker. Over a longer part with other chords nothing shows. |
+| `smartLength.fineStepSeconds` | 15 | 5–60 | Smart playlist rule "Length": the slider's step, in seconds, up to `fineUpToSeconds`, where most songs are. |
+| `smartLength.fineUpToSeconds` | 600 | 60–3600 | …up to this length. |
+| `smartLength.coarseStepSeconds` | 300 | 60–3600 | The slider's step above it. |
+| `smartLength.upToSeconds` | 3600 | 3600–36000 | The highest limit that can be picked. One place further right means no upper limit. |
 | `sound.presets` | Flat, Bass boost, Vocal, Treble boost, Classical, Late night (spec §6.16) | each of `flat`, `bass`, `vocal`, `treble`, `classical`, `night` once, in that order; points `[Hz 20–20000, dB −24–24, Q > 0]` | Sound page presets: the peaking points each one sets. Kotlin keeps its own copy of the phone speaker's starting Vocal points. |
 | `sound.gainLimitDb` | 12 | 1–24 | Bass, Treble and each point go from −this to +this dB. |
 | `sound.gainStepDb` | 0.5 | 0.1–2 | …in steps of this size. |
@@ -148,7 +152,6 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `effects.settings.<setting>.standard` | see the file | inside `min`–`max` | The engine's standard: change it only with the engine (effect_settings.h, kSettingRanges and kRooms), or the screens show "own settings" for the standard sound. The four `reverb…` have one per room: `smallRoom`, `stage`, `hall`. |
 | `playlistImport.durationToleranceSeconds` | 2 | 0–60 | Playlists › Import playlist: when a line of the file gives only a file name that several songs share, the song whose length is within this many seconds of the line's `#EXTINF` length is taken. If none or several are that close, the song counts as not on this phone. |
 | `playlistImport.maxFileMegabytes` | 16 | 1–256 | A picked file bigger than this is no playlist (100,000 songs take about 15 MB): it is not read into memory, and the app says that it couldn't be read. |
-| `savedTagsImport.maxFileMegabytes` | 256 | 1–1024 | Settings › Import saved tags: a picked file bigger than this is no saved-tags file (35,000 songs take about 256 MB). It is not read into memory, and the app says that it couldn't read it. |
 | `backup.keepCount` | 10 | 1–1000 | Settings › Backup: the backup folder keeps this many backups. After each new backup, older files named `backup-…zip` are deleted; other files in the folder are never touched. |
 | `backup.restoreDurationToleranceSeconds` | 2 | 0–60 | Restore from backup on another phone: a song not found by path or by folder and file name is matched by title and artist when exactly one such song is within this many seconds of its length. |
 | `backup.maxBackupMegabytes` | 64 | 1–1024 | A backup whose `backup.json` unpacks to more than this is refused as damaged, so a broken file can't fill the phone's memory. |

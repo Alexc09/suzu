@@ -21,14 +21,16 @@ String progressionLine(AppLocalizations l10n, String id, List<KnownProgression> 
 String spokenProgressionLine(AppLocalizations l10n, String id, List<KnownProgression> known) {
   final usual = known.where((progression) => progression.name == id).firstOrNull;
   return spokenProgression(l10n, [
-    for (final step in usual?.steps ?? const <KnownStep>[]) step.semitones,
+    for (final step in usual?.steps ?? const <KnownStep>[]) stepNumber(step.semitones),
   ], progressionName(l10n, id));
 }
 
 /// "1, flat 7, 4, Mixolydian vamp", or only the numbers.
-String spokenProgression(AppLocalizations l10n, Iterable<int> semitones, String? name) => [
-  for (final step in semitones)
-    stepNumber(step).replaceFirst('♭', '${l10n.chordsSpokenPart('flat')} '),
+String spokenProgression(AppLocalizations l10n, Iterable<String> numbers, String? name) => [
+  for (final number in numbers)
+    number
+        .replaceFirst('♭', '${l10n.chordsSpokenPart('flat')} ')
+        .replaceFirst('♯', '${l10n.chordsSpokenPart('sharp')} '),
   ?name,
 ].join(', ');
 

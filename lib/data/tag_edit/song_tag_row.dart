@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../platform/tag_editor_service.dart';
 import '../database/app_database.dart';
+import '../logic/track_number.dart';
 
 /// How several values of one tag show in a song row and in a text field ("A, B").
 const String tagValueJoiner = ', ';
@@ -17,8 +18,13 @@ String? yearOfDate(String? date) => _yearAtStart.firstMatch(date ?? '')?.group(1
 
 /// The song row columns a tag edit changes (title, artist, album, album artist, genre, year and
 /// track number), from the file's editable [tags] after the edit. A song without a title shows
-/// its file name without the extension, as the media store does.
-SongsCompanion songRowFromFileTags(Map<String, List<String>> tags, {required String fileName}) {
+/// its file name without the extension, as the media store does. [disc] is the disc of the song's row
+/// (0: none): the editor does not read or change that tag.
+SongsCompanion songRowFromFileTags(
+  Map<String, List<String>> tags, {
+  required String fileName,
+  int disc = 0,
+}) {
   String joined(String key) => (tags[key] ?? const []).join(tagValueJoiner);
   final title = joined(TagKeys.title);
   final genre = joined(TagKeys.genre);
@@ -33,7 +39,7 @@ SongsCompanion songRowFromFileTags(Map<String, List<String>> tags, {required Str
     albumArtist: Value(joined(TagKeys.albumArtist)),
     genre: Value(genre.isEmpty ? null : genre),
     year: Value(year == null ? null : int.parse(year)),
-    trackNumber: Value(track == null || track == 0 ? null : track),
+    trackNumber: Value(trackNumberOf(disc: disc, track: track)),
   );
 }
 
@@ -52,6 +58,6 @@ Map<String, List<String>> fileTagsFromSongRow(Song song) {
     TagKeys.albumArtist: one(song.albumArtist),
     TagKeys.genre: one(song.genre),
     TagKeys.date: one(song.year?.toString()),
-    TagKeys.trackNumber: one(song.trackNumber?.toString()),
+    TagKeys.trackNumber: one(trackOnDisc(song.trackNumber)?.toString()),
   }..removeWhere((_, values) => values.isEmpty);
 }

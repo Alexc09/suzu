@@ -50,8 +50,7 @@ class AnalysisTimings {
   Duration get total => modelLoad + decode + resampleAndMel + effnet + heads;
 }
 
-/// One song's AI tags made on the phone: the same values the computer's
-/// tagger saves (docs/saved-tags-format.md), with the same names as the
+/// One song's AI tags made on the phone, with the same names as the
 /// `song_analysis` columns. Language, BPM and key come separately ([SongExtras]).
 @immutable
 class SongAnalysisResult {

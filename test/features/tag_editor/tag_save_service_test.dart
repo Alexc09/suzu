@@ -1,6 +1,8 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/tag_editor/tag_draft.dart';
 import 'package:music_player/features/tag_editor/tag_edit_plan.dart';
@@ -116,6 +118,24 @@ void main() {
       [('New album', 2017, null), ('New album', 2017, 2)],
     );
     expect(phone.files.files[1]!['DATE'], ['2017']);
+  });
+
+  test('a new track number keeps the disc of the song, also after Undo', () async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+        'TRACKNUMBER': ['3/12'],
+      },
+    ]);
+    final library = container.read(libraryRepositoryProvider);
+    await library.updateSongRows({ids.single: const SongsCompanion(trackNumber: Value(2003))});
+    Future<int?> saved() async => (await library.songsByIds(ids)).single.trackNumber;
+    final editor = await open(ids);
+    editor.type(TagField.trackNumber, '5');
+    final outcome = await editor.save() as TagSaveDone;
+    expect(await saved(), 2005);
+    await container.read(tagSaveServiceProvider).save(outcome.undo);
+    expect(await saved(), 2003);
   });
 
   test('no backup folder, or one that fails: nothing is written', () async {

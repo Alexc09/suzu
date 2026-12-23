@@ -133,7 +133,7 @@ void main() {
       expect(
         find.text(
           'A mood shows when the AI is at least 70% sure. The strongest of the first four always '
-          'shows.',
+          'shows. A song that is both Sad and Relaxed shows only Sad.',
         ),
         findsOneWidget,
       );

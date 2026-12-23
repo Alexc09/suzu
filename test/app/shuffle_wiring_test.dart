@@ -145,10 +145,7 @@ void main() {
       reason: 'no song is analysed at all, so the library-wide reason shows',
     );
     expect(
-      find.text(
-        'Needs song analysis. No songs are analysed yet. Import saved tags '
-        'in Settings.',
-      ),
+      find.text('Needs song analysis. No songs are analysed yet. Start it in Settings.'),
       findsOneWidget,
     );
     await tester.tap(find.text('Play'));
@@ -158,7 +155,7 @@ void main() {
     expect(h.session.shuffleKind, ShuffleKind.random);
   });
 
-  // Review R2-E10: while the phone analysed its first songs, the sheet said to import saved tags.
+  // Review R2-E10: while the phone analysed its first songs, the sheet said to start it.
   testWidgets('while analysis runs and no song is saved yet, the sheet says analysis has started', (
     tester,
   ) async {
@@ -183,7 +180,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.textContaining('Import saved tags'), findsNothing);
+    expect(find.textContaining('Start it in Settings'), findsNothing);
   });
 
   group('Now playing\'s tap goes round', () {
