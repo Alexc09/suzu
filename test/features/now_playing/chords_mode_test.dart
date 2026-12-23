@@ -82,7 +82,10 @@ void main() {
     kit.service.sendProgress(kit.ids[0], 0.42);
     await kit.settle();
     expect(find.text('Analysing the song with Fast chords…'), findsOneWidget);
-    expect(find.textContaining('Fast chords take a few seconds.'), findsOneWidget);
+    expect(
+      find.textContaining('Fast chords take a few seconds, or some minutes for a very long song.'),
+      findsOneWidget,
+    );
     expect(
       tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value,
       0.42,

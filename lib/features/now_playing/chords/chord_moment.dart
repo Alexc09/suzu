@@ -47,7 +47,6 @@ class ItemName extends StatelessWidget {
     this.noChordColor,
     this.alignment = Alignment.center,
     this.fillsWidth = true,
-    this.isStacked = false,
     this.canShorten = false,
   });
 
@@ -64,9 +63,6 @@ class ItemName extends StatelessWidget {
   final Color? noChordColor;
   final Alignment alignment;
   final bool fillsWidth;
-
-  /// See [ChordNameText.isStacked].
-  final bool isStacked;
 
   /// A small place: a name that would be too small to read leaves something out.
   final bool canShorten;
@@ -94,7 +90,6 @@ class ItemName extends StatelessWidget {
                 size: size,
                 color: color,
                 alignment: alignment,
-                isStacked: isStacked,
                 shorterNames: canShorten ? chords.namesOf(item).skip(1).toList() : const [],
               ),
       ),

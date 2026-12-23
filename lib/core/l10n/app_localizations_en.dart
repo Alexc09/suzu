@@ -9657,7 +9657,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chordsAnalysingText =>
-      'Fast chords take a few seconds. They are saved for this song, so you don’t have to do it again. You can keep listening.';
+      'Fast chords take a few seconds, or some minutes for a very long song. They are saved for this song, so you don’t have to do it again. You can keep listening.';
 
   @override
   String get chordsAnalysingDetailedText =>

@@ -135,8 +135,6 @@ class _BandNow extends StatelessWidget {
             noChordStyle: AppChordsText.bandNoChord,
             color: ChordColors.of(context).text,
             alignment: Alignment.centerLeft,
-            // Beside a neck there is little width.
-            isStacked: !_isPiano && !_isOverview && !_isLandscape,
           ),
         ),
         if (hasSounds && !isSoundsBelow) ...[const SizedBox(height: _soundsGap), sounds],

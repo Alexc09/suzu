@@ -13409,7 +13409,7 @@ abstract class AppLocalizations {
   /// Chords view, under the progress bar.
   ///
   /// In en, this message translates to:
-  /// **'Fast chords take a few seconds. They are saved for this song, so you don’t have to do it again. You can keep listening.'**
+  /// **'Fast chords take a few seconds, or some minutes for a very long song. They are saved for this song, so you don’t have to do it again. You can keep listening.'**
   String get chordsAnalysingText;
 
   /// As chordsAnalysingText, while the detailed chords are worked out.

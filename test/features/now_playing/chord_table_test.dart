@@ -80,6 +80,17 @@ void main() {
     await kit.close();
   });
 
+  testWidgets('the large name of the chord playing is on one line beside the neck', (tester) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    // G m7.
+    await kit.open(chords: usualChords, positionMs: 6000, saved: table);
+    final name = find.descendant(of: find.byType(ChordBand), matching: find.byType(ChordNameText));
+    expect(tester.widget<ChordNameText>(name.first).name.rest, 'm7');
+    expect(find.descendant(of: name.first, matching: find.byType(RichText)), findsOneWidget);
+    await kit.close();
+  });
+
   testWidgets('a tap on a first box jumps to the chord, on another one to that beat', (
     tester,
   ) async {

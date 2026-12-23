@@ -3628,7 +3628,7 @@
   "@chordsAnalysingFast": {"description": "Chords view while the song is analysed with the model Fast."},
   "chordsAnalysingDetailed": "Analysing the song with Detailed chords…",
   "@chordsAnalysingDetailed": {"description": "Chords view while the song is analysed with the model Detailed."},
-  "chordsAnalysingText": "Fast chords take a few seconds. They are saved for this song, so you don’t have to do it again. You can keep listening.",
+  "chordsAnalysingText": "Fast chords take a few seconds, or some minutes for a very long song. They are saved for this song, so you don’t have to do it again. You can keep listening.",
   "@chordsAnalysingText": {"description": "Chords view, under the progress bar."},
   "chordsAnalysingDetailedText": "Detailed chords take about as long as the song. They are saved for this song, so you don’t have to do it again. You can keep listening.",
   "@chordsAnalysingDetailedText": {"description": "As chordsAnalysingText, while the detailed chords are worked out."},
