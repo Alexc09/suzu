@@ -532,13 +532,13 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     );
   }
 
-  /// Adds the rows of the songs of [around] to [rows].
+  /// Adds the rows of the songs of [around] to [rows], without the songs a scan no longer found.
   Future<void> _addRowsOf(SongsAround around, Map<int, Song> rows) async {
     final missing = {..._idsOf(around.before), ..._idsOf(around.upcoming)}
       ..removeWhere(rows.containsKey);
     if (missing.isEmpty) return;
     for (final song in await ref.read(libraryRepositoryProvider).songsByIds(missing)) {
-      rows[song.id] = song;
+      if (!song.isMissing) rows[song.id] = song;
     }
   }
 

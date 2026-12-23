@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
+import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/player_bar/player_controller.dart';
 import 'package:music_player/platform/models.dart';
 
@@ -243,6 +244,13 @@ void main() {
     await h.controller.setShuffle(ShuffleKind.off);
     expect(h.queue, h.session.listSongIds);
     expect(h.queue, unorderedEquals(ids));
+  });
+
+  test('a heard song that a scan no longer found does not come back', () async {
+    await playSong17();
+    await h.container.read(libraryRepositoryProvider).setSongsMissing([ids[0]], isMissing: true);
+    await h.controller.setShuffle(ShuffleKind.random);
+    expect(toCome(), unorderedEquals(list.sublist(1)..remove(list[16])));
   });
 
   test('the mixed queue and the order of its list come back after a restart', () async {
