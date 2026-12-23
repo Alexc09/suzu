@@ -13,8 +13,8 @@ import 'typo_distance.dart';
 /// - romaji also matches as kana ("hotaru" → ほたる), Korean initial consonants match whole
 ///   syllables ("ㅅㄹ" → 사랑), and a Korean last syllable still being typed matches ("사라" or
 ///   "살" → 사랑);
-/// - a word that is nowhere as typed also matches a main field that has other spaces or signs in it
-///   ("hiphop" → Hip Hop, "kpop" → K-pop);
+/// - a word that is nowhere as typed also matches a title or name with other spaces or signs in it
+///   ("hiphop" → Hip Hop, "kpop" → K-pop), but no lyric line: there are too many;
 /// - matches in the main field (title, name, lyric line) get [SearchTuning.titleBonus]; folder
 ///   matches score [SearchTuning.folderWeight] as much.
 /// Results: all words at a word start first, then inside a word, then typo matches; then by
@@ -283,7 +283,7 @@ class FuzzySearchIndex {
     return best;
   }
 
-  /// Adds the docs whose main field has the letters of [word] with other spaces between them.
+  /// Adds the docs whose title or name has the letters of [word] with other spaces between them.
   void _addJoined(
     String word,
     Map<int, List<_WordHit>>? only,
@@ -292,6 +292,7 @@ class FuzzySearchIndex {
     final pattern = joinedPattern(word);
     if (pattern == null) return;
     for (final doc in only?.keys ?? Iterable<int>.generate(_docs.length)) {
+      if (_docs[doc].kind == SearchKind.lyric) continue;
       final match = pattern.firstMatch(_mainTexts[doc]);
       if (match == null) continue;
       best[doc] = _WordHit(

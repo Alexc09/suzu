@@ -44,8 +44,9 @@ class SearchIndex {
   final List<(SearchItem, String)> _entries;
 
   /// Items whose text contains every word of [query] (accents and case
-  /// ignored), or all of it with other spaces and signs: "kpop" is K-pop. Order: all words at a word start first, then matches inside a
-  /// word, then most [SearchItem.count], then text, then key.
+  /// ignored), or all of it with other spaces and signs: "kpop" is K-pop.
+  /// Order: all words at a word start first, then matches inside a word, then
+  /// most [SearchItem.count], then text, then key.
   List<SearchHit> search(String query, {Set<SearchKind>? kinds}) {
     final words = foldForSearch(query)
         .split(RegExp(r'\s+'))
