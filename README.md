@@ -69,7 +69,7 @@ Already have the lyrics? Suzu also shows lyrics that are saved inside the music 
 Want to play a song but don't know its chords? See the chords as the song plays, with shapes for guitar, ukulele, bass or piano. Pick Shapes in Big chord, Cards or Table style, or Overview for just the chord names. The chords follow your speed and pitch, and with a capo they show the shapes you hold. Your phone works them out with one of two models: Fast uses [ChordMini BTC](https://github.com/ptnghia-j/ChordMini) (MIT) for basic chords in seconds, and Detailed uses [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) (code MIT, weights CC BY-NC 4.0) for more chord types and slash chords in a few minutes. The beats come from Essentia, the models run with [ONNX Runtime](https://onnxruntime.ai), and the chords are saved, so each song is analysed only once. You can also work out the chords of all your songs in one go from Settings.
 
 When a song keeps repeating the same few chords, Suzu shows them as numbers that work in any key, with a name when it is a
-well-known one, such as "1-5-6m-4 · Axis progression". It shows under the seek bar and in "Chords of this song". You can
+well-known one, such as "1-5-6-4 · Axis progression". It shows under the seek bar and in "Chords of this song". You can
 filter songs and build smart playlists by named progressions, such as the Royal road or the Axis progression, among the
 songs whose chords have been worked out.
 
