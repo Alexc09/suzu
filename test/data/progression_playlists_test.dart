@@ -84,19 +84,27 @@ void main() {
 
   Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 300));
 
+  /// Waits for what must come, however long a busy computer takes.
+  Future<void> settleUntil(bool Function() hasCome) async {
+    await settle();
+    for (var i = 0; i < 200 && !hasCome(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+  }
+
   test('a waiting song matches neither "is" nor "is not", and both counts say "so far"', () async {
     await create('Is', rule(SmartOp.isAny));
     await create('Is not', rule(SmartOp.isNot));
     container.listen(smartPlaylistSongsProvider, (_, _) {});
-    await settle();
     List<SmartPlaylistSongs> now() => container.read(smartPlaylistSongsProvider).value!;
+    await settleUntil(() => container.read(smartPlaylistSongsProvider).hasValue);
     for (final playlist in now()) {
       expect(playlist.songIds, isEmpty, reason: playlist.playlist.name);
       expect(playlist.soFar, SmartSoFar.progressions);
       expect(playlist.waitingSongCount, 2);
     }
     repository.mayWork.complete();
-    await settle();
+    await settleUntil(() => !now().any((playlist) => playlist.isSoFar));
     expect(
       [for (final playlist in now()) playlist.songIds],
       [
@@ -114,7 +122,7 @@ void main() {
     await settle();
     expect(read, isNull);
     repository.mayWork.complete();
-    await settle();
+    await settleUntil(() => read != null);
     expect(read!.single.songIds, [ids[0]]);
     expect(read!.single.isSoFar, isFalse);
   });
@@ -128,7 +136,7 @@ void main() {
     repository.mayWork.complete();
     List<SmartPlaylistSongs>? read;
     container.listen(_once, (_, next) => read = next.value);
-    await settle();
+    await settleUntil(() => read != null);
     expect(read!.single.songIds, [ids[2]]);
   });
 
@@ -137,21 +145,25 @@ void main() {
     repository
       ..isBroken = true
       ..mayWork.complete();
+    SmartSoFar? soFarOf(AsyncValue<List<SmartPlaylistSongs>> playlists) =>
+        playlists.value?.single.soFar;
     container.listen(smartPlaylistSongsProvider, (_, _) {});
-    await settle();
+    await settleUntil(
+      () => soFarOf(container.read(smartPlaylistSongsProvider)) == SmartSoFar.progressionsFailed,
+    );
     expect(
       container.read(smartPlaylistSongsProvider).value!.single.soFar,
       SmartSoFar.progressionsFailed,
     );
     final runsBefore = repository.runs;
     container.listen(_once, (_, _) {});
-    await settle();
+    await settleUntil(() => container.read(_once).hasValue);
     expect(container.read(_once).value!.single.soFar, SmartSoFar.progressionsFailed);
     expect(repository.runs, runsBefore + 1);
 
     repository.isBroken = false;
     container.invalidate(_once);
-    await settle();
+    await settleUntil(() => container.read(_once).value!.single.songIds.isNotEmpty);
     expect(container.read(_once).value!.single.songIds, [ids[0]]);
   });
 
@@ -163,7 +175,7 @@ void main() {
     );
     var changes = 0;
     container.listen(smartPlaylistSongsProvider, (_, _) => changes++);
-    await settle();
+    await settleUntil(() => container.read(smartPlaylistSongsProvider).hasValue);
     changes = 0;
     await seedChords(db, ids[2], times(12, 'C G Am F'));
     await settle();
