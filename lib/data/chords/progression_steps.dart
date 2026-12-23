@@ -21,8 +21,9 @@ const int _perfectFifth = 7;
 /// From a minor key up to the major key with the same notes: A minor to C major.
 const int _relativeMajor = 3;
 
-/// The note that is 1. The key finder often mixes up a major key and its relative minor; counted like
-/// this, the numbers stay the same. Null: the key is not known.
+/// The note that is 1 for the finder. The key finder often mixes up a major key and its relative minor;
+/// counted like this, the names stay the same. (`SongStepNumbers` has the numbers on the screen.) Null:
+/// the key is not known.
 int? firstNoteOf(ChordTimeline timeline) => switch (timeline.key.root) {
   final root? => pitchClass(root + (timeline.key.isMinor ? _relativeMajor : 0)),
   null => null,

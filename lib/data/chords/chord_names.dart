@@ -22,6 +22,23 @@ class ChordKey {
 
   bool get usesFlats => (isMinor ? _flatMinorKeys : _flatMajorKeys).contains(root);
 
+  /// A song's key tag, such as `Eb major` or `C# minor`; null when it is none.
+  static ChordKey? ofTag(String? musicalKey) {
+    final match = _keyTag.firstMatch(musicalKey ?? '');
+    if (match == null) return null;
+    final sign = switch (match[2]) {
+      '#' => 1,
+      'b' => -1,
+      _ => 0,
+    };
+    return ChordKey(
+      pitchClass(_sharpNames.indexOf(match[1]!) + sign),
+      isMinor: match[3] == 'minor',
+    );
+  }
+
+  static final RegExp _keyTag = RegExp(r'^([A-G])([#b]?) (major|minor)$');
+
   String noteName(int note) => (usesFlats ? _flatNames : _sharpNames)[pitchClass(note)];
 }
 
