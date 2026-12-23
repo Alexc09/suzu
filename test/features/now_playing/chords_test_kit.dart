@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,17 +22,23 @@ import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
+import '../../data/test_kit.dart';
 import 'lyrics_test_kit.dart';
 import 'now_playing_test_kit.dart';
 
 /// A made-up song of 200 s in F major with a beat every half second. Roots and kinds with their
 /// lengths in beats, from the start; a null root is a part without a chord. Then silence.
-SongChords madeUpChords(List<(int?, String, double)> chords, {int keyPitchClass = 5}) {
+SongChords madeUpChords(
+  List<(int?, String, double)> chords, {
+  int keyPitchClass = 5,
+  bool isMinorKey = false,
+}) {
   const beat = Duration(milliseconds: 500);
   var start = Duration.zero;
   return SongChords(
     model: ChordModel.fast,
     keyPitchClass: keyPitchClass,
+    isMinorKey: isMinorKey,
     beats: [for (var i = 0; i < 400; i++) beat * i],
     chords: [
       for (final (root, quality, beats) in chords)
@@ -80,6 +87,7 @@ class ChordsKit {
   ChordsSettings get settings => container.read(chordsSettingsProvider);
 
   /// [chords] are already saved for the first song; null: it is not analysed. [lrc]: its lyrics.
+  /// [keyTag]: the key among its tags.
   Future<void> open({
     SongChords? chords,
     int positionMs = 0,
@@ -90,6 +98,7 @@ class ChordsKit {
     bool disableAnimations = true,
     bool opensChords = true,
     String? lrc,
+    String? keyTag,
   }) async {
     await _lyrics.settings.write({...await _lyrics.settings.read(), ...saved});
     await tester.runAsync(() async {
@@ -98,6 +107,10 @@ class ChordsKit {
       ids = songIds;
       if (chords != null) {
         await ChordsRepository(db, DateTime.now).save(ids[0], chords, songDurationMs: 200000);
+      }
+      if (keyTag != null) {
+        await seedAnalysis(db, ids[0], embedding: arcEmbedding(0));
+        await db.update(db.songAnalysis).write(SongAnalysisCompanion(musicalKey: Value(keyTag)));
       }
     });
     if (lrc != null) {

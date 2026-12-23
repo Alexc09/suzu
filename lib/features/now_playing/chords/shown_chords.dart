@@ -71,9 +71,6 @@ class ShownChords {
         null => const [],
       };
 
-  /// The note that a progression's 1 stands for; null without a key.
-  String? get firstNoteName => switch (firstNoteOf(timeline)) {
-    final first? => key.noteName(first + _heldBy),
-    null => null,
-  };
+  /// The name of a [note] of the song as the hand holds it.
+  String noteName(int note) => key.noteName(note + _heldBy);
 }

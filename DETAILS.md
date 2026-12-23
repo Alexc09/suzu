@@ -307,9 +307,14 @@ the song's saved chords when they are shown; no analysis starts. The rules are s
 is worse than none.
 
 - **Steps of the scale.** Each chord is counted as a step of the major scale. A minor key is counted from the major key
-  with the same notes (A minor as C major), because the key finder often mixes the two up; this way the numbers stay
+  with the same notes (A minor as C major), because the key finder often mixes the two up; this way the names stay
   the same. Without a key nothing shows. The same chord again with another bass or a 7th is one step, and a chord
   shorter than 1 beat (`shortestChordBeats`) counts as part of the chord before it.
+- **Numbers on the screen** (`progression_numbers.dart`). They count from the key that Song info shows, also after the
+  user corrected it; without one, from the key found with the chords. In a minor key 1 is its own first note and the
+  steps are those of the natural minor scale: Cm–A♭–E♭–B♭ in C minor is 1-6-3-7, and an A major chord there is ♯6. In a
+  minor key a loop is written from 1 where its name allows that start. A corrected key changes neither the names nor
+  which loops show. Lists that belong to no song (Filter songs, smart playlist rules) keep the major numbers.
 - **Loops.** A loop has 3 to 8 chords. It counts where it goes round at least twice in a row, with at most one wrong,
   missing or extra chord a round.
 - **Enough of the song.** One loop shows when it covers at least 45% of the song's time with chords (`minShare`). When

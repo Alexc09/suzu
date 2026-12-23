@@ -22,7 +22,8 @@ class ChordProgressionLine extends ConsumerWidget {
     final progression = ref.watch(
       playingChordStartProvider(songId).select((start) => start == null ? null : times?.at(start)),
     );
-    if (progression == null) return const SizedBox.shrink();
+    final stepNumbers = ref.watch(songStepNumbersProvider(songId));
+    if (progression == null || stepNumbers == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final style = Theme.of(
       context,
@@ -30,12 +31,12 @@ class ChordProgressionLine extends ConsumerWidget {
     return _FirstThatFits(
       children: [
         // The screen reader says the name in both.
-        for (final text in {progression.line(l10n), progression.numbers})
+        for (final text in {progression.line(l10n, stepNumbers), progression.numbers(stepNumbers)})
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             child: Text(
               text,
-              semanticsLabel: progression.spoken(l10n),
+              semanticsLabel: progression.spoken(l10n, stepNumbers),
               maxLines: 1,
               softWrap: false,
               style: style,
