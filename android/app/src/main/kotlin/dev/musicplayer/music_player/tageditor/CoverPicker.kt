@@ -4,6 +4,10 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.os.ext.SdkExtensions
@@ -14,14 +18,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import kotlin.coroutines.resume
 
 /**
  * "Choose an image…" in the tag editor: Android's photo picker (ACTION_PICK_IMAGES where the
  * phone has it, else the system image chooser), then the picked image as a front cover. JPEG
  * and PNG up to [CoverImageRules.MAX_SIDE_PX] are kept byte for byte; anything else (HEIC,
- * WebP, a large photo) is scaled down and saved as JPEG, which every format (MP4 `covr` too)
- * can hold. The activity forwards onActivityResult here.
+ * WebP, a large photo, one stored on its side) is scaled down, turned as its Exif orientation says
+ * and saved as JPEG, which every format (MP4 `covr` too) can hold. The activity forwards onActivityResult here.
  */
 class CoverPicker(private val activity: Activity) {
     private var pendingPick: CancellableContinuation<Uri?>? = null
@@ -63,7 +68,8 @@ class CoverPicker(private val activity: Activity) {
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         val mimeType = bounds.outMimeType ?: resolver.getType(uri) ?: return null
-        if (CoverImageRules.isKeptAsIs(mimeType, bounds.outWidth, bounds.outHeight)) {
+        val turn = CoverImageRules.turnOf(orientationOf(bytes))
+        if (turn == null && CoverImageRules.isKeptAsIs(mimeType, bounds.outWidth, bounds.outHeight)) {
             return CoverPicture(bytes, mimeType)
         }
         val options = BitmapFactory.Options().apply {
@@ -72,9 +78,27 @@ class CoverPicker(private val activity: Activity) {
         val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
         val (width, height) = CoverImageRules.scaledSize(decoded.width, decoded.height)
         val scaled = Bitmap.createScaledBitmap(decoded, width, height, true)
+        val upright = if (turn == null) scaled else Bitmap.createBitmap(scaled, 0, 0, width, height, turn, true)
         val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, CoverImageRules.JPEG_QUALITY, out)
+        onWhite(upright).compress(Bitmap.CompressFormat.JPEG, CoverImageRules.JPEG_QUALITY, out)
         return CoverPicture(out.toByteArray(), "image/jpeg")
+    }
+
+    /** BitmapFactory gives the picture as it is stored, whatever this says. */
+    private fun orientationOf(bytes: ByteArray): Int = try {
+        ExifInterface(bytes.inputStream())
+            .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+    } catch (e: IOException) {
+        ExifInterface.ORIENTATION_NORMAL // No Exif in this kind of image.
+    }
+
+    /** JPEG has no transparency: without this, the transparent parts become black. */
+    private fun onWhite(picture: Bitmap): Bitmap {
+        if (!picture.hasAlpha()) return picture
+        return Bitmap.createBitmap(picture.width, picture.height, Bitmap.Config.ARGB_8888).also {
+            it.eraseColor(Color.WHITE)
+            Canvas(it).drawBitmap(picture, 0f, 0f, null)
+        }
     }
 
     private companion object {
@@ -93,6 +117,24 @@ object CoverImageRules {
 
     fun isKeptAsIs(mimeType: String, width: Int, height: Int): Boolean =
         mimeType in KEPT_TYPES && maxOf(width, height) <= MAX_SIDE_PX
+
+    /** How to turn and mirror a picture stored with this Exif [orientation]; null when it is upright. */
+    fun turnOf(orientation: Int): Matrix? {
+        val (degrees, isMirrored) = when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> 0f to true
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f to false
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> 180f to true
+            ExifInterface.ORIENTATION_TRANSPOSE -> 90f to true
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f to false
+            ExifInterface.ORIENTATION_TRANSVERSE -> 270f to true
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f to false
+            else -> return null
+        }
+        return Matrix().apply {
+            setRotate(degrees)
+            if (isMirrored) postScale(-1f, 1f)
+        }
+    }
 
     /** The largest power of two that still decodes at least [MAX_SIDE_PX] on the long side. */
     fun sampleSize(width: Int, height: Int): Int {

@@ -108,15 +108,21 @@ class ChordAnalysisController extends Notifier<Map<ChordJob, ChordJobState>> {
     }
   }
 
-  /// Returns the song's length that was saved with the chords.
-  Future<int> _save(ChordJob job, SongChords result) async {
+  /// Returns the length of the song that the chords are for.
+  Future<int> _save(ChordJob job, SongChords result) {
     final startMs = _songDurationsMs.remove(job) ?? 0;
-    // Not known when it started: it may be by now.
-    final durationMs = startMs > 0
-        ? startMs
-        : (await ref.read(libraryRepositoryProvider).songsByIds([job.songId])).single.durationMs;
-    await ref.read(chordsRepositoryProvider).save(job.songId, result, songDurationMs: durationMs);
-    return durationMs;
+    final library = ref.read(libraryRepositoryProvider);
+    final chords = ref.read(chordsRepositoryProvider);
+    // One transaction, so no trim comes between the look at the length and the save.
+    return ref.read(databaseProvider).transaction(() async {
+      final nowMs = (await library.songsByIds([job.songId])).single.durationMs;
+      // Trimmed since the start: these are the uncut song's chords, however short the cut.
+      if (startMs > 0 && nowMs > 0 && nowMs != startMs) return startMs;
+      // Not known when it started: it may be by now.
+      final durationMs = startMs > 0 ? startMs : nowMs;
+      await chords.save(job.songId, result, songDurationMs: durationMs);
+      return durationMs;
+    });
   }
 
   /// The screen says that it failed and offers to try again; the log says why.

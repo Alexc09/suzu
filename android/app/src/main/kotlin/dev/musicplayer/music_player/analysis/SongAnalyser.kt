@@ -169,6 +169,7 @@ class SongAnalyser(
             val needsWindow = window?.isComplete == false
             val again = if ((needsClip && clipKeeper?.clip() == null) || needsWindow) {
                 // The declared length was missing or wrong: decode again, now knowing it.
+                if (needsWindow) window.release()
                 decodeAgain(uri, samples16k.takeIf { needsClip }, window?.receivedFrames?.takeIf { needsWindow })
             } else {
                 null

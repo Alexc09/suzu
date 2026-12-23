@@ -6,17 +6,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/trim/song_trim_steps.dart';
 import 'package:music_player/app/wiring/song_loudness_sync.dart';
+import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/queries/library_chords_queries.dart';
 import 'package:music_player/features/player_bar/song_queue_items.dart';
 import 'package:music_player/features/trim_song/trim_selection.dart';
 import 'package:music_player/features/trim_song/trim_view_model.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/fake_trim_service.dart';
+import 'package:music_player/platform/models.dart' show ChordModel;
 import 'package:music_player/platform/providers.dart';
 import 'package:music_player/platform/trim_service.dart';
 
+import '../../data/chords/library_progressions_kit.dart';
 import '../../data/test_kit.dart';
 
 void main() {
@@ -201,4 +205,27 @@ void main() {
       expect(await db.analysisQueries.presentMediaStoreIdsNeedingLoudness(1), contains(1));
     },
   );
+
+  for (final cutMs in [100, 900, 2000]) {
+    test('after a cut of $cutMs ms the chords and their progressions are gone', () async {
+      for (final id in ids) {
+        for (final model in ChordModel.values) {
+          await seedChords(db, id, 'C G Am F C G Am F', model: model);
+        }
+      }
+      await container.read(libraryProgressionsRepositoryProvider).bringUpToDate();
+      Future<Set<int>> withProgressions() async => {
+        for (final row in await db.select(db.songProgressionResults).get()) row.songId,
+      };
+      expect(await withProgressions(), ids.toSet());
+      await steps().afterTrim(
+        ids[0],
+        TrimOutcome(durationMs: 200000 - cutMs, sizeBytes: 3000000, dateModifiedSec: 1700000500),
+      );
+      final left = {for (final row in await db.select(db.songChordResults).get()) row.songId};
+      expect(left, {ids[1]});
+      expect(await withProgressions(), {ids[1]});
+      expect((await db.songsWithChordModels()).first.models, isEmpty);
+    });
+  }
 }

@@ -134,6 +134,18 @@ data class PlayerWidgetContent(
     }
 }
 
+/** What a widget is painted with while the phone is light ([day]) and dark ([night]). */
+data class WidgetColours(val day: ExtrasColours, val night: ExtrasColours) {
+    companion object {
+        /** The app's [light] and [dark] colours under its theme setting: only one follows the phone. */
+        fun of(light: ExtrasColours, dark: ExtrasColours, mode: ExtrasThemeMode): WidgetColours = when (mode) {
+            ExtrasThemeMode.LIGHT -> WidgetColours(light, light)
+            ExtrasThemeMode.DARK -> WidgetColours(dark, dark)
+            ExtrasThemeMode.SYSTEM -> WidgetColours(light, dark)
+        }
+    }
+}
+
 /** Builds a widget's RemoteViews from its [PlayerWidgetContent]. */
 class PlayerWidgetViews(
     private val context: Context,
@@ -143,7 +155,7 @@ class PlayerWidgetViews(
     fun build(
         size: PlayerWidgetSize,
         state: PlayerWidgetState,
-        colours: ExtrasColours,
+        colours: WidgetColours,
         cover: Bitmap?,
     ): RemoteViews {
         val content = PlayerWidgetContent.of(size, state, hasCover = cover != null, words)
@@ -192,45 +204,51 @@ class PlayerWidgetViews(
     private fun visibleIf(isShown: Boolean) = if (isShown) View.VISIBLE else View.GONE
 
     /** The app's colours: card `--sc`, text `--on` / `--muted`, play `--primary`, tile `--sec`. */
-    private fun paint(views: RemoteViews, size: PlayerWidgetSize, colours: ExtrasColours) {
-        views.setInt(R.id.widget_background, "setColorFilter", colours.surfaceContainer)
-        views.setTextColor(R.id.widget_title, colours.onSurface)
-        views.setTextColor(R.id.widget_artist, colours.onSurfaceVariant)
-        views.setInt(R.id.widget_cover_tile, "setColorFilter", colours.secondaryContainer)
-        views.setInt(R.id.widget_cover_icon, "setColorFilter", colours.onSecondaryContainer)
-        views.setInt(R.id.widget_play_background, "setColorFilter", colours.primary)
-        views.setInt(R.id.widget_play_icon, "setColorFilter", colours.onPrimary)
-        views.setInt(R.id.widget_next, "setColorFilter", colours.onSurface)
+    private fun paint(views: RemoteViews, size: PlayerWidgetSize, colours: WidgetColours) {
+        tint(views, R.id.widget_background, colours) { it.surfaceContainer }
+        colour(views, R.id.widget_title, "setTextColor", colours) { it.onSurface }
+        colour(views, R.id.widget_artist, "setTextColor", colours) { it.onSurfaceVariant }
+        tint(views, R.id.widget_cover_tile, colours) { it.secondaryContainer }
+        tint(views, R.id.widget_cover_icon, colours) { it.onSecondaryContainer }
+        tint(views, R.id.widget_play_background, colours) { it.primary }
+        tint(views, R.id.widget_play_icon, colours) { it.onPrimary }
+        tint(views, R.id.widget_next, colours) { it.onSurface }
         if (size == PlayerWidgetSize.LARGE) {
-            views.setInt(R.id.widget_previous, "setColorFilter", colours.onSurface)
-            views.setInt(R.id.widget_like, "setColorFilter", colours.onSurface)
+            tint(views, R.id.widget_previous, colours) { it.onSurface }
+            tint(views, R.id.widget_like, colours) { it.onSurface }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                views.setColorStateList(R.id.widget_progress, "setProgressTintList", ColorStateList.valueOf(colours.primary))
-                views.setColorStateList(
+                fun bar(method: String, of: (ExtrasColours) -> Int) = views.setColorStateList(
                     R.id.widget_progress,
-                    "setProgressBackgroundTintList",
-                    ColorStateList.valueOf(colours.surfaceContainerHigh),
+                    method,
+                    ColorStateList.valueOf(of(colours.day)),
+                    ColorStateList.valueOf(of(colours.night)),
                 )
+                bar("setProgressTintList") { it.primary }
+                bar("setProgressBackgroundTintList") { it.surfaceContainerHigh }
             }
+        }
+    }
+
+    private fun tint(views: RemoteViews, id: Int, colours: WidgetColours, of: (ExtrasColours) -> Int) =
+        colour(views, id, "setColorFilter", colours, of)
+
+    /**
+     * From Android 12 the widget holds both colours, and the home screen takes the one that fits, also
+     * while the app is closed. Before, it holds the one for now ([PlayerWidgetUpdater] draws again).
+     */
+    private fun colour(views: RemoteViews, id: Int, method: String, colours: WidgetColours, of: (ExtrasColours) -> Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setColorInt(id, method, of(colours.day), of(colours.night))
+        } else {
+            views.setInt(id, method, of(if (isNight(context.resources.configuration)) colours.night else colours.day))
         }
     }
 
     private fun dpToPx(dp: Int): Int = (dp * context.resources.displayMetrics.density).toInt()
 
     companion object {
-        /** The colours for the home screen now: the app's theme setting, else the phone's dark mode. */
-        fun coloursFor(
-            context: Context,
-            colours: Pair<ExtrasColours, ExtrasColours>,
-            mode: ExtrasThemeMode,
-        ): ExtrasColours = if (isDark(context, mode)) colours.second else colours.first
-
-        fun isDark(context: Context, mode: ExtrasThemeMode): Boolean = when (mode) {
-            ExtrasThemeMode.LIGHT -> false
-            ExtrasThemeMode.DARK -> true
-            ExtrasThemeMode.SYSTEM ->
-                context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        }
+        fun isNight(configuration: Configuration): Boolean =
+            configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
         /** [source] cropped to a [sizePx] square with [radiusPx] corners (RemoteViews can't clip). */
         fun roundedCorners(source: Bitmap, sizePx: Int, radiusPx: Int): Bitmap {

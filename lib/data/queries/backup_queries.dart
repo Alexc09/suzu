@@ -341,17 +341,21 @@ extension BackupQueries on AppDatabase {
     plays,
   ) async {
     if (plays.isEmpty) return const [];
-    // Plays from before the playback service gave keys: matched by song and start instead.
+    // Plays from before the playback service gave keys: matched by song and start instead. In
+    // milliseconds: the database gives local times and a backup file UTC, which are never equal.
     final keylessQuery = selectOnly(playEvents)
       ..addColumns([playEvents.songId, playEvents.startedAt])
       ..where(playEvents.playKey.isNull());
     final keyless = {
       for (final row in await keylessQuery.get())
-        (row.read(playEvents.songId)!, row.read(playEvents.startedAt)!),
+        (row.read(playEvents.songId)!, row.read(playEvents.startedAt)!.millisecondsSinceEpoch),
     };
     final added = <int>[];
     for (final play in plays) {
-      if (play.playKey == null && !keyless.add((play.songId, play.startedAt))) continue;
+      if (play.playKey == null &&
+          !keyless.add((play.songId, play.startedAt.millisecondsSinceEpoch))) {
+        continue;
+      }
       final row = await into(playEvents).insertReturningOrNull(
         PlayEventsCompanion.insert(
           songId: play.songId,

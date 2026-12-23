@@ -24,6 +24,7 @@ import '../wiring/song_loudness_sync.dart';
 ///   Imported tags keep their BPM/key, as fill-ins never touch them; their loudness is measured.
 /// - The old loudness goes, also from the player, before it reads the new file: it was the whole
 ///   song's, and with the analysis off nothing would ever correct it.
+/// - The saved chords go: their times are the uncut song's.
 /// - The song's row gets the new length, size and date at once, so lists and the queue show the
 ///   new length before the next scan (that row change also wakes the analysis job's queueing).
 /// - A player still on the song reads the new file.
@@ -43,17 +44,22 @@ class SongTrimSteps {
     ], isSoundSame: false);
     await db.analysisQueries.updateAll({songId: trimmedSongAnalysis});
     await _ref.read(songLoudnessSyncProvider).send();
-    await _ref.read(libraryRepositoryProvider).updateSongRows({
-      songId: SongsCompanion(
-        durationMs: Value(outcome.durationMs),
-        guessedDurationMs: Value(
-          guessedLengthOf(androidMs: outcome.androidDurationMs, decodedMs: outcome.durationMs),
+    // Together: the run over all songs looks again when the row changes, and must not find the old
+    // chords then.
+    await db.transaction(() async {
+      await db.chordQueries.deleteOf(songId);
+      await _ref.read(libraryRepositoryProvider).updateSongRows({
+        songId: SongsCompanion(
+          durationMs: Value(outcome.durationMs),
+          guessedDurationMs: Value(
+            guessedLengthOf(androidMs: outcome.androidDurationMs, decodedMs: outcome.durationMs),
+          ),
+          sizeBytes: outcome.sizeBytes > 0 ? Value(outcome.sizeBytes) : const Value.absent(),
+          dateModifiedSec: outcome.dateModifiedSec > 0
+              ? Value(outcome.dateModifiedSec)
+              : const Value.absent(),
         ),
-        sizeBytes: outcome.sizeBytes > 0 ? Value(outcome.sizeBytes) : const Value.absent(),
-        dateModifiedSec: outcome.dateModifiedSec > 0
-            ? Value(outcome.dateModifiedSec)
-            : const Value.absent(),
-      ),
+      });
     });
     await _ref.read(playingFileReleaseProvider).reload({songId});
   }

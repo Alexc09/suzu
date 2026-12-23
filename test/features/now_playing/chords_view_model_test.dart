@@ -309,6 +309,19 @@ void main() {
     });
   });
 
+  test('chords worked out from the file before a short trim are not saved', () async {
+    await analyse();
+    await db.customUpdate('UPDATE songs SET duration_ms = duration_ms - 900', updates: {db.songs});
+    service.finish(songId, _chords());
+    await settle();
+    expect(await db.select(db.songChordResults).get(), isEmpty);
+    expect(view(), isA<ChordsNotAnalysed>());
+    await analyse();
+    service.finish(songId, _chords());
+    await settle();
+    expect(view(), isA<ChordsReady>());
+  });
+
   test('chords of a trimmed song or an older model version no longer count', () async {
     await analyse();
     service.finish(songId, _chords());

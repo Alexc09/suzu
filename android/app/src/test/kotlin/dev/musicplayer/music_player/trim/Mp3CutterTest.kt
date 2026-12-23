@@ -23,7 +23,7 @@ class Mp3CutterTest {
     private val trailingId3v1 = TestMp3.id3v1("Made-up")
 
     private fun cut(bytes: ByteArray, startMs: Long, endMs: Long?): Pair<ByteArray, Long> {
-        val source = temp.newFile("in.mp3").apply { writeBytes(bytes) }
+        val source = File(temp.root, "in.mp3").apply { writeBytes(bytes) }
         val target = File(temp.root, "out.mp3")
         val durationMs = Mp3Cutter().cut(source, target, TrimRange(startMs, endMs)).durationMs
         return target.readBytes() to durationMs
@@ -120,6 +120,18 @@ class Mp3CutterTest {
         // No VBRI left, and the header frame has no CRC.
         assertNull(Regex("VBRI").find(String(out, Charsets.ISO_8859_1)))
         assertEquals(0xFB, out[1].toInt() and 0xFF)
+    }
+
+    /** Both ends go to the nearest frame, which may leave less than the second the page allows. */
+    @Test
+    fun keepsExactlyOneSecondWhereverItStarts() {
+        val songMs = frameCount * 1152 * 1000L / 44100
+        for (startMs in 0..songMs - 1000 step 100) {
+            val (_, durationMs) = cut(song(), startMs, startMs + 1000)
+            assertTrue("from $startMs ms: $durationMs ms", durationMs in 950..1027)
+        }
+        val (_, untilTheEndMs) = cut(TestMp3.frames(frameCount), songMs - 1000, null)
+        assertTrue("$untilTheEndMs ms", untilTheEndMs in 1000..1027)
     }
 
     @Test

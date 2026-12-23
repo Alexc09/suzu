@@ -42,12 +42,16 @@ class Mp3Cutter : SongCutter {
             }
             val delay = lame?.delay ?: 0
             val frameCount = layout.frameCount
-            val startFrame = when (range.startMs) {
+            var startFrame = when (range.startMs) {
                 0L -> 0
                 else -> frameAt(range.startMs, delay).coerceIn(0, frameCount)
             }
-            val endFrame = (range.endMs?.let { frameAt(it, delay + DECODER_DELAY) } ?: frameCount)
+            var endFrame = (range.endMs?.let { frameAt(it, delay + DECODER_DELAY) } ?: frameCount)
                 .coerceIn(startFrame, frameCount)
+            // Both ends may have moved inwards: keep one frame more rather than refuse a 1 s part.
+            if (layout.durationMsOf(endFrame - startFrame) < TrimRange.MIN_KEPT_MS) {
+                if (endFrame < frameCount) endFrame++ else if (startFrame > 0) startFrame--
+            }
             val keptFrames = endFrame - startFrame
             val durationMs = layout.durationMsOf(keptFrames)
             if (durationMs < TrimRange.MIN_KEPT_MS) throw TrimTooShortException()
@@ -73,7 +77,8 @@ class Mp3Cutter : SongCutter {
                 out.flush()
                 out.fd.sync()
             }
-            // Each end lands on the nearest frame edge: at most half a frame away.
+            // Each end lands on the nearest frame edge, at most half a frame away, or the part is less
+            // than one frame longer than asked.
             return CutLength(
                 playedMs(layout, if (carrier == null) keptFrames else keptFrames + 1, header),
                 precisionMs = layout.durationMsOf(1) + 1,

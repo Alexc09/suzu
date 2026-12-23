@@ -121,6 +121,22 @@ void main() {
   late FakeSongRescueService rescue;
   late int id;
 
+  /// Chords that fit the cut song.
+  Future<void> saveChords() async {
+    await phone.db
+        .into(phone.db.songChordResults)
+        .insert(
+          SongChordResultsCompanion.insert(
+            songId: id,
+            model: ChordModel.fast,
+            modelVersion: 1,
+            songDurationMs: _cutMs,
+            chordsJson: '{}',
+            analysedAt: DateTime(2026, 12, 22),
+          ),
+        );
+  }
+
   setUp(() async {
     phone = TagEditorPhone();
     addTearDown(phone.db.close);
@@ -143,18 +159,7 @@ void main() {
       ),
     ])).single;
     await seedAnalysis(phone.db, id, embedding: Float32List(8)); // imported tags
-    await phone.db
-        .into(phone.db.songChordResults)
-        .insert(
-          SongChordResultsCompanion.insert(
-            songId: id,
-            model: ChordModel.fast,
-            modelVersion: 1,
-            songDurationMs: _cutMs,
-            chordsJson: '{}',
-            analysedAt: DateTime(2026, 12, 22),
-          ),
-        );
+    await saveChords();
     await phone.db
         .into(phone.db.labelFixes)
         .insert(
@@ -205,6 +210,7 @@ void main() {
     (await row()).durationMs,
   );
   const whole = (true, true, true, _cutMs);
+  const wholeWithoutChords = (true, false, true, _cutMs);
 
   /// Cuts 3 s off on the Trim song page.
   Future<void> cut(ProviderContainer app, {bool isEndedAfterCut = false}) async {
@@ -215,6 +221,10 @@ void main() {
     final save = trim.save();
     isEndedAfterCut ? unawaited(save) : await save;
     await pumpEventQueue();
+    if (!isEndedAfterCut) {
+      expect(await phone.db.select(phone.db.songChordResults).get(), isEmpty);
+      await saveChords(); // The user has the cut song analysed.
+    }
     mediaStore.put(durationMs: _cutGuessMs, sizeBytes: _cutBytes, dateModifiedSec: _cutSec);
   }
 
@@ -341,7 +351,8 @@ void main() {
       });
       final app = await open();
       await scan(app);
-      expect(await song(), whole);
+      expect(await song(), wholeWithoutChords);
+      await saveChords();
       expect((await phone.db.analysisQueries.analysisFor(id))!.loudnessVersion, 0);
       expect(await notes().read(), isEmpty);
       mediaStore.put(
@@ -387,7 +398,7 @@ void main() {
     expect(await song(), whole);
     mediaStore.put(durationMs: _cutGuessMs, sizeBytes: _cutBytes, dateModifiedSec: _cutSec);
     await scan(app);
-    expect(await song(), whole);
+    expect(await song(), wholeWithoutChords);
     expect(await UnfinishedTrimsStore(KeyValueSettings(phone.store)).read(), isEmpty);
   });
 

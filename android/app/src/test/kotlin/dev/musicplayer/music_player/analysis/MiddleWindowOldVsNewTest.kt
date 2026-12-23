@@ -110,6 +110,30 @@ class MiddleWindowOldVsNewTest {
         return OldMiddleWindow(RATE, first.receivedFrames).also(::decodeInto).samples()
     }
 
+    /** Length from the first frame's bitrate, 32 kbps for silence, in a file of changing bitrate. */
+    @Test
+    fun aSongDeclaredFarTooLongIsDecodedAgainWithItsRealLength() {
+        val frames = 240L * RATE
+        for (declaredSeconds in listOf(785L, 1847L)) {
+            val recording = Recording()
+            val decoder = RampDecoder(frames, declaredSeconds * RATE)
+            val song = SongAnalyser(decoder, lazy { error("No tags wanted") }, tempoKeyDetector = recording)
+                .analyse(uri, setOf(SongPart.TEMPO_KEY))
+            val whole = FloatArray(frames.toInt()) { sampleAt(it.toLong()) }
+            assertArrayEquals("declared $declaredSeconds s", whole, recording.window, 0f)
+            assertEquals(2, decoder.decodeCount)
+            assertEquals(emptyMap<SongPart, String>(), song.failedParts)
+        }
+    }
+
+    @Test
+    fun aLongSongAFewSamplesShorterThanDeclaredIsDecodedOnce() {
+        val decoder = RampDecoder(600L * RATE + 100, 601L * RATE)
+        SongAnalyser(decoder, lazy { error("No tags wanted") }, tempoKeyDetector = Recording())
+            .analyse(uri, setOf(SongPart.TEMPO_KEY))
+        assertEquals(1, decoder.decodeCount)
+    }
+
     @Test
     fun theDetectorGetsTheSameSamplesAsBeforeTheFix() {
         val seconds = RATE.toLong()

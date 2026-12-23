@@ -10,7 +10,8 @@ import 'long_song_chords.dart';
 /// an older result then count as not analysed.
 const Map<ChordModel, int> chordModelVersions = {ChordModel.fast: 1, ChordModel.detailed: 1};
 
-/// A rescan can read the same file's length a little differently; a trim changes it by more.
+/// A rescan can read the same file's length a little differently. A trim may change it by no more
+/// than that, so it deletes the song's chords itself.
 const int _sameLengthToleranceMs = 1000;
 
 /// Whether saved chords still count: made by this version of [model], for a song as long as it is

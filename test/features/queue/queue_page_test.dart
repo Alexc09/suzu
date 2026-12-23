@@ -1,13 +1,17 @@
+import 'dart:math' show Random;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/widgets/playing_indicator.dart';
+import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/queue/queue_now_playing_card.dart';
 import 'package:music_player/features/queue/queue_page.dart';
 
 import '../../core/ui_test_kit.dart';
+import '../../data/test_kit.dart' show axisEmbedding, seedAnalysis;
 import '../delete_test_kit.dart';
 import '../player_bar/player_test_kit.dart';
 import 'queue_test_kit.dart';
@@ -194,6 +198,40 @@ void main() {
     expect(h.queue.toSet(), h.songIds.toSet());
     expect(find.text('Shuffle is on'), findsOneWidget);
   });
+
+  for (final (name, analysedFrom, isBroken, message) in [
+    ('adds songs', 0, false, null),
+    (
+      'says that nothing sounds close to a song without AI results',
+      1,
+      false,
+      'No other songs in your library sound close to this one yet.',
+    ),
+    ('says that the search failed', 0, true, "Couldn't find songs like this one. Try again later."),
+  ]) {
+    testWidgets('Play more like this in the empty queue $name', (tester) async {
+      final h = await showQueue(
+        tester,
+        play: (h) async {
+          final db = h.container.read(databaseProvider);
+          await db.customStatement('DELETE FROM song_analysis');
+          for (final (i, id) in h.songIds.indexed.skip(analysedFrom)) {
+            await seedAnalysis(db, id, embedding: axisEmbedding(0, Random(i)));
+          }
+          await h.controller.playSongs([h.songIds[0]], listName: 'Rainy Day Mix');
+          if (isBroken) await db.customStatement('ALTER TABLE play_events RENAME TO gone');
+        },
+      );
+      await tester.tap(find.text('Play more like this'));
+      // The search runs in a background isolate.
+      for (var i = 0; i < 100 && h.queue.length == 1; i++) {
+        if (message != null && find.text(message).evaluate().isNotEmpty) break;
+        await settle(tester);
+      }
+      expect(h.queue.length > 1, message == null);
+      if (message != null) expect(find.text(message), findsOneWidget);
+    });
+  }
 
   testWidgets('with AI off, the empty queue has no Play more like this', (tester) async {
     await showQueue(
