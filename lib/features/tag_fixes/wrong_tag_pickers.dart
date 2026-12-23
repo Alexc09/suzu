@@ -138,7 +138,9 @@ class _SearchPickerState extends State<_SearchPicker> {
         ],
         Semantics(
           liveRegion: true,
-          child: rows.shown.isEmpty
+          child: rows.shown.isEmpty && typed.isEmpty
+              ? null // Nothing to suggest yet; the search box says what to type.
+              : rows.shown.isEmpty
               ? Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xl,

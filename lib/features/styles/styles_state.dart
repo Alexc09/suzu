@@ -120,11 +120,20 @@ class StylesState {
   bool isHidden(LabelKey key) => hiddenFixIdsByLabel.containsKey(key);
   int countOf(LabelKey key) => countByLabel[key] ?? 0;
 
-  /// Labels with songs of [kind], not hidden, most songs first, then name.
+  /// Labels of [kind], not hidden, most songs first, then name: those with songs, and those the
+  /// user took every song out of, so the page that puts them back can still be opened.
   List<LabelWithCount> visible(LabelKind kind) => sortByCount([
-    for (final entry in countByLabel.entries)
-      if (entry.key.kind == kind && !isHidden(entry.key)) LabelWithCount(entry.key, entry.value),
+    for (final key in {...countByLabel.keys, ...removedByLabel.keys.where(_hasName)})
+      if (key.kind == kind && !isHidden(key)) LabelWithCount(key, countOf(key)),
   ]);
+
+  /// Whether this app knows [key]: a backup from a newer version may name another mood or
+  /// instrument.
+  static bool _hasName(LabelKey key) => switch (key.kind) {
+    LabelKind.style || LabelKind.language => true,
+    LabelKind.mood => key.mood != null,
+    LabelKind.instrument => key.instrumentTag != null,
+  };
 
   /// Song ids under [key] after the user's fixes, by id.
   List<int> songIdsOf(LabelKey key) => switch (key.kind) {

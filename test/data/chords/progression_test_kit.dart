@@ -59,3 +59,8 @@ bool isOutsideKey(ChordTimeline timeline) =>
     repeatsOnlyOutsideKey(timeline, known: _known, tuning: const ChordProgressionTuning());
 
 String times(int count, String chords) => List.filled(count, chords).join(' ');
+
+extension FinderNumbers on FoundProgression {
+  /// "1-6-2-5" as the finder counts: on the major scale, a minor key from its relative major.
+  String get numbers => steps.map((step) => stepNumber(step.semitones)).join('-');
+}

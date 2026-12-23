@@ -6,7 +6,6 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
-import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 
@@ -19,7 +18,6 @@ import 'backup/backup_settings_group.dart';
 import 'battery_helper/battery_helper_page.dart';
 import 'delete_without_asking/delete_without_asking_row.dart';
 import 'app_settings_view_model.dart';
-import 'import_result_sheet.dart';
 import 'look_section.dart';
 import 'open_source_sheet.dart';
 import 'reanalyse_sheet.dart';
@@ -27,7 +25,6 @@ import 'car_section.dart';
 import 'chords_section.dart';
 import 'lyrics_section.dart';
 import 'playback/playback_settings_row.dart';
-import 'saved_tags_import_view_model.dart';
 import 'settings_ports.dart';
 import 'whats_new/whats_new_row.dart';
 import '../../core/widgets/settings_group.dart';
@@ -82,7 +79,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    ref.listen(savedTagsImportProvider, (_, next) => _onImportChanged(context, ref, next));
     return TabPageScaffold(
       title: l10n.pageSettings,
       hasAppButtons: false,
@@ -125,29 +121,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         const SliverToBoxAdapter(child: EssentiaCredit()),
       ],
     );
-  }
-
-  void _onImportChanged(BuildContext context, WidgetRef ref, SavedTagsImportState state) {
-    final l10n = AppLocalizations.of(context);
-    switch (state) {
-      case SavedTagsImportDone(:final report):
-        ref.read(savedTagsImportProvider.notifier).dismissResult();
-        showAppBottomSheet<void>(
-          context: context,
-          builder: (_) => ImportResultSheet(report: report),
-        );
-      case SavedTagsImportFailed(:final problem):
-        ref.read(savedTagsImportProvider.notifier).dismissResult();
-        showAppSnackBar(
-          context,
-          message: switch (problem) {
-            SavedTagsImportProblem.notATagsFile => l10n.settingsImportNotTagsFile,
-            SavedTagsImportProblem.unreadable => l10n.settingsImportUnreadable,
-          },
-        );
-      case SavedTagsImportIdle() || SavedTagsImportRunning():
-        break;
-    }
   }
 }
 
@@ -226,7 +199,6 @@ class _AiGroup extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final isAiEnabled = ref.watch(appSettingsProvider.select((s) => s.isAiEnabled));
-    final isImporting = ref.watch(savedTagsImportProvider) is SavedTagsImportRunning;
     final progress = ref.watch(analysisProgressProvider).value;
     return SettingsGroup(
       label: l10n.settingsGroupAi,
@@ -248,16 +220,6 @@ class _AiGroup extends ConsumerWidget {
             title: l10n.settingsReanalyse,
             subtitle: l10n.settingsReanalyseSubtitle,
             onTap: () => confirmReanalyse(context, ref),
-          ),
-        if (isAiEnabled)
-          OptionRow(
-            icon: AppIcons.download,
-            title: l10n.settingsImportTags,
-            subtitle: isImporting ? l10n.settingsImporting : l10n.settingsImportTagsSubtitle,
-            below: isImporting ? const LinearProgressIndicator() : null,
-            onTap: isImporting
-                ? null
-                : () => ref.read(savedTagsImportProvider.notifier).pickAndImport(),
           ),
       ],
     );

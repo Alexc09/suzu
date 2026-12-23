@@ -28,12 +28,12 @@ void main() {
       );
     });
 
-    test('keeps speed and pitch inside the ranges', () {
-      final snapped = const SpeedPitch(speed: 3, pitchSemitones: -9).snappedTo(tuning);
-      expect(snapped, const SpeedPitch(speed: 2, pitchSemitones: -6));
+    test('keeps speed and pitch inside the ranges: the pitch as far as the speed can take it', () {
+      final snapped = const SpeedPitch(speed: 3, pitchSemitones: -20).snappedTo(tuning);
+      expect(snapped, const SpeedPitch(speed: 2, pitchSemitones: -12));
       expect(
-        const SpeedPitch(speed: 0.1, pitchSemitones: 9).snappedTo(tuning),
-        const SpeedPitch(speed: 0.5, pitchSemitones: 6),
+        const SpeedPitch(speed: 0.1, pitchSemitones: 20).snappedTo(tuning),
+        const SpeedPitch(speed: 0.5, pitchSemitones: 12),
       );
     });
 
@@ -271,9 +271,9 @@ void main() {
       expect(sent.last.pitchHeard, 2);
     });
 
-    test('the switch by hand: the pitch follows the speed, the own pitch comes back when off, and '
-        'it is saved', () async {
-      final c = container();
+    test('the switch by hand: the pitch follows the speed, stays where it is when off, and is '
+        'saved', () async {
+      var c = container();
       await pumpEventQueue();
       final controller = c.read(speedPitchProvider.notifier);
       await controller.setPitch(-1);
@@ -283,9 +283,48 @@ void main() {
       expect(settings.saved[SpeedPitchStore.followsKey], isTrue);
       await controller.setSpeed(1.25);
       expect(sent.last.pitchHeard, SpeedPitch.recordPitchOf(1.25), reason: 'moves with the speed');
+      final sentCount = sent.length;
       await controller.setPitchFollowsSpeed(isOn: false);
-      expect(sent.last.pitchHeard, -1);
+      final record = SpeedPitch.recordPitchOf(1.25);
+      expect(sent, hasLength(sentCount), reason: 'nothing changes in the ear');
+      expect(c.read(speedPitchProvider), SpeedPitch(speed: 1.25, pitchSemitones: record));
       expect(settings.saved[SpeedPitchStore.followsKey], isFalse);
+      await controller.setSpeed(1.5);
+      expect(sent.last.pitchHeard, record, reason: 'no longer moves with the speed');
+
+      c.dispose();
+      c = container();
+      await pumpEventQueue();
+      expect(c.read(speedPitchProvider), SpeedPitch(speed: 1.5, pitchSemitones: record));
+      await c.read(speedPitchProvider.notifier).setPitchFollowsSpeed(isOn: true);
+      expect(sent.last.pitchHeard, SpeedPitch.recordPitchOf(1.5), reason: 'on again');
+    });
+
+    for (final (speed, pitch) in [(0.5, -12.0), (2.0, 12.0)]) {
+      test('switched off at $speed×: $pitch st stays, beyond the slider, also after a restart; the '
+          'slider then moves inside its own range', () async {
+        var c = container();
+        await pumpEventQueue();
+        await c.read(speedPitchProvider.notifier).setSpeed(speed);
+        await c.read(speedPitchProvider.notifier).setPitchFollowsSpeed(isOn: true);
+        await c.read(speedPitchProvider.notifier).setPitchFollowsSpeed(isOn: false);
+        c.dispose();
+        c = container();
+        await pumpEventQueue();
+        expect(c.read(speedPitchProvider), SpeedPitch(speed: speed, pitchSemitones: pitch));
+        await c.read(speedPitchProvider.notifier).setPitch(pitch.round());
+        expect(sent.last.pitchHeard, pitch / 2);
+      });
+    }
+
+    test('switched off at 1×: 0 st stays, not a pitch set long before', () async {
+      final c = container();
+      await pumpEventQueue();
+      final controller = c.read(speedPitchProvider.notifier);
+      await controller.setPitch(3);
+      await controller.setPitchFollowsSpeed(isOn: true);
+      await controller.setPitchFollowsSpeed(isOn: false);
+      expect(c.read(speedPitchProvider), SpeedPitch.normal);
     });
 
     test('a value saved before Pitch follows speed reads with the switch off', () async {

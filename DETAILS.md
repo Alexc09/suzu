@@ -133,7 +133,8 @@ the numbers are in `assets/config/tuning.json` under `labels`.
   Disco under Electronic and under Funk / Soul. The app shows each as one style, and every fix covers both.
 - **Voice.** The song "has vocals" when the voice head's best class is `voice`.
 - **Moods.** The six moods each show when the score is at least 0.7. The strongest of relaxed, happy, sad and
-  aggressive always shows, even under 0.7.
+  aggressive always shows, even under 0.7. A song that is both Sad and Relaxed shows only Sad, because nearly
+  every sad song also scores as relaxed.
 - **Instruments.** A tag shows when it is among the 3 highest of the 40 scores and the score is at least 0.3.
   The four guitar kinds all count as Guitar.
 - **Language.** Shows only for songs with singing, and only when Whisper's probability is at least 0.7.
@@ -306,9 +307,14 @@ the song's saved chords when they are shown; no analysis starts. The rules are s
 is worse than none.
 
 - **Steps of the scale.** Each chord is counted as a step of the major scale. A minor key is counted from the major key
-  with the same notes (A minor as C major), because the key finder often mixes the two up; this way the numbers stay
+  with the same notes (A minor as C major), because the key finder often mixes the two up; this way the names stay
   the same. Without a key nothing shows. The same chord again with another bass or a 7th is one step, and a chord
   shorter than 1 beat (`shortestChordBeats`) counts as part of the chord before it.
+- **Numbers on the screen** (`progression_numbers.dart`). They count from the key that Song info shows, also after the
+  user corrected it; without one, from the key found with the chords. In a minor key 1 is its own first note and the
+  steps are those of the natural minor scale: Cm–A♭–E♭–B♭ in C minor is 1-6-3-7, and an A major chord there is ♯6. In a
+  minor key a loop is written from 1 where its name allows that start. A corrected key changes neither the names nor
+  which loops show. Lists that belong to no song (Filter songs, smart playlist rules) keep the major numbers.
 - **Loops.** A loop has 3 to 8 chords. It counts where it goes round at least twice in a row, with at most one wrong,
   missing or extra chord a round.
 - **Enough of the song.** One loop shows when it covers at least 45% of the song's time with chords (`minShare`). When
@@ -465,8 +471,9 @@ Home picks mixes by how close each is to the mean of the last 5 songs played, wi
 
 ### Shuffle by similarity
 
-`similarityOrder`. The order starts with the song you name (`startSongId`), goes on from the song that plays before it
-(`followsSongId`, which is not part of the order), or starts with a random song that has tags. It is built in two steps:
+`similarityOrder`. The order starts with the song you name (`startSongId`), goes on from the songs that play before it
+(`followsSongIds`: the one playing now and the ones added after it, which are not part of the order), or starts with a
+random song that has tags. It is built in three steps:
 
 1. Each next song is picked at random among the 3 remaining songs most similar to the one before
    (`similarityShuffleTopCount`; 1 would always take the most similar). This goes on until 30% of the songs are left
@@ -475,14 +482,17 @@ Home picks mixes by how close each is to the mean of the last 5 songs played, wi
 2. The songs left over are taken in random order. Each goes between the two neighbours where it fits best: where its
    similarity to both, minus the similarity those two have to each other, is highest. None goes after the last song, so
    the odd songs do not gather at the end.
+3. Copies of songs that have a place go in last, far from them (see below).
 
 Almost no jumps between unlike songs are left. A song that is unlike everything else goes where it disturbs least, and
 that can be beside another such song.
 
-The same song listed twice, or two files of one recording, never play one right after the other while there is another
-place. Two songs count as one recording from a similarity of 0.97 (`duplicateSimilarity`, the limit the mixes use too).
-Step 1 leaves such a twin of the last song out before it takes the 3 most similar, and step 2 skips the places beside
-one. A copy of the song playing now does not come next either. In a list of 20 songs, a song listed twice would otherwise play twice in a row in about 6 of 10 shuffles.
+The same song listed twice, or two files of one recording, are kept far apart, also from the song playing now. Nothing
+sounds as similar to a song as its own copy, so a copy that was only kept from coming next would often come two songs
+later and feel like a repeat. Two songs count as one recording from a similarity of 0.97 (`duplicateSimilarity`, the
+limit the mixes use too). Such a copy is set aside as soon as the first of them has its place. At the end it goes to the
+place where it fits best among those that are at least half as far from the others as the farthest place there is. So a
+second file of the song playing now comes in the second half of the list. No song is left out.
 
 Ties go to the earlier song in the list, so one random seed always gives one order. Songs without AI tags go at the end
 in random order. Plain shuffle is a random order with each song once.
@@ -516,7 +526,7 @@ Where in the code: `lib/data/logic/fuzzy_search.dart`, `search.dart`, `search_fo
 - Every typed word must match a word of some field (title, artist, album, folder, playlist or label name, lyric line).
 - Text is folded first: accents and case are ignored, also an accent stored as a sign of its own after its letter (names
   from a Mac). Japanese and Korean letters stored in parts are joined, here, in the Library's name filter, in "Add songs"
-  and in sorting (`joined_letters.dart`). Matching files to saved tags and backups ignores only the common accents, so that
+  and in sorting (`joined_letters.dart`). Matching files to playlist files and backups ignores only the common accents, so that
   fewer files with different names look the same.
 - Per typed word, the best match counts: a word start (the start of the whole field scores 4, a word inside the field
   scores 3), then a match inside a word (2), then a word one typo away (1; at the start of a word 0.8).
@@ -540,14 +550,18 @@ Where in the code: `lib/data/logic/smart_rules.dart`, `smart_rule_matching.dart`
 
 - A smart playlist is a list of rules. A song must match every finished rule. An unfinished rule is ignored. With no
   finished rule every song matches.
-- There are 16 rule fields: the AI tags first (style, mood, energy, instrument, tempo, key, vocals, language), then chord
-  progression, then the user's files and listening (artist, album, folder, year, rating, favourite, plays). While no
+- There are 17 rule fields: the AI tags first (style, mood, energy, instrument, tempo, key, vocals, language), then chord
+  progression, then the user's files and listening (artist, album, folder, year, length, rating, favourite, plays). While no
   song has chords, chord progression is greyed in the sheet "Add a rule".
 - Inside one rule, any of its values is enough, unless the rule asks for all of them. "is not", "has no" and "is not in"
   match the songs that have none of the values.
 - A rule on AI tags only matches analysed songs, and it uses the tags after the user's fixes. A song with no value for
   a number rule (no BPM, no year) never matches it. A rule on chord progressions only matches songs with chords, also
   with "is not". A progression this app does not know stays in the rule and matches no song.
+- The rule "Length" is one slider with two handles (`length_scale.dart`, numbers under `smartLength` in `tuning.json`):
+  15-second steps up to 10 minutes, 5-minute steps up to an hour. A handle at its end sets no limit. "Longer than" and
+  "Shorter than" leave out the time they name; "3:00 to 5:00" includes both. Lengths count in whole seconds, as shown. A
+  song of unknown length never matches.
 - The rule sheet lists every value the rule has, also one that no song has any more (with 0 songs), so it can be
   unticked.
 - The rules are saved as JSON in the `smart_playlists.rules_json` column: `{"version":1,"rules":[…]}`.
@@ -692,6 +706,10 @@ semitones (`speedPitch`). Pitch never changes the speed. They run in Sonic, befo
 With "Pitch follows speed" on, the pitch moves with the speed, like a record: 12 × log2(speed) semitones, so 0.85× is
 −2.81 semitones (`SpeedPitch.recordPitchOf` in `lib/data/playback/speed_pitch.dart`). Then the player resamples and
 does not time-stretch.
+
+Switched off, the pitch stays where it was, exactly (−2.81, shown as "−2.8 st"), and no longer moves with the speed. The
+Pitch slider then moves it in whole semitones. At 0.5× that is −12 semitones, further than the slider goes: its drop
+stays at the end, and the number says the real pitch.
 
 ## The effects chain
 

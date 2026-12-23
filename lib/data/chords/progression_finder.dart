@@ -37,8 +37,9 @@ class FoundProgression {
   /// Where the song plays it, in order.
   final List<SongStretch> stretches;
 
-  /// "1-6-2-5".
-  String get numbers => steps.map((step) => stepNumber(step.semitones)).join('-');
+  /// The same loop, written from another of its steps.
+  FoundProgression withSteps(List<ProgressionStep> steps) =>
+      FoundProgression(steps: steps, name: name, share: share, stretches: stretches);
 }
 
 const int _shortestLoop = 3;

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../../data/config/tuning.dart';
+import '../../data/logic/song_sort.dart';
 import '../../data/queries/library_song.dart';
 import '../../features/library/library_groups.dart';
 
@@ -59,7 +60,7 @@ class CarSnapshotInputs {
     this.songFiles = const {},
   });
 
-  /// Every present song, in the order Shuffle all may start from.
+  /// Every present song, in any order.
   final List<LibrarySong> songs;
 
   /// Newest first.
@@ -89,7 +90,8 @@ const int carSnapshotVersion = 1;
 /// The car library snapshot as JSON (docs/architecture.md › Android Auto). Folders and artists
 /// are grouped here, with the Library tab's own rules, so the car shows the same groups as the
 /// app: folders with the most songs first (the car design), artists with the most songs first
-/// and "Unknown artist" last. Lists only name present songs.
+/// and "Unknown artist" last. Lists only name present songs. The songs go album by album, each in
+/// track order, because the car's search lists what it finds in this order.
 String buildCarSnapshotJson(CarSnapshotInputs inputs) {
   final presentIds = {for (final song in inputs.songs) song.id};
   List<int> present(List<int> songIds) => [
@@ -111,7 +113,7 @@ String buildCarSnapshotJson(CarSnapshotInputs inputs) {
       'countMinPercent': inputs.playRule.countMinPercent,
     },
     'songs': [
-      for (final song in inputs.songs)
+      for (final SongEntry(:song) in sortSongs(inputs.songs, _byAlbum).whereType<SongEntry>())
         {
           'id': song.id,
           'mediaStoreId': song.mediaStoreId,
@@ -157,6 +159,8 @@ String buildCarSnapshotJson(CarSnapshotInputs inputs) {
     ],
   });
 }
+
+const _byAlbum = SongSortChoice(SongSortKey.album, SortDirection.ascending);
 
 /// The Library tab's folders, most songs first, then by path.
 List<SongGroup> _foldersBySongCount(List<LibrarySong> songs) {

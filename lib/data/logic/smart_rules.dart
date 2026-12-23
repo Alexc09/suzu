@@ -51,7 +51,7 @@ enum SmartOp {
   /// BPM "n or more".
   orMore('orMore'),
 
-  /// BPM and Year "between" two numbers, both included, in either order.
+  /// BPM, Year and Length "between" two numbers, both included, in either order.
   between('between'),
 
   /// Year "before" n (n not included).
@@ -64,7 +64,13 @@ enum SmartOp {
   moreThan('moreThan'),
 
   /// Play count "fewer than" n (n not included).
-  fewerThan('fewerThan');
+  fewerThan('fewerThan'),
+
+  /// Length "longer than" n seconds (n not included).
+  longerThan('longerThan'),
+
+  /// Length "shorter than" n seconds (n not included).
+  shorterThan('shorterThan');
 
   const SmartOp(this.jsonName);
 
@@ -112,7 +118,7 @@ enum SmartRating {
   };
 }
 
-/// The 16 rule fields, in the "Add a rule" sheet's order: the AI tags first, then "Your files
+/// The 17 rule fields, in the "Add a rule" sheet's order: the AI tags first, then "Your files
 /// and listening". Their names are stored: renaming one breaks saved rules and backups.
 enum SmartField {
   style(ai: true, kind: SmartValueKind.list, ops: [SmartOp.isAny, SmartOp.isNot]),
@@ -130,6 +136,12 @@ enum SmartField {
   /// Of the songs with chords. Needs no AI tags: chords are worked out song by song, when asked.
   progression(kind: SmartValueKind.list, ops: [SmartOp.isAny, SmartOp.isNot]),
   year(kind: SmartValueKind.number, ops: [SmartOp.before, SmartOp.from, SmartOp.between]),
+
+  /// In whole seconds, as the app shows lengths. Picked with a slider, which also picks the operator.
+  length(
+    kind: SmartValueKind.number,
+    ops: [SmartOp.longerThan, SmartOp.shorterThan, SmartOp.between],
+  ),
   plays(kind: SmartValueKind.number, ops: [SmartOp.moreThan, SmartOp.fewerThan]),
   liked(kind: SmartValueKind.choice, ops: [SmartOp.isAny], oneValue: true),
   rating(kind: SmartValueKind.choice, ops: [SmartOp.isAny], oneValue: true);

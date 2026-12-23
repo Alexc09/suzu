@@ -85,8 +85,8 @@ class MediaStoreScanner(private val contentResolver: ContentResolver) {
             albumArtist = knownOrEmpty(optionalString(ALBUM_ARTIST_COLUMN)),
             albumId = long(MediaStore.Audio.Media.ALBUM_ID),
             genre = optionalString(GENRE_COLUMN)?.let(::knownOrEmpty)?.ifEmpty { null },
-            // MediaStore stores disc × 1000 + track.
-            trackNumber = (track % DISC_MULTIPLIER).takeIf { it > 0 },
+            // Disc × 1000 + track, kept whole so that the discs of an album stay in order.
+            trackNumber = track.takeIf { it % DISC_MULTIPLIER > 0 },
             year = year.takeIf { it > 0 },
             durationMs = long(MediaStore.Audio.Media.DURATION),
             hasNoLength = hasNoLength(cursor),

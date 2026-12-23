@@ -6,6 +6,7 @@ import '../../core/format/album_name.dart';
 import '../../core/format/artist_name.dart';
 import '../queries/library_song.dart';
 import 'sort_text.dart';
+import 'track_number.dart';
 
 /// What a song list sorts by (spec §4.28 "Sort songs"). The names are saved (settings, database,
 /// backups): never rename one.
@@ -154,7 +155,8 @@ final class HeaderEntry extends SongListEntry {
 }
 
 /// Sorts [songs] by [choice] (spec §6.14): songs with no value go last in
-/// either direction; ties sort by title, then by id and place so every sort agrees.
+/// either direction; ties sort by title, then by id and place so every sort agrees. The songs of an
+/// album are in track order, in either direction.
 /// Adds group headers for the sorts that have them. Names that sort alike but are written
 /// differently ("ABBA", "Abba") each keep their songs together, under one header.
 List<SongListEntry> sortSongs(
@@ -178,6 +180,8 @@ List<SongListEntry> sortSongs(
       final byName = a.headerName.compareTo(b.headerName) * sign;
       if (byName != 0) return byName;
     }
+    final byTrack = a.albumOrder.compareTo(b.albumOrder);
+    if (byTrack != 0) return byTrack;
     final byTitle = compareSortText(a.titleText, b.titleText);
     if (byTitle != 0) return byTitle;
     final byId = a.song.id.compareTo(b.song.id);
@@ -255,6 +259,9 @@ class _Keyed {
         },
         _ => '',
       },
+      albumOrder = key == SongSortKey.album && !isUnknownAlbum(song.album)
+          ? albumOrderOf(song.trackNumber)
+          : 0,
       _number = switch (key) {
         SongSortKey.dateAdded => song.dateAddedSec,
         SongSortKey.year => song.year ?? 0,
@@ -268,6 +275,9 @@ class _Keyed {
 
   /// The artist or album name as its header shows it; empty for the other sorts and unknown names.
   final String headerName;
+
+  /// The song's place on its album when sorting by album; 0 for the other sorts and unknown albums.
+  final int albumOrder;
   final String? _text;
   final int? _number;
 

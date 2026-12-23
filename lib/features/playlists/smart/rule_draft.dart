@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/logic/search_fold.dart';
 import '../../../data/smart_playlist_providers.dart';
+import 'length_scale.dart';
 
 /// A rule being changed on the rule sheet (design `tonal-rules.js` "the rule sheet"): pure, so
 /// the sheet only shows it and passes on taps.
@@ -49,6 +50,37 @@ class SmartRuleDraft {
 
   SmartRuleDraft withSecondNumber(int? number) =>
       SmartRuleDraft._(rule.copyWith(secondNumber: () => number));
+
+  /// The limits of a Length rule, the lower one first.
+  LengthLimits get lengthLimits {
+    final (number, second) = (rule.number, rule.secondNumber);
+    return switch (rule.op) {
+      SmartOp.shorterThan => (shortest: null, longest: number),
+      SmartOp.between when number != null && second != null && second < number => (
+        shortest: second,
+        longest: number,
+      ),
+      SmartOp.between => (shortest: number, longest: second),
+      _ => (shortest: number, longest: null),
+    };
+  }
+
+  /// The operator follows from which limits there are; without any the rule is not finished.
+  SmartRuleDraft withLengthLimits(LengthLimits limits) {
+    final (:shortest, :longest) = limits;
+    return SmartRuleDraft._(
+      SmartRule(
+        field: field,
+        op: longest == null
+            ? SmartOp.longerThan
+            : shortest == null
+            ? SmartOp.shorterThan
+            : SmartOp.between,
+        number: shortest ?? longest,
+        secondNumber: shortest == null ? null : longest,
+      ),
+    );
+  }
 
   /// "Any of these" or "All of these". Kept while fewer than two values are picked, so
   /// unticking one and ticking another does not lose the choice.

@@ -83,7 +83,8 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   `energy`, `language`, `key`, `artist`, `album`, `progression` (`is`, `isNot`); `instrument` (`has`,
   `hasNo`); `folder` (`isIn`, `isNotIn`); `vocals`, `liked`, `rating` (`is`, one value); `bpm`
   (`below`, `orMore`, `between`); `year` (`before`, `from`, `between`); `plays` (`moreThan`,
-  `fewerThan`). Values never name a song: styles are full labels (`Classical---Baroque`) or a
+  `fewerThan`); `length`, in seconds (`longerThan`, `shorterThan`, `between`; an app before 1.4.0 does
+  not know it and drops it). Values never name a song: styles are full labels (`Classical---Baroque`) or a
   whole family (`Electronic---`), languages
   codes (`ja`), instruments their names (`violin`), moods `relaxed`, `happy`, `sad`,
   `aggressive`, `party`, `acoustic`, energy `calm`, `steady`, `energetic`, keys like `C major`,
@@ -209,6 +210,8 @@ These keys are never saved in a backup, and a restore never replaces them:
   and the name and fingerprint (SHA-256) of the last backup file the app saved.
 - `onboardingFinished`: whether this phone finished the first-start screens.
 - `batteryHelper.pickedMaker`: the phone brand picked in the Battery helper.
+- `library.deleteWithoutAsking`: Delete without asking (it works on top of this phone's Android
+  permission, and a restore must never make deletes silent).
 - `home.mixesShownByDay`: which Home mixes this phone showed lately (it depends on this phone's
   analysis).
 - `player.session`: "Playing from", shuffle and "Added by you" of the queue in this phone's
