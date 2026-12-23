@@ -15,9 +15,11 @@ class ChordQueries extends DatabaseAccessor<AppDatabase> with _$ChordQueriesMixi
     songChordResults,
   )..where((row) => row.songId.equals(songId) & row.model.equalsValue(model))).watchSingleOrNull();
 
-  /// Replaces the song's earlier result of the same model.
-  Future<void> save(SongChordResultsCompanion row) =>
-      into(songChordResults).insert(row, mode: InsertMode.insertOrReplace);
+  Future<void> save(SongChordResultsCompanion row) => saveAll([row]);
+
+  /// Replaces the songs' earlier results of the same model.
+  Future<void> saveAll(List<SongChordResultsCompanion> rows) =>
+      batch((batch) => batch.insertAll(songChordResults, rows, mode: InsertMode.insertOrReplace));
 
   Stream<ChordModel?> watchPick(int songId) =>
       (select(songChordPicks)..where((row) => row.songId.equals(songId)))

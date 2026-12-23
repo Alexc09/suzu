@@ -274,6 +274,12 @@
     "shortestChordBeats": 1,
     "longestBreakBeats": 12
   },
+  "libraryChords": {
+    "longestSongMinutes": 60,
+    "fastWorkPerMusic": 0.053,
+    "detailedWorkPerMusic": 0.86,
+    "saveBatchFastSongCount": 5
+  },
   "smartLength": {
     "fineStepSeconds": 15,
     "fineUpToSeconds": 600,

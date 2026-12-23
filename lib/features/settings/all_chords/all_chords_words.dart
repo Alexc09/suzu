@@ -1,0 +1,21 @@
+import '../../../core/l10n/app_localizations.dart';
+import '../../../platform/models.dart' show ChordModel;
+
+String chordModelName(AppLocalizations l10n, ChordModel model) => switch (model) {
+  ChordModel.fast => l10n.chordsModelFast,
+  ChordModel.detailed => l10n.chordsModelDetailed,
+};
+
+/// "45 min", "30 h", "1 h 25 min".
+String allChordsTime(AppLocalizations l10n, int allMinutes) {
+  final hours = allMinutes ~/ Duration.minutesPerHour;
+  final minutes = allMinutes % Duration.minutesPerHour;
+  if (hours == 0) return l10n.allChordsMinutes(minutes);
+  return minutes == 0 ? l10n.allChordsHours(hours) : l10n.allChordsHoursMinutes(hours, minutes);
+}
+
+/// The longest length a run takes: "1 hour", "90 minutes".
+String allChordsLongest(AppLocalizations l10n, int minutes) =>
+    minutes % Duration.minutesPerHour == 0
+    ? l10n.allChordsLengthHours(minutes ~/ Duration.minutesPerHour)
+    : l10n.allChordsLengthMinutes(minutes);

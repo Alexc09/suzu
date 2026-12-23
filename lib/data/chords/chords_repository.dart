@@ -48,17 +48,22 @@ class ChordsRepository {
       });
 
   /// [songDurationMs]: the song's length when its analysis started.
-  Future<void> save(int songId, SongChords chords, {required int songDurationMs}) async =>
-      _db.chordQueries.save(
-        SongChordResultsCompanion.insert(
-          songId: songId,
-          model: chords.model,
-          modelVersion: chordModelVersions[chords.model]!,
-          songDurationMs: songDurationMs,
-          chordsJson: await savedTextOf(chords),
-          analysedAt: _clock(),
-        ),
-      );
+  Future<void> save(int songId, SongChords chords, {required int songDurationMs}) =>
+      saveAll([(songId: songId, chords: chords, songDurationMs: songDurationMs)]);
+
+  /// [save] for several songs at once: whoever follows the chords hears of it once.
+  Future<void> saveAll(List<({int songId, SongChords chords, int songDurationMs})> songs) async =>
+      _db.chordQueries.saveAll([
+        for (final song in songs)
+          SongChordResultsCompanion.insert(
+            songId: song.songId,
+            model: song.chords.model,
+            modelVersion: chordModelVersions[song.chords.model]!,
+            songDurationMs: song.songDurationMs,
+            chordsJson: await savedTextOf(song.chords),
+            analysedAt: _clock(),
+          ),
+      ]);
 
   /// The user's pick for this song alone; null: it follows the setting.
   Stream<ChordModel?> watchPick(int songId) => _db.chordQueries.watchPick(songId);

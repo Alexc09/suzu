@@ -35,6 +35,8 @@
     <!-- The chords' text, with the model's name as in Settings › Chords. -->
     <string name="chords_notification_text_fast">Analysing chords with Fast.</string>
     <string name="chords_notification_text_detailed">Analysing chords with Detailed.</string>
+    <!-- "Analyse chords for all songs" while the song analysis goes first. -->
+    <string name="chords_notification_text_after_analysis">Analysing chords goes on after the song analysis.</string>
     <!-- Chords of several songs. Title: the bar's percent, then songs done of all songs in this run: "28% · 0 of 4 songs". -->
     <plurals name="chords_notification_run_title">
         <item quantity="one">%1$d%% · %2$d of %3$d song</item>

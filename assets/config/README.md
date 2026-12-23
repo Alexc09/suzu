@@ -120,6 +120,10 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `chordProgressions.minShareTogether` | 0.65 | 0.1–1 | Two progressions that each reach `minSecondShare`, but not `minShare`, show when they cover at least this share together (a verse and a chorus of 40% each). Higher = fewer names, and fewer wrong ones. |
 | `chordProgressions.shortestChordBeats` | 1 | 0–8 | A chord shorter than this many beats is only passing: it counts as part of the chord before it. |
 | `chordProgressions.longestBreakBeats` | 12 | 0–64 | The progression under the seek bar stays over other chords for up to this many beats (12 = three bars of four), so a few wrong chords do not make it flicker. Over a longer part with other chords nothing shows. |
+| `libraryChords.longestSongMinutes` | 60 | 1–600 | Settings › "Analyse chords for all songs" leaves out songs longer than this. Playing one and opening Chords still works it out. |
+| `libraryChords.fastWorkPerMusic` | 0.053 | 0.001–10 | How long Fast works for each second of music (0.053 = 9 s for a song of 2:49), for the time the sheet shows until the phone has measured its own speed on 3 songs. |
+| `libraryChords.detailedWorkPerMusic` | 0.86 | 0.001–10 | The same for Detailed (0.86 = 2 min 25 s for a song of 2:49). |
+| `libraryChords.saveBatchFastSongCount` | 5 | 1–100 | Fast chords of all songs are saved this many songs at a time, so the chord progressions of smart playlists update in steps. Detailed chords are saved song by song. |
 | `smartLength.fineStepSeconds` | 15 | 5–60 | Smart playlist rule "Length": the slider's step, in seconds, up to `fineUpToSeconds`, where most songs are. |
 | `smartLength.fineUpToSeconds` | 600 | 60–3600 | …up to this length. |
 | `smartLength.coarseStepSeconds` | 300 | 60–3600 | The slider's step above it. |
