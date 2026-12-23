@@ -6,6 +6,7 @@ import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 
+import '../../core/widgets/double_tap_guard.dart';
 import 'analysis_step.dart';
 import 'music_access_step.dart';
 import 'onboarding_state.dart';
@@ -29,11 +30,7 @@ typedef OnboardingFolderStepBuilder =
 /// is the last one. lib/app shows it until onboarding is finished and saves the result in
 /// [onFinished].
 class OnboardingFlow extends ConsumerStatefulWidget {
-  const OnboardingFlow({
-    super.key,
-    required this.folderStep,
-    required this.onFinished,
-  });
+  const OnboardingFlow({super.key, required this.folderStep, required this.onFinished});
 
   final OnboardingFolderStepBuilder folderStep;
   final Future<void> Function(OnboardingAnalysisChoice choice) onFinished;
@@ -63,6 +60,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   /// Shows the matching "All set." snackbar, then finishes. The app's root ScaffoldMessenger
   /// moves the snackbar to the main screen when onboarding closes.
   Future<void> _finishWithAnalysis(OnboardingAnalysisChoice choice) async {
+    DoubleTapGuard.ignoreSecondTap(context);
     final l10n = AppLocalizations.of(context);
     await ref.read(onboardingProvider.notifier).askNotificationsFor(choice);
     if (!mounted) return;
@@ -74,8 +72,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           songCount,
         ),
         OnboardingAnalysisChoice.startNow => l10n.onboardingDoneAnalysing,
-        OnboardingAnalysisChoice.onlyWhileCharging =>
-          l10n.onboardingDoneWhenCharging,
+        OnboardingAnalysisChoice.onlyWhileCharging => l10n.onboardingDoneWhenCharging,
         OnboardingAnalysisChoice.notNow => l10n.onboardingDoneNotNow,
       },
     );
@@ -84,6 +81,11 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   @override
   Widget build(BuildContext context) {
+    // Each step has its button in the same place.
+    ref.listen(
+      onboardingProvider.select((state) => state.step),
+      (_, _) => DoubleTapGuard.ignoreSecondTap(context),
+    );
     final state = ref.watch(onboardingProvider);
     final onboarding = ref.read(onboardingProvider.notifier);
     final isAiEnabled = ref.watch(aiEnabledProvider);
@@ -100,12 +102,13 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           message: l10n.onboardingFoldersBody,
         ),
         // With the AI features off there is no analysis step: the folders finish onboarding.
-        continueLabel: isAiEnabled
-            ? l10n.onboardingContinue
-            : l10n.onboardingDone,
+        continueLabel: isAiEnabled ? l10n.onboardingContinue : l10n.onboardingDone,
         onSaved: isAiEnabled
             ? onboarding.foldersSaved
-            : () => widget.onFinished(OnboardingAnalysisChoice.notNow),
+            : () {
+                DoubleTapGuard.ignoreSecondTap(context);
+                widget.onFinished(OnboardingAnalysisChoice.notNow);
+              },
       ),
       OnboardingStep.analysis => AnalysisStep(
         choice: state.analysisChoice,
@@ -159,9 +162,7 @@ class _StepBar extends StatelessWidget {
     return SizedBox(
       height: AppSizes.topBarHeight,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSizes.topBarSidePadding,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: AppSizes.topBarSidePadding),
         child: Row(
           children: [
             SizedBox.square(
@@ -179,10 +180,7 @@ class _StepBar extends StatelessWidget {
                 child: Semantics(
                   label: l10n.onboardingStepOf(stepNumber, stepCount),
                   child: ExcludeSemantics(
-                    child: _ProgressDots(
-                      stepNumber: stepNumber,
-                      stepCount: stepCount,
-                    ),
+                    child: _ProgressDots(stepNumber: stepNumber, stepCount: stepCount),
                   ),
                 ),
               ),

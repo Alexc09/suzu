@@ -25,6 +25,7 @@ import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/music_folder_rules.dart';
 import 'package:music_player/platform/providers.dart';
 
+import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
 import 'scan_test_kit.dart';
@@ -353,6 +354,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Podcasts'), findsOneWidget);
       expect(await tester.runAsync(libraryTitles), contains('Made-up song 4'));
+    });
+
+    testWidgets('a double tap on × takes out one place', (tester) async {
+      await openPage(tester);
+      await doubleTap(tester, find.byTooltip('Stop looking in Music'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Stop looking in Music'), findsNothing);
+      expect(find.byTooltip('Stop looking in Download'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 6));
     });
 
     /// Lets the Undo card fill up and go.

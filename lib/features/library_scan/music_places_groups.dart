@@ -9,6 +9,7 @@ import 'package:music_player/core/widgets/settings_group.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/platform/music_folder_rules.dart';
 
+import '../../core/widgets/double_tap_guard.dart';
 import 'add_folder_note_sheet.dart';
 import 'music_folder_label.dart';
 import 'music_folder_picker_state.dart';
@@ -274,6 +275,7 @@ class _PlaceActions {
 
   /// Stops looking in [place], with the Undo card that fills up (design 2026-12-21).
   Future<void> remove(String place) async {
+    DoubleTapGuard.ignoreSecondTap(_hostContext);
     final index = await _changes.remove(place);
     if (!_hostContext.mounted) return;
     final l10n = AppLocalizations.of(_hostContext);

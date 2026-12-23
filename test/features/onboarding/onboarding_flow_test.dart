@@ -12,6 +12,7 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 
+import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 
 void main() {
@@ -49,16 +50,11 @@ void main() {
     overrides: [
       libraryServiceProvider.overrideWithValue(library),
       aiEnabledProvider.overrideWithValue(isAiEnabled),
-      onboardingAppSettingsOpenerProvider.overrideWithValue(
-        () async => appSettingsOpened++,
-      ),
+      onboardingAppSettingsOpenerProvider.overrideWithValue(() async => appSettingsOpened++),
       onboardingSongCountProvider.overrideWithValue(() => foundSongCount),
     ],
     child: themedApp(
-      OnboardingFlow(
-        folderStep: folderStep,
-        onFinished: (choice) async => finished.add(choice),
-      ),
+      OnboardingFlow(folderStep: folderStep, onFinished: (choice) async => finished.add(choice)),
       brightness: brightness,
       textScale: textScale,
     ),
@@ -77,9 +73,7 @@ void main() {
       usePhoneWindow(tester);
       final semantics = tester.ensureSemantics();
       library.grantsPermissionOnRequest = false;
-      await tester.pumpWidget(
-        app(brightness: variant.brightness, textScale: variant.textScale),
-      );
+      await tester.pumpWidget(app(brightness: variant.brightness, textScale: variant.textScale));
       await tester.pumpAndSettle();
 
       // Welcome.
@@ -107,10 +101,7 @@ void main() {
       // Denied: Android will ask once more.
       await tapAndSettle(tester, 'Allow access');
       expect(find.text('Music access is off'), findsOneWidget);
-      expect(
-        find.textContaining('Android asks twice at most.'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Android asks twice at most.'), findsOneWidget);
       expect(find.text('Open app settings'), findsNothing);
       await expectAccessibleTapTargets(tester);
 
@@ -126,9 +117,7 @@ void main() {
 
       // Turned on in Android's settings, then back in the app.
       library.isPermissionGranted = true;
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(OnboardingFlow)),
-      );
+      final container = ProviderScope.containerOf(tester.element(find.byType(OnboardingFlow)));
       await container.read(onboardingProvider.notifier).recheckPermission();
       await tester.pumpAndSettle();
       expect(find.text('Pick music folders'), findsOneWidget);
@@ -143,9 +132,7 @@ void main() {
     });
   }
 
-  testWidgets('blocked: Open app settings opens them and the steps show', (
-    tester,
-  ) async {
+  testWidgets('blocked: Open app settings opens them and the steps show', (tester) async {
     usePhoneWindow(tester);
     library.grantsPermissionOnRequest = false;
     await tester.pumpWidget(app());
@@ -154,15 +141,9 @@ void main() {
     await tapAndSettle(tester, 'Allow access');
     await tapAndSettle(tester, 'Try again');
 
+    expect(find.text('Tap Open app settings.', findRichText: true), findsOneWidget);
     expect(
-      find.text('Tap Open app settings.', findRichText: true),
-      findsOneWidget,
-    );
-    expect(
-      find.text(
-        'Choose Allow, then come back. The app moves on by itself.',
-        findRichText: true,
-      ),
+      find.text('Choose Allow, then come back. The app moves on by itself.', findRichText: true),
       findsOneWidget,
     );
     await tester.tap(find.text('Open app settings'));
@@ -170,9 +151,7 @@ void main() {
     expect(library.permissionRequestCount, 2);
   });
 
-  testWidgets('denied: Try again and Allow moves on to the folders', (
-    tester,
-  ) async {
+  testWidgets('denied: Try again and Allow moves on to the folders', (tester) async {
     usePhoneWindow(tester);
     library.grantsPermissionOnRequest = false;
     await tester.pumpWidget(app());
@@ -216,40 +195,52 @@ void main() {
     await tester.pump(const Duration(seconds: 1)); // The snackbar rises.
   }
 
-  testWidgets(
-    'song analysis: the facts and three choices, "Only while charging" by default',
-    (tester) async {
-      final semantics = tester.ensureSemantics();
-      await openAnalysisStep(tester);
-      expect(find.text('On this phone'), findsOneWidget);
-      expect(find.text('Keep using the app.'), findsOneWidget);
-      expect(find.textContaining('not in this version'), findsNothing);
-      await tester.scrollUntilVisible(find.text('Not now'), 200);
-      expect(find.text('When should it run?'), findsOneWidget);
-      expect(
-        find.text('Runs in the background. Fastest while charging.'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('You can start it later in Settings › AI features.'),
-        findsOneWidget,
-      );
-      expect(
-        tester.getSemantics(find.text('Only while charging')),
-        matchesSemantics(
-          label: 'Only while charging\nSaves battery, but takes longer.',
-          isInMutuallyExclusiveGroup: true,
-          hasCheckedState: true,
-          isChecked: true,
-          hasTapAction: true,
-          isFocusable: true,
-          hasFocusAction: true,
-        ),
-      );
-      await expectAccessibleTapTargets(tester);
-      semantics.dispose();
-    },
-  );
+  testWidgets('the second tap of a double tap on Continue does not press Done', (tester) async {
+    usePhoneWindow(tester);
+    library.isPermissionGranted = true;
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, 'Get started');
+    // The folder step's real button is where Done comes; this stand-in's is not.
+    await tapAtTime(tester, tester.getCenter(find.text('Continue')), const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Done'), 200);
+    final done = tester.getCenter(find.text('Done'));
+    await tapAtTime(tester, done, const Duration(milliseconds: 1160));
+    await tester.pumpAndSettle();
+    expect(finished, isEmpty);
+    await tapAtTime(tester, done, const Duration(milliseconds: 1400));
+    await tester.pumpAndSettle();
+    expect(finished, hasLength(1));
+  });
+
+  testWidgets('song analysis: the facts and three choices, "Only while charging" by default', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await openAnalysisStep(tester);
+    expect(find.text('On this phone'), findsOneWidget);
+    expect(find.text('Keep using the app.'), findsOneWidget);
+    expect(find.textContaining('not in this version'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Not now'), 200);
+    expect(find.text('When should it run?'), findsOneWidget);
+    expect(find.text('Runs in the background. Fastest while charging.'), findsOneWidget);
+    expect(find.text('You can start it later in Settings › AI features.'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('Only while charging')),
+      matchesSemantics(
+        label: 'Only while charging\nSaves battery, but takes longer.',
+        isInMutuallyExclusiveGroup: true,
+        hasCheckedState: true,
+        isChecked: true,
+        hasTapAction: true,
+        isFocusable: true,
+        hasFocusAction: true,
+      ),
+    );
+    await expectAccessibleTapTargets(tester);
+    semantics.dispose();
+  });
 
   for (final (choice, expected, snackbar) in [
     (
@@ -305,9 +296,7 @@ void main() {
     });
   }
 
-  testWidgets('the snackbar stays when the main screen replaces onboarding', (
-    tester,
-  ) async {
+  testWidgets('the snackbar stays when the main screen replaces onboarding', (tester) async {
     usePhoneWindow(tester);
     library.isPermissionGranted = true;
     final isFinished = ValueNotifier(false);
@@ -341,19 +330,14 @@ void main() {
     await pickAndFinish(tester, 'Start now');
     await tester.pumpAndSettle();
     expect(find.text('Main screen'), findsOneWidget);
-    expect(
-      find.text('All set. Analysing 646 songs in the background.'),
-      findsOneWidget,
-    );
+    expect(find.text('All set. Analysing 646 songs in the background.'), findsOneWidget);
   });
 
   for (final variant in themeVariants) {
     testWidgets('song analysis choices in ${variant.name}', (tester) async {
       usePhoneWindow(tester);
       library.isPermissionGranted = true;
-      await tester.pumpWidget(
-        app(brightness: variant.brightness, textScale: variant.textScale),
-      );
+      await tester.pumpWidget(app(brightness: variant.brightness, textScale: variant.textScale));
       await tester.pumpAndSettle();
       await tapAndSettle(tester, 'Get started');
       await tapAndSettle(tester, 'Continue');
@@ -364,22 +348,19 @@ void main() {
     });
   }
 
-  testWidgets(
-    'with the AI features off, the folders step reads Done and ends',
-    (tester) async {
-      usePhoneWindow(tester);
-      final semantics = tester.ensureSemantics();
-      library.isPermissionGranted = true;
-      await tester.pumpWidget(app(isAiEnabled: false));
-      await tester.pumpAndSettle();
-      expect(stepLabel('Step 1 of 3'), findsOneWidget);
-      await tapAndSettle(tester, 'Get started');
-      expect(stepLabel('Step 3 of 3'), findsOneWidget);
+  testWidgets('with the AI features off, the folders step reads Done and ends', (tester) async {
+    usePhoneWindow(tester);
+    final semantics = tester.ensureSemantics();
+    library.isPermissionGranted = true;
+    await tester.pumpWidget(app(isAiEnabled: false));
+    await tester.pumpAndSettle();
+    expect(stepLabel('Step 1 of 3'), findsOneWidget);
+    await tapAndSettle(tester, 'Get started');
+    expect(stepLabel('Step 3 of 3'), findsOneWidget);
 
-      await tapAndSettle(tester, 'Done');
-      expect(finished, [OnboardingAnalysisChoice.notNow]);
-      expect(find.text('Song analysis'), findsNothing);
-      semantics.dispose();
-    },
-  );
+    await tapAndSettle(tester, 'Done');
+    expect(finished, [OnboardingAnalysisChoice.notNow]);
+    expect(find.text('Song analysis'), findsNothing);
+    semantics.dispose();
+  });
 }

@@ -12,6 +12,7 @@ import 'package:music_player/features/library_scan/not_music_folder_hints.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 
+import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
 import 'scan_test_kit.dart';
@@ -146,6 +147,23 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Tick all folders'), findsOneWidget);
+    expect(find.text('Rescan with these folders'), findsNothing);
+  });
+
+  testWidgets('a double tap on "Show all" does not untick the folder that comes there', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await saveAllFolders(tester);
+    await tester.pumpWidget(app(const MusicFoldersPage()));
+    await tester.pumpAndSettle();
+    final showAll = find.text('Show all 11 folders');
+    await tester.scrollUntilVisible(showAll, 200);
+    await Scrollable.ensureVisible(tester.element(showAll), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await doubleTap(tester, showAll);
+    await tester.pumpAndSettle();
+    expect(showAll, findsNothing);
     expect(find.text('Rescan with these folders'), findsNothing);
   });
 

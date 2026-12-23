@@ -10,6 +10,7 @@ import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/platform/models.dart';
 
+import '../../core/widgets/double_tap_guard.dart';
 import 'library_scan_view_model.dart';
 import 'music_folder_label.dart';
 import 'music_folder_picker_state.dart';
@@ -20,18 +21,13 @@ import 'music_folder_picker_view_model.dart';
 /// [collapsedCount], only that many rows show until "Show all N folders" is tapped. With
 /// [showsNotMusicHints] (onboarding), a folder that looks like audiobooks or ringtones says so.
 class MusicFolderChecklist extends ConsumerStatefulWidget {
-  const MusicFolderChecklist({
-    super.key,
-    this.collapsedCount,
-    this.showsNotMusicHints = false,
-  });
+  const MusicFolderChecklist({super.key, this.collapsedCount, this.showsNotMusicHints = false});
 
   final int? collapsedCount;
   final bool showsNotMusicHints;
 
   @override
-  ConsumerState<MusicFolderChecklist> createState() =>
-      _MusicFolderChecklistState();
+  ConsumerState<MusicFolderChecklist> createState() => _MusicFolderChecklistState();
 }
 
 class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
@@ -70,9 +66,7 @@ class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
         EmptyState(
           icon: AppIcons.errorIcon,
           title: l10n.libraryScanFoldersFailed,
-          actions: [
-            PillButton(label: l10n.libraryScanTryAgain, onPressed: picker.load),
-          ],
+          actions: [PillButton(label: l10n.libraryScanTryAgain, onPressed: picker.load)],
         ),
       ),
       final MusicFolderPickerLoaded loaded when loaded.folders.isEmpty => box(
@@ -102,9 +96,7 @@ class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
   ) {
     final collapsedCount = widget.collapsedCount;
     final isCollapsed =
-        !_isExpanded &&
-        collapsedCount != null &&
-        loaded.folders.length > collapsedCount;
+        !_isExpanded && collapsedCount != null && loaded.folders.length > collapsedCount;
     final shownCount = isCollapsed ? collapsedCount : loaded.folders.length;
     return SliverList.builder(
       itemCount: shownCount + (isCollapsed ? 1 : 0),
@@ -112,16 +104,17 @@ class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
         if (index == shownCount) {
           return _ShowAllButton(
             folderCount: loaded.folders.length,
-            onTap: () => setState(() => _isExpanded = true),
+            onTap: () {
+              DoubleTapGuard.ignoreSecondTap(context);
+              setState(() => _isExpanded = true);
+            },
           );
         }
         final folder = loaded.folders[index];
         return _FolderRow(
           folder: folder,
           isTicked: loaded.tickedPaths.contains(folder.path),
-          notMusicKind: widget.showsNotMusicHints
-              ? loaded.notMusicKinds[folder.path]
-              : null,
+          notMusicKind: widget.showsNotMusicHints ? loaded.notMusicKinds[folder.path] : null,
           onToggle: () => picker.toggle(folder.path),
         );
       },
@@ -182,17 +175,14 @@ class _FolderRow extends StatelessWidget {
     final text = l10n.onboardingFolderRowHint(songs, looksLike);
     final start = text.indexOf(looksLike);
     return TextSpan(
-        children: [
-          TextSpan(text: text.substring(0, start)),
-          TextSpan(
-            text: looksLike,
-            style: TextStyle(
-              color: colors.primary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          TextSpan(text: text.substring(start + looksLike.length)),
-        ],
+      children: [
+        TextSpan(text: text.substring(0, start)),
+        TextSpan(
+          text: looksLike,
+          style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
+        ),
+        TextSpan(text: text.substring(start + looksLike.length)),
+      ],
     );
   }
 }
