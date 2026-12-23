@@ -8,8 +8,11 @@ import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/app/app.dart';
 import 'package:music_player/app/app_overrides.dart';
+import 'package:music_player/app/feature_tour/all_features_page.dart';
+import 'package:music_player/app/feature_tour/feature_tour_page.dart';
 import 'package:music_player/platform/automatic_backup_service.dart';
 import 'package:music_player/platform/fake_playback_settings_service.dart';
+import 'package:music_player/platform/fake_song_trash_service.dart';
 import 'package:music_player/platform/playback_settings_service.dart';
 import 'package:music_player/platform/fake_car_service.dart';
 import 'package:music_player/app/shell/app_shell.dart';
@@ -109,6 +112,7 @@ class _App {
           contrastServiceProvider.overrideWithValue(contrast),
           carServiceProvider.overrideWithValue(car),
           chordServiceProvider.overrideWithValue(chords),
+          songTrashServiceProvider.overrideWithValue(FakeSongTrashService()),
           automaticBackupServiceProvider.overrideWithValue(automaticBackup),
           playbackSettingsServiceProvider.overrideWithValue(FakePlaybackSettingsService()),
           analysisJobServiceProvider.overrideWithValue(FakeAnalysisJobService()),
@@ -179,6 +183,7 @@ void main() {
       expect(_onboarding, findsNothing);
       expect(_shell, findsOneWidget);
       expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(FeatureTourPage), findsNothing, reason: 'only after the first setup');
       expect(tester.takeException(), isNull);
     });
 
@@ -201,11 +206,43 @@ void main() {
 
       await app.tap(tester, find.text('Done'));
       expect(_onboarding, findsNothing);
+      expect(find.byType(FeatureTourPage), findsOneWidget, reason: 'the tour opens over the shell');
+      await app.tap(tester, find.text('Skip'));
+      expect(find.byType(FeatureTourPage), findsNothing);
       expect(_shell, findsOneWidget);
       expect(find.byType(HomePage), findsOneWidget);
       final saved = await tester.runAsync(app.store.read);
       expect(saved!['onboardingFinished'], isTrue);
       expect(saved['analysisStart'], AnalysisStart.notNow.name);
+    });
+
+    testWidgets('two quick taps on Done open one feature tour', (tester) async {
+      final app = _App(isOnboardingFinished: false);
+      await app.pump(tester);
+      await app.tap(tester, find.text('Get started'));
+      await app.tap(tester, find.text('Continue'));
+      await app.tap(tester, find.text('Not now'));
+      await tester.tap(find.text('Done'));
+      await tester.tap(find.text('Done'));
+      await app.settle(tester);
+      expect(find.byType(FeatureTourPage, skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets('Settings, About opens "All features"', (tester) async {
+      final app = _App(isOnboardingFinished: true);
+      await app.pump(tester);
+      await app.tap(tester, find.byTooltip('More options').hitTestable().first);
+      await app.tap(tester, find.text('Settings'));
+      await tester.scrollUntilVisible(
+        find.text('All features'),
+        400,
+        scrollable: find.byType(Scrollable).last,
+      );
+      // Away from the bars, which lie over the list.
+      await Scrollable.ensureVisible(tester.element(find.text('All features')), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await app.tap(tester, find.text('All features'));
+      expect(find.byType(AllFeaturesPage), findsOneWidget);
     });
   });
 
