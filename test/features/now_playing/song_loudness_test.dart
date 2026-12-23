@@ -138,6 +138,14 @@ void main() {
     }
   });
 
+  test('Soften loud parts gets its own note, because the sentence speaks of the whole song', () {
+    expect(wordingOf(_onTarget).softeningNote, isNull);
+    expect(
+      wordingOf(_onTarget.copyWith(isSofteningOn: true)).softeningNote,
+      '“Soften loud parts” also turns down any loud parts in it.',
+    );
+  });
+
   test('a song measured while it is in the player', () {
     final wording = wordingOf(_louder.copyWith(isFromNextStart: true));
     expect(

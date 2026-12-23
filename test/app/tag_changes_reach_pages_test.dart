@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,8 +18,6 @@ import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/home/home_host.dart';
 import 'package:music_player/features/home/home_view_model.dart';
 import 'package:music_player/features/mixes/mixes_view_model.dart';
-import 'package:music_player/features/settings/saved_tags_file_picker.dart';
-import 'package:music_player/features/settings/saved_tags_import_view_model.dart';
 import 'package:music_player/features/stats/stats_library.dart';
 import 'package:music_player/features/tag_fixes/tag_fix.dart';
 import 'package:music_player/features/tag_fixes/tag_fix_actions.dart';
@@ -28,7 +25,6 @@ import 'package:music_player/platform/fake_analysis_job_service.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 
-import '../data/saved_tags_test.dart' show savedTagsFile, songEntry;
 import '../data/test_kit.dart';
 import '../features/home/home_test_kit.dart';
 
@@ -39,16 +35,7 @@ class _Clock implements core.Clock {
 
 final _now = DateTime(2026, 6, 20, 15);
 
-class _Picker implements SavedTagsFilePicker {
-  _Picker(this.text);
-
-  final String text;
-
-  @override
-  Future<PickedTagsFile?> pick() async => (readBytes: () async => utf8.encode(text));
-}
-
-/// Tag fixes and imported tags reach the pages that are open below, or kept, while they are made.
+/// Tag fixes and restored tags reach the pages that are open below, or kept, while they are made.
 void main() {
   const songCount = 24;
   late AppDatabase db;
@@ -74,13 +61,6 @@ void main() {
         libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
         sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore({})),
         analysisJobServiceProvider.overrideWithValue(job),
-        savedTagsFilePickerProvider.overrideWithValue(
-          _Picker(
-            savedTagsFile([
-              for (var i = 1; i <= songCount; i++) songEntry('Music/Test/', 's$i.mp3'),
-            ]),
-          ),
-        ),
         ...analysisOverrides(),
       ],
     );
@@ -183,11 +163,10 @@ void main() {
     expect(loads, 0);
   });
 
-  test('imported tags reach Home, Your stats and the analysis job', () async {
+  test('restored tags reach Home, Your stats and the analysis job', () async {
     await seedPlay(db, ids[1], _now.subtract(const Duration(hours: 3)));
     final home = container.listen(homeViewModelProvider, (_, _) {});
     final stats = container.listen(statsLibraryProvider, (_, _) {});
-    container.listen(savedTagsImportProvider, (_, _) {});
     final controller = container.read(analysisJobControllerProvider);
     // It ends only after the app's start scan, which does not run here.
     unawaited(controller.start());
@@ -196,10 +175,12 @@ void main() {
     expect(home.read().value!.analysedSongCount, 0);
     expect(controller.current.activity, AnalysisActivity.waitingForCharging);
 
-    await container.read(savedTagsImportProvider.notifier).pickAndImport();
+    await analyseAll();
+    await container.read(analysisControlsProvider).resultsRestored([
+      for (var i = 1; i <= songCount; i++) i,
+    ]);
     await settle();
 
-    expect(container.read(savedTagsImportProvider), isA<SavedTagsImportDone>());
     expect(home.read().value!.analysedSongCount, songCount);
     expect(home.read().value!.moreLikeRow, isNotNull);
     expect(home.read().value!.mixCount, greaterThan(0));

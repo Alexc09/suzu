@@ -115,7 +115,7 @@ abstract interface class AnalysisControls {
   /// without tags are queued again as usual.
   Future<void> stopReanalysis();
 
-  /// A restored backup or a saved-tags file brought the tags of these songs (MediaStore ids): they
+  /// A restored backup brought the tags of these songs (MediaStore ids): they
   /// are not analysed again, and Home, the mixes and Search reload.
   Future<void> resultsRestored(List<int> mediaStoreIds);
 

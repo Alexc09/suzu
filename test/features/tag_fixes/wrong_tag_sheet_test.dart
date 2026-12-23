@@ -44,7 +44,7 @@ void main() {
   setUp(() => db = inMemoryDatabase());
   tearDown(() => db.close());
 
-  Future<void> seed() async {
+  Future<void> seed({bool hasLanguages = true}) async {
     ids = await seedSongs(db, [
       scannedSong(1, title: 'Paper Lanterns', artist: 'Made-up Band'),
       scannedSong(2, title: 'Blue Static', artist: 'Made-up Band'),
@@ -57,8 +57,8 @@ void main() {
         id,
         embedding: axisEmbedding(0, random),
         styles: const [('Pop---K-pop', 0.62), ('Electronic---Synth-pop', 0.09)],
-        languageCode: 'km',
-        languageProbability: 0.41,
+        languageCode: hasLanguages ? 'km' : null,
+        languageProbability: hasLanguages ? 0.41 : null,
       );
     }
     await seedAnalysis(
@@ -66,6 +66,7 @@ void main() {
       (await seedSongs(db, [scannedSong(4, title: 'Slow River')])).single,
       embedding: axisEmbedding(1, random),
       styles: const [('Classical---Ballad', 0.8)],
+      languageCode: hasLanguages ? 'ko' : null,
     );
     await (db.update(db.songAnalysis)..where((a) => a.songId.equals(ids[0]))).write(
       const SongAnalysisCompanion(bpm: Value(123), musicalKey: Value('C# major')),
@@ -133,9 +134,9 @@ void main() {
     }
   }
 
-  Future<void> open(WidgetTester tester, Widget widget) async {
+  Future<void> open(WidgetTester tester, Widget widget, {bool hasLanguages = true}) async {
     usePhoneWindow(tester);
-    await tester.runAsync(seed);
+    await tester.runAsync(() => seed(hasLanguages: hasLanguages));
     await tester.pumpWidget(widget);
     await tester.tap(find.text('Open'));
     await settle(tester);
@@ -212,6 +213,23 @@ void main() {
       find.text('Nothing starts with “zz”. The AI only knows a fixed list of styles.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('language: with nothing to offer and nothing typed, no "Nothing starts with"', (
+    tester,
+  ) async {
+    await open(tester, app(field: LabelField.language), hasLanguages: false);
+    expect(find.text('Wrong language?'), findsOneWidget);
+    expect(find.textContaining('Nothing starts with'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'zz');
+    await tester.pump();
+    expect(
+      find.text('Nothing starts with “zz”. The AI only knows a fixed list of languages.'),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+    expect(find.textContaining('Nothing starts with'), findsNothing);
   });
 
   testWidgets('removing a tag offers "Fix similar songs too?"; unticked songs are left out', (

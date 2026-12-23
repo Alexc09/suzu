@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/chords/chord_shapes.dart';
 import 'package:music_player/features/now_playing/chords/chord_band.dart';
@@ -44,6 +45,38 @@ void main() {
     await kit.player.seekTo(6000);
     await kit.settle();
     expect(boxOf(tester, 12).isNow, isTrue);
+    await kit.close();
+  });
+
+  testWidgets('every chord name looks the same, also where a row starts in the middle of a chord', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(chords: usualChords, saved: table);
+    final names = find.descendant(
+      of: find.byType(ChordTable),
+      matching: find.byType(ChordNameText),
+    );
+    final again = [
+      for (final beat in tester.widgetList<ChordBeatBox>(
+        find.ancestor(of: names, matching: find.byType(ChordBeatBox)),
+      ))
+        if (beat.box != beat.chords.timeline.items[beat.chordIndex].firstBox) beat,
+    ];
+    expect(again, isNotEmpty);
+    expect({
+      for (final name in tester.widgetList<ChordNameText>(names)) (name.size, name.color),
+    }, hasLength(1));
+    expect(
+      {
+        for (final text in tester.widgetList<RichText>(
+          find.descendant(of: names, matching: find.byType(RichText)),
+        ))
+          ((text.text as TextSpan).children!.first as TextSpan).style!.fontWeight,
+      },
+      {AppChordsText.nameWeight},
+    );
     await kit.close();
   });
 

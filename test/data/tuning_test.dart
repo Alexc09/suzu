@@ -184,15 +184,6 @@ void main() {
       );
     });
 
-    test('the saved tags import block matches the built-in default', () {
-      final t = Tuning.parse(text).tuning.savedTagsImport;
-      expect(t.maxFileMegabytes, const SavedTagsImportTuning().maxFileMegabytes);
-      expect(
-        Tuning.parse('{"version": 1, "savedTagsImport": {"maxFileMegabytes": 0}}').problems,
-        contains(startsWith('savedTagsImport.maxFileMegabytes = 0 is not valid')),
-      );
-    });
-
     test('the backup block matches the built-in default', () {
       final t = Tuning.parse(text).tuning.backup;
       const d = BackupTuning();
@@ -298,6 +289,18 @@ void main() {
         bad.problems,
         contains(startsWith('library.rescanOnResumeMinGapSeconds = -1 is not valid')),
       );
+    });
+
+    test('the smartLength block matches the built-in default, and a bad value falls back', () {
+      final t = Tuning.parse(File(Tuning.assetPath).readAsStringSync()).tuning.smartLength;
+      const d = SmartLengthTuning();
+      expect(
+        [t.fineStepSeconds, t.fineUpToSeconds, t.coarseStepSeconds, t.upToSeconds],
+        [d.fineStepSeconds, d.fineUpToSeconds, d.coarseStepSeconds, d.upToSeconds],
+      );
+      final bad = Tuning.parse('{"version": 1, "smartLength": {"fineStepSeconds": 0}}');
+      expect(bad.tuning.smartLength.fineStepSeconds, 15);
+      expect(bad.problems, contains(startsWith('smartLength.fineStepSeconds = 0 is not valid')));
     });
 
     test('an unknown version uses defaults', () {

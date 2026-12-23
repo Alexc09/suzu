@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/data/settings/delete_without_asking_store.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/settings/delete_without_asking/delete_without_asking_row.dart';
 import 'package:music_player/platform/fake_song_trash_service.dart';
 import 'package:music_player/platform/providers.dart';
@@ -15,8 +18,12 @@ void main() {
   setUpAll(loadAppFonts);
 
   late FakeSongTrashService trash;
+  late InMemorySettingsStore settings;
 
-  setUp(() => trash = FakeSongTrashService());
+  setUp(() {
+    trash = FakeSongTrashService();
+    settings = InMemorySettingsStore();
+  });
 
   const title = 'Delete without asking';
   const offSubtitle =
@@ -25,7 +32,7 @@ void main() {
   const onSubtitle = 'Songs go to the phone’s trash without a pop-up. Undo still brings them back.';
   const turnedOnMessage =
       'Delete without asking is on. Deleted songs still go to the phone’s trash.';
-  const turnedOffMessage = 'Delete without asking is off. Android will ask before each delete.';
+  const suzuAsksSubtitle = 'Off. Suzu asks before each delete.';
 
   Future<void> showRow(
     WidgetTester tester, {
@@ -35,7 +42,10 @@ void main() {
     usePhoneWindow(tester);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [songTrashServiceProvider.overrideWithValue(trash)],
+        overrides: [
+          songTrashServiceProvider.overrideWithValue(trash),
+          sharedSettingsStoreProvider.overrideWithValue(settings),
+        ],
         child: themedApp(
           const Scaffold(body: DeleteWithoutAskingRow()),
           brightness: brightness,
@@ -46,7 +56,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  bool switchValue(WidgetTester tester) => tester.widget<GlassSwitch>(find.byType(GlassSwitch)).value;
+  bool switchValue(WidgetTester tester) =>
+      tester.widget<GlassSwitch>(find.byType(GlassSwitch)).value;
 
   void comeBackToTheApp(WidgetTester tester) {
     for (final state in [
@@ -69,7 +80,7 @@ void main() {
     expect(switchValue(tester), isFalse);
   });
 
-  testWidgets('on: the switch is on', (tester) async {
+  testWidgets('allowed in Android before the switch was Suzu\'s own: it is on', (tester) async {
     trash.access = MediaManagementAccess.on;
     await showRow(tester);
 
@@ -108,20 +119,54 @@ void main() {
     comeBackToTheApp(tester);
     await tester.pumpAndSettle();
     expect(find.text(turnedOnMessage), findsOneWidget);
-    expect(find.text(turnedOffMessage), findsNothing);
   });
 
-  testWidgets('says it is off after the user turned it off on Android\'s page', (tester) async {
+  testWidgets('switching it off and on again stays in Suzu while Android allows it', (
+    tester,
+  ) async {
     trash.access = MediaManagementAccess.on;
     await showRow(tester);
+
+    await tester.tap(find.byType(GlassSwitch));
+    await tester.pumpAndSettle();
+    expect(switchValue(tester), isFalse);
+    expect(find.text(suzuAsksSubtitle), findsOneWidget);
+    expect(settings.saved[DeleteWithoutAskingStore.choiceKey], isFalse);
+
     await tester.tap(find.text(title));
     await tester.pumpAndSettle();
+    expect(switchValue(tester), isTrue);
+    expect(find.text(onSubtitle), findsOneWidget);
+    expect(trash.settingsOpenCount, 0, reason: 'no trip to Android\'s page');
+  });
+
+  testWidgets('taken away in Android: off, and a tap leads there again', (tester) async {
+    trash.access = MediaManagementAccess.on;
+    await showRow(tester);
 
     trash.access = MediaManagementAccess.off;
     comeBackToTheApp(tester);
     await tester.pumpAndSettle();
-    expect(find.text(turnedOffMessage), findsOneWidget);
     expect(switchValue(tester), isFalse);
+    expect(find.text(offSubtitle), findsOneWidget);
+
+    await tester.tap(find.text(title));
+    await tester.pumpAndSettle();
+    expect(trash.settingsOpenCount, 1);
+  });
+
+  testWidgets('switched off, then taken away in Android: allowing it there switches it on', (
+    tester,
+  ) async {
+    settings.saved[DeleteWithoutAskingStore.choiceKey] = false;
+    await showRow(tester);
+    await tester.tap(find.text(title));
+    await tester.pumpAndSettle();
+
+    trash.access = MediaManagementAccess.on;
+    comeBackToTheApp(tester);
+    await tester.pumpAndSettle();
+    expect(switchValue(tester), isTrue);
   });
 
   testWidgets('no message when nothing changed, or when the row did not open the page', (
@@ -133,7 +178,6 @@ void main() {
     comeBackToTheApp(tester);
     await tester.pumpAndSettle();
     expect(find.text(turnedOnMessage), findsNothing);
-    expect(find.text(turnedOffMessage), findsNothing);
 
     trash.access = MediaManagementAccess.on;
     comeBackToTheApp(tester);

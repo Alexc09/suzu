@@ -9,7 +9,8 @@ import '../../core/theme/app_theme.dart';
 import '../../platform/models.dart';
 import 'sound_pills.dart';
 
-/// Loudness levelling: switch, then Target Quiet / Normal / Loud and its caption.
+/// Loudness levelling: switch, then Target Quiet / Normal / Loud and its caption, and Soften loud
+/// parts.
 class LevellingGroup extends StatefulWidget {
   const LevellingGroup({
     super.key,
@@ -18,6 +19,7 @@ class LevellingGroup extends StatefulWidget {
     required this.isFlashing,
     required this.onLevelling,
     required this.onTarget,
+    required this.onSoftening,
   });
 
   final OutputSound sound;
@@ -28,6 +30,7 @@ class LevellingGroup extends StatefulWidget {
   final bool isFlashing;
   final ValueChanged<bool> onLevelling;
   final ValueChanged<double> onTarget;
+  final ValueChanged<bool> onSoftening;
 
   @override
   State<LevellingGroup> createState() => _LevellingGroupState();
@@ -39,10 +42,6 @@ class _LevellingGroupState extends State<LevellingGroup> with SingleTickerProvid
   static const Duration _flashLength = Duration(milliseconds: 1400);
   static const double _flashPeak = 0.25;
   static const double _ringWidth = 3;
-
-  /// `.srow`: 16 between the icon, the text and the switch.
-  static const double _rowGap = 16;
-  static const double _rowMinHeight = 64;
 
   late final AnimationController _flash;
 
@@ -88,32 +87,43 @@ class _LevellingGroupState extends State<LevellingGroup> with SingleTickerProvid
     final isReduced = AppMotion.isReduced(context);
     final Widget options = !sound.isLevellingOn
         ? const SizedBox(width: double.infinity)
-        : Padding(
-            padding: const EdgeInsets.fromLTRB(56, 0, 16, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2, bottom: AppSpacing.sm),
-                  child: Text(
-                    l10n.soundTarget,
-                    style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
-                  ),
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(56, 0, 16, AppSpacing.xs),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2, bottom: AppSpacing.sm),
+                      child: Text(
+                        l10n.soundTarget,
+                        style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    ),
+                    SoundTargetButtons(
+                      targets: widget.targets,
+                      selected: sound.targetLufs,
+                      onChanged: widget.onTarget,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.sm),
+                      child: Text(
+                        l10n.soundTargetCaption,
+                        style: context.appText.caption.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
                 ),
-                SoundTargetButtons(
-                  targets: widget.targets,
-                  selected: sound.targetLufs,
-                  onChanged: widget.onTarget,
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: Text(
-                    l10n.soundTargetCaption,
-                    style: context.appText.caption.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ),
-              ],
-            ),
+              ),
+              _SwitchRow(
+                title: l10n.soundSoftening,
+                subtitle: l10n.soundSofteningSubtitle,
+                value: sound.isSofteningOn,
+                onChanged: widget.onSoftening,
+              ),
+            ],
           );
     final group = Container(
       decoration: BoxDecoration(color: colors.surfaceContainer, borderRadius: AppRadii.cardRadius),
@@ -123,46 +133,12 @@ class _LevellingGroupState extends State<LevellingGroup> with SingleTickerProvid
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            MergeSemantics(
-              child: InkWell(
-                onTap: () => widget.onLevelling(!sound.isLevellingOn),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: _rowMinHeight),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
-                    child: Row(
-                      children: [
-                        Icon(AppIcons.equalizer, color: colors.onSurfaceVariant),
-                        const SizedBox(width: _rowGap),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.soundLevelling,
-                                style: context.appText.rowTitle.copyWith(color: colors.onSurface),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                l10n.soundLevellingSubtitle,
-                                style: context.appText.rowSubtitle.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: _rowGap),
-                        GlassSwitch(
-                          value: sound.isLevellingOn,
-                          onChanged: widget.onLevelling,
-                          surface: colors.surfaceContainer,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+            _SwitchRow(
+              icon: AppIcons.equalizer,
+              title: l10n.soundLevelling,
+              subtitle: l10n.soundLevellingSubtitle,
+              value: sound.isLevellingOn,
+              onChanged: widget.onLevelling,
             ),
             // A zero-length AnimatedSize re-dirties its own layout, so reduced motion skips it.
             if (isReduced)
@@ -212,6 +188,72 @@ class _LevellingGroupState extends State<LevellingGroup> with SingleTickerProvid
         );
       },
       child: group,
+    );
+  }
+}
+
+/// A switch of the group: the whole row flips it. Without an [icon] the text stays in line with the
+/// row that has one.
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData? icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  /// `.srow`: 16 between the icon, the text and the switch.
+  static const double _gap = 16;
+  static const double _minHeight = 64;
+  static const double _iconSize = 24;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _minHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
+            child: Row(
+              children: [
+                if (icon case final icon?)
+                  Icon(icon, size: _iconSize, color: colors.onSurfaceVariant)
+                else
+                  const SizedBox(width: _iconSize),
+                const SizedBox(width: _gap),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: context.appText.rowTitle.copyWith(color: colors.onSurface),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: _gap),
+                GlassSwitch(value: value, onChanged: onChanged, surface: colors.surfaceContainer),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

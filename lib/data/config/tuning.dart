@@ -26,8 +26,8 @@ part 'effects_tuning.dart';
 part 'library_tuning.dart';
 part 'long_mix_tuning.dart';
 part 'playback_tuning.dart';
-part 'saved_tags_import_tuning.dart';
 part 'tag_fix_tuning.dart';
+part 'smart_length_tuning.dart';
 part 'trim_song_tuning.dart';
 
 /// Tunable numbers for the AI features, read once at start from
@@ -53,7 +53,6 @@ class Tuning {
     this.sound = const SoundTuning(),
     this.effects = const EffectsTuning(),
     this.playlistImport = const PlaylistImportTuning(),
-    this.savedTagsImport = const SavedTagsImportTuning(),
     this.backup = const BackupTuning(),
     this.car = const CarTuning(),
     this.library = const LibraryTuning(),
@@ -63,6 +62,7 @@ class Tuning {
     this.longMixes = const LongMixTuning(),
     this.chordProgressions = const ChordProgressionTuning(),
     this.libraryChords = const LibraryChordsTuning(),
+    this.smartLength = const SmartLengthTuning(),
   });
 
   /// The asset path of the editable file.
@@ -86,7 +86,6 @@ class Tuning {
   final SoundTuning sound;
   final EffectsTuning effects;
   final PlaylistImportTuning playlistImport;
-  final SavedTagsImportTuning savedTagsImport;
   final BackupTuning backup;
   final CarTuning car;
   final LibraryTuning library;
@@ -96,6 +95,7 @@ class Tuning {
   final LongMixTuning longMixes;
   final ChordProgressionTuning chordProgressions;
   final LibraryChordsTuning libraryChords;
+  final SmartLengthTuning smartLength;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -131,7 +131,6 @@ class Tuning {
       sound: SoundTuning._read(reader.section('sound')),
       effects: EffectsTuning._read(reader.section('effects')),
       playlistImport: PlaylistImportTuning._read(reader.section('playlistImport')),
-      savedTagsImport: SavedTagsImportTuning._read(reader.section('savedTagsImport')),
       backup: BackupTuning._read(reader.section('backup')),
       car: CarTuning._read(reader.section('car')),
       library: LibraryTuning._read(reader.section('library')),
@@ -141,6 +140,7 @@ class Tuning {
       longMixes: LongMixTuning._read(reader.section('longMixes')),
       chordProgressions: ChordProgressionTuning._read(reader.section('chordProgressions')),
       libraryChords: LibraryChordsTuning._read(reader.section('libraryChords')),
+      smartLength: SmartLengthTuning._read(reader.section('smartLength')),
     );
     return TuningLoadResult(tuning, problems);
   }

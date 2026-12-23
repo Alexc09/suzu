@@ -15,6 +15,8 @@ data class SoundChainSpec(
     val preampDb: Double,
     val isLevellingOn: Boolean,
     val targetLufs: Double,
+    /** Only with levelling on: the target decides what is a loud part. */
+    val isSofteningOn: Boolean,
 ) {
     companion object {
         /** Sound as it is: no filters, no preamp, no levelling. */
@@ -23,16 +25,21 @@ data class SoundChainSpec(
             preampDb = 0.0,
             isLevellingOn = false,
             targetLufs = DefaultOutputSounds.DEFAULT_TARGET_LUFS,
+            isSofteningOn = false,
         )
 
         fun of(sound: OutputSound): SoundChainSpec {
-            if (!sound.isEqOn) return UNCHANGED.copy(isLevellingOn = sound.isLevellingOn, targetLufs = sound.targetLufs)
+            val isSofteningOn = sound.isLevellingOn && sound.isSofteningOn
+            if (!sound.isEqOn) {
+                return UNCHANGED.copy(isLevellingOn = sound.isLevellingOn, targetLufs = sound.targetLufs, isSofteningOn = isSofteningOn)
+            }
             val filters = EqCurve.filtersOf(sound)
             return SoundChainSpec(
                 filters = filters,
                 preampDb = EqCurve.preampDbOf(sound, filters),
                 isLevellingOn = sound.isLevellingOn,
                 targetLufs = sound.targetLufs,
+                isSofteningOn = isSofteningOn,
             )
         }
     }

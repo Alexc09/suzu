@@ -287,6 +287,7 @@ class _SoundBody extends ConsumerWidget {
               isFlashing: isFlashing,
               onLevelling: viewModel.setLevelling,
               onTarget: viewModel.setTarget,
+              onSoftening: viewModel.setSoftening,
             ),
           ),
           Padding(

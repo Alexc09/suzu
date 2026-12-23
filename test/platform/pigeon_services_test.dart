@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/platform/bridge/bridge.g.dart' as pg;
 import 'package:music_player/platform/bridge/bridge_converters.dart';
 import 'package:music_player/platform/models.dart';
+import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/pigeon_library_service.dart';
+import 'package:music_player/platform/pigeon_sound_service.dart';
 
 /// Host API that answers like Kotlin does when the permission is missing.
 class _DeniedLibraryHostApi extends pg.LibraryHostApi {
@@ -57,6 +59,14 @@ void main() {
         errorMessage: 'ERROR_CODE_IO_FILE_NOT_FOUND: gone',
       ),
     );
+  });
+
+  test('an output keeps every sound setting on the way to Kotlin and back', () {
+    for (final isSofteningOn in [true, false]) {
+      final output = FakeSoundService.fixedOutputs().first;
+      final changed = output.copyWith(sound: output.sound.copyWith(isSofteningOn: isSofteningOn));
+      expect(soundOutputFromBridge(soundOutputToBridge(changed)), changed);
+    }
   });
 
   test('repeat modes convert both ways', () {

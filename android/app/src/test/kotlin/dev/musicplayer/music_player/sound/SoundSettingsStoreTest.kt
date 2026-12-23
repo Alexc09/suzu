@@ -124,9 +124,20 @@ class SoundSettingsStoreTest {
             autoEqId = "test-model",
             autoEqFilters = listOf(EqFilter(EqFilterType.HIGH_SHELF, 10_000.0, -2.5, 0.7)),
             targetLufs = -11.0,
+            isSofteningOn = true,
         )
         store.save(SoundOutput("usb", "", SoundOutputKind.USB, false, sound))
         assertEquals(sound, store().soundOf("usb"))
+    }
+
+    @Test
+    fun `a file or backup from before Soften loud parts has it off and keeps the rest`() {
+        val sound = DefaultOutputSounds.flat.copy(bassDb = 4.0, isSofteningOn = true)
+        val now = store().apply { save(SoundOutput("usb", "", SoundOutputKind.USB, false, sound)) }.exportJson()
+        val before = now.replace(Regex(",?\"isSofteningOn\":(true|false)"), "")
+        assertFalse(before.contains("isSofteningOn"))
+        store().replaceAll(before, OutputRules.phoneOutput)
+        assertEquals(sound.copy(isSofteningOn = false), store().soundOf("usb"))
     }
 
     @Test

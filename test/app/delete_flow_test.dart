@@ -15,11 +15,13 @@ import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
+import 'package:music_player/data/settings/delete_without_asking_store.dart';
 import 'package:music_player/features/library/library_groups.dart';
 import 'package:music_player/features/library/song_list_page.dart';
 import 'package:music_player/platform/fake_song_trash_service.dart';
 import 'package:music_player/platform/pigeon_system_service.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/platform/song_trash_service.dart';
 
 import '../core/ui_test_kit.dart';
 import '../features/player_bar/player_test_kit.dart';
@@ -289,5 +291,58 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(SnackBar), findsNothing);
     expect(said, isEmpty);
+  });
+
+  group('Android does not ask (Media management is on)', () {
+    Future<void> startAllowed(WidgetTester tester, {required bool isOn}) async {
+      await start(tester);
+      trash.access = MediaManagementAccess.on;
+      await tester.runAsync(
+        () => h.container.read(deleteWithoutAskingStoreProvider).save(isOn: isOn),
+      );
+    }
+
+    testWidgets('Delete without asking on: deletes at once', (tester) async {
+      await startAllowed(tester, isOn: true);
+      await delete(tester, [h.songIds[0]]);
+      expect(trash.trashed, hasLength(1));
+    });
+
+    testWidgets('off: Suzu asks; Cancel deletes nothing, Delete deletes', (tester) async {
+      await startAllowed(tester, isOn: false);
+
+      await delete(tester, [h.songIds[0]]);
+      expect(find.text('Delete “Paper Lanterns”?'), findsOneWidget);
+      expect(trash.calls, isEmpty);
+      await settle(tester, () => tester.tap(find.text('Cancel')));
+      expect(trash.calls, isEmpty);
+      expect(find.byType(DeleteUndoSlimCard), findsNothing);
+
+      await delete(tester, [h.songIds[0]]);
+      await settle(tester, () => tester.tap(find.text('Delete')));
+      expect(trash.trashed, hasLength(1));
+      expect(find.byType(DeleteUndoSlimCard), findsOneWidget);
+
+      await settle(tester, () => tester.tap(find.text('Undo')));
+      expect(trash.trashed, isEmpty, reason: 'Undo does not ask');
+    });
+
+    testWidgets('off: one question for several songs', (tester) async {
+      await startAllowed(tester, isOn: false);
+      await delete(tester, h.songIds.sublist(0, 3), place: place());
+      expect(find.text('Delete 3 songs?'), findsOneWidget);
+      await settle(tester, () => tester.tap(find.text('Delete')));
+      expect(trash.trashed, hasLength(3));
+    });
+  });
+
+  testWidgets('off without the access: only Android asks', (tester) async {
+    await start(tester);
+    await tester.runAsync(
+      () => h.container.read(deleteWithoutAskingStoreProvider).save(isOn: false),
+    );
+    await delete(tester, [h.songIds[0]]);
+    expect(find.text('Cancel'), findsNothing);
+    expect(trash.trashed, hasLength(1));
   });
 }

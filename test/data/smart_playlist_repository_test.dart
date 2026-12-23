@@ -213,6 +213,37 @@ void main() {
       expect(await songsNow(), isNull);
     });
 
+    test(
+      'a Length playlist follows a song whose length changes, and one that gets a length',
+      () async {
+        final container = dataTestContainer(db, clock: clock.asClock);
+        addTearDown(container.dispose);
+        await (db.update(db.songs)..where((s) => s.id.equals(ids[0]))).write(
+          const SongsCompanion(durationMs: Value(400000)),
+        );
+        await (db.update(
+          db.songs,
+        )..where((s) => s.id.equals(ids[1]))).write(const SongsCompanion(durationMs: Value(0)));
+        final id = await container.read(smartPlaylistRepositoryProvider).create('Short', const [
+          SmartRule(field: SmartField.length, op: SmartOp.shorterThan, number: 300),
+        ]);
+        final subscription = container.listen(smartPlaylistSongsByIdProvider(id), (_, _) {});
+        addTearDown(subscription.close);
+        Future<List<int>?> songsNow() async =>
+            (await container.read(smartPlaylistSongsByIdProvider(id).future))?.songIds;
+        expect(await songsNow(), isNot(anyOf(contains(ids[0]), contains(ids[1]))));
+
+        await (db.update(db.songs)..where((s) => s.id.equals(ids[0]))).write(
+          const SongsCompanion(durationMs: Value(120000)),
+        );
+        await pumpEventQueue();
+        expect(await songsNow(), contains(ids[0]), reason: 'trimmed');
+        await db.songQueries.fillInLengths({ids[1]: 200000});
+        await pumpEventQueue();
+        expect(await songsNow(), contains(ids[1]), reason: 'measured');
+      },
+    );
+
     test('"so far" while analysis runs and the playlist has an AI rule', () async {
       final container = ProviderContainer(
         overrides: [
@@ -232,7 +263,6 @@ void main() {
       expect(all[0].isSoFar, isTrue);
       expect(all[1].songIds, [ids[0]]);
       expect(all[1].isSoFar, isFalse);
-
     });
   });
 }

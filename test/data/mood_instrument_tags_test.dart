@@ -82,6 +82,44 @@ void main() {
       expect(aiMoods(weak, _tuning), {SongMood.happy});
     });
 
+    const sadAndRelaxed = MoodInstrumentScores(relaxed: 0.95, sad: 0.8, acoustic: 0.9);
+
+    test('a song that is both Sad and Relaxed is only Sad', () {
+      expect(aiMoods(sadAndRelaxed, _tuning), {SongMood.sad, SongMood.acoustic});
+      // Sad under the limit is not a mood of the song, so Relaxed stays.
+      expect(aiMoods(const MoodInstrumentScores(relaxed: 0.95, sad: 0.69), _tuning), {
+        SongMood.relaxed,
+      });
+    });
+
+    Set<SongMood> moodsAfter(List<TagFamilyFix> fixes) =>
+        computeFamilyLabels(
+          [(songId: 1, scores: sadAndRelaxed)],
+          fixes,
+          _tuning,
+        ).moodsBySongId[1] ??
+        const {};
+
+    test('"Not Sad" brings Relaxed back, unless it was taken off too', () {
+      final notSad = fix(1, TagFamily.mood, LabelFixAction.remove, 'sad');
+      final notRelaxed = fix(1, TagFamily.mood, LabelFixAction.remove, 'relaxed');
+      expect(moodsAfter([notSad]), {SongMood.relaxed, SongMood.acoustic});
+      expect(moodsAfter([notRelaxed, notSad]), {SongMood.acoustic});
+      expect(moodsAfter([notSad, notRelaxed]), {SongMood.acoustic});
+    });
+
+    test('moods the user picks stay as picked, also Sad with Relaxed', () {
+      final none = fix(1, TagFamily.mood, LabelFixAction.clear);
+      final sad = fix(1, TagFamily.mood, LabelFixAction.set, 'sad');
+      final relaxed = fix(1, TagFamily.mood, LabelFixAction.set, 'relaxed');
+      expect(moodsAfter([none]), isEmpty);
+      expect(moodsAfter([none, sad]), {SongMood.sad});
+      expect(moodsAfter([none, sad, relaxed]), {SongMood.sad, SongMood.relaxed});
+      final view = songFamilyTagView(TagFamily.mood, sadAndRelaxed, [none, sad, relaxed], _tuning);
+      expect(view.aiTags, ['sad', 'acoustic']);
+      expect(view.tags, ['relaxed', 'sad']);
+    });
+
     test('no scores give no mood', () {
       expect(aiMoods(MoodInstrumentScores.none, _tuning), isEmpty);
     });

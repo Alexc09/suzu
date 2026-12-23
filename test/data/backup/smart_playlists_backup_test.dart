@@ -68,6 +68,17 @@ void main() {
     expect(undone.single.$2, kim);
   });
 
+  test('a Length rule comes back as it was', () async {
+    const rules = [
+      SmartRule(field: SmartField.length, op: SmartOp.between, number: 180, secondNumber: 300),
+      SmartRule(field: SmartField.length, op: SmartOp.longerThan, number: 200),
+    ];
+    await repoOf(oldPhone).create('Songs, no mixes', rules);
+    final json = backupToJson(await oldPhone.service.snapshot());
+    await newPhone.service.restore(backupFromJson(json));
+    expect((await smartOf(newPhone)).single.$2, rules);
+  });
+
   test('a chord progression rule comes back, also with a name this app does not know', () async {
     const rules = [
       SmartRule(

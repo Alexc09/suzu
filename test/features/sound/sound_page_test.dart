@@ -571,7 +571,7 @@ void main() {
     final position = tester.state<ScrollableState>(_page.first).position;
     expect(position.pixels, greaterThan(0));
 
-    await tester.tap(find.byType(GlassSwitch).last);
+    await tester.tap(find.text('Loudness levelling'));
     await settle(tester);
 
     expect(engine.saved.last.sound.isLevellingOn, isFalse);
@@ -579,6 +579,29 @@ void main() {
     expect(position.pixels, greaterThan(0));
     expect(position.pixels, moreOrLessEquals(position.maxScrollExtent));
     expect(tester.getRect(find.byType(GlassSwitch).last).bottom, lessThan(2340 / 2.625));
+    await finish(tester);
+  });
+
+  testWidgets('Soften loud parts shows only with levelling on, and is saved for the output', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(showLevelling: true));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 2));
+    await settle(tester);
+    expect(
+      find.text('Turns down the loud parts inside a song, so they stand out less'),
+      findsOneWidget,
+    );
+
+    await tapText(tester, 'Soften loud parts');
+    expect(engine.saved.last.sound, FakeSoundService.phoneDefault.copyWith(isSofteningOn: true));
+    expect(tester.widget<GlassSwitch>(find.byType(GlassSwitch).last).value, isTrue);
+
+    await tapText(tester, 'Loudness levelling');
+    expect(find.text('Soften loud parts'), findsNothing);
+    expect(engine.saved.last.sound.isSofteningOn, isTrue); // Kept for when levelling is on again.
     await finish(tester);
   });
 
