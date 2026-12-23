@@ -69,6 +69,12 @@ class SpeedPitchBlock extends ConsumerWidget {
     final format = SpeedPitchFormat(l10n);
     final tuning = ref.watch(tuningProvider).speedPitch;
     final cardColor = colors.surface;
+    // Beyond the ends (below 0.71× or above 1.41× with Pitch follows speed, also after it was switched
+    // off) the thumb stays at the end and the number says the real value.
+    final sliderPitch = pitchHeard.clamp(
+      tuning.minPitchSemitones.toDouble(),
+      tuning.maxPitchSemitones.toDouble(),
+    );
     final onFollows = onPitchFollowsSpeedChanged;
     final followsRow = SettingsSwitchRow(
       title: l10n.speedPitchFollowsSpeed,
@@ -131,20 +137,19 @@ class SpeedPitchBlock extends ConsumerWidget {
             onReset: onResetPitch,
             slider: ValueSlider(
               label: l10n.speedPitchPitch,
-              // Beyond the ends (below 0.71× or above 1.41×) the thumb stays at the end and the
-              // number says the real value.
-              value: pitchHeard.clamp(
-                tuning.minPitchSemitones.toDouble(),
-                tuning.maxPitchSemitones.toDouble(),
-              ),
+              value: sliderPitch,
               min: tuning.minPitchSemitones.toDouble(),
               max: tuning.maxPitchSemitones.toDouble(),
               divisions: tuning.maxPitchSemitones - tuning.minPitchSemitones,
               normalValue: SpeedPitchTuning.normalPitchSemitones.toDouble(),
               marks: [for (final mark in tuning.pitchMarks) mark.toDouble()],
               markLabel: (mark) => format.signedSemitones(mark.round()),
-              valueText: (pitch) =>
-                  pitchFollowsSpeed ? format.pitch(pitchHeard) : format.pitch(pitch.round()),
+              // The slider asks for its own value on its nearest step.
+              valueText: (pitch) => format.pitch(
+                pitchFollowsSpeed || pitch.round() == sliderPitch.round()
+                    ? pitchHeard
+                    : pitch.round(),
+              ),
               surface: cardColor,
               onChanged: pitchFollowsSpeed ? null : onPitchChanged,
               onChangeEnd: (_) => onChangeEnd(),

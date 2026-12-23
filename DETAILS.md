@@ -682,6 +682,10 @@ With "Pitch follows speed" on, the pitch moves with the speed, like a record: 12
 −2.81 semitones (`SpeedPitch.recordPitchOf` in `lib/data/playback/speed_pitch.dart`). Then the player resamples and
 does not time-stretch.
 
+Switched off, the pitch stays where it was, exactly (−2.81, shown as "−2.8 st"), and no longer moves with the speed. The
+Pitch slider then moves it in whole semitones. At 0.5× that is −12 semitones, further than the slider goes: its drop
+stays at the end, and the number says the real pitch.
+
 ## The effects chain
 
 Where in the code: `cpp/effects/` (read `cpp/effects/README.md`), `K/sound/EffectsStep.kt`, `EffectsEngine.kt`,
