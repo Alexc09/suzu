@@ -198,6 +198,35 @@ void main() {
       expect(await pumpAndSwipe(tester, const Offset(200, 0)), ['previous']);
     });
 
+    // Without a speed from Flutter: the finger rested first, or the screen was busy before the lift.
+    for (final (name, startMs, busyMs) in [('after a rest', 60, 0), ('on a busy screen', 8, 50)]) {
+      testWidgets('a swipe that comes as two moves $name counts from the first one', (
+        tester,
+      ) async {
+        var skips = 0;
+        usePhoneWindow(tester);
+        await tester.pumpWidget(
+          themedApp(
+            MiniPlayer(
+              state: miniPlayerSample,
+              progress: miniPlayerSampleProgress,
+              onOpen: () {},
+              onPlayPause: () {},
+              onSkipNext: () => skips++,
+              onSkipPrevious: () {},
+            ),
+          ),
+        );
+        final finger = await tester.startGesture(tester.getCenter(find.byType(MiniPlayer)));
+        await finger.moveBy(const Offset(-90, 0), timeStamp: Duration(milliseconds: startMs));
+        await finger.moveBy(const Offset(-60, 0), timeStamp: Duration(milliseconds: startMs + 8));
+        await tester.pump(Duration(milliseconds: busyMs));
+        await finger.up(timeStamp: Duration(milliseconds: startMs + 12));
+        await tester.pumpAndSettle();
+        expect(skips, 1);
+      });
+    }
+
     for (final (distance, call) in [(-180.0, 'next'), (180.0, 'previous')]) {
       testWidgets('a swipe that comes as one single move goes to the $call song', (tester) async {
         final calls = <String>[];

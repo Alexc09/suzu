@@ -169,6 +169,9 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
 
   /// How far the song is from its place, in dp.
   late final AnimationController _songOffset = AnimationController.unbounded(vsync: this, value: 0);
+
+  /// How far the song was dragged since the swipe began. The finger went a little further: Flutter
+  /// leaves out the move that only starts the drag.
   double _dragDistance = 0;
   bool _isDragging = false;
   double _fingerDownX = 0;
@@ -243,15 +246,13 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
 
   void _onDragEnd(DragEndDetails details, {required double width, required double pageWidth}) {
     final velocity = details.primaryVelocity ?? 0;
-    // Android can report a very quick swipe as one single move, which only starts the drag.
-    if (!_isDragging) {
-      _dragDistance = details.localPosition.dx - _fingerDownX;
-      _swipeStartsAgain = widget.state.startsAgainOnPrevious;
-    }
-    final isFarEnough = _dragDistance.abs() > width * AppGestures.miniPlayerSkipFraction;
+    // Android can report a very quick swipe as one or two moves, with most of its way in the first.
+    final fingerDistance = details.localPosition.dx - _fingerDownX;
+    if (!_isDragging) _swipeStartsAgain = widget.state.startsAgainOnPrevious;
+    final isFarEnough = fingerDistance.abs() > width * AppGestures.miniPlayerSkipFraction;
     final isFlick = velocity.abs() > AppGestures.miniPlayerSkipVelocity;
     final isSkip = isFarEnough || isFlick;
-    final direction = isFarEnough ? _dragDistance : velocity;
+    final direction = isFarEnough ? fingerDistance : velocity;
     _dragDistance = 0;
     _isDragging = false;
     final isNext = _isTowardsNext(direction);
