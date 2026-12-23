@@ -24,39 +24,44 @@ class SettingsGroup extends StatelessWidget {
   /// Space below the rows: [ActionRows.gapToCard] when actions follow the card.
   final double bottom;
 
-  /// Design `13px/1`.
-  static const double _labelLineHeight = 1;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (label.isNotEmpty) GroupLabel(label),
+      OptionList(bottom: bottom, children: children),
+    ],
+  );
+}
+
+/// The `primary` label above a group (design `.sgroup-h`), announced as a header.
+class GroupLabel extends StatelessWidget {
+  const GroupLabel(this.label, {super.key});
+
+  final String label;
+
+  /// Design `.sgroup-h { font: 650 13px/1 }`: the line is only as tall as the text.
+  static const double _lineHeight = 1;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (label.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.textSide,
-              AppSpacing.md,
-              AppSpacing.textSide,
-              AppSpacing.sm,
-            ),
-            child: Semantics(
-              header: true,
-              // Design `.sgroup-h { font: 650 13px/1 }`: the line is only as tall as the text.
-              child: Text(
-                label,
-                style: context.appText.groupLabel.copyWith(
-                  color: colors.primary,
-                  height: _labelLineHeight,
-                ),
-              ),
-            ),
-          ),
-        OptionList(bottom: bottom, children: children),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.textSide,
+      AppSpacing.md,
+      AppSpacing.textSide,
+      AppSpacing.sm,
+    ),
+    child: Semantics(
+      header: true,
+      child: Text(
+        label,
+        style: context.appText.groupLabel.copyWith(
+          color: context.colors.primary,
+          height: _lineHeight,
+        ),
+      ),
+    ),
+  );
 }
 
 /// A settings row with a switch; the whole row is the tap target (spec §2 "Switch").
@@ -92,10 +97,7 @@ class SettingsSwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final toggle = GlassSwitch(
-      value: value,
-      onChanged: onChanged,
-    );
+    final toggle = GlassSwitch(value: value, onChanged: onChanged);
     return MergeSemantics(
       child: OptionRow(
         icon: icon,

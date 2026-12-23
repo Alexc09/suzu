@@ -93,32 +93,48 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         const SliverToBoxAdapter(child: CarSection()),
         const SliverToBoxAdapter(child: BackupSettingsGroup()),
         const SliverToBoxAdapter(child: LookSection()),
-        SliverToBoxAdapter(
-          child: SettingsGroup(
-            label: l10n.settingsGroupAbout,
-            children: [
-              const WhatsNewRow(),
-              OptionRow(
-                icon: AppIcons.info,
-                title: l10n.settingsAbout,
-                subtitle: l10n.settingsAboutSubtitle,
-                trailing: const _Chevron(),
-                onTap: () => Navigator.of(
-                  context,
-                  rootNavigator: true,
-                ).push(MaterialPageRoute<void>(builder: (_) => const AboutPage())),
-              ),
-              OptionRow(
-                icon: AppIcons.codeIcon,
-                title: l10n.settingsOpenSourceTitle,
-                subtitle: l10n.settingsOpenSourceRowSubtitle,
-                trailing: const _Chevron(),
-                onTap: () => showOpenSourceSheet(context),
-              ),
-            ],
-          ),
-        ),
+        const SliverToBoxAdapter(child: _AboutGroup()),
         const SliverToBoxAdapter(child: EssentiaCredit()),
+      ],
+    );
+  }
+}
+
+class _AboutGroup extends ConsumerWidget {
+  const _AboutGroup();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final allFeaturesPage = ref.watch(settingsAllFeaturesPageProvider);
+    void open(WidgetBuilder page) =>
+        Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: page));
+    return SettingsGroup(
+      label: l10n.settingsGroupAbout,
+      children: [
+        if (allFeaturesPage != null)
+          OptionRow(
+            icon: AppIcons.apps,
+            title: l10n.allFeaturesTitle,
+            subtitle: l10n.allFeaturesRowSubtitle,
+            trailing: const _Chevron(),
+            onTap: () => open(allFeaturesPage),
+          ),
+        const WhatsNewRow(),
+        OptionRow(
+          icon: AppIcons.info,
+          title: l10n.settingsAbout,
+          subtitle: l10n.settingsAboutSubtitle,
+          trailing: const _Chevron(),
+          onTap: () => open((_) => const AboutPage()),
+        ),
+        OptionRow(
+          icon: AppIcons.codeIcon,
+          title: l10n.settingsOpenSourceTitle,
+          subtitle: l10n.settingsOpenSourceRowSubtitle,
+          trailing: const _Chevron(),
+          onTap: () => showOpenSourceSheet(context),
+        ),
       ],
     );
   }
