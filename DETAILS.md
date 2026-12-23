@@ -185,22 +185,37 @@ chord boxes and the position bar:
    longer or shorter than the tempo around them (more than 10% off the median gap of the 16 beats on each side).
    If the stretch is a whole number of beats within 10%, the tempo before and after it is the same within 3%
    (median of 8 gaps on each side), the stretch is filled with that many even beats. A real change of tempo stays.
-3. **Steady or drifting?** The grid tries `steadyBeats` first and falls back to `smoothBeats`.
+3. **Steady or drifting?** The grid tries `steadyBeats` first and falls back to `smoothBeats`, which also gives the
+   beats at a start or end where the music leaves the steady tempo.
 4. Fill any hole with even beats in the tempo near it (holes longer than 2 s between beats are not used to work out
    the tempo; with no usable gap the beat is 600 ms).
 
-**A song that keeps one tempo** (`steady_tempo.dart`). The beats are numbered from the first one (a hole of two beats
-skips a number). A straight line `time = start + number × period` is fitted: first the median tempo between beats
-half the song apart, then three rounds of a least-squares fit on the beats within 40 ms of the line. The song is
-steady when all of these hold:
+**A song that keeps one tempo** (`steady_tempo.dart`). A straight line `time = start + number × period` is fitted to 24
+beats, then to twice as many around them until it holds the whole song, each time to the beats within 40 ms of it. This
+is done from 12 places of the song, and the line with the most beats in **runs** wins. A run is at least 8 beats in a
+row on the line: single beats near it, as in an ending where the tracker slides past it, do not count. The steady part
+starts with the longest run and goes on to both sides as long as the beats between the runs, or up to the start or end of
+the song, are only a mistake of the tracker. The song is steady when all of these hold:
 
 - at least 16 beats were heard;
-- the beats near the line, from the first to the last of them, are at least half of all the beats;
-- no more than 2% of the beats inside that stretch are off the line by more than 40 ms.
+- the steady part is at least half of all the beats;
+- at least 80% of it is in runs, and no more than 2% of its beats are a little out of step (more than 40 ms, but in a
+  stretch that never gets a quarter of a beat off);
+- it does not drift around the line: the mean distance of 48 beats from it is at most 8 ms for half of such groups.
 
-Then every beat inside the steady stretch is put exactly on the line, so every bar takes the same time. The line is
-carried on to the start and the end of the song when the beats there are near it too. A free start or end (the
-tracker finding its way in, a slower ending) keeps the beats as they were heard.
+Then every beat of the steady part is put exactly on the line, so every bar takes the same time.
+
+**Mistake or music?** (`loose_beats.dart`). Beats off the line are the music itself, and follow what was heard, when:
+
+- the song slows down: at least 4 gaps that grow steadily, by 8% or more, without one big jump (not at the start);
+- they have another tempo, more than 6% from the song's, that is regular for 32 beats of the song (eight bars of four);
+- they are played freely at the start or the end: half the gaps differ from the one before by more than 6% of a beat;
+- they leave the line for more than 16 beats but never get a quarter of a beat off it (slow drift);
+- they go on for more than 64 beats of the song, unless 80% of them are half a beat off (the tracker took the off-beats).
+
+All else is a mistake of the tracker, and the line goes on through it: half a beat off, wandering, or a tempo of its own
+in an intro, a break or a fade-out. The heard beats alone cannot tell a fade-out from a real short ending in another
+tempo. Under eight bars it counts as a mistake, so such an ending gets even beats in the tempo of the song.
 
 **A song that speeds up, slows down or drifts** (`smooth_tempo.dart`). Each beat is moved onto the steady tempo of the
 beats around it: a window of 8 beats on each side (17 beats), the nearest weighing most (tricube weights), fitted

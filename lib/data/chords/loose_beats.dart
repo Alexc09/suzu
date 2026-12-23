@@ -18,7 +18,7 @@ const double _leastRegular = 0.9;
 const double _longestMistake = 64;
 
 /// Beats further than this share of a beat from the line are between two beats of it: the tracker
-/// took the off-beats, however long.
+/// took the off-beats. When this share of the beats are, it did, however long.
 const double _offBeatShare = 0.4;
 const double _mostOffBeat = 0.8;
 
@@ -27,11 +27,12 @@ const double _mostOffBeat = 0.8;
 const double _shortestDrift = 16;
 
 /// Slowing down: at least this many gaps that grow, together by this share of a beat at the least,
-/// and no step from one gap to the next is more than this share of the whole (that is a jump).
+/// and no step from one gap to the next is more than this share of the whole (that is a jump). By this
+/// share of a beat they may shrink in between, as the beats are not heard exactly.
 const int _fewestGrowingGaps = 4;
 const double _leastSlowing = 0.08;
-const double _growthNoise = 0.02;
 const double _largestStepShare = 0.6;
+const double _growthNoise = 0.02;
 
 /// Half the gaps differ from the one before by more than this share of a beat: played freely. The
 /// tracker's own mistakes go smoothly.

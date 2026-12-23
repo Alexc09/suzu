@@ -45,14 +45,14 @@ const int _fitRounds = 3;
 /// Beat number n is at `start + n × period`, in microseconds.
 typedef _Line = ({double start, double period});
 
-/// The beats from index [first] to [last], all on the line.
+/// The beats from index [first] to [last].
 typedef _Run = ({int first, int last});
 
 /// [beats] (sorted, without doubles) with one tempo and one start for the song, when it keeps one
 /// tempo: from its first to its last beat. The line is carried on through beats off it that are a
 /// mistake of the tracker; from where the music itself leaves the tempo at the start or the end
-/// ([isMusicOffTheLine]), the beats follow what was heard ([smoothBeats]). Null when the tempo changes or drifts in the middle
-/// (live music, classical, a slower part), or with too few beats.
+/// ([isMusicOffTheLine]), the beats follow what was heard ([smoothBeats]). Null when most of the song
+/// has no such tempo (live music, classical, a slower part in the middle), or with too few beats.
 List<Duration>? steadyBeats(List<Duration> beats, Duration songLength) {
   if (beats.length < _fewestBeats) return null;
   final times = [for (final beat in beats) beat.inMicroseconds.toDouble()];
@@ -109,7 +109,7 @@ _Run? _steadyPart(List<double> times, _Line line) {
   final first = joined.first.first;
   final last = joined.last.last;
   final steadyCount = last - first + 1;
-  if (joined.map(_lengthOf).reduce((a, b) => a + b) < _leastInRuns * steadyCount) return null;
+  if (joined.map(_lengthOf).sum < _leastInRuns * steadyCount) return null;
   bool isOn(int i) => _offsetOf(times[i], line).abs() <= _onSteadyBeat.inMicroseconds;
   final steady = [
     for (var i = first; i <= last; i++)
@@ -128,18 +128,20 @@ _Run? _steadyPart(List<double> times, _Line line) {
       (first: joined[i - 1].last + 1, last: joined[i].first - 1),
     (first: last + 1, last: part.last),
   ];
-  var outOfStep = 0;
-  for (final stretch in loose) {
-    final offsets = [
-      for (var i = stretch.first; i <= stretch.last; i++) _offsetOf(times[i], line).abs(),
-    ];
-    // Beats that go far off the line and come back to it are the tracker's mistake, not free playing.
-    if (offsets.any((offset) => offset > line.period * farOffShare)) continue;
-    outOfStep += offsets.where((offset) => offset > _nearSteadyBeat.inMicroseconds).length;
-  }
+  final outOfStep = [for (final stretch in loose) _outOfStepIn(stretch, times, line)].sum;
   if (outOfStep > _mostOutOfStep * steadyCount) return null;
   if (_driftOf(times.sublist(first, last + 1), line) > _mostDrift.inMicroseconds) return null;
   return _lengthOf(part) < _leastSteadyShare * times.length ? null : part;
+}
+
+/// How many beats of [stretch] are a little out of step. Beats that go far off the line and come back
+/// to it are the tracker's mistake, not free playing.
+int _outOfStepIn(_Run stretch, List<double> times, _Line line) {
+  final offsets = [
+    for (var i = stretch.first; i <= stretch.last; i++) _offsetOf(times[i], line).abs(),
+  ];
+  if (offsets.any((offset) => offset > line.period * farOffShare)) return 0;
+  return offsets.where((offset) => offset > _nearSteadyBeat.inMicroseconds).length;
 }
 
 int _lengthOf(_Run run) => run.last - run.first + 1;
@@ -189,7 +191,7 @@ _Line? _steadyLine(List<double> times) {
   for (var place = 0; place < _seedPlaces; place++) {
     final line = _lineFrom(times, lastSeed * place ~/ (_seedPlaces - 1));
     if (line == null) continue;
-    final inRuns = _runsOnLine(times, line).map(_lengthOf).fold(0, (a, b) => a + b);
+    final inRuns = _runsOnLine(times, line).map(_lengthOf).sum;
     if (inRuns > mostInRuns) {
       best = line;
       mostInRuns = inRuns;
