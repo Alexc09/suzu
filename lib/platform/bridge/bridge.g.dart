@@ -6259,6 +6259,26 @@ class QueueEditHostApi {
     ;
   }
 
+  /// Sets the songs before the current one, which is at [currentIndex], to [before], and those
+  /// from [fromIndex] to the end of the queue to [upcoming]. The current song and the ones between
+  /// it and [fromIndex] stay, so it plays on without a gap.
+  Future<void> replaceAroundCurrent(int currentIndex, List<QueueItem> before, int fromIndex, List<QueueItem> upcoming) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.QueueEditHostApi.replaceAroundCurrent$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[currentIndex, before, fromIndex, upcoming]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
   /// Gives these songs, wherever they are in the queue, their new title, artist and album in one
   /// change. The current song plays on.
   Future<void> updateSongFacts(List<QueueItem> items) async {

@@ -99,7 +99,7 @@ List<int> _randomWithCopiesApart(List<int> songIds, List<int> before, Random ran
     ];
     order.insert(places[random.nextInt(places.length)], copy);
   }
-  return _withoutRepeats(order.sublist(before.length), before.lastOrNull, random);
+  return withoutRepeats(order.sublist(before.length), before.lastOrNull, random);
 }
 
 /// How far from its nearest twin a song would play at each place of [order]: place 0 is before the
@@ -131,7 +131,7 @@ int _leastDistance(Iterable<int> distances) {
 /// [songIds], which play after [followsSongId], with each song that comes right after a copy of
 /// itself moved to a random place that has no copy beside it, as long as there is one: in a list of
 /// little else, one copy can take the place that another one needs.
-List<int> _withoutRepeats(List<int> songIds, int? followsSongId, Random random) {
+List<int> withoutRepeats(List<int> songIds, int? followsSongId, Random random) {
   final order = [...songIds];
   var i = 0;
   while (i < order.length) {

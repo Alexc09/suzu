@@ -70,6 +70,21 @@ class _SlowBridgePlayer extends FakePlayerService {
   @override
   Future<void> replaceRange(int fromIndex, int toIndex, List<QueueItem> items) =>
       _send(() => super.replaceRange(fromIndex, toIndex, items));
+
+  @override
+  Future<void> replaceAroundCurrent(
+    int currentIndex, {
+    required List<QueueItem> before,
+    required int fromIndex,
+    required List<QueueItem> upcoming,
+  }) => _send(
+    () => super.replaceAroundCurrent(
+      currentIndex,
+      before: before,
+      fromIndex: fromIndex,
+      upcoming: upcoming,
+    ),
+  );
 }
 
 void main() {

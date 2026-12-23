@@ -199,6 +199,17 @@ class PlayerBridge(
         QueueRange.replace(player, fromIndex, toIndex, toKnownMediaItems(items))
     }
 
+    override suspend fun replaceAroundCurrent(
+        currentIndex: Long,
+        before: List<QueueItem>,
+        fromIndex: Long,
+        upcoming: List<QueueItem>,
+    ) {
+        val player = controller()
+        SongsAroundCurrent.replace(player, currentIndex, toKnownMediaItems(before), fromIndex, toKnownMediaItems(upcoming))
+        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+    }
+
     override suspend fun updateSongFacts(items: List<QueueItem>) =
         QueueFacts.update(controller(), toKnownMediaItems(items))
 

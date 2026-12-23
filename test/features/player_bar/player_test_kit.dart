@@ -134,7 +134,7 @@ List<int> clustersOf(PlayerHarness h, List<int> songIds, int clusterCount) => [
   for (final id in songIds) h.songIds.indexOf(id) % clusterCount,
 ];
 
-/// The fake player, with [replaceUpcoming] held back until [hold] completes, or failing with
+/// The fake player, with [replaceUpcoming] and [replaceAroundCurrent] held back until [hold] completes, or failing with
 /// [failure]; [setQueue] is held back by [setQueueHold] or fails with [setQueueFailure],
 /// [getState] by [getStateHold] and [restoreSavedQueue] by [restoreHold]. [moveItem] waits for
 /// [moveHold], or fails with [moveFailure]; [states] tells of changes only after [statesHold].
@@ -206,5 +206,24 @@ class HeldQueuePlayer extends FakePlayerService {
     final error = failure;
     if (error != null) throw error;
     return super.replaceUpcoming(fromIndex, items);
+  }
+
+  @override
+  Future<void> replaceAroundCurrent(
+    int currentIndex, {
+    required List<QueueItem> before,
+    required int fromIndex,
+    required List<QueueItem> upcoming,
+  }) async {
+    replaceCount++;
+    await hold?.future;
+    final error = failure;
+    if (error != null) throw error;
+    return super.replaceAroundCurrent(
+      currentIndex,
+      before: before,
+      fromIndex: fromIndex,
+      upcoming: upcoming,
+    );
   }
 }

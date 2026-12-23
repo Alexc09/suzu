@@ -5,8 +5,8 @@ import '../../core/queue/song_copies.dart';
 import 'playback_session.dart';
 import 'queue_edits.dart';
 
-/// What a shuffle puts in order: [songIds], which go into the queue from [firstIndex] on, right
-/// after the last of [followsSongIds].
+/// What a shuffle puts in order: [songIds], which go into the queue right after the last of
+/// [followsSongIds]. Those end before [firstIndex] now.
 @immutable
 class ShufflePart {
   const ShufflePart({
@@ -22,7 +22,8 @@ class ShufflePart {
   final List<int> followsSongIds;
   final List<int> songIds;
 
-  /// The queue before [firstIndex]. Only turning shuffle off needs it.
+  /// The queue before the song that plays. Only a shuffle of the whole list needs it: some of
+  /// [songIds] come from there.
   final List<int> songIdsBefore;
 
   @override

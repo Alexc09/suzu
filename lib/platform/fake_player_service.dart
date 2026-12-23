@@ -302,6 +302,25 @@ class FakePlayerService implements PlayerService {
     _changed();
   }
 
+  @override
+  Future<void> replaceAroundCurrent(
+    int currentIndex, {
+    required List<QueueItem> before,
+    required int fromIndex,
+    required List<QueueItem> upcoming,
+  }) async {
+    _commandCount++;
+    if (_queue.isEmpty || currentIndex != _currentIndex) {
+      throw ArgumentError('The current song is at $_currentIndex, not at $currentIndex.');
+    }
+    RangeError.checkValueInInterval(fromIndex, currentIndex + 1, _queue.length, 'fromIndex');
+    _queue
+      ..replaceRange(fromIndex, _queue.length, upcoming)
+      ..replaceRange(0, currentIndex, before);
+    _currentIndex = before.length;
+    _changed();
+  }
+
   /// The last speed and pitch sent (1.0 and 0 until then), like ExoPlayer's playback
   /// parameters: they stay for every song until changed.
   double get speed => _speed;

@@ -6477,6 +6477,12 @@ interface QueueEditHostApi {
    */
   suspend fun replaceRange(fromIndex: Long, toIndex: Long, items: List<QueueItem>)
   /**
+   * Sets the songs before the current one, which is at [currentIndex], to [before], and those
+   * from [fromIndex] to the end of the queue to [upcoming]. The current song and the ones between
+   * it and [fromIndex] stay, so it plays on without a gap.
+   */
+  suspend fun replaceAroundCurrent(currentIndex: Long, before: List<QueueItem>, fromIndex: Long, upcoming: List<QueueItem>)
+  /**
    * Gives these songs, wherever they are in the queue, their new title, artist and album in one
    * change. The current song plays on.
    */
@@ -6502,6 +6508,29 @@ interface QueueEditHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.replaceRange(fromIndexArg, toIndexArg, itemsArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.QueueEditHostApi.replaceAroundCurrent$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val currentIndexArg = args[0] as Long
+            val beforeArg = args[1] as List<QueueItem>
+            val fromIndexArg = args[2] as Long
+            val upcomingArg = args[3] as List<QueueItem>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.replaceAroundCurrent(currentIndexArg, beforeArg, fromIndexArg, upcomingArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)

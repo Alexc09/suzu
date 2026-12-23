@@ -1352,6 +1352,17 @@ abstract class QueueEditHostApi {
   @async
   void replaceRange(int fromIndex, int toIndex, List<QueueItem> items);
 
+  /// Sets the songs before the current one, which is at [currentIndex], to [before], and those
+  /// from [fromIndex] to the end of the queue to [upcoming]. The current song and the ones between
+  /// it and [fromIndex] stay, so it plays on without a gap.
+  @async
+  void replaceAroundCurrent(
+    int currentIndex,
+    List<QueueItem> before,
+    int fromIndex,
+    List<QueueItem> upcoming,
+  );
+
   /// Gives these songs, wherever they are in the queue, their new title, artist and album in one
   /// change. The current song plays on.
   @async

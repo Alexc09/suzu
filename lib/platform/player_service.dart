@@ -72,6 +72,16 @@ abstract interface class PlayerService {
   /// drops deleted songs before it; Undo puts them back).
   Future<void> replaceRange(int fromIndex, int toIndex, List<QueueItem> items);
 
+  /// Sets the songs before the current one, at [currentIndex], to [before], and those from
+  /// [fromIndex] to the end of the queue to [upcoming], in one change. The current song and those
+  /// between it and [fromIndex] stay, so the music plays on without a gap (shuffle on and off).
+  Future<void> replaceAroundCurrent(
+    int currentIndex, {
+    required List<QueueItem> before,
+    required int fromIndex,
+    required List<QueueItem> upcoming,
+  });
+
   /// Gives these songs, wherever they are in the queue, their new title, artist and album (after
   /// a tag edit) in one change. The current song plays on.
   Future<void> updateSongFacts(List<QueueItem> items);
