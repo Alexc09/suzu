@@ -50,9 +50,6 @@ class SongLoudnessWording {
   /// The sentence speaks of one gain for the whole song; softening adds to it.
   String? get softeningNote => _song.isSofteningOn ? _l10n.songInfoLoudnessSoftening : null;
 
-  String get scaleKeyAfter =>
-      _isFromNextStart ? _l10n.songInfoLoudnessKeyAfterNextStart : _l10n.songInfoLoudnessKeyAfter;
-
   /// What LUFS is, when the card shows the word.
   String? get unitNote => _song.isLoudnessKnown || _hasChange ? _l10n.songInfoLoudnessUnit : null;
 
@@ -66,18 +63,15 @@ class SongLoudnessWording {
     if (!_song.isLevellingOn) return LoudnessSentence(_l10n.songInfoLoudnessOff(_output));
     if (isNone(_song.gainDb)) return LoudnessSentence(_l10n.songInfoLoudnessOnTarget(_target));
     final change = _difference(_song.gainDb);
-    final when = _isFromNextStart ? 'later' : 'now';
     if (isNone(_song.missingDb)) {
-      return LoudnessSentence(_l10n.songInfoLoudnessReaches(when, change, _output, _target), [
-        change,
-      ]);
+      return LoudnessSentence(_l10n.songInfoLoudnessReaches(change, _output, _target), [change]);
     }
     // Missing 3.5 dB: the song stays 3.5 dB quieter than the target.
     final missing = _difference(-_song.missingDb);
     return LoudnessSentence(
       _song.gainDb > 0
-          ? _l10n.songInfoLoudnessMostAdded(when, change, _output, missing, _target)
-          : _l10n.songInfoLoudnessMostTaken(when, change, _output, missing, _target),
+          ? _l10n.songInfoLoudnessMostAdded(change, _output, missing, _target)
+          : _l10n.songInfoLoudnessMostTaken(change, _output, missing, _target),
       [change, missing],
     );
   }

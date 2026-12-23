@@ -7730,35 +7730,23 @@ abstract class AppLocalizations {
   /// **'your target of {target} LUFS'**
   String songInfoLoudnessTargetUnnamed(String target);
 
-  /// {when} is 'later' for a song measured while it is in the player.
+  /// No description provided for @songInfoLoudnessReaches.
   ///
   /// In en, this message translates to:
-  /// **'Loudness levelling {when, select, later{will make} other{makes}} it {change} on {output}, to reach {target}.'**
-  String songInfoLoudnessReaches(String when, String change, String output, String target);
+  /// **'Loudness levelling makes it {change} on {output}, to reach {target}.'**
+  String songInfoLoudnessReaches(String change, String output, String target);
 
   /// A very quiet song: levelling adds 10 dB at most.
   ///
   /// In en, this message translates to:
-  /// **'Loudness levelling {when, select, later{will make} other{makes}} it {change} on {output}, the most Suzu adds. It stays {missing} than {target}.'**
-  String songInfoLoudnessMostAdded(
-    String when,
-    String change,
-    String output,
-    String missing,
-    String target,
-  );
+  /// **'Loudness levelling makes it {change} on {output}, the most Suzu adds. It stays {missing} than {target}.'**
+  String songInfoLoudnessMostAdded(String change, String output, String missing, String target);
 
   /// An extremely loud song: levelling takes away 20 dB at most.
   ///
   /// In en, this message translates to:
-  /// **'Loudness levelling {when, select, later{will make} other{makes}} it {change} on {output}, the most Suzu takes away. It stays {missing} than {target}.'**
-  String songInfoLoudnessMostTaken(
-    String when,
-    String change,
-    String output,
-    String missing,
-    String target,
-  );
+  /// **'Loudness levelling makes it {change} on {output}, the most Suzu takes away. It stays {missing} than {target}.'**
+  String songInfoLoudnessMostTaken(String change, String output, String missing, String target);
 
   /// Levelling is on and changes nothing.
   ///
@@ -7831,12 +7819,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'After levelling'**
   String get songInfoLoudnessKeyAfter;
-
-  /// The same when it starts the next time the song is played.
-  ///
-  /// In en, this message translates to:
-  /// **'After levelling, from the next play'**
-  String get songInfoLoudnessKeyAfterNextStart;
 
   /// Key of the scale: the loudness target.
   ///
@@ -10709,7 +10691,7 @@ abstract class AppLocalizations {
   /// Caption under the loudness target choice.
   ///
   /// In en, this message translates to:
-  /// **'In LUFS, the unit for how loud a song sounds on average.'**
+  /// **'LUFS is the unit for how loud a song sounds on average.'**
   String get soundTargetCaption;
 
   /// Switch below the loudness target, only while levelling is on.
