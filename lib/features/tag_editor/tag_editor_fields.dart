@@ -7,6 +7,9 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/double_tap_guard.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../data/lyrics/lyrics_models.dart';
+import '../../data/lyrics/lyrics_providers.dart';
+import '../../data/lyrics/lyrics_shown_instead.dart';
 import 'tag_edit_plan.dart';
 import 'tag_editor_style.dart';
 import 'tag_editor_view_model.dart';
@@ -293,6 +296,10 @@ class TagLyricsField extends ConsumerWidget {
     final viewModel = ref.read(tagEditorViewModelProvider(request).notifier);
     const field = TagField.lyrics;
     final isKeptDifferent = logic.isKeptDifferent(field);
+    final song = logic.songs.singleOrNull;
+    final files = song == null
+        ? null
+        : ref.watch(songLyricsFilesProvider((song.mediaStoreId, song.path))).value;
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, 14),
       child: Column(
@@ -311,7 +318,11 @@ class TagLyricsField extends ConsumerWidget {
           TagHelpText(
             isKeptDifferent
                 ? l10n.tagEditorLyricsMixed(logic.lyricsSongCount, logic.songs.length)
-                : l10n.tagEditorLyricsHelp,
+                : switch (files == null ? null : lyricsShownInstead(files, logic.textOf(field))) {
+                    LyricsSource.lrcFile => l10n.tagEditorLyricsFileWins,
+                    LyricsSource.embeddedTag => l10n.tagEditorTimedLyricsWin,
+                    _ => l10n.tagEditorLyricsHelp,
+                  },
           ),
         ],
       ),

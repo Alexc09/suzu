@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/data/lyrics/lyrics_providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/features/library/library_seams.dart';
 import 'package:music_player/features/library/library_groups.dart';
@@ -13,7 +14,9 @@ import 'package:music_player/features/tag_editor/tag_editor_seams.dart';
 import 'package:music_player/features/tag_editor/tag_editor_style.dart';
 import 'package:music_player/features/tag_editor/tag_editor_view_model.dart';
 import 'package:music_player/platform/fake_library_service.dart';
+import 'package:music_player/platform/fake_song_lyrics_service.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/platform/song_lyrics_service.dart';
 import 'package:music_player/platform/tag_editor_service.dart';
 
 import '../../core/double_tap.dart';
@@ -527,6 +530,43 @@ void main() {
       await tester.pumpAndSettle();
       expect(phone.files.pictures[1], [oldCover]);
       expect(phone.files.files[1]!.containsKey('LYRICS'), isFalse);
+    });
+  }
+
+  for (final (files, help) in [
+    (
+      const SongLyricsFiles(lrcFileText: '[00:01.00]From the file'),
+      'Saved inside the music file. Suzu shows this song’s .lrc file instead of this text.',
+    ),
+    (
+      const SongLyricsFiles(embeddedTimedLines: [TimedLyricText(startMs: 1000, text: 'Timed')]),
+      'Saved inside the music file. Suzu shows this song’s timed lyrics instead of this text.',
+    ),
+    (const SongLyricsFiles(lrcFileText: ' '), 'Plain text, saved inside the music file.'),
+  ]) {
+    testWidgets('the lyrics field says which lyrics the song shows: $help', (tester) async {
+      final ids = await phone.seed([
+        {
+          'TITLE': ['One'],
+          'LYRICS': ['La la'],
+        },
+      ]);
+      await openEditor(
+        tester,
+        ids,
+        extra: [
+          lyricsFilesServiceProvider.overrideWithValue(
+            FakeSongLyricsService(lyricsByMediaStoreId: {1: files}),
+          ),
+        ],
+      );
+      await tester.scrollUntilVisible(
+        field('Lyrics'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(help), findsOneWidget);
     });
   }
 

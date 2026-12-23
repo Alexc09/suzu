@@ -22,17 +22,22 @@ final lyricsFilesServiceProvider = Provider<SongLyricsService>(
   ),
 );
 
+/// What the phone holds for one song (media id, path), for the tag editor's lyrics field.
+final songLyricsFilesProvider = FutureProvider.autoDispose.family<SongLyricsFiles, (int, String)>((
+  ref,
+  song,
+) {
+  final (mediaStoreId, path) = song;
+  return ref.watch(lyricsFilesServiceProvider).readLyrics(mediaStoreId: mediaStoreId, path: path);
+});
+
 /// assets/config/lyrics.json, read once per app run. Tests override it.
-final lyricsConfigProvider = FutureProvider<LyricsConfig>(
-  (ref) => loadLyricsConfig(rootBundle),
-);
+final lyricsConfigProvider = FutureProvider<LyricsConfig>((ref) => loadLyricsConfig(rootBundle));
 
 /// The only network client: LRCLIB lyrics lookups. Tests override it with a fake.
 final lyricsHttpProvider = FutureProvider<LyricsHttp>((ref) async {
   final config = await ref.watch(lyricsConfigProvider.future);
-  final http = IoLyricsHttp(
-    connectTimeout: Duration(milliseconds: config.lrclib.connectTimeoutMs),
-  );
+  final http = IoLyricsHttp(connectTimeout: Duration(milliseconds: config.lrclib.connectTimeoutMs));
   ref.onDispose(http.close);
   return http;
 });

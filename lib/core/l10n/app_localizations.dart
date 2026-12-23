@@ -12476,6 +12476,18 @@ abstract class AppLocalizations {
   /// **'Plain text, saved inside the music file.'**
   String get tagEditorLyricsHelp;
 
+  /// NEW wording, not in the design. Help line under the lyrics field when an .lrc file lies next to the song: the lyrics page shows that one.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved inside the music file. Suzu shows this song’s .lrc file instead of this text.'**
+  String get tagEditorLyricsFileWins;
+
+  /// NEW wording, not in the design. Help line under the lyrics field when the file also holds lyrics with times: the lyrics page shows those.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved inside the music file. Suzu shows this song’s timed lyrics instead of this text.'**
+  String get tagEditorTimedLyricsWin;
+
   /// Design wording (tonal-tageditor.js). Help line under the lyrics field when the songs have different lyrics.
   ///
   /// In en, this message translates to:

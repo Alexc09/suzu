@@ -8931,6 +8931,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagEditorLyricsHelp => 'Plain text, saved inside the music file.';
 
   @override
+  String get tagEditorLyricsFileWins =>
+      'Saved inside the music file. Suzu shows this song’s .lrc file instead of this text.';
+
+  @override
+  String get tagEditorTimedLyricsWin =>
+      'Saved inside the music file. Suzu shows this song’s timed lyrics instead of this text.';
+
+  @override
   String tagEditorLyricsMixed(int count, int total) {
     return '$count of $total songs have lyrics. Type to replace them on all $total.';
   }
