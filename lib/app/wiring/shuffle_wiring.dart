@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/queue/song_copies.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../core/shuffle/shuffle_choice.dart';
@@ -65,7 +66,7 @@ class ShuffleFlow {
       listId: listId,
       listKey: listKey,
     );
-    if (isUsed) await _announce(kind);
+    if (isUsed) await _announce(kind, isNewList: true);
   }
 
   /// The Shuffle sheet for what plays now (Queue › Shuffle row, Now playing's long-press, a
@@ -152,7 +153,7 @@ class ShuffleFlow {
       listName: wholeLibraryName,
       kind: ShuffleKind.random,
     );
-    if (isUsed) await _announce(ShuffleKind.random);
+    if (isUsed) await _announce(ShuffleKind.random, isNewList: true);
   }
 
   /// The AI features were turned off: "Shuffle by similarity" becomes plain Shuffle (design
@@ -195,13 +196,24 @@ class ShuffleFlow {
     );
   }
 
+  /// [listSongIds] without the songs the user removed from the queue: those are not shuffled.
+  List<int> _stillInQueue(List<int> listSongIds) {
+    final inQueue = copiesIn(_ref.read(playerServiceProvider).state.queueSongIds).toSet();
+    return [
+      for (final copy in copiesIn(listSongIds))
+        if (inQueue.contains(copy)) copy.songId,
+    ];
+  }
+
   /// The snackbar after a shuffle change: "Shuffling 6 songs from playlist “Late night”" with
   /// "Options" (opens the sheet for what plays now), or "Shuffle off · back to the list order".
   /// After a tap of Now playing's button ([isButtonTap]) it says what the kind is instead
-  /// ([shuffleTapMessage]), from [check] on the songs the shuffle covers.
+  /// ([shuffleTapMessage]), from [check] on the songs the shuffle covers. A list that was just
+  /// started ([isNewList]) is in the queue whole; the player may not have said so yet.
   Future<void> _announce(
     ShuffleKind kind, {
     bool isButtonTap = false,
+    bool isNewList = false,
     SimilarityCheck? check,
   }) async {
     final key = _ref.read(rootNavigatorKeyProvider);
@@ -211,12 +223,13 @@ class ShuffleFlow {
     // Another list started since the order was used (a button's similarity check takes a moment).
     if (session.shuffleKind != kind) return;
     final library = _ref.read(libraryRepositoryProvider);
+    final sound = _ref.read(soundRepositoryProvider);
     final libraryCount = await library.presentSongCount();
+    final songIds = isNewList ? session.listSongIds : _stillInQueue(session.listSongIds);
+    final isWholeLibrary = session.isWholeLibrary && songIds.length == session.listSongIds.length;
     final count = kind == ShuffleKind.similarity
-        ? await _ref
-              .read(soundRepositoryProvider)
-              .analysedSongCount(session.isWholeLibrary ? null : session.listSongIds)
-        : session.listSongIds.length;
+        ? await sound.analysedSongCount(isWholeLibrary ? null : songIds)
+        : songIds.length;
     final context = key.currentContext;
     if (context == null || !context.mounted) return;
     final l10n = AppLocalizations.of(context);
@@ -226,7 +239,7 @@ class ShuffleFlow {
       source: session.source,
       name: session.listName ?? '',
       count: count,
-      isWholeLibrary: session.isWholeLibrary,
+      isWholeLibrary: isWholeLibrary,
       libraryCount: libraryCount,
     );
     showAppSnackBar(

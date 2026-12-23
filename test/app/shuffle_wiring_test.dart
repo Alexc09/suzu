@@ -132,6 +132,28 @@ void main() {
     });
   });
 
+  group('a song removed from the queue is not counted', () {
+    Future<void> startAndRemove(WidgetTester tester, List<int> list, ListSource source) async {
+      await run(tester, () async {
+        await h.controller.playSongs(list, listName: 'Track Order', source: source);
+        await h.controller.removeAt(2);
+        await flow().tapShuffle();
+      });
+    }
+
+    testWidgets('album', (tester) async {
+      await start(tester);
+      await startAndRemove(tester, h.songIds.sublist(0, 4), ListSource.album);
+      expect(find.textContaining('Shuffling 3 songs from album “Track Order”'), findsOneWidget);
+    });
+
+    testWidgets('whole library', (tester) async {
+      await start(tester);
+      await startAndRemove(tester, h.songIds, ListSource.library);
+      expect(find.textContaining('Shuffling 7 songs from your library'), findsOneWidget);
+    });
+  });
+
   testWidgets('▾ opens the list sheet; Play starts the picked kind', (tester) async {
     final context = await start(tester);
     final list = h.songIds.sublist(0, 3);
