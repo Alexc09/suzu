@@ -24,6 +24,11 @@ class SoundEngineLevellingTest {
             assertEquals(1, changes)
             engine.setOutputSound(on.copy(sound = on.sound.copy(isLevellingOn = false, targetLufs = -11.0)))
             assertEquals(2, changes)
+            engine.setOutputSound(on.copy(sound = on.sound.copy(isSofteningOn = true)))
+            assertEquals(3, changes)
+            engine.setOutputSound(on)
+            assertEquals(4, changes)
+            engine.setOutputSound(on.copy(sound = on.sound.copy(isLevellingOn = false, targetLufs = -11.0)))
             assertEquals(false, engine.activeOutput()!!.sound.isLevellingOn)
         } finally {
             engine.removeLevellingListener(listener)

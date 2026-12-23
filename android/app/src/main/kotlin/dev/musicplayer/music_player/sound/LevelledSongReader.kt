@@ -55,6 +55,7 @@ class LevelledSongReader(
                 ?.let { abs(spec.levellingGainDb(it) - gainDb) >= SMALLEST_SHOWN_DB } ?: false,
             outputKind = output.kind,
             outputName = output.name,
+            isSofteningOn = spec.isSofteningOn,
         )
     }
 

@@ -220,8 +220,7 @@ void main() {
     (
       'no song analysed',
       const SimilarityCheck(isAiOn: true, libraryAnalysedCount: 0, analysedCount: 0, songCount: 6),
-      'Needs song analysis. No songs are analysed yet. Import saved tags in '
-          'Settings.',
+      'Needs song analysis. No songs are analysed yet. Start it in Settings.',
     ),
     (
       'none of the list analysed',
@@ -318,7 +317,9 @@ void main() {
     final button = tester.getRect(find.byType(PillButton));
     expect(button.left - sheet.left, 16);
     expect(sheet.right - button.right, 16);
-    final offIcon = find.byWidgetPredicate((w) => w is ShuffleKindIcon && w.kind == ShuffleKind.off);
+    final offIcon = find.byWidgetPredicate(
+      (w) => w is ShuffleKindIcon && w.kind == ShuffleKind.off,
+    );
     // 8 beside the list, 12 in the row, 8 inside the tile.
     expect(tester.getRect(offIcon).left - sheet.left, 28);
   });

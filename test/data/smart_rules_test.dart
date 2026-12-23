@@ -17,6 +17,7 @@ LibrarySong _song(
   String album = 'Album A',
   String folder = 'Music/Pop/',
   int? year,
+  int durationMs = 200000,
 }) => LibrarySong(
   id: id,
   mediaStoreId: 100 + id,
@@ -24,7 +25,7 @@ LibrarySong _song(
   artist: artist,
   album: album,
   relativePath: folder,
-  durationMs: 200000,
+  durationMs: durationMs,
   dateAddedSec: 1700000000,
   year: year,
 );
@@ -350,6 +351,27 @@ void main() {
       expect(_match([_num(SmartField.year, SmartOp.between, 2015, 2010)]), [2, 1]);
     });
 
+    test('Length longer than / shorter than / between, in the seconds the app shows', () {
+      final library = SmartLibrary(
+        songs: [
+          _song(1, 'a', durationMs: 179999), // shows 2:59
+          _song(2, 'b', durationMs: 180900), // shows 3:00
+          _song(3, 'c', durationMs: 300999), // shows 5:00
+          _song(4, 'd', durationMs: 301000), // shows 5:01
+          _song(5, 'unknown', durationMs: 0),
+          _song(6, 'z under a second', durationMs: 400),
+        ],
+        labels: SmartLibrary.empty.labels,
+        factsBySongId: const {},
+      );
+      List<int> match(SmartOp op, int n, [int? m]) =>
+          songIdsMatchingSmartRule(_num(SmartField.length, op, n, m), library);
+      expect(match(SmartOp.longerThan, 180), [3, 4]);
+      expect(match(SmartOp.shorterThan, 300), [1, 2, 6]);
+      expect(match(SmartOp.between, 180, 300), [2, 3]);
+      expect(match(SmartOp.between, 300, 180), [2, 3]);
+    });
+
     test('Play count: never played is 0; more than and fewer than leave out the number', () {
       expect(_match([_num(SmartField.plays, SmartOp.moreThan, 3)]), [1]);
       expect(_match([_num(SmartField.plays, SmartOp.fewerThan, 3)]), [4, 3]);
@@ -559,6 +581,8 @@ void main() {
           _list(SmartField.language, ['ja', 'ko']),
           _num(SmartField.bpm, SmartOp.between, 100, 130),
           _num(SmartField.bpm, SmartOp.below, 90),
+          _num(SmartField.length, SmartOp.longerThan, 180),
+          _num(SmartField.length, SmartOp.shorterThan, 300),
         ]),
         [
           {
@@ -568,6 +592,8 @@ void main() {
           },
           {'field': 'bpm', 'op': 'between', 'from': 100, 'to': 130},
           {'field': 'bpm', 'op': 'below', 'number': 90},
+          {'field': 'length', 'op': 'longerThan', 'number': 180},
+          {'field': 'length', 'op': 'shorterThan', 'number': 300},
         ],
       );
     });
@@ -768,6 +794,7 @@ void main() {
     expect(SmartRule.start(SmartField.rating).values, ['fourOrMore']);
     expect(SmartRule.start(SmartField.folder).op, SmartOp.isIn);
     expect(SmartRule.start(SmartField.style).isReady, isFalse);
+    expect(SmartRule.start(SmartField.length).isReady, isFalse);
   });
 
   test('a key fix changes the key; "don\'t tag" takes it away', () {

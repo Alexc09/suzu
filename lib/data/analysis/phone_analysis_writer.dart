@@ -31,11 +31,10 @@ class PhoneAnalysisWriteReport {
 }
 
 /// Saves songs analysed on the phone as `song_analysis` rows with `source = phone`, in one
-/// batch. The same columns as the saved-tags importer, plus which detector made the language,
-/// BPM/key and loudness. A fill-in (no tags) updates only the parts it worked out, on the song's
+/// batch, with which detector made the language, BPM/key and loudness. A fill-in (no tags) updates only the parts it worked out, on the song's
 /// row. Tags with NaN or infinite values are left out, so one broken song never fails the batch.
 /// So are a tempo and key that can't be true ([clearUnusableTempoKeys]).
-/// Songs with imported tags keep them, but get the measured loudness (the computer's tagger never
+/// Songs with tags imported in an earlier version keep them, but get the measured loudness (the computer's tagger never
 /// measured it). The user's fixes live in their own tables, so they always win.
 /// A full analysis decodes the whole song, so it also gives the length of a song whose length
 /// Android does not know.

@@ -87,6 +87,7 @@ LevelledSong levelledSongFromBridge(pg.LevelledSong song) => LevelledSong(
   isFromNextStart: song.isFromNextStart,
   outputKind: _outputKindFromBridge(song.outputKind),
   outputName: song.outputName,
+  isSofteningOn: song.isSofteningOn,
 );
 
 SoundOutputKind _outputKindFromBridge(pg.SoundOutputKind kind) => switch (kind) {
@@ -151,6 +152,7 @@ OutputSound _soundFromBridge(pg.OutputSound sound) => OutputSound(
   ]),
   isLevellingOn: sound.isLevellingOn,
   targetLufs: sound.targetLufs,
+  isSofteningOn: sound.isSofteningOn,
 );
 
 pg.OutputSound _soundToBridge(OutputSound sound) => pg.OutputSound(
@@ -180,4 +182,5 @@ pg.OutputSound _soundToBridge(OutputSound sound) => pg.OutputSound(
   ],
   isLevellingOn: sound.isLevellingOn,
   targetLufs: sound.targetLufs,
+  isSofteningOn: sound.isSofteningOn,
 );

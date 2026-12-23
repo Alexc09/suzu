@@ -133,8 +133,17 @@ SongMood? strongestMood(MoodInstrumentScores scores) {
 }
 
 /// The moods the AI gives: every one that scores at least `moodMinScore`, and always the
-/// strongest of the first four.
+/// strongest of the first four. A song that is both Sad and Relaxed is only Sad: nearly every sad
+/// song also scores as relaxed, so Relaxed would say nothing there (user decision, 2026-12-23).
 Set<SongMood> aiMoods(MoodInstrumentScores scores, LabelTuning tuning) {
+  final moods = _scoredMoods(scores, tuning);
+  return _isSadAndRelaxed(moods) ? (moods..remove(SongMood.relaxed)) : moods;
+}
+
+bool _isSadAndRelaxed(Set<SongMood> moods) =>
+    moods.contains(SongMood.sad) && moods.contains(SongMood.relaxed);
+
+Set<SongMood> _scoredMoods(MoodInstrumentScores scores, LabelTuning tuning) {
   final strongest = strongestMood(scores);
   return {
     for (final mood in SongMood.values)
@@ -211,10 +220,14 @@ class SongFamilyTags {
 
   /// The AI's tags for [scores].
   factory SongFamilyTags.fromScores(MoodInstrumentScores scores, LabelTuning tuning) =>
-      SongFamilyTags(aiMoods(scores, tuning), aiInstrumentTags(scores.instrumentScores(), tuning));
+      SongFamilyTags(aiMoods(scores, tuning), aiInstrumentTags(scores.instrumentScores(), tuning))
+        .._isRelaxedUnderSad = _isSadAndRelaxed(_scoredMoods(scores, tuning));
 
   final Set<SongMood> moods;
   final Set<InstrumentTag> instruments;
+
+  /// Relaxed is left out only because the song is Sad ([aiMoods]); "Not Sad" brings it back.
+  bool _isRelaxedUnderSad = false;
 
   /// "Not Party" removes, picking a tag adds, "don't tag" clears the family.
   /// A fix naming an unknown tag changes nothing.
@@ -224,9 +237,9 @@ class SongFamilyTags {
         final part = fix.action == LabelFixAction.clear
             ? MoodPart.values.asNameMap()[fix.value]
             : null;
-        part == null
-            ? _applyTo(moods, SongMood.values.asNameMap()[fix.value], fix.action)
-            : moods.removeWhere(part.contains);
+        final mood = SongMood.values.asNameMap()[fix.value];
+        part == null ? _applyTo(moods, mood, fix.action) : moods.removeWhere(part.contains);
+        _followSad(fix.action, mood, part);
       case TagFamily.instrument:
         _applyTo(
           instruments,
@@ -234,6 +247,14 @@ class SongFamilyTags {
           fix.action,
         );
     }
+  }
+
+  void _followSad(LabelFixAction action, SongMood? mood, MoodPart? part) {
+    if (!_isRelaxedUnderSad) return;
+    final isSadRemoved = action == LabelFixAction.remove && mood == SongMood.sad;
+    if (isSadRemoved) moods.add(SongMood.relaxed);
+    final isCleared = action == LabelFixAction.clear && part != MoodPart.partyAndAcoustic;
+    if (isSadRemoved || isCleared || mood == SongMood.relaxed) _isRelaxedUnderSad = false;
   }
 
   static void _applyTo<T>(Set<T> tags, T? tag, LabelFixAction action) {
@@ -438,7 +459,7 @@ SongFamilyTagView songFamilyTagView(
   LabelTuning tuning,
 ) {
   final ai = SongFamilyTags.fromScores(scores, tuning);
-  final shown = SongFamilyTags({...ai.moods}, {...ai.instruments});
+  final shown = SongFamilyTags.fromScores(scores, tuning);
   final familyFixes = [
     for (final fix in songFixes)
       if (fix.family == family) fix,

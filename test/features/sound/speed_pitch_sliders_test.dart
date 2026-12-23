@@ -138,6 +138,12 @@ void main() {
     controller().setSoundPitchFollowsSpeed(isOn: false);
     await settle(tester);
     expect(slider(tester, 'Pitch').onChanged, isNotNull);
+    expect(inSliders(find.text('−3.9 st')), findsOneWidget, reason: 'stays where it was heard');
+    final pitchSlider = slider(tester, 'Pitch');
+    expect(pitchSlider.value, closeTo(-3.86, 0.01));
+    // The screen reader asks for the nearest step.
+    expect(pitchSlider.valueText(-4), '−3.9 st');
+    expect(pitchSlider.valueText(-3), '−3 st');
     await dragTo(tester, 'Pitch', 5 / 6);
     expect(inSound().pitchSemitones, greaterThan(0));
   });

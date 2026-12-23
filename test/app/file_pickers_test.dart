@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/features/playlists/import/playlist_file_picker.dart';
 import 'package:music_player/features/settings/backup/backup_file_picker.dart';
-import 'package:music_player/features/settings/saved_tags_file_picker.dart';
 import 'package:music_player/platform/bridge/bridge.g.dart' as pg;
 import 'package:music_player/platform/file_picker_service.dart';
 
@@ -106,12 +105,6 @@ void main() {
                   ?.bytes,
         ),
         (
-          name: 'Import saved tags',
-          maxBytes: tuning.savedTagsImport.maxFileBytes,
-          pickAndRead: () async =>
-              await (await container.read(savedTagsFilePickerProvider).pick())?.readBytes(),
-        ),
-        (
           name: 'Import playlist',
           maxBytes: tuning.playlistImport.maxFileBytes,
           pickAndRead: () async =>
@@ -181,7 +174,7 @@ void main() {
   test('only the playlist picker greys out other files', () async {
     await container.read(playlistFilePickerProvider).pick();
     expect(android.lastExtensions, ['m3u8', 'm3u']);
-    await container.read(savedTagsFilePickerProvider).pick();
+    await container.read(backupFilePickerProvider).pick(maxBytes: 1);
     expect(android.lastExtensions, isNull);
   });
 }

@@ -148,16 +148,16 @@ void main() {
     expect(find.text('Licenses'), findsNothing);
   });
 
-  testWidgets('turning AI off hides Import saved tags, saves, and offers Undo', (tester) async {
+  testWidgets('turning AI off hides Re-analyse library, saves, and offers Undo', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app(const SettingsPage()));
     await tester.pumpAndSettle();
-    expect(find.text('Import saved tags'), findsOneWidget);
+    expect(find.text('Re-analyse library'), findsOneWidget);
 
     await tester.tap(find.text('Song analysis and suggestions'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Import saved tags'), findsNothing);
+    expect(find.text('Re-analyse library'), findsNothing);
     expect(
       find.text('AI features off. Tags, suggestions and sound mixes are hidden.'),
       findsOneWidget,

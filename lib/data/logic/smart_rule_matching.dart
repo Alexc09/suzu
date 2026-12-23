@@ -17,7 +17,7 @@ import 'sort_text.dart';
 /// - A rule on AI tags only matches analysed songs (negative ones too).
 /// - A rule on chord progressions only matches songs that have chords (negative ones too), and only
 ///   once their names are worked out.
-/// - A song with no value for a number rule (no BPM, no year) never matches it. Play counts
+/// - A song with no value for a number rule (no BPM, no year, length not known) never matches it. Play counts
 ///   start at 0.
 /// - AI tags are the ones after the user's fixes ([SongFacts]).
 
@@ -183,7 +183,7 @@ class SmartRuleMatcher {
       case SmartField.rating:
         final stars = library.starsBySongId[song.id];
         return _ratings.any((r) => r.matches(stars));
-      case SmartField.bpm || SmartField.year || SmartField.plays:
+      case SmartField.bpm || SmartField.year || SmartField.length || SmartField.plays:
         throw StateError('${rule.field} is a number rule');
     }
   }
@@ -192,15 +192,16 @@ class SmartRuleMatcher {
     final value = switch (rule.field) {
       SmartField.bpm => facts!.bpm,
       SmartField.year => _yearOf(song),
+      SmartField.length => _lengthSecondsOf(song),
       SmartField.plays => library.playCountsBySongId[song.id] ?? 0,
       _ => throw StateError('${rule.field} is not a number rule'),
     };
     if (value == null) return false;
     final n = rule.number!;
     return switch (rule.op) {
-      SmartOp.below || SmartOp.before || SmartOp.fewerThan => value < n,
+      SmartOp.below || SmartOp.before || SmartOp.fewerThan || SmartOp.shorterThan => value < n,
       SmartOp.orMore || SmartOp.from => value >= n,
-      SmartOp.moreThan => value > n,
+      SmartOp.moreThan || SmartOp.longerThan => value > n,
       SmartOp.between => _between(value, n, rule.secondNumber!),
       _ => false,
     };
@@ -214,6 +215,11 @@ int? _yearOf(LibrarySong song) {
   final year = song.year;
   return year == null || year <= 0 ? null : year;
 }
+
+/// Whole seconds, cut off as the song's length is shown: a song that shows 3:00 is not longer than
+/// 3:00. Null: not known (0, Android gave none).
+int? _lengthSecondsOf(LibrarySong song) =>
+    song.durationMs <= 0 ? null : song.durationMs ~/ Duration.millisecondsPerSecond;
 
 /// A folder with exactly one "/" at the end, so "Music/K-Pop" does not take in
 /// "Music/K-Pop Extra/".
@@ -413,6 +419,7 @@ Iterable<String> _valuesOf(SmartField field, LibrarySong song, SmartLibrary libr
         SmartField.language ||
         SmartField.bpm ||
         SmartField.year ||
+        SmartField.length ||
         SmartField.plays:
       return;
   }
