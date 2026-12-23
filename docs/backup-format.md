@@ -50,6 +50,7 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
                       "rules": [{"field": "vocals", "op": "is", "values": ["no"]},
                                 {"field": "bpm", "op": "below", "number": 110}]}],
   "chordPicks": [{"song": 0, "model": "detailed"}],
+  "ownProgressions": [{"id": "own-1", "name": "Rainy day", "steps": ["1*", "b7*", "4m"], "createdAt": "…"}],
   "settings": {"themeMode": "dark", "lyrics.onlineLookup": true},
   "soundSettings": {"version": 1, "outputs": [{"id": "bt:Test Buds", "name": "Test Buds",
                     "kind": "BLUETOOTH", "isNew": false, "lastConnectedMs": 1765000000000,
@@ -101,6 +102,11 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
 - `chordPicks` (optional, added 2026-12-09): the songs for which the user picked Fast (`fast`) or
   Detailed (`detailed`) chords; every other song follows the setting `chords.model`. A damaged or
   unknown pick is skipped, and a pick whose song is not on the phone is not listed as missing.
+- `ownProgressions` (optional, added 2026-12-23): the chord progressions the user made, each with `id`
+  (begins with `own-`; `progression` rules hold it), `name`, `createdAt` and 3 to 8 `steps`: `1` to `7` on
+  the major scale, after `b` or `#` when flat or sharp, then nothing for major, `m` for minor or `*` for
+  either. They replace the ones on the phone; without the key the phone keeps its own. An entry that can't be
+  read is skipped.
 - `settings` is the app's settings file (`settings.json`) without the keys kept per phone (below).
   New settings are included automatically. Settings the app no longer has (`nowPlaying.style`,
   `colourSource`; `retiredSettingsKeys`) are left out of a restore.

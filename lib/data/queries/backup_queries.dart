@@ -7,6 +7,7 @@ import '../backup/backup_song_matcher.dart';
 import '../database/app_database.dart';
 import '../logic/smart_rules.dart';
 import 'backup_chords_queries.dart';
+import 'own_progression_queries.dart';
 
 /// How much of each kind the app holds now ("What a backup holds").
 typedef BackupCounts = ({
@@ -179,6 +180,7 @@ extension BackupQueries on AppDatabase {
       ],
       settings: settings,
       soundSettings: soundSettings,
+      ownProgressions: await readOwnProgressions(),
       smartPlaylists: [
         for (final p in smartRows)
           BackupSmartPlaylist(
@@ -319,6 +321,7 @@ extension BackupQueries on AppDatabase {
         ]),
       );
     }
+    if (plan.ownProgressions case final planned?) await replaceOwnProgressions(planned);
     if (plan.chordPicks case final planned?) {
       await delete(songChordPicks).go();
       await batch(

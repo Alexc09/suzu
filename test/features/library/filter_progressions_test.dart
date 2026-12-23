@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/chords/library_progressions.dart';
+import 'package:music_player/data/chords/own_progression.dart';
+import 'package:music_player/data/chords/own_progressions_repository.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/song_filter.dart';
@@ -16,9 +18,11 @@ import 'package:music_player/shared/song_lists/active_filter_chips.dart';
 import 'package:music_player/shared/song_lists/filter_parts.dart';
 import 'package:music_player/shared/song_lists/filter_progressions.dart';
 import 'package:music_player/shared/song_lists/filter_sheet.dart';
+import 'package:music_player/shared/song_lists/progression_pages.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/chords/library_progressions_kit.dart';
+import '../../data/chords/own_progressions_kit.dart';
 import '../../data/chords/progression_test_kit.dart';
 import '../../data/test_kit.dart';
 
@@ -53,9 +57,15 @@ void main() {
     List<String> chords = const ['C G Am F', 'Am F C G', 'C Am Dm G'],
     Brightness brightness = Brightness.light,
     double textScale = 1,
+    List<OwnProgression> own = const [],
+    ProgressionPages pages = const ProgressionPages(),
+    Size size = phoneSize,
   }) async {
-    usePhoneWindow(tester);
+    usePhoneWindow(tester, size: size);
     await tester.runAsync(() async {
+      for (final progression in own) {
+        await OwnProgressionsRepository(db, DateTime.now).putBack(progression);
+      }
       final ids = await seedSongs(db, [for (var i = 1; i <= 4; i++) scannedSong(i)]);
       for (final (index, loop) in chords.indexed) {
         await seedChords(db, ids[index], times(12, loop));
@@ -74,6 +84,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           knownProgressionsProvider.overrideWithValue(realKnownProgressions),
+          progressionPagesProvider.overrideWithValue(pages),
           libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
           playerServiceProvider.overrideWithValue(FakePlayerService()),
         ],
@@ -160,6 +171,102 @@ void main() {
     await tester.tap(loop);
     await settle(tester);
     expect(find.text('Show 2 songs'), findsOneWidget);
+  });
+
+  group('the user\'s own', () {
+    final rainyDay = ownProgression('Rainy day', ['1', '4', '6m', '5']);
+    final bridge = ownProgression('Bridge idea', ['4', '5', '3']);
+    List<(String, bool)> chips(WidgetTester tester) => [
+      for (final chip in tester.widgetList<FilterCountChip>(find.byType(FilterCountChip)))
+        if (chip.label.contains('-')) (chip.label, chip.isYours),
+    ];
+
+    for (final variant in themeVariants) {
+      testWidgets('come first with a sign, then the names, then the loops (${variant.name})', (
+        tester,
+      ) async {
+        await openSheet(
+          tester,
+          chords: const ['C F G F', 'F C F G', 'C G Am F', 'C F Am G'],
+          own: [bridge, rainyDay],
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+          size: const Size(360, 800),
+        );
+        final own = [('4-5-3 · Bridge idea', true), ('1-4-6-5 · Rainy day', true)];
+        expect(chips(tester).take(2), unorderedEquals(own));
+        expect(chips(tester).skip(2).first, ('1-5-6-4 · Axis progression', false));
+        expect(chips(tester).last.$1, isNot(contains('·')));
+        expect(find.text('Add or edit your own progressions'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the picks survive the page, also of one that is deleted there', (tester) async {
+      await openSheet(
+        tester,
+        chords: const ['C F Am G', 'C G Am F'],
+        own: [rainyDay],
+        pages: ProgressionPages(
+          openAll: (context) => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('the page')))),
+        ),
+      );
+      final container = ProviderScope.containerOf(tester.element(find.byType(FilterSheet)));
+      await tester.runAsync(
+        () => container.read(progressionsUpdaterProvider.notifier).bringUpToDate(),
+      );
+      await settle(tester);
+      await tester.ensureVisible(find.text('1-4-6-5 · Rainy day'));
+      await tester.tap(find.text('1-4-6-5 · Rainy day'));
+      await settle(tester);
+      expect(find.text('Show 1 song'), findsOneWidget);
+      await tester.ensureVisible(find.text('Add or edit your own progressions'));
+      await tester.tap(find.text('Add or edit your own progressions'));
+      await settle(tester);
+      await tester.runAsync(
+        () => container.read(ownProgressionsRepositoryProvider).delete(rainyDay),
+      );
+      await settle(tester);
+      Navigator.of(tester.element(find.text('the page'))).pop();
+      await settle(tester);
+      expect(container.read(librarySongFilterScope.filter).progressions, {rainyDay.id});
+      expect(chip('Deleted progression'), findsOneWidget);
+      expect(find.text('No songs match'), findsOneWidget);
+    });
+
+    testWidgets('a list filtered by deleted ones only says so', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            hasProgressionsFailedProvider.overrideWithValue(false),
+            libraryProgressionsProvider.overrideWith(
+              (ref) => Stream.value(
+                const LibraryProgressions(
+                  namesBySongId: {
+                    1: {'axis'},
+                  },
+                  waitingSongIds: {2},
+                ),
+              ),
+            ),
+          ],
+          child: themedApp(NoSongsMatchFilters(scope: librarySongFilterScope, listKey: 'songs')),
+        ),
+      );
+      final container = ProviderScope.containerOf(tester.element(find.byType(NoSongsMatchFilters)));
+      container.read(librarySongFilterScope.filter.notifier).toggleProgression(rainyDay.id);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Each chord progression you picked was deleted, so no songs match.'),
+        findsOneWidget,
+      );
+      container.read(librarySongFilterScope.filter.notifier).toggleProgression('axis');
+      await tester.pump();
+      expect(find.textContaining('was deleted'), findsNothing);
+      expect(find.textContaining('still working out'), findsOneWidget);
+    });
   });
 
   testWidgets('without songs with chords it says how to get them', (tester) async {

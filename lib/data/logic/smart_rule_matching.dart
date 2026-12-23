@@ -140,7 +140,9 @@ class SmartRuleMatcher {
     final facts = library.factsBySongId[song.id];
     if (rule.field.ai && facts == null) return false;
     if (rule.field == SmartField.progression &&
-        !library.progressions.namesBySongId.containsKey(song.id)) {
+        // "Is not" a progression that the user deleted would match every song with chords.
+        (rule.values.every(library.progressions.isDeleted) ||
+            !library.progressions.namesBySongId.containsKey(song.id))) {
       return false;
     }
     if (rule.field.kind == SmartValueKind.number) return _numberMatches(song, facts);

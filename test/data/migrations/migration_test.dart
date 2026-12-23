@@ -612,6 +612,28 @@ void main() {
     );
   }
 
+  for (final hasPartOfTheChange in [false, true]) {
+    test('v13 to v14: room for own chord progressions, the rest stays (table there: '
+        '$hasPartOfTheChange)', () async {
+      final schema = await verifier.schemaAt(13);
+      schema.rawDatabase.execute(
+        'INSERT INTO smart_playlists (id, name, rules_json, created_at, updated_at) '
+        "VALUES (3, 'Quiet focus', '[]', 1, 1)",
+      );
+      if (hasPartOfTheChange) {
+        schema.rawDatabase.execute(
+          'CREATE TABLE own_progressions (id TEXT NOT NULL, name TEXT NOT NULL, '
+          'steps_json TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (id))',
+        );
+      }
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, currentSchemaVersion);
+      expect((await db.select(db.smartPlaylists).get()).single.name, 'Quiet focus');
+      expect(await db.select(db.ownProgressions).get(), isEmpty);
+      await db.close();
+    });
+  }
+
   for (final from in GeneratedHelper.versions) {
     test('migrates from v$from to v$currentSchemaVersion', () async {
       final connection = await verifier.startAt(from);

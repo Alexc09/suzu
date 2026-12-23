@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/data/chords/library_progressions.dart';
 import 'package:music_player/data/chords/library_progressions_repository.dart';
+import 'package:music_player/data/chords/own_progression.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
@@ -39,9 +40,9 @@ class _HeldRepository extends LibraryProgressionsRepository {
   }
 
   @override
-  Stream<LibraryProgressions> watch(ChordModel setting) {
+  Stream<LibraryProgressions> watch(ChordModel setting, List<OwnProgression> own) {
     watches++;
-    return super.watch(setting);
+    return super.watch(setting, own);
   }
 }
 

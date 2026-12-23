@@ -118,6 +118,7 @@ class _LevellingGroupState extends State<LevellingGroup> with SingleTickerProvid
                 ),
               ),
               _SwitchRow(
+                icon: AppIcons.compress,
                 title: l10n.soundSoftening,
                 subtitle: l10n.soundSofteningSubtitle,
                 value: sound.isSofteningOn,
@@ -196,14 +197,14 @@ class _LevellingGroupState extends State<LevellingGroup> with SingleTickerProvid
 /// row that has one.
 class _SwitchRow extends StatelessWidget {
   const _SwitchRow({
-    this.icon,
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.value,
     required this.onChanged,
   });
 
-  final IconData? icon;
+  final IconData icon;
   final String title;
   final String subtitle;
   final bool value;
@@ -226,10 +227,7 @@ class _SwitchRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
             child: Row(
               children: [
-                if (icon case final icon?)
-                  Icon(icon, size: _iconSize, color: colors.onSurfaceVariant)
-                else
-                  const SizedBox(width: _iconSize),
+                Icon(icon, size: _iconSize, color: colors.onSurfaceVariant),
                 const SizedBox(width: _gap),
                 Expanded(
                   child: Column(

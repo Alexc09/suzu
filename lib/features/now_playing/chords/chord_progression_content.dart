@@ -10,9 +10,11 @@ import '../../../core/widgets/balanced_lines.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../data/chords/chord_names.dart';
 import '../../../data/chords/chords_settings.dart';
+import '../../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
 import '../../../data/chords/progression_finder.dart';
-import '../../../data/chords/progression_numbers.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
+import '../../../shared/progressions/yours_badge.dart';
+import '../../../shared/song_lists/progression_pages.dart';
 import 'chord_name_text.dart';
 import 'chords_view_model.dart';
 import 'shown_chords.dart';
@@ -102,17 +104,23 @@ class ChordProgressionContent extends ConsumerWidget {
     final hasTwo = progressions.length > 1;
     final playing = hasTwo ? ref.watch(playingProgressionProvider(songId)) : null;
     final key = chords.held(stepNumbers.key);
+    final all = ref.watch(allProgressionsProvider);
     return [
       if (hasTwo) _text(context, l10n.chordProgressionTwo),
       for (final progression in progressions)
         _LoopCard(
           place: place,
-          numbers: _Numbers(progression, stepNumbers, style: place.numbers),
-          name: _LoopName(progression),
+          numbers: _Numbers(
+            stepNumbers.numbersOf(progression),
+            spoken: progression.spoken(l10n, stepNumbers, all),
+            style: place.numbers,
+          ),
+          name: _LoopName(progression.nameIn(l10n, all), isOwn: progression.isOwnIn(all)),
           chords: chords.namesOfProgression(progression.steps, key: key),
           isPlaying: identical(progression, playing),
         ),
       _keyText(context, key, l10n.chordProgressionText, isQuiet: true, isAfterLoop: true),
+      if (place == ProgressionPlace.sheet) const _AllProgressionsLink(),
     ];
   }
 
@@ -247,10 +255,10 @@ class _LoopCard extends StatelessWidget {
 
 /// "1-6-2-5".
 class _Numbers extends StatelessWidget {
-  const _Numbers(this.progression, this.stepNumbers, {required this.style});
+  const _Numbers(this.numbers, {required this.spoken, required this.style});
 
-  final FoundProgression progression;
-  final SongStepNumbers stepNumbers;
+  final List<String> numbers;
+  final String spoken;
   final TextStyle style;
 
   /// `.pg-n i { padding: 0 1px }`.
@@ -259,48 +267,91 @@ class _Numbers extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final numbers = _scaled(context, style, colors.onSurface);
+    final style = _scaled(context, this.style, colors.onSurface);
     final dash = TextSpan(
       text: '-',
       style: TextStyle(color: colors.onSurfaceVariant),
     );
     return _SpokenText(
-      spoken: progression.spoken(AppLocalizations.of(context), stepNumbers),
-      style: numbers,
+      spoken: spoken,
+      style: style,
       // Also in a language that is written from right to left.
       textDirection: TextDirection.ltr,
       spans: [
-        for (final (index, number) in stepNumbers.numbersOf(progression).indexed) ...[
+        for (final (index, number) in numbers.indexed) ...[
           if (index > 0) ...[_besideDash, dash, _besideDash],
-          ...chordTextSpans(number, size: numbers.fontSize!, color: colors.onSurface),
+          ...chordTextSpans(number, size: style.fontSize!, color: colors.onSurface),
         ],
       ],
     );
   }
 }
 
-/// "Turnaround", or "No name".
+/// "Turnaround", "Rainy day loop" with "Yours", or "No name".
 class _LoopName extends StatelessWidget {
-  const _LoopName(this.progression);
+  const _LoopName(this.name, {required this.isOwn});
 
-  final FoundProgression progression;
+  final String? name;
+  final bool isOwn;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final name = progression.nameIn(l10n);
+    final name = this.name;
     if (name == null) {
       return Text(
-        l10n.chordProgressionNoName,
+        AppLocalizations.of(context).chordProgressionNoName,
         style: AppChordsText.progressionNoName.copyWith(color: colors.onSurfaceVariant),
       );
     }
     // The numbers above say the name too.
-    return ExcludeSemantics(
+    final words = ExcludeSemantics(
       child: Text(name, style: AppChordsText.progressionName.copyWith(color: colors.onSurface)),
     );
+    if (!isOwn) return words;
+    // A long name takes its own lines, and the label goes under it.
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [words, const YoursBadge()],
+    );
   }
+}
+
+/// "All chord progressions" (`.pg-all`).
+class _AllProgressionsLink extends ConsumerWidget {
+  const _AllProgressionsLink();
+
+  /// The text starts where the sentences above do: 24.
+  static const double _inset = AppSpacing.xs;
+  static const EdgeInsetsDirectional _margin = EdgeInsetsDirectional.only(start: 20, end: 16);
+  static const double _arrowSize = 20;
+  static const double _arrowGap = 2;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+    padding: _margin,
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, AppSizes.minTouchTarget),
+          padding: const EdgeInsets.symmetric(horizontal: _inset),
+          textStyle: AppChordsText.progressionChords.copyWith(fontWeight: FontWeight.w600),
+        ),
+        onPressed: () => ref.read(progressionPagesProvider).openAll(context),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: _arrowGap,
+          children: [
+            Flexible(child: Text(AppLocalizations.of(context).progressionAll)),
+            const Icon(AppIcons.chevronRight, size: _arrowSize),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// `.pg-now`.

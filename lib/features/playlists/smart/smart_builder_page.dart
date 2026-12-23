@@ -14,7 +14,7 @@ import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/analysis/analysis_running.dart';
 import '../../../data/chords/library_progressions_repository.dart'
     show hasProgressionsFailedProvider;
-import '../../../data/providers.dart' show knownProgressionsProvider;
+import '../../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
 import '../../../data/smart_playlist_providers.dart';
 import '../playlist_names.dart';
 import 'add_rule_sheet.dart';
@@ -259,7 +259,7 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
 
   void _removeRule(int index) {
     final l10n = AppLocalizations.of(context);
-    final wording = SmartWording(l10n, ref.read(knownProgressionsProvider));
+    final wording = SmartWording(l10n, ref.read(allProgressionsProvider));
     final viewModel = ref.read(_provider.notifier);
     final removed = viewModel.removeRule(index);
     showAppSnackBar(

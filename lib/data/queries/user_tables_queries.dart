@@ -15,6 +15,7 @@ class UserTables {
     required this._pinnedLabels,
     required this._smartPlaylists,
     required this._chordPicks,
+    required this._ownProgressions,
   });
 
   final List<Playlist> _playlists;
@@ -26,6 +27,7 @@ class UserTables {
   final List<PinnedLabel> _pinnedLabels;
   final List<SmartPlaylistRow> _smartPlaylists;
   final List<SongChordPickRow> _chordPicks;
+  final List<OwnProgressionRow> _ownProgressions;
 }
 
 extension UserTablesQueries on AppDatabase {
@@ -40,6 +42,7 @@ extension UserTablesQueries on AppDatabase {
       pinnedLabels: await select(pinnedLabels).get(),
       smartPlaylists: await select(smartPlaylists).get(),
       chordPicks: await select(songChordPicks).get(),
+      ownProgressions: await select(ownProgressions).get(),
     ),
   );
 
@@ -62,5 +65,6 @@ extension UserTablesQueries on AppDatabase {
     await replace(pinnedLabels, tables._pinnedLabels);
     await replace(smartPlaylists, tables._smartPlaylists);
     await replace(songChordPicks, tables._chordPicks);
+    await replace(ownProgressions, tables._ownProgressions);
   });
 }

@@ -8,6 +8,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/focus_only_overlay.dart';
 import '../../../core/widgets/min_touch_target.dart';
+import '../../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
 import 'chord_progression_sheet.dart';
 import 'playing_chord.dart';
 import 'song_progressions.dart';
@@ -30,11 +31,15 @@ class ChordProgressionLine extends ConsumerWidget {
     final stepNumbers = ref.watch(songStepNumbersProvider(songId));
     if (progression == null || stepNumbers == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final spoken = progression.spoken(l10n, stepNumbers);
+    final all = ref.watch(allProgressionsProvider);
+    final spoken = progression.spoken(l10n, stepNumbers, all);
     return _FirstThatFits(
       children: [
         // The screen reader says the name in both.
-        for (final text in {progression.line(l10n, stepNumbers), progression.numbers(stepNumbers)})
+        for (final text in {
+          progression.line(l10n, stepNumbers, all),
+          progression.numbers(stepNumbers),
+        })
           _LineButton(
             text: text,
             spoken: spoken,

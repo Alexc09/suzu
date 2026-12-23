@@ -38,6 +38,7 @@ class GlassChoice<T> extends StatefulWidget {
     this.fillsWidth = true,
     this.semanticLabel,
     this.detailOf,
+    this.spokenOf,
   });
 
   /// Each value with its word, in the order shown.
@@ -57,6 +58,9 @@ class GlassChoice<T> extends StatefulWidget {
 
   /// A paler number after the word ("Normal −14"). The words are then 13 px.
   final String Function(T value)? detailOf;
+
+  /// For the screen reader, in place of a word that is only a sign ("♭").
+  final String Function(T value)? spokenOf;
 
   @override
   State<GlassChoice<T>> createState() => _GlassChoiceState<T>();
@@ -204,6 +208,7 @@ class _GlassChoiceState<T> extends State<GlassChoice<T>> {
             ),
         ],
       ),
+      semanticsLabel: widget.spokenOf?.call(value),
       textAlign: TextAlign.center,
       style: _wordStyle.copyWith(fontSize: detail == null ? null : _detailedFontSize, color: color),
     );
