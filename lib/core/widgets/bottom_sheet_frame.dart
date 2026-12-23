@@ -8,6 +8,7 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import 'app_sheet_route.dart';
 import 'balanced_text.dart';
 import 'even_button_row.dart';
 import 'min_touch_target.dart';
@@ -263,25 +264,23 @@ Future<T?> showAppBottomSheet<T>({
 }) {
   ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
   SheetMessageScope.maybeOf(context)?.hide();
-  return showModalBottomSheet<T>(
-    context: Navigator.of(context, rootNavigator: true).context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    barrierLabel: AppLocalizations.of(context).close,
-    useRootNavigator: true,
-    // Material stays invisible; nothing may cut off the glass's shadow.
-    backgroundColor: Colors.transparent,
-    clipBehavior: Clip.none,
-    // _SheetPlace limits the width, so it stays right after a rotation.
-    constraints: const BoxConstraints(),
-    sheetAnimationStyle: AnimationStyle(
-      duration: AppMotion.standard.settleDuration,
-      reverseDuration: AppMotion.standard.settleDuration,
-      curve: AppMotion.standard.curve,
-      reverseCurve: AppMotion.standard.curve.flipped,
-    ),
-    builder: (_) => SheetLockArea(
-      child: _SheetPlace(size: size, builder: builder),
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final material = MaterialLocalizations.of(context);
+  return navigator.push(
+    AppSheetRoute<T>(
+      capturedThemes: InheritedTheme.capture(from: navigator.context, to: navigator.context),
+      barrierLabel: AppLocalizations.of(context).close,
+      barrierOnTapHint: material.scrimOnTapHint(material.bottomSheetLabel),
+      modalBarrierColor: Theme.of(navigator.context).bottomSheetTheme.modalBarrierColor,
+      sheetAnimationStyle: AnimationStyle(
+        duration: AppMotion.standard.settleDuration,
+        reverseDuration: AppMotion.standard.settleDuration,
+        curve: AppMotion.standard.curve,
+        reverseCurve: AppMotion.standard.curve.flipped,
+      ),
+      builder: (_) => SheetLockArea(
+        child: _SheetPlace(size: size, builder: builder),
+      ),
     ),
   );
 }
