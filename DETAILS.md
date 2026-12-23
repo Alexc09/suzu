@@ -358,6 +358,14 @@ name goes first, then the whole line. It follows the song (`ProgressionTimes`): 
 (`longestBreakBeats`) keep the progression before them (at the start of the song, the one after them); a longer part
 with other chords shows none. The chords view tells the line which chord plays now, so the two change in the same frame.
 
+**The user's own progressions** (table `own_progressions`; `own_progression.dart`, `own_progression_finder.dart`,
+`own_progressions_repository.dart`) are a name and 3 to 8 steps, each major, minor or either, counted on the major scale.
+They are looked for only in what the progressions with a usual name leave of a song, so they never take a song away from
+one. They may have chords outside the key. The same chord twice in a row is one step. A loop with a usual name can't be
+added, from any starting chord. A common loop without a name can: the song then has both ids, so older rules on that loop
+keep their songs. A change of the steps works all songs out again, as a change of the known progressions does; a new name
+does not. A rule or filter that only holds deleted ones matches no song, also with "is not".
+
 **Finding songs by progression.** Filter songs and the smart playlist rule "Chord progression" need the names of every
 song with chords. Working them out for 650 made-up songs takes about 0.8 s on a laptop, reading stored ones about 0.01 s,
 so the names are stored (table `song_progression_results`; `library_progressions.dart`,
