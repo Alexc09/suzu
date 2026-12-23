@@ -34,7 +34,7 @@ Suzu uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB acros
 | --- | --- |
 | [Discogs-EffNet](https://essentia.upf.edu/models.html#discogs-effnet) | A fingerprint of the song's sound. The models below read it, and "More like this" and sound mixes compare it. |
 | [Discogs 400 styles](https://essentia.upf.edu/models.html#genre-discogs400) | Up to three styles out of 400, such as K-pop or Trance. |
-| [Moods](https://essentia.upf.edu/models.html#mood-happy): happy, sad, relaxed, aggressive, party, acoustic | Each mood the song clearly has, and always its strongest of happy, sad, relaxed and aggressive. |
+| [Moods](https://essentia.upf.edu/models.html#mood-happy): happy, sad, relaxed, aggressive, party, acoustic | Each mood the song clearly has, and always its strongest of happy, sad, relaxed and aggressive. A song that is both sad and relaxed shows only sad. |
 | [Danceability](https://essentia.upf.edu/models.html#danceability) | With the moods, how calm or energetic the song is. |
 | [Voice or instrumental](https://essentia.upf.edu/models.html#voice-instrumental) | Whether anyone sings. |
 | [Instruments](https://essentia.upf.edu/models.html#mtg-jamendo-instrument) | Up to three of 40 instruments, such as piano, drums or synthesizer. |
@@ -69,9 +69,10 @@ Already have the lyrics? Suzu also shows lyrics that are saved inside the music 
 Want to play a song but don't know its chords? See the chords as the song plays, with shapes for guitar, ukulele, bass or piano. Pick Shapes in Big chord, Cards or Table style, or Overview for just the chord names. The chords follow your speed and pitch, and with a capo they show the shapes you hold. Your phone works them out with one of two models: Fast uses [ChordMini BTC](https://github.com/ptnghia-j/ChordMini) (MIT) for basic chords in seconds, and Detailed uses [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) (code MIT, weights CC BY-NC 4.0) for more chord types and slash chords in a few minutes. The beats come from Essentia, the models run with [ONNX Runtime](https://onnxruntime.ai), and the chords are saved, so each song is analysed only once. You can also work out the chords of all your songs up to 1 hour long in one go from Settings.
 
 When a song keeps repeating the same few chords, Suzu shows them as numbers that work in any key, with a name when it is a
-well-known one, such as "1-5-6-4 · Axis progression". It shows under the seek bar and in "Song info". You can
-filter songs and build smart playlists by named progressions, such as the Royal road or the Axis progression, among the
-songs whose chords have been worked out.
+well-known one, such as "1-5-6-4 · Axis progression". It shows under the seek bar and in "Song info". Suzu
+knows 27 by name, from pop, jazz, blues, gospel and Japanese pop, and 13 more common pop loops. You can add your own by
+typing its numbers, such as "1-3-7-4", and giving it a name. Filter songs and build smart playlists by any of them,
+among the songs whose chords have been worked out.
 
 Suzu tidies the beats so a song that keeps one tempo gets one even tempo, and the chord box and the karaoke lyrics run on
 their own steady clock that the player only nudges, so they don't jump.
@@ -104,7 +105,8 @@ pitch and strength you want. The phone speaker, wired, USB and each Bluetooth de
 keep their own sound. There are 8,850 headphone corrections from the [AutoEq](https://github.com/jaakkopasanen/AutoEq) project on board. Loudness levelling analyzes the waveform of each song and plays each one at a similar volume.
 It measures how loud each song sounds the way broadcasters do ([EBU R128](https://tech.ebu.ch/docs/r/r128.pdf)), or
 uses the file's ReplayGain tag when it has one. Then it turns the song up or down to your Quiet, Normal or Loud level,
-and a limiter keeps a song that is turned up from clipping. Song info shows how loud a song is and what loudness
+and a limiter keeps a song that is turned up from clipping. If a chorus is still much louder than the rest of its song, switch
+on "Soften loud parts". Song info shows how loud a song is and what loudness
 levelling does to it.
 
 <img src="docs/images/equalizer.webp" alt="The Sound page twice: Simple with a curve, presets and the bass and treble sliders, and Advanced with the same curve and its five points.">
