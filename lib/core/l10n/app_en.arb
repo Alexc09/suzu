@@ -3720,6 +3720,8 @@
   "@progressionAddOwn": {"description": "The same rule: button under the progressions. It opens the page 'New progression'."},
   "progressionEditOwn": "Edit {name}",
   "@progressionEditOwn": {"description": "Screen reader and tooltip: the pencil beside a chord progression that the user made.", "placeholders": {"name": {"type": "String", "example": "Rainy day loop"}}},
+  "progressionEditOwnAll": "Add or edit your own progressions",
+  "@progressionEditOwnAll": {"description": "Filter songs: link under the progressions. It opens the page with every chord progression, where the user's own are added and edited."},
   "progressionNoneNamed": "{count, plural, =1{No well-known progression in the 1 song with chords.} other{No well-known progression in the {count} songs with chords.}}",
   "@progressionNoneNamed": {"description": "In place of the progressions: there are songs with chords, but none repeats a progression that has a name.", "placeholders": {"count": {"type": "int"}}},
   "progressionWorkingOut": "Suzu is still working out the chord progressions of your songs, so more songs may match in a moment.",

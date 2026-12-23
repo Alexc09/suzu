@@ -13682,6 +13682,12 @@ abstract class AppLocalizations {
   /// **'Edit {name}'**
   String progressionEditOwn(String name);
 
+  /// Filter songs: link under the progressions. It opens the page with every chord progression, where the user's own are added and edited.
+  ///
+  /// In en, this message translates to:
+  /// **'Add or edit your own progressions'**
+  String get progressionEditOwnAll;
+
   /// In place of the progressions: there are songs with chords, but none repeats a progression that has a name.
   ///
   /// In en, this message translates to:

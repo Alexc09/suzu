@@ -9875,6 +9875,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get progressionEditOwnAll => 'Add or edit your own progressions';
+
+  @override
   String progressionNoneNamed(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
