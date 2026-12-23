@@ -273,7 +273,7 @@
   "stylesShowAllPlain": "Show all {count} styles",
   "@stylesShowAllPlain": { "placeholders": { "count": { "type": "int" } } },
   "stylesHoldToHide": "Hold a language to hide it.",
-  "stylesHidLanguage": "Hid “{label}”. {count, plural, =1{Its 1 song stays.} other{Its {count} songs stay.}}",
+  "stylesHidLanguage": "{count, plural, =0{Hid “{label}”.} =1{Hid “{label}”. Its 1 song stays.} other{Hid “{label}”. Its {count} songs stay.}}",
   "@stylesHidLanguage": { "placeholders": { "label": { "type": "String" }, "count": { "type": "int" } } },
   "stylesEmptyNow": "No songs here",
   "stylesEmptyYet": "No songs here yet",

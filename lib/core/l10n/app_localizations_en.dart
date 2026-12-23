@@ -819,10 +819,11 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Its $count songs stay.',
-      one: 'Its 1 song stays.',
+      other: 'Hid “$label”. Its $count songs stay.',
+      one: 'Hid “$label”. Its 1 song stays.',
+      zero: 'Hid “$label”.',
     );
-    return 'Hid “$label”. $_temp0';
+    return '$_temp0';
   }
 
   @override
