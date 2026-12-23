@@ -125,6 +125,6 @@ Set<String>? progressionNamesOf(
       : ChordTimeline.of(chords, Duration(milliseconds: saved.songDurationMs));
   if (timeline == null) return null;
   return {
-    for (final found in findProgressions(timeline, known: known, tuning: tuning)) ?found.name,
+    for (final found in findProgressions(timeline, known: known, tuning: tuning)) ...found.ids,
   };
 }
