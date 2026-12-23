@@ -87,6 +87,16 @@ class LevelledSongReaderTest {
     }
 
     @Test
+    fun softeningCountsOnlyWithLevellingOn() {
+        assertFalse(read().isSofteningOn)
+        for (isOn in listOf(true, false)) {
+            val sound = outputWith(isOn, targetLufs = -14.0)
+            output = sound.copy(sound = sound.sound.copy(isSofteningOn = true))
+            assertEquals(isOn, read().isSofteningOn)
+        }
+    }
+
+    @Test
     fun aSongMeasuredWhileItPlaysGetsItsGainAtTheNextStart() {
         store.saveMeasured(MEDIA_ID, -22.5)
         inPlayer = SongLevelling.loudnessOf(null, null)

@@ -152,7 +152,7 @@ class _LoudnessFacts extends StatelessWidget {
           TextSpan(children: _spans(wording.sentence)),
           style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: colors.onSurface),
         ),
-        if (wording.nextStartNote case final note?)
+        for (final note in [?wording.nextStartNote, ?wording.softeningNote])
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.xs),
             child: Text(note, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),

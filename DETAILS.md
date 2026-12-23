@@ -581,9 +581,20 @@ The gain is `target − song loudness`, limited to between −20 dB and +10 dB. 
 Loud −11 LUFS (`sound.loudnessTargetsLufs`). Each output has its own setting. A gain change glides over 30 ms, so it
 never clicks. The peak limiter catches the peaks of any boost (see below).
 
+**Soften loud parts** (`K/sound/LoudPartSoftener.kt`, off by default, per output, only with levelling on). Levelling
+gives a song one gain, so a chorus that is 8 dB louder than the verse stays 8 dB louder. This switch listens to the
+loudness of about the last 1.5 s (K-weighted, as in the measurement) and turns down what is more than 0.5 dB above the
+target: 4 dB above that become 1 dB. It turns down over about 0.5 s and comes back over about 3 s, so it does not follow
+single drum hits or the beat. It never makes anything louder, both channels get the same gain, and what is below the
+target comes out bit for bit as without it. Preamp, equalizer and effects don't change what counts as loud. A new song,
+a repeat and a seek start afresh; a new speed goes on. All its numbers are in `SofteningRule`, each with its reason.
+
+Because loud parts weigh most in a song's average, a long chorus is only 2 to 3 dB above the target and comes down by
+about 1 dB. A short loud part in a softer song is further above it and comes down by 3 to 4 dB.
+
 **What Song info shows.** The Loudness card says how loud the song is and what levelling does to it on the output in
 use: "−22.5 LUFS. Loudness levelling makes it 8.5 dB louder on Phone speaker, to reach your target of −14 LUFS
-(Normal)." It speaks only of levelling. What is heard can differ, because the equalizer changes the volume too (see
+(Normal)." It speaks only of levelling, with a note under it while Soften loud parts is on. What is heard can differ, because the equalizer changes the volume too (see
 Auto preamp below). Kotlin works the numbers out with
 the player's own rules (`K/sound/LevelledSongReader.kt`), also for a song that is not playing: it reads the file's tag
 with Media3's extractors, then uses the same loudness lookup and gain as playback. A test plays a tone through the

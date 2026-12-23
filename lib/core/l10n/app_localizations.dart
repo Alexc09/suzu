@@ -7322,6 +7322,12 @@ abstract class AppLocalizations {
   /// **'{why, select, failed{The song may be silent, too short or damaged.} other{Suzu measures it when it analyses the song.}} Loudness levelling is off for {output}, so it doesn’t change this song.'**
   String songInfoLoudnessUnknownOff(String why, String output);
 
+  /// Small note under the sentence while the switch Soften loud parts (soundSoftening) is on: the sentence only says what levelling does to the whole song.
+  ///
+  /// In en, this message translates to:
+  /// **'“Soften loud parts” also turns down any loud parts in it.'**
+  String get songInfoLoudnessSoftening;
+
   /// Small note in the Loudness card, like the caption of the loudness target on the equalizer page.
   ///
   /// In en, this message translates to:
@@ -10231,6 +10237,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In LUFS, the unit for how loud a song sounds on average.'**
   String get soundTargetCaption;
+
+  /// Switch below the loudness target, only while levelling is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Soften loud parts'**
+  String get soundSoftening;
+
+  /// Subtitle of that switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns down the loud parts inside a song, so they stand out less'**
+  String get soundSofteningSubtitle;
 
   /// Footer of the Sound page.
   ///

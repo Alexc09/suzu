@@ -77,6 +77,7 @@ class OutputSound {
     required this.autoEqFilters,
     required this.isLevellingOn,
     required this.targetLufs,
+    required this.isSofteningOn,
   });
 
   /// The preset id that means "edited by hand".
@@ -111,6 +112,9 @@ class OutputSound {
   /// −18, −14 or −11 LUFS.
   final double targetLufs;
 
+  /// "Soften loud parts": works only while levelling is on.
+  final bool isSofteningOn;
+
   bool get hasAutoEq => autoEqId != null;
 
   OutputSound copyWith({
@@ -123,6 +127,7 @@ class OutputSound {
     double? preampDb,
     bool? isLevellingOn,
     double? targetLufs,
+    bool? isSofteningOn,
   }) => OutputSound(
     isEqOn: isEqOn ?? this.isEqOn,
     preset: preset ?? this.preset,
@@ -135,6 +140,7 @@ class OutputSound {
     autoEqFilters: autoEqFilters,
     isLevellingOn: isLevellingOn ?? this.isLevellingOn,
     targetLufs: targetLufs ?? this.targetLufs,
+    isSofteningOn: isSofteningOn ?? this.isSofteningOn,
   );
 
   /// The same settings with [id]'s correction, or none when [id] is null.
@@ -150,6 +156,7 @@ class OutputSound {
     autoEqFilters: id == null ? const [] : List.unmodifiable(filters),
     isLevellingOn: isLevellingOn,
     targetLufs: targetLufs,
+    isSofteningOn: isSofteningOn,
   );
 
   @override
@@ -165,7 +172,8 @@ class OutputSound {
       other.autoEqId == autoEqId &&
       listEquals(other.autoEqFilters, autoEqFilters) &&
       other.isLevellingOn == isLevellingOn &&
-      other.targetLufs == targetLufs;
+      other.targetLufs == targetLufs &&
+      other.isSofteningOn == isSofteningOn;
 
   @override
   int get hashCode => Object.hash(
@@ -180,6 +188,7 @@ class OutputSound {
     Object.hashAll(autoEqFilters),
     isLevellingOn,
     targetLufs,
+    isSofteningOn,
   );
 }
 
@@ -282,6 +291,7 @@ class LevelledSong {
     required this.isFromNextStart,
     required this.outputKind,
     required this.outputName,
+    this.isSofteningOn = false,
   });
 
   final double loudnessLufs;
@@ -308,6 +318,9 @@ class LevelledSong {
   final SoundOutputKind outputKind;
   final String outputName;
 
+  /// Levelling and "Soften loud parts" are on: loud parts are turned down on top of [gainDb].
+  final bool isSofteningOn;
+
   LevelledSong copyWith({
     double? loudnessLufs,
     LoudnessOrigin? origin,
@@ -318,6 +331,7 @@ class LevelledSong {
     bool? isFromNextStart,
     SoundOutputKind? outputKind,
     String? outputName,
+    bool? isSofteningOn,
   }) => LevelledSong(
     loudnessLufs: loudnessLufs ?? this.loudnessLufs,
     origin: origin ?? this.origin,
@@ -328,5 +342,6 @@ class LevelledSong {
     isFromNextStart: isFromNextStart ?? this.isFromNextStart,
     outputKind: outputKind ?? this.outputKind,
     outputName: outputName ?? this.outputName,
+    isSofteningOn: isSofteningOn ?? this.isSofteningOn,
   );
 }

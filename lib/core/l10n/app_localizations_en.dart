@@ -5544,6 +5544,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get songInfoLoudnessSoftening =>
+      '“Soften loud parts” also turns down any loud parts in it.';
+
+  @override
   String get songInfoLoudnessUnit => 'LUFS is the unit for how loud a song sounds on average.';
 
   @override
@@ -7373,6 +7377,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get soundTargetCaption => 'In LUFS, the unit for how loud a song sounds on average.';
+
+  @override
+  String get soundSoftening => 'Soften loud parts';
+
+  @override
+  String get soundSofteningSubtitle =>
+      'Turns down the loud parts inside a song, so they stand out less';
 
   @override
   String get soundFooter => 'Changes are kept separately for each output.';
