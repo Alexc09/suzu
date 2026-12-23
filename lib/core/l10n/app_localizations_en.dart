@@ -9785,6 +9785,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chordProgressionNoName => 'No name';
 
   @override
+  String get progressionYours => 'Yours';
+
+  @override
+  String get progressionAll => 'All chord progressions';
+
+  @override
   String chordProgressionText(String key, String note) {
     return 'Each number is a step of the $key scale, so 1 is $note.';
   }
@@ -9855,6 +9861,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get progressionsAbout => 'About chord progressions';
+
+  @override
+  String get progressionCommonLoop => 'Common pop loop';
+
+  @override
+  String get progressionAddOwn => 'Add your own progression';
+
+  @override
+  String progressionEditOwn(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String get progressionEditOwnAll => 'Add or edit your own progressions';
+
+  @override
   String progressionNoneNamed(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9883,6 +9906,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get progressionUnknownRule =>
       'This version of Suzu doesn’t know the chord progression in the rules. Update Suzu, or pick another one.';
+
+  @override
+  String get progressionDeletedRule =>
+      'Each chord progression in the rule was deleted, so no songs match. Pick another one.';
+
+  @override
+  String get progressionDeletedFilter =>
+      'Each chord progression you picked was deleted, so no songs match.';
+
+  @override
+  String get progressionDeleted => 'Deleted progression';
+
+  @override
+  String progressionMajorStep(String step) {
+    return 'major $step';
+  }
+
+  @override
+  String progressionMinorStep(String step) {
+    return 'minor $step';
+  }
 
   @override
   String get progressionUnknown => 'Unknown progression';

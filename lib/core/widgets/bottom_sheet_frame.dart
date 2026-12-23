@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import '../glass/glass.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import 'balanced_text.dart';
 import 'even_button_row.dart';
+import 'min_touch_target.dart';
 import 'sheet_layout.dart';
 import 'sheet_message.dart';
 import 'sheet_lock.dart';
@@ -20,6 +22,7 @@ class BottomSheetFrame extends StatelessWidget {
   const BottomSheetFrame({
     super.key,
     required this.title,
+    this.titleAction,
     required this.child,
     this.subtitle,
     this.pinned,
@@ -31,6 +34,9 @@ class BottomSheetFrame extends StatelessWidget {
   });
 
   final String title;
+
+  /// Right after the title: a [SheetInfoButton].
+  final Widget? titleAction;
   final String? subtitle;
 
   /// How many lines the subtitle may take before "…" (design `.sheet-head p`: 2).
@@ -60,6 +66,7 @@ class BottomSheetFrame extends StatelessWidget {
   Widget build(BuildContext context) => SheetLayout(
     head: SheetHead(
       title: title,
+      titleAction: titleAction,
       subtitle: subtitle,
       subtitleMaxLines: subtitleMaxLines,
       isSubtitleProminent: isSubtitleProminent,
@@ -78,6 +85,7 @@ class SheetHead extends StatelessWidget {
   const SheetHead({
     super.key,
     required this.title,
+    this.titleAction,
     this.subtitle,
     this.subtitleMaxLines = 2,
     this.isSubtitleProminent = false,
@@ -85,6 +93,9 @@ class SheetHead extends StatelessWidget {
   });
 
   final String title;
+
+  /// See [BottomSheetFrame.titleAction].
+  final Widget? titleAction;
   final String? subtitle;
 
   /// See [BottomSheetFrame.subtitleMaxLines].
@@ -100,11 +111,14 @@ class SheetHead extends StatelessWidget {
   static const double _handleWidth = 32;
   static const double _handleHeight = 4;
   static const double _handleOpacity = 0.45;
+  static const double _titleActionGap = 2;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [_handle(context), _header(context)],
+  Widget build(BuildContext context) => MinTouchTargetArea(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [_handle(context), _header(context)],
+    ),
   );
 
   Widget _handle(BuildContext context) => Semantics(
@@ -136,12 +150,22 @@ class SheetHead extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: colors.onSurface),
-            ),
+          Row(
+            spacing: _titleActionGap,
+            children: [
+              Flexible(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.headlineSmall?.copyWith(color: colors.onSurface),
+                  ),
+                ),
+              ),
+              ?titleAction,
+            ],
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 4),
@@ -159,6 +183,32 @@ class SheetHead extends StatelessWidget {
       ),
     );
   }
+}
+
+/// ⓘ beside a sheet's title (design tonal-progs.css `.pi-btn`): 40 wide, as high as the title's line, so
+/// it moves nothing; touches count 48 by 48.
+class SheetInfoButton extends StatelessWidget {
+  const SheetInfoButton({super.key, required this.label, required this.onPressed});
+
+  /// For the screen reader.
+  final String label;
+  final VoidCallback onPressed;
+
+  static const double _width = 40;
+  static const double _height = 28;
+  static const double _iconSize = 20;
+
+  @override
+  Widget build(BuildContext context) => MinTouchTarget(
+    child: IconButton(
+      tooltip: label,
+      onPressed: onPressed,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: _width, height: _height),
+      style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+      icon: Icon(AppIcons.info, size: _iconSize, color: context.colors.onSurfaceVariant),
+    ),
+  );
 }
 
 /// A sheet's action buttons (design `.sheet-actions .pill-btn { flex: 1 }`): every button gets

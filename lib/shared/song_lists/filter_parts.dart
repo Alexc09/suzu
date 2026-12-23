@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -119,6 +120,7 @@ class FilterCountChip extends StatelessWidget {
     super.key,
     required this.label,
     this.spokenLabel,
+    this.isYours = false,
     required this.count,
     required this.mostCount,
     required this.isSelected,
@@ -129,6 +131,9 @@ class FilterCountChip extends StatelessWidget {
 
   /// For the screen reader, in place of [label].
   final String? spokenLabel;
+
+  /// The user made what it filters by: a person sign before [label].
+  final bool isYours;
   final int count;
 
   /// The count with nothing picked in the sheet: no pick makes it higher. The chip keeps room for it,
@@ -141,6 +146,7 @@ class FilterCountChip extends StatelessWidget {
   Widget build(BuildContext context) => SteadyFilterChip(
     label: label,
     spokenLabel: spokenLabel,
+    isYours: isYours,
     smallText: '$count',
     widestSmallText: '${max(count, mostCount)}',
     isSelected: isSelected,
@@ -157,6 +163,7 @@ class SteadyFilterChip extends StatelessWidget {
     super.key,
     required this.label,
     this.spokenLabel,
+    this.isYours = false,
     this.smallText,
     this.widestSmallText,
     required this.isSelected,
@@ -167,6 +174,9 @@ class SteadyFilterChip extends StatelessWidget {
 
   /// For the screen reader, in place of [label].
   final String? spokenLabel;
+
+  /// See [FilterCountChip.isYours].
+  final bool isYours;
 
   /// The count or tempo range after the name, smaller and muted: "K-pop 84", "Slow under 90".
   final String? smallText;
@@ -187,6 +197,10 @@ class SteadyFilterChip extends StatelessWidget {
   /// The design's 6 dp gap plus 2 dp margin.
   static const double _smallTextGap = AppSpacing.sm;
   static const double _disabledOpacity = 0.45;
+
+  /// `.flt-own-i`.
+  static const double _yoursIcon = 16;
+  static const double _yoursGap = 6;
   static const double _pickedSmallTextOpacity = 0.8;
 
   @override
@@ -204,6 +218,15 @@ class SteadyFilterChip extends StatelessWidget {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (isYours) ...[
+            Icon(
+              AppIcons.person,
+              size: _yoursIcon,
+              color: isSelected ? textColor : colors.primary,
+              semanticLabel: AppLocalizations.of(context).progressionYours,
+            ),
+            const SizedBox(width: _yoursGap),
+          ],
           Flexible(child: Text(label, semanticsLabel: spokenLabel)),
           if (smallText case final smallText?) ...[
             const SizedBox(width: _smallTextGap),
@@ -237,26 +260,41 @@ class SteadyFilterChip extends StatelessWidget {
   }
 }
 
-/// "Any rating" and "Any tempo" at the end of their line (design `.flt-link`).
+/// "Any rating" and "Any tempo" at the end of their line (design `.flt-link`), or with an [icon] a link on
+/// its own line (`.flt-prog-edit`).
 class FilterLink extends StatelessWidget {
-  const FilterLink({super.key, required this.label, required this.onPressed});
+  const FilterLink({super.key, required this.label, required this.onPressed, this.icon});
   final String label;
+  final IconData? icon;
   final VoidCallback onPressed;
 
-  static const double _sidePadding = 4;
+  static const double sidePadding = 4;
   static const double _minHeight = 32;
+  static const double _iconSize = 18;
+  static const double _iconGap = 6;
 
   @override
   Widget build(BuildContext context) => MinTouchTarget(
     child: TextButton(
       style: TextButton.styleFrom(
         minimumSize: const Size(0, _minHeight),
-        padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
+        padding: const EdgeInsets.symmetric(horizontal: sidePadding),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        textStyle: context.appText.tagChip.copyWith(fontWeight: FontWeight.w600),
+        textStyle:
+            (icon == null ? context.appText.tagChip : Theme.of(context).textTheme.bodyMedium!)
+                .copyWith(fontWeight: FontWeight.w600),
       ),
       onPressed: onPressed,
-      child: Text(label),
+      child: icon == null
+          ? Text(label)
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: _iconGap,
+              children: [
+                Icon(icon, size: _iconSize),
+                Flexible(child: Text(label)),
+              ],
+            ),
     ),
   );
 }

@@ -13574,6 +13574,18 @@ abstract class AppLocalizations {
   /// **'No name'**
   String get chordProgressionNoName;
 
+  /// The same place: a small label beside the name of a chord progression that the user made.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours'**
+  String get progressionYours;
+
+  /// Link at the end of the sheet 'Chord progression'. It opens the page with every chord progression that Suzu knows and the user's own.
+  ///
+  /// In en, this message translates to:
+  /// **'All chord progressions'**
+  String get progressionAll;
+
   /// The same place: under the progressions. {key} is the key that the numbers count from, moved with Pitch and the capo.
   ///
   /// In en, this message translates to:
@@ -13646,6 +13658,36 @@ abstract class AppLocalizations {
   /// **'{songs} Each number is a step of the scale.'**
   String progressionRuleHint(String songs);
 
+  /// Screen reader and tooltip: the info button beside the title of that rule. It opens the page with every chord progression.
+  ///
+  /// In en, this message translates to:
+  /// **'About chord progressions'**
+  String get progressionsAbout;
+
+  /// The same rule: in the line under a progression that shows only its numbers, because it has no usual name: 'Common pop loop · 7 songs'.
+  ///
+  /// In en, this message translates to:
+  /// **'Common pop loop'**
+  String get progressionCommonLoop;
+
+  /// The same rule: button under the progressions. It opens the page 'New progression'.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own progression'**
+  String get progressionAddOwn;
+
+  /// Screen reader and tooltip: the pencil beside a chord progression that the user made.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String progressionEditOwn(String name);
+
+  /// Filter songs: link under the progressions. It opens the page with every chord progression, where the user's own are added and edited.
+  ///
+  /// In en, this message translates to:
+  /// **'Add or edit your own progressions'**
+  String get progressionEditOwnAll;
+
   /// In place of the progressions: there are songs with chords, but none repeats a progression that has a name.
   ///
   /// In en, this message translates to:
@@ -13669,6 +13711,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This version of Suzu doesn’t know the chord progression in the rules. Update Suzu, or pick another one.'**
   String get progressionUnknownRule;
+
+  /// In place of the songs of a smart playlist whose rule 'Chord progression' ('is' or 'is not') only names the user's own progressions that they deleted since.
+  ///
+  /// In en, this message translates to:
+  /// **'Each chord progression in the rule was deleted, so no songs match. Pick another one.'**
+  String get progressionDeletedRule;
+
+  /// In place of the songs of a list, when Filter songs asks only for the user's own chord progressions that they deleted since.
+  ///
+  /// In en, this message translates to:
+  /// **'Each chord progression you picked was deleted, so no songs match.'**
+  String get progressionDeletedFilter;
+
+  /// In place of the name of one of the user's own chord progressions that they deleted, while a rule or filter still has it.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted progression'**
+  String get progressionDeleted;
+
+  /// After the numbers, in place of a name, for one of two common loops whose numbers are the same: '1-3-6-4 · major 3'. The chord on step 3 is a major chord.
+  ///
+  /// In en, this message translates to:
+  /// **'major {step}'**
+  String progressionMajorStep(String step);
+
+  /// The other one: '1-3-6-4 · minor 3'.
+  ///
+  /// In en, this message translates to:
+  /// **'minor {step}'**
+  String progressionMinorStep(String step);
 
   /// A chord progression picked in a smart playlist by another version of the app, which this one does not know.
   ///

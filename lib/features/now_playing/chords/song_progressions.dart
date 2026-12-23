@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../data/chords/chord_names.dart';
 import '../../../data/chords/chord_timeline.dart';
+import '../../../data/chords/known_progressions.dart';
 import '../../../data/chords/long_song_chords.dart';
 import '../../../data/chords/own_progressions_repository.dart';
 import '../../../data/chords/progression_finder.dart';
@@ -113,23 +114,33 @@ final playingProgressionProvider = Provider.autoDispose.family<FoundProgression?
 });
 
 extension FoundProgressionWording on FoundProgression {
-  /// Null: the progression has no usual name, or it is not sure.
-  String? nameIn(AppLocalizations l10n) {
+  /// The user made it.
+  bool isOwnIn(List<KnownProgression> all) => _ownNameIn(all) != null;
+
+  String? _ownNameIn(List<KnownProgression> all) =>
+      all.where((progression) => progression.name == name).firstOrNull?.ownName;
+
+  /// The user's own name for it, or the usual one. Null: it has none, or it is not sure which. [all]:
+  /// [allProgressionsProvider].
+  String? nameIn(AppLocalizations l10n, List<KnownProgression> all) {
+    if (_ownNameIn(all) case final ownName?) return ownName;
     final words = name == null ? '' : l10n.chordProgressionName(name!);
     return words.isEmpty ? null : words;
   }
 
   /// "1-6-2-5 · Turnaround", or only the numbers.
-  String line(AppLocalizations l10n, SongStepNumbers stepNumbers) => switch (nameIn(l10n)) {
-    final name? => l10n.chordProgressionLine(numbers(stepNumbers), name),
-    null => numbers(stepNumbers),
-  };
+  String line(AppLocalizations l10n, SongStepNumbers stepNumbers, List<KnownProgression> all) =>
+      switch (nameIn(l10n, all)) {
+        final name? => l10n.chordProgressionLine(numbers(stepNumbers), name),
+        null => numbers(stepNumbers),
+      };
 
   /// "1-6-2-5".
   String numbers(SongStepNumbers stepNumbers) => stepNumbers.numbersOf(this).join('-');
 
   /// For the screen reader: "Chord progression: 1, 6, 2, 5, Turnaround".
-  String spoken(AppLocalizations l10n, SongStepNumbers stepNumbers) => l10n.chordProgressionSpoken(
-    spokenProgression(l10n, stepNumbers.numbersOf(this), nameIn(l10n)),
-  );
+  String spoken(AppLocalizations l10n, SongStepNumbers stepNumbers, List<KnownProgression> all) =>
+      l10n.chordProgressionSpoken(
+        spokenProgression(l10n, stepNumbers.numbersOf(this), nameIn(l10n, all)),
+      );
 }

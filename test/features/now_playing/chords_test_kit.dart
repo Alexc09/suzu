@@ -9,6 +9,9 @@ import 'package:music_player/data/chords/chord_shapes.dart';
 import 'package:music_player/data/chords/chords_repository.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
+import 'package:music_player/data/chords/own_progression.dart';
+import 'package:music_player/data/chords/own_progressions_repository.dart';
+import 'package:music_player/shared/song_lists/progression_pages.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
@@ -112,7 +115,8 @@ class ChordsKit {
   ChordsSettings get settings => container.read(chordsSettingsProvider);
 
   /// [chords] are already saved for the first song; null: it is not analysed. [lrc]: its lyrics.
-  /// [keyTag]: the key among its tags.
+  /// [keyTag]: the key among its tags. [own]: a chord progression that the user made. [pages]: what the
+  /// links to the pages about chord progressions open.
   Future<void> open({
     SongChords? chords,
     int positionMs = 0,
@@ -125,6 +129,8 @@ class ChordsKit {
     String? lrc,
     String? keyTag,
     TextDirection? textDirection,
+    OwnProgression? own,
+    ProgressionPages pages = const ProgressionPages(),
   }) async {
     await _lyrics.settings.write({...await _lyrics.settings.read(), ...saved});
     await tester.runAsync(() async {
@@ -133,6 +139,9 @@ class ChordsKit {
       ids = songIds;
       if (chords != null) {
         await ChordsRepository(db, DateTime.now).save(ids[0], chords, songDurationMs: 200000);
+      }
+      if (own != null) {
+        await OwnProgressionsRepository(db, DateTime.now).putBack(own);
       }
       if (keyTag != null) {
         await seedAnalysis(db, ids[0], embedding: arcEmbedding(0));
@@ -155,6 +164,7 @@ class ChordsKit {
         overrides: [
           databaseProvider.overrideWithValue(db),
           tuningProvider.overrideWithValue(const Tuning()),
+          progressionPagesProvider.overrideWithValue(pages),
           knownProgressionsProvider.overrideWithValue(
             KnownProgressions.parse(
               File(KnownProgressions.assetPath).readAsStringSync(),

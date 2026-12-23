@@ -8,9 +8,9 @@ import '../../../core/l10n/language_name.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/chords_icon.dart';
 import '../../../data/chords/known_progressions.dart';
+import '../../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
 import '../../../data/config/tuning.dart' show SongTagTuning;
 import '../../../data/logic/labels.dart' show shortStyleName, styleFamilyName, styleGroupSeparator;
-import '../../../data/providers.dart' show knownProgressionsProvider;
 import '../../../data/smart_playlist_providers.dart';
 import '../../../shared/song_lists/progression_words.dart';
 
@@ -41,22 +41,22 @@ typedef SmartRuleParts = ({String name, String op, String value});
 
 /// Smart playlist rules in plain words (design `tonal-rules.js` "rules in plain words").
 class SmartWording {
-  const SmartWording(this.l10n, this.knownProgressions) : _isSpoken = false;
+  const SmartWording(this.l10n, this.progressions) : _isSpoken = false;
 
-  const SmartWording._spoken(this.l10n, this.knownProgressions) : _isSpoken = true;
+  const SmartWording._spoken(this.l10n, this.progressions) : _isSpoken = true;
 
   /// While building; elsewhere use the constructor.
   factory SmartWording.of(BuildContext context, WidgetRef ref) =>
-      SmartWording(AppLocalizations.of(context), ref.watch(knownProgressionsProvider));
+      SmartWording(AppLocalizations.of(context), ref.watch(allProgressionsProvider));
 
   final AppLocalizations l10n;
 
-  /// For the numbers of a chord progression: "4-5-3-6 · Royal road".
-  final List<KnownProgression> knownProgressions;
+  /// Those of the app and the user's own, for the words of one: "4-5-3-6 · Royal road".
+  final List<KnownProgression> progressions;
   final bool _isSpoken;
 
   /// The same words for the screen reader: "1, flat 7, 4, Mixolydian vamp".
-  SmartWording get spoken => SmartWording._spoken(l10n, knownProgressions);
+  SmartWording get spoken => SmartWording._spoken(l10n, progressions);
 
   /// "Tempo (BPM)", "Release year": the Add a rule sheet and the rule sheet's title.
   String fieldName(SmartField field) => l10n.smartFieldName(field.name);
@@ -83,8 +83,8 @@ class SmartWording {
     SmartField.rating => l10n.smartRatingValue(value),
     SmartField.progression =>
       _isSpoken
-          ? spokenProgressionLine(l10n, value, knownProgressions)
-          : progressionLine(l10n, value, knownProgressions),
+          ? spokenProgressionLine(l10n, value, progressions)
+          : progressionLine(l10n, value, progressions),
     SmartField.artist => shownArtist(value, l10n.unknownArtist),
     SmartField.key || SmartField.album => value,
     SmartField.bpm || SmartField.year || SmartField.length || SmartField.plays => value,
@@ -117,21 +117,27 @@ class SmartWording {
     return at <= 0 ? null : styleLabel.substring(0, at);
   }
 
-  /// Why a playlist with [rules] holds no song, when that is not just its rules: a chord progression
-  /// that this version of the app does not know, or songs still to come ([soFar], [analysisText] while
-  /// analysis runs). Null: no such reason.
+  /// Why a playlist with [rules] holds no song, when that is not just its rules: a rule that has only
+  /// chord progressions that the user deleted, or that this version of the app does not know, or songs
+  /// still to come ([soFar], [analysisText] while analysis runs). Null: no such reason.
   String? noMatchReason(
     List<SmartRule> rules,
     SmartSoFar? soFar, {
     required int waitingSongCount,
     required String analysisText,
   }) {
-    final asksForUnknown = rules.any(
+    final progressionRules = rules.where(
+      (rule) => rule.isReady && rule.field == SmartField.progression,
+    );
+    // "Is not" too: SmartRuleMatcher.matches.
+    final asksForDeleted = progressionRules.any(
+      (rule) => rule.values.every((id) => isDeletedProgression(id, progressions)),
+    );
+    if (asksForDeleted) return l10n.progressionDeletedRule;
+    final asksForUnknown = progressionRules.any(
       (rule) =>
-          rule.isReady &&
-          rule.field == SmartField.progression &&
           !rule.op.isNegative &&
-          !rule.values.any((id) => isKnownProgression(l10n, id, knownProgressions)),
+          !rule.values.any((id) => isKnownProgression(l10n, id, progressions)),
     );
     if (asksForUnknown) return l10n.progressionUnknownRule;
     return switch (soFar) {
