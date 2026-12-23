@@ -127,22 +127,25 @@ class _OwnProgressionEditorPageState extends ConsumerState<OwnProgressionEditorP
           children: [
             Padding(
               padding: _namePadding,
-              child: TextField(
-                controller: _name,
-                focusNode: _nameFocus,
-                maxLength: mostOwnNameLetters,
-                textInputAction: TextInputAction.done,
-                onChanged: editor.setName,
-                decoration: InputDecoration(
-                  labelText: l10n.ownProgressionName,
-                  hintText: l10n.ownProgressionNameHint,
-                  floatingLabelBehavior: FloatingLabelBehavior.always,
-                  border: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
+              child: Builder(
+                builder: (context) => TextField(
+                  controller: _name,
+                  focusNode: _nameFocus,
+                  maxLength: mostOwnNameLetters,
+                  textInputAction: TextInputAction.done,
+                  scrollPadding: pageFieldScrollPadding(context),
+                  onChanged: editor.setName,
+                  decoration: InputDecoration(
+                    labelText: l10n.ownProgressionName,
+                    hintText: l10n.ownProgressionNameHint,
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
+                    border: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
+                    ),
+                    contentPadding: _nameInside,
+                    // The design has no counter; the name just stops at its longest.
+                    counterText: '',
                   ),
-                  contentPadding: _nameInside,
-                  // The design has no counter; the name just stops at its longest.
-                  counterText: '',
                 ),
               ),
             ),

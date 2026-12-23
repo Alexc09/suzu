@@ -6,6 +6,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/dashed_border.dart';
+import '../../core/widgets/page_bar.dart';
 import 'tag_editor_style.dart';
 import 'tag_field.dart';
 import 'tag_rules.dart';
@@ -119,6 +120,7 @@ class _TagTextFieldState extends State<TagTextField> {
       focusNode: _focus,
       onChanged: widget.onChanged,
       inputFormatters: _formatters,
+      scrollPadding: pageFieldScrollPadding(context),
       // The track number has a "/", which a number pad may not have.
       keyboardType: widget.field == TagField.year
           ? TextInputType.number

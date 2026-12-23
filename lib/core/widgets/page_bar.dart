@@ -153,9 +153,7 @@ class PageBar extends StatelessWidget {
                       title,
                       maxLines: _maxTitleLines,
                       overflow: TextOverflow.ellipsis,
-                      style: context.appText.pageBarTitle.copyWith(
-                        color: context.colors.onSurface,
-                      ),
+                      style: context.appText.pageBarTitle.copyWith(color: context.colors.onSurface),
                     ),
                   ),
                 ),
@@ -195,6 +193,14 @@ class PageListView extends StatelessWidget {
   }
 }
 
+/// The `scrollPadding` of a text field on a [PageScaffold]: a page that makes room for the keyboard
+/// stops the field under the bar, not behind it. [context] is one inside the page's body.
+EdgeInsets pageFieldScrollPadding(BuildContext context) =>
+    const EdgeInsets.all(_fieldScrollGap) + EdgeInsets.only(top: MediaQuery.paddingOf(context).top);
+
+/// Flutter's own gap between a typed line and the edge.
+const double _fieldScrollGap = 20;
+
 /// The room under the bar, as the first part of a [PageScaffold]'s own scroll view.
 class PageTopSpace extends StatelessWidget {
   const PageTopSpace({super.key});
@@ -210,8 +216,10 @@ class PageStillContent extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      Padding(padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top), child: child);
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+    child: child,
+  );
 }
 
 /// Buttons that stay at the bottom of a [PageScaffold]. The page scrolls behind them and fades out

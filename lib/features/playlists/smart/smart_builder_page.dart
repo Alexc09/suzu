@@ -137,25 +137,28 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(AppSpacing.xl, _nameTop, AppSpacing.xl, 0),
-                  child: TextField(
-                    controller: _name,
-                    focusNode: _nameFocus,
-                    maxLength: maxPlaylistNameLength,
-                    textInputAction: TextInputAction.done,
-                    onChanged: (value) {
-                      ref.read(_provider.notifier).setName(value);
-                      if (_nameError != null) setState(() => _nameError = null);
-                    },
-                    decoration: InputDecoration(
-                      labelText: l10n.playlistsNameField,
-                      border: const OutlineInputBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
+                  child: Builder(
+                    builder: (context) => TextField(
+                      controller: _name,
+                      focusNode: _nameFocus,
+                      maxLength: maxPlaylistNameLength,
+                      textInputAction: TextInputAction.done,
+                      scrollPadding: pageFieldScrollPadding(context),
+                      onChanged: (value) {
+                        ref.read(_provider.notifier).setName(value);
+                        if (_nameError != null) setState(() => _nameError = null);
+                      },
+                      decoration: InputDecoration(
+                        labelText: l10n.playlistsNameField,
+                        border: const OutlineInputBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
+                        ),
+                        errorText: _nameError,
+                        errorMaxLines: 3,
+                        contentPadding: _nameInside,
+                        // The design has no counter; the name just stops at its longest.
+                        counterText: '',
                       ),
-                      errorText: _nameError,
-                      errorMaxLines: 3,
-                      contentPadding: _nameInside,
-                      // The design has no counter; the name just stops at its longest.
-                      counterText: '',
                     ),
                   ),
                 ),
