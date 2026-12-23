@@ -52,15 +52,13 @@ Route<void> _tabRoute(
   ),
 );
 
-Future<void> _pumpShell(WidgetTester tester) async {
+Future<void> _pumpShell(
+  WidgetTester tester, {
+  Widget miniPlayer = const SizedBox(key: _miniPlayerKey, height: AppSizes.miniPlayerHeight),
+}) async {
   await tester.pumpWidget(
     ProviderScope(
-      child: themedApp(
-        const AppShell(
-          miniPlayer: SizedBox(key: _miniPlayerKey, height: AppSizes.miniPlayerHeight),
-          tabRouteBuilder: _tabRoute,
-        ),
-      ),
+      child: themedApp(AppShell(miniPlayer: miniPlayer, tabRouteBuilder: _tabRoute)),
     ),
   );
   await tester.pumpAndSettle();
@@ -124,6 +122,28 @@ void main() {
     expect(find.text('library row 0'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final size in const [Size(1080, 2340), Size(2340, 1080)]) {
+    testWidgets('a screen reader gets the mini player at its own size ($size)', (tester) async {
+      final semantics = tester.ensureSemantics();
+      _useWindow(tester, size);
+      await _pumpShell(
+        tester,
+        miniPlayer: Semantics(
+          button: true,
+          label: 'Open Now playing',
+          child: const SizedBox(
+            key: _miniPlayerKey,
+            width: double.infinity,
+            height: AppSizes.miniPlayerHeight,
+          ),
+        ),
+      );
+      final node = find.semantics.byLabel('Open Now playing').evaluate().single;
+      expect(node.rect.height, AppSizes.miniPlayerHeight);
+      semantics.dispose();
+    });
+  }
 
   testWidgets('landscape: a screen reader can change the tab', (tester) async {
     final semantics = tester.ensureSemantics();

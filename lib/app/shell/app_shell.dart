@@ -259,10 +259,11 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
                 ),
               // The same widget when the phone turns: a new NavigatorPopHandler does not know that
               // a page is open, so Back would close the app.
-              // A node of its own, or its pages hide the rail before them from a screen reader.
+              // A node of its own, or its pages hide the rail before them from a screen reader. Its
+              // children too, or the mini player's button gets the size of the whole page.
               Expanded(
                 key: const ValueKey('pages'),
-                child: Semantics(container: true, child: scaffold),
+                child: Semantics(container: true, explicitChildNodes: true, child: scaffold),
               ),
             ],
           ),

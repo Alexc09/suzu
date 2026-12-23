@@ -25,6 +25,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.util.concurrent.MoreExecutors
+import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.car.CarLibrary
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.CarSong
@@ -160,7 +161,7 @@ class SavedQueueTest {
         mainLooper.idle()
         assertEquals("a song again", listOf(3L), saved()?.songIds)
 
-        keeper.end()
+        keeper.end(isLeftWithBack = false)
         assertNull("service ended", saved())
 
         player.seekTo(0)
@@ -219,7 +220,7 @@ class SavedQueueTest {
         store.save(queue)
         player.addListener(keeper)
         mainLooper.idle()
-        keeper.end()
+        keeper.end(isLeftWithBack = false)
         assertEquals(queue, saved())
     }
 
@@ -459,6 +460,41 @@ class SavedQueueTest {
         assertEquals(Player.REPEAT_MODE_ALL, player.repeatMode)
         assertFalse("never starts the sound", player.playWhenReady)
         assertFalse("a queue is there already", restoreForApp())
+    }
+
+    private fun leaveWithBack() = Robolectric.buildActivity(MainActivity::class.java).get().finish()
+
+    /** The service only ran for the app's screen, as nothing was played. */
+    @Test
+    fun theQueueThatCameBackIsStillThereAfterBackAndTheNextStart() {
+        startServiceWithSavedQueue()
+        assertTrue(restoreForApp())
+        leaveWithBack()
+        service!!.destroy()
+
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        mainLooper.idle()
+        assertTrue(restoreForApp())
+        val player = service!!.get().sessionPlayer()
+        assertEquals(3, player.mediaItemCount)
+        assertEquals(1, player.currentMediaItemIndex)
+        assertEquals(61_000, player.currentPosition)
+
+        // Closed for good this time.
+        service!!.destroy()
+        service = null
+        assertNull(SavedQueueStore.inThisProcess(context).read { it }.get())
+    }
+
+    @Test
+    fun aSwipeInRecentAppsAfterBackForgetsTheQueue() {
+        startServiceWithSavedQueue()
+        assertTrue(restoreForApp())
+        leaveWithBack()
+        service!!.get().onTaskRemoved(null)
+        service!!.destroy()
+        service = null
+        assertNull(SavedQueueStore.inThisProcess(context).read { it }.get())
     }
 
     /** Every file got a new id while the app was closed; the app's first scan finds the songs again. */

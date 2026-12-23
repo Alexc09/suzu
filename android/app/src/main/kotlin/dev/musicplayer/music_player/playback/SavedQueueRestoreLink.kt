@@ -11,6 +11,12 @@ import com.google.common.util.concurrent.ListenableFuture
 class SavedQueueRestoreLink {
     private var target: (() -> ListenableFuture<Boolean>)? = null
 
+    /**
+     * The app's screen was closed with Back. A service that only ran for the screen ends with it, but
+     * the user did not close the app as with a swipe: its queue stays saved. On the main thread.
+     */
+    var isLeftWithBack = false
+
     /** On the main thread, like [unlink]. */
     fun link(target: () -> ListenableFuture<Boolean>) {
         this.target = target

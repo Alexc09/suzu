@@ -80,6 +80,27 @@ void main() {
       isEmpty,
       reason: 'J-pop is already a block',
     );
+    for (final (query, expected) in [('kpop', 'K-pop'), ('poprock', 'Pop Rock')]) {
+      expect(
+        searchLabelSuggestions(
+          offers: offers,
+          blocks: const [],
+          query: query,
+          nameOf: name,
+        ).map((o) => name(o.key)),
+        [expected],
+      );
+      expect(
+        searchPickerList(
+          offers: offers,
+          kind: SearchBlockKind.style,
+          picked: const {},
+          query: query,
+          nameOf: name,
+        ).shown.map((o) => name(o.key)),
+        [expected],
+      );
+    }
   });
 
   test('moods read right after any other block', () {

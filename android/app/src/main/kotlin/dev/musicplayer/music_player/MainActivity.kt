@@ -91,6 +91,7 @@ import dev.musicplayer.music_player.bridge.PlaybackSettingsHostApi
 import dev.musicplayer.music_player.playback.PlaybackChoicesStore
 import dev.musicplayer.music_player.playback.PlaybackSettingsBridge
 import dev.musicplayer.music_player.playback.PlayingFileHoldLink
+import dev.musicplayer.music_player.playback.SavedQueueRestoreLink
 import dev.musicplayer.music_player.sound.Media3ReplayGainReader
 import dev.musicplayer.music_player.sound.SongLoudnessStore
 import dev.musicplayer.music_player.sound.SongTempoStore
@@ -170,6 +171,12 @@ class MainActivity : FlutterActivity() {
     override fun onStop() {
         AppOnScreen.inThisProcess.onActivityStopped()
         super.onStop()
+    }
+
+    /** Back on a main page. A swipe in the list of recent apps does not come here. */
+    override fun finish() {
+        SavedQueueRestoreLink.inThisProcess.isLeftWithBack = true
+        super.finish()
     }
 
     override fun onNewIntent(intent: Intent) {

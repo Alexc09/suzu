@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/database/enums.dart';
 import '../../data/logic/labels.dart';
+import '../../data/logic/search.dart';
 import '../../data/logic/search_fold.dart';
 import '../../data/logic/song_facts.dart';
 
@@ -292,8 +293,9 @@ class SearchLabelSets {
 }
 
 /// "Add to search:" while typing (design `suggestHTML`): up to [limit] labels with a word that
-/// starts with [query] (accents and case ignored), names starting with it first, then the
-/// biggest, then by name. Labels already in [blocks] are left out.
+/// starts with [query] (accents and case ignored, and from 4 letters on spaces and signs: "kpop"),
+/// names starting with it first, then the biggest, then by name. Labels already in [blocks] are left
+/// out.
 List<SearchLabelOffer> searchLabelSuggestions({
   required List<SearchLabelOffer> offers,
   required List<SearchBlock> blocks,
@@ -304,13 +306,16 @@ List<SearchLabelOffer> searchLabelSuggestions({
   final typed = foldForMatching(query).text;
   if (typed.isEmpty) return const [];
   final inBlocks = {for (final b in blocks) b.key};
+  final joined = joinedPattern(typed);
   final matches = <(SearchLabelOffer, String, bool)>[];
   for (final offer in offers) {
     if (inBlocks.contains(offer.key)) continue;
     final name = nameOf(offer.key);
     final folded = foldForMatching(name).text;
     final startsWith = folded.startsWith(typed);
-    if (startsWith || folded.contains(' $typed')) matches.add((offer, name, startsWith));
+    if (startsWith || folded.contains(' $typed') || (joined != null && joined.hasMatch(folded))) {
+      matches.add((offer, name, startsWith));
+    }
   }
   matches.sort((a, b) {
     if (a.$3 != b.$3) return a.$3 ? -1 : 1;
@@ -338,11 +343,13 @@ const int searchPickerStyleCapTyping = 40;
   int styleCapTyping = searchPickerStyleCapTyping,
 }) {
   final typed = foldForMatching(query).text;
+  final joined = joinedPattern(typed);
   int rank(SearchLabelOffer offer) {
     final name = foldForMatching(nameOf(offer.key)).text;
     if (name.startsWith(typed)) return 0;
     if (name.contains(' $typed')) return 1;
-    return name.contains(typed) ? 2 : -1;
+    if (name.contains(typed)) return 2;
+    return joined != null && joined.hasMatch(name) ? 1 : -1;
   }
 
   var list = [
