@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_dimensions.dart';
 import '../theme/app_motion.dart';
+import '../widgets/chord_sign.dart';
+import '../widgets/chord_sign_text.dart';
 import 'glass_drop.dart';
 import 'glass_scope.dart';
 import 'glass_values.dart';
@@ -41,7 +43,8 @@ class GlassChoice<T> extends StatefulWidget {
     this.spokenOf,
   });
 
-  /// Each value with its word, in the order shown.
+  /// Each value with its word, in the order shown. A word that is only a chord sign ("♭") is drawn: the
+  /// app's fonts have none, and those of the phone are tiny.
   final List<(T, String)> options;
 
   /// Null: nothing is picked.
@@ -195,6 +198,16 @@ class _GlassChoiceState<T> extends State<GlassChoice<T>> {
   Widget _wordText(GlassControlColors controls, T value, String word, bool isPicked) {
     final detail = widget.detailOf?.call(value);
     final color = isPicked ? controls.colors.onSecondaryContainer : controls.choiceWord;
+    if (ChordSign.of(word) case final sign?) {
+      final size = MediaQuery.textScalerOf(context).scale(_wordStyle.fontSize!);
+      return Semantics(
+        label: widget.spokenOf?.call(value) ?? word,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: ChordSignDrawing(sign, height: size, color: color),
+        ),
+      );
+    }
     // On one line the number would leave the word too little room.
     final isLargeText = MediaQuery.textScalerOf(context).scale(1) > _oneLineMaxScale;
     final text = Text.rich(

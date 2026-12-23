@@ -5,6 +5,21 @@ import 'chord_sign.dart';
 /// How high a ♯ or ♭ is, as a share of the text's size.
 const double chordSignHeight = 0.76;
 
+/// One drawn sign, [height] high.
+class ChordSignDrawing extends StatelessWidget {
+  const ChordSignDrawing(this.sign, {super.key, required this.height, required this.color});
+
+  final ChordSign sign;
+  final double height;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size(height * sign.width / ChordSign.height, height),
+    painter: _SignPainter(sign, color),
+  );
+}
+
 /// [text] with its ♯ and ♭ drawn, because the app's fonts have none. Give the [size] and [color] the
 /// text has, and show it without text scaling. The screen reader needs the plain text as a label.
 List<InlineSpan> chordTextSpans(
@@ -26,10 +41,7 @@ List<InlineSpan> chordTextSpans(
             size * ChordSign.gap,
             size * signRise,
           ),
-          child: CustomPaint(
-            size: Size(size * signHeight * sign.width / ChordSign.height, size * signHeight),
-            painter: _SignPainter(sign, color),
-          ),
+          child: ChordSignDrawing(sign, height: size * signHeight, color: color),
         ),
       )
     else
