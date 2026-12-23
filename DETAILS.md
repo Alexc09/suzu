@@ -392,8 +392,10 @@ cancels that count. While songs still wait for their progressions, no page says 
 song with chords. Working them out for 650 made-up songs takes about 0.8 s on a laptop, reading stored ones about 0.01 s,
 so the names are stored (table `song_progression_results`; `library_progressions.dart`,
 `library_progressions_repository.dart`). A background isolate fills in what is missing. New chords delete the old names,
-and a change of the finder, the known progressions or their numbers makes all songs count as missing. Until a song's
-names are there, neither "is" nor "is not" matches it, and the lists say that more songs may come. Export waits for the
+and a change of the finder, the known progressions or their numbers makes all songs count as missing. They keep their
+old names until the new ones are there, so counts, filters and rules don't go empty after a change of the user's own
+progressions; one that was just made shows no count yet, and "is not" it matches no waiting song. Until a song has any
+names, neither "is" nor "is not" matches it. Meanwhile the lists say that more songs may come. Export waits for the
 names. The car keeps its last list of a smart playlist that needs them, also after a restart, and gets all other changes
 meanwhile. Play takes the songs on screen, which all match. A song that can't be worked through counts as
 one without chords: neither "is" nor "is not" matches it, and nothing waits for it. If the whole update fails, nothing waits for it. The next change of

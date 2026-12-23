@@ -236,6 +236,35 @@ void main() {
       expect(find.text('No songs match'), findsOneWidget);
     });
 
+    testWidgets('after a new one the others keep their counts, and it has none yet', (
+      tester,
+    ) async {
+      await openSheet(tester, chords: const ['C F Am G', 'C G Am F'], own: [rainyDay]);
+      final container = ProviderScope.containerOf(tester.element(find.byType(FilterSheet)));
+      // Nothing is worked out again.
+      await tester.runAsync(
+        () => container.read(progressionsUpdaterProvider.notifier).bringUpToDate(),
+      );
+      await settle(tester);
+      final seen = <String, Set<int?>>{};
+      void look() {
+        for (final chip in tester.widgetList<FilterCountChip>(find.byType(FilterCountChip))) {
+          if (chip.label.contains('-')) seen.putIfAbsent(chip.label, () => {}).add(chip.count);
+        }
+      }
+
+      look();
+      await tester.runAsync(() => OwnProgressionsRepository(db, DateTime.now).putBack(bridge));
+      for (var i = 0; i < 40; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+        await tester.pump();
+        look();
+      }
+      expect(seen['1-5-6-4 · Axis progression'], {1});
+      expect(seen['1-4-6-5 · Rainy day'], {1});
+      expect(seen['4-5-3 · Bridge idea'], {null, 0});
+    });
+
     testWidgets('a list filtered by deleted ones only says so', (tester) async {
       await tester.pumpWidget(
         ProviderScope(

@@ -1,5 +1,6 @@
 import '../../core/l10n/app_localizations.dart';
 import '../../data/chords/known_progressions.dart';
+import '../../data/chords/library_progressions.dart';
 import '../../data/chords/own_progression.dart' show isOwnProgressionId;
 
 KnownProgression? _progressionOf(String id, List<KnownProgression> known) =>
@@ -12,6 +13,11 @@ bool isKnownProgression(AppLocalizations l10n, String id, List<KnownProgression>
 /// The user deleted it, but a rule or filter still holds it. [all] has the user's own ones too.
 bool isDeletedProgression(String id, List<KnownProgression> all) =>
     isOwnProgressionId(id) && _progressionOf(id, all) == null;
+
+/// False while nobody knows yet whether songs have it: a sheet then shows no count, never a wrong 0. A
+/// deleted one ([all] is newer than [library]) has no songs for sure.
+bool isSongCountKnown(String id, LibraryProgressions library, List<KnownProgression> all) =>
+    library.isCounted(id) || isDeletedProgression(id, all);
 
 /// "Axis progression" for the id "axis", or the user's own name; null for a common loop without a usual
 /// name whose numbers no other loop has.

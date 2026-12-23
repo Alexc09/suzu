@@ -37,6 +37,7 @@ Future<void> _open(
   double textScale = 1,
   Size size = phoneSize,
   Stream<List<OwnProgression>> own = const Stream.empty(),
+  Set<int> waiting = const {},
   ProgressionPages pages = const ProgressionPages(),
 }) async {
   usePhoneWindow(tester, size: size);
@@ -56,7 +57,11 @@ Future<void> _open(
     ],
     labels: SmartLibrary.empty.labels,
     factsBySongId: const {},
-    progressions: LibraryProgressions(namesBySongId: names),
+    progressions: LibraryProgressions(
+      namesBySongId: names,
+      waitingSongIds: waiting,
+      ownIds: const {'own-rainyday', 'own-bridgeidea'},
+    ),
   );
   await tester.pumpWidget(
     ProviderScope(
@@ -264,6 +269,36 @@ void main() {
     expect(message.hitTestable(), findsNothing);
     expect(find.semantics.byLabel(RegExp('still working out')), findsNothing);
     expect(places(), before);
+  });
+
+  testWidgets('a count that nobody knows yet is not 0', (tester) async {
+    await _open(
+      tester,
+      const RuleSheet(
+        rule: SmartRule(
+          field: SmartField.progression,
+          op: SmartOp.isAny,
+          values: ['axis', 'canon', 'own-gone'],
+        ),
+        isNew: true,
+        otherRules: [],
+      ),
+      names,
+      waiting: {1, 2, 3},
+      own: Stream.value([
+        ownProgression('Rainy day', ['1', '4', '6m', '5']),
+      ]),
+    );
+    final subtitles = {for (final row in _rows(tester)) row.title: row.subtitle};
+    expect(subtitles['1-4-6-5 · Rainy day'], 'Yours');
+    expect(subtitles['1-5-6-4 · Axis progression'], '2 songs');
+    expect(subtitles['Deleted progression'], '0 songs');
+    expect(subtitles.values.where((subtitle) => subtitle == ''), hasLength(1));
+    expect(
+      {for (final row in find.byType(OptionRow).evaluate()) row.size!.height},
+      hasLength(1),
+      reason: 'no row moves when its count comes',
+    );
   });
 
   group('the user\'s own', () {

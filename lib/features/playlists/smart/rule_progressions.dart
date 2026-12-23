@@ -87,7 +87,17 @@ class _RuleProgressionsState extends ConsumerState<RuleProgressions> {
           OptionList(
             top: AppSpacing.xs,
             bottom: 0,
-            children: [for (final id in shown) _row(l10n, id, songCounts[id] ?? 0, own: own[id])],
+            children: [
+              for (final id in shown)
+                _row(
+                  l10n,
+                  id,
+                  isSongCountKnown(id, progressions, widget.wording.progressions)
+                      ? songCounts[id] ?? 0
+                      : null,
+                  own: own[id],
+                ),
+            ],
           ),
         ActionRows(
           isInSheet: true,
@@ -116,15 +126,23 @@ class _RuleProgressionsState extends ConsumerState<RuleProgressions> {
 
   String _labelOf(String id) => widget.wording.valueLabel(SmartField.progression, id);
 
-  Widget _row(AppLocalizations l10n, String id, int songCount, {required OwnProgression? own}) {
+  /// [songCount]: null while nobody knows it.
+  Widget _row(AppLocalizations l10n, String id, int? songCount, {required OwnProgression? own}) {
+    final group = own != null
+        ? l10n.progressionYours
+        : isCommonLoop(id, widget.wording.progressions)
+        ? l10n.progressionCommonLoop
+        : null;
     final row = RuleValueRow(
       label: _labelOf(id),
       spokenLabel: widget.wording.spoken.valueLabel(SmartField.progression, id),
-      sub: own != null
-          ? l10n.smartValueGroupSongs(l10n.progressionYours, songCount)
-          : isCommonLoop(id, widget.wording.progressions)
-          ? l10n.smartValueGroupSongs(l10n.progressionCommonLoop, songCount)
-          : l10n.smartValueSongs(songCount),
+      sub: switch ((group, songCount)) {
+        (final group?, final songCount?) => l10n.smartValueGroupSongs(group, songCount),
+        (final group?, null) => group,
+        (null, final songCount?) => l10n.smartValueSongs(songCount),
+        // Keeps the line's room, so no row moves when the count comes.
+        (null, null) => '',
+      },
       isPicked: widget.picked.contains(id),
       onTap: () => widget.onTap(id),
     );

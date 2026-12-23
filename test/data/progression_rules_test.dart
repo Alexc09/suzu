@@ -54,6 +54,23 @@ void main() {
       expect(match(rule(SmartOp.isNot, ['own-1', 'axis'])), [2, 3]);
     });
 
+    test('songs with their names from before match, but not "is not" one that is new', () {
+      List<int> match(SmartOp op, String id) => songIdsMatchingSmartRule(
+        rule(op, [id]),
+        library.withProgressions(
+          const LibraryProgressions(
+            namesBySongId: names,
+            waitingSongIds: {1, 2, 5},
+            ownIds: {'own-1'},
+          ),
+        ),
+      );
+      expect(match(SmartOp.isAny, 'axis'), [1]);
+      expect(match(SmartOp.isNot, 'axis'), [2, 3]);
+      expect(match(SmartOp.isAny, 'own-1'), isEmpty);
+      expect(match(SmartOp.isNot, 'own-1'), [3], reason: 'only song 3 is worked out with it');
+    });
+
     test('the sheet lists the names songs have, with counts, and a picked one without songs', () {
       expect(smartValueCounts(SmartField.progression, library), hasLength(3));
       expect(

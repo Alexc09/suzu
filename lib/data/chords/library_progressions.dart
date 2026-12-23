@@ -24,11 +24,13 @@ class LibraryProgressions {
   static const LibraryProgressions none = LibraryProgressions(namesBySongId: {});
 
   /// The ids (`KnownProgression.name`) of each song on the phone whose chords were worked through; empty
-  /// for a song that repeats none of the known progressions.
+  /// for a song that repeats none of the known progressions. A song of [waitingSongIds] keeps those it had
+  /// before the known progressions changed, so that no list is empty until the new ones are there.
   final Map<int, Set<String>> namesBySongId;
 
-  /// Songs with chords whose names are not worked out yet: nobody knows whether they have a name or
-  /// not, so neither "is" nor "is not" may match them.
+  /// Songs with chords whose names are not worked out yet, or only before the known progressions changed.
+  /// Without names in [namesBySongId] nobody knows whether they have one or not, so neither "is" nor
+  /// "is not" may match them.
   final Set<int> waitingSongIds;
 
   /// The ids of the user's own progressions.
@@ -37,10 +39,16 @@ class LibraryProgressions {
   /// The user deleted it, but a rule or filter still holds it.
   bool isDeleted(String id) => isOwnProgressionId(id) && !ownIds.contains(id);
 
+  /// False: a song may have it, but nobody knows yet, so a count of 0 would be wrong.
+  bool isCounted(String id) =>
+      !isDeleted(id) &&
+      (waitingSongIds.isEmpty || namesBySongId.values.any((names) => names.contains(id)));
+
   bool hasChords(int songId) =>
       namesBySongId.containsKey(songId) || waitingSongIds.contains(songId);
 
-  int get songsWithChordsCount => namesBySongId.length + waitingSongIds.length;
+  int get songsWithChordsCount =>
+      namesBySongId.length + waitingSongIds.where((id) => !namesBySongId.containsKey(id)).length;
 
   /// How many songs of the whole library have each name.
   Map<String, int> get songCountsByName {
@@ -79,7 +87,8 @@ typedef SavedProgressions = ({
   /// Its progressions are worked out with today's rules.
   bool isReady,
 
-  /// Null: not worked out yet, no chords were detected, or they can't be worked through.
+  /// Those of older rules when it is not ready. Null: not worked out yet, no chords were detected, or they
+  /// can't be worked through.
   Set<String>? names,
 });
 
@@ -109,7 +118,13 @@ LibraryProgressions libraryProgressionsOf(
     ownIds: ownIds,
     namesBySongId: {
       for (final result in shown.values)
-        if (result.isReady) result.songId: ?result.names,
+        if (result.isReady)
+          result.songId: ?result.names
+        else if (result.names case final oldNames?)
+          result.songId: {
+            for (final id in oldNames)
+              if (!isOwnProgressionId(id) || ownIds.contains(id)) id,
+          },
     },
     waitingSongIds: {
       for (final result in shown.values)

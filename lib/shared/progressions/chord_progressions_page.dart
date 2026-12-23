@@ -37,7 +37,7 @@ class ChordProgressionsPage extends ConsumerWidget {
 
     /// Null while a song still waits for its progressions: it may be the first one.
     int? songCountOf(String id) =>
-        songCounts[id] ?? (library == null || library.waitingSongIds.isNotEmpty ? null : 0);
+        library != null && library.isCounted(id) ? songCounts[id] ?? 0 : null;
 
     ProgressionEntry entryOf(KnownProgression progression) => ProgressionEntry(
       name: progression.hasUsualName ? l10n.chordProgressionName(progression.name) : null,

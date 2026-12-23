@@ -16,7 +16,8 @@ import 'sort_text.dart';
 ///   have none of the values.
 /// - A rule on AI tags only matches analysed songs (negative ones too).
 /// - A rule on chord progressions only matches songs that have chords (negative ones too), and only
-///   once their names are worked out.
+///   once their names are worked out. After a change of the user's own progressions the names from before
+///   count until the new ones are there.
 /// - A song with no value for a number rule (no BPM, no year, length not known) never matches it. Play counts
 ///   start at 0.
 /// - AI tags are the ones after the user's fixes ([SongFacts]).
@@ -124,7 +125,12 @@ class SmartRuleMatcher {
           : const [],
       _ratings = rule.field == SmartField.rating
           ? [for (final v in rule.values) ?SmartRating.values.asNameMap()[v]]
-          : const [];
+          : const [],
+      _hasUncountedOwn =
+          rule.field == SmartField.progression &&
+          rule.values.any(
+            (id) => library.progressions.ownIds.contains(id) && !library.progressions.isCounted(id),
+          );
 
   final SmartRule rule;
   final SmartLibrary library;
@@ -134,6 +140,10 @@ class SmartRuleMatcher {
   final List<String> _folders;
   final List<SmartRating> _ratings;
 
+  /// The user has just made one of the wanted progressions: the older names of a waiting song can't say
+  /// that it does not have it.
+  final bool _hasUncountedOwn;
+
   /// Whether [song] passes the rule. An unfinished rule matches every song.
   bool matches(LibrarySong song) {
     if (!rule.isReady) return true;
@@ -142,7 +152,10 @@ class SmartRuleMatcher {
     if (rule.field == SmartField.progression &&
         // "Is not" a progression that the user deleted would match every song with chords.
         (rule.values.every(library.progressions.isDeleted) ||
-            !library.progressions.namesBySongId.containsKey(song.id))) {
+            !library.progressions.namesBySongId.containsKey(song.id) ||
+            rule.op.isNegative &&
+                _hasUncountedOwn &&
+                library.progressions.waitingSongIds.contains(song.id))) {
       return false;
     }
     if (rule.field.kind == SmartValueKind.number) return _numberMatches(song, facts);

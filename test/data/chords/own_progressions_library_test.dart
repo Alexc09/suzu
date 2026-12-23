@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
+import 'package:music_player/data/chords/library_progressions.dart';
 import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/chords/own_progressions_repository.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -84,6 +85,30 @@ void main() {
       expect(container.read(ownProgressionsProvider).value, [changed]);
     },
   );
+
+  test('until the songs are worked out again, they keep the names they had', () async {
+    final repository = container.read(libraryProgressionsRepositoryProvider);
+    Future<LibraryProgressions> now() => repository.load(ChordModel.fast);
+    await repository.bringUpToDate();
+    final added = await own().add('Rainy day', steps('1* b7* b6* 5*'));
+    var library = await now();
+    expect(library.waitingSongIds, ids.toSet());
+    expect(library.songsWithChordsCount, 3);
+    expect(library.songCountsByName, {'axis': 1});
+    expect(library.isCounted('axis'), isTrue);
+    expect(library.isCounted(added.id), isFalse, reason: 'nobody knows its songs yet');
+
+    await repository.bringUpToDate();
+    expect((await now()).songCountsByName, {'axis': 1, added.id: 1});
+    await own().change(added, 'Rainy day', steps('1* 2* 3* 4*'));
+    library = await now();
+    expect(library.songCountsByName, {'axis': 1, added.id: 1});
+
+    await own().delete(added);
+    library = await now();
+    expect(library.waitingSongIds, ids.toSet());
+    expect(library.songCountsByName, {'axis': 1}, reason: 'a deleted one has no songs');
+  });
 
   test('a new name works no song out again', () async {
     final added = await own().add('Rainy day', steps('1* b7* b6* 5*'));

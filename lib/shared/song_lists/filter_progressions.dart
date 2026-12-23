@@ -91,7 +91,9 @@ class _FilterProgressionGroupState extends ConsumerState<FilterProgressionGroup>
                 label: lineOf(name),
                 spokenLabel: spokenProgressionLine(l10n, name, known),
                 isYours: own.contains(name),
-                count: counts.progressionCounts[name] ?? 0,
+                count: isSongCountKnown(name, progressions, known)
+                    ? counts.progressionCounts[name] ?? 0
+                    : null,
                 mostCount: widget.countsWithoutPicks.progressionCounts[name] ?? 0,
                 isSelected: selection.progressions.contains(name),
                 onTap: () => notifier.toggleProgression(name),

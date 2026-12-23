@@ -134,7 +134,9 @@ class FilterCountChip extends StatelessWidget {
 
   /// The user made what it filters by: a person sign before [label].
   final bool isYours;
-  final int count;
+
+  /// Null: nobody knows yet.
+  final int? count;
 
   /// The count with nothing picked in the sheet: no pick makes it higher. The chip keeps room for it,
   /// so that picks elsewhere, which make [count] lower, never move the chips after it.
@@ -147,10 +149,10 @@ class FilterCountChip extends StatelessWidget {
     label: label,
     spokenLabel: spokenLabel,
     isYours: isYours,
-    smallText: '$count',
-    widestSmallText: '${max(count, mostCount)}',
+    smallText: count == null ? null : '$count',
+    widestSmallText: '${max(count ?? 0, mostCount)}',
     isSelected: isSelected,
-    onSelected: isSelected || count > 0 ? onTap : null,
+    onSelected: isSelected || count != 0 ? onTap : null,
   );
 }
 
