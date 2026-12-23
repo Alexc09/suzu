@@ -16,6 +16,7 @@ import '../../../data/chords/library_progressions_repository.dart'
 import '../../../data/providers.dart' show tuningProvider;
 import '../../../data/smart_playlist_providers.dart';
 import '../../../shared/song_lists/progression_words.dart';
+import 'length_range_picker.dart';
 import 'rule_draft.dart';
 import 'smart_widgets.dart';
 import 'smart_wording.dart';
@@ -135,6 +136,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     final source = _field.isFromUser || _field == SmartField.progression
         ? null
         : l10n.smartFromFiles;
+    final isLength = _field == SmartField.length;
     final hasValues = _field != SmartField.progression || _valuesOf(library).isNotEmpty;
 
     return BottomSheetFrame(
@@ -166,7 +168,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_field.ai && hint.isNotEmpty) InfoLine(text: hint),
-          if (_field.ops.length > 1 && hasValues)
+          if (_field.ops.length > 1 && hasValues && !isLength)
             Padding(
               padding: _opsPadding,
               child: Semantics(
@@ -197,7 +199,15 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
                 ),
             ],
             SmartValueKind.list => _listValues(wording, library, isLoading: loaded == null),
-            SmartValueKind.number => [_numbers(l10n)],
+            SmartValueKind.number => [
+              if (isLength)
+                LengthRangePicker(
+                  draft: _draft,
+                  onChanged: (draft) => setState(() => _draft = draft),
+                )
+              else
+                _numbers(l10n),
+            ],
           },
         ],
       ),
@@ -209,7 +219,9 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     final count = liveMatchCount(_draft, widget.otherRules, library);
     if (count == null) {
       return Text(
-        _field.kind == SmartValueKind.number
+        _field == SmartField.length
+            ? l10n.smartPickLengthToCount
+            : _field.kind == SmartValueKind.number
             ? l10n.smartPickNumberToCount
             : l10n.smartPickOneToCount,
         style: style,

@@ -40,7 +40,7 @@ class ChordBridge(private val jobs: ChordJobs, private val events: ChordEvents) 
     }
 
     override fun analyse(songId: Long, uri: String, title: String, model: ChordModelChoice) = jobs.add(
-        ChordRequest(songId, uri, if (model == ChordModelChoice.FAST) ChordModel.FAST else ChordModel.DETAILED, title),
+        ChordRequest(songId, uri, model.toAnalysis(), title),
     )
 
     override fun cancel(songId: Long) = jobs.cancel(songId)
@@ -53,20 +53,13 @@ class ChordBridge(private val jobs: ChordJobs, private val events: ChordEvents) 
 
     private suspend fun send(event: ChordEvent) {
         val id = event.request.songId
-        val model = if (event.request.model == ChordModel.FAST) ChordModelChoice.FAST else ChordModelChoice.DETAILED
+        val model = event.request.model.toBridge()
         when (event) {
             is ChordEvent.Progress -> events.onProgress(id, model, event.done)
             is ChordEvent.Finished -> events.onFinished(id, model, event.chords.toBridge())
             is ChordEvent.Failed -> events.onFailed(id, model, event.failure.toBridge())
         }
     }
-
-    private fun SongChords.toBridge() = SongChordsData(
-        chords.map { ChordData(it.startMs, it.endMs, it.root?.toLong(), it.quality, it.bass?.toLong()) },
-        beatsMs,
-        keyPitchClass?.toLong(),
-        isMinorKey,
-    )
 
     private fun ChordFailure.toBridge() = when (this) {
         ChordFailure.MODEL_MISSING -> ChordFailureReason.MODEL_MISSING
@@ -79,3 +72,14 @@ class ChordBridge(private val jobs: ChordJobs, private val events: ChordEvents) 
         const val TAG = "ChordBridge"
     }
 }
+
+internal fun ChordModelChoice.toAnalysis() = if (this == ChordModelChoice.FAST) ChordModel.FAST else ChordModel.DETAILED
+
+internal fun ChordModel.toBridge() = if (this == ChordModel.FAST) ChordModelChoice.FAST else ChordModelChoice.DETAILED
+
+internal fun SongChords.toBridge() = SongChordsData(
+    chords.map { ChordData(it.startMs, it.endMs, it.root?.toLong(), it.quality, it.bass?.toLong()) },
+    beatsMs,
+    keyPitchClass?.toLong(),
+    isMinorKey,
+)

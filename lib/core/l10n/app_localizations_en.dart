@@ -819,10 +819,11 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Its $count songs stay.',
-      one: 'Its 1 song stays.',
+      other: 'Hid “$label”. Its $count songs stay.',
+      one: 'Hid “$label”. Its 1 song stays.',
+      zero: 'Hid “$label”.',
     );
-    return 'Hid “$label”. $_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -1366,6 +1367,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Off. Android asks before each delete and each Undo. Allow this app in Media management (Samsung: Manage media).';
 
   @override
+  String get settingsDeleteWithoutAskingSuzuAsksSubtitle => 'Off. Suzu asks before each delete.';
+
+  @override
   String get settingsDeleteWithoutAskingOnSubtitle =>
       'Songs go to the phone’s trash without a pop-up. Undo still brings them back.';
 
@@ -1376,10 +1380,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsDeleteWithoutAskingTurnedOn =>
       'Delete without asking is on. Deleted songs still go to the phone’s trash.';
-
-  @override
-  String get settingsDeleteWithoutAskingTurnedOff =>
-      'Delete without asking is off. Android will ask before each delete.';
 
   @override
   String get settingsGroupAi => 'AI features';
@@ -1401,84 +1401,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAiOnSnack => 'AI features on';
-
-  @override
-  String get settingsImportTags => 'Import saved tags';
-
-  @override
-  String get settingsImportTagsSubtitle => 'Tags made on a computer, from a file you pick';
-
-  @override
-  String get settingsImporting => 'Importing tags…';
-
-  @override
-  String get settingsImportResultTitle => 'Tags imported';
-
-  @override
-  String settingsImportMatched(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs got tags.',
-      one: '1 song got tags.',
-      zero: 'No songs on this phone got tags.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String settingsImportUnmatched(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs in the file are not on this phone.',
-      one: '1 song in the file is not on this phone.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get settingsImportUnmatchedExamples => 'For example:';
-
-  @override
-  String settingsImportAmbiguous(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs in the file fit more than one song here, so they were left out.',
-      one: '1 song in the file fits more than one song here, so it was left out.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String settingsImportInvalid(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count entries in the file were damaged and skipped.',
-      one: '1 entry in the file was damaged and skipped.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String settingsImportKept(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs kept the tags made on this phone.',
-      one: '1 song kept the tags made on this phone.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get settingsImportNotTagsFile =>
-      'This file isn\'t a saved-tags file, or it is damaged. Nothing was changed.';
-
-  @override
-  String get settingsImportUnreadable => 'Couldn\'t read this file. Nothing was changed.';
 
   @override
   String get settingsGroupLook => 'Look';
@@ -2425,6 +2347,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'folder': 'Folder',
       'progression': 'Chord progression',
       'year': 'Release year',
+      'length': 'Length',
       'plays': 'Play count',
       'liked': 'Favourite',
       'other': 'Rating',
@@ -2448,6 +2371,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'folder': 'Folder',
       'progression': 'Chord progression',
       'year': 'Year',
+      'length': 'Length',
       'plays': 'Played',
       'liked': 'Favourite',
       'other': 'Rating',
@@ -2470,6 +2394,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'before': 'before',
       'from': 'from',
       'moreThan': 'more than',
+      'longerThan': 'Longer than',
+      'shorterThan': 'Shorter than',
       'other': 'fewer than',
     });
     return '$_temp0';
@@ -2496,6 +2422,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'folder': 'Where the files are',
       'progression': 'Like 1-5-6-4 · Axis progression',
       'year': 'Like from 2015',
+      'length': 'Like shorter than 5:00',
       'plays': 'Like more than 10 times',
       'liked': 'Liked or not',
       'other': 'Like 4 stars or more',
@@ -2589,6 +2516,58 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String smartOrMoreValue(int number) {
     return '$number or more';
+  }
+
+  @override
+  String smartLengthRange(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get smartLengthAny => 'Any length';
+
+  @override
+  String smartLengthAndMore(String time) {
+    return '$time+';
+  }
+
+  @override
+  String get smartLengthNoShortest => 'No shortest length';
+
+  @override
+  String get smartLengthNoLongest => 'No longest length';
+
+  @override
+  String smartSpokenHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smartSpokenMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smartSpokenSeconds(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$seconds seconds',
+      one: '1 second',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2871,6 +2850,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartPickNumberToCount => 'Pick a number to see how many songs match';
+
+  @override
+  String get smartPickLengthToCount => 'Move a handle to see how many songs match';
 
   @override
   String get smartCancel => 'Cancel';
@@ -5014,7 +4996,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shuffleSimilarityNoSongsAnalysed =>
-      'Needs song analysis. No songs are analysed yet. Import saved tags in Settings.';
+      'Needs song analysis. No songs are analysed yet. Start it in Settings.';
 
   @override
   String get shuffleSimilarityAnalysing =>
@@ -5338,7 +5320,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tagFamilyMoodRule(int percent) {
-    return 'A mood shows when the AI is at least $percent% sure. The strongest of the first four always shows.';
+    return 'A mood shows when the AI is at least $percent% sure. The strongest of the first four always shows. A song that is both Sad and Relaxed shows only Sad.';
   }
 
   @override
@@ -5542,6 +5524,10 @@ class AppLocalizationsEn extends AppLocalizations {
     });
     return '$_temp0 Loudness levelling is off for $output, so it doesn’t change this song.';
   }
+
+  @override
+  String get songInfoLoudnessSoftening =>
+      '“Soften loud parts” also turns down any loud parts in it.';
 
   @override
   String get songInfoLoudnessUnit => 'LUFS is the unit for how loud a song sounds on average.';
@@ -7375,6 +7361,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundTargetCaption => 'In LUFS, the unit for how loud a song sounds on average.';
 
   @override
+  String get soundSoftening => 'Soften loud parts';
+
+  @override
+  String get soundSofteningSubtitle =>
+      'Turns down the loud parts inside a song, so they stand out less';
+
+  @override
   String get soundFooter => 'Changes are kept separately for each output.';
 
   @override
@@ -9091,6 +9084,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteFromPhone => 'Delete from phone';
 
   @override
+  String deleteConfirmTitleOne(String title) {
+    return 'Delete “$title”?';
+  }
+
+  @override
+  String deleteConfirmTitleMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count songs?',
+      one: 'Delete this song?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteConfirmBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The songs go to the phone’s trash and stay there for 30 days.',
+      one: 'The song goes to the phone’s trash and stays there for 30 days.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteConfirmCancel => 'Cancel';
+
+  @override
   String get deleteUndoDeleted => 'Deleted';
 
   @override
@@ -9455,6 +9478,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'canon': 'Pachelbel’s Canon',
       'mixolydian': 'Mixolydian vamp',
       'twelveBarBlues': '12-bar blues',
+      'hopscotch': 'Hopscotch progression',
+      'marioCadence': 'Mario cadence',
+      'junjo': 'Junjo progression',
+      'ragtime': 'Ragtime progression',
+      'backdoor': 'Backdoor progression',
+      'dameronTurnaround': 'Tadd Dameron turnaround',
+      'coltraneChanges': 'Coltrane changes',
+      'minorTwoFiveOne': 'Minor two-five-one',
+      'aeolianShuttle': 'Aeolian shuttle',
+      'lament': 'Lament',
+      'extendedPlagal': 'Extended plagal progression',
+      'minorBlues': 'Minor blues',
+      'eightBarBlues': '8-bar blues',
+      'sixteenBarBlues': '16-bar blues',
       'other': '',
     });
     return '$_temp0';
@@ -9471,8 +9508,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String chordProgressionText(String note) {
-    return 'These chords repeat in this song. Each number is a step of the scale, and 1 is $note.';
+  String get chordProgressionTwo => 'Two loops repeat in this song.';
+
+  @override
+  String get chordProgressionPlaying => 'Playing now';
+
+  @override
+  String get chordProgressionNoName => 'No name';
+
+  @override
+  String chordProgressionText(String key, String note) {
+    return 'Each number is a step of the $key scale, so 1 is $note.';
   }
 
   @override
@@ -9480,8 +9526,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String chordProgressionOutsideKey(String key) {
-    return 'The same chords repeat, but not all of them fit the key Suzu detected ($key).';
+    return 'The same chords repeat, but not all of them fit the key Suzu detected ($key), so they get no numbers.';
   }
+
+  @override
+  String get chordProgressionNotAnalysed =>
+      'The chords of this song aren’t analysed yet. Its chord progression shows once they are.';
+
+  @override
+  String get chordProgressionOpenChords => 'Open Chords';
 
   @override
   String progressionSongsWithChords(int count) {
@@ -9582,6 +9635,272 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chordsDetail => 'Chord detail';
+
+  @override
+  String get allChordsTitle => 'Analyse chords for all songs';
+
+  @override
+  String allChordsWithout(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs without chords',
+      one: '1 song without chords',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get allChordsNoSongs => 'There are no songs in your library yet';
+
+  @override
+  String get allChordsRunning => 'Analysing chords for all songs';
+
+  @override
+  String allChordsProgress(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$done of $total songs',
+      one: '$done of 1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allChordsTimeLeft(String time) {
+    return 'about $time left';
+  }
+
+  @override
+  String get allChordsTimeLeftUnderAMinute => 'less than a minute left';
+
+  @override
+  String get allChordsAfterAnalysis => 'Goes on after the song analysis';
+
+  @override
+  String get allChordsStop => 'Stop';
+
+  @override
+  String allChordsStopped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Stopped. $count songs got chords.',
+      one: 'Stopped. 1 song got chords.',
+      zero: 'Stopped. No songs got chords.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allChordsReady(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Chords ready for $count songs',
+      one: 'Chords ready for 1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get allChordsEverySong => 'Every song has chords.';
+
+  @override
+  String allChordsEverySongExcept(int count, String length) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every song has chords, except $count songs over $length.',
+      one: 'Every song has chords, except 1 song over $length.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allChordsFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs could not be analysed.',
+      one: '1 song could not be analysed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allChordsMissing(int count, String model) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs don’t have $model chords yet.',
+      one: '1 song doesn’t have $model chords yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allChordsHaveThem(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs already do.',
+      one: '1 song already does.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allChordsNoneMissing(String model) {
+    return 'There is no song left to analyse with $model.';
+  }
+
+  @override
+  String allChordsFastText(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Basic chords, such as minor, seventh and sus4. About $seconds seconds a song.',
+      one: 'Basic chords, such as minor, seventh and sus4. About 1 second a song.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get allChordsDetailedText =>
+      'More chord types, such as C/E and add9. About as long as each song.';
+
+  @override
+  String allChordsAllSongs(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'All $count songs: about $time',
+      one: '1 song: about $time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allChordsAllSongsUnderAMinute(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'All $count songs: less than a minute',
+      one: '1 song: less than a minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allChordsMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String allChordsHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String allChordsHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get allChordsBattery => 'Uses battery and goes on in the background';
+
+  @override
+  String get allChordsBatteryText => 'You can keep listening or close the app.';
+
+  @override
+  String get allChordsBatteryCharging =>
+      'Only while the phone charges, as you chose. You can keep listening or close the app.';
+
+  @override
+  String allChordsLeftOut(int count, String length) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs over $length are left out',
+      one: '1 song over $length is left out',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allChordsLeftOutText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'To analyse one, play it and open Chords.',
+      one: 'To analyse it, play it and open Chords.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allChordsLengthHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allChordsLengthMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allChordsUnreadable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs can’t be read and are left out',
+      one: '1 song can’t be read and is left out',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get allChordsUnreadableText =>
+      'Suzu can’t tell how long they are, or the app closed while analysing them.';
+
+  @override
+  String allChordsOtherShown(String shown) {
+    return 'Your songs show $shown chords now';
+  }
+
+  @override
+  String allChordsOtherShownText(String model) {
+    return 'To see the new ones everywhere, pick $model in Settings › Chords.';
+  }
+
+  @override
+  String get allChordsCancel => 'Cancel';
+
+  @override
+  String allChordsStart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Analyse $count songs',
+      one: 'Analyse 1 song',
+      zero: 'Analyse',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get chordsNext => 'Next';

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
@@ -11,7 +13,7 @@ enum SpeedBadgeSize {
   /// Now playing head: 28 high, with the `speed` icon.
   regular,
 
-  /// Mini player, before the artist: 18 high, text only.
+  /// Mini player, before the artist: 18 high (more at large text), text only.
   small,
 }
 
@@ -43,7 +45,12 @@ class SpeedBadge extends StatelessWidget {
   final SpeedBadgeSize size;
 
   static const double _regularHeight = 28;
-  static const double _smallHeight = 18;
+
+  /// Above and below the small badge's text together: 18 high at the normal text size.
+  static const double _smallTextRoom = 7;
+
+  /// The small badge with the room round it that also takes taps.
+  static const double _smallTapHeight = 30;
   static const double _regularIconSize = 16;
   static const double _smallFontSize = 11;
   static const double _popInFromScale = 0.4;
@@ -63,8 +70,11 @@ class SpeedBadge extends StatelessWidget {
       fontFeatures: AppFonts.tabularFigures,
       height: 1,
     );
+    final height = isSmall
+        ? MediaQuery.textScalerOf(context).scale(_smallFontSize) + _smallTextRoom
+        : _regularHeight;
     final pill = Container(
-      height: isStacked ? null : (isSmall ? _smallHeight : _regularHeight),
+      height: isStacked ? null : height,
       constraints: isStacked
           ? const BoxConstraints(minHeight: _regularHeight, maxWidth: _stackedMaxWidth)
           : null,
@@ -104,7 +114,10 @@ class SpeedBadge extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         // The pill is smaller than a finger; the padding widens the tap area (design `::after`).
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: isSmall ? 6 : 10, horizontal: 4),
+          padding: EdgeInsets.symmetric(
+            vertical: isSmall ? math.max(0, (_smallTapHeight - height) / 2) : 10,
+            horizontal: 4,
+          ),
           child: Center(widthFactor: 1, heightFactor: 1, child: pill),
         ),
       ),

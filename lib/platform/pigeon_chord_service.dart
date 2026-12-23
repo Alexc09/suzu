@@ -24,10 +24,7 @@ class PigeonChordService implements ChordService {
     required String uri,
     required String title,
     required ChordModel model,
-  }) => _hostApi.analyse(songId, uri, title, switch (model) {
-    ChordModel.fast => pg.ChordModelChoice.fast,
-    ChordModel.detailed => pg.ChordModelChoice.detailed,
-  });
+  }) => _hostApi.analyse(songId, uri, title, chordModelChoiceOf(model));
 
   @override
   Future<void> cancel({required int songId}) => _hostApi.cancel(songId);
@@ -45,38 +42,45 @@ class _ChordEventsReceiver implements pg.ChordEvents {
 
   @override
   void onProgress(int songId, pg.ChordModelChoice model, double done) =>
-      _add(ChordAnalysisProgress(songId: songId, model: _model(model), progress: done));
+      _add(ChordAnalysisProgress(songId: songId, model: chordModelOf(model), progress: done));
 
   @override
   void onFinished(int songId, pg.ChordModelChoice model, pg.SongChordsData chords) => _add(
     ChordAnalysisFinished(
       songId: songId,
-      model: _model(model),
-      result: SongChords(
-        model: _model(model),
-        chords: [
-          for (final chord in chords.chords)
-            SongChord(
-              start: Duration(milliseconds: chord.startMs),
-              end: Duration(milliseconds: chord.endMs),
-              rootPitchClass: chord.rootPitchClass,
-              quality: chord.quality,
-              bassPitchClass: chord.bassPitchClass,
-            ),
-        ],
-        beats: [for (final beat in chords.beatsMs) Duration(milliseconds: beat)],
-        keyPitchClass: chords.keyPitchClass,
-        isMinorKey: chords.isMinorKey,
-      ),
+      model: chordModelOf(model),
+      result: songChordsOf(chords, model),
     ),
   );
 
   @override
   void onFailed(int songId, pg.ChordModelChoice model, pg.ChordFailureReason reason) =>
-      _add(ChordAnalysisFailed(songId: songId, model: _model(model), reason: reason.name));
-
-  static ChordModel _model(pg.ChordModelChoice model) => switch (model) {
-    pg.ChordModelChoice.fast => ChordModel.fast,
-    pg.ChordModelChoice.detailed => ChordModel.detailed,
-  };
+      _add(ChordAnalysisFailed(songId: songId, model: chordModelOf(model), reason: reason.name));
 }
+
+ChordModel chordModelOf(pg.ChordModelChoice model) => switch (model) {
+  pg.ChordModelChoice.fast => ChordModel.fast,
+  pg.ChordModelChoice.detailed => ChordModel.detailed,
+};
+
+pg.ChordModelChoice chordModelChoiceOf(ChordModel model) => switch (model) {
+  ChordModel.fast => pg.ChordModelChoice.fast,
+  ChordModel.detailed => pg.ChordModelChoice.detailed,
+};
+
+SongChords songChordsOf(pg.SongChordsData chords, pg.ChordModelChoice model) => SongChords(
+  model: chordModelOf(model),
+  chords: [
+    for (final chord in chords.chords)
+      SongChord(
+        start: Duration(milliseconds: chord.startMs),
+        end: Duration(milliseconds: chord.endMs),
+        rootPitchClass: chord.rootPitchClass,
+        quality: chord.quality,
+        bassPitchClass: chord.bassPitchClass,
+      ),
+  ],
+  beats: [for (final beat in chords.beatsMs) Duration(milliseconds: beat)],
+  keyPitchClass: chords.keyPitchClass,
+  isMinorKey: chords.isMinorKey,
+);

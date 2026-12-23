@@ -21,7 +21,7 @@ data class AnalysisTimings(
     val headsMs: Long,
 )
 
-/** One song's AI tags, the same values the computer's tagger saves (docs/saved-tags-format.md). */
+/** One song's AI tags. */
 class SongAnalysis(
     /** Mean of EffNet's per-patch embeddings. */
     val embedding: FloatArray,

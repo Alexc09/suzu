@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/config/tuning.dart';
@@ -6,55 +6,11 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/mood_instrument_tags.dart';
 import 'package:music_player/data/repositories/labels_repository.dart';
 import 'package:music_player/data/repositories/song_facts_repository.dart';
-import 'package:music_player/data/saved_tags/saved_tags_format.dart';
-import 'package:music_player/data/saved_tags/saved_tags_importer.dart';
 
-import 'saved_tags_test.dart' show savedTagsFile, songEntry;
 import 'test_kit.dart';
 
-/// A made-up song entry with Party, Acoustic, Electronic and Instrument scores.
-Map<String, Object?> taggedEntry(String fileName) =>
-    songEntry('Test/', fileName)
-      ..['party'] = 0.99
-      ..['acoustic'] = 0.024
-      ..['electronic'] = 0.868
-      ..['instruments'] = instruments({'piano': 0.971, 'electricguitar': 0.4});
-
 void main() {
-  group('format', () {
-    test('reads the four optional keys', () {
-      final song = parseSavedTags(
-        savedTagsFile([taggedEntry('a.mp3')]),
-      ).songs.single;
-      expect(song.party, 0.99);
-      expect(song.acoustic, 0.024);
-      expect(song.electronic, 0.868);
-      expect(song.instrumentScores, hasLength(40));
-      expect(song.instrumentScores!['piano'], 0.971);
-    });
-
-    test('an older entry without them reads as no scores', () {
-      final song = parseSavedTags(
-        savedTagsFile([songEntry('', 'a.mp3')]),
-      ).songs.single;
-      expect(song.party, isNull);
-      expect(song.instrumentScores, isNull);
-    });
-
-    test('a non-number score skips the entry', () {
-      final parsed = parseSavedTags(
-        savedTagsFile([
-          taggedEntry('a.mp3')..['party'] = 'high',
-          taggedEntry('b.mp3')..['instruments'] = {'piano': 'loud'},
-          taggedEntry('c.mp3'),
-        ]),
-      );
-      expect(parsed.songs.map((s) => s.fileName), ['c.mp3']);
-      expect(parsed.invalidSongReasons, hasLength(2));
-    });
-  });
-
-  group('import, fixes and facts', () {
+  group('scores, fixes and facts', () {
     late AppDatabase db;
     late LabelsRepository labels;
     late SongFactsRepository facts;
@@ -73,11 +29,17 @@ void main() {
         scannedSong(1, fileName: 'new.mp3'),
         scannedSong(2, fileName: 'old.mp3'),
       ]);
-      await SavedTagsImporter(db, clock.asClock).importBytes(utf8.encode(
-        savedTagsFile([
-          taggedEntry('new.mp3'),
-          songEntry('Test/', 'old.mp3'), // No Party, Acoustic, Electronic or Instrument keys.
-        ])));
+      await seedAnalysis(
+        db,
+        ids[0],
+        embedding: Float32List(1),
+        soundParty: 0.99,
+        soundAcoustic: 0.024,
+        soundElectronic: 0.868,
+        instrumentScores: instruments({'piano': 0.971, 'electricguitar': 0.4}),
+      );
+      // No Party, Acoustic, Electronic or Instrument scores.
+      await seedAnalysis(db, ids[1], embedding: Float32List(1));
     });
 
     tearDown(() => db.close());
@@ -106,7 +68,7 @@ void main() {
       expect(byId[ids[1]]!.instruments, isEmpty);
     });
 
-    test('a saved fix wins over the AI and survives a new import', () async {
+    test('a saved fix wins over the AI', () async {
       await labels.addTagFamilyFix(
         TagFamilyFix(
           songId: ids[0],
@@ -123,11 +85,6 @@ void main() {
           value: InstrumentTag.violin.name,
         ),
       );
-      await SavedTagsImporter(
-        db,
-        FixedClock(DateTime(2026, 12, 5)).asClock,
-      ).importBytes(utf8.encode(savedTagsFile([taggedEntry('new.mp3')])));
-
       final byId = (await facts.libraryFacts()).factsBySongId;
       expect(byId[ids[0]]!.moods, isNot(contains(SongMood.party)));
       expect(byId[ids[0]]!.fixedFamilies, {TagFamily.mood});

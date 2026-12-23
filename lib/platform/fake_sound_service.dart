@@ -27,6 +27,7 @@ class FakeSoundService implements SoundService {
     autoEqFilters: [],
     isLevellingOn: true,
     targetLufs: -14,
+    isSofteningOn: false,
   );
 
   /// Phone speaker: the Vocal preset (levelling is on for every output).

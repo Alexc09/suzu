@@ -15,6 +15,7 @@ LibrarySong song(
   int durationMs = 200000,
   int dateAddedSec = 1700000000,
   int? year,
+  int? trackNumber,
 }) => LibrarySong(
   id: id,
   mediaStoreId: id,
@@ -25,6 +26,7 @@ LibrarySong song(
   durationMs: durationMs,
   dateAddedSec: dateAddedSec,
   year: year,
+  trackNumber: trackNumber,
 );
 
 List<int> ids(List<SongListEntry> entries) => [
@@ -164,6 +166,35 @@ void main() {
       expect([for (final a in albums) a.name], ['Two', 'One', '']);
       expect(albums.last.isUnknown, isTrue);
       expect(albums.last.songIds.toSet(), {4, 5});
+    });
+
+    // Android gives disc 2 track 3 as 2003, and 3 for a file without a disc tag.
+    final discs = [
+      song(1, title: 'Amber', album: 'Night Market', trackNumber: 2001),
+      song(2, title: 'Birch', album: 'Night Market'),
+      song(3, title: 'Cedar', album: 'Night Market', trackNumber: 1010),
+      song(4, title: 'Dune', album: 'Night Market', trackNumber: 2),
+      song(5, title: 'Aster', album: 'Night Market'),
+      song(6, title: 'Ember', album: 'Night Market', trackNumber: 1001),
+    ];
+
+    test('an album is in track order, disc by disc, and songs without a number go last', () {
+      expect(groupAlbums(discs).single.songIds, [6, 4, 3, 1, 5, 2]);
+      for (final direction in SortDirection.values) {
+        expect(ids(sortSongs(discs, SongSortChoice(SongSortKey.album, direction))), [
+          6, 4, 3, 1, 5, 2, //
+        ]);
+      }
+    });
+
+    test('"Unknown album", artists and folders stay in title order', () {
+      final songs = [
+        song(1, title: 'Birch', artist: 'Made-up Band', trackNumber: 1),
+        song(2, title: 'Amber', artist: 'Made-up Band', trackNumber: 2),
+      ];
+      expect(groupAlbums(songs).single.songIds, [2, 1]);
+      expect(groupArtists(songs).single.songIds, [2, 1]);
+      expect(groupFolders(songs).single.songIds, [2, 1]);
     });
 
     // Review R1-B09: a tag that literally says "Unknown Artist" showed as its own artist,

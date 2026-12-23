@@ -132,6 +132,19 @@ void main() {
     expect(edits.defaultsFor(buds), FakeSoundService.flat);
   });
 
+  test('Soften loud parts starts off, and Undo of another change keeps it', () {
+    const before = FakeSoundService.flat;
+    final after = before.copyWith(bassDb: 3);
+    final now = edits.setSoftening(after, true);
+    expect(before.isSofteningOn, isFalse);
+    expect(now == after, isFalse);
+    expect(
+      edits.takeBack(before: before, after: after, now: now),
+      before.copyWith(isSofteningOn: true),
+    );
+    expect(edits.takeBack(before: after, after: now, now: now), after);
+  });
+
   test('loudness levelling starts on for every kind of output (user decision)', () {
     for (final kind in SoundOutputKind.values) {
       final output = SoundOutput(

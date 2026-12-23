@@ -33,9 +33,11 @@ String addToPlaylistMessage(
   final alreadyIn = addedTo.length == 1 && newName == null
       ? state.inCountOf(changes.addTo.single)
       : 0;
+  // Several lists that get different numbers of songs: no one number is true for all.
+  final isUneven = addedTo.length > 1 && changes.addTo.any((t) => state.inCountOf(t) > 0);
   final added = addedTo.isEmpty
       ? null
-      : total == 1
+      : total == 1 || isUneven
       ? l10n.addToPlaylistAdded(_where(l10n, addedTo))
       : alreadyIn > 0
       ? l10n.addManyAddedSomeIn(total - alreadyIn, _where(l10n, addedTo), alreadyIn)

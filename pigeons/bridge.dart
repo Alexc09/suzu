@@ -469,8 +469,7 @@ class AnalysisTimings {
   int headsMs;
 }
 
-/// One song's AI tags, the values the computer's tagger saves
-/// (docs/saved-tags-format.md), made on the phone.
+/// One song's AI tags, made on the phone.
 class SongAnalysisResult {
   SongAnalysisResult({
     required this.embeddingFloat32Le,
@@ -825,6 +824,7 @@ class OutputSound {
     required this.autoEqFilters,
     required this.isLevellingOn,
     required this.targetLufs,
+    required this.isSofteningOn,
   });
 
   bool isEqOn;
@@ -856,6 +856,9 @@ class OutputSound {
 
   /// −18, −14 or −11 LUFS.
   double targetLufs;
+
+  /// "Soften loud parts": works only while levelling is on.
+  bool isSofteningOn;
 }
 
 class SoundOutput {
@@ -907,6 +910,7 @@ class LevelledSong {
     required this.isFromNextStart,
     required this.outputKind,
     required this.outputName,
+    required this.isSofteningOn,
   });
 
   double loudnessLufs;
@@ -930,6 +934,9 @@ class LevelledSong {
   /// The output in use, named as in [SoundOutput].
   SoundOutputKind outputKind;
   String outputName;
+
+  /// Levelling and "Soften loud parts" are on: loud parts are turned down on top of [gainDb].
+  bool isSofteningOn;
 }
 
 @HostApi()
@@ -1584,13 +1591,7 @@ abstract class TrimHostApi {
   /// the media store read it again. [shownMs] is the song's length as the page showed it: an
   /// [endMs] there keeps the song to its end, and a song of another length is left as it is.
   @async
-  TrimResult trimSong(
-    int mediaStoreId,
-    int startMs,
-    int endMs,
-    int shownMs,
-    TrimDecoding decoding,
-  );
+  TrimResult trimSong(int mediaStoreId, int startMs, int endMs, int shownMs, TrimDecoding decoding);
 
   /// Plays [fromMs]–[toMs] of the song on a small player of its own (not the app's queue).
   @async
@@ -1817,6 +1818,111 @@ abstract class ChordEvents {
   void onFinished(int songId, ChordModelChoice model, SongChordsData chords);
 
   void onFailed(int songId, ChordModelChoice model, ChordFailureReason reason);
+}
+
+/// What "Analyse chords for all songs" is doing.
+enum LibraryChordsActivity { idle, running, waitingForCharging, waitingForSongAnalysis }
+
+class LibraryChordsSongData {
+  LibraryChordsSongData({required this.mediaStoreId, required this.durationMs});
+
+  int mediaStoreId;
+  int durationMs;
+}
+
+class LibraryChordsStatusData {
+  LibraryChordsStatusData({
+    required this.activity,
+    required this.model,
+    required this.doneCount,
+    required this.totalCount,
+    required this.failedIds,
+    required this.givenUpIds,
+    required this.waitingResultCount,
+    required this.fastWorkPerMusic,
+    required this.detailedWorkPerMusic,
+  });
+
+  LibraryChordsActivity activity;
+
+  /// Of the run now, or of the last one.
+  ChordModelChoice model;
+
+  /// Songs of the run that are done, the failed ones too. Kept when the run has ended by itself; both counts are 0
+  /// after Stop.
+  int doneCount;
+  int totalCount;
+
+  /// MediaStore ids: songs of this run without a result, and songs no run tries again in this app build because
+  /// the app ended on them.
+  List<int> failedIds;
+  List<int> givenUpIds;
+
+  /// Results to take with [LibraryChordsHostApi.takeResults].
+  int waitingResultCount;
+
+  /// This phone's time of work for each second of music; null until some songs were measured.
+  double? fastWorkPerMusic;
+  double? detailedWorkPerMusic;
+}
+
+class LibraryChordsResultData {
+  LibraryChordsResultData({
+    required this.mediaStoreId,
+    required this.durationMs,
+    required this.model,
+    required this.chords,
+  });
+
+  int mediaStoreId;
+
+  /// The song's length when its analysis started.
+  int durationMs;
+  ChordModelChoice model;
+  SongChordsData chords;
+}
+
+/// The chords of all songs, one after another. The run and its results are on disk, so it goes on without the app and
+/// after a restart. Songs the user opens ([ChordHostApi]) and the song analysis go first.
+@HostApi()
+abstract class LibraryChordsHostApi {
+  /// A new run over [songs], in place of the one before.
+  @async
+  void start(List<LibraryChordsSongData> songs, ChordModelChoice model, bool onlyWhileCharging);
+
+  /// All songs without chords now: the run follows the library. Does nothing without a run.
+  @async
+  void follow(List<LibraryChordsSongData> songs);
+
+  @async
+  void setOnlyWhileCharging(bool onlyWhileCharging);
+
+  /// False while the AI features are off: the run waits.
+  @async
+  void setAllowed(bool isAllowed);
+
+  @async
+  void stop();
+
+  /// As [AnalysisHostApi]'s.
+  @async
+  void songFilesChanged(List<int> mediaStoreIds, bool isSoundSame);
+
+  @async
+  LibraryChordsStatusData getStatus();
+
+  /// Up to [maxCount] results, oldest first. They stay until [confirmResults].
+  @async
+  List<LibraryChordsResultData> takeResults(int maxCount);
+
+  @async
+  void confirmResults(List<int> mediaStoreIds);
+}
+
+/// Kotlin → Flutter.
+@FlutterApi()
+abstract class LibraryChordsEvents {
+  void onStatusChanged(LibraryChordsStatusData status);
 }
 
 // ---------------------------------------------------------------------------

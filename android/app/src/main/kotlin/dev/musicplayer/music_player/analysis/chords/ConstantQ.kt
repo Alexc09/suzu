@@ -37,6 +37,7 @@ class ConstantQ(
     private val hop = hop
     private val input: FloatSink
     private val finishAll: () -> Unit
+    private val parts = ArrayList<OctaveTransform>()
 
     init {
         val bins = octaves * binsPerOctave
@@ -60,6 +61,7 @@ class ConstantQ(
             val part = OctaveTransform(
                 frequencies.copyOfRange(firstBin, firstBin + binsPerOctave), rate, topRate, quality, topHop shr octave, firstBin,
             )
+            parts.add(part)
             val halver = next?.let { halver(it) }
             next = FloatSink { samples, count ->
                 part.push(samples, count)
@@ -78,6 +80,9 @@ class ConstantQ(
         input = next!!
         finishAll = { finishers.forEach { it() } }
     }
+
+    /** The frames that every octave has sent; before [finish] always fewer than [frameCount]. */
+    val completeFrames: Int get() = parts.minOf { it.frames }
 
     /** How many frames are complete after [finish]. */
     val frameCount: Int get() = if (samplesIn == 0L) 0 else (samplesIn / hop).toInt() + 1
@@ -114,7 +119,8 @@ class ConstantQ(
         private var buffer = FloatArray(fftSize + BUFFER_SAMPLES)
         private var buffered = fftSize / 2
         private var skip = 0
-        private var frames = 0
+        var frames = 0
+            private set
 
         fun push(samples: FloatArray, count: Int) {
             var from = 0

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format/artist_name.dart';
+import '../../../core/format/duration_format.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/language_name.dart';
 import '../../../core/theme/app_icons.dart';
@@ -28,13 +29,14 @@ Widget smartFieldIcon(SmartField field) => switch (field) {
   SmartField.folder => const Icon(AppIcons.folder),
   SmartField.progression => const ChordsIcon(),
   SmartField.year => const Icon(AppIcons.calendarMonth),
+  SmartField.length => const Icon(AppIcons.timer),
   SmartField.plays => const Icon(AppIcons.trendingUp),
   SmartField.liked => const Icon(AppIcons.favorite),
   SmartField.rating => const Icon(AppIcons.starRate),
 };
 
 /// A rule in plain words, in three parts so the operator can be bold: "Mood" **is** "relaxed".
-/// [op] is empty for "BPM 120 or more".
+/// [op] is empty for "BPM 120 or more", [name] for "Longer than 3:00".
 typedef SmartRuleParts = ({String name, String op, String value});
 
 /// Smart playlist rules in plain words (design `tonal-rules.js` "rules in plain words").
@@ -85,7 +87,7 @@ class SmartWording {
           : progressionLine(l10n, value, knownProgressions),
     SmartField.artist => shownArtist(value, l10n.unknownArtist),
     SmartField.key || SmartField.album => value,
-    SmartField.bpm || SmartField.year || SmartField.plays => value,
+    SmartField.bpm || SmartField.year || SmartField.length || SmartField.plays => value,
   };
 
   /// A value inside a rule: mood, energy and instrument words are lower case ("Mood is
@@ -129,7 +131,7 @@ class SmartWording {
           rule.isReady &&
           rule.field == SmartField.progression &&
           !rule.op.isNegative &&
-          !rule.values.any((id) => isKnownProgression(l10n, id)),
+          !rule.values.any((id) => isKnownProgression(l10n, id, knownProgressions)),
     );
     if (asksForUnknown) return l10n.progressionUnknownRule;
     return switch (soFar) {
@@ -146,6 +148,7 @@ class SmartWording {
   SmartRuleParts parts(SmartRule rule) {
     final field = rule.field;
     final name = fieldWord(field);
+    if (field == SmartField.length) return _lengthParts(rule);
     if (field.kind == SmartValueKind.number) {
       final number = rule.number ?? 0;
       if (field == SmartField.bpm && rule.op == SmartOp.orMore) {
@@ -168,6 +171,40 @@ class SmartWording {
     );
   }
 
+  /// "Longer than 3:00", "Shorter than 5:00" or "Length 3:00 to 5:00".
+  SmartRuleParts _lengthParts(SmartRule rule) {
+    final first = _length(rule.number ?? 0);
+    return rule.op == SmartOp.between
+        ? (
+            name: fieldWord(rule.field),
+            op: '',
+            value: l10n.smartLengthRange(first, _length(rule.secondNumber ?? 0)),
+          )
+        : (name: '', op: opWord(rule.op), value: first);
+  }
+
+  /// What the Length slider's handles say: a rule's words without "Length", or "Any length".
+  String lengthWords(SmartRule rule) {
+    if (!rule.isReady) return l10n.smartLengthAny;
+    final p = _lengthParts(rule);
+    return p.op.isEmpty ? p.value : '${p.op} ${p.value}';
+  }
+
+  String _length(int seconds) =>
+      _isSpoken ? spokenLength(seconds) : formatSongDuration(Duration(seconds: seconds));
+
+  /// "3 minutes 30 seconds", for the screen reader.
+  String spokenLength(int totalSeconds) {
+    final length = Duration(seconds: totalSeconds);
+    final minutes = length.inMinutes % Duration.minutesPerHour;
+    final seconds = totalSeconds % Duration.secondsPerMinute;
+    return [
+      if (length.inHours > 0) l10n.smartSpokenHours(length.inHours),
+      if (minutes > 0) l10n.smartSpokenMinutes(minutes),
+      if (seconds > 0 || totalSeconds == 0) l10n.smartSpokenSeconds(seconds),
+    ].join(' ');
+  }
+
   /// "Language is Japanese or Korean", "Mood is happy and party".
   String ruleText(SmartRule rule) {
     final p = parts(rule);
@@ -183,20 +220,23 @@ class SmartWording {
   /// The rule with its operator in bold (and in [opColor] when given).
   TextSpan ruleSpan(SmartRule rule, {Color? opColor}) {
     final p = parts(rule);
-    if (p.op.isEmpty) return TextSpan(text: '${p.name} ${p.value}');
+    final spokenValue = rule.field == SmartField.progression || rule.field == SmartField.length
+        ? ' ${spoken.parts(rule).value}'
+        : null;
+    if (p.op.isEmpty) {
+      return TextSpan(
+        text: '${p.name} ${p.value}',
+        semanticsLabel: spokenValue == null ? null : '${p.name}$spokenValue',
+      );
+    }
     return TextSpan(
       children: [
-        TextSpan(text: '${p.name} '),
+        if (p.name.isNotEmpty) TextSpan(text: '${p.name} '),
         TextSpan(
           text: p.op,
           style: TextStyle(fontWeight: FontWeight.w700, color: opColor),
         ),
-        TextSpan(
-          text: ' ${p.value}',
-          semanticsLabel: rule.field == SmartField.progression
-              ? ' ${spoken.parts(rule).value}'
-              : null,
-        ),
+        TextSpan(text: ' ${p.value}', semanticsLabel: spokenValue),
       ],
     );
   }

@@ -11,15 +11,15 @@ import 'known_progressions.dart';
 import 'progression_finder.dart';
 import 'song_chords_codec.dart';
 
-/// The named progressions of every song with chords.
+/// The known progressions of every song with chords.
 @immutable
 class LibraryProgressions {
   const LibraryProgressions({required this.namesBySongId, this.waitingSongIds = const {}});
 
   static const LibraryProgressions none = LibraryProgressions(namesBySongId: {});
 
-  /// The names' ids (`chordProgressionName`) of each song on the phone whose chords were worked
-  /// through; empty for a song that repeats none with a name.
+  /// The ids (`KnownProgression.name`) of each song on the phone whose chords were worked through; empty
+  /// for a song that repeats none of the known progressions.
   final Map<int, Set<String>> namesBySongId;
 
   /// Songs with chords whose names are not worked out yet: nobody knows whether they have a name or
@@ -101,6 +101,7 @@ String progressionRulesKey(List<KnownProgression> known, ChordProgressionTuning 
     for (final progression in known)
       [
         progression.name,
+        progression.hasUsualName,
         for (final step in progression.steps) [step.semitones, step.isMinor],
         progression.isChain,
         progression.bars,
@@ -112,7 +113,7 @@ String progressionRulesKey(List<KnownProgression> known, ChordProgressionTuning 
 /// Saved chords as the database has them.
 typedef SavedChordsText = ({int songId, ChordModel model, int songDurationMs, String chordsJson});
 
-/// The ids of the named progressions in [saved]; null when it holds no chords.
+/// The ids of the known progressions in [saved]; null when it holds no chords.
 Set<String>? progressionNamesOf(
   SavedChordsText saved, {
   required List<KnownProgression> known,

@@ -22,14 +22,22 @@ object ChordTiming {
 
     /** Equal neighbours as one. Frame i is centred on i · [frameSeconds], so it starts half a frame earlier. */
     fun segments(labels: IntArray, frameSeconds: Double, seconds: Double): List<Segment> {
-        val frames = labels.indices.takeWhile { it * frameSeconds < seconds }.map {
-            Segment(
-                maxOf(0.0, (it - 0.5) * frameSeconds),
-                minOf((it + 1) * frameSeconds, seconds) - frameSeconds / 2,
-                labels[it],
+        val out = ArrayList<Segment>()
+        val frames = labels.indices.firstOrNull { it * frameSeconds >= seconds } ?: labels.size
+        var first = 0
+        while (first < frames) {
+            var last = first
+            while (last + 1 < frames && labels[last + 1] == labels[first]) last++
+            out.add(
+                Segment(
+                    maxOf(0.0, (first - 0.5) * frameSeconds),
+                    minOf((last + 1) * frameSeconds, seconds) - frameSeconds / 2,
+                    labels[first],
+                ),
             )
+            first = last + 1
         }
-        return merge(frames)
+        return out
     }
 
     fun merge(segments: List<Segment>): List<Segment> {
@@ -58,18 +66,34 @@ object ChordTiming {
         return merge(out)
     }
 
+    /** Where a change may move to: the beats and the middle between each two, in order. The first beats give its start. */
+    fun grid(beats: DoubleArray): DoubleArray {
+        if (beats.isEmpty()) return beats
+        val places = DoubleArray(2 * beats.size - 1) { i ->
+            if (i % 2 == 0) beats[i / 2] else (beats[i / 2] + beats[i / 2 + 1]) / 2
+        }
+        return places.apply { sort() }
+    }
+
     /** Moves each change to the beat or half beat nearby where the notes change most ([change] at a time in seconds). */
     fun snap(segments: List<Segment>, beats: DoubleArray, change: (Double) -> Double): List<Segment> {
         if (segments.isEmpty()) return segments
-        val grid = (beats.toList() + beats.toList().zipWithNext { a, b -> (a + b) / 2 }).sorted()
+        val grid = grid(beats)
         val changes = DoubleArray(grid.size) { Double.NaN }
         fun score(i: Int, time: Double): Double {
             if (changes[i].isNaN()) changes[i] = change(grid[i])
             val distance = (grid[i] - time) / SNAP_WIDTH
             return changes[i] * exp(-distance * distance)
         }
+        fun near(time: Double): IntRange {
+            var first = grid.binarySearch(time).let { if (it < 0) -it - 1 else it }
+            var last = first - 1
+            while (first > 0 && abs(grid[first - 1] - time) <= SNAP_REACH) first--
+            while (last + 1 < grid.size && abs(grid[last + 1] - time) <= SNAP_REACH) last++
+            return first..last
+        }
         val starts = segments.mapIndexed { index, segment ->
-            val near = if (index == 0) emptyList() else grid.indices.filter { abs(grid[it] - segment.start) <= SNAP_REACH }
+            val near = if (index == 0) IntRange.EMPTY else near(segment.start)
             near.maxByOrNull { score(it, segment.start) }?.let { grid[it] } ?: segment.start
         }
         return merge(

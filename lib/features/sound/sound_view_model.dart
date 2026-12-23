@@ -148,6 +148,8 @@ class SoundViewModel extends Notifier<SoundPageState> {
 
   void setTarget(double lufs) => _edit((s) => edits.setTarget(s, lufs));
 
+  void setSoftening(bool isOn) => _edit((s) => edits.setSoftening(s, isOn));
+
   // ---- whole outputs ----
 
   /// Back to the output's starting settings.

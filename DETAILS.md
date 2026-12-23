@@ -133,7 +133,8 @@ the numbers are in `assets/config/tuning.json` under `labels`.
   Disco under Electronic and under Funk / Soul. The app shows each as one style, and every fix covers both.
 - **Voice.** The song "has vocals" when the voice head's best class is `voice`.
 - **Moods.** The six moods each show when the score is at least 0.7. The strongest of relaxed, happy, sad and
-  aggressive always shows, even under 0.7.
+  aggressive always shows, even under 0.7. A song that is both Sad and Relaxed shows only Sad, because nearly
+  every sad song also scores as relaxed.
 - **Instruments.** A tag shows when it is among the 3 highest of the 40 scores and the score is at least 0.3.
   The four guitar kinds all count as Guitar.
 - **Language.** Shows only for songs with singing, and only when Whisper's probability is at least 0.7.
@@ -169,7 +170,9 @@ where new notes start. Each way gives its own guess of the beats. The tracker ke
 with most.
 
 Songs longer than 600 s are cut for the chord beats in pieces (`SongBeats.kt`): pieces of 600 s that overlap by 10 s.
-Two pieces meet in the middle of their overlap. The song's key is the key that most pieces found.
+Two pieces meet at the beat nearest to the middle of their overlap that both heard (within 70 ms), so no beat is lost or
+there twice. The song's key is the key that most of its time has. A piece is at most as many samples as 600 s at
+48,000 Hz (115 MB), so a long hi-res file gets shorter pieces.
 
 ### Tidying the beats for the chord views
 
@@ -219,6 +222,16 @@ finished windows. Chords that finish while the app is closed are kept in memory 
 ended the process first, they are worked out again on the next press. Results are saved per song and model (table `SongChordResults`), together with the model's version
 and the song's length. A trimmed song has another length, so its chords are made again.
 
+**All songs at once** (`K/analysis/chords/library/`, `lib/data/library_chords/`, `lib/features/settings/all_chords/`):
+Settings > AI features > "Analyse chords for all songs" works out the Fast or Detailed chords of every song that has none
+of that kind. Songs over 1 hour (`libraryChords.longestSongMinutes` in `tuning.json`) and songs without a known length are
+left out; playing one and opening Chords still analyses it. The list of songs is on disk and each result is a file until the app has saved it, so the run goes on
+after the app is swiped away, ended by Android or the phone restarts. It makes room, also in the middle of a song, for the
+chords of a song the user opens and for the song analysis, and keeps "Analyse only while charging". A song that can't be
+analysed is tried once per run. A song on which the app crashes twice is left out until the next app update. The time in the
+sheet is the length of the music x this phone's measured speed (after 3 songs), before that x `fastWorkPerMusic` or
+`detailedWorkPerMusic`.
+
 Both start the same way: decode, find the beats and the key with Essentia (see above), and resample with a clean
 Kaiser-windowed sinc resampler (`SincResampler.kt`, about 100 dB). This is not the unfiltered resampler of the song
 analysis: the chord models were trained on well-filtered audio.
@@ -235,6 +248,9 @@ analysis: the chord models were trained on well-filtered audio.
   168 is "unknown chord" and 169 is "no chord". Both look the same on screen.
 - Windows overlap by half (stride 54 frames). Each window's scores are smoothed in time with a Gaussian over 9 frames,
   the second half is added to the next window's first half, and each frame takes its best class.
+- The network runs while the song is decoded, a window as soon as its features are there, and the features are then freed.
+  The note changes that the snapping needs are worked out as soon as a piece of beats is known, and their table is freed
+  too. So a song of any length needs the same memory, and gets the same chords as with everything kept.
 - Equal neighbours are joined into segments. A frame is centred on its time, so a segment starts half a frame earlier.
   Chords shorter than 0.5 s are dropped, and their time goes to the chord after them.
 - **Snapping to the beat** (`ChordTiming.snap`). The places where a chord may change are the beats and the middle of
@@ -243,7 +259,7 @@ analysis: the chord models were trained on well-filtered audio.
   `exp(−(distance / 0.2 s)²)`, so a nearer place wins over a farther one. Chords that are shorter than 50 ms after the
   move are removed.
 - The ONNX session uses 2 threads, so the music keeps playing. Its memory arena is off, so memory goes back after each run.
-- A song takes seconds. The code shares the progress 90% to listening and beats and 10% to the network (`FAST_LISTEN_PART`).
+- A song takes seconds. The progress is 99% listening, network and beats, and 1% the song's last windows (`FAST_LISTEN_PART`).
 
 ### Detailed: Tsumugi Chords
 
@@ -276,7 +292,8 @@ analysis: the chord models were trained on well-filtered audio.
   the other, are joined into the one that the frames favour.
 - When the bass differs from the root it is a slash chord, such as C/E.
 - A song up to 10 minutes (15,000 frames) is decoded in one piece. Longer songs are cut into pieces of 10 minutes that
-  overlap by 30 s (750 frames), and two pieces meet in the middle of the overlap. Memory stays the same.
+  overlap by 30 s (750 frames), and two pieces meet at the chord change nearest to the middle of the overlap that both
+  have. Memory stays the same.
 - The ONNX session uses 4 threads, and its arena and memory pattern optimisation are off: with them on, one window
   takes 1.4 GB instead of 0.8 GB (the comment in `TsumugiNetwork.kt`). The network file is read straight from the APK
   (kept uncompressed there) so it is not copied into the heap.
@@ -306,30 +323,43 @@ the song's saved chords when they are shown; no analysis starts. The rules are s
 is worse than none.
 
 - **Steps of the scale.** Each chord is counted as a step of the major scale. A minor key is counted from the major key
-  with the same notes (A minor as C major), because the key finder often mixes the two up; this way the numbers stay
+  with the same notes (A minor as C major), because the key finder often mixes the two up; this way the names stay
   the same. Without a key nothing shows. The same chord again with another bass or a 7th is one step, and a chord
   shorter than 1 beat (`shortestChordBeats`) counts as part of the chord before it.
+- **Numbers on the screen** (`progression_numbers.dart`). They count from the key that Song info shows, also after the
+  user corrected it; without one, from the key found with the chords. In a minor key 1 is its own first note and the
+  steps are those of the natural minor scale: Cm–A♭–E♭–B♭ in C minor is 1-6-3-7, and an A major chord there is ♯6. In a
+  minor key a loop is written from 1 where its name allows that start. A corrected key changes neither the names nor
+  which loops show. Lists that belong to no song (Filter songs, smart playlist rules) keep the major numbers.
 - **Loops.** A loop has 3 to 8 chords. It counts where it goes round at least twice in a row, with at most one wrong,
   missing or extra chord a round.
 - **Enough of the song.** One loop shows when it covers at least 45% of the song's time with chords (`minShare`). When
   none does, two loops (a verse and a chorus) show when each covers at least 25% (`minSecondShare`) and both together at
   least 65% (`minShareTogether`). At most two show.
-- **Names.** `chord_progressions.json` has 13 names in 23 entries, for example the axis progression (1-5-6m-4), the
+- **Names.** `chord_progressions.json` has 27 names in 44 entries, for example the axis progression (1-5-6m-4), the
   turnaround, the canon, the 12-bar blues and stretches of the circle of fifths (at least 5 chords). One loop can have
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
-  likely, only the numbers show.
+  likely, only the numbers show. Each name has a group, such as jazz, for a list of all of them; the group decides no
+  names. The source of each name is in `assets/config/README.md`.
+- **Common loops without a usual name.** 13 more entries, such as 1-4-6m-5 and 1-5-4, have only an id
+  (`hasUsualName` is false), and the screen shows only their numbers. The finder looks at them last, when the loop it
+  picked has no name, and from any starting chord. So they never take a song from a name; they only make such a loop
+  one that Filter songs and smart playlists can find.
 - **Outside the key.** A loop without a name shows only when all its chords fit the song's key. When they don't, the key
-  is often wrong, and so would the numbers be. The sheet "Chords of this song" then says that the same chords repeat,
-  but not all of them fit the key.
+  is often wrong, and so would the numbers be. The sheet "Chord progression" then shows the chords without numbers, and
+  says that not all of them fit the key.
 
-The progression shows in two places: in the sheet "Chords of this song" (of two, the one heard first is on top), and on
-one line between the two times under the seek bar, where nothing else moves for it. Where the line does not fit, the
+The progression shows on one line between the two times under the seek bar, where nothing else moves for it. A tap on
+the line opens the sheet "Chord progression", and Song info has a card with the same content: of two loops, the one heard
+first is on top, and the one that plays has "Playing now". The card also says that nothing repeats or that the chords are
+not analysed yet, when there is no line to tap. It reads the saved chords once the sheet has stopped moving and never
+starts an analysis. Where the line does not fit, the
 name goes first, then the whole line. It follows the song (`ProgressionTimes`): other chords for up to 12 beats
 (`longestBreakBeats`) keep the progression before them (at the start of the song, the one after them); a longer part
 with other chords shows none. The chords view tells the line which chord plays now, so the two change in the same frame.
 
 **Finding songs by progression.** Filter songs and the smart playlist rule "Chord progression" need the names of every
-song with chords. Working them out for 650 made-up songs takes about 0.7 s on a laptop, reading stored ones about 0.01 s,
+song with chords. Working them out for 650 made-up songs takes about 0.8 s on a laptop, reading stored ones about 0.01 s,
 so the names are stored (table `song_progression_results`; `library_progressions.dart`,
 `library_progressions_repository.dart`). A background isolate fills in what is missing. New chords delete the old names,
 and a change of the finder, the known progressions or their numbers makes all songs count as missing. Until a song's
@@ -339,7 +369,7 @@ meanwhile. Play takes the songs on screen, which all match. A song that can't be
 one without chords: neither "is" nor "is not" matches it, and nothing waits for it. If the whole update fails, nothing waits for it. The next change of
 songs or chords, the next start and an export try again; the car never does. When an export's try fails too, it writes no
 file. A song counts with the chords it shows, Fast or Detailed. Only songs whose chords were already worked out can match, and only progressions
-with a name are listed: the one most songs of the whole library have first, also in a playlist. One that shows never
+of `chord_progressions.json` are listed, those without a usual name as their numbers alone ("1-4-6-5"): the one most songs of the whole library have first, also in a playlist. One that shows never
 moves while the sheet is open.
 
 ## How chords and lyrics follow the playing position
@@ -465,8 +495,9 @@ Home picks mixes by how close each is to the mean of the last 5 songs played, wi
 
 ### Shuffle by similarity
 
-`similarityOrder`. The order starts with the song you name (`startSongId`), goes on from the song that plays before it
-(`followsSongId`, which is not part of the order), or starts with a random song that has tags. It is built in two steps:
+`similarityOrder`. The order starts with the song you name (`startSongId`), goes on from the songs that play before it
+(`followsSongIds`: the one playing now and the ones added after it, which are not part of the order), or starts with a
+random song that has tags. It is built in three steps:
 
 1. Each next song is picked at random among the 3 remaining songs most similar to the one before
    (`similarityShuffleTopCount`; 1 would always take the most similar). This goes on until 30% of the songs are left
@@ -475,14 +506,17 @@ Home picks mixes by how close each is to the mean of the last 5 songs played, wi
 2. The songs left over are taken in random order. Each goes between the two neighbours where it fits best: where its
    similarity to both, minus the similarity those two have to each other, is highest. None goes after the last song, so
    the odd songs do not gather at the end.
+3. Copies of songs that have a place go in last, far from them (see below).
 
 Almost no jumps between unlike songs are left. A song that is unlike everything else goes where it disturbs least, and
 that can be beside another such song.
 
-The same song listed twice, or two files of one recording, never play one right after the other while there is another
-place. Two songs count as one recording from a similarity of 0.97 (`duplicateSimilarity`, the limit the mixes use too).
-Step 1 leaves such a twin of the last song out before it takes the 3 most similar, and step 2 skips the places beside
-one. A copy of the song playing now does not come next either. In a list of 20 songs, a song listed twice would otherwise play twice in a row in about 6 of 10 shuffles.
+The same song listed twice, or two files of one recording, are kept far apart, also from the song playing now. Nothing
+sounds as similar to a song as its own copy, so a copy that was only kept from coming next would often come two songs
+later and feel like a repeat. Two songs count as one recording from a similarity of 0.97 (`duplicateSimilarity`, the
+limit the mixes use too). Such a copy is set aside as soon as the first of them has its place. At the end it goes to the
+place where it fits best among those that are at least half as far from the others as the farthest place there is. So a
+second file of the song playing now comes in the second half of the list. No song is left out.
 
 Ties go to the earlier song in the list, so one random seed always gives one order. Songs without AI tags go at the end
 in random order. Plain shuffle is a random order with each song once.
@@ -516,7 +550,7 @@ Where in the code: `lib/data/logic/fuzzy_search.dart`, `search.dart`, `search_fo
 - Every typed word must match a word of some field (title, artist, album, folder, playlist or label name, lyric line).
 - Text is folded first: accents and case are ignored, also an accent stored as a sign of its own after its letter (names
   from a Mac). Japanese and Korean letters stored in parts are joined, here, in the Library's name filter, in "Add songs"
-  and in sorting (`joined_letters.dart`). Matching files to saved tags and backups ignores only the common accents, so that
+  and in sorting (`joined_letters.dart`). Matching files to playlist files and backups ignores only the common accents, so that
   fewer files with different names look the same.
 - Per typed word, the best match counts: a word start (the start of the whole field scores 4, a word inside the field
   scores 3), then a match inside a word (2), then a word one typo away (1; at the start of a word 0.8).
@@ -540,14 +574,18 @@ Where in the code: `lib/data/logic/smart_rules.dart`, `smart_rule_matching.dart`
 
 - A smart playlist is a list of rules. A song must match every finished rule. An unfinished rule is ignored. With no
   finished rule every song matches.
-- There are 16 rule fields: the AI tags first (style, mood, energy, instrument, tempo, key, vocals, language), then chord
-  progression, then the user's files and listening (artist, album, folder, year, rating, favourite, plays). While no
+- There are 17 rule fields: the AI tags first (style, mood, energy, instrument, tempo, key, vocals, language), then chord
+  progression, then the user's files and listening (artist, album, folder, year, length, rating, favourite, plays). While no
   song has chords, chord progression is greyed in the sheet "Add a rule".
 - Inside one rule, any of its values is enough, unless the rule asks for all of them. "is not", "has no" and "is not in"
   match the songs that have none of the values.
 - A rule on AI tags only matches analysed songs, and it uses the tags after the user's fixes. A song with no value for
   a number rule (no BPM, no year) never matches it. A rule on chord progressions only matches songs with chords, also
   with "is not". A progression this app does not know stays in the rule and matches no song.
+- The rule "Length" is one slider with two handles (`length_scale.dart`, numbers under `smartLength` in `tuning.json`):
+  15-second steps up to 10 minutes, 5-minute steps up to an hour. A handle at its end sets no limit. "Longer than" and
+  "Shorter than" leave out the time they name; "3:00 to 5:00" includes both. Lengths count in whole seconds, as shown. A
+  song of unknown length never matches.
 - The rule sheet lists every value the rule has, also one that no song has any more (with 0 songs), so it can be
   unticked.
 - The rules are saved as JSON in the `smart_playlists.rules_json` column: `{"version":1,"rules":[…]}`.
@@ -581,9 +619,20 @@ The gain is `target − song loudness`, limited to between −20 dB and +10 dB. 
 Loud −11 LUFS (`sound.loudnessTargetsLufs`). Each output has its own setting. A gain change glides over 30 ms, so it
 never clicks. The peak limiter catches the peaks of any boost (see below).
 
+**Soften loud parts** (`K/sound/LoudPartSoftener.kt`, off by default, per output, only with levelling on). Levelling
+gives a song one gain, so a chorus that is 8 dB louder than the verse stays 8 dB louder. This switch listens to the
+loudness of about the last 1.5 s (K-weighted, as in the measurement) and turns down what is more than 0.5 dB above the
+target: 4 dB above that become 1 dB. It turns down over about 0.5 s and comes back over about 3 s, so it does not follow
+single drum hits or the beat. It never makes anything louder, both channels get the same gain, and what is below the
+target comes out bit for bit as without it. Preamp, equalizer and effects don't change what counts as loud. A new song,
+a repeat and a seek start afresh; a new speed goes on. All its numbers are in `SofteningRule`, each with its reason.
+
+Because loud parts weigh most in a song's average, a long chorus is only 2 to 3 dB above the target and comes down by
+about 1 dB. A short loud part in a softer song is further above it and comes down by 3 to 4 dB.
+
 **What Song info shows.** The Loudness card says how loud the song is and what levelling does to it on the output in
 use: "−22.5 LUFS. Loudness levelling makes it 8.5 dB louder on Phone speaker, to reach your target of −14 LUFS
-(Normal)." It speaks only of levelling. What is heard can differ, because the equalizer changes the volume too (see
+(Normal)." It speaks only of levelling, with a note under it while Soften loud parts is on. What is heard can differ, because the equalizer changes the volume too (see
 Auto preamp below). Kotlin works the numbers out with
 the player's own rules (`K/sound/LevelledSongReader.kt`), also for a song that is not playing: it reads the file's tag
 with Media3's extractors, then uses the same loudness lookup and gain as playback. A test plays a tone through the
@@ -681,6 +730,10 @@ semitones (`speedPitch`). Pitch never changes the speed. They run in Sonic, befo
 With "Pitch follows speed" on, the pitch moves with the speed, like a record: 12 × log2(speed) semitones, so 0.85× is
 −2.81 semitones (`SpeedPitch.recordPitchOf` in `lib/data/playback/speed_pitch.dart`). Then the player resamples and
 does not time-stretch.
+
+Switched off, the pitch stays where it was, exactly (−2.81, shown as "−2.8 st"), and no longer moves with the speed. The
+Pitch slider then moves it in whole semitones. At 0.5× that is −12 semitones, further than the slider goes: its drop
+stays at the end, and the number says the real pitch.
 
 ## The effects chain
 

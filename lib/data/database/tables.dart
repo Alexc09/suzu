@@ -21,6 +21,8 @@ class Songs extends Table {
   TextColumn get albumArtist => text()();
   IntColumn get albumId => integer()();
   TextColumn get genre => text().nullable()();
+
+  /// Disc × 1000 + track, as Android gives it (`track_number.dart`).
   IntColumn get trackNumber => integer().nullable()();
   IntColumn get year => integer().nullable()();
   IntColumn get durationMs => integer()();

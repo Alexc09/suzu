@@ -200,13 +200,13 @@ class SoundEngine private constructor(
         val spec = specOf(activeOutputId)
         processors.forEach { it.setSpec(spec) }
         // Not for equalizer changes: a dragged point sends many a second.
-        val levelling = Levelling(activeOutputId, spec.isLevellingOn, spec.targetLufs)
+        val levelling = Levelling(activeOutputId, spec.isLevellingOn, spec.targetLufs, spec.isSofteningOn)
         if (lastLevelling.getAndSet(levelling) != levelling) tellLevellingListeners()
     }
 
     private fun specOf(outputId: String): SoundChainSpec = SoundChainSpec.of(store.soundOf(outputId))
 
-    private data class Levelling(val outputId: String, val isOn: Boolean, val targetLufs: Double)
+    private data class Levelling(val outputId: String, val isOn: Boolean, val targetLufs: Double, val isSofteningOn: Boolean)
 
     companion object {
         private const val TAG = "SoundEngine"

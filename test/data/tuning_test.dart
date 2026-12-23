@@ -54,6 +54,10 @@ void main() {
       expect(t.queue.similarityShuffleTopCount, 3);
       expect(t.queue.similarityShuffleFitInPercent, 30);
       expect(t.analysis.saveBatchSongCount, 20);
+      expect(t.libraryChords.longestSongMinutes, 60);
+      expect(t.libraryChords.fastWorkPerMusic, 0.053);
+      expect(t.libraryChords.detailedWorkPerMusic, 0.86);
+      expect(t.libraryChords.saveBatchFastSongCount, 5);
       expect(t.plays.countMinSeconds, 30);
       expect(t.plays.countMinPercent, 50);
       expect(t.stats.listeningWeekCount, 4);
@@ -180,15 +184,6 @@ void main() {
       );
     });
 
-    test('the saved tags import block matches the built-in default', () {
-      final t = Tuning.parse(text).tuning.savedTagsImport;
-      expect(t.maxFileMegabytes, const SavedTagsImportTuning().maxFileMegabytes);
-      expect(
-        Tuning.parse('{"version": 1, "savedTagsImport": {"maxFileMegabytes": 0}}').problems,
-        contains(startsWith('savedTagsImport.maxFileMegabytes = 0 is not valid')),
-      );
-    });
-
     test('the backup block matches the built-in default', () {
       final t = Tuning.parse(text).tuning.backup;
       const d = BackupTuning();
@@ -294,6 +289,18 @@ void main() {
         bad.problems,
         contains(startsWith('library.rescanOnResumeMinGapSeconds = -1 is not valid')),
       );
+    });
+
+    test('the smartLength block matches the built-in default, and a bad value falls back', () {
+      final t = Tuning.parse(File(Tuning.assetPath).readAsStringSync()).tuning.smartLength;
+      const d = SmartLengthTuning();
+      expect(
+        [t.fineStepSeconds, t.fineUpToSeconds, t.coarseStepSeconds, t.upToSeconds],
+        [d.fineStepSeconds, d.fineUpToSeconds, d.coarseStepSeconds, d.upToSeconds],
+      );
+      final bad = Tuning.parse('{"version": 1, "smartLength": {"fineStepSeconds": 0}}');
+      expect(bad.tuning.smartLength.fineStepSeconds, 15);
+      expect(bad.problems, contains(startsWith('smartLength.fineStepSeconds = 0 is not valid')));
     });
 
     test('an unknown version uses defaults', () {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/chords/chord_timeline.dart';
 import '../../../data/chords/chords_repository.dart';
 import '../../../data/chords/chords_settings.dart';
+import '../../../data/chords/long_song_chords.dart';
 import '../../../platform/models.dart' show ChordModel, SongChords;
 import '../now_playing_view_model.dart';
 import 'chord_analysis_controller.dart';
@@ -140,9 +141,25 @@ final _timelineProvider = Provider.autoDispose.family<ChordsViewState?, ChordJob
     songRowProvider(job.songId).select((song) => song.value?.durationMs),
   );
   if (chords == null || durationMs == null) return null;
-  final timeline = ChordTimeline.of(chords, Duration(milliseconds: durationMs));
-  return timeline == null ? const NoChordsDetected() : ChordsReady(timeline);
+  final length = Duration(milliseconds: durationMs);
+  if (isLongSong(chords, length)) return ref.watch(_longTimelineProvider(job)).value;
+  return _laidOut(ChordTimeline.of(chords, length));
 });
+
+/// For [_timelineProvider], without holding up the screen.
+final _longTimelineProvider = FutureProvider.autoDispose.family<ChordsViewState, ChordJob>((
+  ref,
+  job,
+) async {
+  final chords = ref.watch(_savedChordsProvider(job).select((saved) => saved.value));
+  final durationMs = ref.watch(
+    songRowProvider(job.songId).select((song) => song.value?.durationMs),
+  );
+  return _laidOut(await timelineInBackground(chords!, Duration(milliseconds: durationMs!)));
+});
+
+ChordsViewState _laidOut(ChordTimeline? timeline) =>
+    timeline == null ? const NoChordsDetected() : ChordsReady(timeline);
 
 /// Null while the saved chords are being read.
 final chordsViewProvider = Provider.autoDispose.family<ChordsViewState?, int>((ref, songId) {

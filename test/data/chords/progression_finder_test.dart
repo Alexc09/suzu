@@ -1,6 +1,10 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/chords/progression_finder.dart';
+import 'package:music_player/data/config/tuning.dart';
 
+import 'library_progressions_kit.dart';
 import 'progression_test_kit.dart';
 
 List<FoundProgression> _find(String chords, {int? key = 0, bool isMinor = false}) =>
@@ -38,6 +42,27 @@ void main() {
       ('C7:16 F7:8 C7:8 G7 F7 C7:8', '1-4-1-5-4', 'twelveBarBlues'),
       ('C7:16 F7:8 C7:8 G7 F7 C7 G7', '1-4-1-5-4-1-5', 'twelveBarBlues'),
       ('C7 F7 C7:8 F7:8 C7:8 G7 F7 C7:8', '1-4-1-4-1-5-4', 'twelveBarBlues'),
+      ('F G Am C', '4-5-6-1', 'hopscotch'),
+      ('A♭ B♭ C', '♭6-♭7-1', 'marioCadence'),
+      ('F G A', '4-5-6', 'marioCadence'),
+      ('C G Am Em F C Dm G', '1-5-6-3-4-1-2-5', 'junjo'),
+      ('Em7 A7 Dm7 G7', '3-6-2-5', 'turnaround'),
+      ('E7 A7 D7 G7', '3-6-2-5', 'ragtime'),
+      ('Fm7 B♭7 CM7', '4-♭7-1', 'backdoor'),
+      ('CM7:2 E♭7:2 A♭M7:2 D♭7:2', '1-♭3-♭6-♭2', 'dameronTurnaround'),
+      ('CM7:2 E♭7:2 A♭M7:2 B7:2 EM7:2 G7:2', '1-♭3-♭6-7-3-5', 'coltraneChanges'),
+      ('Bm7-5 E7 Am7', '7-3-6', 'minorTwoFiveOne'),
+      ('Am G F G', '6-5-4-5', 'aeolianShuttle'),
+      ('Am G F Em', '6-5-4-3', 'lament'),
+      ('A♭ E♭ B♭ F C', '♭6-♭3-♭7-4-1', 'extendedPlagal'),
+      ('F C G D A', '4-1-5-2-6', 'extendedPlagal'),
+      ('Am7:16 Dm7:8 Am7:8 F7 E7 Am7:8', '6-2-6-4-3', 'minorBlues'),
+      ('Am7:16 Dm7:8 Am7:8 F7 E7 Am7 E7', '6-2-6-4-3-6-3', 'minorBlues'),
+      ('Am7:16 Dm7:8 Am7:8 Em7 Dm7 Am7:8', '6-2-6-3-2', 'minorBlues'),
+      ('C7 G7 F7:8 C7 G7 C7 G7', '1-5-4-1-5-1-5', 'eightBarBlues'),
+      ('C G7 F7:8 C G7:2 F7:2 C G7', '1-5-4-1-5-4-1-5', 'eightBarBlues'),
+      ('C7:32 F7:8 C7:8 G7 F7 C7:8', '1-4-1-5-4', 'sixteenBarBlues'),
+      ('C7:16 F7:8 C7:8 F7:8 C7:8 G7 F7 C7:8', '1-4-1-4-1-5-4', 'sixteenBarBlues'),
     ]) {
       final found = _find(times(8, chords));
       expect(_names(found), [(numbers, name)], reason: chords);
@@ -49,6 +74,42 @@ void main() {
     final asMajor = _find(times(8, 'Am F C G'));
     final asMinor = _find(times(8, 'Am F C G'), key: 9, isMinor: true);
     expect(_names(asMinor), _names(asMajor));
+  });
+
+  test('every entry of the file is found by its own name, in C major and in A minor', () {
+    for (final known in realKnownProgressions) {
+      final song = times(8, songOf(known));
+      for (final (key, isMinor) in [(0, false), (9, true)]) {
+        expect(
+          _find(song, key: key, isMinor: isMinor).map((found) => found.name),
+          [known.name],
+          reason: '$song, ${isMinor ? 'A minor' : 'C major'}',
+        );
+      }
+    }
+  });
+
+  test('chains of fifths and close relatives keep their names', () {
+    for (final (chords, name) in [
+      ('E7 A7 D7 G7 C', 'circleOfFifths'),
+      ('Em7 Am7 Dm7 G7 CM7', 'circleOfFifths'),
+      ('Bm7-5 E7 Am7 Dm7 G7 CM7', 'circleOfFifths'),
+      ('F E7 Am C', 'justTheTwoOfUs'),
+      ('Am G F E7', 'andalusian'),
+      ('B♭ F C', 'mixolydian'),
+    ]) {
+      expect(_find(times(8, chords)).map((found) => found.name), [name], reason: chords);
+    }
+  });
+
+  test('a chorus that sometimes leaves out one chord of its loop keeps its name', () {
+    for (final (chords, name) in [
+      ('F G C Am F G Am', 'fifties'),
+      ('F G Em Am F G Am', 'royalRoad'),
+      ('Am F C G Am F G', 'axis'),
+    ]) {
+      expect(_find(times(6, chords)).map((found) => found.name), [name], reason: chords);
+    }
   });
 
   test('major and minor are not the same step', () {
@@ -102,6 +163,52 @@ void main() {
   test('a loop without a name shows its numbers, but only inside the key', () {
     expect(_names(_find(times(8, 'C Dm Em F'))), [('1-2-3-4', null)]);
     expect(_find(times(8, 'C D♭ E♭ F')), isEmpty);
+  });
+
+  test('a common loop without a usual name has its id, from whichever step the song starts', () {
+    for (final (chords, numbers) in [
+      ('C F Am G', '1-4-6-5'),
+      ('Am G C F', '6-5-1-4'),
+      ('G C F Am', '5-1-4-6'),
+    ]) {
+      expect(_names(_find(times(8, chords))), [(numbers, 'loop-1-4-6m-5')], reason: chords);
+    }
+    expect(_names(_find(times(8, 'C E Am F'))), [('1-3-6-4', 'loop-1-3-6m-4')]);
+    expect(_names(_find(times(8, 'C Em Am F'))), [('1-3-6-4', 'loop-1-3m-6m-4')]);
+  });
+
+  test('the loops without a usual name change nothing else in any song', () {
+    final named = realKnownProgressions.where((known) => known.hasUsualName).toList();
+    final idsWithoutName = {
+      for (final known in realKnownProgressions)
+        if (!known.hasUsualName) known.name,
+    };
+    final random = Random(1);
+    var newIds = 0;
+    var usualNames = 0;
+    for (var song = 0; song < 600; song++) {
+      final text = madeUpSong(random, realKnownProgressions);
+      final timeline = timelineOf(text);
+      final before = findProgressions(
+        timeline,
+        known: named,
+        tuning: const ChordProgressionTuning(),
+      );
+      final after = findIn(timeline);
+      expect(after, hasLength(before.length), reason: text);
+      for (final (index, old) in before.indexed) {
+        final now = after[index];
+        expect(now.steps, old.steps, reason: text);
+        expect(now.stretches, old.stretches, reason: text);
+        if (old.name != null) usualNames++;
+        if (now.name == old.name) continue;
+        expect(old.name, isNull, reason: text);
+        expect(idsWithoutName, contains(now.name), reason: text);
+        newIds++;
+      }
+    }
+    expect(usualNames, greaterThan(100));
+    expect(newIds, greaterThan(30));
   });
 
   test('nothing when no loop covers enough, when it goes round once, or without a key', () {

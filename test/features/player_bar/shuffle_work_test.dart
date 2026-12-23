@@ -3,7 +3,7 @@ import 'package:music_player/features/player_bar/queue_edits.dart';
 import 'package:music_player/features/player_bar/shuffle_work.dart';
 
 ShufflePart _part(List<int> songIds, {int firstIndex = 1}) =>
-    ShufflePart(firstIndex: firstIndex, followsSongId: 9, songIds: songIds);
+    ShufflePart(firstIndex: firstIndex, followsSongIds: const [9], songIds: songIds);
 
 void main() {
   test('adjustedOrder keeps the order, drops songs that left and puts new ones last', () {

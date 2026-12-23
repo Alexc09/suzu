@@ -139,7 +139,7 @@ void main() {
         fitInPercent: 30,
         twinSimilarity: 0.97,
         random: Random(1),
-        followsSongId: 8,
+        followsSongIds: [8],
       );
       expect(order.sublist(0, 4).map((id) => id % 3), everyElement(8 % 3));
     });
@@ -177,7 +177,7 @@ void main() {
         fitInPercent: 30,
         twinSimilarity: 0.97,
         random: Random(seed),
-        followsSongId: followsSongId,
+        followsSongIds: [?followsSongId],
       );
       int copiesSideBySide(List<int> order) => [
         for (var i = 1; i < order.length; i++)
@@ -283,7 +283,7 @@ void main() {
         twinSimilarity: twinSimilarity,
         random: Random(seed),
         startSongId: startSongId,
-        followsSongId: followsSongId,
+        followsSongIds: [?followsSongId],
       );
 
       test('a song listed twice and two files of one recording are kept apart', () {
@@ -325,6 +325,39 @@ void main() {
             expect(order.first, isNot(7), reason: 'song $playing plays, seed $seed');
           }
           expect(orderOf(matrix, list, seed, startSongId: 7).first, 7);
+        }
+      });
+
+      test('a copy of the playing song comes in the second half, not two songs later', () {
+        final matrix = withCopiesOf([7]);
+        for (final count in [8, 20, 200]) {
+          final list = [for (var id = 1; id <= count; id++) id];
+          for (var seed = 0; seed < 20; seed++) {
+            // Another file of the recording, and the same song listed twice.
+            for (final playing in [1000, 7]) {
+              final order = orderOf(matrix, list, seed, followsSongId: playing);
+              expect(order, unorderedEquals(list));
+              final reason = 'song $playing plays, $count songs, seed $seed';
+              expect(order.indexOf(7) + 1, greaterThanOrEqualTo(count / 2), reason: reason);
+            }
+          }
+        }
+      });
+
+      test('copies are at least a quarter of a long list apart', () {
+        final matrix = withCopiesOf([7, 30, 81]);
+        for (final fitInPercent in [0, 30, 100]) {
+          for (var seed = 0; seed < 20; seed++) {
+            final order = orderOf(matrix, matrix.songIds, seed, fitInPercent: fitInPercent);
+            expect(order, unorderedEquals(matrix.songIds));
+            for (final (song, copy) in [(7, 1000), (30, 1001), (81, 1002)]) {
+              expect(
+                (order.indexOf(song) - order.indexOf(copy)).abs(),
+                greaterThan(200 ~/ 4),
+                reason: 'song $song, $fitInPercent %, seed $seed',
+              );
+            }
+          }
         }
       });
 
@@ -454,7 +487,7 @@ void main() {
           twinSimilarity: 0.97,
           random: Random(1),
           startSongId: 1,
-          followsSongId: 2,
+          followsSongIds: [2],
         ),
         throwsArgumentError,
       );

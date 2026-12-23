@@ -1,0 +1,78 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/chords/chord_names.dart';
+import 'package:music_player/data/chords/known_progressions.dart';
+import 'package:music_player/data/chords/progression_numbers.dart';
+
+import 'library_progressions_kit.dart';
+import 'progression_test_kit.dart';
+
+/// The numbers and the name of [loop], eight times, on the screen.
+(String, String?) _shown(String loop, {int key = 0, bool isMinor = false, ChordKey? songKey}) {
+  final timeline = timelineOf(times(8, loop), key: key, isMinor: isMinor);
+  final numbers = SongStepNumbers.of(timeline, songKey: songKey)!;
+  final found = numbers.inUsualOrder(findIn(timeline).single, realKnownProgressions);
+  return (numbers.numbersOf(found).join('-'), found.name);
+}
+
+void main() {
+  test('steps in major and in minor', () {
+    String all({required bool isMinor}) => [
+      for (var semitones = 0; semitones < 12; semitones++) stepNumber(semitones, isMinor: isMinor),
+    ].join(' ');
+    expect(all(isMinor: false), '1 ♭2 2 ♭3 3 4 ♭5 5 ♭6 6 ♭7 7');
+    expect(all(isMinor: true), '1 ♭2 2 3 ♯3 4 ♭5 5 6 ♯6 7 ♯7');
+  });
+
+  test('a minor key counts from its own first note, and starts there where that is usual', () {
+    for (final (loop, numbers, name) in [
+      ('Cm A♭ E♭ B♭', '1-6-3-7', 'axis'),
+      ('E♭ B♭ Cm A♭', '1-6-3-7', 'axis'),
+      ('Cm A♭ B♭ E♭', '1-6-7-3', 'komuro'),
+      ('Cm B♭ A♭ G', '1-7-6-5', 'andalusian'),
+      ('A♭ G7 Cm E♭', '6-5-1-3', 'justTheTwoOfUs'),
+      ('A♭ B♭ Gm Cm', '6-7-5-1', 'royalRoad'),
+      ('E♭ Cm Fm B♭', '3-1-4-7', 'turnaround'),
+      ('Cm Fm B♭ E♭ A♭ Ddim G7', '1-4-7-3-6-2-5', 'circleOfFifths'),
+      ('A♭ B♭ Cm E♭', '6-7-1-3', 'hopscotch'),
+      ('A♭ B♭ C', '6-7-1', 'marioCadence'),
+      ('Dm7-5 G7 Cm', '2-5-1', 'minorTwoFiveOne'),
+      ('Cm B♭ A♭ B♭', '1-7-6-7', 'aeolianShuttle'),
+      ('Cm B♭ A♭ Gm', '1-7-6-5', 'lament'),
+      ('A♭ E♭ B♭ F C', '6-3-7-4-1', 'extendedPlagal'),
+      ('Cm:16 Fm:8 Cm:8 A♭ G7 Cm:8', '1-4-1-6-5', 'minorBlues'),
+    ]) {
+      expect(_shown(loop, isMinor: true), (numbers, name), reason: loop);
+    }
+  });
+
+  test('a loop without a usual name keeps the start of the song, also in a minor key', () {
+    const id = 'loop-6m-5-4-1';
+    expect(_shown('Cm B♭ A♭ E♭', isMinor: true), ('1-7-6-3', id));
+    expect(_shown('A♭ E♭ Cm B♭', isMinor: true), ('6-3-1-7', id));
+    expect(_shown('F C Am G'), ('4-1-6-5', id));
+  });
+
+  test('the key shown for the song counts, whatever key was found with the chords', () {
+    const loop = 'C G Am F';
+    expect(_shown(loop), ('1-5-6-4', 'axis'));
+    expect(_shown(loop, songKey: const ChordKey(9, isMinor: true)), ('1-6-3-7', 'axis'));
+    expect(_shown(loop, key: 9, isMinor: true, songKey: const ChordKey(0)).$1, '1-5-6-4');
+    expect(_shown(loop, songKey: const ChordKey(0, isMinor: true)).$1, '1-5-♯6-4');
+    expect(_shown(loop, songKey: const ChordKey(7)).$1, '4-1-2-♭7');
+  });
+
+  test('reads key tags', () {
+    for (final (tag, root, isMinor) in [
+      ('C major', 0, false),
+      ('C# minor', 1, true),
+      ('Eb minor', 3, true),
+      ('Cb major', 11, false),
+    ]) {
+      final key = ChordKey.ofTag(tag)!;
+      expect((key.root, key.isMinor), (root, isMinor), reason: tag);
+    }
+    for (final tag in [null, '', 'H major', 'C', 'C dorian']) {
+      expect(ChordKey.ofTag(tag), isNull);
+    }
+  });
+}

@@ -20,9 +20,10 @@ class AnalysisInbox(private val folder: File) {
 
     fun ids(): Set<Long> = files().mapNotNull { it.name.removeSuffix(SUFFIX).toLongOrNull() }.toSet()
 
-    /** Up to [maxCount] results, oldest first. */
-    fun read(maxCount: Int): List<Pair<Long, ByteArray>> =
-        files().sortedWith(compareBy({ it.lastModified() }, { it.name })).take(maxCount).mapNotNull { file ->
+    /** Up to [maxCount] results, oldest first; with [only], of these songs. The others are not read. */
+    fun read(maxCount: Int, only: Set<Long>? = null): List<Pair<Long, ByteArray>> =
+        files().filter { only == null || it.name.removeSuffix(SUFFIX).toLongOrNull() in only }
+            .sortedWith(compareBy({ it.lastModified() }, { it.name })).take(maxCount).mapNotNull { file ->
             file.name.removeSuffix(SUFFIX).toLongOrNull()?.let { it to file.readBytes() }
         }
 

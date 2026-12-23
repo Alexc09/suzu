@@ -118,6 +118,19 @@ void main() {
     expect(read!.single.isSoFar, isFalse);
   });
 
+  test('a rule on a common loop without a usual name has its songs, read once too', () async {
+    await seedChords(db, ids[2], times(12, 'G C F Am'));
+    await create(
+      'Loop',
+      const SmartRule(field: SmartField.progression, op: SmartOp.isAny, values: ['loop-1-4-6m-5']),
+    );
+    repository.mayWork.complete();
+    List<SmartPlaylistSongs>? read;
+    container.listen(_once, (_, next) => read = next.value);
+    await settle();
+    expect(read!.single.songIds, [ids[2]]);
+  });
+
   test('it does not wait when the work fails, and has it tried once more', () async {
     await create('Is', rule(SmartOp.isAny));
     repository

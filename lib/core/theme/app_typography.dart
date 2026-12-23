@@ -227,7 +227,7 @@ abstract final class AppLyricsText {
   static final TextStyle line = _display(24, 31, FontWeight.w700, letterSpacing: -0.12);
 
   /// `.lc`: a chord's name above a word.
-  static final TextStyle chordName = _display(17, 22, FontWeight.w700);
+  static final TextStyle chordName = _display(17, 22, AppChordsText.nameWeight);
 
   /// The translation under a line.
   static final TextStyle translation = _body(15, 21, FontWeight.w500);
@@ -310,17 +310,20 @@ abstract final class AppEffectsText {
 /// The chords view's text (design tonal-chords.css). Chord names have their own sizes for large text,
 /// because a name must fit its place: they never grow with the text size by themselves.
 abstract final class AppChordsText {
-  /// `.ch-nm`: Figtree 750, line height 1.08, −0.02 em, at the root's [size].
+  /// Every chord name and progression number has this one weight, which is not bold (user, 2026-12-23).
+  static const FontWeight nameWeight = FontWeight.w500;
+
+  /// `.ch-nm`: Figtree, line height 1.08, −0.02 em, at the root's [size].
   static TextStyle name(double size) =>
-      _display(size, size * 1.08, const FontWeight(750), letterSpacing: size * -0.02);
+      _display(size, size * 1.08, nameWeight, letterSpacing: size * -0.02);
 
   /// `.ch-bname`: a name in the strip.
   static TextStyle stripName(double size) =>
-      _display(size, size * 1.08, FontWeight.w700, letterSpacing: size * -0.01);
+      _display(size, size * 1.08, nameWeight, letterSpacing: size * -0.01);
 
   /// `.ch-no`: "No chord" in place of the big name, and of the next one.
-  static final TextStyle noChord = _display(36, 44, FontWeight.w600);
-  static final TextStyle nextNoChord = _display(20, 24, FontWeight.w600);
+  static final TextStyle noChord = _display(36, 44, nameWeight);
+  static final TextStyle nextNoChord = _display(20, 24, nameWeight);
 
   /// `.ch-sounds`.
   static final TextStyle soundsLike = _body(14, 20, FontWeight.w400);
@@ -343,33 +346,40 @@ abstract final class AppChordsText {
   static final TextStyle cardLength = smallCount.copyWith(fontSize: 22, height: 28 / 22);
   static final TextStyle landscapeCardLength = smallCount.copyWith(fontSize: 19, height: 24 / 19);
   static final TextStyle smallSoundsLike = _body(13, 16, FontWeight.w400);
-  static final TextStyle cardNoChord = _display(32, 36, FontWeight.w600);
-  static final TextStyle cardNextNoChord = _display(18, 24, FontWeight.w600);
-  static final TextStyle bandNoChord = _display(24, 28, FontWeight.w600);
-  static final TextStyle bandNextNoChord = _display(15, 18, FontWeight.w600);
+  static final TextStyle cardNoChord = _display(32, 36, nameWeight);
+  static final TextStyle cardNextNoChord = _display(18, 24, nameWeight);
+  static final TextStyle bandNoChord = _display(24, 28, nameWeight);
+  static final TextStyle bandNextNoChord = _display(15, 18, nameWeight);
 
   /// `.ck-dash`: a beat without a chord.
   static final TextStyle noChordDash = _body(18, 18, FontWeight.w400);
 
   /// `.ch-in[data-inst="names"] .ch-no`: "No chord" in Big letters.
-  static final TextStyle bigNoChord = _display(48, 56, FontWeight.w600);
+  static final TextStyle bigNoChord = _display(48, 56, nameWeight);
 
   /// `.ch-note`: the line under the chords.
   static final TextStyle note = _body(12, 16, FontWeight.w400);
 
-  /// `.ch-prog-n` and `.ch-prog-n i`: a progression's numbers in "Chords of this song", and the dashes
-  /// between them.
-  static final TextStyle progressionNumbers = _display(
-    20,
-    28,
-    FontWeight.w700,
-    letterSpacing: 0.2,
-  ).copyWith(fontFeatures: AppFonts.tabularFigures);
-  static const FontWeight progressionDash = FontWeight.w500;
+  /// `.pg-n`: a progression's numbers in the sheet "Chord progression", and in its card in Song info.
+  static final TextStyle progressionNumbers = _progressionNumbers(24, 32);
+  static final TextStyle progressionCardNumbers = _progressionNumbers(15, 21);
 
-  /// `.ch-prog-name`, `.ch-prog-chords`.
-  static final TextStyle progressionName = _body(14, 20, const FontWeight(550));
+  static TextStyle _progressionNumbers(double size, double lineHeight) => _display(
+    size,
+    lineHeight,
+    nameWeight,
+    letterSpacing: size * 0.01,
+  ).copyWith(fontFeatures: AppFonts.tabularFigures);
+
+  /// `.pg-name`, `.pg-unnamed`.
+  static final TextStyle progressionName = _body(15, 20, FontWeight.w600);
+  static final TextStyle progressionNoName = _body(15, 20, FontWeight.w500);
+
+  /// `.pg-chords > span` and `.pg-say.pg-on`.
   static final TextStyle progressionChords = _body(14, 20, FontWeight.w400);
+
+  /// `.pg-now`.
+  static final TextStyle progressionPlaying = _body(12, 16, FontWeight.w600);
 
   /// `.ch-view b`: the words on a tile of the sheet.
   static final TextStyle tile = _body(15, 20, FontWeight.w600);

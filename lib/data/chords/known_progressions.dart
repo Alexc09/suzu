@@ -11,26 +11,47 @@ const List<int> majorScale = [0, 2, 4, 5, 7, 9, 11];
 /// One chord of a progression, counted from the first note of the major scale.
 typedef ProgressionStep = ({int semitones, bool isMinor});
 
-/// How musicians write a step: 1 to 7, with a flat for a note outside the scale ("♭7").
-String stepNumber(int semitones) {
-  final step = majorScale.indexOf(semitones);
-  return step >= 0 ? '${step + 1}' : '♭${majorScale.indexOf(semitones + 1) + 1}';
+/// The natural minor scale's steps in semitones above its first note.
+const List<int> minorScale = [0, 2, 3, 5, 7, 8, 10];
+
+/// How musicians write a step: 1 to 7, with a sign for a note outside the scale: "♭7" in major; in minor
+/// "♯6", because there 3, 6 and 7 are the low ones already.
+String stepNumber(int semitones, {bool isMinor = false}) {
+  final scale = isMinor ? minorScale : majorScale;
+  final step = scale.indexOf(semitones);
+  if (step >= 0) return '${step + 1}';
+  final majorStep = majorScale.indexOf(semitones);
+  return majorStep >= 0 ? '♯${majorStep + 1}' : '♭${majorScale.indexOf(semitones + 1) + 1}';
 }
 
 /// A step as a known progression asks for it; [isMinor] null accepts major and minor.
 typedef KnownStep = ({int semitones, bool? isMinor});
 
+/// Where a list of all known progressions shows one. The names are the ones in the file.
+enum ProgressionGroup { pop, japanesePop, jazz, gospelSoul, bluesRock }
+
 /// One entry of `assets/config/chord_progressions.json`.
 class KnownProgression {
   const KnownProgression({
     required this.name,
+    required this.group,
     required this.steps,
+    this.hasUsualName = true,
     this.isChain = false,
     this.bars,
   });
 
-  /// The id of its name in the ARB file (`chordProgressionName`).
+  /// Its id: what songs, filters and rules store. With a usual name, the words are in the ARB file
+  /// (`chordProgressionName`). Never change one: the user's rules hold it.
   final String name;
+
+  /// False: a common loop that musicians have no name for. The screen shows only its numbers, and it
+  /// never takes a song away from one with a name.
+  final bool hasUsualName;
+
+  /// The same for all entries with one name. It decides no names, so it is not part of
+  /// `progressionRulesKey`.
+  final ProgressionGroup group;
 
   /// In the order it is usually written. The other starting points are the same loop.
   final List<KnownStep> steps;
@@ -94,11 +115,15 @@ abstract final class KnownProgressions {
 
   static KnownProgression? _progressionOf(Object? entry) {
     if (entry is! Map<String, Object?>) return null;
-    final name = entry['name'];
+    final hasUsualName = entry.containsKey('name');
+    if (hasUsualName && entry.containsKey('id')) return null;
+    final name = entry[hasUsualName ? 'name' : 'id'];
+    final group = ProgressionGroup.values.asNameMap()[entry['group']];
     final steps = entry['steps'];
     final bars = entry['bars'];
     final isChain = entry['isChain'] ?? false;
-    if (name is! String || name.isEmpty || steps is! List<Object?> || isChain is! bool) return null;
+    if (name is! String || name.isEmpty || group == null) return null;
+    if (steps is! List<Object?> || isChain is! bool) return null;
     final known = [for (final step in steps) ?_stepOf(step)];
     if (known.length != steps.length || known.length < 3) return null;
     if (bars != null &&
@@ -109,7 +134,9 @@ abstract final class KnownProgressions {
     }
     return KnownProgression(
       name: name,
+      group: group,
       steps: known,
+      hasUsualName: hasUsualName,
       isChain: isChain,
       bars: (bars as List<Object?>?)?.cast<int>(),
     );

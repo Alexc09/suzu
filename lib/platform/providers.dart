@@ -10,6 +10,7 @@ import 'chord_service.dart';
 import 'contrast_service.dart';
 import 'effects_service.dart';
 import 'file_picker_service.dart';
+import 'library_chords_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
 import 'pigeon_backup_folder_service.dart';
@@ -18,6 +19,7 @@ import 'pigeon_car_service.dart';
 import 'pigeon_chord_service.dart';
 import 'pigeon_contrast_service.dart';
 import 'pigeon_effects_service.dart';
+import 'pigeon_library_chords_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
 import 'pigeon_song_lyrics_service.dart';
@@ -51,7 +53,7 @@ final playerServiceProvider = Provider<PlayerService>((ref) {
 /// with a `FakeSystemService`.
 final systemServiceProvider = Provider<SystemService>((ref) => PigeonSystemService());
 
-/// Android's file picker, for backups, saved tags and playlists.
+/// Android's file picker, for backups and playlists.
 final filePickerServiceProvider = Provider<FilePickerService>((ref) => AndroidFilePickerService());
 
 /// Files in the backup folder. Tests override it with a `FakeBackupFolderService`.
@@ -138,6 +140,13 @@ final screenAwakeServiceProvider = Provider<ScreenAwakeService>(
 /// Works out a song's chords in the background. Tests override it with a `FakeChordService`.
 final chordServiceProvider = Provider<ChordService>((ref) {
   final service = PigeonChordService();
+  ref.onDispose(service.dispose);
+  return service;
+});
+
+/// The chords of all songs. Tests override it with a `FakeLibraryChordsService`.
+final libraryChordsServiceProvider = Provider<LibraryChordsService>((ref) {
+  final service = PigeonLibraryChordsService();
   ref.onDispose(service.dispose);
   return service;
 });

@@ -31,8 +31,6 @@ class ChordColors {
   Color get oddBeat => _onFaint(0.14);
   Color get noChordBeatOutline => _onFaint(0.18);
 
-  /// A name said again at the start of a row.
-  Color get nameAgain => _onMixed(0.88);
   Color get block => _onFaint(0.11);
   Color get noChordOutline => _onFaint(0.24);
   Color get beatMark => _onFaint(0.42);

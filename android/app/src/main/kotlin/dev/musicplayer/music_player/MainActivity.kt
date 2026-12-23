@@ -16,6 +16,9 @@ import dev.musicplayer.music_player.bridge.CarHostApi
 import dev.musicplayer.music_player.bridge.ChordBridge
 import dev.musicplayer.music_player.bridge.ChordEvents
 import dev.musicplayer.music_player.bridge.ChordHostApi
+import dev.musicplayer.music_player.bridge.LibraryChordsBridge
+import dev.musicplayer.music_player.bridge.LibraryChordsEvents
+import dev.musicplayer.music_player.bridge.LibraryChordsHostApi
 import dev.musicplayer.music_player.bridge.ContrastBridge
 import dev.musicplayer.music_player.bridge.ContrastEvents
 import dev.musicplayer.music_player.bridge.ContrastHostApi
@@ -148,6 +151,7 @@ class MainActivity : FlutterActivity() {
     private var effectsBridge: EffectsBridge? = null
     private var trimBridge: TrimBridge? = null
     private var chordBridge: ChordBridge? = null
+    private var libraryChordsBridge: LibraryChordsBridge? = null
     private var songZipBridge: SongZipBridge? = null
     private var contrastBridge: ContrastBridge? = null
 
@@ -271,6 +275,9 @@ class MainActivity : FlutterActivity() {
         val chords = ChordBridge(ChordWork.jobs(applicationContext), ChordEvents(messenger))
         ChordHostApi.setUp(messenger, chords)
         chordBridge = chords
+        val libraryChords = LibraryChordsBridge(applicationContext, LibraryChordsEvents(messenger))
+        LibraryChordsHostApi.setUp(messenger, libraryChords)
+        libraryChordsBridge = libraryChords
         // Songs the app's end broke during a tag save or a trim.
         SongRescueHostApi.setUp(
             messenger,
@@ -372,6 +379,9 @@ class MainActivity : FlutterActivity() {
         ChordHostApi.setUp(messenger, null)
         chordBridge?.close()
         chordBridge = null
+        LibraryChordsHostApi.setUp(messenger, null)
+        libraryChordsBridge?.close()
+        libraryChordsBridge = null
         TrimHostApi.setUp(messenger, null)
         trimBridge?.release()
         trimBridge = null

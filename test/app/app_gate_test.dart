@@ -32,9 +32,11 @@ import 'package:music_player/features/player_bar/song_queue_items.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/search/search_page.dart';
 import 'package:music_player/features/settings/app_settings.dart';
+import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/platform/fake_analysis_job_service.dart';
 import 'package:music_player/platform/fake_chord_service.dart';
 import 'package:music_player/platform/fake_contrast_service.dart';
+import 'package:music_player/platform/fake_library_chords_service.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_system_service.dart';
@@ -85,6 +87,8 @@ class _App {
 
   final FakeChordService chords = FakeChordService();
 
+  final FakeLibraryChordsService libraryChords = FakeLibraryChordsService();
+
   final FakeAutomaticBackupService automaticBackup = FakeAutomaticBackupService();
 
   final FakeContrastService contrast = FakeContrastService();
@@ -109,6 +113,7 @@ class _App {
           contrastServiceProvider.overrideWithValue(contrast),
           carServiceProvider.overrideWithValue(car),
           chordServiceProvider.overrideWithValue(chords),
+          libraryChordsServiceProvider.overrideWithValue(libraryChords),
           automaticBackupServiceProvider.overrideWithValue(automaticBackup),
           playbackSettingsServiceProvider.overrideWithValue(FakePlaybackSettingsService()),
           analysisJobServiceProvider.overrideWithValue(FakeAnalysisJobService()),
@@ -319,6 +324,54 @@ void main() {
     expect(saved!.map((row) => (row.songId, row.model)), [
       for (final songId in songIds) (songId, ChordModel.detailed),
     ]);
+  });
+
+  testWidgets('the run over all songs saves its chords at the start and waits while AI is off', (
+    tester,
+  ) async {
+    final app = _App(isOnboardingFinished: true);
+    await tester.runAsync(
+      () => LibraryRepository(app.db, DateTime.now).setPickedFolders([
+        const PickedFolder(path: musicRoot, relativePath: 'Music/'),
+      ]),
+    );
+    app.libraryChords.pending = [
+      for (final song in [songRecord(1), songRecord(2)])
+        (mediaStoreId: song.mediaStoreId, durationMs: song.durationMs),
+    ];
+    app.libraryChords.finishNext(const SongChords(model: ChordModel.fast, chords: []));
+    await app.pump(tester);
+    Future<int> savedCount() async =>
+        (await tester.runAsync(app.db.select(app.db.songChordResults).get))!.length;
+    // Only after the scan, which takes the database several steps.
+    for (var i = 0; i < 10 && await savedCount() == 0; i++) {
+      await app.settle(tester);
+    }
+    expect(await savedCount(), 1);
+    expect([for (final song in app.libraryChords.pending) song.mediaStoreId], [2]);
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(MusicPlayerApp)));
+    final settings = container.read(appSettingsProvider.notifier);
+    expect(app.libraryChords.isAllowed, isTrue);
+    // The song analysis starts too and its bar never settles: frames one by one.
+    Future<void> change(Future<void> Function() setting) async {
+      await tester.runAsync(setting);
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await change(() => settings.setAnalysisStart(AnalysisStart.now));
+    expect(app.libraryChords.onlyWhileCharging, isFalse);
+    await change(() => settings.setAiEnabled(false));
+    expect(app.libraryChords.isAllowed, isFalse);
+
+    app.libraryChords
+      ..finishNext(const SongChords(model: ChordModel.fast, chords: []))
+      ..send();
+    await change(() async {});
+    expect(find.text('Chords ready for 2 songs'), findsOneWidget);
   });
 
   testWidgets('the chords notification shows the chords in the Now playing that is open', (
