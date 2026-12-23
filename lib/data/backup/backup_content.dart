@@ -5,8 +5,8 @@ import 'backup_document.dart';
 
 /// Whether a backup of [document] (with [analysis] and [chords]) would hold anything of the
 /// user's: playlists, favourites, ratings, plays, tag fixes, pinned labels, chord picks, own
-/// chord progressions, own sounds, song analysis or saved chords. Settings and sound settings alone don't count: a new
-/// app has them too, so a backup of them only would hold nothing the user made.
+/// chord progressions, own sounds, song analysis or saved chords. Settings and sound settings alone
+/// don't count: a new app has them too, so a backup of them only would hold nothing the user made.
 bool holdsUserData(BackupDocument document, {BackupAnalysis? analysis, BackupChords? chords}) =>
     [
       document.playlists,

@@ -242,8 +242,6 @@ class _Reader {
     );
   }
 
-  /// Rules this version does not know are dropped; a smart playlist left with no rule is
-  /// skipped (it would hold every song).
   /// Null for one that only a newer version of the app can read.
   OwnProgression? _ownProgression(Map<String, Object?> e) {
     final id = _string(e, 'id');
@@ -257,6 +255,8 @@ class _Reader {
     );
   }
 
+  /// Rules this version does not know are dropped; a smart playlist left with no rule is
+  /// skipped (it would hold every song).
   BackupSmartPlaylist? _smartPlaylist(Map<String, Object?> e) {
     final rules = e['rules'];
     if (rules is! List) _damaged('smart playlist rules');
