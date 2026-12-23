@@ -12,7 +12,7 @@ import 'progression_steps.dart';
 ///
 /// `progression_names_test.dart` fails when one of them gives its made-up songs other names. The known
 /// progressions and the numbers in tuning.json need nothing: they are part of `progressionRulesKey`.
-const int progressionFinderVersion = 2;
+const int progressionFinderVersion = 3;
 
 /// A part of the song, from its time [start] to [end].
 typedef SongStretch = ({Duration start, Duration end});
