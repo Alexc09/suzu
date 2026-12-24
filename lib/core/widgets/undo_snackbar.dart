@@ -42,7 +42,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBarOn(
 
 /// The app's snackbar with "Undo" for something of the user's that would be lost: it stays
 /// [AppMotion.undoSnackbarVisible] and waits while it is touched, as the Undo after a delete does.
-void showWaitingUndoSnackBar(
+ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showWaitingUndoSnackBar(
   BuildContext context, {
   required String message,
   required VoidCallback onUndo,
@@ -52,7 +52,7 @@ void showWaitingUndoSnackBar(
     message: message,
     action: (label: AppLocalizations.of(context).undo, onPressed: onUndo),
   );
-  shown = showFloatingMessage(
+  return shown = showFloatingMessage(
     ScaffoldMessenger.of(context),
     kind: FloatingMessageKind.snackbar,
     content: UndoCountdown(
