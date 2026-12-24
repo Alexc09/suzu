@@ -30,6 +30,7 @@ import 'pigeon_tag_editor_service.dart';
 import 'pigeon_trim_service.dart';
 import 'player_service.dart';
 import 'screen_awake_service.dart';
+import 'song_file_service.dart';
 import 'song_lyrics_service.dart';
 import 'sound_service.dart';
 import 'song_rescue_service.dart';
@@ -132,6 +133,12 @@ final carServiceProvider = Provider<CarService>((ref) => PigeonCarService());
 
 /// Export › "Playlist and its songs". Tests override it with a `FakeSongZipService`.
 final songZipServiceProvider = Provider<SongZipService>((ref) => PigeonSongZipService());
+
+/// "Save as a song file". Not built for the phone yet, so it fails loudly until it is. Tests
+/// override it with a `FakeSongFileService`.
+final songFileServiceProvider = Provider<SongFileService>(
+  (ref) => throw UnimplementedError('songFileServiceProvider has no phone service yet'),
+);
 
 final screenAwakeServiceProvider = Provider<ScreenAwakeService>(
   (ref) => const WakelockScreenAwakeService(),

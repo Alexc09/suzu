@@ -67,6 +67,8 @@ const _noticeLicences = {
   CreditLicence.bsd3,
   CreditLicence.mpl2,
   CreditLicence.agpl3,
+  CreditLicence.lgpl20,
+  CreditLicence.lgpl21,
 };
 
 void main() {
@@ -108,9 +110,17 @@ void main() {
             l.name,
       ];
       expect(missing, isEmpty);
-      expect([
-        for (final l in result.libraries) l.name,
-      ], containsAll(['whisper.cpp (ggml)', 'Essentia', 'KissFFT', 'libsamplerate', 'Eigen']));
+      expect(
+        [for (final l in result.libraries) l.name],
+        containsAll([
+          'whisper.cpp (ggml)',
+          'Essentia',
+          'KissFFT',
+          'libsamplerate',
+          'Eigen',
+          'LAME',
+        ]),
+      );
     });
 
     test('every licence file exists and is bundled', () {
