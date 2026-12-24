@@ -102,8 +102,10 @@ void main() {
       Future<void> open({int? playing}) async {
         page = VisitedMap(tester, madeUpMap(madeUpCounts));
         await page.show(size: size, textScale: textScale, brightness: brightness, playing: playing);
-        await tester.tapAt(_patch(tester, MapKind('Classical')));
+        // In view at every size, without scrolling.
+        await tester.tapAt(_patch(tester, MapKind('Latin')));
         await page.settle();
+        expect(_inside, findsOneWidget);
       }
 
       await open();
@@ -129,8 +131,6 @@ void main() {
       expect(bar.contains(tester.getCenter(close)), isTrue, reason: 'in the room of the bar');
       expect(find.byTooltip(mapL10n.pause), findsOneWidget);
 
-      // Sideways with the largest text there is room for one cover only.
-      if (others.isEmpty) return;
       final other = find.byKey(ValueKey(others.first));
       await tester.ensureVisible(other);
       await page.settle();

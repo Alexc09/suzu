@@ -1,5 +1,5 @@
 import '../../core/l10n/app_localizations.dart';
-import 'playlist_length.dart';
+import '../../shared/song_lists/playlist_length.dart';
 import 'shown_songs.dart';
 
 /// Under a playlist's name: "22 songs · 1 h 33 min", or "8 of 22 songs · 31 min" while the filter

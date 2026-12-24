@@ -10880,6 +10880,81 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapWalkButton => 'Walk between neighbourhoods';
 
   @override
+  String get mapWalkIntro =>
+      'Tap neighbourhoods in the order you want to visit. You can go back to one later.';
+
+  @override
+  String get mapWalkNoStops => 'No stops yet. Tap a neighbourhood below.';
+
+  @override
+  String mapWalkStopCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stops.',
+      one: '1 stop. Add one more to start.',
+      zero: 'Add 2 stops or more.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapWalkMostStops(int count) {
+    return '$count stops. That is the most a walk can have.';
+  }
+
+  @override
+  String get mapWalkStopsLabel => 'Stops in order';
+
+  @override
+  String mapWalkRemoveStop(int number, String kind) {
+    return 'Remove stop $number, $kind';
+  }
+
+  @override
+  String get mapWalkPlacesLabel => 'Neighbourhoods: tap to add a stop';
+
+  @override
+  String mapWalkAddStop(String kind, String songs) {
+    return 'Add $kind, $songs';
+  }
+
+  @override
+  String mapWalkAddLastStop(String kind) {
+    return 'Add $kind (it is the last stop already)';
+  }
+
+  @override
+  String get mapWalkCancel => 'Cancel';
+
+  @override
+  String get mapWalkStart => 'Start the walk';
+
+  @override
+  String mapWalkCardTitle(String songs, int count) {
+    return '$songs along your walk · $count stops';
+  }
+
+  @override
+  String mapWalkCardMeta(String time, String route) {
+    return '$time · $route';
+  }
+
+  @override
+  String mapWalkRoute(String from, String to) {
+    return '$from → $to';
+  }
+
+  @override
+  String get mapWalkClear => 'Clear the walk';
+
+  @override
+  String get mapWalkSave => 'Save as playlist';
+
+  @override
+  String get mapWalkCleared => 'Walk cleared';
+
+  @override
   String get mapShowAsList => 'Show as a list';
 
   @override

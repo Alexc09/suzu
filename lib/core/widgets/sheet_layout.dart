@@ -55,7 +55,7 @@ class SheetLayout extends StatefulWidget {
   static const double _lowHeight = 240;
 
   /// Above this text size a title and its whole intro can fill the sheet, so they scroll too.
-  static const double _largestPinnedTextScale = 1.3;
+  static const double largestPinnedTextScale = 1.3;
 
   @override
   State<SheetLayout> createState() => _SheetLayoutState();
@@ -85,7 +85,7 @@ class _SheetLayoutState extends State<SheetLayout> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isLow = constraints.maxHeight < lowHeight;
-          final scrollsWhole = isLow || textScale > SheetLayout._largestPinnedTextScale;
+          final scrollsWhole = isLow || textScale > SheetLayout.largestPinnedTextScale;
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
