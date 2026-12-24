@@ -160,6 +160,7 @@ class MainActivity : FlutterActivity() {
     private var songZipBridge: SongZipBridge? = null
     private var songFileBridge: SongFileBridge? = null
     private var contrastBridge: ContrastBridge? = null
+    private var isClosedByApp = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -177,6 +178,18 @@ class MainActivity : FlutterActivity() {
     override fun onStop() {
         AppOnScreen.inThisProcess.onActivityStopped()
         super.onStop()
+    }
+
+    /** Back on a main page. A swipe in the list of recent apps does not come here. */
+    override fun finish() {
+        isClosedByApp = true
+        super.finish()
+    }
+
+    override fun onDestroy() {
+        // A service that only runs for this screen hears nothing of a swipe (`onTaskRemoved`), and ends with it.
+        if (isFinishing && !isClosedByApp) SavedQueueRestoreLink.inThisProcess.isSwipedAway = true
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
