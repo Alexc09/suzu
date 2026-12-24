@@ -27,6 +27,12 @@ class PacedAudioOutputs(context: Context) : ForwardingAudioOutputProvider(AudioT
     /** The loudest sample of every [BLOCK_MS] that was sent, in order. */
     val heard = CopyOnWriteArrayList<Float>()
 
+    /** The same for the sound that has left the speaker, at the volume it had there. */
+    val played = CopyOnWriteArrayList<Float>()
+
+    /** How much sound the output takes ahead. */
+    var bufferUs = BUFFER_US
+
     override fun getAudioOutput(config: AudioOutputProvider.OutputConfig): AudioOutput = PacedOutput(config)
 
     private inner class PacedOutput(private val config: AudioOutputProvider.OutputConfig) : AudioOutput {
@@ -38,6 +44,10 @@ class PacedAudioOutputs(context: Context) : ForwardingAudioOutputProvider(AudioT
         private var playingSinceMs: Long? = null
         private var blockFrames = 0
         private var blockPeak = 0f
+        private var volume = 1f
+
+        /** The blocks still to be played, with the time each ends at. */
+        private val waiting = ArrayDeque<Pair<Long, Float>>()
 
         init {
             check(config.encoding == C.ENCODING_PCM_FLOAT || config.encoding == C.ENCODING_PCM_16BIT)
@@ -59,11 +69,12 @@ class PacedAudioOutputs(context: Context) : ForwardingAudioOutputProvider(AudioT
             val now = SystemClock.elapsedRealtime()
             playedUs = min(writtenUs, playedUs + (now - since) * 1000)
             playingSinceMs = now
+            while (waiting.isNotEmpty() && waiting.first().first <= playedUs) played += waiting.removeFirst().second * volume
             return playedUs
         }
 
         override fun write(buffer: ByteBuffer, accessUnits: Int, presentationTimeUs: Long): Boolean {
-            val room = max(0L, BUFFER_US - (writtenUs - positionUs)) * config.sampleRate / C.MICROS_PER_SECOND
+            val room = max(0L, bufferUs - (writtenUs - positionUs)) * config.sampleRate / C.MICROS_PER_SECOND
             repeat(min(room, (buffer.remaining() / bytesPerFrame).toLong()).toInt()) {
                 repeat(channels) {
                     val sample = if (config.encoding == C.ENCODING_PCM_FLOAT) buffer.float else buffer.short / 32768f
@@ -72,6 +83,7 @@ class PacedAudioOutputs(context: Context) : ForwardingAudioOutputProvider(AudioT
                 writtenFrames++
                 if (++blockFrames == framesPerBlock) {
                     heard += blockPeak
+                    waiting += writtenUs to blockPeak
                     blockFrames = 0
                     blockPeak = 0f
                 }
@@ -82,16 +94,22 @@ class PacedAudioOutputs(context: Context) : ForwardingAudioOutputProvider(AudioT
         override fun flush() {
             writtenFrames = 0
             playedUs = 0
+            waiting.clear()
             if (playingSinceMs != null) playingSinceMs = SystemClock.elapsedRealtime()
         }
 
         override fun stop() = Unit
         override fun release() = Unit
-        override fun setVolume(volume: Float) = Unit
+
+        override fun setVolume(volume: Float) {
+            positionUs // What has played until now had the volume from before.
+            this.volume = volume
+        }
+
         override fun isOffloadedPlayback() = false
         override fun getAudioSessionId() = 1
         override fun getSampleRate() = config.sampleRate
-        override fun getBufferSizeInFrames() = BUFFER_US * config.sampleRate / C.MICROS_PER_SECOND
+        override fun getBufferSizeInFrames() = bufferUs * config.sampleRate / C.MICROS_PER_SECOND
         override fun getPlaybackParameters(): PlaybackParameters = PlaybackParameters.DEFAULT
         override fun isStalled() = false
         override fun addListener(listener: AudioOutput.Listener) = Unit
