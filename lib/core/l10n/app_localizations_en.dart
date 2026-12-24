@@ -10974,4 +10974,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get songFileOpenEffects => 'Open EQ & FX';
+
+  @override
+  String songFileMegabytes(String amount) {
+    return '$amount MB';
+  }
+
+  @override
+  String get songFileChooseFolder => 'Choose a folder';
+
+  @override
+  String get songFileChooseFolderNote => 'On this phone, choose a folder before saving.';
+
+  @override
+  String get songFileOtherSave =>
+      'Another song is being saved. You can save this one when it’s done.';
+
+  @override
+  String songFileKindNotSupported(String type) {
+    return 'This song is a $type file, so it can’t be saved.';
+  }
+
+  @override
+  String get songFileSongNotSupported => 'This song can’t be saved as a new file.';
+
+  @override
+  String get songFileNameHidden => 'File names can’t start with a dot.';
+
+  @override
+  String get songFileNameTooManyBytes => 'This name is too long for a file. Make it shorter.';
+
+  @override
+  String get songFileNoRoomLeft =>
+      'There isn’t enough free room for the file. Free some room, then try again.';
+
+  @override
+  String songFileFolderGone(String folder) {
+    return 'Suzu can’t use that folder any more, so nothing was saved. Tap Try again, then save in $folder or choose another folder.';
+  }
+
+  @override
+  String songFileSongUnreadable(String title) {
+    return '“$title” can’t be read. Check that its file is still on your phone.';
+  }
+
+  @override
+  String get songFileTooLarge =>
+      'The new file would be too large for this storage. Choose a folder on another storage.';
+
+  @override
+  String songFileSavedFolderUnknown(String size) {
+    return 'It’s $size. You can find it in the folder you chose.';
+  }
 }

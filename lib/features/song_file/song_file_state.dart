@@ -92,7 +92,7 @@ class SongFileFailed extends SongFilePhase {
   final SongFileProblem problem;
 
   /// Whether Try again saves at once. Else it goes back to the form, because the folder is
-  /// another one now, or it is not known what was asked for.
+  /// another one now or has to be, or it is not known what was asked for.
   final bool triesAgainAtOnce;
 }
 

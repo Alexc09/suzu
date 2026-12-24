@@ -9,7 +9,7 @@ class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
     required this.icon,
-    required this.title,
+    this.title,
     this.message,
     this.actions = const [],
     this.padding = defaultPadding,
@@ -20,7 +20,9 @@ class EmptyState extends StatelessWidget {
   });
 
   final IconData icon;
-  final String title;
+
+  /// Null when the sheet's own title says it.
+  final String? title;
   final String? message;
   final List<Widget> actions;
 
@@ -58,16 +60,17 @@ class EmptyState extends StatelessWidget {
         children: [
           Icon(icon, size: _iconSize, color: colors.primary),
           const SizedBox(height: 12),
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: context.appText.emptyStateTitle.copyWith(color: colors.onSurface),
+          if (title != null)
+            Semantics(
+              header: true,
+              child: Text(
+                title!,
+                textAlign: TextAlign.center,
+                style: context.appText.emptyStateTitle.copyWith(color: colors.onSurface),
+              ),
             ),
-          ),
           if (message != null) ...[
-            const SizedBox(height: 8),
+            if (title != null) const SizedBox(height: 8),
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: messageMaxWidth),
               child: Text(
