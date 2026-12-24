@@ -10785,6 +10785,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapKindLineLoudRock => 'Guitars, drums and strong voices';
 
   @override
+  String get mapListIntro =>
+      'The map in words: each kind of music with its songs, biggest first. Songs in one kind sound alike.';
+
+  @override
+  String mapListKindMeta(String songs, String line) {
+    return '$songs · $line';
+  }
+
+  @override
+  String mapListPlayKind(String kind) {
+    return 'Play $kind';
+  }
+
+  @override
+  String mapListShowAll(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Show all $countString songs';
+  }
+
+  @override
+  String mapListShowAllLabel(int count, String kind) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Show all $countString songs, $kind';
+  }
+
+  @override
+  String get mapListShowFewer => 'Show fewer';
+
+  @override
+  String mapListShowFewerLabel(String kind) {
+    return 'Show fewer, $kind';
+  }
+
+  @override
+  String get mapListNotYet => 'Not on the map yet';
+
+  @override
+  String get mapListNotYetLine => 'They join as soon as they are analysed';
+
+  @override
+  String mapListMixes(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Long mixes aren’t on the map ($countString): the songs in one file sound too different to place.';
+  }
+
+  @override
   String mapKindPlayingFrom(String kind) {
     return 'Music map · $kind';
   }
@@ -10897,16 +10949,6 @@ class AppLocalizationsEn extends AppLocalizations {
     final String countString = countNumberFormat.format(count);
 
     return 'And $countString more: show all songs as a list';
-  }
-
-  @override
-  String mapListKindMeta(String songs, String line) {
-    return '$songs · $line';
-  }
-
-  @override
-  String mapListPlayKind(String kind) {
-    return 'Play $kind';
   }
 
   @override

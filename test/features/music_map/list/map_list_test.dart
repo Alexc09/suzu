@@ -1,0 +1,452 @@
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations_en.dart';
+import 'package:music_player/core/selection/song_selection.dart';
+import 'package:music_player/core/widgets/app_top_bar.dart';
+import 'package:music_player/core/widgets/page_bar.dart';
+import 'package:music_player/core/widgets/song_row.dart';
+import 'package:music_player/data/music_map/map_kind.dart';
+import 'package:music_player/data/music_map/music_map.dart';
+import 'package:music_player/data/queries/library_song.dart';
+import 'package:music_player/features/music_map/list/map_kind_line.dart';
+import 'package:music_player/features/music_map/list/map_list_parts.dart';
+import 'package:music_player/features/music_map/list/map_list_place.dart';
+import 'package:music_player/features/music_map/list/map_list_view.dart';
+import 'package:music_player/features/music_map/map_kind_names.dart';
+import 'package:music_player/platform/artwork_cache.dart';
+import 'package:music_player/platform/now_playing_song.dart';
+import 'package:music_player/shared/song_lists/library_songs.dart';
+
+import '../../../core/ui_test_kit.dart';
+import '../town/town_test_kit.dart';
+
+/// Give a folder to look at the pictures: `--dart-define=MAP_PICTURES=<folder>`.
+const _pictureFolder = String.fromEnvironment('MAP_PICTURES');
+
+final _l10n = AppLocalizationsEn();
+
+const _firstWords = ['Paper', 'Quiet', 'Silver', 'Northern', 'Hollow', 'Amber', 'Distant'];
+const _lastWords = ['Lanterns', 'Harbour', 'Orbit', 'Garden', 'Signal', 'Rain'];
+const _artists = ['Night Bus', 'The Tin Kites', 'Mara Fell', 'Low Tide Club'];
+
+String _titleOf(int id) =>
+    '${_firstWords[id % _firstWords.length]} ${_lastWords[id % _lastWords.length]} $id';
+
+LibrarySong _song(int id) => LibrarySong(
+  id: id,
+  mediaStoreId: id,
+  title: _titleOf(id),
+  artist: _artists[id % _artists.length],
+  album: 'Made-up album',
+  relativePath: 'Music/',
+  durationMs: 180000 + id * 1000 % 90000,
+  dateAddedSec: id,
+);
+
+MusicMap _map(Map<MapKind, List<int>> kinds, {List<int> notYet = const [], int mixes = 0}) =>
+    MusicMap(
+      songIdsByKind: kinds,
+      notYetSongIds: notYet,
+      mixSongIds: [for (var i = 0; i < mixes; i++) 900000 + i],
+    );
+
+List<int> _ids(int first, int count) => [for (var i = 0; i < count; i++) first + i];
+
+/// Jazz 6 songs (100…), ballads 30 (200…), piano 2 (300…), 7 songs not analysed (400…), 3 mixes.
+final _small = _map(
+  {
+    MapKind.calmPiano: _ids(300, 2),
+    MapKind.softBallads: _ids(200, 30),
+    MapKind.jazzAndAcoustic: _ids(100, 6),
+  },
+  notYet: _ids(400, 7),
+  mixes: 3,
+);
+
+final _big = MusicMap(
+  songIdsByKind: mapWith(madeUpCounts).songIdsByKind,
+  notYetSongIds: _ids(10000, 423),
+  mixSongIds: _ids(20000, 15),
+);
+
+const _statusBar = 24.0;
+const _shellBars = 140.0;
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  late ValueNotifier<MusicMap> map;
+  late List<(MapKind, List<int>)> playedKinds;
+  late List<(MapKind?, List<int>, int)> playedSongs;
+  late List<int> menus;
+
+  Future<void> pumpList(
+    WidgetTester tester,
+    MusicMap shown, {
+    MapListPlace? openAt,
+    Size size = const Size(411, 800),
+    double textScale = 1,
+    Brightness brightness = Brightness.light,
+    int? nowPlaying,
+  }) async {
+    const pixelRatio = 3.0;
+    usePhoneWindow(tester, size: size, pixelRatio: pixelRatio);
+    tester.view.padding = const FakeViewPadding(
+      top: _statusBar * pixelRatio,
+      bottom: _shellBars * pixelRatio,
+    );
+    map = ValueNotifier(shown);
+    addTearDown(map.dispose);
+    playedKinds = [];
+    playedSongs = [];
+    menus = [];
+    final songs = [
+      for (final ids in [...shown.songIdsByKind.values, shown.notYetSongIds])
+        for (final id in ids) _song(id),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          librarySongsProvider.overrideWith((ref) => Stream.value(songs)),
+          nowPlayingSongProvider.overrideWith(
+            (ref) => Stream.value((songId: nowPlaying, isPlaying: false)),
+          ),
+          artworkProvider.overrideWith((ref, request) async => null),
+        ],
+        child: RepaintBoundary(
+          child: themedApp(
+            PageScaffold(
+              title: _l10n.mapTitle,
+              body: ValueListenableBuilder(
+                valueListenable: map,
+                builder: (context, map, _) => MapListView(
+                  map: map,
+                  openAt: openAt,
+                  onPlayKind: (kind, songIds) => playedKinds.add((kind, songIds)),
+                  onPlaySong: (kind, songIds, index) => playedSongs.add((kind, songIds, index)),
+                  onSongMenu: (rowContext, song) => menus.add(song.id),
+                ),
+              ),
+            ),
+            textScale: textScale,
+            brightness: brightness,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+  }
+
+  ScrollPosition position(WidgetTester tester) =>
+      tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+
+  /// Scrolls down until [finder] stands between the bars.
+  Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+    const step = 300.0;
+    final height = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    bool isClear() =>
+        finder.evaluate().isNotEmpty && tester.getBottomLeft(finder).dy < height - _shellBars;
+    while (!isClear()) {
+      final list = position(tester);
+      if (list.pixels >= list.maxScrollExtent) fail('$finder is not in the list');
+      list.jumpTo(math.min(list.pixels + step, list.maxScrollExtent));
+      await tester.pump();
+    }
+  }
+
+  SongSelectionState selection(WidgetTester tester) => ProviderScope.containerOf(
+    tester.element(find.byType(MapListView)),
+  ).read(songSelectionProvider);
+
+  /// What the list says from top to bottom: headings, song ids and buttons.
+  Future<List<Object>> readAll(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(411, 12000) * 3;
+    await tester.pump();
+    final found = <(double, Object)>[
+      for (final e in find.byType(MapListHeading).evaluate())
+        (tester.getTopLeft(find.byWidget(e.widget)).dy, (e.widget as MapListHeading).place),
+      for (final e in find.byType(SongRow).evaluate())
+        (tester.getTopLeft(find.byWidget(e.widget)).dy, (e.widget as SongRow).songId!),
+      for (final e in find.byType(MapListMoreButton).evaluate())
+        (tester.getTopLeft(find.byWidget(e.widget)).dy, 'button'),
+      for (final e in find.byType(MapListMixesLine).evaluate())
+        (tester.getTopLeft(find.byWidget(e.widget)).dy, 'mixes'),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final (_, what) in found) what];
+  }
+
+  testWidgets('sections, biggest first, four songs each; then not yet; then the mixes', (
+    tester,
+  ) async {
+    await pumpList(tester, _small);
+    expect(await readAll(tester), [
+      const MapListKind(MapKind.softBallads), 200, 201, 202, 203, 'button', //
+      const MapListKind(MapKind.jazzAndAcoustic), 100, 101, 102, 103, 'button',
+      const MapListKind(MapKind.calmPiano), 300, 301,
+      const MapListNotYet(), 400, 401, 402, 403, 'button',
+      'mixes',
+    ]);
+    expect(find.text('30 songs · Slow songs with singing'), findsOneWidget);
+    expect(find.text('2 songs · Slow, quiet pieces, mostly piano'), findsOneWidget);
+    expect(find.text('Show all 30 songs'), findsOneWidget);
+    expect(find.text('Show all 7 songs'), findsOneWidget);
+    expect(find.textContaining('(3)'), findsOneWidget);
+  });
+
+  testWidgets('everything analysed, no mixes: only neighbourhoods', (tester) async {
+    await pumpList(tester, _map({MapKind.loudRock: _ids(1, 4)}));
+    expect(await readAll(tester), [const MapListKind(MapKind.loudRock), 1, 2, 3, 4]);
+  });
+
+  testWidgets('"Show all" opens in place, "Show fewer" goes back to the heading', (tester) async {
+    await pumpList(tester, _small);
+    final heading = find.byWidgetPredicate(
+      (w) => w is MapListHeading && w.place == const MapListKind(MapKind.softBallads),
+    );
+    final headingTop = tester.getTopLeft(heading).dy;
+    await tester.tap(find.text('Show all 30 songs'));
+    await tester.pump();
+    expect(tester.getTopLeft(heading).dy, headingTop);
+    expect(find.text(_titleOf(204)), findsOneWidget);
+    await scrollTo(tester, find.text('Show fewer'));
+    expect(heading, findsNothing);
+    await tester.tap(find.text('Show fewer'));
+    await tester.pump();
+    final bar = tester.getBottomLeft(find.byType(PageBar)).dy + AppTopBar.veilOverhang;
+    expect(tester.getTopLeft(heading).dy, moreOrLessEquals(bar, epsilon: 1));
+    expect(find.text(_titleOf(204)), findsNothing);
+    expect(find.text('Show all 30 songs'), findsOneWidget);
+  });
+
+  testWidgets('"Show fewer" in the last section never leaves the list scrolled too far', (
+    tester,
+  ) async {
+    await pumpList(tester, _small);
+    await scrollTo(tester, find.text('Show all 7 songs'));
+    await tester.tap(find.text('Show all 7 songs'));
+    await tester.pump();
+    await scrollTo(tester, find.text('Show fewer'));
+    await tester.tap(find.text('Show fewer'));
+    await tester.pumpAndSettle();
+    expect(position(tester).pixels, lessThanOrEqualTo(position(tester).maxScrollExtent));
+    expect(find.text(_titleOf(400)), findsOneWidget);
+  });
+
+  group('opens at', () {
+    for (final (name, place, last) in [
+      ('the first neighbourhood', const MapListKind(MapKind.softBallads), 140),
+      ('one in the middle', const MapListKind(MapKind.danceBeats), 64),
+      ('the smallest', const MapListKind(MapKind.stringsAndOrchestra), 24),
+      ('"Not on the map yet"', const MapListNotYet(), 423),
+    ]) {
+      for (final textScale in [1.0, 2.0]) {
+        testWidgets('$name, all its songs shown, text $textScale', (tester) async {
+          await pumpList(tester, _big, openAt: place, textScale: textScale);
+          final heading = find.byWidgetPredicate((w) => w is MapListHeading && w.place == place);
+          final bar = tester.getBottomLeft(find.byType(PageBar)).dy + AppTopBar.veilOverhang;
+          final top = tester.getTopLeft(heading).dy;
+          expect(top, moreOrLessEquals(bar, epsilon: 1));
+          expect(tester.widget<Opacity>(find.byType(Opacity).first).opacity, 1);
+          final ids = place is MapListKind ? _big.songIdsOf(place.kind) : _big.notYetSongIds;
+          expect(ids, hasLength(last));
+          await scrollTo(tester, find.text('Show fewer'));
+          expect(find.text(_titleOf(ids.last)), findsOneWidget);
+        });
+      }
+    }
+
+    testWidgets('a neighbourhood that is empty by now: the top', (tester) async {
+      await pumpList(tester, _small, openAt: const MapListKind(MapKind.loudRock));
+      expect(find.text(_l10n.mapListIntro).hitTestable(), findsOneWidget);
+    });
+  });
+
+  testWidgets('Play and a tapped song give all songs of the kind, in the map\'s order', (
+    tester,
+  ) async {
+    final backwards = _ids(1, 9).reversed.toList();
+    await pumpList(tester, _map({MapKind.brightPop: backwards}, notYet: _ids(50, 6)));
+    await tester.tap(find.byTooltip('Play Bright pop'));
+    final (playedKind, playedIds) = playedKinds.single;
+    expect(playedKind, MapKind.brightPop);
+    expect(playedIds, backwards);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text(_titleOf(backwards[2])));
+    await tester.pump(const Duration(seconds: 1));
+    await scrollTo(tester, find.text(_titleOf(51)));
+    await tester.tap(find.text(_titleOf(51)));
+    expect(
+      [for (final (kind, _, index) in playedSongs) (kind, index)],
+      [(MapKind.brightPop, 2), (null, 1)],
+    );
+    expect([for (final (_, songIds, _) in playedSongs) songIds], [backwards, _ids(50, 6)]);
+  });
+
+  testWidgets('selection and the menu work over section borders', (tester) async {
+    await pumpList(tester, _small);
+    await tester.tap(find.byTooltip(_l10n.songMoreFor(_titleOf(203))));
+    expect(menus, [203]);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.longPress(find.text(_titleOf(203)));
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.text(_titleOf(100)));
+    await tester.tap(find.text(_titleOf(100)));
+    await tester.pumpAndSettle();
+    expect(selection(tester).selectedIds, [203, 100]);
+    expect(playedSongs, isEmpty);
+    // Select all takes what the page shows, never the songs behind "Show all".
+    final shown = [..._ids(200, 4), ..._ids(100, 4), 300, 301, ..._ids(400, 4)];
+    expect(selection(tester).listSongIds, shown);
+    await tester.scrollUntilVisible(
+      find.text('Show all 30 songs'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Show all 30 songs'));
+    await tester.pumpAndSettle();
+    expect(selection(tester).listSongIds, [..._ids(200, 30), ...shown.skip(4)]);
+    expect(selection(tester).selectedIds, [203, 100]);
+  });
+
+  testWidgets('a song that moves to another kind, and the order stays while the list is open', (
+    tester,
+  ) async {
+    await pumpList(tester, _small);
+    await tester.tap(find.text('Show all 30 songs'));
+    await tester.pump();
+    // Song 200 moves to jazz, which gets bigger than the ballads; loud rock is new.
+    map.value = _map({
+      MapKind.softBallads: _ids(201, 3),
+      MapKind.jazzAndAcoustic: [200, ..._ids(100, 6)],
+      MapKind.loudRock: _ids(204, 26),
+    });
+    await tester.pump();
+    expect(await readAll(tester), [
+      const MapListKind(MapKind.softBallads), 201, 202, 203, //
+      const MapListKind(MapKind.jazzAndAcoustic), 200, 100, 101, 102, 'button',
+      const MapListKind(MapKind.loudRock), 204, 205, 206, 207, 'button',
+    ]);
+    // The ballads come back: still first, and still open.
+    map.value = _small;
+    await tester.pump();
+    final all = await readAll(tester);
+    expect(all.take(31), [const MapListKind(MapKind.softBallads), ..._ids(200, 30)]);
+  });
+
+  testWidgets('5,000 songs shown build only the rows on screen', (tester) async {
+    final big = _map({MapKind.softBallads: _ids(1, 4000), MapKind.loudRock: _ids(5001, 1000)});
+    await pumpList(tester, big, openAt: const MapListKind(MapKind.loudRock));
+    expect(find.byType(SongRow, skipOffstage: false).evaluate().length, lessThan(30));
+    position(tester).jumpTo(0);
+    await tester.pump();
+    await tester.tap(find.text('Show all 4,000 songs'));
+    await tester.pump();
+    expect(find.byType(SongRow, skipOffstage: false).evaluate().length, lessThan(30));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -5000));
+    await tester.pump();
+    expect(find.byType(SongRow, skipOffstage: false).evaluate().length, lessThan(30));
+    expect(selection(tester).isActive, isFalse);
+  });
+
+  testWidgets('the song playing is marked', (tester) async {
+    await pumpList(tester, _small, nowPlaying: 201);
+    final marked = tester.widgetList<SongRow>(find.byType(SongRow)).where((r) => r.isNowPlaying);
+    expect(marked.map((r) => r.songId), [201]);
+  });
+
+  testWidgets('200% text on a small phone: nothing overflows, everything can be tapped', (
+    tester,
+  ) async {
+    await pumpList(tester, _big, size: const Size(360, 640), textScale: 2);
+    for (var i = 0; i < 40; i++) {
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      for (final button in find.byType(MapListMoreButton).evaluate()) {
+        final text = find.descendant(of: find.byWidget(button.widget), matching: find.byType(Text));
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: text, matching: find.byType(RichText)),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse);
+      }
+    }
+    expect(find.byType(MapListMixesLine).hitTestable(), findsOneWidget);
+    position(tester).jumpTo(0);
+    await tester.pump();
+    await expectAccessibleTapTargets(tester);
+  });
+
+  testWidgets('screen readers get headings and buttons that say which songs they mean', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpList(tester, _small);
+    expect(
+      tester.getSemantics(find.text('Soft ballads')),
+      isSemantics(isHeader: true, label: 'Soft ballads\n30 songs · Slow songs with singing'),
+    );
+    expect(find.bySemanticsLabel('Show all 30 songs, Soft ballads'), findsOneWidget);
+    expect(find.bySemanticsLabel('Show all 30 songs'), findsNothing);
+    expect(
+      tester.getSemantics(find.byTooltip('Play Soft ballads')),
+      isSemantics(isButton: true, tooltip: 'Play Soft ballads', hasTapAction: true),
+    );
+    tester.semantics.tap(find.semantics.byLabel('Show all 30 songs, Soft ballads'));
+    await tester.pump();
+    expect(find.text(_titleOf(204)), findsOneWidget);
+    handle.dispose();
+  });
+
+  test('every kind has its own line, and no line names a country\'s pop', () {
+    final lines = {for (final kind in MapKind.values) kind: mapKindLine(_l10n, kind)};
+    expect(lines.values.toSet(), hasLength(MapKind.values.length));
+    expect(lines[MapKind.brightPop], 'Lively, cheerful songs');
+    expect(lines[MapKind.danceBeats], contains('hip hop'));
+    for (final MapEntry(key: kind, value: line) in lines.entries) {
+      expect(line, isNot(contains('-pop')), reason: mapKindName(_l10n, kind));
+    }
+  });
+
+  group('pictures', () {
+    for (final variant in themeVariants) {
+      for (final (name, openAt) in [
+        ('top', null),
+        ('at-not-yet', const MapListNotYet()),
+        ('at-jazz', const MapListKind(MapKind.jazzAndAcoustic)),
+      ]) {
+        testWidgets('$name ${variant.name}', (tester) async {
+          await pumpList(
+            tester,
+            _big,
+            openAt: openAt,
+            textScale: variant.textScale,
+            brightness: variant.brightness,
+            nowPlaying: openAt == null ? _big.songIdsOf(MapKind.softBallads)[1] : null,
+          );
+          // The bar's veil fades in after the jump.
+          await tester.pump(const Duration(seconds: 1));
+          final page = tester.renderObject<RenderRepaintBoundary>(
+            find
+                .ancestor(of: find.byType(MaterialApp), matching: find.byType(RepaintBoundary))
+                .first,
+          );
+          await tester.runAsync(() async {
+            final image = await page.toImage(pixelRatio: 3);
+            final png = await image.toByteData(format: ui.ImageByteFormat.png);
+            File('$_pictureFolder/$name-${variant.name.replaceAll(RegExp('[ %]+'), '-')}.png')
+              ..parent.createSync(recursive: true)
+              ..writeAsBytesSync(png!.buffer.asUint8List());
+          });
+        });
+      }
+    }
+  }, skip: _pictureFolder.isEmpty);
+}

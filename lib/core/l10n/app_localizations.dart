@@ -14804,6 +14804,66 @@ abstract class AppLocalizations {
   /// **'Guitars, drums and strong voices'**
   String get mapKindLineLoudRock;
 
+  /// Music map as a list: the text above the kinds.
+  ///
+  /// In en, this message translates to:
+  /// **'The map in words: each kind of music with its songs, biggest first. Songs in one kind sound alike.'**
+  String get mapListIntro;
+
+  /// Under a heading of the list: mapSongs, then what is in it.
+  ///
+  /// In en, this message translates to:
+  /// **'{songs} · {line}'**
+  String mapListKindMeta(String songs, String line);
+
+  /// Screen reader name and tooltip of the round Play button of one kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {kind}'**
+  String mapListPlayKind(String kind);
+
+  /// Button under the first songs of a kind. There are always more than one.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} songs'**
+  String mapListShowAll(int count);
+
+  /// Screen reader name of mapListShowAll. It must begin with the same words.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} songs, {kind}'**
+  String mapListShowAllLabel(int count, String kind);
+
+  /// Button under all the songs of a kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get mapListShowFewer;
+
+  /// Screen reader name of mapListShowFewer. It must begin with the same words.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer, {kind}'**
+  String mapListShowFewerLabel(String kind);
+
+  /// Heading of the songs that are not analysed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on the map yet'**
+  String get mapListNotYet;
+
+  /// Under mapListNotYet, after the number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'They join as soon as they are analysed'**
+  String get mapListNotYetLine;
+
+  /// The last line of the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Long mixes aren’t on the map ({count}): the songs in one file sound too different to place.'**
+  String mapListMixes(int count);
+
   /// Now playing, Playing from: a neighbourhood of the music map.
   ///
   /// In en, this message translates to:
@@ -14935,18 +14995,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'And {count} more: show all songs as a list'**
   String mapMoreSongsLabel(int count);
-
-  /// Under a heading of the list: mapSongs, then what is in it.
-  ///
-  /// In en, this message translates to:
-  /// **'{songs} · {line}'**
-  String mapListKindMeta(String songs, String line);
-
-  /// Screen reader name and tooltip of the round Play button of one kind.
-  ///
-  /// In en, this message translates to:
-  /// **'Play {kind}'**
-  String mapListPlayKind(String kind);
 
   /// Music map, inside a neighbourhood: the arrow beside its name.
   ///
