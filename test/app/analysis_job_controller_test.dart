@@ -247,15 +247,15 @@ void main() {
     final c = controller();
     await c.start();
     await c.apply(AnalysisWish.now);
-    job.finishNext();
-    job.finishNext();
-    await settle();
-    expect(await phoneRows(), 0, reason: 'fewer than a batch waits');
-    expect(c.current.analysedCount, 2, reason: 'the count still moves per song');
-    job.finishNext();
-    await settle();
-    expect(await phoneRows(), 3);
-    expect(savedBatches, 1);
+    final saved = <int>[];
+    for (var done = 1; done <= 7; done++) {
+      job.finishNext();
+      await settle();
+      saved.add(await phoneRows());
+      expect(c.current.analysedCount, done, reason: 'the count still moves per song');
+    }
+    expect(saved, [1, 2, 2, 4, 4, 4, 7], reason: 'the first songs at once, then up to a batch');
+    expect(savedBatches, 4);
     expect(job.takeCalls, everyElement(batchSize));
     final row = (await db.analysisQueries.analysisFor(songIds[0]))!;
     expect(row.source, AnalysisSource.phone);
@@ -403,18 +403,16 @@ void main() {
     );
     await c.start();
     await c.apply(AnalysisWish.now);
-    for (var i = 0; i < batchSize; i++) {
-      job.finishNext();
-    }
+    job.finishNext();
     await settle();
     expect(await phoneRows(), 0);
-    expect(job.waitingResults.keys, [101, 102, 103], reason: 'not confirmed');
+    expect(job.waitingResults.keys, [101], reason: 'not confirmed');
     expect(savedBatches, 0);
 
     job.finishNext();
     await settle();
-    expect(await phoneRows(), 3, reason: 'the next status change saves them');
-    expect(job.waitingResults.keys, [104], reason: 'less than a batch');
+    expect(await phoneRows(), 2, reason: 'the next status change saves them');
+    expect(job.waitingResults, isEmpty);
     expect(savedBatches, 1);
     await c.dispose();
   });

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -110,6 +111,15 @@ void main() {
     return ids;
   }
 
+  /// Two songs that are analysed already: then the first result waits for a second one.
+  final analysed = [scannedSong(8), scannedSong(9)];
+  Future<List<int>> startAfterTwoSongs() async {
+    for (final id in await seedSongs(db, analysed)) {
+      await seedAnalysis(db, id, embedding: axisEmbedding(0, Random(1)));
+    }
+    return start();
+  }
+
   /// What the songs table's change does in the app, then every song that waits.
   Future<void> analyseTheRest() async {
     await controller.songsChanged();
@@ -168,7 +178,7 @@ void main() {
   for (final isTrimmedFirst in [true, false]) {
     test('a song trimmed ${isTrimmedFirst ? 'before' : 'after'} its result is saved is measured '
         'again', () async {
-      final ids = await start();
+      final ids = await startAfterTwoSongs();
       job.finishNext();
       if (!isTrimmedFirst) job.finishNext();
       await settle();
@@ -193,10 +203,11 @@ void main() {
   }
 
   test('a result that waits while its song is replaced is not saved for the new song', () async {
-    final ids = await start();
+    final ids = await startAfterTwoSongs();
     job.finishNext();
     await settle();
-    await library().applyScan([replaced, scannedSong(2)]);
+    expect(job.waitingResults, isNotEmpty);
+    await library().applyScan([replaced, scannedSong(2), ...analysed]);
     expect(job.waitingResults, isEmpty);
     job.results[1] = phoneResult('Rock---Indie Rock');
     await analyseTheRest();
@@ -218,13 +229,15 @@ void main() {
   });
 
   test('a waiting result is not saved for another song that got its media store id', () async {
-    final ids = await start();
+    final ids = await startAfterTwoSongs();
     job.finishNext();
     await settle();
+    expect(job.waitingResults, isNotEmpty);
     // Android numbered the songs again: song 2 has the id of song 1.
     await library().applyScan([
       scannedSong(2, fileName: 'song 1.mp3', title: 'Song 1'),
       scannedSong(1, fileName: 'song 2.mp3', title: 'Song 2'),
+      ...analysed,
     ]);
     expect(job.waitingResults, isEmpty);
     expect(await db.analysisQueries.analysisFor(ids[1]), isNull);

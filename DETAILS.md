@@ -112,7 +112,8 @@ If a file declares a wrong length, the song is decoded a second time with the re
 (`AnalysisJobScheduler.kt`). It runs one song at a time. The model runs use 2 threads (`JOB_INTRA_OP_THREADS`),
 Whisper uses 2 threads (`JOB_WHISPER_THREADS`), and tempo and key run on a third thread, so playback keeps room.
 On battery the threads run at background priority. Results are saved 20 songs at a time (`analysis.saveBatchSongCount`),
-so the labels, mixes and Home update in steps. Results that waited while the app was closed
+so the labels, mixes and Home update in steps. The first steps of a new library are smaller (1, 1, 2, 4, 8 … songs), so its
+first styles show at once. Results that waited while the app was closed
 are saved after the scan at its start, as Android may have given the songs other ids. The job's state is kept in a private `SharedPreferences` file.
 A song that fails is not tried again until the app is updated or its file changes. Two kinds are also tried once more
 after each app start: a song whose file could not be opened (an SD card that was out), and a song in which Android finds
