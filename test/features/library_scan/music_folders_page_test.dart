@@ -110,6 +110,15 @@ void main() {
     });
   }
 
+  testWidgets('with a single folder the page does not say "all"', (tester) async {
+    library = FakeLibraryService(songs: [songRecord(1)], isPermissionGranted: true);
+    await saveAllFolders(tester);
+    await tester.pumpWidget(settingsWithFolders());
+    await tester.tap(find.text('Open Music folders'));
+    await tester.pumpAndSettle();
+    expect(find.text('From 1 folder.'), findsOneWidget);
+  });
+
   testWidgets('8 folders show until "Show all"; unticking one offers a rescan at the bottom', (
     tester,
   ) async {

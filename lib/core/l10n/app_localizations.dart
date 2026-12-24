@@ -1577,7 +1577,7 @@ abstract class AppLocalizations {
   /// No description provided for @libraryScanSummaryAll.
   ///
   /// In en, this message translates to:
-  /// **'From all {count, plural, =1{1 folder} other{{count} folders}}. Untick a folder to leave its songs out.'**
+  /// **'{count, plural, =1{From 1 folder.} other{From all {count} folders. Untick a folder to leave its songs out.}}'**
   String libraryScanSummaryAll(int count);
 
   /// No description provided for @libraryScanSummarySkipped.

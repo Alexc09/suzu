@@ -352,7 +352,7 @@
   "libraryScanFoldersPageTitle": "Music folders",
   "libraryScanSummaryLabel": "{count, plural, =1{song in your library} other{songs in your library}}",
   "@libraryScanSummaryLabel": { "description": "Under the big number on the Music folders page.", "placeholders": { "count": { "type": "int" } } },
-  "libraryScanSummaryAll": "From all {count, plural, =1{1 folder} other{{count} folders}}. Untick a folder to leave its songs out.",
+  "libraryScanSummaryAll": "{count, plural, =1{From 1 folder.} other{From all {count} folders. Untick a folder to leave its songs out.}}",
   "@libraryScanSummaryAll": { "placeholders": { "count": { "type": "int" } } },
   "libraryScanSummarySkipped": "Skipped: {folderCount, plural, =1{1 folder} other{{folderCount} folders}} with {songCount, plural, =1{1 song} other{{songCount} songs}}. {folderCount, plural, =1{Its songs stay} other{Their songs stay}} out of the app, but are not deleted.",
   "@libraryScanSummarySkipped": { "placeholders": { "folderCount": { "type": "int" }, "songCount": { "type": "int" } } },
