@@ -7,6 +7,7 @@ import '../../../core/theme/map_colors.dart';
 import '../layout/town_layout.dart';
 import 'house_shape.dart';
 import 'town_scene.dart';
+import 'town_walk.dart';
 
 const _roadWidth = 11.0;
 const _roadLineWidth = 1.5;
@@ -61,12 +62,16 @@ class GrassPainter extends CustomPainter {
 }
 
 /// Everything in the town that stands still but the signs: roads, trees, patches and houses. Put it
-/// in a `RepaintBoundary`: then it is painted again only for another scene (size, data) or theme.
+/// in a `RepaintBoundary`: then it is painted again only for another scene (size, data), walk or
+/// theme.
 class TownPainter extends CustomPainter {
-  const TownPainter({required this.scene, required this.colors});
+  const TownPainter({required this.scene, required this.colors, this.walk});
 
   final TownScene scene;
   final MapColors colors;
+
+  /// The neighbourhoods off this walk are left to an [OffWalkPainter].
+  final TownWalk? walk;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -74,13 +79,7 @@ class TownPainter extends CustomPainter {
     for (final tree in scene.layout.trees) {
       paintTree(canvas, tree, color: colors.tree, shade: colors.shade);
     }
-    for (final neighbourhood in scene.neighbourhoods) {
-      final own = colors.ofGenre(neighbourhood.kind.genre, shade: neighbourhood.shade);
-      _paintGround(canvas, neighbourhood.place, own);
-      for (final house in neighbourhood.houses) {
-        _paintHouse(canvas, house, own);
-      }
-    }
+    _paintNeighbourhoods(canvas, walk?.onWalk ?? scene.neighbourhoods, colors);
   }
 
   void _paintRoads(Canvas canvas) {
@@ -108,59 +107,86 @@ class TownPainter extends CustomPainter {
     stroke(line, colors.roadLine, _roadLineWidth);
   }
 
-  void _paintGround(Canvas canvas, TownPlace place, NeighbourhoodColors own) {
-    Offset at(Offset p) => place.centre + p.scale(place.radius, place.radiusY);
-    final start = at(place.shape.start);
-    final ground = Path()..moveTo(start.dx, start.dy);
-    for (final curve in place.shape.curves) {
-      final (c1, c2, end) = (at(curve.control1), at(curve.control2), at(curve.end));
-      ground.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, end.dx, end.dy);
-    }
-    ground.close();
-    _fillAndEdge(canvas, ground, own.ground, own.groundEdge, _groundEdgeWidth);
-    final square = place.square;
-    _fillAndEdge(canvas, Path()..addOval(square), own.square, own.squareEdge, _squareEdgeWidth);
-    canvas.drawCircle(
-      square.center,
-      math.min(square.width, square.height) * _fountainShare,
-      Paint()..color = colors.fountain,
-    );
-  }
-
-  void _fillAndEdge(Canvas canvas, Path path, Color fill, Color edge, double edgeWidth) => canvas
-    ..drawPath(path, Paint()..color = fill)
-    ..drawPath(
-      path,
-      Paint()
-        ..color = edge
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = edgeWidth,
-    );
-
-  void _paintHouse(Canvas canvas, TownHouse house, NeighbourhoodColors own) {
-    canvas.save();
-    moveToHouse(canvas, house);
-    void fill(Path path, Color color) => canvas.drawPath(path, Paint()..color = color);
-    fill(HouseShape.sideWall, own.sideWall);
-    fill(HouseShape.front, own.wall);
-    fill(HouseShape.gable, own.wall);
-    fill(HouseShape.roof, own.roof);
-    fill(HouseShape.eave, own.eave);
-    fill(HouseShape.chimney, own.chimney);
-    for (final (i, window) in house.windows.indexed) {
-      fill(HouseShape.windows[i], switch (window) {
-        HouseWindow.lit => colors.litWindow,
-        HouseWindow.evening => colors.eveningWindow,
-        HouseWindow.dark => colors.darkWindow,
-      });
-    }
-    fill(HouseShape.door, own.door);
-    canvas.restore();
-  }
-
   @override
   bool shouldRepaint(TownPainter oldDelegate) =>
-      !identical(oldDelegate.scene, scene) || oldDelegate.colors != colors;
+      !identical(oldDelegate.scene, scene) ||
+      !identical(oldDelegate.walk, walk) ||
+      oldDelegate.colors != colors;
+}
+
+/// The neighbourhoods that [walk] does not go to, apart from the town so that they can fade.
+class OffWalkPainter extends CustomPainter {
+  const OffWalkPainter({required this.walk, required this.colors});
+
+  final TownWalk walk;
+  final MapColors colors;
+
+  @override
+  void paint(Canvas canvas, Size size) => _paintNeighbourhoods(canvas, walk.offWalk, colors);
+
+  @override
+  bool shouldRepaint(OffWalkPainter oldDelegate) =>
+      !identical(oldDelegate.walk, walk) || oldDelegate.colors != colors;
+}
+
+void _paintNeighbourhoods(Canvas canvas, List<Neighbourhood> neighbourhoods, MapColors colors) {
+  for (final neighbourhood in neighbourhoods) {
+    final own = colors.ofGenre(neighbourhood.kind.genre, shade: neighbourhood.shade);
+    _paintGround(canvas, neighbourhood.place, own, colors);
+    for (final house in neighbourhood.houses) {
+      _paintHouse(canvas, house, own, colors);
+    }
+  }
+}
+
+void _paintGround(Canvas canvas, TownPlace place, NeighbourhoodColors own, MapColors colors) {
+  Offset at(Offset p) => place.centre + p.scale(place.radius, place.radiusY);
+  final start = at(place.shape.start);
+  final ground = Path()..moveTo(start.dx, start.dy);
+  for (final curve in place.shape.curves) {
+    final (c1, c2, end) = (at(curve.control1), at(curve.control2), at(curve.end));
+    ground.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, end.dx, end.dy);
+  }
+  ground.close();
+  _fillAndEdge(canvas, ground, own.ground, own.groundEdge, _groundEdgeWidth);
+  final square = place.square;
+  _fillAndEdge(canvas, Path()..addOval(square), own.square, own.squareEdge, _squareEdgeWidth);
+  canvas.drawCircle(
+    square.center,
+    math.min(square.width, square.height) * _fountainShare,
+    Paint()..color = colors.fountain,
+  );
+}
+
+void _fillAndEdge(Canvas canvas, Path path, Color fill, Color edge, double edgeWidth) => canvas
+  ..drawPath(path, Paint()..color = fill)
+  ..drawPath(
+    path,
+    Paint()
+      ..color = edge
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = edgeWidth,
+  );
+
+void _paintHouse(Canvas canvas, TownHouse house, NeighbourhoodColors own, MapColors colors) {
+  canvas.save();
+  moveToHouse(canvas, house);
+  void fill(Path path, Color color) => canvas.drawPath(path, Paint()..color = color);
+  fill(HouseShape.sideWall, own.sideWall);
+  fill(HouseShape.front, own.wall);
+  fill(HouseShape.gable, own.wall);
+  fill(HouseShape.roof, own.roof);
+  fill(HouseShape.eave, own.eave);
+  fill(HouseShape.chimney, own.chimney);
+  for (final (i, window) in house.windows.indexed) {
+    fill(HouseShape.windows[i], switch (window) {
+      HouseWindow.lit => colors.litWindow,
+      HouseWindow.evening => colors.eveningWindow,
+      HouseWindow.dark => colors.darkWindow,
+    });
+  }
+  fill(HouseShape.door, own.door);
+  canvas.restore();
 }
 
 /// One tree seen from above, with its shadow.

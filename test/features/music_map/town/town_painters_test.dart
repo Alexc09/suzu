@@ -32,6 +32,7 @@ List<TownSign> _signs(
   double scale = 1,
   Brightness brightness = Brightness.light,
   String Function(MapKind)? nameOf,
+  Map<MapKind, String> numbers = const {},
 }) {
   final colors = _colorsOf(brightness);
   final map = mapWith(counts);
@@ -43,6 +44,7 @@ List<TownSign> _signs(
           kind: kind,
           name: nameOf?.call(kind) ?? mapKindName(AppLocalizationsEn(), kind),
           songs: '${map.songIdsOf(kind).length} songs',
+          numbers: numbers[kind],
         ),
     ],
     width: box.width,
@@ -60,6 +62,13 @@ List<TownSign> _signs(
       fontSize: 11,
       height: 1.25,
       fontWeight: FontWeight.w500,
+    ),
+    numbersStyle: TextStyle(
+      color: colors.surface,
+      fontFamily: AppFonts.body,
+      fontSize: 12,
+      height: 1.25,
+      fontWeight: FontWeight.w700,
     ),
     textScaler: TextScaler.linear(scale),
   );

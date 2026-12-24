@@ -152,6 +152,10 @@ abstract final class AppMotion {
   static const Duration mapGlide = Duration(milliseconds: 620);
   static const Curve mapGlideCurve = Cubic(0.3, 0.8, 0.25, 1);
 
+  /// A new walk fades in over the music map's town; what it does not go to steps back sooner.
+  static const Duration mapWalk = Duration(milliseconds: 1400);
+  static const Duration mapOffWalk = Duration(milliseconds: 300);
+
   /// Loading shimmer loop.
   static const Duration shimmer = Duration(milliseconds: 1100);
 

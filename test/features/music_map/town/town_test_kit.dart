@@ -1,5 +1,7 @@
+import 'dart:math';
 import 'dart:ui' show Offset;
 
+import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 
 import '../../../data/music_map/map_test_kit.dart';
@@ -35,3 +37,42 @@ bool _inside(Offset p, List<Offset> shape) {
 /// Whether two outlines overlap.
 bool outlinesTouch(List<Offset> a, List<Offset> b) =>
     a.any((p) => _inside(p, b)) || b.any((p) => _inside(p, a));
+
+/// Songs per neighbourhood of a made-up full town.
+const fullTown = [
+  168, 78, 55, 52, 49, 49, 45, 41, 31, 28, 25, 15, //
+  10, 15, 15, 15, 15, 15, 15, 15, 15, 1, 1, 1,
+];
+
+/// Every place a town can have.
+final everyKind = [
+  MapKind.other,
+  for (final genre in MapKind.genres) MapKind(genre),
+  for (final style in allStyles)
+    if (MapKind.ofStyle(style) != MapKind.other) MapKind(style),
+];
+
+/// Full towns: neighbourhoods from everywhere, and all genres with the styles of one, whose homes are
+/// close together.
+Iterable<MusicMap> fullTowns() sync* {
+  final random = Random(16);
+  for (var round = 0; round < 100; round++) {
+    final mixed = [...everyKind]..shuffle(random);
+    final genre = MapKind(round % 4 == 1 ? 'Rock' : 'Electronic');
+    final kinds = round.isEven
+        ? mixed
+        : [
+            ...everyKind.where((kind) => !kind.isStyle),
+            ...mixed.where((kind) => kind.isStyle && kind.base == genre),
+          ];
+    final counts = [...fullTown]..shuffle(random);
+    yield MusicMap(
+      songIdsByKind: {
+        for (final (i, count) in counts.indexed)
+          kinds[i]: [for (var n = 0; n < count; n++) 100 * i + n],
+      },
+      notYetSongIds: const [],
+      mixSongIds: const [],
+    );
+  }
+}

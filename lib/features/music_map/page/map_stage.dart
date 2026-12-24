@@ -203,13 +203,15 @@ class _MapStageState extends ConsumerState<MapStage>
   void _readFrom(GlobalKey part) =>
       part.currentContext?.findRenderObject()?.sendSemanticsEvent(const FocusSemanticEvent());
 
-  void _scrollTo(double wanted) => _afterFrame(() {
+  void _scrollTo(double wanted) => _afterFrame(() => _scrollNow(wanted));
+
+  void _scrollNow(double wanted) {
     if (!_scroll.hasClients) return;
     final offset = wanted.clamp(0.0, _scroll.position.maxScrollExtent);
     if (offset == _scroll.offset) return;
     if (AppMotion.isReduced(context)) return _scroll.jumpTo(offset);
     _scroll.animateTo(offset, duration: AppMotion.mapGlide, curve: AppMotion.mapGlideCurve);
-  });
+  }
 
   bool _isSideways(double width) =>
       width >= _minSidewaysWidth && MediaQuery.orientationOf(context) == Orientation.landscape;
@@ -218,7 +220,8 @@ class _MapStageState extends ConsumerState<MapStage>
   /// is at the end under it.
   void _onWalk(MapWalk? before, MapWalk? now) {
     if (before != null || now == null) return;
-    _scrollTo(_isSideways(context.size!.width) ? 0 : double.infinity);
+    // The size can't be read before: a walk can come while the page is built.
+    _afterFrame(() => _scrollNow(_isSideways(context.size!.width) ? 0 : double.infinity));
   }
 
   MapWalkCard _walkCard(MapWalk walk) {
@@ -243,6 +246,9 @@ class _MapStageState extends ConsumerState<MapStage>
     final map = widget.map;
     final colors = MapColors.of(context);
     final songs = l10n.mapSongs(map.onMapCount);
+    final townLabel = widget.hasListButton
+        ? l10n.mapTownLabelWithList(songs)
+        : l10n.mapTownLabel(songs);
     final hasWalk = map.songIdsByKind.length > 1;
     final shades = mapKindShades(map.songIdsByKind.keys);
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
@@ -273,9 +279,14 @@ class _MapStageState extends ConsumerState<MapStage>
                       isInUse: !isOpen,
                       child: TownView(
                         map: map,
-                        label: widget.hasListButton
-                            ? l10n.mapTownLabelWithList(songs)
-                            : l10n.mapTownLabel(songs),
+                        label: walk == null
+                            ? townLabel
+                            : l10n.mapTownWalkLabel(
+                                townLabel,
+                                l10n.mapSongs(walk.songIds.length),
+                                walk.stops.length,
+                              ),
+                        walkStops: [...?walk?.stops.map((stop) => stop.kind)],
                         time: movingTime,
                         onVisit: _open,
                         visited: _visited,
@@ -301,7 +312,7 @@ class _MapStageState extends ConsumerState<MapStage>
                               onClose: _close,
                             ),
                           ),
-                    birds: movingTime == null || isOpen
+                    birds: movingTime == null || isOpen || walk != null
                         ? null
                         : IgnorePointer(
                             child: RepaintBoundary(
