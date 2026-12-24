@@ -68,7 +68,12 @@ data class SavedQueue(
  * Keeps the last [SavedQueue] in one small file, on its own thread. Of changes that come faster
  * than they can be written, only the last is.
  */
-class SavedQueueStore(private val file: File, private val background: ListeningExecutorService) {
+class SavedQueueStore(
+    private val file: File,
+    private val background: ListeningExecutorService,
+    /** [wasSwipedAwaySince]: the queue is forgotten then. */
+    private val wasSwipedAwaySince: (timeMs: Long) -> Boolean = { false },
+) {
     private val waiting = AtomicReference<SavedQueue?>()
 
     /** Held while the file changes, so a write of an older queue can't follow a forget. */
@@ -97,6 +102,7 @@ class SavedQueueStore(private val file: File, private val background: ListeningE
         background.submit(Callable { use(read()) })
 
     private fun read(): SavedQueue? = try {
+        if (file.exists() && wasSwipedAwaySince(file.lastModified())) forget()
         if (file.exists()) SavedQueue.fromJson(file.readText()) else null
     } catch (e: IOException) {
         Log.w(TAG, "The saved queue could not be read", e)
@@ -131,6 +137,7 @@ class SavedQueueStore(private val file: File, private val background: ListeningE
             shared ?: SavedQueueStore(
                 File(context.noBackupFilesDir, FILE_NAME),
                 MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor()),
+                context.applicationContext.let { app -> { timeMs -> wasSwipedAwaySince(app, timeMs) } },
             ).also { shared = it }
         }
     }
