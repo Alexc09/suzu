@@ -111,6 +111,7 @@ import dev.musicplayer.music_player.tageditor.CoverPicker
 import dev.musicplayer.music_player.tageditor.MediaExtractorAudioReader
 import dev.musicplayer.music_player.tageditor.MediaRescan
 import dev.musicplayer.music_player.tageditor.MediaStoreSongFileStore
+import dev.musicplayer.music_player.tageditor.PictureFiles
 import dev.musicplayer.music_player.tageditor.SafeTagWrite
 import dev.musicplayer.music_player.tageditor.TagLibTagWriter
 import dev.musicplayer.music_player.tageditor.TagWriteAccess
@@ -320,6 +321,8 @@ class MainActivity : FlutterActivity() {
             workDir,
             PlayingFileHoldLink.inThisProcess,
         ) { cacheDir.usableSpace }
+        val pictureFiles = PictureFiles(File(cacheDir, "tag-pictures"))
+        thread(name = "tag-picture-leftovers") { pictureFiles.deleteLeftovers() }
         return TagEditorBridge(
             applicationContext.contentResolver,
             songFiles,
@@ -327,6 +330,7 @@ class MainActivity : FlutterActivity() {
             safeWrite,
             tagWriteAccess,
             MediaRescan(applicationContext),
+            pictureFiles,
             coverPicker = coverPicker,
             readDir = File(cacheDir, "tag-read"),
         )

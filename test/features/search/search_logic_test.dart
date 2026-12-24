@@ -21,6 +21,7 @@ import 'package:music_player/features/search/search_engine.dart';
 import 'package:music_player/features/search/search_lyrics_source.dart';
 import 'package:music_player/features/search/search_view_model.dart';
 
+import '../../core/wait_until.dart';
 import '../../data/test_kit.dart';
 import '../playlists/playlist_test_kit.dart';
 import 'search_test_kit.dart';
@@ -199,6 +200,59 @@ void main() {
       expect(results[2]!.groups[SearchKind.song]!.single.doc.key, '2');
       expect(results[3]!.groups, isEmpty, reason: 'no lyrics loaded');
     });
+
+    test('closed while it starts or answers: every call still ends', () async {
+      final starting = IsolateSearchBackend(const SearchTuning());
+      final load = starting.load(const SearchSource(songs: _songs, playlists: []));
+      final early = starting.search(const SearchRequest('paper'));
+      starting.dispose();
+      await load;
+      expect(await early, isNull);
+
+      final answering = IsolateSearchBackend(const SearchTuning());
+      await answering.load(const SearchSource(songs: _songs, playlists: []));
+      final running = answering.search(const SearchRequest('paper'));
+      final waiting = answering.search(const SearchRequest('river'));
+      answering.dispose();
+      expect(await Future.wait([running, waiting]), [null, null]);
+      expect(await answering.search(const SearchRequest('paper')), isNull);
+    });
+
+    test(
+      'the index lives as long as the Search page, and the next opening builds its own',
+      () async {
+        final (db, songIds) = await seededDatabase();
+        await seedLabels(db, songIds);
+        final container = ProviderContainer(
+          overrides: [databaseProvider.overrideWithValue(db), searchFactsOnTestThread],
+        );
+        addTearDown(() async {
+          container.dispose();
+          await db.close();
+        });
+        final provider = searchViewModelProvider('Favourites');
+
+        Future<SearchBackend> openAndSearch() async {
+          final page = container.listen(provider, (_, _) {});
+          final backend = container.read(searchBackendProvider);
+          await waitUntil(() => !page.read().isLoading, 'the index');
+          final title = page.read().songsById.values.first.title;
+          container.read(provider.notifier).setQuery(title);
+          await waitUntil(() => page.read().groups.isNotEmpty, 'the results');
+          expect(container.read(searchBackendProvider), same(backend));
+          container.read(provider.notifier).setQuery('$title x'); // its answer is still under way
+          page.close();
+          await container.pump();
+          return backend;
+        }
+
+        final first = await openAndSearch();
+        expect(await first.search(const SearchRequest('a')), isNull, reason: 'closed');
+        final second = await openAndSearch();
+        expect(second, isNot(same(first)));
+        expect(await second.search(const SearchRequest('a')), isNull, reason: 'closed');
+      },
+    );
   });
 
   group('view model', () {

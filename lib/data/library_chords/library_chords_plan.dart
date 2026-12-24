@@ -50,8 +50,12 @@ LibraryChordsPlan libraryChordsPlanOf(
   );
 }
 
-/// About how long [songs] take, in minutes rounded for the screen: 0 = less than one. With the
-/// phone's own speed once it has measured it.
+/// From here on the screen says one minute.
+const _aboutAMinute = 0.75;
+
+/// About how long [songs] take, in minutes rounded for the screen: 0 = clearly less than one, so
+/// that the sum fits the rounded seconds of [libraryChordsSecondsPerSong]. With the phone's own
+/// speed once it has measured it.
 int libraryChordsMinutes(
   List<LibraryChordsSong> songs,
   ChordModel model, {
@@ -60,7 +64,8 @@ int libraryChordsMinutes(
 }) {
   final work = _workOf(songs, model, tuning: tuning, workPerMusic: workPerMusic);
   final minutes = work / Duration.millisecondsPerMinute;
-  if (minutes < 1) return 0;
+  if (minutes < _aboutAMinute) return 0;
+  if (minutes < 1) return 1;
   final step = switch (minutes) {
     < 10 => 1,
     < Duration.minutesPerHour => 5,

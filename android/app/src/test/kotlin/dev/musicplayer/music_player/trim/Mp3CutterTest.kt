@@ -167,4 +167,20 @@ class Mp3CutterTest {
         val error = assertThrows(TrimCutException::class.java) { cut(TestMp3.id3v2("only a tag") + ByteArray(5000), 0, null) }
         assertNotNull(error.message)
     }
+
+    @Test
+    fun theFrameListOfALongSongIsPlainNumbers() {
+        val frames = 50_000
+        val bytes = ByteBuffer.wrap(TestMp3.frames(frames))
+        val headerBytes = allocatedBytes { repeat(frames) { Mp3FrameHeader.parse(bytes, it * TestMp3.FRAME_BYTES) } }
+        val readBytes = allocatedBytes { assertEquals(frames, Mp3Layout.read(bytes).frameCount) }
+        val perFrame = (readBytes - headerBytes) / frames
+        println("MP3 layout: $perFrame bytes per frame for the lists")
+        assertTrue("$perFrame bytes per frame", perFrame < MOST_LIST_BYTES_PER_FRAME)
+    }
+
+    private companion object {
+        /** Two plain numbers (8 bytes), with the lists' growing and the last copy; as objects it was over 50. */
+        const val MOST_LIST_BYTES_PER_FRAME = 40
+    }
 }

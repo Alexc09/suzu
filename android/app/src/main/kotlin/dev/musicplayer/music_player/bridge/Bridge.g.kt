@@ -2395,6 +2395,110 @@ data class SongFileTags (
 }
 
 /**
+ * One picture of a song's file, its bytes in a file of the app's cache folder.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class PictureFile (
+  val path: String,
+  val sizeBytes: Long,
+  /** These three as in [FilePicture]. */
+  val mimeType: String,
+  val pictureType: String,
+  val description: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PictureFile {
+      val path = pigeonVar_list[0] as String
+      val sizeBytes = pigeonVar_list[1] as Long
+      val mimeType = pigeonVar_list[2] as String
+      val pictureType = pigeonVar_list[3] as String
+      val description = pigeonVar_list[4] as String
+      return PictureFile(path, sizeBytes, mimeType, pictureType, description)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      path,
+      sizeBytes,
+      mimeType,
+      pictureType,
+      description,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PictureFile
+    return BridgePigeonUtils.deepEquals(this.path, other.path) && BridgePigeonUtils.deepEquals(this.sizeBytes, other.sizeBytes) && BridgePigeonUtils.deepEquals(this.mimeType, other.mimeType) && BridgePigeonUtils.deepEquals(this.pictureType, other.pictureType) && BridgePigeonUtils.deepEquals(this.description, other.description)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.path)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.sizeBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.mimeType)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.pictureType)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.description)
+    return result
+  }
+  override fun toString(): String {
+    return "PictureFile(path=$path, sizeBytes=$sizeBytes, mimeType=$mimeType, pictureType=$pictureType, description=$description)"
+  }
+}
+
+/**
+ * The pictures of one song's file, in file order, in a folder of their own that Flutter deletes
+ * after use. No folder when the song has none.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SongPictureFiles (
+  val folder: String? = null,
+  val pictures: List<PictureFile>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SongPictureFiles {
+      val folder = pigeonVar_list[0] as String?
+      val pictures = pigeonVar_list[1] as List<PictureFile>
+      return SongPictureFiles(folder, pictures)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      folder,
+      pictures,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SongPictureFiles
+    return BridgePigeonUtils.deepEquals(this.folder, other.folder) && BridgePigeonUtils.deepEquals(this.pictures, other.pictures)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.folder)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.pictures)
+    return result
+  }
+  override fun toString(): String {
+    return "SongPictureFiles(folder=$folder, pictures=$pictures)"
+  }
+}
+
+/**
  * The new values for one song's file. Only the keys given change; an empty list removes the
  * tag. Every other tag in the file (covers, lyrics, anything else) stays.
  *
@@ -3688,95 +3792,105 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       175.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTagEdit.fromList(it)
+          PictureFile.fromList(it)
         }
       }
       176.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTagWriteResult.fromList(it)
+          SongPictureFiles.fromList(it)
         }
       }
       177.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTrashResult.fromList(it)
+          SongTagEdit.fromList(it)
         }
       }
       178.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PlaybackSettings.fromList(it)
+          SongTagWriteResult.fromList(it)
         }
       }
       179.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ServiceQueueReplacement.fromList(it)
+          SongTrashResult.fromList(it)
         }
       }
       180.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimSongInfo.fromList(it)
+          PlaybackSettings.fromList(it)
         }
       }
       181.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimWaveformData.fromList(it)
+          ServiceQueueReplacement.fromList(it)
         }
       }
       182.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimResult.fromList(it)
+          TrimSongInfo.fromList(it)
         }
       }
       183.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimDecoding.fromList(it)
+          TrimWaveformData.fromList(it)
         }
       }
       184.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ZipSong.fromList(it)
+          TrimResult.fromList(it)
         }
       }
       185.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongZipRequest.fromList(it)
+          TrimDecoding.fromList(it)
         }
       }
       186.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BrokenSong.fromList(it)
+          ZipSong.fromList(it)
         }
       }
       187.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongPutBackResult.fromList(it)
+          SongZipRequest.fromList(it)
         }
       }
       188.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ChordData.fromList(it)
+          BrokenSong.fromList(it)
         }
       }
       189.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongChordsData.fromList(it)
+          SongPutBackResult.fromList(it)
         }
       }
       190.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LibraryChordsSongData.fromList(it)
+          ChordData.fromList(it)
         }
       }
       191.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LibraryChordsStatusData.fromList(it)
+          SongChordsData.fromList(it)
         }
       }
       192.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LibraryChordsResultData.fromList(it)
+          LibraryChordsSongData.fromList(it)
         }
       }
       193.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          LibraryChordsStatusData.fromList(it)
+        }
+      }
+      194.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          LibraryChordsResultData.fromList(it)
+        }
+      }
+      195.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           SleepTimerData.fromList(it)
         }
@@ -3970,80 +4084,88 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
         stream.write(174)
         writeValue(stream, value.toList())
       }
-      is SongTagEdit -> {
+      is PictureFile -> {
         stream.write(175)
         writeValue(stream, value.toList())
       }
-      is SongTagWriteResult -> {
+      is SongPictureFiles -> {
         stream.write(176)
         writeValue(stream, value.toList())
       }
-      is SongTrashResult -> {
+      is SongTagEdit -> {
         stream.write(177)
         writeValue(stream, value.toList())
       }
-      is PlaybackSettings -> {
+      is SongTagWriteResult -> {
         stream.write(178)
         writeValue(stream, value.toList())
       }
-      is ServiceQueueReplacement -> {
+      is SongTrashResult -> {
         stream.write(179)
         writeValue(stream, value.toList())
       }
-      is TrimSongInfo -> {
+      is PlaybackSettings -> {
         stream.write(180)
         writeValue(stream, value.toList())
       }
-      is TrimWaveformData -> {
+      is ServiceQueueReplacement -> {
         stream.write(181)
         writeValue(stream, value.toList())
       }
-      is TrimResult -> {
+      is TrimSongInfo -> {
         stream.write(182)
         writeValue(stream, value.toList())
       }
-      is TrimDecoding -> {
+      is TrimWaveformData -> {
         stream.write(183)
         writeValue(stream, value.toList())
       }
-      is ZipSong -> {
+      is TrimResult -> {
         stream.write(184)
         writeValue(stream, value.toList())
       }
-      is SongZipRequest -> {
+      is TrimDecoding -> {
         stream.write(185)
         writeValue(stream, value.toList())
       }
-      is BrokenSong -> {
+      is ZipSong -> {
         stream.write(186)
         writeValue(stream, value.toList())
       }
-      is SongPutBackResult -> {
+      is SongZipRequest -> {
         stream.write(187)
         writeValue(stream, value.toList())
       }
-      is ChordData -> {
+      is BrokenSong -> {
         stream.write(188)
         writeValue(stream, value.toList())
       }
-      is SongChordsData -> {
+      is SongPutBackResult -> {
         stream.write(189)
         writeValue(stream, value.toList())
       }
-      is LibraryChordsSongData -> {
+      is ChordData -> {
         stream.write(190)
         writeValue(stream, value.toList())
       }
-      is LibraryChordsStatusData -> {
+      is SongChordsData -> {
         stream.write(191)
         writeValue(stream, value.toList())
       }
-      is LibraryChordsResultData -> {
+      is LibraryChordsSongData -> {
         stream.write(192)
         writeValue(stream, value.toList())
       }
-      is SleepTimerData -> {
+      is LibraryChordsStatusData -> {
         stream.write(193)
+        writeValue(stream, value.toList())
+      }
+      is LibraryChordsResultData -> {
+        stream.write(194)
+        writeValue(stream, value.toList())
+      }
+      is SleepTimerData -> {
+        stream.write(195)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -6280,10 +6402,10 @@ interface TagEditorHostApi {
    */
   suspend fun writeTags(edit: SongTagEdit): SongTagWriteResult
   /**
-   * Every picture in the song's file (for Undo and the cover preview). Throws when the file
-   * can't be read.
+   * Every picture in the song's file (for the tag backup and Undo), copied to files: together
+   * they can be too big for one answer. Throws when the song's file can't be read.
    */
-  suspend fun readPictures(mediaStoreId: Long): List<FilePicture>
+  suspend fun readPictures(mediaStoreId: Long): SongPictureFiles
   /**
    * Android's photo picker: the picked image as a front cover, or null when none was picked.
    * Throws `picker-busy` when another system screen is open.

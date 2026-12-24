@@ -15,6 +15,9 @@
  *
  * You should have received a copy of the Affero GNU General Public License
  * version 3 along with this program.  If not, see http://www.gnu.org/licenses/
+ *
+ * Changed for the Suzu music player, 2026-12-24: the streaming version can read the signal from a vector
+ * that the caller shares (shareSignal), instead of storing its own copy.
  */
 
 #ifndef ESSENTIA_ONSETDETECTIONGLOBAL_H
@@ -117,14 +120,34 @@ class OnsetDetectionGlobal : public Algorithm {
 namespace essentia {
 namespace streaming {
 
+// Takes the samples in: stores them, or, when the caller shares the whole signal, only counts them.
+class SignalKeeper : public Algorithm {
+ protected:
+  Sink<Real> _data;
+  std::vector<Real> _stored;
+  const std::vector<Real>* _shared;
+  size_t _count;
+
+ public:
+  SignalKeeper() : _shared(0), _count(0) {
+    setName("SignalKeeper");
+    declareInput(_data, 1, "data", "the input signal");
+  }
+
+  void declareParameters() {}
+  void share(const std::vector<Real>* signal) { _shared = signal; }
+  const std::vector<Real>& signal() const;
+  AlgorithmStatus process();
+  void reset();
+};
+
 class OnsetDetectionGlobal : public AlgorithmComposite {
 
  protected:
   SinkProxy<Real> _signal;
   Source<Real> _onsetDetections;
 
-  Pool _pool;
-  Algorithm* _poolStorage;
+  SignalKeeper* _keeper;
   standard::Algorithm * _onsetDetectionGlobal;
 
 
@@ -146,8 +169,11 @@ class OnsetDetectionGlobal : public AlgorithmComposite {
                                      INHERIT("hopSize"));
   }
 
+  // The whole signal that will stream in. The caller keeps it, unchanged, until the network has run.
+  void shareSignal(const std::vector<Real>* signal) { _keeper->share(signal); }
+
   void declareProcessOrder() {
-    declareProcessStep(SingleShot(_poolStorage));
+    declareProcessStep(SingleShot(_keeper));
     declareProcessStep(SingleShot(this));
   }
 

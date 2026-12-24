@@ -58,9 +58,13 @@ class RemoveCoverOnDeviceTest {
         for (pictures in listOf(listOf(cover()), listOf(unnamedInM4a), old.pictures)) {
             val before = readTags(song)
             assertTrue(writer.write(song, before.properties, pictures))
-            assertTrue(TagFileRules.readsBackAsExpected(song.name, before, readTags(song), emptyMap(), pictures))
+            assertTrue(TagFileRules.readsBackAsExpected(song.name, TagsBeforeWrite(before), readTags(song), emptyMap(), pictures))
             assertHasAudioOfLength(song, TONE_LENGTH_MS)
         }
+        val before = readTags(song)
+        val edits = mapOf("TITLE" to listOf("Only the title changes"))
+        assertTrue(writer.write(song, TagFileRules.merged(before.properties, edits), null))
+        assertTrue(TagFileRules.readsBackAsExpected(song.name, TagsBeforeWrite(before), readTags(song), edits))
     }
 
     /** What TagLib alone does: the damage the post-write check must catch. */

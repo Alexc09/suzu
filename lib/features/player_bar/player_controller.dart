@@ -205,6 +205,13 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     state = state.copyWith(listId: listId, listName: listName);
   }
 
+  /// The chord progression [id] that the session plays from is called [listName] now. Does nothing
+  /// when another list plays by now.
+  void followProgression(String id, {required String listName}) {
+    if (state.source != ListSource.progression || state.listKey != id) return;
+    state = state.copyWith(listName: listName);
+  }
+
   /// A song that starts playing is no longer "added by you": it left the group. Another copy of it
   /// that still comes keeps its mark.
   void _onPlayerState(PlayerState playerState) {

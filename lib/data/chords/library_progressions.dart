@@ -59,6 +59,12 @@ class LibraryProgressions {
     return counts;
   }
 
+  /// The songs that [songCountsByName] counts for [id].
+  List<int> songIdsWith(String id) => [
+    for (final MapEntry(key: songId, value: names) in namesBySongId.entries)
+      if (names.contains(id)) songId,
+  ];
+
   static const _equality = DeepCollectionEquality();
 
   @override

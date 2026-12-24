@@ -57,8 +57,8 @@ class TagSaveDone extends TagSaveOutcome {
 /// the files one by one (Kotlin keeps the player off a file meanwhile, and it goes on where it
 /// was); (4) update the saved songs' rows and the queue so both show the new tags. AI tags and
 /// label fixes are not touched. Undo runs the same steps with the old values. A cover change
-/// first reads the file's old pictures byte for byte, so Undo puts back exactly what was there;
-/// a song whose pictures can't be read is not changed.
+/// first reads the file's old pictures byte for byte, so Undo puts back exactly what was there.
+/// A song whose pictures can't be read for the backup or for Undo is not changed.
 class TagSaveService {
   TagSaveService({
     required this._files,
@@ -107,7 +107,7 @@ class TagSaveService {
         if (change.song.readProblem case final problem?)
           (change: change, problem: problem, rescuedPath: null),
     ];
-    final writable = [
+    var writable = [
       for (final change in changes)
         if (change.song.readProblem == null) change,
     ];
@@ -115,9 +115,18 @@ class TagSaveService {
       return TagSaveDone(saved: const [], failed: failed, backupFileName: null, undo: const []);
     }
 
-    final String backupFileName;
+    final String? backupFileName;
     try {
-      backupFileName = await _backUp(writable);
+      final backup = await _backUp(writable);
+      backupFileName = backup.fileName;
+      failed.addAll([
+        for (final change in backup.leftOut)
+          (change: change, problem: TagFileProblem.readFailed, rescuedPath: null),
+      ]);
+      writable = [
+        for (final change in writable)
+          if (!backup.leftOut.contains(change)) change,
+      ];
     } on BackupFolderNotChosenException {
       return const TagSaveNeedsBackupFolder(isFolderUnavailable: false);
     } on BackupFolderException {
@@ -127,11 +136,14 @@ class TagSaveService {
       return const TagSaveNeedsBackupFolder(isFolderUnavailable: true);
     }
 
+    final fileName = backupFileName;
+    if (fileName == null) {
+      return TagSaveDone(saved: const [], failed: failed, backupFileName: null, undo: const []);
+    }
+
     // Closing Android's question brings the app to the front, which can start a scan: one that listed
     // the songs before the write would put their old tags back.
-    return _library.oneAtATime(
-      () => _writeAll(writable, failed, backupFileName, onProgress: onProgress),
-    );
+    return _library.oneAtATime(() => _writeAll(writable, failed, fileName, onProgress: onProgress));
   }
 
   /// Asks for access, writes the files and shows the new tags. [failed]: the songs that failed before.
@@ -227,7 +239,11 @@ class TagSaveService {
     List<FilePicture>? oldPictures;
     if (change.newPictures != null) {
       try {
-        oldPictures = await _files.readPictures(mediaStoreId);
+        // Undo needs them in memory: it can come long after the cache folder was emptied.
+        oldPictures = await _files.withPictures(
+          mediaStoreId,
+          (pictures) async => [for (final picture in pictures) picture.inMemory()],
+        );
       } on Exception {
         return (result: _notWritten(TagFileProblem.readFailed), oldPictures: null);
       }
@@ -249,8 +265,12 @@ class TagSaveService {
       (problem: problem, rescuedPath: null);
 
   /// Puts the backup together in a file of the app's own, song by song, so that memory does not
-  /// grow with the number of covers, and then copies it to the backup folder.
-  Future<String> _backUp(List<SongTagChange> changes) async {
+  /// grow with the number of covers, and then copies it to the backup folder. `leftOut`: the songs
+  /// whose pictures can't be read. They are not in the backup, so they must not be changed. No
+  /// file is made when that is every song.
+  Future<({String? fileName, Set<SongTagChange> leftOut})> _backUp(
+    List<SongTagChange> changes,
+  ) async {
     if (await _backupFolder.chosen() == null) throw const BackupFolderNotChosenException();
     final taken = {for (final file in await _backupFolder.listFiles()) file.name};
     final now = _clock();
@@ -263,24 +283,25 @@ class TagSaveService {
         createdAt: now,
         digestOf: (bytes) => _digestOf(bytes, runInBackground),
       );
+      final leftOut = <SongTagChange>{};
       var isFinished = false;
       try {
         for (final change in changes) {
-          await writer.add(
-            TagBackupSong(
-              mediaStoreId: change.song.mediaStoreId,
-              path: change.song.path,
-              tags: change.song.fileTags,
-              pictures: await _picturesOf(change.song),
-            ),
-          );
+          try {
+            await _addToBackup(writer, change.song);
+          } on PicturesUnreadableException catch (error) {
+            debugPrint('No tag backup of song ${change.song.mediaStoreId}: $error');
+            leftOut.add(change);
+          }
         }
+        if (leftOut.length == changes.length) return (fileName: null, leftOut: leftOut);
         writer.finish();
         isFinished = true;
       } finally {
         if (!isFinished) writer.abandon();
       }
-      return await _backupFolder.writeFileFrom(tagBackupFileName(now, takenNames: taken), path);
+      final name = tagBackupFileName(now, takenNames: taken);
+      return (fileName: await _backupFolder.writeFileFrom(name, path), leftOut: leftOut);
     } finally {
       folder.deleteSync(recursive: true);
     }
@@ -290,15 +311,19 @@ class TagSaveService {
   static Future<String> _digestOf(Uint8List bytes, BackgroundRunner runInBackground) =>
       runInBackground(() => sha256.convert(bytes).toString());
 
-  /// The song file's covers for the tag backup. A file whose pictures can't be read is backed up
-  /// with its tags only.
-  Future<List<FilePicture>> _picturesOf(EditedSong song) async {
-    if (!_files.canEditCovers || song.pictureCount == 0) return const [];
-    try {
-      return await _files.readPictures(song.mediaStoreId);
-    } on Exception {
-      return const [];
-    }
+  /// Adds [song]'s tags and covers to the backup, one picture in memory at a time. Throws
+  /// [PicturesUnreadableException], and the song is then not in the backup.
+  Future<void> _addToBackup(TagBackupWriter writer, EditedSong song) {
+    Future<void> add(List<FilePicture> pictures) => writer.add(
+      TagBackupSong(
+        mediaStoreId: song.mediaStoreId,
+        path: song.path,
+        tags: song.fileTags,
+        pictures: pictures,
+      ),
+    );
+    if (!_files.canEditCovers || song.pictureCount == 0) return add(const []);
+    return _files.withPictures(song.mediaStoreId, add);
   }
 
   static Map<String, List<String>> _tagsAfter(SongTagChange change) =>

@@ -60,7 +60,7 @@ List<SongGroup> groupFolders(List<LibrarySong> songs) {
     (byFolder[folderName(song.relativePath)] ??= []).add(song);
   }
   final names = byFolder.keys.toList()..sort((a, b) => compareSortText(sortText(a), sortText(b)));
-  return [for (final name in names) SongGroup(name: name, songIds: _titleOrder(byFolder[name]!))];
+  return [for (final name in names) SongGroup(name: name, songIds: titleOrder(byFolder[name]!))];
 }
 
 List<SongGroup> _group(
@@ -87,14 +87,15 @@ List<SongGroup> _group(
         return byCount != 0 ? byCount : compareSortText(sortText(a.name), sortText(b.name));
       });
   if (unknown.isNotEmpty) {
-    groups.add(SongGroup(name: '', songIds: _titleOrder(unknown), isUnknown: true));
+    groups.add(SongGroup(name: '', songIds: titleOrder(unknown), isUnknown: true));
   }
   return groups;
 }
 
 const SongSortChoice _byTitle = SongSortChoice.initial();
 
-List<int> _titleOrder(List<LibrarySong> songs) => _sorted(songs, _byTitle);
+/// The ids of [songs] by title, as in an artist or a folder.
+List<int> titleOrder(List<LibrarySong> songs) => _sorted(songs, _byTitle);
 
 List<int> _sorted(List<LibrarySong> songs, SongSortChoice order) => [
   for (final entry in sortSongs(songs, order))

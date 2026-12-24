@@ -49,9 +49,15 @@ class TagLibTagWriter : TagWriter {
         )
     }
 
-    /** Every picture of a song read in place (no copy), in file order. */
-    fun readPictures(pfd: ParcelFileDescriptor): List<CoverPicture> =
-        TagLib.getPictures(pfd.dup().detachFd()).map(::coverOf)
+    /**
+     * Every picture of a song read in place (no copy), in file order; null when the file can't be
+     * read. No pictures may also mean that TagLib can't read the file, so then the tags are tried.
+     */
+    fun readPictures(pfd: ParcelFileDescriptor): List<CoverPicture>? {
+        val pictures = TagLib.getPictures(pfd.dup().detachFd()).map(::coverOf)
+        if (pictures.isEmpty() && TagLib.getMetadata(pfd.dup().detachFd(), false) == null) return null
+        return pictures
+    }
 
     private fun coverOf(picture: Picture) =
         CoverPicture(picture.data, picture.mimeType, picture.pictureType, picture.description)

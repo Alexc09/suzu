@@ -26,6 +26,8 @@
     "nameAloneMinWeight": 10,
     "nameAloneMinAgreement": 0.6,
     "sameLengthMinAgreement": 0.8,
+    "closeLengthSec": 1.0,
+    "closeLengthMinRecords": 3,
     "sameWordsMinShare": 0.6,
     "asianLetterWeight": 3,
     "partNameMinWeight": 3,
@@ -50,7 +52,7 @@
     "channelEndings": [" - topic", "vevo", " official", " official channel"],
     "contextWords": [
       "ost", "soundtrack", "original soundtrack", "original motion picture soundtrack", "motion picture",
-      "movie", "film", "anime", "opening", "ending", "opening theme", "ending theme", "main theme", "op", "ed", "op1", "op2", "op3", "ed1", "ed2", "ed3",
+      "movie", "film", "ova", "anime", "opening", "ending", "opening theme", "ending theme", "main theme", "op", "ed", "op1", "op2", "op3", "ed1", "ed2", "ed3",
       "theme song", "insert song", "character song",
       "アニメ", "映画", "主題歌", "オープニング", "エンディング", "挿入歌", "電影", "电影", "主題曲", "主题曲", "片尾曲", "插曲", "드라마"
     ],

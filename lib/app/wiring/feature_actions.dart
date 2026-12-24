@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -13,6 +15,7 @@ import '../../features/home/home_library_links.dart';
 import '../../features/library/library_groups.dart';
 import '../../features/library/library_page.dart' show LibraryTab, libraryTabRequestProvider;
 import '../../features/library/library_seams.dart';
+import '../../features/library/progression_songs_page.dart';
 import '../../features/library/song_list_page.dart';
 import '../../features/library_scan/library_scan_view_model.dart';
 import '../../features/mixes/mix_wording.dart';
@@ -36,9 +39,11 @@ import '../../features/tag_editor/tag_editor_page.dart';
 import '../../features/tag_editor/tag_editor_seams.dart';
 import '../../features/tag_editor/tag_editor_view_model.dart';
 import '../../features/trim_song/trim_song_page.dart';
+import '../../shared/progressions/open_progressions.dart';
 import '../rescue/song_rescue_flow.dart';
 import '../trim/song_trim_steps.dart';
 import '../delete/delete_flow.dart';
+import '../shell/list_over_shell.dart';
 import '../shell/main_tab.dart';
 import 'app_navigation.dart';
 import 'lyrics_wiring.dart';
@@ -167,6 +172,15 @@ List<Override> featureActionOverrides() => [
       addToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
       editTags: _openTagEditor,
       trimSong: _openTrimSong,
+    ),
+  ),
+  // Over the page "Chord progressions", which Back returns to.
+  openProgressionSongsProvider.overrideWithValue(
+    (context, id) => unawaited(
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).push(ListOverShellRoute(progressionSongsRoute(id))),
     ),
   ),
   tagEditorSeamsProvider.overrideWith(

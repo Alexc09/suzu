@@ -20,8 +20,15 @@ class LibrarySongActions {
   });
 
   /// Replaces the queue with [songIds] and plays from [startIndex]. [listName] is what
-  /// "Playing from" says (an album, artist or folder page's name); null names the Library.
-  final void Function(List<int> songIds, {int startIndex, String? listName, ListSource? source})
+  /// "Playing from" says (an album, artist or folder page's name); null names the Library. [listKey] is
+  /// the id of a list that can change its name, a chord progression.
+  final void Function(
+    List<int> songIds, {
+    int startIndex,
+    String? listName,
+    ListSource? source,
+    String? listKey,
+  })
   playSongs;
 
   /// The Shuffle button: a plain Shuffle of the list, or the Shuffle sheet first.
@@ -40,7 +47,13 @@ class LibrarySongActions {
   final void Function(BuildContext context, int songId)? trimSong;
 }
 
-void _ignorePlay(List<int> songIds, {int startIndex = 0, String? listName, ListSource? source}) {
+void _ignorePlay(
+  List<int> songIds, {
+  int startIndex = 0,
+  String? listName,
+  ListSource? source,
+  String? listKey,
+}) {
   // No player wired in (tests, previews): playing does nothing.
 }
 

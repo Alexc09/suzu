@@ -22,6 +22,14 @@ internal fun ByteBuffer.copyOf(from: Int, to: Int): ByteArray {
     return copy
 }
 
+/** The bytes [from] until [to] without a copy: two views are equal when their bytes are. */
+internal fun ByteBuffer.viewOf(from: Int, to: Int): ByteBuffer {
+    val view = duplicate()
+    view.position(from)
+    view.limit(to)
+    return view.slice()
+}
+
 /** Whether [read] finds a file it can cut. */
 internal fun isReadable(read: () -> Unit): Boolean = try {
     read()

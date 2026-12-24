@@ -218,6 +218,8 @@ class LyricsTitlesConfig {
     this.nameAloneMinWeight = 10,
     this.nameAloneMinAgreement = 0.6,
     this.sameLengthMinAgreement = 0.8,
+    this.closeLengthSec = 1.0,
+    this.closeLengthMinRecords = 3,
     this.sameWordsMinShare = 0.6,
     this.asianLetterWeight = 3,
     this.partNameMinWeight = 3,
@@ -248,6 +250,12 @@ class LyricsTitlesConfig {
 
   /// ... and when this share of those that also have the song's length are.
   final double sameLengthMinAgreement;
+
+  /// A record's length may differ only this much from that of a song with a short name.
+  final double closeLengthSec;
+
+  /// A short song name without any artist needs this many records of one song that close.
+  final int closeLengthMinRecords;
 
   /// Two records are the same song when they share this much (0 to 1) of the shorter one's words.
   final double sameWordsMinShare;
@@ -320,6 +328,13 @@ class LyricsTitlesConfig {
         d.sameLengthMinAgreement,
         min: 0,
         max: 1,
+      ),
+      closeLengthSec: r.number('closeLengthSec', d.closeLengthSec, min: 0, max: 60),
+      closeLengthMinRecords: r.integer(
+        'closeLengthMinRecords',
+        d.closeLengthMinRecords,
+        min: 1,
+        max: 20,
       ),
       sameWordsMinShare: r.number('sameWordsMinShare', d.sameWordsMinShare, min: 0, max: 1),
       asianLetterWeight: r.integer('asianLetterWeight', d.asianLetterWeight, min: 1, max: 10),

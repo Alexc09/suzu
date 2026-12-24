@@ -38,6 +38,7 @@ String shuffleMessage(
           ListSource.mostPlayed => l10n.shuffleSnackFromMostPlayed(count),
           ListSource.mood => l10n.shuffleSnackFromMood(count, name),
           ListSource.instrument => l10n.shuffleSnackFromInstrument(count, name.toLowerCase()),
+          ListSource.progression => l10n.shuffleSnackFromProgression(count, name),
           // Library › Songs with a filter on.
           ListSource.library => l10n.shuffleSnackFromLibrary(count),
           ListSource.other => l10n.shuffleSnackFromOther(count, name),

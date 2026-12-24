@@ -365,8 +365,7 @@ class SideBySideReaderTest {
     }
 
     /** Gives a "BPM" that changes with any sample. */
-    private object SumOfSamples : TempoKeyDetector {
-        override val version = 1
+    private object SumOfSamples : WholeSongDetector() {
         override fun detect(monoSamples: FloatArray, count: Int, sampleRate: Int): TempoKey {
             var sum = 0.0
             for (i in 0 until count) sum = sum * 0.999 + monoSamples[i]

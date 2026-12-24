@@ -15,6 +15,9 @@
  *
  * You should have received a copy of the Affero GNU General Public License
  * version 3 along with this program.  If not, see http://www.gnu.org/licenses/
+ *
+ * Changed for the Suzu music player, 2026-12-24: shareSignal() passes the caller's vector on to the
+ * onset detectors inside, so that they store no copies of the signal.
  */
 
 #ifndef BEATTRACKERMULTIFEATURE_H
@@ -81,6 +84,10 @@ class BeatTrackerMultiFeature : public AlgorithmComposite {
     declareProcessStep(ChainFrom(_scale));
     declareProcessStep(SingleShot(this));
   }
+
+  // The whole signal that will stream in; call it after configure(). The caller keeps the vector, unchanged,
+  // until the network has run.
+  void shareSignal(const std::vector<Real>* signal);
 
   void configure();
   AlgorithmStatus process();

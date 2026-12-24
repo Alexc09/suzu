@@ -174,4 +174,27 @@ class FlacCutterTest {
         // Frames of 0.5 s: no edge near enough to the chosen time.
         assertFalse(canCut(TestFlac.file(stereo16, List(20) { RATE / 2 })))
     }
+
+    @Test
+    fun manyBigPicturesAreNotReadIntoMemoryToCheckThem() {
+        val pictures = List(4) { number -> 6 to ByteArray(4_000_000) { (it + number).toByte() } }
+        val song = source(TestFlac.file(stereo16, fixedSizes, pictures))
+        val target = File(temp.root, "out.flac")
+        val pictureBytes = pictures.sumOf { (_, content) -> content.size }
+
+        val allocated = allocatedBytes { FlacCutter().cut(song, target, TrimRange(0, 5000)) }
+        println("FLAC cut: $allocated bytes allocated for $pictureBytes bytes of pictures")
+
+        // Each picture is copied once, on its own, to write it. The check of old and new makes no copy.
+        assertTrue("$allocated bytes for $pictureBytes of pictures", allocated < pictureBytes * 1.5)
+        assertEquals(pictures.map { (type, content) -> type to content.toList() }, TestFlac.samplesOf(target.readBytes(), stereo16).blocks.drop(1))
+    }
+
+    @Test
+    fun viewsOfAFileAreEqualOnlyWhenEveryByteIs() {
+        val bytes = ByteBuffer.wrap(byteArrayOf(9, 1, 2, 3, 1, 2, 3, 1, 2, 4))
+        assertEquals(bytes.viewOf(1, 4), bytes.viewOf(4, 7))
+        assertFalse(bytes.viewOf(1, 4) == bytes.viewOf(7, 10))
+        assertFalse(bytes.viewOf(1, 4) == bytes.viewOf(4, 6))
+    }
 }

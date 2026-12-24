@@ -5,6 +5,7 @@ import android.net.Uri
 import dev.musicplayer.music_player.analysis.AudioDecoder
 import dev.musicplayer.music_player.analysis.DecodedFormat
 import dev.musicplayer.music_player.analysis.InterleavedChunk
+import dev.musicplayer.music_player.analysis.wholePieceFinder
 import java.util.Random
 import kotlin.math.PI
 import kotlin.math.pow
@@ -70,7 +71,7 @@ class MadeUpSong(
         private const val CLICK = 1.5f
         private val TONES = listOf(0, 4, 7, 12)
 
-        val clickFinder = BeatFinder { samples, count, rate, progress ->
+        val clickFinder = wholePieceFinder { samples, count, rate, progress ->
             progress.onProgress(1f)
             BeatsAndKey((0 until count).filter { samples[it] > 1.2f }.map { it.toDouble() / rate }.toDoubleArray(), "A minor")
         }

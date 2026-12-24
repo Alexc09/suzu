@@ -11,6 +11,7 @@ import dev.musicplayer.music_player.tageditor.CoverPicker
 import dev.musicplayer.music_player.tageditor.CoverPicture
 import dev.musicplayer.music_player.tageditor.MediaRescan
 import dev.musicplayer.music_player.tageditor.MediaStoreSongFileStore
+import dev.musicplayer.music_player.tageditor.PictureFiles
 import dev.musicplayer.music_player.tageditor.SafeTagWrite
 import dev.musicplayer.music_player.tageditor.SongFileInfo
 import dev.musicplayer.music_player.tageditor.SongFileStore
@@ -30,6 +31,7 @@ class TagEditorBridge(
     private val safeWrite: SafeTagWrite,
     private val access: TagWriteAccess,
     private val rescan: MediaRescan,
+    private val pictureFiles: PictureFiles,
     private val coverPicker: CoverPicker? = null,
     /** Where a song whose name hides its type is copied for TagLib to read; null reads in place. */
     private val readDir: File? = null,
@@ -58,12 +60,12 @@ class TagEditorBridge(
         )
     }
 
-    /** Every picture in the song's file, read in place. Throws when the file can't be read. */
-    override suspend fun readPictures(mediaStoreId: Long): List<FilePicture> = withContext(ioDispatcher) {
+    /** Every picture in the song's file, as files. Throws when the song's file can't be read. */
+    override suspend fun readPictures(mediaStoreId: Long): SongPictureFiles = withContext(ioDispatcher) {
         val song = files.find(mediaStoreId) ?: throw BridgeError(READ_FAILED_CODE, "no song $mediaStoreId", null)
         val pictures = readFile(song, tagLib::readPictures)
             ?: throw BridgeError(READ_FAILED_CODE, "can't open song $mediaStoreId", null)
-        pictures.map(::filePictureOf)
+        pictureFiles.write(pictures)
     }
 
     /**

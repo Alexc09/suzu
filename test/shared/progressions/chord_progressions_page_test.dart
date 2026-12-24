@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
 import 'package:music_player/data/chords/library_progressions.dart';
 import 'package:music_player/data/chords/own_progression.dart';
 import 'package:music_player/shared/progressions/chord_progressions_page.dart';
 import 'package:music_player/shared/progressions/open_progressions.dart';
+import 'package:music_player/shared/progressions/own_progression_editor_page.dart';
 import 'package:music_player/shared/progressions/progression_entry.dart';
 import 'package:music_player/shared/progressions/progression_facts.dart';
 
@@ -200,6 +202,67 @@ void main() {
     await tester.pumpAndSettle();
     expect(textIn(entry('Rainy day'), 'None of your songs yet'), findsNothing);
     expect(textIn(entry('Axis progression'), '17 songs'), findsOneWidget);
+  });
+
+  Finder chevronIn(Finder entry) =>
+      find.descendant(of: entry, matching: find.byIcon(AppIcons.chevronRight));
+
+  testWidgets('a tap opens the songs; the pencil stays its own button', (tester) async {
+    usePhoneWindow(tester, size: _wholePage);
+    final opened = <String>[];
+    await tester.pumpWidget(
+      progressionsApp(
+        const ChordProgressionsPage(),
+        own: FakeOwnProgressions([_evening]),
+        openSongs: (context, id) => opened.add(id),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(entry('Axis progression'));
+    await tester.tap(entry('Slow evening'));
+    await tester.tap(loop('1-4-6-5'));
+    expect(opened, ['axis', 'own-1', 'loop-1-4-6m-5']);
+    for (final tappable in [entry('Axis progression'), entry('Slow evening'), loop('1-4-6-5')]) {
+      expect(chevronIn(tappable), findsOneWidget);
+    }
+    final spoken = find.semantics.byLabel(RegExp('^1, 5, 6, 4, Axis progression'));
+    expect(spoken, isSemantics(isButton: true, hasTapAction: true));
+    tester.semantics.tap(spoken);
+    expect(opened.last, 'axis');
+    expect(opened, hasLength(4));
+
+    await tester.tap(find.byTooltip('Edit Slow evening'));
+    await tester.pumpAndSettle();
+    expect(opened, hasLength(4));
+    expect(find.byType(OwnProgressionEditorPage), findsOneWidget);
+  });
+
+  testWidgets('one without songs, or that nobody has counted yet, opens nothing', (tester) async {
+    usePhoneWindow(tester, size: _wholePage);
+    final opened = <String>[];
+    Future<void> show(LibraryProgressions library) async {
+      await tester.pumpWidget(
+        progressionsApp(
+          key: UniqueKey(),
+          const ChordProgressionsPage(),
+          own: FakeOwnProgressions(),
+          library: library,
+          openSongs: (context, id) => opened.add(id),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(entry('Lament'));
+      expect(chevronIn(entry('Lament')), findsNothing);
+      expect(
+        find.semantics.byLabel(RegExp('Lament')),
+        isSemantics(isButton: false, hasTapAction: false),
+      );
+    }
+
+    await show(libraryOf({'axis': 2}));
+    await show(libraryOf({'axis': 2}, waiting: 3));
+    expect(opened, isEmpty);
+    expect(chevronIn(entry('Axis progression')), findsOneWidget);
   });
 
   testWidgets('Back returns to the sheet it was opened from', (tester) async {

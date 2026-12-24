@@ -148,13 +148,16 @@ the numbers are in `assets/config/tuning.json` under `labels`.
 ## Beats, tempo and key
 
 Where in the code: `cpp/tempokey/` (the native library), `K/analysis/EssentiaTempoKeyDetector.kt`,
-`K/analysis/chords/EssentiaBeatFinder.kt`, `K/analysis/chords/SongBeats.kt`,
+`K/analysis/EssentiaSound.kt` (one sound inside the library), `K/analysis/TempoKeyNative.kt` (its functions),
+`K/analysis/MiddleWindow.kt`, `K/analysis/chords/EssentiaBeatFinder.kt`, `K/analysis/chords/SongBeats.kt`,
 `lib/data/chords/beat_grid.dart`, `steady_tempo.dart`, `smooth_tempo.dart`.
 
 ### Where the beats come from
 
 `libtempokey.so` is a small build of Essentia 2.1b6 (AGPL-3.0) with KissFFT. Only the 32 algorithms it needs are
-compiled (`cpp/tempokey/README.md`). It does three things with a mono signal:
+compiled (`cpp/tempokey/README.md`). The app gives it a mono signal block by block while the song is decoded, so no
+array of the whole song is made in the Java heap; the library holds the sound at 44.1 kHz until it is freed. It does
+three things:
 
 1. Resample to 44.1 kHz with Essentia's `Resample` (libsamplerate, sinc medium quality), as `MonoLoader` does.
 2. For BPM and key only: keep the middle 600 s when the song is longer than 600 s (`TempoKeyDetector.MAX_SECONDS`).
@@ -172,7 +175,8 @@ with most.
 Songs longer than 600 s are cut for the chord beats in pieces (`SongBeats.kt`): pieces of 600 s that overlap by 10 s.
 Two pieces meet at the beat nearest to the middle of their overlap that both heard (within 70 ms), so no beat is lost or
 there twice. The song's key is the key that most of its time has. A piece is at most as many samples as 600 s at
-48,000 Hz (115 MB), so a long hi-res file gets shorter pieces.
+48,000 Hz, so a long hi-res file gets shorter pieces. One piece at a time is in native memory: at most 106 MB (600 s at
+44.1 kHz).
 
 ### Tidying the beats for the chord views
 

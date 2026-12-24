@@ -15,10 +15,14 @@
  *
  * You should have received a copy of the Affero GNU General Public License
  * version 3 along with this program.  If not, see http://www.gnu.org/licenses/
+ *
+ * Changed for the Suzu music player, 2026-12-24: shareSignal() passes the caller's vector on to the
+ * onset detectors inside, so that they store no copies of the signal.
  */
 
 #include <complex>
 #include "rhythmextractor2013.h"
+#include "beattrackermultifeature.h"
 #include "tnt/tnt.h"
 #include "essentiamath.h"
 #include "poolstorage.h"
@@ -102,6 +106,10 @@ void RhythmExtractor2013::configure() {
   _beatTracker->configure(INHERIT("minTempo"), INHERIT("maxTempo"));
   _configured = true;
 
+}
+
+void RhythmExtractor2013::shareSignal(const vector<Real>* signal) {
+  if (_method == "multifeature") static_cast<BeatTrackerMultiFeature*>(_beatTracker)->shareSignal(signal);
 }
 
 AlgorithmStatus RhythmExtractor2013::process() {
@@ -254,8 +262,11 @@ void RhythmExtractor2013::createInnerNetwork() {
 void RhythmExtractor2013::compute() {
   const vector<Real>& signal = _signal.get();
   _vectorInput->setVector(&signal);
+  streaming::RhythmExtractor2013* extractor = static_cast<streaming::RhythmExtractor2013*>(_rhythmExtractor);
+  extractor->shareSignal(&signal);
 
   _network->run();
+  extractor->shareSignal(0);
 
   Real& bpm = _bpm.get();
   vector<Real>& ticks = _ticks.get();

@@ -2437,6 +2437,125 @@ class SongFileTags {
   }
 }
 
+/// One picture of a song's file, its bytes in a file of the app's cache folder.
+class PictureFile {
+  PictureFile({
+    required this.path,
+    required this.sizeBytes,
+    required this.mimeType,
+    required this.pictureType,
+    required this.description,
+  });
+
+  String path;
+
+  int sizeBytes;
+
+  /// These three as in [FilePicture].
+  String mimeType;
+
+  String pictureType;
+
+  String description;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      path,
+      sizeBytes,
+      mimeType,
+      pictureType,
+      description,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PictureFile decode(Object result) {
+    result as List<Object?>;
+    return PictureFile(
+      path: result[0]! as String,
+      sizeBytes: result[1]! as int,
+      mimeType: result[2]! as String,
+      pictureType: result[3]! as String,
+      description: result[4]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PictureFile || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(path, other.path) && _deepEquals(sizeBytes, other.sizeBytes) && _deepEquals(mimeType, other.mimeType) && _deepEquals(pictureType, other.pictureType) && _deepEquals(description, other.description);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PictureFile(path: $path, sizeBytes: $sizeBytes, mimeType: $mimeType, pictureType: $pictureType, description: $description)';
+  }
+}
+
+/// The pictures of one song's file, in file order, in a folder of their own that Flutter deletes
+/// after use. No folder when the song has none.
+class SongPictureFiles {
+  SongPictureFiles({
+    this.folder,
+    required this.pictures,
+  });
+
+  String? folder;
+
+  List<PictureFile> pictures;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      folder,
+      pictures,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SongPictureFiles decode(Object result) {
+    result as List<Object?>;
+    return SongPictureFiles(
+      folder: result[0] as String?,
+      pictures: (result[1]! as List<Object?>).cast<PictureFile>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SongPictureFiles || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(folder, other.folder) && _deepEquals(pictures, other.pictures);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SongPictureFiles(folder: $folder, pictures: $pictures)';
+  }
+}
+
 /// The new values for one song's file. Only the keys given change; an empty list removes the
 /// tag. Every other tag in the file (covers, lyrics, anything else) stays.
 class SongTagEdit {
@@ -3791,62 +3910,68 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is SongFileTags) {
       buffer.putUint8(174);
       writeValue(buffer, value.encode());
-    }    else if (value is SongTagEdit) {
+    }    else if (value is PictureFile) {
       buffer.putUint8(175);
       writeValue(buffer, value.encode());
-    }    else if (value is SongTagWriteResult) {
+    }    else if (value is SongPictureFiles) {
       buffer.putUint8(176);
       writeValue(buffer, value.encode());
-    }    else if (value is SongTrashResult) {
+    }    else if (value is SongTagEdit) {
       buffer.putUint8(177);
       writeValue(buffer, value.encode());
-    }    else if (value is PlaybackSettings) {
+    }    else if (value is SongTagWriteResult) {
       buffer.putUint8(178);
       writeValue(buffer, value.encode());
-    }    else if (value is ServiceQueueReplacement) {
+    }    else if (value is SongTrashResult) {
       buffer.putUint8(179);
       writeValue(buffer, value.encode());
-    }    else if (value is TrimSongInfo) {
+    }    else if (value is PlaybackSettings) {
       buffer.putUint8(180);
       writeValue(buffer, value.encode());
-    }    else if (value is TrimWaveformData) {
+    }    else if (value is ServiceQueueReplacement) {
       buffer.putUint8(181);
       writeValue(buffer, value.encode());
-    }    else if (value is TrimResult) {
+    }    else if (value is TrimSongInfo) {
       buffer.putUint8(182);
       writeValue(buffer, value.encode());
-    }    else if (value is TrimDecoding) {
+    }    else if (value is TrimWaveformData) {
       buffer.putUint8(183);
       writeValue(buffer, value.encode());
-    }    else if (value is ZipSong) {
+    }    else if (value is TrimResult) {
       buffer.putUint8(184);
       writeValue(buffer, value.encode());
-    }    else if (value is SongZipRequest) {
+    }    else if (value is TrimDecoding) {
       buffer.putUint8(185);
       writeValue(buffer, value.encode());
-    }    else if (value is BrokenSong) {
+    }    else if (value is ZipSong) {
       buffer.putUint8(186);
       writeValue(buffer, value.encode());
-    }    else if (value is SongPutBackResult) {
+    }    else if (value is SongZipRequest) {
       buffer.putUint8(187);
       writeValue(buffer, value.encode());
-    }    else if (value is ChordData) {
+    }    else if (value is BrokenSong) {
       buffer.putUint8(188);
       writeValue(buffer, value.encode());
-    }    else if (value is SongChordsData) {
+    }    else if (value is SongPutBackResult) {
       buffer.putUint8(189);
       writeValue(buffer, value.encode());
-    }    else if (value is LibraryChordsSongData) {
+    }    else if (value is ChordData) {
       buffer.putUint8(190);
       writeValue(buffer, value.encode());
-    }    else if (value is LibraryChordsStatusData) {
+    }    else if (value is SongChordsData) {
       buffer.putUint8(191);
       writeValue(buffer, value.encode());
-    }    else if (value is LibraryChordsResultData) {
+    }    else if (value is LibraryChordsSongData) {
       buffer.putUint8(192);
       writeValue(buffer, value.encode());
-    }    else if (value is SleepTimerData) {
+    }    else if (value is LibraryChordsStatusData) {
       buffer.putUint8(193);
+      writeValue(buffer, value.encode());
+    }    else if (value is LibraryChordsResultData) {
+      buffer.putUint8(194);
+      writeValue(buffer, value.encode());
+    }    else if (value is SleepTimerData) {
+      buffer.putUint8(195);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -3966,42 +4091,46 @@ class _PigeonCodec extends StandardMessageCodec {
       case 174:
         return SongFileTags.decode(readValue(buffer)!);
       case 175:
-        return SongTagEdit.decode(readValue(buffer)!);
+        return PictureFile.decode(readValue(buffer)!);
       case 176:
-        return SongTagWriteResult.decode(readValue(buffer)!);
+        return SongPictureFiles.decode(readValue(buffer)!);
       case 177:
-        return SongTrashResult.decode(readValue(buffer)!);
+        return SongTagEdit.decode(readValue(buffer)!);
       case 178:
-        return PlaybackSettings.decode(readValue(buffer)!);
+        return SongTagWriteResult.decode(readValue(buffer)!);
       case 179:
-        return ServiceQueueReplacement.decode(readValue(buffer)!);
+        return SongTrashResult.decode(readValue(buffer)!);
       case 180:
-        return TrimSongInfo.decode(readValue(buffer)!);
+        return PlaybackSettings.decode(readValue(buffer)!);
       case 181:
-        return TrimWaveformData.decode(readValue(buffer)!);
+        return ServiceQueueReplacement.decode(readValue(buffer)!);
       case 182:
-        return TrimResult.decode(readValue(buffer)!);
+        return TrimSongInfo.decode(readValue(buffer)!);
       case 183:
-        return TrimDecoding.decode(readValue(buffer)!);
+        return TrimWaveformData.decode(readValue(buffer)!);
       case 184:
-        return ZipSong.decode(readValue(buffer)!);
+        return TrimResult.decode(readValue(buffer)!);
       case 185:
-        return SongZipRequest.decode(readValue(buffer)!);
+        return TrimDecoding.decode(readValue(buffer)!);
       case 186:
-        return BrokenSong.decode(readValue(buffer)!);
+        return ZipSong.decode(readValue(buffer)!);
       case 187:
-        return SongPutBackResult.decode(readValue(buffer)!);
+        return SongZipRequest.decode(readValue(buffer)!);
       case 188:
-        return ChordData.decode(readValue(buffer)!);
+        return BrokenSong.decode(readValue(buffer)!);
       case 189:
-        return SongChordsData.decode(readValue(buffer)!);
+        return SongPutBackResult.decode(readValue(buffer)!);
       case 190:
-        return LibraryChordsSongData.decode(readValue(buffer)!);
+        return ChordData.decode(readValue(buffer)!);
       case 191:
-        return LibraryChordsStatusData.decode(readValue(buffer)!);
+        return SongChordsData.decode(readValue(buffer)!);
       case 192:
-        return LibraryChordsResultData.decode(readValue(buffer)!);
+        return LibraryChordsSongData.decode(readValue(buffer)!);
       case 193:
+        return LibraryChordsStatusData.decode(readValue(buffer)!);
+      case 194:
+        return LibraryChordsResultData.decode(readValue(buffer)!);
+      case 195:
         return SleepTimerData.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -6105,9 +6234,9 @@ class TagEditorHostApi {
     return pigeonVar_replyValue! as SongTagWriteResult;
   }
 
-  /// Every picture in the song's file (for Undo and the cover preview). Throws when the file
-  /// can't be read.
-  Future<List<FilePicture>> readPictures(int mediaStoreId) async {
+  /// Every picture in the song's file (for the tag backup and Undo), copied to files: together
+  /// they can be too big for one answer. Throws when the song's file can't be read.
+  Future<SongPictureFiles> readPictures(int mediaStoreId) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.TagEditorHostApi.readPictures$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -6122,7 +6251,7 @@ class TagEditorHostApi {
         isNullValid: false,
     )
     ;
-    return (pigeonVar_replyValue! as List<Object?>).cast<FilePicture>();
+    return pigeonVar_replyValue! as SongPictureFiles;
   }
 
   /// Android's photo picker: the picked image as a front cover, or null when none was picked.

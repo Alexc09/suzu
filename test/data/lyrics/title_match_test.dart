@@ -39,7 +39,7 @@ void main() {
     List<Map<String, Object?>> records, {
     String artist = '',
     String album = '',
-    int durationSec = 200,
+    num durationSec = 200,
   }) {
     http = FakeLyricsHttp();
     if (artist.isNotEmpty) http.answer(404, '{}');
@@ -60,7 +60,7 @@ void main() {
         title: title,
         artist: artist,
         album: album,
-        durationMs: durationSec * 1000,
+        durationMs: (durationSec * 1000).round(),
       ),
       isAllowed: () async => true,
     );
@@ -171,6 +171,22 @@ void main() {
       expect(await lookUp('Paper Boats', records), isA<LrclibNothing>());
       records.last['duration'] = 260;
       expect(await lookUp('Paper Boats', records), isFound());
+    });
+
+    test('is enough when it is short and several records of one song are that long', () async {
+      final boats = [
+        for (var id = 1; id <= 3; id++) record('Boats', 'Velvet Comet', id: id),
+        record('Boats', 'Other Band', id: 4, duration: 260, words: 'nothing here is alike'),
+      ];
+      expect(await lookUp('Boats', boats, durationSec: 201), isFound());
+      expect(await lookUp('Boats', boats, durationSec: 201.5), isA<LrclibNothing>());
+      expect(await lookUp('Boats', boats.sublist(1)), isA<LrclibNothing>());
+      expect(await lookUp('Boats', boats, artist: 'Garage Neighbours'), isA<LrclibNothing>());
+      expect(await lookUp('Garage Neighbours - Boats', boats), isA<LrclibNothing>());
+      boats.last['duration'] = 202;
+      expect(await lookUp('Boats', boats), isA<LrclibNothing>());
+      final asian = [for (var id = 1; id <= 3; id++) record('紙の船', '田中花子', id: id)];
+      expect(await lookUp('紙の船', asian), isA<LrclibNothing>(), reason: 'too many covers');
     });
 
     test('is not when it is short, or names different songs', () async {

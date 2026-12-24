@@ -5,12 +5,26 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertSame
 import org.junit.Test
 
 class MiddleWindowTest {
-    /** The samples the detector reads: the first [MiddleWindow.keptFrames] of the buffer. */
-    private fun MiddleWindow.kept(): FloatArray = samples().copyOf(keptFrames)
+    /** Records what a window makes room for and passes on. */
+    private class Recording : TempoKeySound {
+        var room = -1L
+        var kept = FloatArray(0)
+        override fun push(samples: FloatArray, from: Int, count: Int) {
+            kept += samples.copyOfRange(from, from + count)
+        }
+        override fun detect(): TempoKey? = null
+        override fun close() {
+            kept = FloatArray(0)
+        }
+    }
+
+    private val sound = Recording()
+
+    private fun windowOf(sampleRate: Int, expectedFrames: Long?, maxSeconds: Int = TempoKeyDetector.MAX_SECONDS) =
+        MiddleWindow(sampleRate, expectedFrames, maxSeconds) { room -> sound.also { it.room = room } }
 
     private fun pushInChunks(window: MiddleWindow, total: Int, chunk: Int) {
         var next = 0
@@ -23,66 +37,60 @@ class MiddleWindowTest {
 
     @Test
     fun aShortSongIsKeptWhole() {
-        val window = MiddleWindow(sampleRate = 10, expectedFrames = 50, maxSeconds = 6)
+        val window = windowOf(sampleRate = 10, expectedFrames = 50, maxSeconds = 6)
         pushInChunks(window, total = 50, chunk = 7)
-        assertArrayEquals(FloatArray(50) { it.toFloat() }, window.kept(), 0f)
+        assertArrayEquals(FloatArray(50) { it.toFloat() }, sound.kept, 0f)
     }
 
     @Test
     fun aLongSongKeepsOnlyItsMiddleWindowLikeTagPy() {
         // 100 frames, a 40-frame window: tag.py's dur/2 - LONG_S/2 → frames 30 to 69.
-        val window = MiddleWindow(sampleRate = 10, expectedFrames = 100, maxSeconds = 4)
+        val window = windowOf(sampleRate = 10, expectedFrames = 100, maxSeconds = 4)
         pushInChunks(window, total = 100, chunk = 7)
-        val kept = window.kept()
+        val kept = sound.kept
         assertEquals(40, kept.size)
         assertEquals(30f, kept.first())
         assertEquals(69f, kept.last())
     }
 
     @Test
-    fun aDeclaredLengthIsKeptInOneBufferWithoutACopy() {
-        // A growing buffer plus a copy ran out of memory on the phone for 10-minute windows.
-        val window = MiddleWindow(sampleRate = 10, expectedFrames = 100, maxSeconds = 4)
-        pushInChunks(window, total = 100, chunk = 7)
-        assertSame(window.samples(), window.samples())
-    }
-
-    @Test
     fun aFileShorterOrLongerThanDeclaredStillKeepsWhatCame() {
-        val shorter = MiddleWindow(sampleRate = 10, expectedFrames = 50, maxSeconds = 6)
+        val shorter = windowOf(sampleRate = 10, expectedFrames = 50, maxSeconds = 6)
         pushInChunks(shorter, total = 45, chunk = 7)
-        assertArrayEquals(FloatArray(45) { it.toFloat() }, shorter.kept(), 0f)
-        val longer = MiddleWindow(sampleRate = 10, expectedFrames = 50, maxSeconds = 60)
+        assertArrayEquals(FloatArray(45) { it.toFloat() }, sound.kept, 0f)
+        sound.close()
+        val longer = windowOf(sampleRate = 10, expectedFrames = 50, maxSeconds = 60)
         pushInChunks(longer, total = 58, chunk = 7)
-        assertArrayEquals(FloatArray(58) { it.toFloat() }, longer.kept(), 0f)
+        assertArrayEquals(FloatArray(58) { it.toFloat() }, sound.kept, 0f)
     }
 
     @Test
-    fun aFileALittleLongerThanDeclaredKeepsItsFirstBufferWithoutGrowing() {
-        // An m4a whose AAC decoder sends padding frames beyond the declared length: the buffer
-        // made for the declared length (plus its margin) takes them; it never doubles.
-        val window = MiddleWindow(sampleRate = 10, expectedFrames = 50, maxSeconds = 1000)
-        val buffer = window.samples()
-        assertEquals(50 + 10 * MiddleWindow.OVERRUN_SECONDS, buffer.size)
+    fun aFileALittleLongerThanDeclaredFitsInTheRoomAskedForAtTheStart() {
+        // An m4a whose AAC decoder sends padding frames beyond the declared length: the room
+        // for the declared length (plus its margin) takes them; the detector's buffer never doubles.
+        val window = windowOf(sampleRate = 10, expectedFrames = 50, maxSeconds = 1000)
+        assertEquals(50L + 10 * MiddleWindow.OVERRUN_SECONDS, sound.room)
         pushInChunks(window, total = 53, chunk = 7)
-        assertSame(buffer, window.samples())
-        assertArrayEquals(FloatArray(53) { it.toFloat() }, window.kept(), 0f)
+        assertTrue(window.isComplete)
+        assertArrayEquals(FloatArray(53) { it.toFloat() }, sound.kept, 0f)
     }
 
     @Test
-    fun theBufferIsNeverLargerThanTheWindow() {
+    fun theRoomIsNeverLargerThanTheWindow() {
         val rate = 44_100
         val windowFrames = rate * TempoKeyDetector.MAX_SECONDS
         for (declared in listOf(null, 9L * 60 * rate + 30 * rate, 2L * 60 * 60 * rate)) {
-            assertEquals(windowFrames, MiddleWindow(rate, declared).samples().size)
+            windowOf(rate, declared)
+            assertEquals(windowFrames.toLong(), sound.room)
         }
-        assertEquals(5 * 60 * rate + MiddleWindow.OVERRUN_SECONDS * rate, MiddleWindow(rate, 5L * 60 * rate).samples().size)
+        windowOf(rate, 5L * 60 * rate)
+        assertEquals((5L * 60 + MiddleWindow.OVERRUN_SECONDS) * rate, sound.room)
     }
 
     @Test
     fun aFileFarLongerThanDeclaredKeepsNothingRatherThanTheWholeSong() {
         // Declared 5 s, but 9 s came: more than the 6-second window, so decode again.
-        val window = MiddleWindow(sampleRate = 10, expectedFrames = 50, maxSeconds = 6)
+        val window = windowOf(sampleRate = 10, expectedFrames = 50, maxSeconds = 6)
         pushInChunks(window, total = 90, chunk = 7)
         assertFalse(window.isComplete)
         assertEquals(90, window.receivedFrames)
@@ -90,16 +98,16 @@ class MiddleWindowTest {
 
     @Test
     fun anUnknownLengthKeepsEverythingUpToTheWindow() {
-        val window = MiddleWindow(sampleRate = 10, expectedFrames = null, maxSeconds = 3)
+        val window = windowOf(sampleRate = 10, expectedFrames = null, maxSeconds = 3)
         pushInChunks(window, total = 30, chunk = 4)
         assertTrue(window.isComplete)
-        assertEquals(30, window.keptFrames)
+        assertEquals(30, sound.kept.size)
     }
 
     @Test
     fun anUnknownLengthLongerThanTheWindowKeepsNothingAndCountsTheFrames() {
         // An hour-long mix whose file declares no length must not be held whole.
-        val window = MiddleWindow(sampleRate = 10, expectedFrames = null, maxSeconds = 1)
+        val window = windowOf(sampleRate = 10, expectedFrames = null, maxSeconds = 1)
         pushInChunks(window, total = 30, chunk = 4)
         assertFalse(window.isComplete)
         assertEquals(30L, window.receivedFrames)

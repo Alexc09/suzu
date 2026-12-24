@@ -1,5 +1,6 @@
 package dev.musicplayer.music_player.analysis.chords
 
+import dev.musicplayer.music_player.analysis.wholePieceFinder
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -60,7 +61,7 @@ class ChordTimingTest {
     fun beatsOfALongSongAreFoundInPiecesThatMeet() {
         val pieces = ArrayList<Int>()
         // Finds the beats where the made-up sound is 1: every half second.
-        val finder = BeatFinder { samples, count, rate, _ ->
+        val finder = wholePieceFinder { samples, count, rate, _ ->
             pieces.add(count)
             BeatsAndKey((0 until count).filter { samples[it] == 1f }.map { it.toDouble() / rate }.toDoubleArray(), "A minor")
         }

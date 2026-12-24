@@ -13,8 +13,9 @@ import org.robolectric.RobolectricTestRunner
  * Java heap of a full analysis (tags with a zero stand-in for the models, BPM/key, loudness,
  * language) of long made-up m4a-like songs: 44.1 kHz stereo, and, like an AAC decoder, a few
  * thousand frames more than the file declares. On a Galaxy S23 two 8.6- and 9.5-minute m4a songs
- * ran out of memory: the BPM/key window, sized to the declared length, doubled when the extra
- * frames came (a 182 MB array beside the 91 MB one).
+ * ran out of memory: the BPM/key window, then one array sized to the declared length, doubled when the
+ * extra frames came (a 182 MB array beside the 91 MB one). Now the window is no array at all: its
+ * samples go to the detector as they come.
  */
 @RunWith(RobolectricTestRunner::class)
 class LongSongMemoryTest {
@@ -26,9 +27,16 @@ class LongSongMemoryTest {
     private class CountingTempoKey : TempoKeyDetector {
         var samplesGiven = -1
         override val version = 1
-        override fun detect(monoSamples: FloatArray, count: Int, sampleRate: Int): TempoKey {
-            samplesGiven = count
-            return TempoKey(120.0, 3.0, "C major", 0.8)
+        override fun openSound(sampleRate: Int, expectedFrames: Long) = object : TempoKeySound {
+            private var pushed = 0
+            override fun push(samples: FloatArray, from: Int, count: Int) {
+                pushed += count
+            }
+            override fun detect(): TempoKey {
+                samplesGiven = pushed
+                return TempoKey(120.0, 3.0, "C major", 0.8)
+            }
+            override fun close() {}
         }
     }
 
@@ -53,14 +61,11 @@ class LongSongMemoryTest {
         return peak
     }
 
-    /** The most heap an analysis may hold, in MB: one full BPM/key window plus [HEADROOM]. */
-    private val limitMb = (TempoKeyDetector.MAX_SECONDS.toLong() * RATE * Float.SIZE_BYTES * HEADROOM / MB).toLong()
-
     @Test
     fun anM4aALittleLongerThanItDeclaresIsNotHeldTwice() {
         val seconds = 570 // 9.5 minutes, as on the phone
         val peak = analyse(seconds)
-        assertTrue("${peak.live} MB live; at most $limitMb MB", peak.live <= limitMb)
+        assertTrue("${peak.live} MB live; at most $LIMIT_MB MB", peak.live <= LIMIT_MB)
     }
 
     @Test
@@ -69,24 +74,24 @@ class LongSongMemoryTest {
         // BPM/key reads the middle 10 minutes of what was decoded, found by a second decode.
         val seconds = TempoKeyDetector.MAX_SECONDS
         val peak = analyse(seconds, decodes = 2)
-        assertTrue("${peak.live} MB live; at most $limitMb MB", peak.live <= limitMb)
+        assertTrue("${peak.live} MB live; at most $LIMIT_MB MB", peak.live <= LIMIT_MB)
     }
 
     @Test
     fun aTwoHourM4aIsAnalysedInBoundedMemory() {
         val peak = analyse(seconds = 2 * 60 * 60)
-        assertTrue("${peak.live} MB live; at most $limitMb MB", peak.live <= limitMb)
+        assertTrue("${peak.live} MB live; at most $LIMIT_MB MB", peak.live <= LIMIT_MB)
     }
 
     private companion object {
         const val RATE = 44_100
         /** An AAC decoder's 2112 priming frames and up to one 1024-frame packet of padding. */
         const val AAC_PRIMING_AND_PADDING_FRAMES = 2112 + 1024
-        const val MB = 1024.0 * 1024
         /**
-         * The window (101 MB) plus half for the log-mel the tagger holds (up to 14 MB), the language
-         * clip with its margins (10 MB) and chunks. Before the fix a 9.5-minute song held 313 MB.
+         * The most heap an analysis may hold: the log-mel the tagger holds (up to 14 MB), the language clip with
+         * its margins (10 MB) and chunks, measured at 25 to 27 MB, plus as much again. The BPM/key window
+         * (101 MB) as an array would be over it.
          */
-        const val HEADROOM = 1.5
+        const val LIMIT_MB = 50
     }
 }
