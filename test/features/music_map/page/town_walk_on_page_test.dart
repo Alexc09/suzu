@@ -165,7 +165,18 @@ void main() {
         _walks(tester).start(stops, map);
         await page.settle();
         expect(tester.takeException(), isNull);
-        expect(_painted<TownWalkPainter>((p) => p.walk.stops.length == stops.length), findsOne);
+        final line = tester.widget<CustomPaint>(_painted<TownWalkPainter>()).painter!;
+        final walk = (line as TownWalkPainter).walk;
+        expect(walk.stops, stops);
+        final signs = [
+          for (final part in tester.widgetList<CustomPaint>(_painted<TownSignsPainter>()))
+            ...(part.painter! as TownSignsPainter).signs,
+        ];
+        expect(signs, hasLength(map.songIdsByKind.length));
+        expect(walk.arrows, isNotEmpty);
+        for (final arrow in walk.arrows) {
+          expect(signs.any((sign) => sign.contains(arrow.middle)), isFalse);
+        }
         if (_pictureFolder.isEmpty) return;
         await page.savePicture('$_pictureFolder/$name-${brightness.name}.png');
       });

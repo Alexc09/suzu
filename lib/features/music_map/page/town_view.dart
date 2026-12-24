@@ -93,7 +93,7 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
 
   final WalkDrawing _drawn = WalkDrawing();
 
-  ({TownScene scene, TownWalk walk})? _walk;
+  ({TownScene scene, List<TownSign> signs, TownWalk walk})? _walk;
   ({Size box, Set<MapKind> kinds, TownScene scene})? _town;
   ({
     TownScene scene,
@@ -158,16 +158,18 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
     super.dispose();
   }
 
-  /// The same walk until the scene or the stops change.
-  TownWalk? _walkOn(TownScene scene, Size box) {
+  /// The same walk until the scene, the stops or the signs change. [signs] are those on it.
+  TownWalk _walkOn(TownScene scene, Size box, List<TownSign> signs, List<TownSign> offWalk) {
     final stops = widget.walkStops;
-    if (stops.isEmpty) return _walk = null;
     final last = _walk;
-    if (last != null && identical(last.scene, scene) && listEquals(last.walk.stops, stops)) {
+    if (last != null &&
+        identical(last.scene, scene) &&
+        identical(last.signs, signs) &&
+        listEquals(last.walk.stops, stops)) {
       return last.walk;
     }
-    final walk = TownWalk.over(scene, stops, box);
-    _walk = (scene: scene, walk: walk);
+    final walk = TownWalk.over(scene, stops, box, [...signs, ...offWalk]);
+    _walk = (scene: scene, signs: signs, walk: walk);
     return walk;
   }
 
@@ -232,7 +234,7 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
       builder: (context, constraints) {
         final box = constraints.biggest;
         final scene = _sceneIn(box);
-        final walk = drawing == null ? _walkOn(scene, box) : null;
+        final hasWalk = drawing == null && widget.walkStops.isNotEmpty;
         final numbers = walkNumbers(drawing == null ? widget.walkStops : _drawn.stopsIn(scene));
         final texts = <SignText>[
           for (final kind in biggestFirst(widget.map))
@@ -253,8 +255,9 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
           colors,
           scaler,
           styles,
-          hasWalk: walk != null,
+          hasWalk: hasWalk,
         );
+        final walk = hasWalk ? _walkOn(scene, box, signs, offWalk) : null;
         final areas = {for (final n in scene.neighbourhoods) n.kind: n.tapArea};
         final time = widget.time;
         final visited = scene.neighbourhoods.where((n) => n.kind == widget.visited).firstOrNull;

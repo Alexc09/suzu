@@ -64,14 +64,14 @@ void main() {
     final scene = TownScene.of(mapWith(madeUpCounts), _box);
     Offset square(MapKind kind) =>
         scene.neighbourhoods.firstWhere((n) => n.kind == kind).place.square.center;
-    final walk = TownWalk.over(scene, const [_jazz, _pop, _jazz, _rock], _box);
+    final walk = TownWalk.over(scene, const [_jazz, _pop, _jazz, _rock], _box, const []);
     expect(walk.legs.map((leg) => (leg.from, leg.to)), [
       (square(_jazz), square(_pop)),
       (square(_pop), square(_jazz)),
       (square(_jazz), square(_rock)),
     ]);
     // There and back are two lines side by side, with an arrow each.
-    final apart = (walk.legs[0].middle - walk.legs[1].middle).distance;
+    final apart = (walk.arrows[0].middle - walk.arrows[1].middle).distance;
     expect(apart, greaterThan((square(_jazz) - square(_pop)).distance * 0.1));
     expect(walk.onWalk.map((n) => n.kind), unorderedEquals([_jazz, _pop, _rock]));
     expect(walk.offWalk, hasLength(madeUpCounts.length - 3));
@@ -79,7 +79,12 @@ void main() {
 
   test('a stop whose neighbourhood is not in the town is left out of the line', () {
     final scene = TownScene.of(mapWith(madeUpCounts), _box);
-    final walk = TownWalk.over(scene, const [_jazz, MapKind('Reggae'), _jazz, _rock], _box);
+    final walk = TownWalk.over(
+      scene,
+      const [_jazz, MapKind('Reggae'), _jazz, _rock],
+      _box,
+      const [],
+    );
     expect(walk.legs, hasLength(1));
   });
 
@@ -89,10 +94,15 @@ void main() {
       final scene = TownScene.of(map, box);
       final kinds = scene.neighbourhoods.map((n) => n.kind).toList();
       for (final from in kinds) {
-        final walk = TownWalk.over(scene, [
-          for (final to in kinds)
-            if (to != from) ...[from, to],
-        ], box);
+        final walk = TownWalk.over(
+          scene,
+          [
+            for (final to in kinds)
+              if (to != from) ...[from, to],
+          ],
+          box,
+          const [],
+        );
         for (final (:from, :bend, :to) in walk.legs) {
           for (var t = 0.0; t <= 1; t += 0.05) {
             final at = from * ((1 - t) * (1 - t)) + bend * (2 * t * (1 - t)) + to * (t * t);
@@ -101,6 +111,41 @@ void main() {
         }
       }
     }
+  });
+
+  test('an arrow is in the middle of a free leg, beside a sign, and not on a covered leg', () {
+    var (moved, none) = (0, 0);
+    final map = fullTowns().first;
+    // Big words in a low town cover whole legs.
+    for (final (box, scale) in const [(Size(360, 780), 1.0), (Size(320, 340), 2.0)]) {
+      final scene = TownScene.of(map, box);
+      final kinds = scene.neighbourhoods.map((n) => n.kind).toList();
+      for (final (i, from) in kinds.indexed) {
+        for (final to in kinds.skip(i + 1)) {
+          final stops = [from, to];
+          final free = TownWalk.over(scene, stops, box, const []);
+          final leg = free.legs.single;
+          Offset at(double t) =>
+              leg.from * ((1 - t) * (1 - t)) + leg.bend * (2 * t * (1 - t)) + leg.to * (t * t);
+          final middle = at(0.5);
+          expect((free.arrows.single.middle - middle).distance, lessThan(4));
+
+          final signs = _signs(map, box, stops, scale: scale);
+          bool isCovered(Offset point) => signs.any((sign) => sign.contains(point));
+          final arrow = TownWalk.over(scene, stops, box, signs).arrows.singleOrNull;
+          if (arrow != null) {
+            expect(isCovered(arrow.middle), isFalse);
+            if (isCovered(middle)) moved++;
+          }
+          if ([for (var t = 0.0; t <= 1; t += 0.01) at(t)].every(isCovered)) {
+            expect(arrow, isNull);
+            none++;
+          }
+        }
+      }
+    }
+    expect(moved, greaterThan(10));
+    expect(none, greaterThan(0));
   });
 
   test('in a full town numbers lie on no other sign and stay in the town', () {
