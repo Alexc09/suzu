@@ -34,7 +34,7 @@ const _numbersEdge = 2.0;
 const _onWalkEdgeWidth = 2.0;
 
 /// Every sign has room for these stop numbers, whether it is on a walk or not.
-const _roomForNumbers = '10 · 12 · …';
+const _roomForNumbers = '2 · 4 · …';
 
 /// How the words of the signs are written.
 class SignStyle {
