@@ -102,10 +102,11 @@ typedef TitleMatch = ({LrclibRecord record, bool timesFit, bool isByNameAlone});
 /// - its length fits within [maxTimedGapSec], and its album, artist or film is the song's
 ///   [folder] (a [folderKey]);
 /// - its length fits, the records with that name have the same words, the name is long enough to
-///   be rare, and no artist is named;
-/// - the same within [LyricsTitlesConfig.closeLengthSec] for a short name with
-///   [LyricsTitlesConfig.closeLengthMinRecords] records of one song, or for an Asian name whose
-///   artist is named in another script than the record's ("Hanako" and "花子" may be one).
+///   be rare, and no artist is named, not even in another script ("Hanako" and "花子" may be one);
+/// - its length fits within [LyricsTitlesConfig.closeLengthSec], and so do
+///   [LyricsTitlesConfig.closeLengthMinRecords] records of one song: enough for a short name, or
+///   one that several songs have. Not for an Asian name, where too many other singers' versions
+///   were as long.
 ///
 /// When the artist tag names somebody else, the film and the folder count for nothing either.
 TitleMatch? bestTitleMatch(
@@ -169,7 +170,7 @@ TitleMatch? _bestByNameAlone(
   int maxTimedGapSec,
   LyricsTitlesConfig config,
 ) {
-  final sameName = candidates.where((candidate) => candidate.naming != null).toList();
+  final sameName = candidates.where((candidate) => candidate.hasSongName).toList();
 
   TitleMatch? bestOf(
     bool Function(_Candidate) isAllowed, {
@@ -203,32 +204,18 @@ TitleMatch? _bestByNameAlone(
   }
 
   return bestOf(
-        (candidate) => candidate.naming == _Naming.nobody && candidate.hasRareName,
+        (candidate) => !candidate.isSomebodyNamed && candidate.hasRareName,
         maxGapSec: maxTimedGapSec,
         minRecords: 1,
         minShare: config.nameAloneMinAgreement,
       ) ??
       bestOf(
-        (candidate) => candidate.naming == _Naming.nobody,
+        (candidate) =>
+            !candidate.isSomebodyNamed && !hasAsianLetters(candidate.record.trackName),
         maxGapSec: config.closeLengthSec,
         minRecords: config.closeLengthMinRecords,
         minShare: 0,
-      ) ??
-      bestOf(
-        (candidate) => candidate.naming == _Naming.otherScript && candidate.hasRareName,
-        maxGapSec: config.closeLengthSec,
-        minRecords: 1,
-        minShare: config.nameAloneMinAgreement,
       );
-}
-
-/// Whom a title or artist tag names for a record with the song's name.
-enum _Naming {
-  nobody,
-
-  /// Somebody in another script than the record's artist: they may be one ("Hanako", "花子").
-  otherScript,
-  somebodyElse,
 }
 
 /// Whether the title of [record] names the song in [title], in the same version. The one title check
@@ -246,7 +233,8 @@ class _Candidate {
     required this.hasNamedArtist,
     required this.hasNamedOrigin,
     required this.isFromFolder,
-    required this.naming,
+    required this.hasSongName,
+    required this.isSomebodyNamed,
     required this.hasRareName,
     required this.hasPlainName,
     required this.isLikelyCover,
@@ -267,8 +255,10 @@ class _Candidate {
   /// Whether the record is from the song's folder or from another name in its title.
   final bool isFromFolder;
 
-  /// Null when the record's song has another name.
-  final _Naming? naming;
+  final bool hasSongName;
+
+  /// Whether an artist tag or another name in the title may name an artist.
+  final bool isSomebodyNamed;
 
   /// Whether the song's name is long enough to belong to few songs.
   final bool hasRareName;
@@ -307,18 +297,6 @@ _Candidate? _judge(
   final isByAnother = tagged.isNotEmpty &&
       canCompareArtists(tagged, artists) &&
       !isSameArtist(tagged, artists, config);
-  final others = [
-    if (tagged.isNotEmpty) tagged,
-    if (song != title.otherSpelling)
-      for (final part in title.names)
-        if (part != song) part.names,
-  ];
-  final naming = others.isEmpty
-      ? _Naming.nobody
-      : hasAsianLetters(record.trackName) &&
-            !others.any((names) => canCompareArtists(names, artists))
-      ? _Naming.otherScript
-      : _Naming.somebodyElse;
   return _Candidate(
     record: record,
     artists: artists,
@@ -328,7 +306,9 @@ _Candidate? _judge(
     isFromFolder: !isByAnother &&
         song != null &&
         _isFrom({...origins, ...artists}, title, song, folder, config),
-    naming: song == null ? null : naming,
+    hasSongName: song != null,
+    isSomebodyNamed: tagged.isNotEmpty ||
+        song != title.otherSpelling && title.names.any((part) => part != song),
     hasRareName: song != null && _isRareName(title, song, config),
     hasPlainName: song != null && song.names.contains(nameKey(record.trackName)),
     isLikelyCover: read.contexts.isNotEmpty,

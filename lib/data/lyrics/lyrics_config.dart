@@ -218,7 +218,7 @@ class LyricsTitlesConfig {
     this.nameAloneMinWeight = 10,
     this.nameAloneMinAgreement = 0.6,
     this.sameLengthMinAgreement = 0.8,
-    this.closeLengthSec = 1.5,
+    this.closeLengthSec = 1.0,
     this.closeLengthMinRecords = 3,
     this.sameWordsMinShare = 0.6,
     this.asianLetterWeight = 3,
@@ -251,8 +251,7 @@ class LyricsTitlesConfig {
   /// ... and when this share of those that also have the song's length are.
   final double sameLengthMinAgreement;
 
-  /// With less to go by (a short name, or an artist in another script) a record's length may differ
-  /// only this much.
+  /// A record's length may differ only this much from that of a song with a short name.
   final double closeLengthSec;
 
   /// A short song name without any artist needs this many records of one song that close.

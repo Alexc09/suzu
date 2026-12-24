@@ -39,7 +39,7 @@ void main() {
     List<Map<String, Object?>> records, {
     String artist = '',
     String album = '',
-    int durationSec = 200,
+    num durationSec = 200,
   }) {
     http = FakeLyricsHttp();
     if (artist.isNotEmpty) http.answer(404, '{}');
@@ -60,7 +60,7 @@ void main() {
         title: title,
         artist: artist,
         album: album,
-        durationMs: durationSec * 1000,
+        durationMs: (durationSec * 1000).round(),
       ),
       isAllowed: () async => true,
     );
@@ -179,12 +179,14 @@ void main() {
         record('Boats', 'Other Band', id: 4, duration: 260, words: 'nothing here is alike'),
       ];
       expect(await lookUp('Boats', boats, durationSec: 201), isFound());
-      expect(await lookUp('Boats', boats, durationSec: 202), isA<LrclibNothing>());
+      expect(await lookUp('Boats', boats, durationSec: 201.5), isA<LrclibNothing>());
       expect(await lookUp('Boats', boats.sublist(1)), isA<LrclibNothing>());
       expect(await lookUp('Boats', boats, artist: 'Garage Neighbours'), isA<LrclibNothing>());
       expect(await lookUp('Garage Neighbours - Boats', boats), isA<LrclibNothing>());
       boats.last['duration'] = 202;
       expect(await lookUp('Boats', boats), isA<LrclibNothing>());
+      final asian = [for (var id = 1; id <= 3; id++) record('紙の船', '田中花子', id: id)];
+      expect(await lookUp('紙の船', asian), isA<LrclibNothing>(), reason: 'too many covers');
     });
 
     test('is not when it is short, or names different songs', () async {
@@ -319,31 +321,12 @@ void main() {
     });
   });
 
-  test(
-    'an artist in another script can be the same: an Asian name needs a closer length',
-    () async {
-      final japanese = [record('紙の船の歌', '田中花子'), record('紙の船の歌', '田中花子', id: 2)];
-      expect(await lookUp('紙の船の歌', japanese, durationSec: 203), isFound());
-      for (final (title, artist) in [('Hanako Tanaka - 紙の船の歌', ''), ('紙の船の歌', 'Hanako Tanaka')]) {
-        expect(await lookUp(title, japanese, artist: artist, durationSec: 201), isFound());
-        expect(
-          await lookUp(title, japanese, artist: artist, durationSec: 203),
-          isA<LrclibNothing>(),
-        );
-        final alsoByAnother = [
-          ...japanese,
-          for (var id = 3; id <= 5; id++)
-            record('紙の船の歌', '別の楽団', id: id, duration: 260, words: '何も 似て いない'),
-        ];
-        expect(
-          await lookUp(title, alsoByAnother, artist: artist),
-          isA<LrclibNothing>(),
-          reason: 'two songs of that name',
-        );
-      }
-      expect(await lookUp('紙の船の歌', japanese, artist: '別の楽団'), isA<LrclibNothing>());
-    },
-  );
+  test('an artist in another script can be anybody: the name alone is not enough', () async {
+    final japanese = [record('紙の船の歌', '田中花子'), record('紙の船の歌', '田中花子', id: 2)];
+    expect(await lookUp('紙の船の歌', japanese), isFound());
+    expect(await lookUp('Hanako Tanaka - 紙の船の歌', japanese), isA<LrclibNothing>());
+    expect(await lookUp('紙の船の歌', japanese, artist: 'Hanako Tanaka'), isA<LrclibNothing>());
+  });
 
   test('a film song: its own album beats a cover named after the film', () async {
     final records = [
