@@ -17,6 +17,7 @@ import '../../../data/chords/library_progressions_repository.dart'
     show hasProgressionsFailedProvider;
 import '../../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
 import '../../../data/smart_playlist_providers.dart';
+import '../../../shared/discard_sheet.dart';
 import '../playlist_names.dart';
 import 'add_rule_sheet.dart';
 import 'rule_sheet.dart';
@@ -28,8 +29,8 @@ import 'smart_wording.dart';
 
 /// The rule builder (design `tonal-rules.js` "Rule builder", a full page): the name, the rules
 /// (tap one to change it, × to remove it with Undo), Add a rule, a live preview of the songs
-/// that match, and a bar with Save (and Delete when editing). Pops with a
-/// [SmartBuilderOutcome]; the opener shows the message.
+/// that match, and a bar with Save (and Delete when editing). Back asks before it drops unsaved
+/// changes. Pops with a [SmartBuilderOutcome]; the opener shows the message.
 class SmartBuilderPage extends ConsumerStatefulWidget {
   const SmartBuilderPage({super.key, this.playlistId, this.focusName = false});
 
@@ -121,110 +122,128 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
         if (rule.isReady) rule,
     ];
 
-    return PageScaffold(
-      title: state.isNew ? l10n.smartNew : l10n.smartBuilderEditTitle,
-      bottomBar: _SaveBar(
-        isNew: state.isNew,
-        onSave: state.isLoading || _isSaving
-            ? null
-            : () => runAlone(() => _save(matches?.length ?? 0)),
-        onDelete: state.isNew ? null : () => runAlone(_delete),
-      ),
-      body: state.isLoading
-          ? const SizedBox.shrink()
-          : PageListView(
-              // The bar's fade already leaves room.
-              endGap: 0,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.xl, _nameTop, AppSpacing.xl, 0),
-                  child: Builder(
-                    builder: (context) => TextField(
-                      controller: _name,
-                      focusNode: _nameFocus,
-                      maxLength: maxPlaylistNameLength,
-                      textInputAction: TextInputAction.done,
-                      scrollPadding: pageFieldScrollPadding(context),
-                      onChanged: (value) {
-                        ref.read(_provider.notifier).setName(value);
-                        if (_nameError != null) setState(() => _nameError = null);
-                      },
-                      decoration: InputDecoration(
-                        labelText: l10n.playlistsNameField,
-                        border: const OutlineInputBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
+    return PopScope(
+      canPop: !state.hasChanges && !_isSaving,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_isSaving) _askToDiscard();
+      },
+      child: PageScaffold(
+        title: state.isNew ? l10n.smartNew : l10n.smartBuilderEditTitle,
+        bottomBar: _SaveBar(
+          isNew: state.isNew,
+          onSave: state.isLoading || _isSaving
+              ? null
+              : () => runAlone(() => _save(matches?.length ?? 0)),
+          onDelete: state.isNew ? null : () => runAlone(_delete),
+        ),
+        body: state.isLoading
+            ? const SizedBox.shrink()
+            : PageListView(
+                // The bar's fade already leaves room.
+                endGap: 0,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, _nameTop, AppSpacing.xl, 0),
+                    child: Builder(
+                      builder: (context) => TextField(
+                        controller: _name,
+                        focusNode: _nameFocus,
+                        maxLength: maxPlaylistNameLength,
+                        textInputAction: TextInputAction.done,
+                        scrollPadding: pageFieldScrollPadding(context),
+                        onChanged: (value) {
+                          ref.read(_provider.notifier).setName(value);
+                          if (_nameError != null) setState(() => _nameError = null);
+                        },
+                        decoration: InputDecoration(
+                          labelText: l10n.playlistsNameField,
+                          border: const OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
+                          ),
+                          errorText: _nameError,
+                          errorMaxLines: 3,
+                          contentPadding: _nameInside,
+                          // The design has no counter; the name just stops at its longest.
+                          counterText: '',
                         ),
-                        errorText: _nameError,
-                        errorMaxLines: 3,
-                        contentPadding: _nameInside,
-                        // The design has no counter; the name just stops at its longest.
-                        counterText: '',
                       ),
                     ),
                   ),
-                ),
-                if (_nameError == null) const SizedBox(height: _errorSpace),
-                if (!isAiOn) InfoLine(text: l10n.smartAiOffNote),
-                Padding(
-                  padding: _headingPadding,
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      l10n.smartRulesHeading,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.titleSmall?.copyWith(color: colors.onSurface),
-                    ),
-                  ),
-                ),
-                if (readyRules.isEmpty)
+                  if (_nameError == null) const SizedBox(height: _errorSpace),
+                  if (!isAiOn) InfoLine(text: l10n.smartAiOffNote),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.textSide,
-                      0,
-                      AppSpacing.textSide,
-                      AppSpacing.md,
+                    padding: _headingPadding,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.smartRulesHeading,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.titleSmall?.copyWith(color: colors.onSurface),
+                      ),
                     ),
-                    child: Text(
-                      l10n.smartNoRules(library?.songs.length ?? 0),
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                  if (readyRules.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.textSide,
+                        0,
+                        AppSpacing.textSide,
+                        AppSpacing.md,
+                      ),
+                      child: Text(
+                        l10n.smartNoRules(library?.songs.length ?? 0),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    )
+                  else
+                    _RulesList(
+                      rules: state.rules,
+                      isAiOn: isAiOn,
+                      onTap: (index) => _editRule(index, library),
+                      onRemove: _removeRule,
                     ),
-                  )
-                else
-                  _RulesList(
-                    rules: state.rules,
-                    isAiOn: isAiOn,
-                    onTap: (index) => _editRule(index, library),
-                    onRemove: _removeRule,
-                  ),
-                Padding(
-                  padding: _addPadding,
-                  child: PillButton(
-                    label: l10n.smartAddRule,
-                    icon: AppIcons.add,
-                    style: PillButtonStyle.outline,
-                    onPressed: library == null ? null : () => _addRule(library),
-                  ),
-                ),
-                if (matches != null && library != null)
-                  SmartBuilderPreview(
-                    matches: matches,
-                    library: library,
-                    rules: state.rules,
-                    soFar: smartSoFarOf(
-                      state.rules,
-                      isAnalysisRunning: isAnalysisRunning,
-                      isWaitingForProgressions: library.progressions.waitingSongIds.isNotEmpty,
-                      hasProgressionsFailed: ref.watch(hasProgressionsFailedProvider),
+                  Padding(
+                    padding: _addPadding,
+                    child: PillButton(
+                      label: l10n.smartAddRule,
+                      icon: AppIcons.add,
+                      style: PillButtonStyle.outline,
+                      onPressed: library == null ? null : () => _addRule(library),
                     ),
-                    listName: state.name.trim().isEmpty ? l10n.smartNew : state.name.trim(),
-                    playlistId: widget.playlistId,
                   ),
-              ],
-            ),
+                  if (matches != null && library != null)
+                    SmartBuilderPreview(
+                      matches: matches,
+                      library: library,
+                      rules: state.rules,
+                      soFar: smartSoFarOf(
+                        state.rules,
+                        isAnalysisRunning: isAnalysisRunning,
+                        isWaitingForProgressions: library.progressions.waitingSongIds.isNotEmpty,
+                        hasProgressionsFailed: ref.watch(hasProgressionsFailedProvider),
+                      ),
+                      listName: state.name.trim().isEmpty ? l10n.smartNew : state.name.trim(),
+                      playlistId: widget.playlistId,
+                    ),
+                ],
+              ),
+      ),
     );
+  }
+
+  Future<void> _askToDiscard() async {
+    _nameFocus.unfocus();
+    final l10n = AppLocalizations.of(context);
+    final isDiscarding = await askToDiscard(
+      context,
+      text: ref.read(_provider).isNew
+          ? l10n.smartDiscardBody
+          : l10n.ownProgressionDiscardChangesBody,
+    );
+    if (isDiscarding && mounted) closeOwnRoute(context);
   }
 
   Future<void> _addRule(SmartLibrary library) async {
@@ -296,7 +315,8 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
       case SmartSaveNeedsRule():
         showAppSnackBar(context, message: l10n.smartNeedRule);
       case SmartSaved(:final id, :final name, :final before):
-        closeOwnRoute(
+        // Back at the same moment has opened "Discard your changes?".
+        closeOwnRouteAndAbove(
           context,
           SmartBuilderSaved(id: id, name: name, songCount: songCount, before: before),
         );
@@ -306,7 +326,7 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
   Future<void> _delete() async {
     final deleted = await ref.read(_provider.notifier).delete();
     if (!mounted) return;
-    closeOwnRoute(context, deleted == null ? null : SmartBuilderDeleted(deleted));
+    closeOwnRouteAndAbove(context, deleted == null ? null : SmartBuilderDeleted(deleted));
   }
 }
 

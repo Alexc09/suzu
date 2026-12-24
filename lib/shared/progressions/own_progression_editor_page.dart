@@ -5,7 +5,6 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/own_route.dart';
 import '../../core/widgets/page_bar.dart';
 import '../../core/widgets/pill_button.dart';
@@ -13,6 +12,7 @@ import '../../core/widgets/settings_group.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/chords/library_progressions_repository.dart';
 import '../../data/chords/own_progression.dart';
+import '../discard_sheet.dart';
 import '../song_lists/progression_words.dart' show progressionsWaitMessage;
 import 'loop_check_line.dart';
 import 'loop_numbers.dart';
@@ -64,11 +64,14 @@ class _OwnProgressionEditorPageState extends ConsumerState<OwnProgressionEditorP
   }
 
   Future<void> _askToDiscard() async {
-    final isDiscarding = await showAppBottomSheet<bool>(
-      context: context,
-      builder: (_) => _DiscardSheet(isNew: widget.edited == null),
+    final l10n = AppLocalizations.of(context);
+    final isDiscarding = await askToDiscard(
+      context,
+      text: widget.edited == null
+          ? l10n.ownProgressionDiscardBody
+          : l10n.ownProgressionDiscardChangesBody,
     );
-    if ((isDiscarding ?? false) && mounted) closeOwnRoute(context);
+    if (isDiscarding && mounted) closeOwnRoute(context);
   }
 
   Future<void> _save() async {
@@ -246,41 +249,4 @@ class _QuietText extends StatelessWidget {
       style: ProgressionText.small.copyWith(color: context.colors.onSurfaceVariant),
     ),
   );
-}
-
-/// "Discard your changes?" on Back, as in Edit tags. Closes with true when the user discards.
-class _DiscardSheet extends StatelessWidget {
-  const _DiscardSheet({required this.isNew});
-
-  /// Not one that is saved already.
-  final bool isNew;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return BottomSheetFrame(
-      title: l10n.ownProgressionDiscardTitle,
-      footer: SheetActions(
-        gap: AppSpacing.md,
-        children: [
-          PillButton(
-            label: l10n.ownProgressionKeepEditing,
-            style: PillButtonStyle.tonal,
-            onPressed: () => Navigator.of(context).pop(false),
-          ),
-          PillButton(
-            label: l10n.ownProgressionDiscard,
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-        child: Text(
-          isNew ? l10n.ownProgressionDiscardBody : l10n.ownProgressionDiscardChangesBody,
-          style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
-        ),
-      ),
-    );
-  }
 }

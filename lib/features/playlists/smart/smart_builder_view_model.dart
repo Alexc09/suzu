@@ -11,6 +11,7 @@ class SmartBuilderState {
   const SmartBuilderState({
     this.isLoading = true,
     this.original,
+    this.startName = '',
     this.name = '',
     this.rules = const [],
   });
@@ -19,19 +20,29 @@ class SmartBuilderState {
 
   /// The saved playlist being edited; null for a new one.
   final SmartPlaylist? original;
+
+  /// The name that the page opened with: the saved one, or the one picked for a new playlist.
+  final String startName;
   final String name;
   final List<SmartRule> rules;
 
   bool get isNew => original == null;
 
+  /// Whether leaving the page would lose something that the user did.
+  bool get hasChanges =>
+      !isLoading &&
+      (name.trim() != startName.trim() || !listEquals(rules, original?.rules ?? const []));
+
   SmartBuilderState copyWith({
     bool? isLoading,
     SmartPlaylist? original,
+    String? startName,
     String? name,
     List<SmartRule>? rules,
   }) => SmartBuilderState(
     isLoading: isLoading ?? this.isLoading,
     original: original ?? this.original,
+    startName: startName ?? this.startName,
     name: name ?? this.name,
     rules: rules ?? this.rules,
   );
@@ -41,11 +52,12 @@ class SmartBuilderState {
       other is SmartBuilderState &&
       other.isLoading == isLoading &&
       other.original == original &&
+      other.startName == startName &&
       other.name == name &&
       listEquals(other.rules, rules);
 
   @override
-  int get hashCode => Object.hash(isLoading, original, name, Object.hashAll(rules));
+  int get hashCode => Object.hash(isLoading, original, startName, name, Object.hashAll(rules));
 }
 
 /// What Save did, or why it could not.
@@ -98,7 +110,7 @@ class SmartBuilderViewModel extends Notifier<SmartBuilderState> {
     final id = playlistId;
     if (id == null) {
       final name = await _repository.suggestName(baseName, numberedName, alsoTaken: alsoTaken);
-      if (ref.mounted) state = state.copyWith(isLoading: false, name: name);
+      if (ref.mounted) state = state.copyWith(isLoading: false, startName: name, name: name);
       return;
     }
     final playlist = await _repository.byId(id);
@@ -108,6 +120,7 @@ class SmartBuilderViewModel extends Notifier<SmartBuilderState> {
         : SmartBuilderState(
             isLoading: false,
             original: playlist,
+            startName: playlist.name,
             name: playlist.name,
             rules: playlist.rules,
           );

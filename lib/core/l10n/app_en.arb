@@ -4073,6 +4073,8 @@
   "@ownProgressionDiscardBody": {"description": "Sheet on Back with unsaved changes, for a new progression."},
   "ownProgressionDiscardChangesBody": "Your changes are not saved yet.",
   "@ownProgressionDiscardChangesBody": {"description": "Sheet on Back with unsaved changes to a progression that was saved before."},
+  "smartDiscardBody": "The smart playlist is not saved yet.",
+  "@smartDiscardBody": {"description": "Sheet on Back with unsaved changes, for a new smart playlist."},
   "ownProgressionKeepEditing": "Keep editing",
   "@ownProgressionKeepEditing": {"description": "Button of the sheet on Back."},
   "ownProgressionDiscard": "Discard",

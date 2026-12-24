@@ -10814,6 +10814,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownProgressionDiscardChangesBody => 'Your changes are not saved yet.';
 
   @override
+  String get smartDiscardBody => 'The smart playlist is not saved yet.';
+
+  @override
   String get ownProgressionKeepEditing => 'Keep editing';
 
   @override

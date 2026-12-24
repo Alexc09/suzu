@@ -14774,6 +14774,12 @@ abstract class AppLocalizations {
   /// **'Your changes are not saved yet.'**
   String get ownProgressionDiscardChangesBody;
 
+  /// Sheet on Back with unsaved changes, for a new smart playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'The smart playlist is not saved yet.'**
+  String get smartDiscardBody;
+
   /// Button of the sheet on Back.
   ///
   /// In en, this message translates to:
