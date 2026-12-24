@@ -110,13 +110,35 @@ class SongFileMakerTest {
     fun `progress goes from 0 to 100, each number once, also when the file declares a wrong length`() {
         val song = SongFileSounds.stereoSong(5.0)
         for (declaredFrames in listOf(5 * 44_100L, 44_100L, 500 * 44_100L)) {
-            val kit = MakerKit(MadeUpSong(song).also { it.declaredFrames = declaredFrames })
+            val kit = MakerKit(MadeUpSong(song).also { it.declaredFrames = declaredFrames; it.isLengthExact = false })
             saved(kit.save(sound = PLAIN.copy(targets = EffectTargets(reverb = 0.5f))))
             val percents = kit.progress.map { checkNotNull(it) }
             assertEquals("declared $declaredFrames", percents.sorted().distinct(), percents)
             assertEquals(0 to 100, percents.first() to percents.last())
             if (declaredFrames == 5 * 44_100L) assertTrue("Only $percents", percents.size > 40)
         }
+    }
+
+    @Test
+    fun `a song that ends more than half a second before its declared length is not saved`() {
+        val rateHz = SongFileSounds.RATE_HZ
+        fun outcomeOf(type: String, missingFrames: Int, isExact: Boolean = true): Pair<MakerKit, SongFileOutcome> {
+            val song = MadeUpSong(SongFileSounds.stereoSong(5.0), type)
+            song.declaredFrames = 5L * rateHz + missingFrames
+            song.isLengthExact = isExact
+            val kit = MakerKit(song)
+            return kit to kit.save("Song.$type")
+        }
+        for (type in listOf("flac", "wav")) for (missingFrames in listOf(rateHz / 2 + 100, 495 * rateHz)) {
+            val (kit, outcome) = outcomeOf(type, missingFrames)
+            val failed = outcome as? SongFileOutcome.Failed ?: throw AssertionError("$type without $missingFrames frames: $outcome")
+            assertEquals(SongFileProblem.SONG_UNREADABLE to null, failed.problem to failed.made)
+            assertEquals(emptySet<String>(), kit.files().keys)
+            assertEquals(emptyList<String>(), kit.ownLeftovers())
+        }
+        saved(outcomeOf("flac", rateHz / 2 - 100).second)
+        saved(outcomeOf("flac", -rateHz).second)
+        saved(outcomeOf("mp3", 495 * rateHz, isExact = false).second)
     }
 
     @Test

@@ -66,12 +66,16 @@ private class AndroidSong(private val context: Context, private val address: Uri
         }
     }
 
-    override fun decode(onLength: (Long?) -> Unit, onPiece: (SoundPiece) -> Unit) {
+    override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
         val isMp3 = header().type == MP3
         if (isMp3 && NativeMp3.isLoaded && decodeMp3(onLength, onPiece)) return
         MediaCodecReader(context) { extractor, _ -> extractor.setDataSource(file.fileDescriptor) }.read(
             address,
-            onFormat = { sampleRateHz, facts -> onLength(facts.durationUs?.let { it * sampleRateHz / MICROS_PER_SECOND }) },
+            onFormat = { sampleRateHz, facts ->
+                onLength(facts.durationUs?.let { DeclaredLength(it * sampleRateHz / MICROS_PER_SECOND, isExact = !isMp3) })
+            },
+            isStopped = isCancelled,
+            givesUpWhenHung = true,
         ) { chunk ->
             onPiece(SoundPiece(chunk.samples, chunk.frames, chunk.channels, chunk.sampleRate))
             true
@@ -79,7 +83,7 @@ private class AndroidSong(private val context: Context, private val address: Uri
     }
 
     /** False when the app's own decoder can't read the file; it gave nothing then. */
-    private fun decodeMp3(onLength: (Long?) -> Unit, onPiece: (SoundPiece) -> Unit): Boolean {
+    private fun decodeMp3(onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit): Boolean {
         val info = LongArray(MP3_INFO_NUMBERS)
         val handle = NativeMp3.open(file.fd, info)
         if (handle == 0L) return false
@@ -91,7 +95,7 @@ private class AndroidSong(private val context: Context, private val address: Uri
                 Log.w(TAG, "The app's own MP3 decoder gave no sound; using Android's")
                 return false
             }
-            onLength(declaredFrames.takeIf { it >= 0 })
+            onLength(if (declaredFrames >= 0) DeclaredLength(declaredFrames, isExact = false) else null)
             while (frames > 0) {
                 onPiece(SoundPiece(samples, frames, channels.toInt(), sampleRateHz.toInt()))
                 frames = NativeMp3.read(handle, samples, FRAMES_PER_PIECE)

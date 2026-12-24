@@ -105,7 +105,7 @@ class SongFileMakerFailureTest {
             val kit = MakerKit()
             kit.open = {
                 object : OpenSong by kit.song {
-                    override fun decode(onLength: (Long?) -> Unit, onPiece: (SoundPiece) -> Unit) {
+                    override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
                         onLength(null)
                         try {
                             for (rateHz in rates.toList()) onPiece(SoundPiece(FloatArray(8_000), 4_000, 2, rateHz))
@@ -118,6 +118,29 @@ class SongFileMakerFailureTest {
             assertEquals("$rates", NOT_SUPPORTED, (kit.save() as SongFileOutcome.Failed).problem)
             assertNothingIsLeft("$rates", kit)
         }
+    }
+
+    @Test
+    fun `a cancel reaches a decoder that gives nothing any more`() {
+        val kit = MakerKit()
+        var isCancelled = false
+        kit.open = {
+            object : OpenSong by kit.song {
+                override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
+                    onLength(null)
+                    onPiece(SoundPiece(FloatArray(8_000), 4_000, 2, 44_100))
+                    cancelNow()
+                    if (isCancelled()) throw IOException("Stopped")
+                    throw AssertionError("The decoder would hang here for ever")
+                }
+
+                private fun cancelNow() {
+                    isCancelled = true
+                }
+            }
+        }
+        assertEquals(SongFileOutcome.Cancelled, kit.save(isCancelled = { isCancelled }))
+        assertNothingIsLeft("cancelled", kit)
     }
 
     @Test

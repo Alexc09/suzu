@@ -145,10 +145,29 @@ class SongFileMaker(
 
         private fun soundOf(song: OpenSong) = SongSoundSource { onPiece ->
             fromSong {
-                song.decode(progress::startSong) { piece ->
+                var declared: DeclaredLength? = null
+                var frames = 0L
+                var sampleRateHz = 0
+                val onLength = { length: DeclaredLength? ->
+                    declared = length
+                    progress.startSong(length?.frames)
+                }
+                song.decode(isCancelled, onLength) { piece ->
                     onPiece(piece)
                     progress.addSongFrames(piece.frames)
+                    frames += piece.frames
+                    sampleRateHz = piece.sampleRateHz
                 }
+                failWhenCutOff(declared, frames, sampleRateHz)
+            }
+        }
+
+        /** Android's reader ends a song it can't read any further as if that were the song's end. */
+        private fun failWhenCutOff(declared: DeclaredLength?, frames: Long, sampleRateHz: Int) {
+            if (declared == null || !declared.isExact) return
+            val missingFrames = declared.frames - frames
+            if (missingFrames * MILLIS_PER_SECOND > MOST_MISSING_MS * sampleRateHz) {
+                throw IOException("The decoder gave $frames of ${declared.frames} frames")
             }
         }
 
@@ -274,6 +293,9 @@ class SongFileMaker(
 
         private const val TAG = "SongFile"
         private const val MILLIS_PER_SECOND = 1_000
+
+        /** Encoders round a song's length and count silence at its ends in different ways. */
+        private const val MOST_MISSING_MS = 500L
 
         /** Less than one more piece of a WAV would need. */
         private const val FULL_BELOW_BYTES = 1024L * 1024

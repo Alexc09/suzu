@@ -28,6 +28,7 @@ class MadeUpSong(
 ) : OpenSong {
     /** What the file declares; it may be wrong. */
     var declaredFrames: Long? = (samples.size / channels).toLong()
+    var isLengthExact = true
     var texts: Map<String, List<String>>? = mapOf("TITLE" to listOf("Old title"), "ARTIST" to listOf("Ann"))
     var stamp = SongStamp(bytes = 5_000, modifiedNs = 1)
     var onStamp: () -> Unit = {}
@@ -50,8 +51,8 @@ class MadeUpSong(
         return SongHeader(type, rateHz, channels, lengthUs = null)
     }
 
-    override fun decode(onLength: (Long?) -> Unit, onPiece: (SoundPiece) -> Unit) {
-        onLength(declaredFrames)
+    override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
+        onLength(declaredFrames?.let { DeclaredLength(it, isLengthExact) })
         var number = 0
         try {
             SongFileSounds.songOf(samples, channels, rateHz).read { piece ->
