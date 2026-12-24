@@ -13,6 +13,7 @@ import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/double_tap_guard.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/sheet_message.dart';
+import '../../data/analysis/analysis_running.dart' show failedAnalysisProvider;
 import '../../data/database/enums.dart';
 import '../../data/logic/long_mix.dart' show LongFileState;
 import '../../data/repositories/favourites_repository.dart' show maxStars, minStars;
@@ -111,13 +112,22 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
   }
 
   /// The analysis job measures the loudness along with the tags, so a song without tags whose
-  /// loudness it could not measure is one it could not analyse. Empty until that is known, so that
-  /// the words don't change while they are read.
-  String _noTagsText(AppLocalizations l10n, AsyncValue<LevelledSong?> loudness) {
-    if (loudness.isLoading && !loudness.hasValue) return '';
-    return loudness.value?.origin == LoudnessOrigin.cantBeMeasured
-        ? l10n.nowPlayingCantAnalyse
-        : l10n.nowPlayingNotAnalysed;
+  /// loudness it could not measure is one it could not analyse, unless it waits to be tried again.
+  /// A loudness from the file's own tag, or none because the file can't be read, says nothing about
+  /// that: then the job's list of failed songs does. Empty until that is known, so that the words
+  /// don't change while they are read.
+  String _noTagsText(AppLocalizations l10n, AsyncValue<LevelledSong?> loudness, int mediaStoreId) {
+    final failed = ref.watch(failedAnalysisProvider);
+    bool isUnknown(AsyncValue<Object?> answer) => answer.isLoading && !answer.hasValue;
+    if (isUnknown(loudness) || isUnknown(failed)) return '';
+    final hasFailed = switch (loudness.value?.origin) {
+      LoudnessOrigin.cantBeMeasured => true,
+      LoudnessOrigin.notMeasuredYet => false,
+      LoudnessOrigin.tag ||
+      LoudnessOrigin.measured ||
+      null => failed.value?.contains(mediaStoreId) ?? false,
+    };
+    return hasFailed ? l10n.nowPlayingCantAnalyse : l10n.nowPlayingNotAnalysed;
   }
 
   Widget _songInfo(BuildContext context) {
@@ -164,7 +174,7 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
                     SongInfoRow(
                       icon: AppIcons.autoAwesome,
                       label: l10n.nowPlayingTagsLabel,
-                      value: _noTagsText(l10n, loudness),
+                      value: _noTagsText(l10n, loudness, song.mediaStoreId),
                     ),
                   ],
                 )

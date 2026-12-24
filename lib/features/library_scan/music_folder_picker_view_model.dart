@@ -74,14 +74,35 @@ class MusicFolderPickerViewModel extends Notifier<MusicFolderPickerState> {
     state = current.copyWith(tickedPaths: {for (final f in current.folders) f.path});
   }
 
+  /// The ticked folders in [place], for [restoreTicks]. Null while no list shows.
+  Set<String>? ticksIn(String place) => switch (state) {
+    final MusicFolderPickerLoaded loaded => {
+      for (final folder in loaded.foldersInPlace(place))
+        if (loaded.tickedPaths.contains(folder.path)) folder.path,
+    },
+    _ => null,
+  };
+
+  /// [place] came back with Undo: its folders are ticked as they were.
+  void restoreTicks(String place, Set<String> ticked) {
+    final current = state;
+    if (current is! MusicFolderPickerLoaded) return;
+    final inPlace = {for (final folder in current.foldersInPlace(place)) folder.path};
+    state = current.copyWith(
+      tickedPaths: {...current.tickedPaths.difference(inPlace), ...ticked.intersection(inPlace)},
+    );
+  }
+
   /// The places changed (all the lists are as they are now). The ticks the user set
   /// stay; a folder that is new starts ticked. With [isRescanned] the new folders also count as
   /// saved (the scan that follows takes them), so the page shows no change waiting for a rescan.
+  /// Those in [untickedPaths] start unticked: folders that came back.
   void showPlaces({
     required List<MusicFolder> folders,
     required List<String> addedPlaces,
     required List<String> removedDefaults,
     required bool isRescanned,
+    Set<String> untickedPaths = const {},
   }) {
     final current = state;
     if (current is! MusicFolderPickerLoaded) {
@@ -90,7 +111,7 @@ class MusicFolderPickerViewModel extends Notifier<MusicFolderPickerState> {
     }
     final listed = {for (final folder in folders) folder.path};
     final earlier = {for (final folder in current.folders) folder.path};
-    final fresh = listed.difference(earlier);
+    final fresh = listed.difference(earlier).difference(untickedPaths);
     state = current.copyWith(
       folders: folders,
       tickedPaths: {...current.tickedPaths.intersection(listed), ...fresh},
