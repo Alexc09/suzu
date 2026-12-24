@@ -68,6 +68,7 @@ class SongFileSaved extends SongFilePhase {
     required this.bytes,
     required this.mediaStoreId,
     required this.isFolderKnown,
+    required this.hasEqualizer,
   });
 
   final String fileName;
@@ -79,6 +80,10 @@ class SongFileSaved extends SongFilePhase {
   /// False when the save is from before the app was opened again: [SongFileState.folder] may then
   /// be another one than the file's.
   final bool isFolderKnown;
+
+  /// The user's equalizer is in the file. False too when that is not known, as for a save from
+  /// before the app was opened again.
+  final bool hasEqualizer;
 }
 
 class SongFileFailed extends SongFilePhase {

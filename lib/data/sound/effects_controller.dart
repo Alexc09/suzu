@@ -60,6 +60,10 @@ class EffectsController extends Notifier<EffectsState> {
   /// Only the last of several reads counts.
   int _readCount = 0;
 
+  /// Done when the last change of the effects has reached the player.
+  Future<void> get sent => _sent;
+  Future<void> _sent = Future.value();
+
   @override
   EffectsState build() {
     unawaited(reloadSaved());
@@ -442,7 +446,7 @@ class EffectsController extends Notifier<EffectsState> {
     if (ownSounds != null) ref.read(ownSoundsProvider.notifier)._hold(ownSounds);
     state = next;
     if (next.sourceId != null) _deletedSourceId = null;
-    if (next.effects != before.effects) unawaited(_send(next.effects));
+    if (next.effects != before.effects) unawaited(_sent = _send(next.effects));
     final isStoreStale = ownSounds != null || next.copyWith(effects: before.effects) != before;
     if (isStoreStale) unawaited(ref.read(effectsStoreProvider).save(next, ownSounds: ownSounds));
   }

@@ -144,11 +144,19 @@ class SongFileSavedView extends StatelessWidget {
                 ? l10n.songFileSavedInLibrary(folder, size)
                 : l10n.songFileSavedOutside(folder, size),
           ),
-          if (canPlay && areEffectsOn) SongFileNote(l10n.songFileSavedEffectsNote),
+          if (canPlay) ?_note(l10n),
         ],
       ),
     );
   }
+
+  /// What Play switches off.
+  Widget? _note(AppLocalizations l10n) => switch ((areEffectsOn, saved.hasEqualizer)) {
+    (true, true) => SongFileNote(l10n.songFileSavedEffectsEqualizerNote),
+    (true, false) => SongFileNote(l10n.songFileSavedEffectsNote),
+    (false, true) => SongFileNote(l10n.songFileSavedEqualizerNote),
+    (false, false) => null,
+  };
 }
 
 /// Nothing was saved, and why.

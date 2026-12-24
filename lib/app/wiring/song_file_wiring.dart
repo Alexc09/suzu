@@ -13,6 +13,7 @@ import '../../core/widgets/undo_snackbar.dart';
 import '../../data/playback/speed_pitch_controller.dart';
 import '../../data/providers.dart';
 import '../../data/sound/effects_controller.dart';
+import '../../features/library_scan/library_scan_view_model.dart';
 import '../../features/library_scan/music_places.dart';
 import '../../features/now_playing/now_playing_view_model.dart' show nowPlayingPlayerStateProvider;
 import '../../features/song_file/song_file_sheet.dart';
@@ -20,6 +21,7 @@ import '../../features/song_file/song_file_state.dart';
 import '../../platform/models.dart';
 import '../../platform/providers.dart';
 import '../../shared/effects/effects_wording.dart';
+import 'song_file_play.dart';
 
 /// More effects than this read "4 effects".
 const int _mostEffectNames = 3;
@@ -28,9 +30,18 @@ const int _mostEffectNames = 3;
 List<Override> songFileOverrides() => [
   openSongFileProvider.overrideWith(
     (ref) => ref.watch(isSongFileServiceReadyProvider)
-        // Play on "Saved" does nothing yet. It has to before the switch goes on.
-        ? (context, songId) => unawaited(openSongFileSheet(context, songId, onPlay: (_) {}))
+        ? (context, songId) => unawaited(
+            openSongFileSheet(
+              context,
+              songId,
+              onPlay: (saved) => unawaited(ref.read(songFilePlayProvider).play(saved)),
+            ),
+          )
         : null,
+  ),
+  findSavedSongFileProvider.overrideWith(
+    (ref) =>
+        () => ref.read(libraryScanProvider.notifier).scanAfterChange(),
   ),
   songFileRowSongProvider.overrideWith((ref) {
     final songId = ref.watch(

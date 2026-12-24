@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/song_file/song_file_seam.dart';
 import '../../platform/models.dart';
 import '../../platform/providers.dart';
 import '../../platform/song_file_service.dart';
@@ -48,6 +49,9 @@ class SongFileViewModel extends Notifier<SongFileState> {
 
   /// Cancel was tapped. Steps of that save that still come in are dropped.
   bool _isCancelled = false;
+
+  /// The file is whole, and the library is looking for it. Too late for Cancel.
+  bool _isFindingFile = false;
 
   /// A status that came in is newer than the answer to [SongFileService.status].
   bool _heardStatus = false;
@@ -289,7 +293,7 @@ class SongFileViewModel extends Notifier<SongFileState> {
 
   /// Stops the save and goes back to the form. A save that is done first stays saved.
   Future<void> cancel() async {
-    if (state.phase is! SongFileSaving || _isCancelled) return;
+    if (state.phase is! SongFileSaving || _isCancelled || _isFindingFile) return;
     _isCancelled = true;
     // Whoever starts it now stops it as soon as it can be stopped.
     if (!_isStarting) await _stop(_files);
@@ -320,25 +324,42 @@ class SongFileViewModel extends Notifier<SongFileState> {
       state = state.copyWith(
         phase: SongFileSaving(fileName: status.fileName, percent: status.percent),
       );
-    } else if (state.phase is SongFileSaving) {
-      _end(status);
+    } else if (state.phase is SongFileSaving && !_isFindingFile) {
+      unawaited(_end(status));
     }
   }
 
-  void _end(SongFileStatus status) {
+  Future<void> _end(SongFileStatus status) async {
     if (status.isSaved) {
+      if (ref.read(findSavedSongFileProvider) case final find?) {
+        await _findFile(find);
+        if (!ref.mounted) return;
+      }
       state = state.copyWith(
         phase: SongFileSaved(
           fileName: status.fileName,
           bytes: status.savedBytes!,
           mediaStoreId: status.savedMediaStoreId,
           isFolderKnown: _isSaveKnown,
+          hasEqualizer: _isSaveKnown && state.withEqualizer,
         ),
       );
     } else if (status.problem case final problem?) {
       _fail(problem, fileName: status.fileName);
     } else {
       _backToForm();
+    }
+  }
+
+  /// Before "It’s in your library now" is said.
+  Future<void> _findFile(Future<void> Function() find) async {
+    _isFindingFile = true;
+    try {
+      await find();
+    } catch (error, stack) {
+      debugPrint('The new song file could not be looked for: $error\n$stack');
+    } finally {
+      _isFindingFile = false;
     }
   }
 

@@ -176,6 +176,24 @@ void main() {
     expect(closedWhileSaving, 0);
   });
 
+  testWidgets('the note names the equalizer when it is in the file', (tester) async {
+    const heard = 'so you hear the file as it was saved.';
+    for (final (areEffectsOn, note) in [
+      (true, 'Your effects and equalizer are still on. Play switches them off, $heard'),
+      (false, 'Your equalizer is still on. Play switches it off, $heard'),
+    ]) {
+      final stage = SheetStage(tester);
+      await stage.show((_) => sheet(areEffectsOn: areEffectsOn));
+      await tester.ensureVisible(find.text('Add your equalizer too'));
+      await stage.tap('Add your equalizer too');
+      await stage.tap('Save');
+      stage.files.finish();
+      await tester.pumpAndSettle();
+      expect(find.text(note), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('Cancel stops the save, says so and goes back to the form', (tester) async {
     final stage = SheetStage(tester);
     await stage.show((_) => sheet());
