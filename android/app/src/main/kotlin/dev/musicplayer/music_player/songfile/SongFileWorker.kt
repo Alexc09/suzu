@@ -10,6 +10,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -17,13 +19,33 @@ import kotlinx.coroutines.withContext
  * memory: started again in a new process, the worker clears up what the old one left and is done.
  *
  * Android 15+ lets the app's mediaProcessing services run 6 hours in 24, the song analysis included. Then WorkManager
- * stops the worker, and the save ends as failed.
+ * stops the worker, and the save ends as failed. If Android refuses the foreground service (the app is in the
+ * background), the save runs as ordinary work, which may take about 10 minutes. The notification goes when the worker
+ * ends.
  */
 class SongFileWorker(context: Context, params: WorkerParameters, private val jobs: SongFileJobs) : CoroutineWorker(context, params) {
     @Suppress("unused") // WorkManager makes it by its name.
     constructor(context: Context, params: WorkerParameters) : this(context, params, SongFileWork.jobs(context))
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = coroutineScope {
+        val notifying = launch { notify(SongFileNotification(applicationContext)) }
+        runSave()
+        notifying.cancel()
+        Result.success()
+    }
+
+    private suspend fun notify(notification: SongFileNotification) {
+        var wasPromoted: Boolean? = null
+        SongFileNotification.showEach(jobs.state) { look ->
+            val isPromoted = notification.tryPromote(this, look)
+            if (isPromoted != wasPromoted) {
+                Log.i(TAG, if (isPromoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
+                wasPromoted = isPromoted
+            }
+        }
+    }
+
+    private suspend fun runSave() {
         Executors.newSingleThreadExecutor { work -> Thread(work, "song-file") }.asCoroutineDispatcher().use { thread ->
             withContext(thread) {
                 // Below the app's own threads and the player's, so the sound does not stutter; the user waits for this
@@ -32,7 +54,10 @@ class SongFileWorker(context: Context, params: WorkerParameters, private val job
                 jobs.runWaiting { isStopped }
             }
         }
-        return Result.success()
+    }
+
+    private companion object {
+        const val TAG = "SongFileWorker"
     }
 }
 
@@ -47,6 +72,12 @@ object SongFileWork {
 
     @Synchronized
     fun jobs(context: Context): SongFileJobs = shared ?: create(context.applicationContext).also { shared = it }
+
+    /** For the notification's button. Without a save in this process there is nothing to cancel. */
+    @Synchronized
+    fun cancel() {
+        shared?.cancel()
+    }
 
     /** The name of a file whose save was cut off by the app's end, once; its half file is deleted. Blocking. */
     fun takeInterrupted(context: Context): String? = synchronized(cleanupLock) { cleanup(context.applicationContext).takeInterrupted() }

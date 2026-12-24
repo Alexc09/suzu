@@ -55,6 +55,13 @@
         <item quantity="other">and %1$d more waiting</item>
     </plurals>
 
+    <!-- "Save as a song file": the title, with a bar of the same percent. "Saving “Paper Lanterns (Slowed).mp3” · 37%" -->
+    <string name="song_file_notification_title">Saving “%1$s” · %2$d%%</string>
+    <!-- The same while nobody knows how long the song is; the bar then only moves. -->
+    <string name="song_file_notification_title_no_percent">Saving “%1$s”</string>
+    <!-- The notification's button; stops the save. -->
+    <string name="song_file_notification_cancel">Cancel</string>
+
     <!-- Android Auto browse tree (car/CarBrowseTree). -->
     <string name="car_recently_played">Recently played</string>
     <string name="car_playlists">Playlists</string>
