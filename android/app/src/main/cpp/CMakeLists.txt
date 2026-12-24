@@ -3,6 +3,7 @@
 #   is fetched at build time from its tagged release (pinned by hash), not kept in git.
 # - BPM and key: libtempokey, a minimal Essentia build (AGPL-3.0) kept as source in tempokey/ (README there).
 # - MP3 decoding: libmp3decoder, dr_mp3 (public domain / MIT-0) kept as source in mp3decoder/ (README there).
+# - MP3 writing: libmp3encoder, LAME (LGPL-2.0 or later) kept as source in mp3encoder/ (README there).
 cmake_minimum_required(VERSION 3.22.1)
 project(language_detector C CXX)
 set(CMAKE_CXX_STANDARD 17)
@@ -49,6 +50,9 @@ add_subdirectory(tempokey)
 
 # MP3 decoding for the analysis (AudioDecoder), in the app's own process instead of MediaCodec.
 add_subdirectory(mp3decoder)
+
+# MP3 writing for "Save as a song file" (Mp3Encoder); Android has no MP3 encoder.
+add_subdirectory(mp3encoder)
 
 # Sound effects of playback (NativeEffects): DaisySP and CloudSeedCore (MIT) kept as source in effects/ (README there).
 add_subdirectory(effects)
