@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/format/artist_name.dart';
+import '../../core/l10n/app_localizations.dart';
+import '../../core/speed_pitch/speed_pitch_format.dart';
+import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/undo_snackbar.dart';
+import '../../data/playback/speed_pitch_controller.dart';
+import '../../data/providers.dart';
+import '../../data/sound/effects_controller.dart';
+import '../../features/library_scan/music_places.dart';
+import '../../features/song_file/song_file_sheet.dart';
+import '../../features/song_file/song_file_state.dart';
+import '../../platform/models.dart';
+import '../../platform/providers.dart';
+import '../../shared/effects/effects_wording.dart';
+
+/// More effects than this read "4 effects".
+const int _mostEffectNames = 3;
+
+/// Opens "Save as a song file" for a song of the library. Does nothing when the song is gone.
+/// [onPlay] is Play after a save; the sheet is closed by then.
+Future<void> openSongFileSheet(
+  BuildContext context,
+  int songId, {
+  required ValueChanged<SongFileSaved> onPlay,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final songs = await container.read(libraryRepositoryProvider).presentSongsByIds([songId]);
+  final musicPlaces = await container.read(musicPlacesProvider).all();
+  final sound = await container.read(soundServiceProvider).read();
+  final song = songs.firstOrNull;
+  if (song == null || !context.mounted) return;
+  final source = SongFileSource(
+    mediaStoreId: song.mediaStoreId,
+    songId: song.id,
+    title: song.title,
+    editedWord: l10n.songFileEditedWord,
+    isEqualizerOn: doesEqualizerChange(sound.activeOutput?.sound),
+  );
+  await showAppBottomSheet<void>(
+    context: context,
+    builder: (_) => Consumer(
+      builder: (_, ref, _) {
+        final effects = ref.watch(effectsSummaryProvider);
+        return SongFileSheet(
+          source: source,
+          artist: shownArtist(song.artist, l10n.unknownArtist),
+          heard: heardWords(l10n, effects, ref.watch(speedPitchProvider)),
+          musicPlaces: musicPlaces,
+          areEffectsOn: effects.isPlaying,
+          onPlay: onPlay,
+          onClosedWhileSaving: () {
+            if (messenger.mounted) showAppSnackBarOn(messenger, message: l10n.songFileGoesOn);
+          },
+        );
+      },
+    ),
+  );
+}
+
+/// Whether the equalizer of an output is on and does anything.
+bool doesEqualizerChange(OutputSound? sound) =>
+    sound != null &&
+    sound.isEqOn &&
+    (sound.hasAutoEq ||
+        sound.bassDb != 0 ||
+        sound.trebleDb != 0 ||
+        sound.points.any((point) => point.gainDb != 0));
+
+/// "Slowed + reverb · speed 0.85× · pitch −2.8 st": what is heard now. Empty when nothing is set.
+String heardWords(AppLocalizations l10n, EffectsSummary effects, SpeedPitch speedPitch) {
+  final wording = EffectsWording(l10n);
+  final format = SpeedPitchFormat(l10n);
+  final names = [for (final effect in effects.effects) wording.nameOf(effect)];
+  final sound = switch (wording.sourceName(effects)) {
+    _ when !effects.isPlaying => null,
+    final name? when effects.pickedId != null => name,
+    final name? => l10n.songFileInsideChanged(name),
+    null when names.length > _mostEffectNames => l10n.songFileInsideEffects(names.length),
+    null when names.isNotEmpty => names.join(', '),
+    null => null,
+  };
+  return [
+    ?sound,
+    if (!speedPitch.isSpeedNormal) l10n.songFileInsideSpeed(format.speed(speedPitch.speed)),
+    if (!speedPitch.isPitchNormal) l10n.songFileInsidePitch(format.pitch(speedPitch.pitchHeard)),
+  ].join(' · ');
+}
