@@ -17,6 +17,12 @@ Future<void> openChordProgressions(BuildContext context) => Navigator.of(
   rootNavigator: true,
 ).push(MaterialPageRoute<void>(builder: (_) => const ChordProgressionsPage()));
 
+/// Opens the page with the songs of the chord progression with this id (`KnownProgression.name`). The Library
+/// has that page, so the app fills this in; null (tests, previews): the cards can't be tapped.
+final openProgressionSongsProvider = Provider<void Function(BuildContext context, String id)?>(
+  (ref) => null,
+);
+
 /// Opens "New progression", or "Edit progression" for [edited]. When it closes, says what happened, with
 /// Undo after a delete.
 Future<void> openOwnProgressionEditor(BuildContext context, {OwnProgression? edited}) async {
