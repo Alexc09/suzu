@@ -129,10 +129,10 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`; zip: written in
   sets them. The equalizer is no part of a sound. A broken entry, or one with a part or a `version`
   this app does not know, never stops a restore: it is not shown or counted, and is kept and saved
   again as it is. When the sound in use is such a one, what plays stays, without a name.
-- `settings["musicMap.parts"]` (added 2026-12-24): the parts of the kinds of music that have a
-  neighbourhood of their own on the music map, by name: `["kpopBallads", "jpopBallads"]`. Unknown names are ignored.
-  A restore replaces them; a backup without the key clears them, and the map chooses afresh.
-- `settings["musicMap.seenParts"]` (added 2026-12-25): the styles whose own neighbourhood on the
+- `settings["musicMap.parts"]` (added 2026-12-24): the styles that have a neighbourhood of their
+  own on the music map, by their full label: `["Pop---J-pop", "Rock---Indie Rock"]`. What is not a
+  style of a known genre is ignored. A restore replaces them; a backup without the key clears them, and the map chooses afresh.
+- `settings["musicMap.seenParts"]` (added 2026-12-24): the styles whose own neighbourhood on the
   music map the user was told of, by name, also those that have none now. The map tells only of the
   others ("New in your town"). A restore replaces them. A backup without the key clears them: the
   next opening then takes the whole town as known and tells nothing.
