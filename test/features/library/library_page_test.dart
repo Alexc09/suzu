@@ -68,11 +68,12 @@ void main() {
         ),
       );
 
-  /// Lets drift streams and background isolates finish, then settles frames.
+  /// Lets drift streams and background isolates finish, then settles frames. An isolate that reads
+  /// the test's own database needs a frame for each of its queries.
   Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 5; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      await tester.pump();
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 15)));
+      await tester.pump(const Duration(milliseconds: 1));
     }
   }
 

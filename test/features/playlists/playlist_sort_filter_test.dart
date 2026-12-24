@@ -151,7 +151,10 @@ void main() {
     await settle(tester);
     expect(find.text('4 songs · 12 min'), findsOneWidget);
     await tester.tap(find.byType(SoftFilterButton));
-    await settleWrite(tester);
+    // The songs' tags load in an isolate that needs a round for each of its queries.
+    for (var i = 0; i < 4; i++) {
+      await settleWrite(tester);
+    }
     await tester.enterText(find.byType(TextField), 'made-up');
     await settle(tester);
     expect(isFilterOn(tester), isTrue, reason: 'the sheet did not end the filter');

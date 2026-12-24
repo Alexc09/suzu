@@ -13,8 +13,8 @@ export '../logic/mood_instrument_tags.dart'
 
 /// Every song's tags after the user's fixes (style, vocals, language, moods,
 /// tempo, energy, instruments), for the Filter sheet, the Search chips and "Fix similar
-/// songs too?". One query for the tags and one for the fixes; the rules run
-/// in a background isolate.
+/// songs too?". The rules run in a background isolate; for the whole library the rows are read
+/// there too.
 class SongFactsRepository {
   SongFactsRepository(
     this._db,
@@ -29,16 +29,29 @@ class SongFactsRepository {
   final LongMixTuning _longMixTuning;
 
   /// The library's labels and the facts of every present analysed song.
-  Future<LibraryFacts> libraryFacts() async {
-    final guesses = await _db.analysisQueries.presentTagGuesses();
-    final fixes = await _db.labelQueries.allFixes();
-    final familyFixes = await _db.tagFamilyFixQueries.allFixes();
-    return _compute(
+  Future<LibraryFacts> libraryFacts() => _db.computeWithDatabase(
+    computation: _libraryFactsJob(_labelTuning, _tagTuning, _longMixTuning),
+    connect: AppDatabase.new,
+  );
+
+  /// In a method of its own, so that the job takes only the tunings along to its isolate.
+  static Future<LibraryFacts> Function(AppDatabase) _libraryFactsJob(
+    LabelTuning labelTuning,
+    SongTagTuning tagTuning,
+    LongMixTuning longMixTuning,
+  ) => (db) async {
+    final guesses = await db.analysisQueries.presentTagGuesses();
+    final fixes = await db.labelQueries.allFixes();
+    final familyFixes = await db.tagFamilyFixQueries.allFixes();
+    return computeLibraryFacts(
       guesses,
       [for (final f in fixes) userLabelFixOf(f)],
-      [for (final f in familyFixes) tagFamilyFixOf(f)],
+      labelTuning: labelTuning,
+      tagTuning: tagTuning,
+      familyFixes: [for (final f in familyFixes) tagFamilyFixOf(f)],
+      longMixTuning: longMixTuning,
     );
-  }
+  };
 
   /// Facts of [songIds] only; songs without tags or files are left out.
   Future<Map<int, SongFacts>> factsForSongs(Iterable<int> songIds) async {

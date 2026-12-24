@@ -148,7 +148,9 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     List<int> strip(SoundMix mix) => _mixStrip(mix, lengthById, missingIds, sizes);
     final tuning = ref.read(tuningProvider).mixes;
     final now = ref.read(clockProvider).now();
-    final labels = await ref.read(labelsRepositoryProvider).libraryLabels();
+    final (:labels, singingSongIds: _) = await ref
+        .read(labelsRepositoryProvider)
+        .labelsWithSingingInBackground();
     final all = [...pick.shown, ...pick.others, ...pick.hidden];
     final styleWords = _mixStyleWords(all, missingIds, tuning, labels);
     return _AiRows(
