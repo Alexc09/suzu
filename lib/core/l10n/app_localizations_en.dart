@@ -11183,6 +11183,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapAiOffButton => 'Turn on song analysis';
 
   @override
+  String get mapNoSongsTitle => 'No songs for the map yet';
+
+  @override
+  String get mapNoSongsText =>
+      'Long mixes and songs that couldn’t be analysed aren’t on the map. Show as a list says why.';
+
+  @override
   String get mapEmptyTitle => 'Your map starts once songs are analysed';
 
   @override

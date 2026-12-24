@@ -179,6 +179,28 @@ void main() {
       });
     }
 
+    testWidgets('only long mixes and failed songs: why, and the way to the list', (tester) async {
+      var isListShown = false;
+      for (final map in const [
+        MusicMap(songIdsByKind: {}, notYetSongIds: [], mixSongIds: [1, 2]),
+        MusicMap(songIdsByKind: {}, notYetSongIds: [], failedSongIds: [3], mixSongIds: []),
+      ]) {
+        isListShown = false;
+        await tester.pumpWidget(const SizedBox());
+        await pumpPage(tester, load: () => map, onShowList: () => isListShown = true);
+        expect(find.text(_l10n.mapNoSongsTitle), findsOneWidget);
+        expect(find.text(_l10n.mapNoSongsText), findsOneWidget);
+        expect(find.text(_l10n.mapEmptyTitle), findsNothing);
+        await tester.tap(find.text(_l10n.mapShowAsList));
+        expect(isListShown, isTrue);
+      }
+      // One song that waits: the map does start once it is analysed.
+      await tester.pumpWidget(const SizedBox());
+      const waiting = MusicMap(songIdsByKind: {}, notYetSongIds: [4], mixSongIds: [1]);
+      await pumpPage(tester, load: () => waiting, onShowList: () {});
+      expect(find.text(_l10n.mapEmptyTitle), findsOneWidget);
+    });
+
     testWidgets('some analysed: the note; all analysed: none', (tester) async {
       await pumpPage(tester, load: () => _map(const [60, 40], notYet: 423));
       expect(find.textContaining(_l10n.mapSoFar(100, 523)).hitTestable(), findsOneWidget);

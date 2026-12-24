@@ -15272,6 +15272,18 @@ abstract class AppLocalizations {
   /// **'Turn on song analysis'**
   String get mapAiOffButton;
 
+  /// No description provided for @mapNoSongsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs for the map yet'**
+  String get mapNoSongsTitle;
+
+  /// The map when it has no song and none is still to analyse. "Show as a list" is mapShowAsList, the button under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Long mixes and songs that couldn’t be analysed aren’t on the map. Show as a list says why.'**
+  String get mapNoSongsText;
+
   /// No description provided for @mapEmptyTitle.
   ///
   /// In en, this message translates to:

@@ -99,7 +99,7 @@ class HomeState {
   /// Folders in Library › Folders, for the "Folders" tile.
   final int folderCount;
 
-  /// Songs with sound tags (0 when the AI features are off).
+  /// Songs with sound tags, without the long mixes (0 when the AI features are off).
   final int analysedSongCount;
   final List<HomeSong> recentlyPlayed;
   final List<HomeSong> favourites;

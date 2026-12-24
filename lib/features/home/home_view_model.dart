@@ -154,7 +154,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     final all = [...pick.shown, ...pick.others, ...pick.hidden];
     final styleWords = _mixStyleWords(all, missingIds, tuning, labels);
     return _AiRows(
-      analysedCount: matrix.songCount,
+      analysedCount: matrix.songIds.where((id) => !mixIds.contains(id)).length,
       seedId: seedId,
       nearestIds: [for (final similar in nearest) similar.songId],
       mixes: [

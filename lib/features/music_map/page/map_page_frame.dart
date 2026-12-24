@@ -42,7 +42,7 @@ class MapPageFrame extends ConsumerWidget {
     return switch (ref.watch(musicMapProvider)) {
       AsyncValue(value: final map?) when map.onMapCount == 0 && !showsMapWithoutSongs => _page(
         l10n,
-        const _NothingYet(),
+        _hasNoneToCome(map) ? _NoSongsForMap(listButton: button) : const _NothingYet(),
       ),
       AsyncValue(value: final map?) => PageScaffold(
         title: l10n.mapTitle,
@@ -56,6 +56,10 @@ class MapPageFrame extends ConsumerWidget {
       _ => _page(l10n, const _StillPart(child: ListSkeleton())),
     };
   }
+
+  /// Only long mixes and songs that could not be analysed: the map would stay empty.
+  static bool _hasNoneToCome(MusicMap map) =>
+      map.notYetSongIds.isEmpty && (map.mixSongIds.isNotEmpty || map.failedSongIds.isNotEmpty);
 
   static Widget _page(AppLocalizations l10n, Widget body) => PageScaffold(
     title: l10n.mapTitle,
@@ -119,6 +123,34 @@ class _LoadError extends ConsumerWidget {
             style: PillButtonStyle.tonal,
             onPressed: () => reloadMusicMap(ref),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoSongsForMap extends StatelessWidget {
+  const _NoSongsForMap({required this.listButton});
+
+  /// "Show as a list", as in the title bar while there is a map.
+  final TopButton? listButton;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return _StillPart(
+      child: EmptyState(
+        icon: AppIcons.bubbleChart,
+        title: l10n.mapNoSongsTitle,
+        message: l10n.mapNoSongsText,
+        actions: [
+          if (listButton case final button?)
+            PillButton(
+              label: button.tooltip,
+              icon: button.icon,
+              style: PillButtonStyle.tonal,
+              onPressed: () => button.onPressed(context),
+            ),
         ],
       ),
     );
