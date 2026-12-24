@@ -197,7 +197,7 @@ class SongFileMaker(
 
         private fun writeTags(note: UnfinishedSongFile, source: SourceTags, change: SoundChange, lengthMs: Long): Set<SongFileTagPart> {
             stopIfCancelled()
-            val result = tags.copyTo(unfinished.privateFile(note), note.fileName, source, change, lengthMs)
+            val result = tags.copyTo(unfinished.privateFile(note), note.fileName, source, change, lengthMs, ::stopIfCancelled)
             stopIfCancelled()
             if (!result.isPlayable) throw SongFileFailedException(SongFileProblem.WRITE_FAILED, "Android can't play the new file")
             return result.missing

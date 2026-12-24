@@ -194,6 +194,14 @@ class SongFileMakerFailureTest {
     }
 
     @Test
+    fun `a cancel during the tags waits for one try at most`() {
+        val kit = MakerKit().apply { writer.isRefusing = true }
+        assertEquals(SongFileOutcome.Cancelled, kit.save(isCancelled = { kit.writer.writes > 0 }))
+        assertEquals(1, kit.writer.writes)
+        assertNothingIsLeft("cancelled", kit)
+    }
+
+    @Test
     fun `a cancel after the file has its name comes too late`() {
         val kit = MakerKit()
         assertTrue(kit.save { NAME in kit.files() } is SongFileOutcome.Saved)
