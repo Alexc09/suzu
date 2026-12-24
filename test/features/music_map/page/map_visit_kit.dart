@@ -15,6 +15,7 @@ import 'package:music_player/features/music_map/page/music_map_page.dart';
 import 'package:music_player/platform/artwork_cache.dart';
 import 'package:music_player/platform/now_playing_song.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
+import 'package:music_player/shared/song_lists/library_songs.dart';
 
 import '../../../core/ui_test_kit.dart';
 import '../town/town_test_kit.dart';
@@ -83,6 +84,12 @@ class VisitedMap {
               for (final (i, id) in ref.watch(_map).songIdsOf(kind).indexed)
                 (song: _song(id), plays: 1000 - i),
             ],
+          ),
+          librarySongsProvider.overrideWith(
+            (ref) => Stream.value([
+              for (final songIds in ref.watch(_map).songIdsByKind.values)
+                for (final id in songIds) _song(id),
+            ]),
           ),
           nowPlayingSongProvider.overrideWith(
             (ref) => Stream.value((songId: playing, isPlaying: playing != null)),

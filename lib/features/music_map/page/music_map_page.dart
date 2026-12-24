@@ -5,6 +5,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/glass_top_buttons.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../data/music_map/map_kind.dart';
+import '../walk/map_walk_cleared_message.dart';
 import 'map_page_frame.dart';
 import 'map_stage.dart';
 
@@ -21,7 +22,8 @@ class MusicMapPage extends StatelessWidget {
     this.onShowList,
   });
 
-  /// The saved name of the neighbourhood the page opens at. Null, or one without songs: the town.
+  /// The key of the list that is playing: the page opens at that neighbourhood, or in the town with
+  /// that walk. Null, or a place without songs: the town.
   final String? openAt;
 
   /// A tap on a song of the open neighbourhood, with the song's id. Null: its cover only says which
@@ -54,15 +56,17 @@ class MusicMapPage extends StatelessWidget {
       null => null,
     },
     body: (map) => PageStillContent(
-      child: MapStage(
-        map: map,
-        openAt: openAt,
-        onPlaySong: onPlaySong,
-        onPlayKind: onPlayKind,
-        onShowKindList: onShowKindList,
-        onShowNotYet: onShowNotYet,
-        onWalk: onWalk,
-        hasListButton: onShowList != null,
+      child: MapWalkClearedMessage(
+        child: MapStage(
+          map: map,
+          openAt: openAt,
+          onPlaySong: onPlaySong,
+          onPlayKind: onPlayKind,
+          onShowKindList: onShowKindList,
+          onShowNotYet: onShowNotYet,
+          onWalk: onWalk,
+          hasListButton: onShowList != null,
+        ),
       ),
     ),
   );

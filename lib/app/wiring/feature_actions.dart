@@ -8,6 +8,7 @@ import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../data/music_map/map_kind.dart';
+import '../../data/music_map/map_walk.dart';
 import '../../data/providers.dart';
 import '../../data/queries/library_song.dart';
 import '../../data/smart_playlist_providers.dart';
@@ -58,6 +59,7 @@ import 'lyrics_wiring.dart';
 import 'player_wiring.dart';
 import 'playing_file_release.dart';
 import 'shuffle_wiring.dart';
+import 'walk_playlist.dart';
 import '../../core/shuffle/list_source.dart';
 
 /// Plays [songIds] as a list named by the page's own list name ("Playing from" an album, a
@@ -378,6 +380,32 @@ class _AppMusicMapHost implements MusicMapHost {
           ),
     );
   }
+
+  @override
+  void playWalk(MapWalk walk) {
+    final l10n = appL10nOf(_ref.read(rootNavigatorKeyProvider));
+    unawaited(
+      _ref
+          .read(playerControllerProvider.notifier)
+          .playSongs(
+            walk.songIds,
+            listName: l10n.mapWalkPlayingFrom,
+            source: ListSource.mapWalk,
+            listKey: walk.listKey,
+          ),
+    );
+  }
+
+  @override
+  List<int>? songIdsOfPlayingWalk(String listKey) {
+    final session = _ref.read(playerControllerProvider);
+    final isPlaying = session.source == ListSource.mapWalk && session.listKey == listKey;
+    return isPlaying ? session.listSongIds : null;
+  }
+
+  @override
+  Future<void> saveWalkAsPlaylist(BuildContext context, MapWalk walk) =>
+      saveWalkAsNewPlaylist(context, _ref, walk);
 
   /// The songs that follow [songId]. Long mixes are left out.
   Future<List<int>> _songsLike(int songId) async {

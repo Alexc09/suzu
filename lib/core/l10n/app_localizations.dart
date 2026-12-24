@@ -14972,6 +14972,30 @@ abstract class AppLocalizations {
   /// **'Save as playlist'**
   String get mapWalkSave;
 
+  /// New playlist sheet opened by mapWalkSave. {songs} is mapSongs; there are always 2 songs or more.
+  ///
+  /// In en, this message translates to:
+  /// **'The {songs} along your walk go in, in the same order.'**
+  String mapWalkSaveSubtitle(String songs);
+
+  /// Suggested name of the playlist made by mapWalkSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk from {from} to {to}'**
+  String mapWalkName(String from, String to);
+
+  /// The same for a walk that ends where it began.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk from {from} and back'**
+  String mapWalkNameBack(String from);
+
+  /// mapWalkName or mapWalkNameBack when a playlist has that name already.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} {number}'**
+  String mapWalkNameNumbered(String name, int number);
+
   /// Message with Undo after mapWalkClear.
   ///
   /// In en, this message translates to:

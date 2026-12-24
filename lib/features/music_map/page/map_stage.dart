@@ -7,12 +7,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/map_colors.dart';
+import '../../../core/widgets/own_route.dart';
 import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/map_saved_keys.dart';
 import '../../../data/music_map/music_map.dart';
+import '../../../data/music_map/map_walk.dart';
 import '../map_visit_request.dart';
+import '../music_map_host.dart';
 import '../town/town_painter.dart';
 import '../town/town_life_painter.dart';
+import '../walk/map_walk_card.dart';
+import '../walk/map_walk_view_model.dart';
 import 'map_cards.dart';
 import 'map_clock.dart';
 import 'map_glide.dart';
@@ -22,7 +27,7 @@ import 'map_stage_layout.dart';
 import 'town_view.dart';
 
 /// Everything under the title bar while there are songs on the map: grass, town, birds, the note
-/// about songs that are missing and the bar. A tap on a neighbourhood opens it in the town's place;
+/// about songs that are missing and the bar, or the card of the walk in its place. A tap on a neighbourhood opens it in the town's place;
 /// Back closes it before it leaves the page. The stage scrolls only when the town would get too low.
 class MapStage extends ConsumerStatefulWidget {
   const MapStage({
@@ -60,7 +65,8 @@ class MapStage extends ConsumerStatefulWidget {
   ConsumerState<MapStage> createState() => _MapStageState();
 }
 
-class _MapStageState extends ConsumerState<MapStage> with SingleTickerProviderStateMixin {
+class _MapStageState extends ConsumerState<MapStage>
+    with SingleTickerProviderStateMixin, OneActionAtATime {
   /// The town is at least this high, or its signs end up far from their neighbourhoods; at
   /// the signs' largest text, [_minTownHeightLargestText].
   static const _minTownHeight = 280.0;
@@ -102,7 +108,13 @@ class _MapStageState extends ConsumerState<MapStage> with SingleTickerProviderSt
   void initState() {
     super.initState();
     _hasShownNote = _isNoteShown;
-    if (_savedKind(widget.openAt) case final kind?) _startOpening(kind, jumps: true);
+    final openAt = widget.openAt;
+    if (openAt == null) return;
+    if (isWalkKey(openAt)) {
+      _showPlayingWalk(openAt);
+    } else if (_savedKind(openAt) case final kind?) {
+      _startOpening(kind, jumps: true);
+    }
   }
 
   @override
@@ -115,7 +127,7 @@ class _MapStageState extends ConsumerState<MapStage> with SingleTickerProviderSt
     if (songCount > 0) {
       _songCount = songCount;
     } else if (_isOpen) {
-      _startClosing();
+      _startClosing(jumps: AppMotion.isReduced(context));
     }
   }
 
@@ -144,24 +156,32 @@ class _MapStageState extends ConsumerState<MapStage> with SingleTickerProviderSt
   }
 
   /// "Playing from" while the map is open: straight there, also out of another neighbourhood.
-  void _goTo(String? name) {
-    final kind = _savedKind(name);
+  void _goTo(String? listKey) {
+    if (listKey == null) return;
+    if (isWalkKey(listKey)) {
+      if (_isOpen) setState(() => _startClosing(jumps: true));
+      return _showPlayingWalk(listKey);
+    }
+    final kind = _savedKind(listKey);
     if (kind == null || (_isOpen && kind == _kind)) return;
     setState(() => _startOpening(kind, jumps: true));
   }
 
   /// The neighbourhood saved as [name], or null when it has no songs now.
-  MapKind? _savedKind(String? name) {
-    final kind = name == null ? null : savedMapKind(name, widget.map);
+  MapKind? _savedKind(String name) {
+    final kind = savedMapKind(name, widget.map);
     return kind == null || widget.map.songIdsOf(kind).isEmpty ? null : kind;
   }
 
   void _close() {
-    if (_isOpen) setState(_startClosing);
+    if (_isOpen) setState(() => _startClosing(jumps: AppMotion.isReduced(context)));
   }
 
-  void _startClosing() {
-    final jumps = AppMotion.isReduced(context);
+  /// After the frame: no provider can change while the page is built.
+  void _showPlayingWalk(String listKey) =>
+      _afterFrame(() => ref.read(mapWalkProvider.notifier).showPlaying(listKey, widget.map));
+
+  void _startClosing({required bool jumps}) {
     _isOpen = false;
     _tappedSongId = null;
     _glide.close(jumps: jumps);
@@ -195,9 +215,34 @@ class _MapStageState extends ConsumerState<MapStage> with SingleTickerProviderSt
     _scroll.animateTo(offset, duration: AppMotion.mapGlide, curve: AppMotion.mapGlideCurve);
   });
 
+  bool _isSideways(double width) =>
+      width >= _minSidewaysWidth && MediaQuery.orientationOf(context) == Orientation.landscape;
+
+  /// Where a scrolled stage shows the card of a new walk: it hangs at the top beside the town, and
+  /// is at the end under it.
+  void _onWalk(MapWalk? before, MapWalk? now) {
+    if (before != null || now == null) return;
+    _scrollTo(_isSideways(context.size!.width) ? 0 : double.infinity);
+  }
+
+  MapWalkCard _walkCard(MapWalk walk) {
+    final host = ref.read(musicMapHostProvider);
+    return MapWalkCard(
+      walk: walk,
+      duration: ref.watch(mapWalkDurationProvider),
+      onPlay: () => host.playWalk(walk),
+      onSave: () => runAlone(() => host.saveWalkAsPlaylist(context, walk)),
+      onClear: ref.read(mapWalkProvider.notifier).clear,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    ref.listen(mapVisitRequestProvider, (_, name) => _goTo(name));
+    ref
+      ..listen(mapVisitRequestProvider, (_, listKey) => _goTo(listKey))
+      ..listen<MapWalk?>(shownMapWalkProvider, _onWalk);
+    final walk = ref.watch(shownMapWalkProvider);
+    final walkCard = walk == null ? null : _walkCard(walk);
     final l10n = AppLocalizations.of(context);
     final map = widget.map;
     final colors = MapColors.of(context);
@@ -215,9 +260,7 @@ class _MapStageState extends ConsumerState<MapStage> with SingleTickerProviderSt
         final movingTime = AppMotion.isReduced(context) ? null : time;
         return LayoutBuilder(
           builder: (context, constraints) {
-            final isSideways =
-                constraints.maxWidth >= _minSidewaysWidth &&
-                MediaQuery.orientationOf(context) == Orientation.landscape;
+            final isSideways = _isSideways(constraints.maxWidth);
             return ClipRect(
               // Close up, the town is bigger than the page: it must not come over the title bar.
               child: SingleChildScrollView(
@@ -287,7 +330,11 @@ class _MapStageState extends ConsumerState<MapStage> with SingleTickerProviderSt
                         : null,
                     bar: _keepingItsRoom(
                       isVisible: !isOpen,
-                      child: MapTownBar(onWalk: hasWalk ? widget.onWalk : null),
+                      child: MapWalkFoot(
+                        card: walkCard,
+                        isSideways: isSideways,
+                        bar: MapTownBar(onWalk: hasWalk ? widget.onWalk : null),
+                      ),
                     ),
                     insideBar: kind == null
                         ? null

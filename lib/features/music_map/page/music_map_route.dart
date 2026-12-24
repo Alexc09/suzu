@@ -7,15 +7,17 @@ import '../../../data/music_map/map_kind.dart';
 import '../list/map_list_place.dart';
 import '../music_map_host.dart';
 import '../music_map_provider.dart';
+import '../walk/map_walk_sheet.dart';
+import '../walk/map_walk_view_model.dart';
 import 'music_map_list_page.dart';
 import 'music_map_page.dart';
 
 /// What the map's route carries, whichever neighbourhood is open: the user goes from one to another
-/// without a new route. `mapVisitRequestProvider` leads an open map to a neighbourhood.
+/// without a new route. `mapVisitRequestProvider` leads an open map to a neighbourhood or a walk.
 const musicMapPlace = ListPlace(ListSource.mapKind, 'whole map');
 
-/// The page of the music map. Every way to open it goes through this. [openAt] is the saved name of
-/// the neighbourhood it opens at (the key of the list that is playing); null: the whole town.
+/// The page of the music map. Every way to open it goes through this. [openAt] is the key of the
+/// list that is playing: it opens at that neighbourhood, or with that walk. Null: the whole town.
 Route<void> musicMapRoute({String? openAt}) => MaterialPageRoute<void>(
   settings: const RouteSettings(arguments: musicMapPlace),
   builder: (_) => _MusicMap(openAt: openAt),
@@ -36,6 +38,14 @@ class _MusicMap extends ConsumerWidget {
     ref.read(musicMapHostProvider).playKind(kind, songIds);
   }
 
+  static Future<void> _makeWalk(BuildContext context, WidgetRef ref) async {
+    final map = ref.read(musicMapProvider).value;
+    if (map == null) return;
+    final stops = await showMapWalkSheet(context, map);
+    if (stops == null || !context.mounted) return;
+    ref.read(mapWalkProvider.notifier).start(stops, ref.read(musicMapProvider).value ?? map);
+  }
+
   static void _showList(BuildContext context, {MapListPlace? openAt}) => Navigator.of(
     context,
   ).push(MaterialPageRoute<void>(builder: (_) => MusicMapListPage(openAt: openAt)));
@@ -46,6 +56,7 @@ class _MusicMap extends ConsumerWidget {
     onPlaySong: ref.read(musicMapHostProvider).playSong,
     onPlayKind: (kind) => _playKind(ref, kind),
     onShowKindList: (kind) => _showList(context, openAt: MapListKind(kind)),
+    onWalk: () => _makeWalk(context, ref),
     onShowNotYet: () => _showList(context, openAt: const MapListNotYet()),
     onShowList: () => _showList(context),
   );

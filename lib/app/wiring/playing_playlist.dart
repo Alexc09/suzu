@@ -9,6 +9,7 @@ import '../../core/shuffle/list_source.dart';
 import '../../data/chords/known_progressions.dart';
 import '../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
 import '../../data/music_map/map_kind.dart';
+import '../../data/music_map/map_saved_keys.dart';
 import '../../data/smart_playlist_providers.dart';
 import '../../features/library/library_providers.dart';
 import '../../features/library/progression_songs_page.dart';
@@ -154,6 +155,9 @@ final playingListPageProvider = Provider<PlayingListPage?>((ref) {
   if (source == ListSource.mapKind && listKey != null && MapKind(listKey).isKnown) {
     return (tab: MainTab.home, place: musicMapPlace, route: () => musicMapRoute(openAt: listKey));
   }
+  if (source == ListSource.mapWalk && isWalkKey(listKey)) {
+    return (tab: MainTab.home, place: musicMapPlace, route: () => musicMapRoute(openAt: listKey));
+  }
   return null;
 });
 
@@ -185,9 +189,9 @@ void _showInTabs(Ref ref, PlayingListPage page) {
       ..popUntil((route) => route.isFirst)
       ..push(page.route());
   } else if (page.place == musicMapPlace) {
-    // The open map may be at another neighbourhood than the one that is playing.
-    final kindName = ref.read(playerControllerProvider).listKey;
-    if (kindName != null) ref.read(mapVisitRequestProvider.notifier).request(kindName);
+    // The open map may be at another neighbourhood than the one that is playing, or without its walk.
+    final listKey = ref.read(playerControllerProvider).listKey;
+    if (listKey != null) ref.read(mapVisitRequestProvider.notifier).request(listKey);
   }
   ref.read(currentTabProvider.notifier).select(openTab ?? page.tab);
 }

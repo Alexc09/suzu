@@ -10952,6 +10952,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapWalkSave => 'Save as playlist';
 
   @override
+  String mapWalkSaveSubtitle(String songs) {
+    return 'The $songs along your walk go in, in the same order.';
+  }
+
+  @override
+  String mapWalkName(String from, String to) {
+    return 'Walk from $from to $to';
+  }
+
+  @override
+  String mapWalkNameBack(String from) {
+    return 'Walk from $from and back';
+  }
+
+  @override
+  String mapWalkNameNumbered(String name, int number) {
+    return '$name $number';
+  }
+
+  @override
   String get mapWalkCleared => 'Walk cleared';
 
   @override

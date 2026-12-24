@@ -17,19 +17,24 @@ import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/widgets/song_row.dart';
 import 'package:music_player/data/database/app_database.dart' show SongsCompanion;
 import 'package:music_player/data/music_map/map_kind.dart';
+import 'package:music_player/data/music_map/map_walk.dart';
 import 'package:music_player/data/music_map/music_map.dart';
+import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/music_map/inside/inside_view.dart';
 import 'package:music_player/features/music_map/list/map_list_place.dart';
 import 'package:music_player/features/music_map/list/map_list_view.dart';
+import 'package:music_player/features/music_map/map_visit_request.dart';
 import 'package:music_player/features/music_map/music_map_provider.dart';
 import 'package:music_player/features/music_map/page/map_cards.dart';
 import 'package:music_player/features/music_map/page/map_song_card.dart';
 import 'package:music_player/features/music_map/page/map_stage.dart';
 import 'package:music_player/features/music_map/page/music_map_route.dart';
+import 'package:music_player/features/music_map/walk/map_walk_card.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/opening/now_playing_route.dart';
+import 'package:music_player/features/player_bar/player_controller.dart';
 import 'package:music_player/platform/fake_song_trash_service.dart';
 import 'package:music_player/platform/providers.dart';
 import 'package:music_player/shared/song_lists/library_songs.dart';
@@ -382,6 +387,158 @@ void main() {
     await settle(tester);
     expect(find.byType(MapListView), findsNothing);
     expect(openKind(tester), MapKind('Classical'));
+  });
+
+  MapWalk? shownWalk(WidgetTester tester) =>
+      tester.widgetList<MapWalkCard>(find.byType(MapWalkCard)).firstOrNull?.walk;
+
+  /// Classical, Pop, then Classical again, with the sheet.
+  Future<void> makeWalk(WidgetTester tester) async {
+    await tester.tap(find.text(_l10n.mapWalkButton).hitTestable());
+    await settle(tester);
+    for (final kind in ['Classical', 'Pop', 'Classical']) {
+      final tile = find.bySemanticsLabel(RegExp('^Add $kind'));
+      await tester.ensureVisible(tile);
+      await tester.tap(tile);
+      await settle(tester);
+    }
+    await tester.tap(find.text(_l10n.mapWalkStart));
+    await settle(tester);
+  }
+
+  /// Six and two are the most played of Classical; its third song is the second visit's.
+  List<int> walkSongs() => ids([6, 2, 7, 1, 5]);
+
+  testWidgets('a walk: the sheet makes it, Play plays it, Clear takes it away and Undo back', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await openMap(tester);
+    await makeWalk(tester);
+    expect(shownWalk(tester)!.listKey, 'Classical|Pop|Classical');
+    expect(shownWalk(tester)!.songIds, walkSongs());
+    expect(find.text(_l10n.mapWalkButton).hitTestable(), findsNothing);
+
+    await tester.tap(find.text(_l10n.play).hitTestable());
+    await settle(tester);
+    expect(h.queue, walkSongs());
+    expect(h.player.state.currentSongId, walkSongs().first);
+    expect(h.session.source, ListSource.mapWalk);
+    expect(h.session.listKey, 'Classical|Pop|Classical');
+    expect(h.session.listName, 'Your walk on the map');
+
+    await tester.tap(find.byTooltip(_l10n.mapWalkClear).hitTestable());
+    await settle(tester);
+    expect(shownWalk(tester), isNull);
+    await tester.tap(find.text(_l10n.undo));
+    await settle(tester);
+    expect(shownWalk(tester)!.songIds, walkSongs());
+  });
+
+  testWidgets('"Playing from" a walk brings it back: map closed, in a neighbourhood, other tab', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await openMap(tester);
+    await makeWalk(tester);
+    await tester.tap(find.text(_l10n.play).hitTestable());
+    await settle(tester);
+
+    tab(MainTab.home).popUntil((route) => route.isFirst);
+    await settle(tester);
+    await tapPlayingFrom(tester);
+    expect(shownWalk(tester)!.stops.map((s) => s.songIds), [
+      ids([6, 2]),
+      ids([7, 1]),
+      ids([5]),
+    ]);
+
+    for (final isInAnotherTab in [false, true]) {
+      await tester.tap(find.byTooltip(_l10n.mapWalkClear).hitTestable());
+      await settle(tester);
+      h.container.read(mapVisitRequestProvider.notifier).request('Classical');
+      await settle(tester);
+      expect(openKind(tester), MapKind('Classical'));
+      if (isInAnotherTab) h.container.read(currentTabProvider.notifier).select(MainTab.library);
+      await tapPlayingFrom(tester);
+      expect(openKind(tester), isNull, reason: 'another tab: $isInAnotherTab');
+      expect(shownWalk(tester)?.songIds, walkSongs(), reason: 'another tab: $isInAnotherTab');
+    }
+  });
+
+  testWidgets('a walk that starts at a style opens as a walk, not at its genre', (tester) async {
+    await openApp(tester);
+    kinds.change({MapKind('Rock'): metal, MapKind('Pop'): pop});
+    await tester.runAsync(
+      () => h.controller.playSongs(
+        ids([3, 7, 1]),
+        listName: _l10n.mapWalkPlayingFrom,
+        source: ListSource.mapWalk,
+        listKey: 'Rock---Heavy Metal|Pop',
+      ),
+    );
+    await tapPlayingFrom(tester);
+    expect(openKind(tester), isNull);
+    expect(shownWalk(tester)!.stops.map((s) => s.kind.name), ['Rock', 'Pop']);
+
+    // Also when the map shows already, and when a tag fix has emptied one of its places.
+    kinds.change({
+      MapKind('Pop'): [...pop, ...metal],
+    });
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(shownWalk(tester), isNotNull);
+    await tapPlayingFrom(tester);
+    expect(tester.takeException(), isNull);
+    expect(shownWalk(tester), isNull);
+    expect(find.byType(MapStage), findsOneWidget);
+  });
+
+  testWidgets('a walk after a restart: Playing from shows it with its songs', (tester) async {
+    await openApp(tester);
+    await openMap(tester);
+    await makeWalk(tester);
+    await tester.tap(find.text(_l10n.play).hitTestable());
+    await settle(tester);
+    tab(MainTab.home).popUntil((route) => route.isFirst);
+    // As when the app starts again: the player holds the queue, and the saved session comes back.
+    h.container.invalidate(playerControllerProvider);
+    expect(h.session.source, isNot(ListSource.mapWalk));
+    await settle(tester);
+    expect(h.session.source, ListSource.mapWalk);
+    await tapPlayingFrom(tester);
+    expect(shownWalk(tester)!.songIds, walkSongs());
+  });
+
+  testWidgets('Save as playlist: a free name, the songs in order, and Undo', (tester) async {
+    await openApp(tester);
+    final playlists = h.container.read(playlistRepositoryProvider);
+    await tester.runAsync(() => playlists.create('walk from classical and back'));
+    await openMap(tester);
+    await makeWalk(tester);
+    // Two quick taps open one sheet.
+    final save = tester.getCenter(find.text(_l10n.mapWalkSave).hitTestable());
+    await tester.tapAt(save);
+    await tester.tapAt(save);
+    await settle(tester);
+    expect(find.text('The 5 songs along your walk go in, in the same order.'), findsOneWidget);
+    expect(find.text('Walk from Classical and back 2'), findsOneWidget);
+    await tester.tap(find.text(_l10n.playlistsCreate));
+    await settle(tester);
+
+    Future<List<String>> names() async => (await tester.runAsync(playlists.allNames))!;
+    expect(await names(), contains('Walk from Classical and back 2'));
+    final songIds = await tester.runAsync(() async {
+      final all = await playlists.watchPlaylists().first;
+      final id = all.firstWhere((p) => p.playlist.name.endsWith(' 2')).playlist.id;
+      return [for (final entry in await playlists.entries(id)) entry.songId];
+    });
+    expect(songIds, walkSongs());
+    expect(find.textContaining('Walk from Classical and back 2'), findsOneWidget);
+    await tester.tap(find.text(_l10n.undo));
+    await settle(tester);
+    expect(await names(), ['walk from classical and back']);
+    expect(shownWalk(tester), isNotNull);
   });
 
   testWidgets('a delete from the list\'s menu shows its Undo there, also for the last song', (
