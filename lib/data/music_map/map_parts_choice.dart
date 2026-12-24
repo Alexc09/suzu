@@ -18,11 +18,9 @@ List<MapKind> chooseMapParts({
 }) {
   final onMap = songCounts.values.fold(0, (sum, songs) => sum + songs);
   final before = saved.where((kind) => kind.isStyle).toSet();
-  // Shares are divided, never multiplied: 7 of 100 is exactly 0.07, but 0.07 × 100 is more than 7.
-  final isMostlyAnalysed =
-      onMap > 0 && notYetCount / (onMap + notYetCount) <= tuning.splitMostNotYetShare;
-  // Otherwise the first songs analysed would decide the town for good.
-  if (!isMostlyAnalysed) return _inOrder(before);
+  if (!canChooseMapParts(onMapCount: onMap, notYetCount: notYetCount, tuning: tuning)) {
+    return _inOrder(before);
+  }
 
   int songsOf(MapKind part) => songCounts[part] ?? 0;
   // Equal ones by tag.
@@ -70,5 +68,15 @@ List<MapKind> chooseMapParts({
       ..add(waiting);
   }
 }
+
+/// Whether enough songs are analysed to choose the parts. Before that the first songs analysed would
+/// decide the town for good, so it stays as it was saved.
+bool canChooseMapParts({
+  required int onMapCount,
+  required int notYetCount,
+  required MusicMapTuning tuning,
+}) =>
+    // Shares are divided, never multiplied: 7 of 100 is exactly 0.07, but 0.07 × 100 is more than 7.
+    onMapCount > 0 && notYetCount / (onMapCount + notYetCount) <= tuning.splitMostNotYetShare;
 
 List<MapKind> _inOrder(Iterable<MapKind> parts) => parts.toList()..sort();

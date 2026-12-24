@@ -10829,6 +10829,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapListNotYetLine => 'They join as soon as they are analysed';
 
   @override
+  String get mapListFailed => 'Couldn’t be analysed';
+
+  @override
+  String mapListFailedTitle(String name, int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$name · $countString';
+  }
+
+  @override
+  String get mapListFailedLine =>
+      'Suzu couldn’t read how these songs sound, so they can’t go on the map. They still play everywhere else.';
+
+  @override
   String mapListMixes(int count) {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
@@ -11007,6 +11022,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapWalkCleared => 'Walk cleared';
+
+  @override
+  String mapNewsTitle(String names) {
+    return 'New in your town: $names';
+  }
+
+  @override
+  String mapNewsTwo(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String mapNewsThree(String first, String second, String third) {
+    return '$first, $second and $third';
+  }
+
+  @override
+  String mapNewsMore(String first, String second, int count) {
+    return '$first, $second and $count more';
+  }
+
+  @override
+  String mapNewsLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You have enough songs of these styles for neighbourhoods of their own.',
+      one: 'You have enough songs of this style for a neighbourhood of its own.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapNewsOk => 'OK';
 
   @override
   String get mapShowAsList => 'Show as a list';

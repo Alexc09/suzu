@@ -18,6 +18,7 @@ import 'package:music_player/shared/song_lists/library_songs.dart';
 
 import '../../data/music_map/map_test_kit.dart';
 import '../../data/test_kit.dart';
+import '../analysis_fakes.dart';
 
 const _jpop = 'Pop---J-pop';
 const _kpop = 'Pop---K-pop';
@@ -89,7 +90,7 @@ void main() {
     }
   }
 
-  ProviderContainer containerWith(InMemorySettingsStore store) {
+  ProviderContainer containerWith(InMemorySettingsStore store, {Set<int> failed = const {}}) {
     final made = ProviderContainer(
       // A second try would hide what the first one did.
       retry: (_, _) => null,
@@ -98,6 +99,7 @@ void main() {
           _SlowFacts(db, const LabelTuning(), const SongTagTuning()),
         ),
         databaseProvider.overrideWithValue(db),
+        ...(FakeAnalysis()..failedSongs = failed).overrides,
         sharedSettingsStoreProvider.overrideWithValue(store),
         tuningProvider.overrideWithValue(Tuning(musicMap: shippedMapTuning)),
       ],
@@ -225,10 +227,112 @@ void main() {
     expect(settings.writeCount, 0);
   });
 
+  test('songs that could not be analysed hold up no choice', () async {
+    final failedIds = (await addSongs(8)).toSet();
+    final failed = {
+      for (final song in await db.select(db.songs).get())
+        if (failedIds.contains(song.id)) song.mediaStoreId,
+    };
+    final other = containerWith(settings, failed: failed)..listen(musicMapProvider, (_, _) {});
+    expect((await settledMap(other)).songIdsByKind.keys, contains(MapKind('Pop---J-pop')));
+  });
+
   test('parts that cannot be saved still show', () async {
     final full = containerWith(_FullDisk());
     full.listen(musicMapProvider, (_, _) {});
     expect((await settledMap(full)).songIdsByKind.keys, contains(MapKind('Pop---J-pop')));
+  });
+
+  group('new parts', () {
+    final (jpop, kpop) = (MapKind(_jpop), MapKind(_kpop));
+    final dub = MapKind('Reggae---Dub');
+    Object? seenParts() => settings.saved[MapPartsStore.seenKey];
+
+    /// Opens the map, lets [change] happen to the library, closes it, and gives what was new.
+    Future<List<MapKind>> newAtOpening([Future<void> Function()? change]) async {
+      final (map, close) = await open();
+      if (change != null) {
+        await change();
+        expect((await settledMap()).newParts, map.newParts);
+      }
+      await close();
+      return map.newParts;
+    }
+
+    test('none at the first opening: the whole town is seen, in the same write', () async {
+      expect(await newAtOpening(), isEmpty);
+      expect(seenParts(), [_jpop]);
+      expect(settings.writeCount, 1);
+    });
+
+    test('none after a version that did not save them, also with a part added since', () async {
+      settings.saved[MapPartsStore.partsKey] = [_jpop, 'Rock---Punk'];
+      await addSongs(1, style: _kpop);
+      expect(await newAtOpening(), isEmpty);
+      expect(seenParts(), [_jpop, 'Rock---Punk', _kpop]);
+      expect(await newAtOpening(), isEmpty);
+    });
+
+    test('a style with its first place is new at each opening until it is seen', () async {
+      await newAtOpening(() => addSongs(1, style: _kpop));
+      expect(await newAtOpening(), [kpop]);
+      expect(await newAtOpening(), [kpop]);
+      await container.read(mapPartsStoreProvider).addSeen([kpop]);
+      expect(await newAtOpening(), isEmpty);
+    });
+
+    test('the biggest first, and only those with songs', () async {
+      late List<int> dubIds;
+      await newAtOpening(() async {
+        await addSongs(1, style: _kpop);
+        dubIds = await addSongs(9, style: 'Reggae---Dub');
+      });
+      final (map, _) = await open();
+      expect(map.newParts, [dub, kpop]);
+      for (final id in dubIds) {
+        await fixStyle(id, _jpop);
+      }
+      expect((await settledMap()).newParts, [kpop]);
+    });
+
+    test('a style whose place goes and comes back is not new again', () async {
+      await newAtOpening();
+      settings.saved.remove(MapPartsStore.partsKey);
+      container = containerWith(settings);
+      final (map, _) = await open();
+      expect(map.songIdsByKind.keys, contains(jpop));
+      expect(map.newParts, isEmpty);
+    });
+
+    test('none before the places can be chosen, and those chosen then are not new', () async {
+      final waiting = await addSongs(30);
+      Future<void> remove() => (db.delete(db.songs)..where((song) => song.id.isIn(waiting))).go();
+      expect(await newAtOpening(remove), isEmpty);
+      expect((seenParts(), settings.writeCount), (null, 0));
+      expect(await newAtOpening(), isEmpty);
+      expect(seenParts(), [_jpop]);
+    });
+
+    test('none while many songs are not analysed, also of a part that is not seen', () async {
+      settings.saved.addAll({
+        MapPartsStore.partsKey: [_kpop],
+        MapPartsStore.seenKey: <Object?>[],
+      });
+      await addSongs(30);
+      final (map, _) = await open();
+      expect(map.songIdsByKind.keys, contains(kpop));
+      expect(map.newParts, isEmpty);
+      expect(settings.writeCount, 0);
+    });
+
+    test('the first one of a library that had none is new', () async {
+      await (db.delete(db.songAnalysis)..where((row) => row.songId.isIn(jpopIds))).go();
+      await (db.delete(db.songs)..where((song) => song.id.isIn(jpopIds))).go();
+      await addSongs(60, style: 'Reggae');
+      expect(await newAtOpening(() => addSongs(20, style: _jpop)), isEmpty);
+      expect(seenParts(), isEmpty);
+      expect(await newAtOpening(), [jpop]);
+    });
   });
 
   testWidgets('"Try again" after a failed choice chooses; after a good one the places stay', (

@@ -77,5 +77,6 @@ class MapListOrder {
   Map<MapListPlace, List<int>> _songsByPlace(MusicMap map) => {
     for (final kind in _kinds) MapListKind(kind): map.songIdsOf(kind),
     const MapListNotYet(): map.notYetSongIds,
+    const MapListFailed(): map.failedSongIds,
   };
 }

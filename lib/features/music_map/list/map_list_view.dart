@@ -20,8 +20,9 @@ import 'map_list_place.dart';
 import 'map_list_sections.dart';
 
 /// The music map as a list: a section per neighbourhood, biggest first, then the songs that are not
-/// on the map yet, then a line about the long mixes. It is the whole body of a page: it scrolls by
-/// itself and keeps clear of the bars given by `MediaQuery`'s padding.
+/// on the map yet, then those that could not be analysed, then a line about the long mixes. It is the
+/// whole body of a page: it scrolls by itself and keeps clear of the bars given by `MediaQuery`'s
+/// padding.
 class MapListView extends ConsumerStatefulWidget {
   const MapListView({
     super.key,
@@ -42,8 +43,8 @@ class MapListView extends ConsumerStatefulWidget {
   final void Function(MapKind kind, List<int> songIds) onPlayKind;
 
   /// A tap on song number `index` of `songIds`: all songs of its section in the map's order, also
-  /// those that are not shown. A null `kind` means "Not on the map yet".
-  final void Function(MapKind? kind, List<int> songIds, int index) onPlaySong;
+  /// those that are not shown.
+  final void Function(MapListPlace place, List<int> songIds, int index) onPlaySong;
 
   /// ⋮ on a song. `rowContext` lies inside the list, as the shared song menu needs it for a delete.
   final void Function(BuildContext rowContext, LibrarySong song) onSongMenu;
@@ -171,7 +172,7 @@ class _MapListViewState extends ConsumerState<MapListView> {
     final rowCount = _isFindingPlace ? math.min(rows.itemCount, _searchRows) : rows.itemCount;
     final kind = switch (place) {
       MapListKind(:final kind) => kind,
-      MapListNotYet() => null,
+      MapListNotYet() || MapListFailed() => null,
     };
     final hasHeading = allIds.isNotEmpty;
     final hasButton = section.canOpen;
@@ -206,7 +207,7 @@ class _MapListViewState extends ConsumerState<MapListView> {
           return Builder(
             builder: (rowContext) => LibrarySongRow(
               song: song,
-              onTap: () => widget.onPlaySong(kind, allIds, songIndex),
+              onTap: () => widget.onPlaySong(place, allIds, songIndex),
               onMore: () => widget.onSongMenu(rowContext, song),
             ),
           );

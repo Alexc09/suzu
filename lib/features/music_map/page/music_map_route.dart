@@ -7,6 +7,7 @@ import '../../../data/music_map/map_kind.dart';
 import '../list/map_list_place.dart';
 import '../music_map_host.dart';
 import '../music_map_provider.dart';
+import '../news/map_news_view_model.dart';
 import '../walk/map_walk_sheet.dart';
 import '../walk/map_walk_view_model.dart';
 import 'music_map_list_page.dart';
@@ -46,18 +47,25 @@ class _MusicMap extends ConsumerWidget {
     ref.read(mapWalkProvider.notifier).start(stops, ref.read(musicMapProvider).value ?? map);
   }
 
-  static void _showList(BuildContext context, {MapListPlace? openAt}) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => MusicMapListPage(openAt: openAt)));
+  static void _showList(BuildContext context, WidgetRef ref, {MapListPlace? openAt}) {
+    ref.read(mapNewsProvider.notifier).moveOn();
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => MusicMapListPage(openAt: openAt)));
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MusicMapPage(
-    openAt: openAt,
-    onPlaySong: ref.read(musicMapHostProvider).playSong,
-    onPlayKind: (kind) => _playKind(ref, kind),
-    onShowKindList: (kind) => _showList(context, openAt: MapListKind(kind)),
-    onChooseFromList: () => _chooseWalk(context, ref),
-    onShowNotYet: () => _showList(context, openAt: const MapListNotYet()),
-    onShowList: () => _showList(context),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Kept as long as the page is open, also while the town is not there: loading, or an error.
+    ref.listen(mapNewsProvider, (_, _) {});
+    return MusicMapPage(
+      openAt: openAt,
+      onPlaySong: ref.read(musicMapHostProvider).playSong,
+      onPlayKind: (kind) => _playKind(ref, kind),
+      onShowKindList: (kind) => _showList(context, ref, openAt: MapListKind(kind)),
+      onChooseFromList: () => _chooseWalk(context, ref),
+      onShowNotYet: () => _showList(context, ref, openAt: const MapListNotYet()),
+      onShowList: () => _showList(context, ref),
+    );
+  }
 }

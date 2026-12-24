@@ -21,7 +21,7 @@ final class MapListKind extends MapListPlace {
   int get hashCode => kind.hashCode;
 }
 
-/// "Not on the map yet": the songs that are not analysed.
+/// "Not on the map yet": the songs that are still to analyse.
 final class MapListNotYet extends MapListPlace {
   const MapListNotYet();
 
@@ -30,4 +30,15 @@ final class MapListNotYet extends MapListPlace {
 
   @override
   int get hashCode => (MapListNotYet).hashCode;
+}
+
+/// "Couldn't be analysed": the songs whose analysis failed.
+final class MapListFailed extends MapListPlace {
+  const MapListFailed();
+
+  @override
+  bool operator ==(Object other) => other is MapListFailed;
+
+  @override
+  int get hashCode => (MapListFailed).hashCode;
 }

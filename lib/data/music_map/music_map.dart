@@ -4,28 +4,37 @@ import '../database/enums.dart';
 import '../logic/song_facts.dart';
 import 'map_kind.dart';
 
-/// Which songs live where on the music map. Every present song is in exactly one of three places:
-/// a neighbourhood, [notYetSongIds] or [mixSongIds].
+/// Which songs live where on the music map. Every present song is in exactly one of four places:
+/// a neighbourhood, [notYetSongIds], [failedSongIds] or [mixSongIds].
 @immutable
 class MusicMap {
   const MusicMap({
     required this.songIdsByKind,
     required this.notYetSongIds,
+    this.failedSongIds = const [],
     required this.mixSongIds,
+    this.newParts = const [],
   });
 
   /// Only neighbourhoods with songs, by tag; most played song first.
   final Map<MapKind, List<int>> songIdsByKind;
 
-  /// Songs that are not analysed (yet), by id.
+  /// Songs that are still to analyse, by id.
   final List<int> notYetSongIds;
+
+  /// Songs that could not be analysed, by id.
+  final List<int> failedSongIds;
 
   /// Long mixes, analysed or not, by id. They have no place on the map.
   final List<int> mixSongIds;
 
+  /// The styles among the neighbourhoods that the user was not told of yet, the biggest first.
+  final List<MapKind> newParts;
+
   int get onMapCount => songIdsByKind.values.fold(0, (sum, songIds) => sum + songIds.length);
 
-  /// The "636" of "208 of 636 songs are on the map so far": every song but the long mixes.
+  /// The "636" of "208 of 636 songs are on the map so far": every song but the
+  /// long mixes and those that could not be analysed.
   int get mappableCount => onMapCount + notYetSongIds.length;
 
   List<int> songIdsOf(MapKind kind) => songIdsByKind[kind] ?? const [];
@@ -40,7 +49,9 @@ class MusicMap {
       songIdsByKind.length == other.songIdsByKind.length &&
       songIdsByKind.entries.every((e) => listEquals(e.value, other.songIdsByKind[e.key])) &&
       listEquals(notYetSongIds, other.notYetSongIds) &&
-      listEquals(mixSongIds, other.mixSongIds);
+      listEquals(failedSongIds, other.failedSongIds) &&
+      listEquals(mixSongIds, other.mixSongIds) &&
+      listEquals(newParts, other.newParts);
 
   @override
   int get hashCode => Object.hash(
@@ -49,33 +60,39 @@ class MusicMap {
         Object.hash(kind, Object.hashAll(songIds)),
     ]),
     Object.hashAll(notYetSongIds),
+    Object.hashAll(failedSongIds),
     Object.hashAll(mixSongIds),
+    Object.hashAll(newParts),
   );
 }
 
 /// Builds the map of the present songs [songIds]. [facts] and [longMixIds] may be from a moment
-/// earlier or later: a song they know but [songIds] does not is left out, so the three counts always
-/// add up. For an analysed song its facts say whether it is a mix.
+/// earlier or later: a song they know but [songIds] does not is left out, so the four counts always
+/// add up. For an analysed song its facts say whether it is a mix, and it did not fail, whatever
+/// [failedSongIds] say.
 ///
 /// Each song is in the neighbourhood of its best style when that is one of the [shownParts], else in
-/// the one of its genre. Null [shownParts] are all styles.
+/// the one of its genre. Null [shownParts] are all styles. Of the [newParts] those with songs count.
 MusicMap buildMusicMap({
   required Iterable<int> songIds,
   required Map<int, SongFacts> facts,
   required Set<int> longMixIds,
+  Set<int> failedSongIds = const {},
   required Map<int, int> playCounts,
   required Iterable<MapKind>? shownParts,
+  Iterable<MapKind> newParts = const [],
 }) {
   final shown = shownParts?.toSet();
   final byKind = <MapKind, List<int>>{};
   final notYet = <int>[];
+  final failed = <int>[];
   final mixes = <int>[];
   for (final id in songIds) {
     final song = facts[id];
     if (song?.isMix ?? longMixIds.contains(id)) {
       mixes.add(id);
     } else if (song == null) {
-      notYet.add(id);
+      (failedSongIds.contains(id) ? failed : notYet).add(id);
     } else {
       final style = MapKind.ofStyle(mapStyleOf(song));
       final kind = shown == null || shown.contains(style) ? style : style.base;
@@ -88,7 +105,9 @@ MusicMap buildMusicMap({
         kind: _mostPlayedFirst(byKind[kind]!, playCounts),
     },
     notYetSongIds: notYet..sort(),
+    failedSongIds: failed..sort(),
     mixSongIds: mixes..sort(),
+    newParts: newParts.where(byKind.containsKey).toList(),
   );
 }
 

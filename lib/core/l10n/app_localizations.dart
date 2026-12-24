@@ -14834,7 +14834,7 @@ abstract class AppLocalizations {
   /// **'Show fewer, {kind}'**
   String mapListShowFewerLabel(String kind);
 
-  /// Heading of the songs that are not analysed.
+  /// Heading of the songs that are still to analyse.
   ///
   /// In en, this message translates to:
   /// **'Not on the map yet'**
@@ -14845,6 +14845,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'They join as soon as they are analysed'**
   String get mapListNotYetLine;
+
+  /// Music map as a list: the songs whose analysis failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t be analysed'**
+  String get mapListFailed;
+
+  /// Heading of these songs. {name} is mapListFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {count}'**
+  String mapListFailedTitle(String name, int count);
+
+  /// Under mapListFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu couldn’t read how these songs sound, so they can’t go on the map. They still play everywhere else.'**
+  String get mapListFailedLine;
 
   /// The last line of the list.
   ///
@@ -15067,6 +15085,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Walk cleared'**
   String get mapWalkCleared;
+
+  /// Card under the town, once, when styles first get a neighbourhood of their own. {names} is one name, mapNewsTwo, mapNewsThree or mapNewsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'New in your town: {names}'**
+  String mapNewsTitle(String names);
+
+  /// Names in mapNewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String mapNewsTwo(String first, String second);
+
+  /// Names in mapNewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, {second} and {third}'**
+  String mapNewsThree(String first, String second, String third);
+
+  /// Names in mapNewsTitle when there are more than three; {count} is 2 or more.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, {second} and {count} more'**
+  String mapNewsMore(String first, String second, int count);
+
+  /// The same card, second line. {count} is how many styles are new.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You have enough songs of this style for a neighbourhood of its own.} other{You have enough songs of these styles for neighbourhoods of their own.}}'**
+  String mapNewsLine(int count);
+
+  /// The same card: closes it.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get mapNewsOk;
 
   /// No description provided for @mapShowAsList.
   ///
