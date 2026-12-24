@@ -39,6 +39,10 @@ class ChordsNote extends ConsumerWidget {
     final fast = choice?.shownWorkOf(ChordModel.fast);
     final detailed = choice?.shownWorkOf(ChordModel.detailed);
     void getDetailed() => ref.read(songChordActionsProvider).pick(songId!, ChordModel.detailed);
+    Widget stop() => _NoteButton(
+      label: l10n.chordsStop,
+      onTap: () => ref.read(songChordActionsProvider).stop(songId!),
+    );
     return _TapAbove(
       reach: _tapAbove,
       child: Padding(
@@ -54,17 +58,19 @@ class ChordsNote extends ConsumerWidget {
               (ChordWorkStage.running, _) => [
                 Text(l10n.chordsFastWorking(chordPercent(fast!))),
                 _WorkBar(fast.progress),
+                stop(),
               ],
               (_, ChordWorkStage.running) => [
                 Text(l10n.chordsDetailedWorking(chordPercent(detailed!))),
                 _WorkBar(detailed.progress),
+                stop(),
               ],
-              (_, ChordWorkStage.waiting) => [Text(l10n.chordsDetailedWaiting)],
+              (_, ChordWorkStage.waiting) => [Text(l10n.chordsDetailedWaiting), stop()],
               (_, ChordWorkStage.failed) => [
                 Text(l10n.chordsDetailedFailed),
                 _NoteButton(label: l10n.lyricsTryAgain, onTap: getDetailed),
               ],
-              (_, ChordWorkStage.missing) => [
+              (_, ChordWorkStage.missing || ChordWorkStage.stopped) => [
                 Text(l10n.chordsAiNoteShort),
                 _NoteButton(label: l10n.chordsGetDetailed, onTap: getDetailed),
               ],

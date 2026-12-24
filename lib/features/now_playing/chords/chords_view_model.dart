@@ -18,7 +18,16 @@ sealed class ChordsViewState {
 
 /// "This song isn’t analysed yet".
 final class ChordsNotAnalysed extends ChordsViewState {
-  const ChordsNotAnalysed();
+  const ChordsNotAnalysed({this.stopped});
+
+  /// The model that the user stopped.
+  final ChordModel? stopped;
+
+  @override
+  bool operator ==(Object other) => other is ChordsNotAnalysed && other.stopped == stopped;
+
+  @override
+  int get hashCode => stopped.hashCode;
 }
 
 final class ChordsAnalysing extends ChordsViewState {
@@ -112,6 +121,7 @@ final _workProvider = Provider.autoDispose.family<ChordWork?, ChordJob>((ref, jo
       progress: progress,
     ),
     ChordJobFailed() => (stage: ChordWorkStage.failed, progress: 0),
+    ChordJobStopped() => (stage: ChordWorkStage.stopped, progress: 0),
     // Until the saved chords are read, so "not analysed" does not flash up.
     ChordJobSaved(:final songDurationMs) when songDurationMs == durationMs => (
       stage: ChordWorkStage.running,
@@ -122,6 +132,19 @@ final _workProvider = Provider.autoDispose.family<ChordWork?, ChordJob>((ref, jo
     null => saved.hasError ? (stage: ChordWorkStage.failed, progress: 0) : noChordWork,
   };
 });
+
+/// How long an analysis still takes; null while that is not known.
+final chordTimeLeftProvider = Provider.autoDispose.family<Duration?, ChordJob>(
+  (ref, job) => ref.watch(
+    chordAnalysisProvider.select(
+      (jobs) => switch (jobs[job]) {
+        ChordJobRunning(:final timeLeft) => timeLeft,
+        ChordJobSaved() => Duration.zero,
+        _ => null,
+      },
+    ),
+  ),
+);
 
 /// Fast or Detailed for one song; null while the saved chords are being read.
 final songChordChoiceProvider = Provider.autoDispose.family<SongChordChoice?, int>((ref, songId) {
@@ -178,6 +201,7 @@ final chordsViewProvider = Provider.autoDispose.family<ChordsViewState?, int>((r
       canUseFast: choice.canUseFast,
     ),
     ChordWorkStage.failed => ChordsFailed(model: choice.retried, canUseFast: choice.canUseFast),
+    ChordWorkStage.stopped => ChordsNotAnalysed(stopped: model),
     ChordWorkStage.ready || ChordWorkStage.missing => const ChordsNotAnalysed(),
   };
 });
@@ -229,10 +253,21 @@ class SongChordActions {
     if (choice == null || await _ref.read(chordsRepositoryProvider).pickOf(songId) != model) return;
     if (!_ref.mounted) return;
     switch (choice.workOf(model).stage) {
-      case ChordWorkStage.missing || ChordWorkStage.failed:
+      case ChordWorkStage.missing || ChordWorkStage.failed || ChordWorkStage.stopped:
         await _analysis.analyse(songId, model);
       case ChordWorkStage.ready || ChordWorkStage.running || ChordWorkStage.waiting:
         break;
+    }
+  }
+
+  /// "Stop". A song that shows its Fast chords keeps them as its pick, so opening it another day does
+  /// not start Detailed again.
+  Future<void> stop(int songId) async {
+    await _analysis.stop(songId);
+    if (!_ref.mounted) return;
+    final choice = await _choiceOf(songId);
+    if (choice?.wanted == ChordModel.detailed && choice?.shown == ChordModel.fast) {
+      await _ref.read(chordsRepositoryProvider).savePick(songId, ChordModel.fast);
     }
   }
 

@@ -8,6 +8,7 @@ import '../../../core/widgets/settings_group.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../platform/models.dart' show ChordModel;
 import '../now_playing_host.dart';
+import 'chords_pane.dart' show chordTimeLeft;
 import 'chords_view_model.dart';
 import 'song_chord_choice.dart';
 
@@ -67,7 +68,12 @@ class ChordModelSheet extends ConsumerWidget {
                     value: model,
                     isPicked: choice?.picked == model,
                     title: model.label(l10n),
-                    subtitle: _lineOf(l10n, model, choice?.shownWorkOf(model) ?? noChordWork),
+                    subtitle: _lineOf(
+                      l10n,
+                      model,
+                      choice?.shownWorkOf(model) ?? noChordWork,
+                      ref.watch(chordTimeLeftProvider((songId: songId, model: model))),
+                    ),
                     subtitleRoomFor: [model.text(l10n)],
                     onPicked: pick,
                   ),
@@ -89,11 +95,18 @@ class ChordModelSheet extends ConsumerWidget {
     );
   }
 
-  static String _lineOf(AppLocalizations l10n, ChordModel model, ChordWork work) =>
-      switch (work.stage) {
-        ChordWorkStage.running => l10n.chordsWorkingOnSong(chordPercent(work)),
-        ChordWorkStage.waiting => l10n.chordsWaitingForSong,
-        ChordWorkStage.failed => l10n.chordsModelFailed,
-        ChordWorkStage.ready || ChordWorkStage.missing => model.text(l10n),
-      };
+  static String _lineOf(
+    AppLocalizations l10n,
+    ChordModel model,
+    ChordWork work,
+    Duration? timeLeft,
+  ) => switch (work.stage) {
+    ChordWorkStage.running => [
+      l10n.chordsWorkingOnSong(chordPercent(work)),
+      ?chordTimeLeft(l10n, model, timeLeft),
+    ].join('\n'),
+    ChordWorkStage.waiting => l10n.chordsWaitingForSong,
+    ChordWorkStage.failed => l10n.chordsModelFailed,
+    ChordWorkStage.ready || ChordWorkStage.stopped || ChordWorkStage.missing => model.text(l10n),
+  };
 }

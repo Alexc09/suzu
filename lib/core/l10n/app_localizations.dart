@@ -13442,6 +13442,12 @@ abstract class AppLocalizations {
   /// **'Detailed chords take about as long as the song. They are saved for this song, so you don’t have to do it again. You can keep listening.'**
   String get chordsAnalysingDetailedText;
 
+  /// Button while a song's chords are worked out: ends the work.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get chordsStop;
+
   /// Button while a song waits for its detailed chords, or after they failed. Fast is the name of the other model.
   ///
   /// In en, this message translates to:

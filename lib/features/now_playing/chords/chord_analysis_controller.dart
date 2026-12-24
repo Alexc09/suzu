@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock.dart';
 import '../../../data/chords/chords_repository.dart';
-import '../../../data/providers.dart';
+import '../../../data/providers.dart' hide clockProvider;
 import '../../../platform/chord_service.dart';
 import '../../../platform/models.dart' show mediaStoreAudioUriBase;
 import '../../../platform/providers.dart';
@@ -19,16 +20,25 @@ sealed class ChordJobState {
 }
 
 final class ChordJobRunning extends ChordJobState {
-  const ChordJobRunning(this.progress);
+  const ChordJobRunning(this.progress, {this.timeLeft});
 
   /// 0 to 1.
   final double progress;
 
-  @override
-  bool operator ==(Object other) => other is ChordJobRunning && other.progress == progress;
+  /// Null until the phone's speed with this song is known.
+  final Duration? timeLeft;
 
   @override
-  int get hashCode => progress.hashCode;
+  bool operator ==(Object other) =>
+      other is ChordJobRunning && other.progress == progress && other.timeLeft == timeLeft;
+
+  @override
+  int get hashCode => Object.hash(progress, timeLeft);
+}
+
+/// The user pressed Stop. Nothing starts it again but the user.
+final class ChordJobStopped extends ChordJobState {
+  const ChordJobStopped();
 }
 
 final class ChordJobFailed extends ChordJobState {
@@ -67,16 +77,19 @@ class ChordAnalysisController extends Notifier<Map<ChordJob, ChordJobState>> {
   /// The length of each song when its analysis started.
   final Map<ChordJob, int> _songDurationsMs = {};
 
-  /// Only when the user asks. Does nothing while the same analysis runs. Nothing stops it once
-  /// started (design §1i): its result is saved also when the user picks the other model.
+  /// Only when the user asks. Does nothing while the same analysis runs. Only [stop] ends it early:
+  /// its result is saved also when the user picks the other model.
   Future<void> analyse(int songId, ChordModel model) async {
     final ChordJob job = (songId: songId, model: model);
     if (state[job] is ChordJobRunning) return;
     // At the end of the line, also when it was there before.
     state = {...state}..remove(job);
+    _paces.remove(job);
     _set(job, const ChordJobRunning(0));
     try {
       final song = (await ref.read(libraryRepositoryProvider).songsByIds([songId])).single;
+      // Stopped before the phone knew of it.
+      if (!ref.mounted || state[job] is! ChordJobRunning) return;
       _songDurationsMs[job] = song.durationMs;
       await ref
           .read(chordServiceProvider)
@@ -91,11 +104,46 @@ class ChordAnalysisController extends Notifier<Map<ChordJob, ChordJobState>> {
     }
   }
 
+  /// Ends the work on the song's chords, both models. What is worked out so far is lost.
+  Future<void> stop(int songId) async {
+    try {
+      await ref.read(chordServiceProvider).cancel(songId: songId);
+    } on Object catch (error, stack) {
+      debugPrint('Chords of song $songId go on, they could not be stopped: $error\n$stack');
+      return;
+    }
+    if (!ref.mounted) return;
+    state = {
+      for (final MapEntry(key: job, value: jobState) in state.entries)
+        job: job.songId == songId && jobState is ChordJobRunning
+            ? const ChordJobStopped()
+            : jobState,
+    };
+  }
+
+  /// How fast each analysis goes. Only the time between two steps of the same one counts, because
+  /// others may run in between.
+  final Map<ChordJob, _Pace> _paces = {};
+  ({ChordJob job, DateTime at, double progress})? _lastStep;
+
+  Duration? _timeLeft(ChordJob job, double progress) {
+    final now = ref.read(clockProvider).now();
+    final last = _lastStep;
+    _lastStep = (job: job, at: now, progress: progress);
+    if (last != null && last.job == job && progress > last.progress) {
+      (_paces[job] ??= _Pace()).add(now.difference(last.at), progress - last.progress);
+    }
+    return _paces[job]?.timeFor(1 - progress);
+  }
+
   Future<void> _onEvent(ChordAnalysisEvent event) async {
     final ChordJob job = (songId: event.songId, model: event.model);
     switch (event) {
       case ChordAnalysisProgress(:final progress):
-        _set(job, ChordJobRunning(progress.isFinite ? progress.clamp(0.0, 1.0) : 0));
+        // Sent just before the stop.
+        if (state[job] is ChordJobStopped) return;
+        final done = progress.isFinite ? progress.clamp(0.0, 1.0) : 0.0;
+        _set(job, ChordJobRunning(done, timeLeft: _timeLeft(job, done)));
       case ChordAnalysisFailed(:final reason):
         _fail(job, StateError('Chord analysis failed: $reason'), StackTrace.current);
       case ChordAnalysisFinished(:final result):
@@ -133,6 +181,22 @@ class ChordAnalysisController extends Notifier<Map<ChordJob, ChordJobState>> {
   }
 
   void _set(ChordJob job, ChordJobState jobState) => state = {...state, job: jobState};
+}
+
+/// The speed of one analysis so far.
+class _Pace {
+  Duration _time = Duration.zero;
+  double _work = 0;
+
+  /// Before this part of the song is done, the speed is a guess.
+  static const double _knownFrom = 0.02;
+
+  void add(Duration time, double work) {
+    _time += time;
+    _work += work;
+  }
+
+  Duration? timeFor(double work) => _work < _knownFrom ? null : _time * (work / _work);
 }
 
 /// Whether another song is worked on before [job]: one at a time in the order asked, Fast first (as

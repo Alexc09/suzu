@@ -3,7 +3,8 @@
      (2 lines), artist, progress bar and Like, Previous, Play or Pause, Next. Before the first song:
      "Shuffle all" and the song count, with only the play button (it starts the shuffle). Colours
      are set in code (widget/PlayerWidgetViews). The spacers are FrameLayouts: a widget may not hold
-     a plain View. -->
+     a plain View. The words need more height than the cover when the title has 2 lines: the widget
+     grows with them. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -26,7 +27,8 @@
         <FrameLayout
             android:id="@+id/widget_open"
             android:layout_width="@dimen/widget_large_cover"
-            android:layout_height="@dimen/widget_large_cover">
+            android:layout_height="@dimen/widget_large_cover"
+            android:layout_gravity="center_vertical">
 
             <ImageView
                 android:id="@+id/widget_cover_tile"
@@ -54,9 +56,10 @@
 
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="@dimen/widget_large_cover"
+            android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/widget_gap"
             android:layout_weight="1"
+            android:minHeight="@dimen/widget_large_cover"
             android:orientation="vertical">
 
             <LinearLayout

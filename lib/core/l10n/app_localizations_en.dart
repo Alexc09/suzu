@@ -9684,6 +9684,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Detailed chords take about as long as the song. They are saved for this song, so you don’t have to do it again. You can keep listening.';
 
   @override
+  String get chordsStop => 'Stop';
+
+  @override
   String get chordsUseFast => 'Use Fast for this song';
 
   @override

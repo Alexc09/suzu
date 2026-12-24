@@ -11,6 +11,9 @@ enum ChordWorkStage {
   waiting,
   failed,
 
+  /// By the user. Starts again only when the user asks.
+  stopped,
+
   /// Not there and not asked for.
   missing;
 
@@ -46,7 +49,7 @@ class SongChordChoice {
   /// What picks stand for: a model counts as picked once it is there or asked for.
   ChordModel get picked => switch (workOf(wanted).stage) {
     ChordWorkStage.running || ChordWorkStage.waiting || ChordWorkStage.failed => wanted,
-    ChordWorkStage.ready || ChordWorkStage.missing => shown ?? wanted,
+    ChordWorkStage.ready || ChordWorkStage.stopped || ChordWorkStage.missing => shown ?? wanted,
   };
 
   /// What to say about [model]. Work that goes on shows also when the model is not wanted (Detailed
@@ -76,7 +79,7 @@ class SongChordChoice {
       : wanted;
 
   /// What starts when the user opens the chords: the wanted model, and only that one. After a failure
-  /// only "Try again" starts it. A song with only detailed chords keeps them while Fast is the setting.
+  /// only "Try again" starts it, after Stop only the user's press. A song with only detailed chords keeps them while Fast is the setting.
   ChordModel? get startsOnOpening {
     final isUseful = shown == null || wanted == ChordModel.detailed;
     return isUseful && workOf(awaited).stage == ChordWorkStage.missing ? wanted : null;

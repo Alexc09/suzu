@@ -79,6 +79,41 @@ void main() {
     await kit.close();
   });
 
+  testWidgets('Stop is under the chords, on one line with the progress', (tester) async {
+    usePhoneWindow(tester, size: const Size(360, 800));
+    final kit = ChordsKit(tester);
+    await kit.open(chords: usualChords, positionMs: 2500);
+    await tester.tap(find.text('Get detailed ones'));
+    await kit.settle();
+    kit.service.sendProgress(kit.ids[0], 0.42, model: ChordModel.detailed);
+    await kit.settle();
+    expect(
+      tester.getCenter(find.text('Stop')).dy,
+      closeTo(tester.getCenter(find.text('Working out Detailed chords… 42%')).dy, 1),
+      reason: 'one line, so nothing jumps',
+    );
+    await tester.tap(find.text('Stop'));
+    await kit.settle();
+    expect(kit.service.cancelled, [kit.ids[0]]);
+    expect(find.text('Stop'), findsNothing);
+    expect(find.text('Get detailed ones'), findsOneWidget);
+    expect(find.text('Fast'), findsOneWidget);
+    await kit.close();
+  });
+
+  testWidgets('Stop on a song that waits for its first chords', (tester) async {
+    final kit = ChordsKit(tester);
+    await kit.open(saved: _detailedSetting);
+    expect(find.text('Working out the time left'), findsOneWidget);
+    await tester.tap(find.text('Stop'));
+    await kit.settle();
+    expect(kit.service.cancelled, [kit.ids[0]]);
+    expect(find.text('This song isn’t analysed yet'), findsOneWidget);
+    expect(find.text('Analyse song'), findsOneWidget);
+    expect(find.text(_useFast), findsOneWidget);
+    await kit.close();
+  });
+
   testWidgets('a failed Detailed analysis offers Try again and Fast', (tester) async {
     final kit = ChordsKit(tester);
     await kit.open(saved: _detailedSetting);
@@ -95,7 +130,9 @@ void main() {
     await kit.close();
   });
 
-  testWidgets('Fast picked: Detailed goes on with its percent, then "Show" picks it', (tester) async {
+  testWidgets('Fast picked: Detailed goes on with its percent, then "Show" picks it', (
+    tester,
+  ) async {
     final kit = ChordsKit(tester);
     await kit.open(chords: usualChords, positionMs: 2500);
     final actions = kit.container.read(songChordActionsProvider);
@@ -180,7 +217,7 @@ void main() {
     await kit.settle();
     kit.service.sendProgress(kit.ids[0], 0.42, model: ChordModel.detailed);
     await kit.settle();
-    expect(find.text('Working on this song… 42%'), findsOneWidget);
+    expect(find.text('Working on this song… 42%\nWorking out the time left'), findsOneWidget);
     expect(tester.getTopLeft(find.text('For every song')), everySong);
     expect(kit.settings.model, ChordModel.fast, reason: 'the setting stays');
     await tester.tap(find.text('For every song'));

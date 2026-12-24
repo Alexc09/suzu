@@ -3640,6 +3640,8 @@
   "@chordsAnalysingText": {"description": "Chords view, under the progress bar."},
   "chordsAnalysingDetailedText": "Detailed chords take about as long as the song. They are saved for this song, so you don’t have to do it again. You can keep listening.",
   "@chordsAnalysingDetailedText": {"description": "As chordsAnalysingText, while the detailed chords are worked out."},
+  "chordsStop": "Stop",
+  "@chordsStop": {"description": "Button while a song's chords are worked out: ends the work."},
   "chordsUseFast": "Use Fast for this song",
   "@chordsUseFast": {"description": "Button while a song waits for its detailed chords, or after they failed. Fast is the name of the other model."},
   "chordsNotAnalysed": "This song isn’t analysed yet",

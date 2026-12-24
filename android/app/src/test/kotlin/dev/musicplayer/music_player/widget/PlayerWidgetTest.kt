@@ -140,6 +140,16 @@ class PlayerWidgetTest {
         assertEquals(WidgetTap.ShuffleAll, content.playTap)
     }
 
+    /** In a column as high as the cover, two title lines were cut off and the progress bar was gone. */
+    @Test
+    fun largeWidgetGrowsWithATitleOfTwoLines() {
+        val words = viewsOf("widget_player_large").single { attributesOf(it)["android:id"] == "@+id/widget_open_text" }
+        val around = generateSequence(words.parentNode) { it.parentNode }.filter { it.attributes != null }.toList()
+        assertEquals(3, around.size)
+        for (view in around) assertEquals("wrap_content", attributesOf(view)["android:layout_height"])
+        assertEquals("1", attributesOf(words)["android:layout_weight"])
+    }
+
     /** Android draws a widget only from classes marked [RemoteViews.RemoteView]; a plain View is not. */
     @Test
     fun theWidgetLayoutsHoldOnlyViewsAWidgetMayHold() {
