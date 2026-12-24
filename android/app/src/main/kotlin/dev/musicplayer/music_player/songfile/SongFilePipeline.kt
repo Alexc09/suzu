@@ -1,0 +1,154 @@
+package dev.musicplayer.music_player.songfile
+
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.audio.AudioProcessingPipeline
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.AudioProcessor.AudioFormat
+import androidx.media3.common.audio.AudioProcessor.StreamMetadata
+import androidx.media3.common.audio.SonicAudioProcessor
+import androidx.media3.common.util.UnstableApi
+import com.google.common.collect.ImmutableList
+import dev.musicplayer.music_player.sound.EndOnceSonicAudioProcessor
+import dev.musicplayer.music_player.sound.SoundAudioProcessor
+import dev.musicplayer.music_player.sound.SoundChainSpec
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+/** A piece of a song: interleaved [samples] of [frames] frames. Read it before the next one comes: the array may be used again. */
+class SoundPiece(val samples: FloatArray, val frames: Int, val channels: Int, val sampleRateHz: Int)
+
+/** The song's decoder. Gives the whole song in pieces, in order; what [read]'s callback throws must come out unchanged. */
+fun interface SongSoundSource {
+    fun read(onPiece: (SoundPiece) -> Unit)
+}
+
+/** The new file's encoder. The array of [write] is used again after the call. */
+interface SongSoundSink {
+    /** Once, before the first [write]. The channels can be more than the song's (8D makes two of one). */
+    fun start(sampleRateHz: Int, channels: Int)
+
+    /** At least one frame of interleaved samples. */
+    fun write(samples: FloatArray, frames: Int)
+}
+
+/** Why a song's sound can't be written into a new file. */
+class SongSoundException(val reason: Reason, message: String) : Exception(message) {
+    enum class Reason { TOO_MANY_CHANNELS, FORMAT_CHANGED, NO_SOUND }
+}
+
+/**
+ * Runs a song through the player's own sound steps without a player, as fast as the phone can:
+ * Sonic (speed and pitch), then [SoundAudioProcessor], in the order of
+ * [SoundAudioProcessorChain][dev.musicplayer.music_player.sound.SoundAudioProcessorChain]. Skipping silence is left out:
+ * it is a way of playing. The steps are new ones, so the player's sound is not touched.
+ *
+ * The song is never whole in memory: it goes through in blocks of at most [FRAMES_PER_BLOCK] frames.
+ * Use it once, on one background thread.
+ */
+@OptIn(UnstableApi::class)
+class SongFilePipeline(private val sound: SongFileSound) {
+    private val sonic = SonicAudioProcessor()
+    private val soundStep = SoundAudioProcessor(SoundChainSpec.UNCHANGED)
+
+    // Two pipelines and not one, so that the song's exact end is known between the two.
+    private val speedAndPitch = AudioProcessingPipeline(ImmutableList.of<AudioProcessor>(EndOnceSonicAudioProcessor(sonic)))
+    private val soundSteps = AudioProcessingPipeline(ImmutableList.of<AudioProcessor>(soundStep))
+
+    private var songFormat = AudioFormat.NOT_SET
+    private var fileFormat = AudioFormat.NOT_SET
+    private var block = ByteBuffer.allocateDirect(0)
+    private var written = FloatArray(0)
+    private var writtenFrames = 0L
+
+    /** Writes [source] with the sound into [sink] and returns the frames written. */
+    fun run(source: SongSoundSource, sink: SongSoundSink): Long {
+        source.read { piece -> take(piece, sink) }
+        if (songFormat == AudioFormat.NOT_SET) throw SongSoundException(SongSoundException.Reason.NO_SOUND, "The song gave no sound")
+        speedAndPitch.end { changeSound(it, sink) }
+        soundSteps.end { write(it, sink) }
+        return writtenFrames
+    }
+
+    private fun take(piece: SoundPiece, sink: SongSoundSink) {
+        if (piece.frames == 0) return
+        val format = AudioFormat(piece.sampleRateHz, piece.channels, C.ENCODING_PCM_FLOAT)
+        if (songFormat == AudioFormat.NOT_SET) {
+            start(format, sink)
+        } else if (format != songFormat) {
+            throw SongSoundException(SongSoundException.Reason.FORMAT_CHANGED, "The song changed from $songFormat to $format")
+        }
+        var frame = 0
+        while (frame < piece.frames) {
+            val frames = minOf(FRAMES_PER_BLOCK, piece.frames - frame)
+            block.clear()
+            block.asFloatBuffer().put(piece.samples, frame * piece.channels, frames * piece.channels)
+            block.limit(frames * format.bytesPerFrame)
+            changeSpeedAndPitch(block, sink)
+            frame += frames
+        }
+    }
+
+    private fun start(format: AudioFormat, sink: SongSoundSink) {
+        if (format.channelCount > MOST_CHANNELS) {
+            throw SongSoundException(SongSoundException.Reason.TOO_MANY_CHANNELS, "The song has ${format.channelCount} channels")
+        }
+        songFormat = format
+        block = ByteBuffer.allocateDirect(FRAMES_PER_BLOCK * format.bytesPerFrame).order(ByteOrder.nativeOrder())
+        sonic.setSpeed(sound.playback.speed)
+        sonic.setPitch(sound.playback.pitch)
+        soundStep.setSpeed(sound.playback.speed)
+        fileFormat = soundSteps.configure(speedAndPitch.configure(format))
+        speedAndPitch.flush(StreamMetadata.DEFAULT)
+        soundSteps.flush(StreamMetadata.DEFAULT)
+        sink.start(fileFormat.sampleRate, fileFormat.channelCount)
+    }
+
+    private fun changeSpeedAndPitch(input: ByteBuffer, sink: SongSoundSink) {
+        // At normal speed and pitch Sonic takes no part.
+        if (!speedAndPitch.isOperational) return changeSound(input, sink)
+        speedAndPitch.feed(input) { changeSound(it, sink) }
+    }
+
+    private fun changeSound(input: ByteBuffer, sink: SongSoundSink) = soundSteps.feed(input) { write(it, sink) }
+
+    private fun write(output: ByteBuffer, sink: SongSoundSink) {
+        val floats = output.asFloatBuffer()
+        val count = floats.remaining()
+        if (written.size < count) written = FloatArray(count)
+        floats.get(written, 0, count)
+        output.position(output.limit())
+        val frames = count / fileFormat.channelCount
+        sink.write(written, frames)
+        writtenFrames += frames
+    }
+
+    private fun AudioProcessingPipeline.feed(input: ByteBuffer, onOutput: (ByteBuffer) -> Unit) {
+        while (input.hasRemaining()) {
+            queueInput(input)
+            var output = output
+            while (output.hasRemaining()) {
+                onOutput(output)
+                output = this.output
+            }
+        }
+    }
+
+    private fun AudioProcessingPipeline.end(onOutput: (ByteBuffer) -> Unit) {
+        if (!isOperational) return
+        queueEndOfStream()
+        while (!isEnded) {
+            val output = output
+            check(output.hasRemaining() || isEnded) { "A sound step gives nothing more but does not end" }
+            if (output.hasRemaining()) onOutput(output)
+        }
+    }
+
+    companion object {
+        /** About 0.1 s: small enough to stop soon, big enough that the calls cost nothing. */
+        const val FRAMES_PER_BLOCK = 4096
+
+        /** The effects and Android's encoders take no more. */
+        private const val MOST_CHANNELS = 2
+    }
+}
