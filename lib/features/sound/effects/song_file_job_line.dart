@@ -7,6 +7,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/pill_button.dart';
+import 'tile_ground.dart';
 
 /// "Saving “Name.mp3”" in EQ & FX, in place of the row "Save as a song file" while a new song file
 /// is made (design tonal-bounce, `.bn-job`).
@@ -37,7 +38,6 @@ class SongFileJobLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
     final isLargeText = MediaQuery.textScalerOf(context).scale(1) > _largeTextFrom;
     final cancel = PillButton(
       label: l10n.songFileCancel,
@@ -47,7 +47,7 @@ class SongFileJobLine extends StatelessWidget {
     );
     final line = Row(
       children: [
-        Icon(AppIcons.audioFile, color: colors.primary),
+        Icon(AppIcons.audioFile, color: context.colors.primary),
         const SizedBox(width: AppSpacing.md),
         Expanded(child: _progress(context, l10n)),
         if (!isLargeText) ...[const SizedBox(width: AppSpacing.md), cancel],
@@ -57,7 +57,7 @@ class SongFileJobLine extends StatelessWidget {
       padding: _margin,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.surfaceContainer,
+          color: TileGround.emptyColor(context),
           borderRadius: AppRadii.cardRadius,
         ),
         child: Padding(
