@@ -430,6 +430,8 @@ void main() {
             brightness: variant.brightness,
             nowPlaying: _big.songIdsOf(MapKind.softBallads)[1],
           );
+          // The bar's veil fades in after the jump.
+          await tester.pump(const Duration(seconds: 1));
           final page = tester.renderObject<RenderRepaintBoundary>(
             find
                 .ancestor(of: find.byType(MaterialApp), matching: find.byType(RepaintBoundary))
@@ -438,7 +440,7 @@ void main() {
           await tester.runAsync(() async {
             final image = await page.toImage(pixelRatio: 3);
             final png = await image.toByteData(format: ui.ImageByteFormat.png);
-            File('$_pictureFolder/$name-${variant.name.replaceAll(' ', '-')}.png')
+            File('$_pictureFolder/$name-${variant.name.replaceAll(RegExp('[ %]+'), '-')}.png')
               ..parent.createSync(recursive: true)
               ..writeAsBytesSync(png!.buffer.asUint8List());
           });
