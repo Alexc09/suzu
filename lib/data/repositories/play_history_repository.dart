@@ -80,6 +80,9 @@ class PlayHistoryRepository {
     return _db.playEventQueries.playCountsSince(_rule, DateTime(now.year, now.month), limit);
   }
 
+  /// How often each song was played, ever. Songs never played are left out.
+  Future<Map<int, int>> allTimePlayCounts() => _db.playEventQueries.allTimePlayCounts(_rule);
+
   /// Stats › Listening over the last [weekCount] × 7 days, today included.
   Future<ListeningStats> listeningStats({
     required int weekCount,
