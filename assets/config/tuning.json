@@ -296,6 +296,10 @@
       "Electronic---Ambient", "Electronic---Dark Ambient", "Electronic---Downtempo",
       "Electronic---New Age"
     ],
-    "balladStyles": ["Pop---Ballad"]
+    "balladStyles": ["Pop---Ballad"],
+    "walkSongs": 60,
+    "walkLeastSongsPerStop": 3,
+    "walkLineGap": 3,
+    "walkLinePoints": 2000
   }
 }

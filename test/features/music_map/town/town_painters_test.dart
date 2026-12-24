@@ -4,12 +4,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/theme/map_colors.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
-import 'package:music_player/features/music_map/neighbourhood_name.dart';
+import 'package:music_player/features/music_map/map_kind_names.dart';
 import 'package:music_player/features/music_map/town/town_life_painter.dart';
 import 'package:music_player/features/music_map/town/town_painter.dart';
 import 'package:music_player/features/music_map/town/town_scene.dart';
@@ -30,7 +31,7 @@ List<TownSign> _signs(
   double width, {
   double scale = 1,
   Brightness brightness = Brightness.light,
-  String Function(MapKind) nameOf = neighbourhoodName,
+  String Function(MapKind)? nameOf,
 }) {
   final colors = _colorsOf(brightness);
   final map = mapWith(counts);
@@ -38,7 +39,11 @@ List<TownSign> _signs(
     scene: scene,
     texts: [
       for (final kind in biggestFirst(map))
-        (kind: kind, name: nameOf(kind), songs: '${map.songIdsOf(kind).length} songs'),
+        (
+          kind: kind,
+          name: nameOf?.call(kind) ?? mapKindName(AppLocalizationsEn(), kind),
+          songs: '${map.songIdsOf(kind).length} songs',
+        ),
     ],
     width: width,
     nameStyle: TextStyle(

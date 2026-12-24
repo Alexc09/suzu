@@ -254,6 +254,19 @@ void main() {
       }
     });
 
+    test('a place on the music map shows its name but does not open yet', () async {
+      await follow();
+      for (final (name, source, key) in [
+        ('Music map · Calm piano', ListSource.mapKind, 'calmPiano'),
+        ('Your walk on the map', ListSource.mapWalk, 'calmPiano,brightPop'),
+      ]) {
+        await play(name, source, key: key);
+        await pumpEventQueue();
+        expect(shown().listName, name);
+        expect(shown().canOpenList, isFalse, reason: name);
+      }
+    });
+
     test('a renamed chord progression still opens, and its new name shows', () async {
       await follow();
       final evening = await newProgression('Slow evening');

@@ -1,6 +1,7 @@
 part of 'tuning.dart';
 
-/// Which songs of the music map live in which neighbourhood (lib/data/music_map/map_kind_rules.dart).
+/// Which songs of the music map live in which neighbourhood (lib/data/music_map/map_kind_rules.dart),
+/// and the walks over it (map_walk.dart).
 /// Energy is the song's own number, from -1/3 (calm) to 1, not its place on the Calm–Energetic scale.
 class MusicMapTuning {
   const MusicMapTuning({
@@ -11,6 +12,10 @@ class MusicMapTuning {
     this.quietBelowEnergy = 0.35,
     this.ambientStyles = defaultAmbientStyles,
     this.balladStyles = defaultBalladStyles,
+    this.walkSongs = 60,
+    this.walkLeastSongsPerStop = 3,
+    this.walkLineGap = 3,
+    this.walkLinePoints = 2000,
   });
 
   factory MusicMapTuning._read(_Reader r) {
@@ -27,6 +32,15 @@ class MusicMapTuning {
       quietBelowEnergy: energy('quietBelowEnergy', d.quietBelowEnergy),
       ambientStyles: r.words('ambientStyles', d.ambientStyles),
       balladStyles: r.words('balladStyles', d.balladStyles),
+      walkSongs: r.integer('walkSongs', d.walkSongs, min: 20, max: 500),
+      walkLeastSongsPerStop: r.integer(
+        'walkLeastSongsPerStop',
+        d.walkLeastSongsPerStop,
+        min: 1,
+        max: 10,
+      ),
+      walkLineGap: r.number('walkLineGap', d.walkLineGap, min: 1, max: 20),
+      walkLinePoints: r.integer('walkLinePoints', d.walkLinePoints, min: 100, max: 10000),
     );
   }
 
@@ -53,6 +67,21 @@ class MusicMapTuning {
 
   /// Styles whose sung songs are Soft ballads at any energy. Full labels too.
   final List<String> balladStyles;
+
+  /// A walk has at most this many songs.
+  final int walkSongs;
+
+  /// Every stop of a walk gets at least this many songs when its kind has them.
+  final int walkLeastSongsPerStop;
+
+  /// Later stops of a drawn walk are ignored: they would get too few songs.
+  int get mostWalkStops => walkSongs ~/ walkLeastSongsPerStop;
+
+  /// A point of the drawn line counts when it is this far from the last one, in dp.
+  final double walkLineGap;
+
+  /// At this many points every second one of the drawn line is dropped.
+  final int walkLinePoints;
 
   static const List<String> defaultAmbientStyles = [
     'Electronic---Ambient',

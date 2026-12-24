@@ -45,7 +45,8 @@ class SavedPlaybackSession {
   /// Which playlist, smart playlist or mix it is (optional: older saves have none).
   final int? listId;
 
-  /// Which label or chord progression it is (optional: older saves have none).
+  /// Which label, chord progression, or neighbourhood or walk of the music map it is (optional:
+  /// older saves have none).
   final String? listKey;
 }
 

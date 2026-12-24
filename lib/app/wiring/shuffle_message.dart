@@ -41,7 +41,9 @@ String shuffleMessage(
           ListSource.progression => l10n.shuffleSnackFromProgression(count, name),
           // Library › Songs with a filter on.
           ListSource.library => l10n.shuffleSnackFromLibrary(count),
-          ListSource.other => l10n.shuffleSnackFromOther(count, name),
+          ListSource.mapWalk => l10n.shuffleSnackFromMapWalk(count),
+          // "6 songs from “Music map · Calm piano”".
+          ListSource.mapKind || ListSource.other => l10n.shuffleSnackFromOther(count, name),
         };
   return kind == ShuffleKind.similarity
       ? l10n.shuffleSnackSimilarity(what)

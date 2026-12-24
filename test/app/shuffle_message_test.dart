@@ -42,6 +42,8 @@ void main() {
     ListSource.mostPlayed: 'Shuffling 6 songs from Most played',
     ListSource.other: 'Shuffling 6 songs from “Late night”',
     ListSource.library: 'Shuffling 6 songs from your library',
+    ListSource.mapKind: 'Shuffling 6 songs from “Late night”',
+    ListSource.mapWalk: 'Shuffling 6 songs from your walk on the map',
   };
 
   for (final entry in expected.entries) {

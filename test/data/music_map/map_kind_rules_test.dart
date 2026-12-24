@@ -301,6 +301,10 @@ void main() {
           tuning.loudAboveEnergy,
           tuning.quietElectronicBelowEnergy,
           tuning.quietBelowEnergy,
+          tuning.walkSongs,
+          tuning.walkLeastSongsPerStop,
+          tuning.walkLineGap,
+          tuning.walkLinePoints,
         ],
         [
           d.calmPianoBelowEnergy,
@@ -308,6 +312,10 @@ void main() {
           d.loudAboveEnergy,
           d.quietElectronicBelowEnergy,
           d.quietBelowEnergy,
+          d.walkSongs,
+          d.walkLeastSongsPerStop,
+          d.walkLineGap,
+          d.walkLinePoints,
         ],
       );
       expect(tuning.ambientStyles, d.ambientStyles);
