@@ -109,7 +109,7 @@ class Mp3EncoderTest {
         library.failAtWrite = 1
         encoder().use {
             it.write(floatArrayOf(1f), 1)
-            assertThrows(Mp3EncodeException::class.java) { it.write(floatArrayOf(2f), 1) }
+            assertThrows(SongEncodeException::class.java) { it.write(floatArrayOf(2f), 1) }
             assertEquals(1, library.closed)
             assertThrows(IllegalStateException::class.java) { it.write(floatArrayOf(3f), 1) }
             assertThrows(IllegalStateException::class.java) { it.finish() }
@@ -133,7 +133,7 @@ class Mp3EncoderTest {
         library.infoFrameResult = -4
         encoder().use {
             it.write(floatArrayOf(1f), 1)
-            assertThrows(Mp3EncodeException::class.java) { it.finish() }
+            assertThrows(SongEncodeException::class.java) { it.finish() }
         }
         assertEquals(1, library.closed)
     }
@@ -162,8 +162,8 @@ class Mp3EncoderTest {
 
     @Test
     fun `refuses a sample rate the library does not take, and a missing library`() {
-        assertThrows(Mp3EncodeException::class.java) { Mp3Encoder(file, 96_000, 2, library) }
-        assertThrows(Mp3EncodeException::class.java) { Mp3Encoder(file, 44_100, 2, FakeLibrary(isLoaded = false)) }
+        assertThrows(SongEncodeException::class.java) { Mp3Encoder(file, 96_000, 2, library) }
+        assertThrows(SongEncodeException::class.java) { Mp3Encoder(file, 44_100, 2, FakeLibrary(isLoaded = false)) }
         assertTrue(path.readBytes().isEmpty())
     }
 
