@@ -71,7 +71,7 @@ final musicMapProvider = FutureProvider.autoDispose<MusicMap?>((ref) async {
   final tuning = ref.watch(tuningProvider).musicMap;
   final songsLoad = ref.watch(librarySongsProvider.future);
   final playCountsLoad = ref.watch(_mapPlayCountsProvider.future);
-  // Watched before the first await, or it could be thrown away meanwhile and choose again.
+  // Watched before the first await, so nothing can drop the choice while the map loads again.
   final shownPartsLoad = ref.watch(_shownMapPartsProvider.future);
   // Also loads again after a "Mix or one piece?" answer, so the mixes below are read again too.
   final tags = await ref.watch(libraryTagsProvider.future);

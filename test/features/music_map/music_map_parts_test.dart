@@ -9,6 +9,7 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/repositories/song_facts_repository.dart';
 import 'package:music_player/data/settings/map_parts_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
@@ -25,6 +26,17 @@ const _rest = 'Pop---Europop';
 class _FullDisk extends InMemorySettingsStore {
   @override
   Future<void> write(Map<String, Object?> settings) async => throw const FormatException('full');
+}
+
+/// Reading takes time, as on a phone, so the map waits between two of its loads.
+class _SlowFacts extends SongFactsRepository {
+  _SlowFacts(super.db, super.labelTuning, super.tagTuning);
+
+  @override
+  Future<Set<int>> mixSongIds() async {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    return super.mixSongIds();
+  }
 }
 
 /// Which parts show: chosen when the map opens, kept while it is open, saved for the next time.
@@ -73,7 +85,12 @@ void main() {
 
   ProviderContainer containerWith(InMemorySettingsStore store) {
     final made = ProviderContainer(
+      // A second try would hide what the first one did.
+      retry: (_, _) => null,
       overrides: [
+        songFactsRepositoryProvider.overrideWithValue(
+          _SlowFacts(db, const LabelTuning(), const SongTagTuning()),
+        ),
         databaseProvider.overrideWithValue(db),
         sharedSettingsStoreProvider.overrideWithValue(store),
         tuningProvider.overrideWithValue(Tuning(musicMap: shippedMapTuning)),
@@ -148,6 +165,17 @@ void main() {
     await addSongs(25, style: 'Reggae---Dub');
     await settledMap();
     expect((savedParts(), settings.writeCount), (chosen, writes));
+  });
+
+  test('changes that overtake each other while it is open do not start a second choice', () async {
+    await open();
+    for (var i = 0; i < 6; i++) {
+      await addSongs(1, style: _kpop);
+      await Future<void>.delayed(const Duration(milliseconds: 6));
+    }
+    final map = await settledMap();
+    expect(map.songIdsByKind.keys, [MapKind.brightPop, MapKind.jpop]);
+    expect(savedParts(), ['jpop']);
   });
 
   test('a style fix moves one song between a part and the rest, and changes no place', () async {
