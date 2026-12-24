@@ -37,6 +37,8 @@ import 'playlist_test_kit.dart';
 /// as relaxed; 4 "Sunday Static" is by The Placeholders.
 final addRule = find.widgetWithText(PillButton, 'Add rule');
 
+const needsAi = 'Needs AI features. They are off in Settings.';
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -154,19 +156,92 @@ void main() {
       await closeDatabase(tester, db);
     });
 
-    testWidgets('hidden while the AI features are off', (tester) async {
+    testWidgets('AI features off: a playlist without AI rules works, one with them says why not', (
+      tester,
+    ) async {
       usePhoneWindow(tester);
       final (db, _) = await seeded(
         tester,
         smart: {
-          'Calm band': [relaxed],
+          'Band': [madeUpBand],
+          'Calm band': [relaxed, madeUpBand],
+        },
+      );
+      final played = <String?>[];
+      await tester.pumpWidget(
+        app(
+          db,
+          isAiOn: false,
+          extraOverrides: [
+            playlistsActionsProvider.overrideWithValue(
+              PlaylistsActions(
+                onPlaySongs: (songIds, {startIndex = 0, listName, source, listId}) =>
+                    played.add(listName),
+                onExportSmartPlaylist: (_, _) {},
+              ),
+            ),
+          ],
+        ),
+      );
+      await settleSmart(tester);
+      await scrollTo(tester, find.text('Calm band'));
+      expect(find.text('New smart playlist'), findsOneWidget);
+      expect(find.text('Pick rules, like Rating is 4 stars or more'), findsOneWidget);
+      expect(find.text('2 songs'), findsOneWidget);
+      expect(find.text(needsAi), findsOneWidget);
+      expect(find.bySemanticsLabel('Play Calm band'), findsNothing);
+      await expectAccessibleTapTargets(tester);
+      await tester.tap(find.bySemanticsLabel('Play Band'));
+      await settleSmart(tester);
+      expect(played, ['Band']);
+
+      await tester.longPress(find.text('Calm band'));
+      await settleSmart(tester);
+      expect(find.text('Rename'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+      expect(find.text('Export'), findsNothing);
+      await tester.tapAt(const Offset(5, 5));
+      await settleSmart(tester);
+
+      await tester.tap(find.text('Calm band'));
+      await settleSmart(tester);
+      expect(find.text('This playlist needs AI features'), findsOneWidget);
+      expect(
+        find.text('AI features are off. Turn them on in Settings to use these rules.'),
+        findsOneWidget,
+      );
+      expect(find.text('Glass River'), findsNothing);
+      expect(find.byTooltip('Play'), findsNothing);
+      await tester.tap(find.byTooltip('More options'));
+      await settleSmart(tester);
+      expect(find.text('Delete'), findsOneWidget);
+      expect(find.text('Export'), findsNothing);
+      await tester.tapAt(const Offset(5, 5));
+      await settleSmart(tester);
+      await tester.tap(find.widgetWithText(PillButton, 'Edit rules'));
+      await settleSmart(tester);
+      expect(find.text('Save changes'), findsOneWidget);
+      expect(find.text('Glass River'), findsNothing, reason: 'no songs found by AI tags');
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('AI features off: the page of a playlist without AI rules has its songs', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Band': [madeUpBand],
         },
       );
       await tester.pumpWidget(app(db, isAiOn: false));
       await settleSmart(tester);
-      expect(find.text('Smart playlists'), findsNothing);
-      expect(find.text('New smart playlist'), findsNothing);
-      expect(find.text('Calm band'), findsNothing);
+      await scrollTo(tester, find.text('Band'));
+      await tester.tap(find.text('Band'));
+      await settleSmart(tester);
+      expect(find.text('Glass River'), findsOneWidget);
+      expect(find.text('This playlist needs AI features'), findsNothing);
       await closeDatabase(tester, db);
     });
 

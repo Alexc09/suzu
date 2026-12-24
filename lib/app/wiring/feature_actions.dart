@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../data/music_map/map_kind.dart';
 import '../../data/music_map/map_walk.dart';
@@ -298,9 +299,15 @@ List<Override> featureActionOverrides() => [
         } finally {
           whileLoading.close();
         }
+        final isAiOn = ref.read(aiEnabledProvider);
         return [
           for (final s in smart)
-            SearchListEntry(id: '${s.playlist.id}', name: s.playlist.name, songCount: s.songCount),
+            if (s.playlist.worksWith(isAiOn: isAiOn))
+              SearchListEntry(
+                id: '${s.playlist.id}',
+                name: s.playlist.name,
+                songCount: s.songCount,
+              ),
         ];
       },
       onOpenSmartPlaylist: (context, id) {

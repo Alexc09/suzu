@@ -2595,6 +2595,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smartNewHint => 'Pick rules, like Language is Japanese';
 
   @override
+  String get smartNewHintAiOff => 'Pick rules, like Rating is 4 stars or more';
+
+  @override
+  String get smartNeedsAi => 'Needs AI features. They are off in Settings.';
+
+  @override
+  String get smartNeedsAiTitle => 'This playlist needs AI features';
+
+  @override
   String smartNewNumbered(int number) {
     return 'New smart playlist $number';
   }

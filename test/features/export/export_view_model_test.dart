@@ -107,19 +107,25 @@ void main() {
   });
 
   group('smart playlists', () {
-    SmartPlaylistSongs smart(int id, String name, List<int> songIds, {SmartSoFar? soFar}) =>
-        SmartPlaylistSongs(
-          playlist: SmartPlaylist(
-            id: id,
-            name: name,
-            rules: const [],
-            createdAt: DateTime(2026),
-            updatedAt: DateTime(2026),
-          ),
-          songIds: songIds,
-          soFar: soFar,
-          waitingSongCount: soFar == null ? 0 : 2,
-        );
+    const relaxed = SmartRule(field: SmartField.mood, op: SmartOp.isAny, values: ['relaxed']);
+    SmartPlaylistSongs smart(
+      int id,
+      String name,
+      List<int> songIds, {
+      SmartSoFar? soFar,
+      List<SmartRule> rules = const [],
+    }) => SmartPlaylistSongs(
+      playlist: SmartPlaylist(
+        id: id,
+        name: name,
+        rules: rules,
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+      songIds: songIds,
+      soFar: soFar,
+      waitingSongCount: soFar == null ? 0 : 2,
+    );
 
     ProviderContainer containerWith({required bool isAiOn}) => ProviderContainer(
       overrides: [
@@ -130,6 +136,7 @@ void main() {
           (ref) async => [
             smart(1, 'Calm evenings', [songIds[2], songIds[0]]),
             smart(2, 'Nothing yet', const []),
+            smart(3, 'Relaxed', [songIds[0]], rules: const [relaxed]),
           ],
         ),
       ],
@@ -191,7 +198,7 @@ void main() {
     });
 
     for (final isAiOn in [true, false]) {
-      test('Export all ${isAiOn ? 'adds' : 'leaves out'} smart playlists with songs while AI '
+      test('Export all ${isAiOn ? 'adds' : 'leaves out'} smart playlists with AI rules while AI '
           'is ${isAiOn ? 'on' : 'off'}', () async {
         final smartContainer = containerWith(isAiOn: isAiOn);
         addTearDown(smartContainer.dispose);
@@ -207,9 +214,9 @@ void main() {
         final state = sub.read();
         expect(
           [for (final f in state.files) f.fileName],
-          ['Road trip.m3u8', if (isAiOn) 'Calm evenings.m3u8'],
+          ['Road trip.m3u8', 'Calm evenings.m3u8', if (isAiOn) 'Relaxed.m3u8'],
         );
-        expect(state.hasSnapshots, isAiOn);
+        expect(state.hasSnapshots, isTrue);
         expect(state.isSnapshot, isFalse);
       });
     }

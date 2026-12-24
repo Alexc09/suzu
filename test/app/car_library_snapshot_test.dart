@@ -125,11 +125,11 @@ void main() {
     );
   });
 
-  test('with AI off the car gets no mixes and no smart playlists', () {
+  test('with AI off the car gets no mixes, but the smart playlists given to it', () {
     final snapshot = _snapshot(_inputs(isAiOn: false));
 
     expect(snapshot['mixes'], isEmpty);
-    expect(snapshot['smartPlaylists'], isEmpty);
+    expect(snapshot['smartPlaylists'], hasLength(1));
   });
 
   test('a smart playlist whose songs are not known now goes without a list', () {

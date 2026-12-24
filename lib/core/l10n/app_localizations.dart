@@ -3824,6 +3824,24 @@ abstract class AppLocalizations {
   /// **'Pick rules, like Language is Japanese'**
   String get smartNewHint;
 
+  /// As smartNewHint, while the AI features are off: a rule that needs no AI.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick rules, like Rating is 4 stars or more'**
+  String get smartNewHintAiOff;
+
+  /// On the greyed-out card of a smart playlist with an AI rule, in place of its song count, while the AI features are off.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs AI features. They are off in Settings.'**
+  String get smartNeedsAi;
+
+  /// On the page of a smart playlist with an AI rule while the AI features are off, over smartAiOffGroupNote and Edit rules.
+  ///
+  /// In en, this message translates to:
+  /// **'This playlist needs AI features'**
+  String get smartNeedsAiTitle;
+
   /// No description provided for @smartNewNumbered.
   ///
   /// In en, this message translates to:

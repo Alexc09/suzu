@@ -214,7 +214,10 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
                       onPressed: library == null ? null : () => _addRule(library),
                     ),
                   ),
-                  if (matches != null && library != null)
+                  // Songs found by AI tags don't show or play while the AI features are off.
+                  if (matches != null &&
+                      library != null &&
+                      (isAiOn || !smartRulesUseAiTags(state.rules)))
                     SmartBuilderPreview(
                       matches: matches,
                       library: library,

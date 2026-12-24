@@ -27,8 +27,8 @@ import 'app_navigation.dart';
 import 'now_playing_front.dart';
 
 /// The playlist, smart playlist or Favourites that the player plays from, with its name now. Null
-/// for any other list, and for a playlist that was deleted. Smart playlists are hidden while the
-/// AI features are off, so they count as gone then.
+/// for any other list, and for a playlist that was deleted. The page of a smart playlist that needs
+/// the AI features opens also while they are off, and says so.
 final playingPlaylistProvider = Provider<({PlaylistPlace place, String name})?>((ref) {
   final (source, listId, listName) = ref.watch(
     playerControllerProvider.select((s) => (s.source, s.listId, s.listName)),
@@ -40,7 +40,7 @@ final playingPlaylistProvider = Provider<({PlaylistPlace place, String name})?>(
       return (place: favouritesPlace, name: listName);
     case ListSource.playlist:
       playlists = ref.watch(playlistNamesProvider).value ?? const [];
-    case ListSource.smartPlaylist when ref.watch(aiEnabledProvider):
+    case ListSource.smartPlaylist:
       playlists = [
         for (final playlist in ref.watch(smartPlaylistsProvider).value ?? const <SmartPlaylist>[])
           (id: playlist.id, name: playlist.name),

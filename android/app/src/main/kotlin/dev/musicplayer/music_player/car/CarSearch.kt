@@ -62,7 +62,7 @@ class CarSearch(private val library: CarLibrary, private val favouritesName: Str
         fun named(playlists: kotlin.collections.List<CarPlaylist>) =
             playlists.filter { containsAll(it.name, words) }.take(MAX_GROUPS)
         return CarSearchResults(
-            songs, artists, named(library.playlists), named(library.shownSmartPlaylists), containsAll(favouritesName, words),
+            songs, artists, named(library.playlists), named(library.smartPlaylists), containsAll(favouritesName, words),
         )
     }
 
@@ -104,7 +104,7 @@ class CarSearch(private val library: CarLibrary, private val favouritesName: Str
         // One without songs has nothing to play: an artist or a song of that name may.
         fun isFound(playlist: CarPlaylist) = isMatch(playlist.name) && library.songsOf(playlist.songIds).isNotEmpty()
         val list = library.playlists.firstOrNull(::isFound)?.let { CarMediaId.Playlist(it.id) }
-            ?: library.shownSmartPlaylists.firstOrNull(::isFound)?.let { CarMediaId.SmartPlaylist(it.id) }
+            ?: library.smartPlaylists.firstOrNull(::isFound)?.let { CarMediaId.SmartPlaylist(it.id) }
         return list?.let { VoiceMatch.List(it) }
     }
 

@@ -100,11 +100,11 @@ class CarSearchTest {
     }
 
     @Test
-    fun smartPlaylistsAreNotFoundWhileTheAiFeaturesAreOff() {
+    fun smartPlaylistsAreFoundWhileTheAiFeaturesAreOff() {
         val library = CarTestKit.library(isAiOn = false)
 
-        assertNull(voicePlaylist("calm evenings", library))
-        assertTrue(CarSearch(library, "Favourites").search("calm").isEmpty)
+        assertEquals(VoiceMatch.List(CarMediaId.SmartPlaylist(4)), voicePlaylist("calm evenings", library))
+        assertEquals(1, CarSearch(library, "Favourites").search("calm").smartPlaylists.size)
     }
 
     @Test
