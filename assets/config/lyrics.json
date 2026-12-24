@@ -26,6 +26,8 @@
     "nameAloneMinWeight": 10,
     "nameAloneMinAgreement": 0.6,
     "sameLengthMinAgreement": 0.8,
+    "closeLengthSec": 1.5,
+    "closeLengthMinRecords": 3,
     "sameWordsMinShare": 0.6,
     "asianLetterWeight": 3,
     "partNameMinWeight": 3,

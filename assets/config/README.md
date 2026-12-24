@@ -224,6 +224,8 @@ Lyrics: the LRCLIB online lookup, the saved results and the lyrics view's timing
 | `titles.nameAloneMinWeight` | 10 | 1–100 | A title with only a song name (no artist, film or folder that helps) is matched by name and length only from this many Latin letters; shorter names belong to many songs. |
 | `titles.nameAloneMinAgreement` | 0.6 | 0–1 | … and only used when this share of the records with that name are the same song (same artist or same words) … |
 | `titles.sameLengthMinAgreement` | 0.8 | 0–1 | … and this share of those that also have the song's length. |
+| `titles.closeLengthSec` | 1.5 | 0–60 | With less to go by, a record's length may differ only this much: for a short song name without any artist, and for an Asian song name whose artist is written in another script than the record's. |
+| `titles.closeLengthMinRecords` | 3 | 1–20 | A short song name without any artist needs this many records of one song within `titles.closeLengthSec`. |
 | `titles.sameWordsMinShare` | 0.6 | 0–1 | Two records have the same words when they share this much of the shorter one's. |
 | `titles.asianLetterWeight` | 3 | 1–10 | One Chinese, Japanese or Korean letter counts as this many Latin ones. |
 | `titles.partNameMinWeight` | 3 | 1–100 | An artist or film name shorter than this must be equal, not just part of a longer name. |
