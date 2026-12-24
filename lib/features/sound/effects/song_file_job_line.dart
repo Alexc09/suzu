@@ -50,8 +50,7 @@ class SongFileJobLine extends StatelessWidget {
         Icon(AppIcons.audioFile, color: colors.primary),
         const SizedBox(width: AppSpacing.md),
         Expanded(child: _progress(context, l10n)),
-        const SizedBox(width: AppSpacing.md),
-        if (!isLargeText) cancel,
+        if (!isLargeText) ...[const SizedBox(width: AppSpacing.md), cancel],
       ],
     );
     return Padding(

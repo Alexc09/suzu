@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/app/wiring/song_file_job_wiring.dart';
 import 'package:music_player/app/wiring/song_file_wiring.dart';
 import 'package:music_player/core/song_file/song_file_seam.dart';
 import 'package:music_player/core/widgets/action_rows.dart';
@@ -13,16 +15,21 @@ import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/data/sound/effects_controller.dart';
 import 'package:music_player/features/sound/effects/effects_bar.dart';
 import 'package:music_player/features/sound/effects/effects_sheet.dart';
+import 'package:music_player/features/sound/effects/song_file_job_line.dart';
 import 'package:music_player/platform/fake_effects_service.dart';
+import 'package:music_player/platform/fake_song_file_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/platform/song_file_service.dart';
 
 import '../../core/ui_test_kit.dart';
 
-/// "Save as a song file" in EQ & FX: the dashed row under the bar.
+/// "Save as a song file" in EQ & FX: the dashed row under the bar, and the line in place of it while
+/// a song file is made.
 void main() {
   late FakeEffectsService effects;
   late FakeSoundService sound;
+  late FakeSongFileService files;
   late List<int> opened;
   final shot = GlobalKey();
 
@@ -30,11 +37,13 @@ void main() {
   setUp(() {
     effects = FakeEffectsService();
     sound = FakeSoundService();
+    files = FakeSongFileService();
     opened = [];
   });
   tearDown(() {
     effects.dispose();
     sound.dispose();
+    unawaited(files.dispose());
   });
 
   Future<void> settle(WidgetTester tester) async {
@@ -48,6 +57,7 @@ void main() {
     WidgetTester tester, {
     int? songId = 7,
     bool isThere = true,
+    bool isServiceReady = true,
     Size size = phoneSize,
     Brightness brightness = Brightness.light,
     double textScale = 1,
@@ -61,6 +71,9 @@ void main() {
             sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore()),
             effectsServiceProvider.overrideWithValue(effects),
             soundServiceProvider.overrideWithValue(sound),
+            songFileServiceProvider.overrideWithValue(files),
+            isSongFileServiceReadyProvider.overrideWithValue(isServiceReady),
+            ...songFileJobOverrides(),
             songFileRowSongProvider.overrideWithValue(songId),
             if (isThere) openSongFileProvider.overrideWithValue((_, id) => opened.add(id)),
           ],
@@ -190,4 +203,145 @@ void main() {
       await picture(tester, name);
     });
   }
+
+  group('while a song file is made:', () {
+    const file = 'Paper Lanterns (Edited).mp3';
+    const title = 'Saving “$file”';
+    const goesOn = 'Goes on when you close this';
+    final line = find.byType(SongFileJobLine);
+
+    SongFileStatus save({int? percent = 37, int songId = 7}) =>
+        SongFileStatus(songId: songId, fileName: file, percent: percent, isRunning: true);
+
+    double? barValue(WidgetTester tester) => tester
+        .widget<LinearProgressIndicator>(
+          find.descendant(of: line, matching: find.byType(LinearProgressIndicator)),
+        )
+        .value;
+
+    void expectLine() {
+      expect(find.descendant(of: line, matching: find.text(title)), findsOneWidget);
+      expect(row, findsNothing);
+    }
+
+    void expectRow() {
+      expect(line, findsNothing);
+      expect(row, findsOneWidget);
+    }
+
+    for (final (whose, playing) in [('of this song', 7), ('of another song', 8), ('alone', null)]) {
+      testWidgets('the line is there in place of the row, for a save $whose', (tester) async {
+        await open(tester, songId: playing);
+        expect(line, findsNothing);
+        files
+          ..running = save()
+          ..progress(0);
+        await settle(tester);
+        expectLine();
+      });
+    }
+
+    testWidgets('it says how far the save is, and goes at the end', (tester) async {
+      files.running = save();
+      await open(tester);
+      expect(find.text('37% · goes on when you close this'), findsOneWidget);
+      expect(barValue(tester), 0.37);
+      files.progress(82);
+      await settle(tester);
+      expect(find.text('82% · goes on when you close this'), findsOneWidget);
+      expect(barValue(tester), 0.82);
+      files.finish();
+      await settle(tester);
+      expectRow();
+    });
+
+    testWidgets('it goes when the save fails', (tester) async {
+      files.running = save();
+      await open(tester);
+      expectLine();
+      files.fail(SongFileProblem.noSpace);
+      await settle(tester);
+      expectRow();
+    });
+
+    testWidgets('a moving bar while the length is not known', (tester) async {
+      files.running = save(percent: null);
+      await open(tester);
+      expectLine();
+      expect(find.text(goesOn), findsOneWidget);
+      expect(find.textContaining('%'), findsNothing);
+      expect(barValue(tester), isNull);
+    });
+
+    testWidgets('Cancel stops the save', (tester) async {
+      files.running = save();
+      await open(tester);
+      await tester.tap(find.descendant(of: line, matching: find.text('Cancel')));
+      await settle(tester);
+      expect(files.cancelCount, 1);
+      expectRow();
+    });
+
+    testWidgets('a late answer does not bring back a save that ended', (tester) async {
+      files
+        ..running = save()
+        ..holdStatus = Completer();
+      await open(tester);
+      expectRow();
+      files.finish();
+      files.holdStatus!.complete();
+      await settle(tester);
+      expectRow();
+    });
+
+    testWidgets('no line while the phone’s side is not there', (tester) async {
+      files.running = save();
+      await open(tester, isServiceReady: false);
+      expectRow();
+    });
+
+    testWidgets('the screen reader hears the percent in steps of 25', (tester) async {
+      final semantics = tester.ensureSemantics();
+      files.running = save(percent: 82);
+      await open(tester);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(title)),
+        isSemantics(label: title, value: '75%', isLiveRegion: true),
+      );
+      semantics.dispose();
+    });
+
+    for (final (name, size, brightness, scale) in [
+      ('line-light', phoneSize, Brightness.light, 1.0),
+      ('line-dark', phoneSize, Brightness.dark, 1.0),
+      ('line-320-200-text-light', const Size(320, 700), Brightness.light, 2.0),
+      ('line-320-200-text-dark', const Size(320, 700), Brightness.dark, 2.0),
+    ]) {
+      for (final percent in [37, null]) {
+        final picked = percent == null ? '$name-moving' : name;
+        testWidgets('fits: $picked', (tester) async {
+          files.running = save(percent: percent);
+          await open(tester, size: size, brightness: brightness, textScale: scale);
+          await tester.ensureVisible(line);
+          await tester.pump(const Duration(milliseconds: 300));
+          final box = tester.getRect(
+            find.descendant(of: line, matching: find.byType(DecoratedBox)).first,
+          );
+          final sheet = tester.getRect(find.byType(EffectsSheet));
+          expect((box.left - sheet.left, sheet.right - box.right), (16, 16));
+          for (final text in tester.renderObjectList<RenderParagraph>(
+            find.descendant(of: line, matching: find.byType(RichText)),
+          )) {
+            final drawn = text.localToGlobal(Offset.zero) & text.size;
+            expect(box.contains(drawn.topLeft) && box.contains(drawn.bottomRight), isTrue);
+            expect(text.didExceedMaxLines, isFalse);
+            // Not one word that is broken in two, but for the file name's own.
+            expect(text.size.width, greaterThanOrEqualTo(text.getMinIntrinsicWidth(0) - 0.5));
+          }
+          expect(tester.takeException(), isNull);
+          await picture(tester, picked);
+        });
+      }
+    }
+  });
 }
