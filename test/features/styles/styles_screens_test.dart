@@ -528,6 +528,30 @@ void main() {
     });
   }
 
+  for (final (name, isPaused, call, says) in [
+    ('"Not now" at setup', false, 'startWithoutCharging', 'Song analysis started'),
+    ('paused in Settings', true, 'resume', null),
+  ]) {
+    testWidgets('before any song is analysed, $name: the page starts it', (tester) async {
+      await seedSongs(db, [scannedSong(1, title: 'Paper Lanterns')]);
+      analysis = FakeAnalysis(notRunningProgress(0, 1, isPausedByUser: isPaused));
+      await tester.pumpWidget(app(stylesTab));
+      await settle(tester);
+      expect(find.text('Styles show up after analysis'), findsOneWidget);
+      expect(find.textContaining('It has not started yet'), findsOneWidget);
+      await tester.tap(find.text('Start now'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(analysis.calls, [call]);
+      expect(find.text('Song analysis started'), says == null ? findsNothing : findsOneWidget);
+
+      analysis.progress = runningProgress(0, 1);
+      await settle(tester);
+      expect(find.text('Start now'), findsNothing);
+      expect(find.textContaining('It has not started yet'), findsNothing);
+      expect(find.textContaining('The first ones show here soon.'), findsOneWidget);
+    });
+  }
+
   testWidgets('no Styles card once analysis is done; label page counts', (tester) async {
     analysis = FakeAnalysis(doneProgress(4));
     await show(tester, app(stylesTab));

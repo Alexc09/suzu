@@ -47,7 +47,7 @@ void main() {
   setUp(() => db = inMemoryDatabase());
   tearDown(() => db.close());
 
-  Future<void> seed() async {
+  Future<void> seed({required bool hasLanguages}) async {
     final random = Random(3);
     var mediaStoreId = 0;
     for (final (styleIndex, style) in styles.indexed) {
@@ -59,7 +59,7 @@ void main() {
           ids.single,
           embedding: axisEmbedding(styleIndex % 8, random),
           styles: [(style, 0.8)],
-          languageCode: languageOf(styleIndex),
+          languageCode: hasLanguages ? languageOf(styleIndex) : null,
         );
       }
     }
@@ -74,9 +74,9 @@ void main() {
 
   /// Opens the sheet on a 1080 × 2340 phone, from a page under the app's bottom bars (the shell's
   /// Scaffold extends the page behind the mini player and nav bar, about 180 dp).
-  Future<void> openSheet(WidgetTester tester) async {
+  Future<void> openSheet(WidgetTester tester, {bool hasLanguages = true}) async {
     usePhoneWindow(tester, size: const Size(1080, 2340) / 2.625, pixelRatio: 2.625);
-    await tester.runAsync(seed);
+    await tester.runAsync(() => seed(hasLanguages: hasLanguages));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -126,6 +126,20 @@ void main() {
     expect(footerTop - content.bottom, lessThan(40));
     expect(tester.takeException(), isNull);
   });
+
+  for (final hasLanguages in [true, false]) {
+    testWidgets(
+      'the heading Language sung ${hasLanguages ? 'has its chips' : 'goes with its chips'}',
+      (tester) async {
+        await openSheet(tester, hasLanguages: hasLanguages);
+        expect(
+          find.text('Language sung', skipOffstage: false),
+          hasLanguages ? findsOneWidget : findsNothing,
+        );
+        expect(find.text('Voice', skipOffstage: false), findsOneWidget);
+      },
+    );
+  }
 
   testWidgets('picking a chip leaves every chip where it was (R1-B06)', (tester) async {
     await openSheet(tester);

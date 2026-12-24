@@ -866,18 +866,6 @@ abstract class AppLocalizations {
   /// **'Go to artist'**
   String get libraryGoToArtist;
 
-  /// No description provided for @libraryNoMusicTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No music found on this phone'**
-  String get libraryNoMusicTitle;
-
-  /// No description provided for @libraryNoMusicText.
-  ///
-  /// In en, this message translates to:
-  /// **'Put songs in your music folders, then scan again.'**
-  String get libraryNoMusicText;
-
   /// No description provided for @libraryLoadError.
   ///
   /// In en, this message translates to:
@@ -1009,6 +997,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. It has not started yet: {total, plural, =1{0 of 1 song} other{0 of {total} songs}} so far.'**
   String stylesBeforeText(int total);
+
+  /// In place of stylesBeforeText while the first songs are being analysed or wait for charging; the card above counts them.
+  ///
+  /// In en, this message translates to:
+  /// **'The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. The first ones show here soon.'**
+  String get stylesBeforeStartedText;
 
   /// No description provided for @stylesBeforeCheck.
   ///
@@ -1724,7 +1718,7 @@ abstract class AppLocalizations {
   /// **'The app doesn’t look in Music now, so its songs are out. They are not deleted.'**
   String get musicPlacesMusicOff;
 
-  /// Home and Settings › Music folders with no songs, after Music or Download was removed from the places.
+  /// Home and Settings › Music folders with no songs, after a folder was added to the places, or Music or Download removed.
   ///
   /// In en, this message translates to:
   /// **'The app found no songs in the places where it looks. Add the folder where your music is.'**
@@ -1748,11 +1742,11 @@ abstract class AppLocalizations {
   /// **'Stopped looking in {name}'**
   String musicPlacesStoppedSnack(String name);
 
-  /// Snackbar when the picked folder is already a place or inside one.
+  /// Snackbar when the picked folder is already a place or inside one. Its button is Pick again.
   ///
   /// In en, this message translates to:
-  /// **'{name} is already one of the places.'**
-  String musicPlacesAlready(String name);
+  /// **'{count, plural, =0{The app already looks in {name}, but found no songs there.} =1{The app already looks in {name} and found 1 song there.} other{The app already looks in {name} and found {count} songs there.}}'**
+  String musicPlacesAlready(String name, int count);
 
   /// Snackbar when the picked folder has no path (a cloud drive or a whole storage volume).
   ///
@@ -4109,7 +4103,7 @@ abstract class AppLocalizations {
   /// No description provided for @smartNoRules.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{No rules yet, so the 1 song matches. Add a rule to narrow it down.} other{No rules yet, so all {count} songs match. Add a rule to narrow it down.}}'**
+  /// **'{count, plural, =0{No rules yet. Add a rule to choose the songs.} =1{No rules yet, so the 1 song matches. Add a rule to narrow it down.} other{No rules yet, so all {count} songs match. Add a rule to narrow it down.}}'**
   String smartNoRules(int count);
 
   /// No description provided for @smartAddRule.
@@ -4153,6 +4147,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove a rule, or pick more values in one.'**
   String get smartNoMatchText;
+
+  /// Rule builder, in place of the matching songs, while the library has no songs at all.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no music in your library yet'**
+  String get smartNoMusicTitle;
+
+  /// No description provided for @smartNoMusicText.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs that match your rules show here once the app finds music.'**
+  String get smartNoMusicText;
 
   /// No description provided for @smartNoMatchTextSoFar.
   ///
@@ -5179,6 +5185,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only labels your songs have are listed.'**
   String get searchPickerNoneHint;
+
+  /// Search, a filter's list (Voice, Style, Language, Mood, Instruments) while no song has labels.
+  ///
+  /// In en, this message translates to:
+  /// **'Labels show here once your songs are analysed.'**
+  String get searchPickerNotAnalysed;
 
   /// No description provided for @searchPickerShowSongs.
   ///
@@ -11123,7 +11135,7 @@ abstract class AppLocalizations {
   /// Status card body: no backup yet, automatic backup on.
   ///
   /// In en, this message translates to:
-  /// **'The app makes the first one by itself once you have a playlist, a favourite or a rating. Or make one now.'**
+  /// **'The app makes the first one by itself once you have a playlist, a favourite or a rating.'**
   String get backupStatusNoneAutoBody;
 
   /// Status card body: no backup and no folder chosen yet.

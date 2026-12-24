@@ -245,7 +245,7 @@ class PlaybackService : MediaLibraryService() {
         ).also(player::addListener)
         val resumeQueue = queueResumption(savedQueue, player).also { this.resumeQueue = it }
         SavedQueueRestoreLink.inThisProcess.run {
-            isLeftWithBack = false
+            isSwipedAway = false
             link(restoreForApp)
         }
         val callback = PlaybackSessionCallback(
@@ -536,7 +536,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        SavedQueueRestoreLink.inThisProcess.isLeftWithBack = false
+        SavedQueueRestoreLink.inThisProcess.isSwipedAway = true
         pausedControls?.onAppClosed()
         foregroundPromise.keepNow()
         super.onTaskRemoved(rootIntent)
@@ -596,7 +596,7 @@ class PlaybackService : MediaLibraryService() {
         PausedControlsReceiver.running = null
         pausedControls?.end()
         pausedControls = null
-        queueKeeper?.end(SavedQueueRestoreLink.inThisProcess.isLeftWithBack)
+        queueKeeper?.end(SavedQueueRestoreLink.inThisProcess.isSwipedAway)
         queueKeeper = null
         SavedQueueRestoreLink.inThisProcess.unlink(restoreForApp)
         resumeQueue = null

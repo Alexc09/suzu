@@ -25,7 +25,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.util.concurrent.MoreExecutors
-import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.car.CarLibrary
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.CarSong
@@ -161,7 +160,7 @@ class SavedQueueTest {
         mainLooper.idle()
         assertEquals("a song again", listOf(3L), saved()?.songIds)
 
-        keeper.end(isLeftWithBack = false)
+        keeper.end(isSwipedAway = true)
         assertNull("service ended", saved())
 
         player.seekTo(0)
@@ -220,7 +219,7 @@ class SavedQueueTest {
         store.save(queue)
         player.addListener(keeper)
         mainLooper.idle()
-        keeper.end(isLeftWithBack = false)
+        keeper.end(isSwipedAway = true)
         assertEquals(queue, saved())
     }
 
@@ -334,7 +333,8 @@ class SavedQueueTest {
         pressPlay(widgetPlay())
         assertTrue((widgetState() as PlayerWidgetState.Song).isPlaying)
 
-        // The user closes the app: the queue is gone on purpose.
+        // The user swiped the app away: the queue is gone on purpose.
+        SavedQueueRestoreLink.inThisProcess.isSwipedAway = true
         service!!.destroy()
         service = null
         assertEquals(PlayerWidgetState.NothingPlayed(CarTestKit.songs.size), widgetState())
@@ -462,14 +462,14 @@ class SavedQueueTest {
         assertFalse("a queue is there already", restoreForApp())
     }
 
-    private fun leaveWithBack() = Robolectric.buildActivity(MainActivity::class.java).get().finish()
-
-    /** The service only ran for the app's screen, as nothing was played. */
+    /**
+     * Left with Back when nothing was played, or stopped by Android: it stops the service of music that has
+     * been paused for a while once the app's screen is gone.
+     */
     @Test
-    fun theQueueThatCameBackIsStillThereAfterBackAndTheNextStart() {
+    fun theQueueThatCameBackIsStillThereWhenTheServiceEndsAndStartsAgain() {
         startServiceWithSavedQueue()
         assertTrue(restoreForApp())
-        leaveWithBack()
         service!!.destroy()
 
         service = Robolectric.buildService(PlaybackService::class.java).create()
@@ -481,16 +481,16 @@ class SavedQueueTest {
         assertEquals(61_000, player.currentPosition)
 
         // Closed for good this time.
+        service!!.get().onTaskRemoved(null)
         service!!.destroy()
         service = null
         assertNull(SavedQueueStore.inThisProcess(context).read { it }.get())
     }
 
     @Test
-    fun aSwipeInRecentAppsAfterBackForgetsTheQueue() {
+    fun aSwipeInRecentAppsForgetsTheQueueThatCameBack() {
         startServiceWithSavedQueue()
         assertTrue(restoreForApp())
-        leaveWithBack()
         service!!.get().onTaskRemoved(null)
         service!!.destroy()
         service = null

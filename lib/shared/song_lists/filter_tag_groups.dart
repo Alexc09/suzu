@@ -70,19 +70,23 @@ class _FilterTagGroupsState extends State<FilterTagGroups> {
           onChanged: (_) => setState(() {}),
         ),
         _styleChips(l10n),
-        SheetGroupLabel(l10n.libraryFilterLanguage),
-        FilterChipWrap(
-          children: [
-            for (final language in _languagesAtOpen ??= _languagesByCount(l10n))
-              FilterCountChip(
-                label: languageName(language, l10n),
-                count: counts.languageCounts[language] ?? 0,
-                mostCount: most.languageCounts[language] ?? 0,
-                isSelected: selection.languages.contains(language),
-                onTap: () => notifier.toggleLanguage(language),
-              ),
-          ],
-        ),
+        // Only instrumentals, or no song analysed yet: nothing to pick.
+        if (_languagesAtOpen ??= _languagesByCount(l10n) case final languages
+            when languages.isNotEmpty) ...[
+          SheetGroupLabel(l10n.libraryFilterLanguage),
+          FilterChipWrap(
+            children: [
+              for (final language in languages)
+                FilterCountChip(
+                  label: languageName(language, l10n),
+                  count: counts.languageCounts[language] ?? 0,
+                  mostCount: most.languageCounts[language] ?? 0,
+                  isSelected: selection.languages.contains(language),
+                  onTap: () => notifier.toggleLanguage(language),
+                ),
+            ],
+          ),
+        ],
         SheetGroupLabel(l10n.libraryFilterVoice),
         FilterChipWrap(
           children: [

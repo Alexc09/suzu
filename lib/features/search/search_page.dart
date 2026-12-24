@@ -125,11 +125,19 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
     change();
   }
 
+  /// Recent searches and results are one list to the eye, but not to the user: what comes for another
+  /// search starts at its top.
+  void _toTop() {
+    final scroll = PrimaryScrollController.of(context);
+    if (scroll.hasClients) scroll.jumpTo(0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(_provider);
     final viewModel = ref.read(_provider.notifier);
+    ref.listen(_provider.select((state) => (state.query.trim(), state.blocks)), (_, _) => _toTop());
 
     return TabPageScaffold(
       title: l10n.navSearch,

@@ -14,9 +14,9 @@ enum AnalysisWish { aiOff, notNow, onlyWhileCharging, now }
 /// Runs on-phone song analysis for the app: hands the songs without tags to the background job,
 /// and fill-ins for songs tagged on the phone before its language or BPM/key detector existed
 /// (or before a newer one), and for every tagged song (imported ones too) whose loudness was not
-/// measured by the current meter, or that has no length; saves the results in batches of
-/// `analysis.saveBatchSongCount` (so screens redraw per batch, not per song), and turns the job's status into [AnalysisProgress]
-/// for the screens. Fill-ins don't count as songs to analyse: those songs already have tags.
+/// measured by the current meter, or that has no length; saves the results in batches of up to
+/// `analysis.saveBatchSongCount` (so screens redraw per batch, not per song), and turns the job's
+/// status into [AnalysisProgress] for the screens. Fill-ins don't count as songs to analyse: those songs already have tags.
 class AnalysisJobController implements AnalysisProgressSource {
   AnalysisJobController({
     required this._service,
@@ -262,10 +262,14 @@ class AnalysisJobController implements AnalysisProgressSource {
     _publish();
     final waiting = status.waitingResultCount;
     final isFinishedOrStopped = status.activity != AnalysisJobActivity.running;
-    if (waiting >= _batchSize || (waiting > 0 && isFinishedOrStopped)) {
+    if (waiting >= _batchToWaitFor || (waiting > 0 && isFinishedOrStopped)) {
       unawaited(_drain());
     }
   }
+
+  /// A batch is never bigger than what is saved already: the first songs of a new library show at
+  /// once, then two, four, eight more, up to [_batchSize].
+  int get _batchToWaitFor => _savedCount.clamp(1, _batchSize);
 
   /// Saves one batch. Each saved batch changes the job's status, which calls this again while
   /// enough results wait.

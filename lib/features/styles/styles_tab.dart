@@ -14,6 +14,7 @@ import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/enums.dart';
+import 'package:music_player/platform/providers.dart';
 
 import '../../core/widgets/double_tap_guard.dart';
 import 'label_page.dart';
@@ -84,20 +85,47 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
     };
   }
 
-  Widget _beforeAnalysis(AppLocalizations l10n, StylesState state) => SliverToBoxAdapter(
-    child: Column(
-      children: [
-        const StylesAnalysisCard(),
-        const SizedBox(height: _TabSizes.emptyTop),
-        EmptyState(
-          icon: AppIcons.graphicEq,
-          title: l10n.stylesBeforeTitle,
-          message: l10n.stylesBeforeText(state.songCount),
-        ),
-        _BeforeNote(text: l10n.stylesBeforeCheck),
-      ],
-    ),
-  );
+  Widget _beforeAnalysis(AppLocalizations l10n, StylesState state) {
+    final progress = ref.watch(analysisProgressProvider).value;
+    // Results are saved several songs at a time, so the card above can count songs already.
+    final hasStarted = progress != null && (progress.isActive || progress.analysedCount > 0);
+    return SliverToBoxAdapter(
+      child: Column(
+        children: [
+          const StylesAnalysisCard(),
+          const SizedBox(height: _TabSizes.emptyTop),
+          EmptyState(
+            icon: AppIcons.graphicEq,
+            title: l10n.stylesBeforeTitle,
+            message: hasStarted
+                ? l10n.stylesBeforeStartedText
+                : l10n.stylesBeforeText(state.songCount),
+            actions: [
+              // "Not now" at setup, or paused in Settings. The card has its own button.
+              if (progress?.activity == AnalysisActivity.notRunning)
+                PillButton(
+                  label: l10n.analysisStartNow,
+                  style: PillButtonStyle.tonal,
+                  onPressed: () =>
+                      unawaited(_startAnalysis(isPaused: progress?.isPausedByUser ?? false)),
+                ),
+            ],
+          ),
+          _BeforeNote(text: l10n.stylesBeforeCheck),
+        ],
+      ),
+    );
+  }
+
+  /// As "Start" and "Resume" in Settings › AI features do.
+  Future<void> _startAnalysis({required bool isPaused}) async {
+    final controls = ref.read(analysisControlsProvider);
+    final library = ref.read(libraryServiceProvider);
+    if (isPaused) return controls.resume();
+    showAppSnackBar(context, message: AppLocalizations.of(context).settingsAnalysisStarted);
+    await controls.startWithoutCharging();
+    await library.requestNotificationPermission();
+  }
 
   Widget _tab(BuildContext context, AppLocalizations l10n, StylesState state) {
     // "84 songs so far" only while the phone really analyses (not when imported tags cover part

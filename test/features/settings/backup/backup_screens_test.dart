@@ -413,7 +413,7 @@ void main() {
       expect(find.text('No backups yet'), findsOneWidget);
       expect(
         find.text(
-          'The app makes the first one by itself once you have a playlist, a favourite or a rating. Or make one now.',
+          'The app makes the first one by itself once you have a playlist, a favourite or a rating.',
         ),
         findsOneWidget,
       );

@@ -88,6 +88,20 @@ void main() {
     });
   }
 
+  testWidgets('Try again without music says what came out', (tester) async {
+    usePhoneWindow(tester);
+    library = FakeLibraryService(isPermissionGranted: true);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(find.text('No songs found'), findsNothing);
+    await tester.tap(find.text('Try again'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('No songs found'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
   testWidgets('with no such folders, the note says none were found', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app());

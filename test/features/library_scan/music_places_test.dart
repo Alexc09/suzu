@@ -218,6 +218,25 @@ void main() {
     });
   });
 
+  test(
+    'only Music and Download: no longer once a folder is added or one of them removed',
+    () async {
+      final container = ProviderContainer(overrides: overrides());
+      addTearDown(container.dispose);
+      final changes = container.read(musicPlaceChangesProvider);
+      container.listen(looksOnlyInMusicAndDownloadProvider, (_, _) {});
+      Future<bool> onlyThose() => container.read(looksOnlyInMusicAndDownloadProvider.future);
+
+      expect(await onlyThose(), isTrue);
+      await changes.add('Podcasts/');
+      expect(await onlyThose(), isFalse);
+      await changes.remove('Podcasts/');
+      expect(await onlyThose(), isTrue);
+      await changes.remove('Download/');
+      expect(await onlyThose(), isFalse);
+    },
+  );
+
   test('a place changed while a scan runs is scanned after it', () async {
     final container = ProviderContainer(overrides: overrides());
     addTearDown(container.dispose);
@@ -569,8 +588,20 @@ void main() {
       await tester.tap(find.text('Pick again'));
       await settle(tester);
       await tester.pumpAndSettle();
-      expect(find.text('Empty is already one of the places.'), findsOneWidget);
+      expect(
+        find.text('The app already looks in Empty, but found no songs there.'),
+        findsOneWidget,
+      );
       expect(find.text('Pick again'), findsOneWidget);
+
+      library.pickedPlaces.add('Music/');
+      await tester.tap(find.text('Pick again'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(RegExp(r'^The app already looks in Music and found \d+ songs? there')),
+        findsOneWidget,
+      );
     });
   });
 

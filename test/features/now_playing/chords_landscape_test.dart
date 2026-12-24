@@ -49,6 +49,41 @@ void main() {
     'Overview table': {'chords.isOverview': true},
     'Big letters': {'chords.isOverview': true, 'chords.overview': 'bigLetters'},
   };
+  for (final (size, statusBar, gestureBar) in const [
+    (Size(891, 411), 31.0, 24.0),
+    (Size(780, 360), 28.0, 24.0),
+  ]) {
+    for (final MapEntry(key: style, value: saved) in styles.entries) {
+      testWidgets(
+        '$style: the buttons and the note are in sight between the bars, ${size.height} high',
+        (tester) async {
+          usePhoneWindow(tester, size: size);
+          final bars = FakeViewPadding(
+            top: statusBar * tester.view.devicePixelRatio,
+            bottom: gestureBar * tester.view.devicePixelRatio,
+          );
+          tester.view
+            ..padding = bars
+            ..viewPadding = bars;
+          final kit = ChordsKit(tester);
+          await kit.open(chords: usualChords, positionMs: 4100, opensChords: false, saved: saved);
+          await openChords(tester, kit);
+          final page = find.descendant(
+            of: find.byType(ChordsLandscapeLayout),
+            matching: find.byType(Scrollable),
+          );
+          expect(tester.state<ScrollableState>(page.first).position.maxScrollExtent, 0);
+          expect(find.byType(ChordsNote).hitTestable(), findsOneWidget);
+          expect(
+            tester.getRect(find.byType(ChordsNote)).bottom,
+            lessThanOrEqualTo(tester.getRect(find.byType(ChordsPane)).bottom),
+          );
+          await kit.close();
+        },
+      );
+    }
+  }
+
   for (final MapEntry(key: style, value: saved) in styles.entries) {
     for (final textScale in [1.0, 2.0]) {
       testWidgets('$style fits in landscape, text × $textScale', (tester) async {

@@ -8,8 +8,6 @@ import '../../data/playback/speed_pitch_controller.dart';
 import '../../features/export/export_choice_sheet.dart';
 import '../../features/export/export_sources.dart';
 import '../../features/home/home_host.dart';
-import '../../features/library_scan/library_scan_view_model.dart';
-import '../../features/library_scan/music_folders_page.dart';
 import '../../features/mixes/all_sound_mixes_page.dart';
 import '../../features/mixes/mix_names.dart' as mixes;
 import '../../features/mixes/mixes_host.dart';
@@ -87,12 +85,6 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
 
   @override
   void openAllSoundMixes(BuildContext context) => _push(context, (_) => const AllSoundMixesPage());
-
-  @override
-  void chooseMusicFolder(BuildContext context) => _push(context, (_) => const MusicFoldersPage());
-
-  @override
-  Future<void> scanAgain() => _ref.read(libraryScanProvider.notifier).scan();
 
   @override
   Future<Future<void> Function()> playNext(int songId) => _controller.playNext(songId);

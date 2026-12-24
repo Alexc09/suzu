@@ -42,6 +42,11 @@ final libraryScanProvider = NotifierProvider<LibraryScanViewModel, LibraryScanSt
 class LibraryScanViewModel extends Notifier<LibraryScanState> {
   Future<void>? _runningScan;
 
+  /// Whether a scan has looked through the folders since the app started. One without music access
+  /// has not.
+  bool get hasCheckedFolders => _hasCheckedFolders;
+  bool _hasCheckedFolders = false;
+
   @override
   LibraryScanState build() {
     unawaited(_readSongCount());
@@ -111,12 +116,14 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
         // The scan is over without it: the player may take long to answer.
         unawaited(ref.read(showNewFactsInQueueProvider)(songsWithNewFacts));
       }
+      _hasCheckedFolders = true;
       state = LibraryScanFinished(outcome: outcome, finishedAt: ref.read(clockProvider).now());
     } on AudioPermissionDeniedException {
       if (ref.mounted) state = LibraryScanAccessLost(songCount: songCount);
     } catch (error) {
       // Shown as "Couldn't check your music"; the cause stays in the state for logs and tests.
       if (ref.mounted) {
+        _hasCheckedFolders = true;
         state = LibraryScanFailed(error: error, songCount: songCount);
       }
     }

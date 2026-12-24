@@ -51,15 +51,8 @@ class SongsTabSliver extends ConsumerWidget {
   }
 
   Widget _ready(BuildContext context, WidgetRef ref, AppLocalizations l10n, SongsTabView view) {
-    if (view.totalSongCount == 0) {
-      return SliverToBoxAdapter(
-        child: EmptyState(
-          icon: AppIcons.libraryMusic,
-          title: l10n.libraryNoMusicTitle,
-          message: l10n.libraryNoMusicText,
-        ),
-      );
-    }
+    // The Library page shows an empty library. Here its first songs are not sorted yet.
+    if (view.totalSongCount == 0) return const SliverToBoxAdapter(child: ListSkeleton());
     final actions = ref.watch(librarySongActionsProvider);
     return SliverMainAxisGroup(
       slivers: [

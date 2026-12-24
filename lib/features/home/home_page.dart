@@ -12,7 +12,7 @@ import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
-import '../../data/settings/settings_providers.dart';
+import '../../shared/song_lists/no_music.dart';
 import 'home_access_banner.dart';
 import 'home_ai_section.dart';
 import 'home_carousel.dart';
@@ -64,44 +64,13 @@ class HomePage extends ConsumerWidget {
               ),
             ),
           if (state.hasNoSongs)
-            SliverToBoxAdapter(child: _NoMusic(host: ref.read(homeHostProvider)))
+            const SliverToBoxAdapter(child: NoMusicState())
           else ...[
             SliverToBoxAdapter(child: _ListeningSections(state: state)),
             SliverToBoxAdapter(child: HomeAiSection(state: state)),
             SliverToBoxAdapter(child: _YourLibrary(state: state)),
           ],
         ],
-      ],
-    );
-  }
-}
-
-class _NoMusic extends ConsumerWidget {
-  const _NoMusic({required this.host});
-
-  final HomeHost host;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final looksInBoth = ref.watch(looksInMusicAndDownloadProvider).value ?? true;
-    return EmptyState(
-      // Design: 96 above the icon on an empty library.
-      padding: const EdgeInsets.fromLTRB(32, 96, 32, 48),
-      icon: AppIcons.libraryMusic,
-      title: l10n.homeNoMusicTitle,
-      message: looksInBoth ? l10n.homeNoMusicMessage : l10n.musicPlacesNoSongs,
-      actions: [
-        PillButton(
-          label: l10n.homeChooseFolder,
-          icon: AppIcons.folder,
-          onPressed: () => host.chooseMusicFolder(context),
-        ),
-        PillButton(
-          label: l10n.homeScanAgain,
-          style: PillButtonStyle.outline,
-          onPressed: host.scanAgain,
-        ),
       ],
     );
   }

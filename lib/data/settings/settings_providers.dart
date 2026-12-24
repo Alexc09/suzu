@@ -57,10 +57,13 @@ final exportFolderStoreProvider = Provider<ExportFolderStore>(
 final musicPlacesStoreProvider = Provider<MusicPlacesStore>(
     (ref) => MusicPlacesStore(ref.watch(keyValueSettingsProvider)));
 
-/// Whether the app still looks in both Music and Download, for the "no music" texts that name
+/// Whether the app looks in Music and Download and nowhere else, for the "no music" text that names
 /// them. `MusicPlaceChanges` refreshes it.
-final looksInMusicAndDownloadProvider = FutureProvider.autoDispose<bool>(
-  (ref) async => (await ref.watch(musicPlacesStoreProvider).readRemoved()).isEmpty,
+final looksOnlyInMusicAndDownloadProvider = FutureProvider.autoDispose<bool>(
+  (ref) async {
+    final store = ref.watch(musicPlacesStoreProvider);
+    return (await store.readRemoved()).isEmpty && (await store.read() ?? const []).isEmpty;
+  },
 );
 
 final untickedFoldersStoreProvider = Provider<UntickedFoldersStore>(

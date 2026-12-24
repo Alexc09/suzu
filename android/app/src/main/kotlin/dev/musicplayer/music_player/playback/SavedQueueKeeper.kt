@@ -10,7 +10,7 @@ import androidx.media3.common.Timeline
  * ([QueueResumption]).
  *
  * Songs that are [isPrivate] are never saved, and with such a song playing nothing is. The saved
- * queue is forgotten when the card goes: dismissed, the app closed (not with Back), the queue
+ * queue is forgotten when the user is done with it: the card dismissed, the app swiped away, the queue
  * emptied. Runs on the main thread.
  */
 class SavedQueueKeeper(
@@ -59,12 +59,12 @@ class SavedQueueKeeper(
     }
 
     /**
-     * The service ends in the usual way, and its card with it. A service that never had a queue may
-     * have been started again by Android, with the card of the one before still there. After Back
-     * ([isLeftWithBack]) the queue stays saved for the next start.
+     * The service ends in the usual way, and its card with it. The queue stays saved for the next start,
+     * unless the user swiped the app away ([isSwipedAway]). A service that never had a queue may have been
+     * started again by Android, with the card of the one before still there.
      */
-    fun end(isLeftWithBack: Boolean) {
-        if (!isLeftWithBack && player.mediaItemCount > 0) save(null)
+    fun end(isSwipedAway: Boolean) {
+        if (isSwipedAway && player.mediaItemCount > 0) save(null)
     }
 
     private fun queueNow(): SavedQueue? {

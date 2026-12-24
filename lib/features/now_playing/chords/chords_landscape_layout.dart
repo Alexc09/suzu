@@ -46,8 +46,8 @@ class ChordsLandscapeLayout extends StatelessWidget {
   /// With large text the chips get no more than this share of the width, and scroll sideways.
   static const double _toolsMostShare = 0.45;
 
-  /// Lower than this the page scrolls.
-  static const double _minPaneHeight = 190;
+  /// Lower than this the page scrolls. A phone 360 high just has it between its bars.
+  static const double _minPaneHeight = 170;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(

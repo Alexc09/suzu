@@ -44,21 +44,26 @@ class MusicPlaceChanges {
       (removed) => isSamePlace(removed, place),
     );
     if (!await _places.add(place, at: at)) {
-      return PlacePick(PlacePickOutcome.alreadyListed, place: place);
+      return PlacePick(
+        PlacePickOutcome.alreadyListed,
+        place: place,
+        songCount: _songsIn(place, await _foldersOfPlaces()),
+      );
     }
     final folders = await _changed();
     if (removedDefault != null) {
       return PlacePick(PlacePickOutcome.broughtBack, place: removedDefault);
     }
-    return PlacePick(
-      PlacePickOutcome.added,
-      place: place,
-      songCount: folders
-          .where((folder) => isInMusicPlaces(folder.relativePath, [place]))
-          .map((folder) => folder.songCount)
-          .sum,
-    );
+    return PlacePick(PlacePickOutcome.added, place: place, songCount: _songsIn(place, folders));
   }
+
+  static int _songsIn(String place, List<MusicFolder> folders) => folders
+      .where((folder) => isInMusicPlaces(folder.relativePath, [place]))
+      .map((folder) => folder.songCount)
+      .sum;
+
+  Future<List<MusicFolder>> _foldersOfPlaces() async =>
+      _places.filter(await _ref.read(libraryServiceProvider).listMusicFolders());
 
   /// Stops looking in [place]; its folders leave the checklist. Returns where an added folder was
   /// in the list (see [MusicPlaces.remove]).
@@ -70,12 +75,10 @@ class MusicPlaceChanges {
 
   /// The folders of the places as they are now.
   Future<List<MusicFolder>> _changed() async {
-    final folders = await _places.filter(
-      await _ref.read(libraryServiceProvider).listMusicFolders(),
-    );
+    final folders = await _foldersOfPlaces();
     final addedPlaces = await _places.added();
     final removedDefaults = await _places.removedDefaults();
-    _ref.invalidate(looksInMusicAndDownloadProvider);
+    _ref.invalidate(looksOnlyInMusicAndDownloadProvider);
     final isChosen = await _ref.read(musicFolderChoicesProvider).tickedPaths(folders) != null;
     if (_ref.read(musicFolderPickerProvider.exists)) {
       _ref
@@ -103,8 +106,8 @@ enum PlacePickOutcome {
 }
 
 /// What adding a place did: [place] is the picked folder (`Podcasts/`) and [songCount] the songs
-/// found in it (only for [PlacePickOutcome.added]). For [PlacePickOutcome.broughtBack], [place] is
-/// the default place as listed (`Music/`).
+/// found in it (only for [PlacePickOutcome.added] and [PlacePickOutcome.alreadyListed]). For
+/// [PlacePickOutcome.broughtBack], [place] is the default place as listed (`Music/`).
 class PlacePick {
   const PlacePick(this.outcome, {this.place, this.songCount = 0});
 

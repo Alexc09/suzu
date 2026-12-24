@@ -16,9 +16,13 @@ import 'chords_view_sheet.dart';
 
 /// The chips above the chords: the view ("Guitar · capo 2"), Fast or Detailed, and the speed. None without chords.
 class ChordsToolChips extends ConsumerWidget {
-  const ChordsToolChips({super.key, required this.songId});
+  const ChordsToolChips({super.key, required this.songId, this.isOneLine = false});
 
   final int songId;
+
+  /// Where the chips scroll sideways. A [Wrap] leaves out its gaps when a page asks for its width, so
+  /// the page would keep the height of a second line.
+  final bool isOneLine;
 
   static const EdgeInsets _padding = EdgeInsets.fromLTRB(AppSpacing.xs, 4, AppSpacing.xs, 2);
 
@@ -44,30 +48,30 @@ class ChordsToolChips extends ConsumerWidget {
           isPitchNormal: speedPitch.isPitchNormal,
         ) ??
         format.speed(speedPitch.speed);
+    final chips = [
+      _MenuChip(
+        label: view,
+        semanticLabel: l10n.chordsViewChip(view),
+        onTap: () => showChordsViewSheet(context),
+      ),
+      if (model != null)
+        _MenuChip(
+          label: model.label(l10n),
+          semanticLabel: l10n.chordsModelChip(model.label(l10n)),
+          onTap: () => showChordModelSheet(context, ref, songId),
+        ),
+      _MenuChip(
+        label: speed,
+        icon: AppIcons.speed,
+        semanticLabel: '${l10n.speedPitchTitle}: $speed',
+        onTap: () => showSpeedPitchSheet(context),
+      ),
+    ];
     return Padding(
       padding: _padding,
-      child: Wrap(
-        spacing: AppSpacing.sm,
-        children: [
-          _MenuChip(
-            label: view,
-            semanticLabel: l10n.chordsViewChip(view),
-            onTap: () => showChordsViewSheet(context),
-          ),
-          if (model != null)
-            _MenuChip(
-              label: model.label(l10n),
-              semanticLabel: l10n.chordsModelChip(model.label(l10n)),
-              onTap: () => showChordModelSheet(context, ref, songId),
-            ),
-          _MenuChip(
-            label: speed,
-            icon: AppIcons.speed,
-            semanticLabel: '${l10n.speedPitchTitle}: $speed',
-            onTap: () => showSpeedPitchSheet(context),
-          ),
-        ],
-      ),
+      child: isOneLine
+          ? Row(mainAxisSize: MainAxisSize.min, spacing: AppSpacing.sm, children: chips)
+          : Wrap(spacing: AppSpacing.sm, children: chips),
     );
   }
 }

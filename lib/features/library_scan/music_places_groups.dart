@@ -247,7 +247,7 @@ class _PlaceActions {
       case PlacePickOutcome.notSupported:
         _sayPickAgain(l10n.musicPlacesNotSupported);
       case PlacePickOutcome.alreadyListed:
-        _sayPickAgain(l10n.musicPlacesAlready(musicPlaceName(l10n, pick.place!)));
+        _sayPickAgain(l10n.musicPlacesAlready(musicPlaceName(l10n, pick.place!), pick.songCount));
       case PlacePickOutcome.broughtBack:
         showAppSnackBar(
           _hostContext,

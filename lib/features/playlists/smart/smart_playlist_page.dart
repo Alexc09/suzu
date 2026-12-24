@@ -10,6 +10,7 @@ import '../../../core/widgets/list_skeleton.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/tab_page_scaffold.dart';
 import '../../../data/queries/library_song.dart';
+import '../../../shared/song_lists/library_songs.dart';
 import '../playlist_hero.dart';
 import '../playlist_count.dart';
 import '../playlist_menu.dart';
@@ -71,6 +72,10 @@ class SmartPlaylistPage extends ConsumerWidget {
       source: ListSource.smartPlaylist,
       listId: playlistId,
       withOptions: withOptions,
+    );
+    // Without any music "No songs match" would blame the rules.
+    final hasNoMusic = ref.watch(
+      librarySongsProvider.select((songs) => songs.value?.isEmpty ?? false),
     );
     return TabPageScaffold(
       title: name,
@@ -134,6 +139,15 @@ class SmartPlaylistPage extends ConsumerWidget {
               listKey: listKeyOf(playlistId),
               shown: shown,
               onPlay: (index) => _play(ref, name, songIds, startIndex: index),
+            )
+          else if (hasNoMusic)
+            SliverToBoxAdapter(
+              child: EmptyState(
+                icon: AppIcons.libraryMusic,
+                title: l10n.smartNoMusicTitle,
+                message: l10n.smartNoMusicText,
+                actions: [_EditRulesButton(playlistId: playlistId)],
+              ),
             )
           else
             SliverToBoxAdapter(

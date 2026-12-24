@@ -546,12 +546,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryGoToArtist => 'Go to artist';
 
   @override
-  String get libraryNoMusicTitle => 'No music found on this phone';
-
-  @override
-  String get libraryNoMusicText => 'Put songs in your music folders, then scan again.';
-
-  @override
   String get libraryLoadError => 'Couldn’t load your songs.';
 
   @override
@@ -665,6 +659,10 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. It has not started yet: $_temp0 so far.';
   }
+
+  @override
+  String get stylesBeforeStartedText =>
+      'The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. The first ones show here soon.';
 
   @override
   String get stylesBeforeCheck => 'Songs, albums, artists and folders work as normal.';
@@ -1258,8 +1256,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String musicPlacesAlready(String name) {
-    return '$name is already one of the places.';
+  String musicPlacesAlready(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The app already looks in $name and found $count songs there.',
+      one: 'The app already looks in $name and found 1 song there.',
+      zero: 'The app already looks in $name, but found no songs there.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2919,6 +2924,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: 'No rules yet, so all $count songs match. Add a rule to narrow it down.',
       one: 'No rules yet, so the 1 song matches. Add a rule to narrow it down.',
+      zero: 'No rules yet. Add a rule to choose the songs.',
     );
     return '$_temp0';
   }
@@ -2967,6 +2973,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartNoMatchText => 'Remove a rule, or pick more values in one.';
+
+  @override
+  String get smartNoMusicTitle => 'There is no music in your library yet';
+
+  @override
+  String get smartNoMusicText => 'Songs that match your rules show here once the app finds music.';
 
   @override
   String get smartNoMatchTextSoFar =>
@@ -3885,6 +3897,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchPickerNoneHint => 'Only labels your songs have are listed.';
+
+  @override
+  String get searchPickerNotAnalysed => 'Labels show here once your songs are analysed.';
 
   @override
   String searchPickerShowSongs(int count) {
@@ -7949,7 +7964,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupStatusNoneAutoBody =>
-      'The app makes the first one by itself once you have a playlist, a favourite or a rating. Or make one now.';
+      'The app makes the first one by itself once you have a playlist, a favourite or a rating.';
 
   @override
   String get backupStatusNoneNoFolderBody =>
