@@ -71,6 +71,19 @@ void main() {
     }
   }
 
+  for (final theme in AppThemeChoice.values) {
+    for (final brightness in Brightness.values) {
+      test('${theme.name}, ${brightness.name}: a walk shows on the grass and on the signs', () {
+        final colors = _colorsOf(theme, brightness);
+        // The numbers are words in the sign's colour on the walk's.
+        expect(_contrast(colors.walk, colors.surface), greaterThanOrEqualTo(4.5));
+        for (final grass in [colors.grass, colors.grassGlow]) {
+          expect(_contrast(colors.walk, grass), greaterThanOrEqualTo(3));
+        }
+      });
+    }
+  }
+
   test('evening windows are lit in a dark theme only', () {
     final day = _colorsOf(AppThemeChoice.system, Brightness.light);
     final evening = _colorsOf(AppThemeChoice.system, Brightness.dark);

@@ -108,6 +108,33 @@ class MapColors {
     return [for (final base in all) NeighbourhoodColors._(base, this)];
   }
 
+  /// A walk over the town: its line, and the board of its stop numbers with words in [surface]. The
+  /// theme colour's hue, as strong in every theme.
+  late final Color walk = _walkColour();
+
+  static const _walkDay = (lightness: 0.55, chroma: 0.16);
+  static const _walkEvening = (lightness: 0.82, chroma: 0.14);
+  static const _leastTextContrast = 4.5;
+
+  /// The line is wide, but thin enough to need what an icon needs.
+  static const _leastLineContrast = 3.0;
+
+  Color _walkColour() {
+    final (:lightness, :chroma) = isDark ? _walkEvening : _walkDay;
+    final hue = oklchHueOf(primary);
+    final away = isDark ? _lightnessStep : -_lightnessStep;
+    var at = lightness;
+    var colour = oklch(at, chroma, hue);
+    while (at > 0 &&
+        at < 1 &&
+        (_contrast(colour, surface) < _leastTextContrast ||
+            _contrast(colour, grass) < _leastLineContrast)) {
+      at += away;
+      colour = oklch(at, chroma, hue);
+    }
+    return colour;
+  }
+
   static double _contrast(Color a, Color b) {
     final (one, other) = (a.computeLuminance(), b.computeLuminance());
     return (math.max(one, other) + 0.05) / (math.min(one, other) + 0.05);
