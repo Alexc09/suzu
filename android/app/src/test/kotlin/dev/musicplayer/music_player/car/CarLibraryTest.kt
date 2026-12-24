@@ -131,4 +131,41 @@ class CarLibraryTest {
         assertTrue(ids[0].length < 40)
         assertNotEquals(ids[0], ids[1])
     }
+
+    private fun snapshotOf(songCount: Int): String {
+        val songs = (1..songCount).joinToString(",") {
+            """{"id":$it,"mediaStoreId":${100_000 + it},"title":"Song number $it","artist":"Artist ${it % 300}",""" +
+                """"album":"Album ${it % 500}","durationMs":200000,"path":"Music/Album ${it % 500}/Song number $it.mp3","modifiedSec":1700000000}"""
+        }
+        val ids = (1..songCount).joinToString(",")
+        return """{"version":1,"playRule":{"countMinSeconds":30,"countMinPercent":50},"recentLimit":100,"isAiOn":true,
+            "songs":[$songs],"recentSongIds":[1,2],"favouriteSongIds":[$ids],"playlists":[{"id":1,"name":"All","songIds":[$ids]}],
+            "smartPlaylists":[],"mixes":[],"folders":[],"artists":[]}"""
+    }
+
+    /** What this thread allocates in [work], the smallest of a few rounds. By reflection: Android has no such class. */
+    private fun allocatedBytes(work: () -> Unit): Long {
+        val threads = Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null)
+        val allocated = Class.forName("com.sun.management.ThreadMXBean").getMethod("getThreadAllocatedBytes", Long::class.javaPrimitiveType)
+        @Suppress("DEPRECATION")
+        fun now() = allocated.invoke(threads, Thread.currentThread().id) as Long
+        return (1..5).minOf {
+            val before = now()
+            work()
+            now() - before
+        }
+    }
+
+    @Test
+    fun savingReadsTheSnapshotOnlyOnce() {
+        val folder = Files.createTempDirectory("car").toFile()
+        val json = snapshotOf(songCount = 5_000)
+        val store = CarLibraryStore(File(folder, "car_library.json"), KnownSongs())
+        store.save(json)
+        val parseBytes = allocatedBytes { CarLibrary.parse(json) }
+        val saveBytes = allocatedBytes { store.save(json) }
+        folder.deleteRecursively()
+        // Read once it is 1.05 times one parse, read twice 1.95 times.
+        assertTrue("$saveBytes bytes for a save, $parseBytes for one parse", saveBytes < parseBytes * 1.5)
+    }
 }

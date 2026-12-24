@@ -154,7 +154,7 @@ class FlacCutter : CheckingSongCutter {
         }
         fun tagsOf(bytes: ByteBuffer, layout: FlacLayout) = layout.metadata.blocks
             .filter { it.type != FlacBlock.STREAMINFO && it.type != FlacBlock.SEEKTABLE }
-            .map { it.type to ByteBuffer.wrap(bytes.copyOf(it.offset, it.offset + it.size)) }
+            .map { it.type to bytes.viewOf(it.offset, it.offset + it.size) }
         if (tagsOf(source, old) != tagsOf(target, new)) {
             throw TrimCutException("The new file lost tags")
         }

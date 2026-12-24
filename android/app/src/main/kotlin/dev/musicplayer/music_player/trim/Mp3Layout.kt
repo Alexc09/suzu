@@ -48,8 +48,8 @@ class Mp3Layout(
         fun read(bytes: ByteBuffer): Mp3Layout {
             val leadingEnd = leadingTagsEnd(bytes)
             val trailingStart = trailingTagsStart(bytes, leadingEnd)
-            val offsets = ArrayList<Int>()
-            val ends = ArrayList<Int>()
+            val offsets = IntList()
+            val ends = IntList()
             var position = findFrame(bytes, leadingEnd, trailingStart, null)
                 ?: throw TrimCutException("No MPEG audio frames")
             val first = Mp3FrameHeader.parse(bytes, position)!!
@@ -58,8 +58,8 @@ class Mp3Layout(
             while (position < trailingStart) {
                 val header = Mp3FrameHeader.parse(bytes, position)
                 if (header != null && header.isSameStreamAs(first) && position + header.frameBytes <= trailingStart) {
-                    offsets += position
-                    ends += position + header.frameBytes
+                    offsets.add(position)
+                    ends.add(position + header.frameBytes)
                     position += header.frameBytes
                     continue
                 }
@@ -70,9 +70,9 @@ class Mp3Layout(
                 }
                 position = next ?: break
             }
-            if (offsets.isEmpty()) throw TrimCutException("No MPEG audio frames after the header frame")
+            if (offsets.size == 0) throw TrimCutException("No MPEG audio frames after the header frame")
             if (headerFrame != null && headerFrame.offset + headerFrame.frameBytes > offsets[0]) headerFrame = null
-            return Mp3Layout(leadingEnd, headerFrame, offsets.toIntArray(), ends.toIntArray(), trailingStart, first)
+            return Mp3Layout(leadingEnd, headerFrame, offsets.toArray(), ends.toArray(), trailingStart, first)
         }
 
         /**

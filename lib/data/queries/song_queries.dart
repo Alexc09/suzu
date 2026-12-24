@@ -4,6 +4,7 @@ import '../database/app_database.dart';
 import '../database/tables.dart';
 import 'analysis_queries.dart';
 import 'library_song.dart';
+import 'raw_column.dart';
 
 part 'song_queries.g.dart';
 
@@ -55,12 +56,13 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
     final query = selectOnly(songs)
       ..addColumns([songs.id, songs.relativePath, songs.fileName, songs.dateModifiedSec])
       ..where(songs.isMissing.equals(false));
+    final id = rawReader(songs.id);
+    final relativePath = rawReader(songs.relativePath);
+    final fileName = rawReader(songs.fileName);
+    final modifiedSec = rawReader(songs.dateModifiedSec);
     return {
       for (final row in await query.get())
-        row.read(songs.id)!: (
-          path: '${row.read(songs.relativePath)}${row.read(songs.fileName)}',
-          modifiedSec: row.read(songs.dateModifiedSec)!,
-        ),
+        id(row)!: (path: '${relativePath(row)}${fileName(row)}', modifiedSec: modifiedSec(row)!),
     };
   }
 
@@ -70,7 +72,8 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
   Future<List<LibrarySong>> librarySongsByIds(List<int> songIds) async {
     if (songIds.isEmpty) return const [];
     final query = _librarySongColumns()..where(songs.id.isIn(songIds.toSet()));
-    final byId = {for (final row in await query.get()) row.read(songs.id)!: librarySongOf(row)};
+    final rows = await query.get();
+    final byId = {for (final song in rows.map(librarySongOf)) song.id: song};
     return [for (final id in songIds) ?byId[id]];
   }
 
@@ -85,18 +88,33 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
     songs.dateAddedSec, songs.year, songs.trackNumber,
   ];
 
-  LibrarySong librarySongOf(TypedResult row) => LibrarySong(
-    id: row.read(songs.id)!,
-    mediaStoreId: row.read(songs.mediaStoreId)!,
-    title: row.read(songs.title)!,
-    artist: row.read(songs.artist)!,
-    album: row.read(songs.album)!,
-    relativePath: row.read(songs.relativePath)!,
-    durationMs: row.read(songs.durationMs)!,
-    dateAddedSec: row.read(songs.dateAddedSec)!,
-    year: row.read(songs.year),
-    trackNumber: row.read(songs.trackNumber),
-  );
+  /// The list-row columns of a row that selected [librarySongColumns].
+  late final LibrarySong Function(TypedResult row) librarySongOf = _librarySongReader();
+
+  LibrarySong Function(TypedResult row) _librarySongReader() {
+    final id = rawReader(songs.id);
+    final mediaStoreId = rawReader(songs.mediaStoreId);
+    final title = rawReader(songs.title);
+    final artist = rawReader(songs.artist);
+    final album = rawReader(songs.album);
+    final relativePath = rawReader(songs.relativePath);
+    final durationMs = rawReader(songs.durationMs);
+    final dateAddedSec = rawReader(songs.dateAddedSec);
+    final year = rawReader(songs.year);
+    final trackNumber = rawReader(songs.trackNumber);
+    return (row) => LibrarySong(
+      id: id(row)!,
+      mediaStoreId: mediaStoreId(row)!,
+      title: title(row)!,
+      artist: artist(row)!,
+      album: album(row)!,
+      relativePath: relativePath(row)!,
+      durationMs: durationMs(row)!,
+      dateAddedSec: dateAddedSec(row)!,
+      year: year(row),
+      trackNumber: trackNumber(row),
+    );
+  }
 
   Future<List<Song>> songsByIds(Iterable<int> songIds) =>
       (select(songs)..where((s) => s.id.isIn(songIds))).get();

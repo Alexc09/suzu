@@ -14,6 +14,9 @@ enum ListSource {
   language,
   mood,
   instrument,
+
+  /// The songs that have a chord progression.
+  progression,
   favourites,
   search,
   recentlyPlayed,

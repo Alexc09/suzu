@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/platform/bridge/bridge.g.dart' as pg;
@@ -42,8 +44,12 @@ class _RecordingHostApi extends pg.TagEditorHostApi {
     );
   }
 
+  /// What Kotlin leaves for a song's pictures; null when the song can't be read.
+  pg.SongPictureFiles? pictureFiles;
+
   @override
-  Future<List<pg.FilePicture>> readPictures(int mediaStoreId) async => [_bridgePicture];
+  Future<pg.SongPictureFiles> readPictures(int mediaStoreId) async =>
+      pictureFiles ?? (throw PlatformException(code: 'read-failed'));
 
   @override
   Future<pg.FilePicture?> pickCoverImage() async {
@@ -101,7 +107,6 @@ void main() {
 
   test('covers: the bridge carries pictures both ways', () async {
     expect(service.canEditCovers, isTrue);
-    expect(await service.readPictures(1), [_picture]);
     expect(await service.pickCoverImage(), _picture);
 
     await service.writeTags(1, {}, pictures: [_picture]);
@@ -110,6 +115,75 @@ void main() {
     expect(hostApi.lastEdit!.newPictures, isEmpty, reason: 'empty removes the cover');
     await service.writeTags(1, {});
     expect(hostApi.lastEdit!.newPictures, isNull, reason: 'null keeps the pictures');
+  });
+
+  group('the pictures of a song come as files', () {
+    late Directory folder;
+
+    setUp(() {
+      folder = Directory.systemTemp.createTempSync('picture-files-');
+      final bytes = [
+        [1, 2, 3],
+        [4, 5],
+      ];
+      hostApi.pictureFiles = pg.SongPictureFiles(
+        folder: folder.path,
+        pictures: [
+          for (final (index, content) in bytes.indexed)
+            pg.PictureFile(
+              path: (File('${folder.path}/$index')..writeAsBytesSync(content)).path,
+              sizeBytes: content.length,
+              mimeType: 'image/png',
+              pictureType: 'Front Cover',
+              description: 'front',
+            ),
+        ],
+      );
+    });
+    tearDown(() {
+      if (folder.existsSync()) folder.deleteSync(recursive: true);
+    });
+
+    test('they are read one by one, only when asked for, and deleted after use', () async {
+      final kept = await service.withPictures(1, (pictures) async {
+        expect(pictures, hasLength(2));
+        // The first can be read when the second is gone already: nothing was read ahead.
+        File('${folder.path}/1').deleteSync();
+        return pictures.first.inMemory();
+      });
+      expect(kept, _picture);
+      expect(folder.existsSync(), isFalse);
+    });
+
+    test('they are deleted after a failure too', () async {
+      await expectLater(
+        service.withPictures<void>(1, (_) async => throw StateError('broken')),
+        throwsStateError,
+      );
+      expect(folder.existsSync(), isFalse);
+    });
+
+    test('a file that is gone or cut short is an error, never fewer pictures', () async {
+      Future<void> readAll() => service.withPictures(1, (pictures) async {
+        for (final picture in pictures) {
+          picture.bytes;
+        }
+      });
+      File('${folder.path}/1').writeAsBytesSync([4]);
+      await expectLater(readAll(), throwsA(isA<PicturesUnreadableException>()));
+      expect(folder.existsSync(), isFalse);
+      await expectLater(readAll(), throwsA(isA<PicturesUnreadableException>()));
+    });
+
+    test('a song that can’t be read is an error; one without pictures has none', () async {
+      hostApi.pictureFiles = null;
+      await expectLater(
+        service.withPictures(1, (pictures) async => pictures),
+        throwsA(isA<PicturesUnreadableException>()),
+      );
+      hostApi.pictureFiles = pg.SongPictureFiles(pictures: []);
+      expect(await service.withPictures(1, (pictures) async => pictures), isEmpty);
+    });
   });
 
   test('picking while another system screen is open picks nothing', () async {

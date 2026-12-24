@@ -17,6 +17,7 @@ class ProgressionEntry extends StatelessWidget {
     required this.songCount,
     this.difference,
     this.minorNumbers,
+    this.onTap,
     this.onEdit,
   });
 
@@ -33,12 +34,16 @@ class ProgressionEntry extends StatelessWidget {
   /// Null: it has none.
   final List<String>? minorNumbers;
 
+  /// Opens its songs. Null: it has none, or nobody knows yet.
+  final VoidCallback? onTap;
+
   /// Only for the user's own.
   final VoidCallback? onEdit;
 
   static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(20, 12, 8, 12);
   static const double _lineGap = 2;
   static const double _topMinHeight = 24;
+  static const double _chevronSize = 20;
   static const double _topEnd = 8;
 
   /// The pencil is 48 wide, 12 from the card's end, and 8 from the count.
@@ -76,11 +81,24 @@ class ProgressionEntry extends StatelessWidget {
                 : Text(name, style: ProgressionText.name.copyWith(color: colors.onSurface)),
             count: songCount == null
                 ? null
-                : Text(
-                    l10n.progressionsPageSongs(songCount),
-                    style: songCount == 0
-                        ? small
-                        : small.copyWith(color: colors.primary, fontWeight: FontWeight.w600),
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          l10n.progressionsPageSongs(songCount),
+                          style: songCount == 0
+                              ? small
+                              : small.copyWith(color: colors.primary, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      if (onTap != null)
+                        Icon(
+                          AppIcons.chevronRight,
+                          size: _chevronSize,
+                          color: colors.onSurfaceVariant,
+                        ),
+                    ],
                   ),
           ),
           if (name != null)
@@ -96,6 +114,8 @@ class ProgressionEntry extends StatelessWidget {
         Semantics(
           container: true,
           excludeSemantics: true,
+          button: onTap != null,
+          onTap: onTap,
           label: _sentences([
             spokenProgression(l10n, numbers, name),
             if (songCount != null) l10n.progressionsPageSongs(songCount),
@@ -103,7 +123,10 @@ class ProgressionEntry extends StatelessWidget {
             if (minorNumbers != null)
               l10n.progressionsPageInMinor(spokenProgression(l10n, minorNumbers, null)),
           ]),
-          child: SizedBox(width: double.infinity, child: content),
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(width: double.infinity, child: content),
+          ),
         ),
         if (onEdit != null)
           PositionedDirectional(

@@ -37,6 +37,7 @@ import 'wiring/player_failure_messages.dart';
 import 'wiring/playing_playlist.dart';
 import 'wiring/interrupted_zip_message.dart';
 import 'wiring/library_chords_wiring.dart';
+import 'wiring/memory_pressure.dart';
 import 'wiring/rescan_on_resume.dart';
 import 'wiring/song_loudness_sync.dart';
 import 'wiring/song_tempo_sync.dart';
@@ -209,6 +210,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     // Loudness levelling: the playback service needs each song's measured loudness by its
     // MediaStore id now, which Android can change.
     ref.read(songLoudnessSyncProvider);
+    // Android is short of memory: lets go of the sound data until it is needed again.
+    ref.read(memoryPressureProvider);
     // Android's start screen takes the colour of the theme picked in Settings › Look.
     ref.read(startScreenThemeSyncProvider);
     // Export: says so when the app's end cut off a .zip, and deletes its half file.

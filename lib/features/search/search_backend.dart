@@ -29,7 +29,10 @@ class IsolateSearchBackend implements SearchBackend {
 
   final SearchTuning _tuning;
   final ReceivePort _replies = ReceivePort();
-  Future<SendPort>? _worker;
+  Future<SendPort?>? _worker;
+
+  /// The isolate's port, or null when [dispose] came before it had started.
+  final Completer<SendPort?> _ready = Completer();
   Isolate? _isolate;
   bool _isDisposed = false;
   int _nextId = 0;
@@ -39,11 +42,10 @@ class IsolateSearchBackend implements SearchBackend {
   final Map<bool, bool> _isRunning = {};
   final Map<bool, (SearchRequest, Completer<SearchResults?>)> _waiting = {};
 
-  Future<SendPort> _start() => _worker ??= () async {
-    final ready = Completer<SendPort>();
+  Future<SendPort?> _start() => _worker ??= () async {
     _replies.listen((message) {
       if (message is SendPort) {
-        ready.complete(message);
+        _ready.complete(message);
       } else if (message case (final int id, final Object? result)) {
         _pending.remove(id)?.complete(result);
       } else if (message case (
@@ -54,13 +56,18 @@ class IsolateSearchBackend implements SearchBackend {
         _pending.remove(id)?.completeError(error, StackTrace.fromString(stack));
       }
     });
-    _isolate = await Isolate.spawn(_runWorker, _replies.sendPort);
-    return ready.future;
+    final isolate = await Isolate.spawn(_runWorker, _replies.sendPort);
+    if (_isDisposed) {
+      isolate.kill(priority: Isolate.immediate);
+    } else {
+      _isolate = isolate;
+    }
+    return _ready.future;
   }();
 
   Future<Object?> _send(Object message) async {
     final port = await _start();
-    if (_isDisposed) return null;
+    if (_isDisposed || port == null) return null;
     final id = _nextId++;
     final reply = Completer<Object?>();
     _pending[id] = reply;
@@ -108,6 +115,7 @@ class IsolateSearchBackend implements SearchBackend {
     _isDisposed = true;
     _isolate?.kill(priority: Isolate.immediate);
     _replies.close();
+    if (!_ready.isCompleted) _ready.complete(null);
     for (final reply in _pending.values) {
       reply.complete(null);
     }
@@ -168,9 +176,10 @@ class SameThreadSearchBackend implements SearchBackend {
   void dispose() {}
 }
 
-/// The Search tab's backend: one background isolate for the app's life, started on the first
-/// search screen. Widget tests override this with [SameThreadSearchBackend].
-final searchBackendProvider = Provider<SearchBackend>((ref) {
+/// The Search page's backend: one background isolate from the page's first index until the page
+/// closes (each opening builds a new index anyway). Widget tests override this with
+/// [SameThreadSearchBackend].
+final searchBackendProvider = Provider.autoDispose<SearchBackend>((ref) {
   final backend = IsolateSearchBackend(ref.watch(tuningProvider).search);
   ref.onDispose(backend.dispose);
   return backend;

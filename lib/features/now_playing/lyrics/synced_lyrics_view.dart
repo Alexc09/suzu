@@ -258,20 +258,17 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                   AppSpacing.listSide,
                   constraints.maxHeight * _bottomSpace,
                 ),
-                child: ValueListenableBuilder<int>(
-                  valueListenable: _currentIndex,
-                  builder: (context, currentIndex, _) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final (index, line) in _lines.indexed)
-                        LyricLineView(
-                          key: _lineKeys[index],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (index, line) in _lines.indexed)
+                      _PlacedLine(
+                        key: _lineKeys[index],
+                        index: index,
+                        currentIndex: _currentIndex,
+                        builder: (place) => LyricLineView(
                           line: line,
-                          place: index == currentIndex
-                              ? LyricLinePlace.current
-                              : index < currentIndex
-                              ? LyricLinePlace.past
-                              : LyricLinePlace.upcoming,
+                          place: place,
                           position: _position,
                           songDurationMs: _durationMs,
                           showsTranslation: widget.showsTranslation,
@@ -280,12 +277,63 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                           lineChords: lineChords?[index],
                           onTap: () => _seekTo(line),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
             ),
           ),
     );
   }
+}
+
+/// Builds one line again only when its own place changes: with a line change that is two lines, not
+/// all of them.
+class _PlacedLine extends StatefulWidget {
+  const _PlacedLine({
+    super.key,
+    required this.index,
+    required this.currentIndex,
+    required this.builder,
+  });
+
+  final int index;
+  final ValueNotifier<int> currentIndex;
+  final Widget Function(LyricLinePlace place) builder;
+
+  @override
+  State<_PlacedLine> createState() => _PlacedLineState();
+}
+
+class _PlacedLineState extends State<_PlacedLine> {
+  late LyricLinePlace _place = _placeNow();
+
+  LyricLinePlace _placeNow() {
+    final currentIndex = widget.currentIndex.value;
+    return widget.index == currentIndex
+        ? LyricLinePlace.current
+        : widget.index < currentIndex
+        ? LyricLinePlace.past
+        : LyricLinePlace.upcoming;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.currentIndex.addListener(_onCurrentIndex);
+  }
+
+  @override
+  void dispose() {
+    widget.currentIndex.removeListener(_onCurrentIndex);
+    super.dispose();
+  }
+
+  void _onCurrentIndex() {
+    final place = _placeNow();
+    if (place != _place) setState(() => _place = place);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_place);
 }

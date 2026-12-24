@@ -36,6 +36,8 @@ class TitleParts {
   const TitleParts({
     required this.parts,
     required this.bracketed,
+    this.quoted = const {},
+    this.isAlbumNamed = false,
     required this.whole,
     required this.languageVersions,
     required this.languageWords,
@@ -46,6 +48,13 @@ class TitleParts {
 
   /// Names in round or square brackets: another spelling ("IU (아이유)"), a film, a covered artist.
   final List<TitlePart> bracketed;
+
+  /// What stands in Japanese quotes, folded ([nameKey]): in a sentence that is the song
+  /// ("New by Artist! 『Song』 live").
+  final Set<String> quoted;
+
+  /// "Artist - Album 04. Song": the last name is the song.
+  final bool isAlbumNamed;
 
   /// The title folded ([nameKey]) as one name, for songs with a separator in their name.
   final String whole;
@@ -80,6 +89,12 @@ class TitleParts {
           part,
     ];
     return inOtherScript.length == 1 ? inOtherScript.single : null;
+  }
+
+  /// The only one of [names] in Japanese quotes, or null.
+  TitlePart? get quotedName {
+    final inQuotes = names.where((part) => quoted.contains(nameKey(part.text))).toList();
+    return inQuotes.length == 1 ? inQuotes.single : null;
   }
 
   Iterable<TitlePart> get contexts =>
@@ -124,20 +139,33 @@ TitleParts splitTitle(
       return _cut;
     });
   }
+  final quoted = {
+    for (final match in _japaneseQuotes.allMatches(text)) nameKey(_inside(match)),
+  };
   text = text.replaceAllMapped(
     _quoted,
     (match) => isNoise(match[0]!, config) ? _cut : '$_cut${_inside(match)}$_cut',
   );
+  final uncut = text.split(_separator).where((piece) => nameKey(piece).isNotEmpty);
+  List<String> cut(int index, String piece) {
+    final atNumber = index == 0 ? null : _cutAtTrackNumber(piece, config);
+    return atNumber ?? _cutAtContextWords(piece, config);
+  }
+
   final pieces = _withPartMarks([
-    for (final piece in text.split(_separator))
-      if (nameKey(piece).isNotEmpty)
-        if (cutsAtContextWords) ..._cutAtContextWords(piece, config) else piece,
+    for (final (index, piece) in uncut.indexed)
+      if (cutsAtContextWords) ...cut(index, piece) else piece,
   ], config);
+  final isAlbumNamed = pieces.any((piece) => piece.endsWith(_album));
   if (pieces.length > 1 && _trackNumberAlone.hasMatch(pieces.first.trim())) pieces.removeAt(0);
   // "Film - 02 - Song"; with two pieces the number may be the song ("Artist - 22").
   if (pieces.length > 2) pieces.removeWhere((piece) => _trackNumberAlone.hasMatch(piece.trim()));
   if (pieces.isNotEmpty) pieces[0] = pieces[0].trim().replaceFirst(_trackNumber, '');
   TitlePart? partOf(String piece) {
+    if (piece.endsWith(_album)) {
+      final album = piece.replaceFirst(_album, '');
+      return TitlePart(text: album, names: _namesOf(album), isContext: true);
+    }
     final isUncut = !cutsAtContextWords && _cutAtContextWords(piece, config).length > 1;
     final part = _part(piece, config, isWholeName: isUncut);
     if (part != null || !keepsNoiseNames) return part;
@@ -169,6 +197,8 @@ TitleParts splitTitle(
         ? _withFolderAsContext(parts, folder, config)
         : [?_namedPart(title, config)],
     bracketed: bracketed,
+    quoted: quoted,
+    isAlbumNamed: isAlbumNamed,
     whole: wholeKey,
     languageVersions: languageMarks.keys.toSet(),
     languageWords: [for (final mark in languageMarks.values) mark.split(' ').first],
@@ -228,6 +258,14 @@ List<String> _cutAtContextWords(String piece, LyricsTitlesConfig config) {
     return [words.take(end).join(' '), after];
   }
   return [piece];
+}
+
+/// "Album 04. Song" as the album and the song; null when [piece] has no such number.
+List<String>? _cutAtTrackNumber(String piece, LyricsTitlesConfig config) {
+  final number = _trackNumberInside.firstMatch(piece);
+  if (number == null) return null;
+  final song = piece.substring(number.end);
+  return isNoise(song, config) ? null : ['${piece.substring(0, number.start)}$_album', song];
 }
 
 /// How many of [words] from [start] on are one context word or phrase, the longest; 0 for none.
@@ -359,12 +397,17 @@ const String _cut = '\u0001';
 
 /// Stands before a part number that belongs to the name before it (see [_withPartMarks]).
 const String _attached = '\u0002';
+
+/// Stands behind an album's name (see [_cutAtTrackNumber]).
+const String _album = '\u0003';
 const String _asian = '[぀-ヿㄱ-ㆎ㐀-䶿一-鿿가-힣々]';
 final _asianLetter = RegExp(_asian);
 
 /// Round, square and curly brackets. A long title is often cut off before the last one closes.
 final _brackets = RegExp(r'\([^()]*(?:\)|$)|\[[^\[\]]*(?:\]|$)|\{[^{}]*(?:\}|$)');
 final _closingSign = RegExp('[\\)\\]}」』】》〉”"\'’]\$');
+
+final _japaneseQuotes = RegExp('「[^」]*」|『[^』]*』');
 
 /// Names in quotes. Straight and single quotes only around whole words ("don't" has none).
 final _quoted = RegExp(
@@ -408,6 +451,9 @@ final _trackNumberAlone = RegExp(r'^\d{1,3}$');
 
 /// "01 Song", "1. Song", "12) Song"; "7 Rings" may be a name and keeps its number here.
 final _trackNumber = RegExp(r'^(0\d{1,2}[\s._)-]+|\d{1,3}[.)]\s*)(?=\S)');
+
+/// " 04. " with a name before it. One digit may be part of a name ("Symphony No 5. Finale").
+final _trackNumberInside = RegExp(r'(?<=\S)\s+\d{2}\.\s*(?=[^\d\s])');
 final _maybeTrackNumber = RegExp(r'^\d{1,3} (?=\S)');
 final _numberAtEnd = RegExp(r' \d{1,3}$');
 final _sizeOrYear = RegExp(r'^\d+(k|kbps|p|fps)?$');

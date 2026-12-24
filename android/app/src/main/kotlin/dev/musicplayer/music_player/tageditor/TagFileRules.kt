@@ -76,12 +76,12 @@ object TagFileRules {
      * The written copy is accepted only when each edited key reads back as asked, no value of
      * another key was lost, and the audio length did not change. A value that the format keeps in
      * its own way counts as the same ([asReadBack]). The pictures must be exactly [pictures]
-     * byte for byte when a cover was written ([isKeptPicture]), else as many as before. [fileName]
+     * byte for byte when a cover was written ([isKeptPicture]), else the same bytes as before. [fileName]
      * tells the type, so it must be the work copy's, which is named by what the file really holds.
      */
     fun readsBackAsExpected(
         fileName: String,
-        before: FileTagSnapshot,
+        before: TagsBeforeWrite,
         after: FileTagSnapshot,
         edits: Map<String, List<String>>,
         pictures: List<CoverPicture>? = null,
@@ -94,7 +94,7 @@ object TagFileRules {
         val othersKept = before.properties.filter { (key, values) -> key !in edits && values.any(String::isNotBlank) }
             .all { (key, values) -> after.properties[key]?.let { isKept(key, values, it, isId3) } ?: false }
         val picturesMatch = if (pictures == null) {
-            after.pictureCount == before.pictureCount
+            after.pictures.map(::PictureChecksum) == before.pictures
         } else {
             after.pictures.size == pictures.size &&
                 after.pictures.zip(pictures).all { (found, asked) -> isKeptPicture(fileName, asked, found) }

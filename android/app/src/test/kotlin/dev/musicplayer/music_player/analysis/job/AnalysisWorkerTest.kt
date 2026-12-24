@@ -34,6 +34,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -107,6 +108,8 @@ class AnalysisWorkerTest {
 
     private val analysed = CopyOnWriteArrayList<Long>()
     private val openEngines = AtomicInteger()
+    private val madeEngines = AtomicInteger()
+    private val isChordsWanted = MutableStateFlow(false)
     private val mostOpenEngines = AtomicInteger()
     private val analysing = AtomicInteger()
     private val mostAnalysing = AtomicInteger()
@@ -117,6 +120,7 @@ class AnalysisWorkerTest {
 
     private inner class FakeEngine : SongEngine {
         init {
+            madeEngines.incrementAndGet()
             mostOpenEngines.accumulateAndGet(openEngines.incrementAndGet(), ::maxOf)
         }
 
@@ -148,7 +152,7 @@ class AnalysisWorkerTest {
         repository = startOfTheApp()
         val factory = object : WorkerFactory() {
             override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
-                AnalysisWorker(WordlessContext(appContext), workerParameters, repository, engines = { _, _ -> FakeEngine() })
+                AnalysisWorker(WordlessContext(appContext), workerParameters, repository, engines = { _, _ -> FakeEngine() }, isChordsWanted = isChordsWanted)
         }
         WorkManagerTestInitHelper.initializeTestWorkManager(
             context,
@@ -312,6 +316,32 @@ class AnalysisWorkerTest {
 
         waitUntil("the models are freed") { openEngines.get() == 0 }
         assertEquals(listOf(2L), repository.state.value.pending)
+    }
+
+    @Test
+    fun theModelsAreFreedWhileTheUserWaitsForChords() {
+        change { it.copy(onlyWhileCharging = false) }
+        whileAnalysing = { id -> if (id == 2L) isChordsWanted.value = true }
+        addSongs(1L, 2L, 3L)
+        waitUntil("the models are freed") { analysed.size == 2 && openEngines.get() == 0 }
+        waitAWhile()
+        assertEquals(listOf(1L, 2L), analysed)
+        assertTrue("The job waits", work().any { it.state == WorkInfo.State.RUNNING })
+
+        isChordsWanted.value = false
+        waitForTheEnd()
+        assertEquals(listOf(1L, 2L, 3L), analysed)
+        assertEquals(1, mostOpenEngines.get())
+        assertEquals(2, madeEngines.get())
+    }
+
+    @Test
+    fun withoutChordsAllSongsUseTheSameModels() {
+        change { it.copy(onlyWhileCharging = false) }
+        addSongs(1L, 2L, 3L)
+        waitForTheEnd()
+        assertEquals(listOf(1L, 2L, 3L), analysed)
+        assertEquals(1, madeEngines.get())
     }
 
     @Test

@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:collection/collection.dart' show ListExtensions;
 import 'package:flutter/foundation.dart' show listEquals;
 
 import '../clock.dart';
 import '../config/tuning.dart';
 import '../database/app_database.dart';
+import '../logic/embedding_codec.dart';
 import '../logic/hidden_mixes.dart';
 import '../logic/home_mix_pick.dart';
 import '../logic/more_like_this.dart';
@@ -19,6 +21,7 @@ import '../logic/sound_mixes.dart';
 /// [invalidate] is called (after a scan or an import changed the songs). A song that is deleted
 /// from the phone leaves the matrix at the next request and comes back with Undo; the mixes stay
 /// as they are, so that an open mix page keeps its mix (their pages leave missing songs out).
+/// [releaseMemory] lets the matrix go (5 KB a song) until it is needed again.
 class SoundRepository {
   SoundRepository(this._db, this._clock, this._tuning, {Random? random})
     : _random = random ?? Random();
@@ -38,16 +41,35 @@ class SoundRepository {
     _mixes.forget();
   }
 
+  /// Android is short of memory: the matrix, by far the largest thing kept here, is loaded again
+  /// when it is next needed. The mixes stay: they are small and take long to build.
+  void releaseMemory() => _matrix.release();
+
   /// The embeddings of exactly the present songs that have tags.
   Future<EmbeddingMatrix> embeddingMatrix() async {
     final presentIds = await _db.analysisQueries.presentAnalysedSongIds();
-    return _matrix.get(_loadMatrix, isCurrent: (matrix) => listEquals(matrix.songIds, presentIds));
+    return _matrix.get(
+      () => _loadMatrix(presentIds),
+      isCurrent: (matrix) => listEquals(matrix.songIds, presentIds),
+    );
   }
 
-  Future<EmbeddingMatrix> _loadMatrix() async {
-    final stored = await _db.analysisQueries.presentEmbeddings();
-    return buildEmbeddingMatrixInBackground({for (final e in stored) e.songId: e.bytes});
-  }
+  Future<EmbeddingMatrix> _loadMatrix(List<int> songIds) async => songIds.isEmpty
+      ? EmbeddingMatrix.fromEmbeddings(const {})
+      : await _db.computeWithDatabase(computation: _matrixJob(songIds), connect: AppDatabase.new);
+
+  /// Runs in a background isolate, a few songs at a time: all rows at once take the memory of the
+  /// matrix twice more. In a method of its own, so that the job takes only [songIds] along.
+  static Future<EmbeddingMatrix> Function(AppDatabase) _matrixJob(List<int> songIds) => (db) async {
+    final builder = EmbeddingMatrixBuilder(songIds.length);
+    for (final ids in songIds.slices(_embeddingsPerRead)) {
+      // A song that went away meanwhile is left out.
+      for (final stored in await db.analysisQueries.presentEmbeddingsOf(ids)) {
+        builder.add(stored.songId, decodeEmbedding(stored.bytes));
+      }
+    }
+    return builder.build();
+  };
 
   /// How many of [songIds] (every library song when null) have AI tags, for the Shuffle sheet's
   /// "Shuffle by similarity" row.
@@ -157,35 +179,68 @@ class SoundRepository {
   }
 }
 
+/// How many songs' embeddings are read at once (about 1.3 MB).
+const int _embeddingsPerRead = 250;
+
 /// The sound mixes and the songs they were built from.
 typedef _BuiltMixes = ({List<SoundMix> mixes, Set<int> songIds});
 
 /// A load that is done once and kept. One that fails is forgotten, so the next request tries again.
-class _KeptLoad<T> {
+class _KeptLoad<T extends Object> {
   Future<T>? _load;
 
-  void forget() => _load = null;
+  /// What [_load] gave; null while it runs.
+  T? _result;
+
+  /// The result after [release]: still there as long as somebody else uses it.
+  WeakReference<T>? _released;
+
+  void forget() {
+    _load = null;
+    _result = null;
+    _released = null;
+  }
+
+  /// Lets go of the result; whoever uses it now shares it with the next request. A load that still
+  /// runs is kept, or the next request would start a second one beside it.
+  void release() {
+    final result = _result;
+    if (result == null) return;
+    forget();
+    _released = WeakReference(result);
+  }
 
   /// The kept result, or [load]'s when there is none or [isCurrent] says it is out of date.
   Future<T> get(Future<T> Function() load, {required bool Function(T result) isCurrent}) async {
+    _takeBackReleased();
     final kept = _load;
     if (kept != null) {
       final result = await kept;
       if (isCurrent(result)) return result;
       // Somebody else may have started a new load meanwhile.
-      if (identical(_load, kept)) _load = null;
+      if (identical(_load, kept)) forget();
     }
     return _load ??= _start(load);
+  }
+
+  void _takeBackReleased() {
+    final result = _released?.target;
+    _released = null;
+    if (result == null || _load != null) return;
+    _load = Future.value(result);
+    _result = result;
   }
 
   Future<T> _start(Future<T> Function() load) {
     final started = load();
     unawaited(
       started.then<void>(
-        (_) {},
+        (result) {
+          if (identical(_load, started)) _result = result;
+        },
         // Whoever asked gets the error; here it is only forgotten.
         onError: (Object _) {
-          if (identical(_load, started)) _load = null;
+          if (identical(_load, started)) forget();
         },
       ),
     );

@@ -507,6 +507,55 @@ void main() {
       expect(phone.files.calls.where((call) => call.startsWith('write')), isEmpty);
     });
 
+    test('pictures that can’t be backed up: that song is not changed, the next one is', () async {
+      final ids = await phone.seed([
+        {
+          'TITLE': ['One'],
+        },
+        {
+          'TITLE': ['Two'],
+        },
+      ]);
+      phone.files.pictures[1] = [oldFront];
+      phone.files.pictures[2] = [oldBack];
+      phone.files.unreadablePictures.add(1);
+      final viewModel = await open(ids);
+      viewModel.type(TagField.album, 'New album');
+
+      final outcome = await viewModel.save() as TagSaveDone;
+
+      expect(outcome.failed.single.change.song.mediaStoreId, 1);
+      expect(outcome.failed.single.problem, TagFileProblem.readFailed);
+      expect(outcome.saved.single.song.mediaStoreId, 2);
+      expect(phone.files.files[1], {
+        'TITLE': ['One'],
+      });
+      final backup = phone.backupNamed(outcome.backupFileName!);
+      expect([for (final song in backup.songs) song.mediaStoreId], [2]);
+      expect(backup.songs.single.pictures, [oldBack]);
+    });
+
+    test('no song’s pictures can be backed up: no question, no backup, no write', () async {
+      final ids = await phone.seed([
+        {
+          'TITLE': ['One'],
+        },
+      ]);
+      phone.files.pictures[1] = [oldFront];
+      phone.files.unreadablePictures.add(1);
+      final viewModel = await open(ids);
+      viewModel.type(TagField.album, 'New album');
+
+      final outcome = await viewModel.save() as TagSaveDone;
+
+      expect(outcome.saved, isEmpty);
+      expect(outcome.undo, isEmpty);
+      expect(outcome.failed.single.problem, TagFileProblem.readFailed);
+      expect(outcome.backupFileName, isNull);
+      expect(phone.backupFolder.filesByFolder[TagEditorPhone.backupFolderUri] ?? {}, isEmpty);
+      expect(phone.files.calls, ['read 1', 'read pictures 1']);
+    });
+
     test('picking nothing keeps the cover choice', () async {
       final ids = await phone.seed([
         {

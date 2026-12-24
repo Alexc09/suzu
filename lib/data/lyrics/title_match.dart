@@ -46,6 +46,8 @@ List<TitleSearch> searchesFor(TitleParts title, {String artist = '', String? fol
       if (artist.isNotEmpty) {'track_name': names.single.text, 'artist_name': artist},
       if (contexts.isNotEmpty) ...[
         {'q': '${names.single.text} ${originOf(contexts.first)}'},
+        // "Series OVA Subtitle OST": the series may be spelled differently.
+        if (contexts.length > 1) {'q': '${names.single.text} ${originOf(contexts.last)}'},
         for (final asian in [true, false])
           if (names.single.half(asian: asian) case final String half)
             {'q': '$half ${originOf(contexts.first)}'},
@@ -59,6 +61,11 @@ List<TitleSearch> searchesFor(TitleParts title, {String artist = '', String? fol
     ],
     // One word alone was searched as a title already.
     if (names.isNotEmpty && joined(names).contains(' ')) {'q': joined(names)},
+    // The artist may be written twice, in two scripts.
+    if (names.length > 2 && title.isAlbumNamed) {'q': joined([names.first, names.last])},
+    // No record has all the words of a sentence.
+    if (names.length > 2)
+      if (title.quotedName case final song?) {'track_name': song.text},
     if (names.length == 2 && contexts.isNotEmpty)
       for (final name in names) {'q': '${name.text} ${originOf(contexts.first)}'},
     if (names.length > 2) ...[
@@ -102,7 +109,11 @@ typedef TitleMatch = ({LrclibRecord record, bool timesFit, bool isByNameAlone});
 /// - its length fits within [maxTimedGapSec], and its album, artist or film is the song's
 ///   [folder] (a [folderKey]);
 /// - its length fits, the records with that name have the same words, the name is long enough to
-///   be rare, and no artist is named, not even in another script ("Hanako" and "花子" may be one).
+///   be rare, and no artist is named, not even in another script ("Hanako" and "花子" may be one);
+/// - its length fits within [LyricsTitlesConfig.closeLengthSec], and so do
+///   [LyricsTitlesConfig.closeLengthMinRecords] records of one song: enough for a short name, or
+///   one that several songs have. Not for an Asian name, where too many other singers' versions
+///   were as long.
 ///
 /// When the artist tag names somebody else, the film and the folder count for nothing either.
 TitleMatch? bestTitleMatch(
@@ -156,23 +167,62 @@ TitleMatch? bestTitleMatch(
     if (agree(best.record, inFolder, config.sameLengthMinAgreement)) return best;
   }
 
-  final sameName = [
-    for (final candidate in candidates)
-      if (candidate.hasRareName) candidate,
-  ];
-  final alone = fitting(sameName);
-  if (alone.isEmpty) return null;
-  // The artist most records name: a cover has the same words, but its own times.
-  int recordsBySameArtist(_Candidate candidate) =>
-      sameName.where((other) => isSameArtist(other.artists, candidate.artists, config)).length;
-  final most = alone.map(recordsBySameArtist).reduce(max);
-  final best = bestOf([
-    for (final candidate in alone)
-      if (recordsBySameArtist(candidate) == most) candidate,
-  ]).record;
-  final isRight = agree(best, sameName, config.nameAloneMinAgreement) &&
-      agree(best, alone, config.sameLengthMinAgreement);
-  return isRight ? (record: best, timesFit: true, isByNameAlone: true) : null;
+  return _bestByNameAlone(candidates, records, maxTimedGapSec, config);
+}
+
+/// The record that only its name and length speak for; see [bestTitleMatch].
+TitleMatch? _bestByNameAlone(
+  List<_Candidate> candidates,
+  List<LrclibRecord> records,
+  int maxTimedGapSec,
+  LyricsTitlesConfig config,
+) {
+  final sameName = candidates.where((candidate) => candidate.hasSongName).toList();
+
+  TitleMatch? bestOf(
+    bool Function(_Candidate) isAllowed, {
+    required num maxGapSec,
+    required int minRecords,
+    required double minShare,
+  }) {
+    bool isWithin(_Candidate candidate, num gapSec) =>
+        (candidate.gapSec ?? double.infinity) <= gapSec;
+    final allowed = sameName.where(isAllowed).toList();
+    final fitting = allowed.where((candidate) => isWithin(candidate, maxGapSec)).toList();
+    if (fitting.isEmpty) return null;
+    // The artist most records name: a cover has the same words, but its own times.
+    int recordsBySameArtist(_Candidate candidate) =>
+        allowed.where((other) => isSameArtist(other.artists, candidate.artists, config)).length;
+    final most = fitting.map(recordsBySameArtist).reduce(max);
+    final best = inOriginalScript(
+      _best([
+        for (final candidate in fitting)
+          if (recordsBySameArtist(candidate) == most) candidate,
+      ], maxTimedGapSec).record,
+      records,
+      config,
+    );
+    final sameLength = sameName.where((other) => isWithin(other, maxTimedGapSec)).toList();
+    final isRight =
+        _agreeing(best, fitting, config) >= minRecords &&
+        _agreeing(best, sameName, config) >= sameName.length * minShare &&
+        _agreeing(best, sameLength, config) >= sameLength.length * config.sameLengthMinAgreement;
+    return isRight ? (record: best, timesFit: true, isByNameAlone: true) : null;
+  }
+
+  return bestOf(
+        (candidate) => !candidate.isSomebodyNamed && candidate.hasRareName,
+        maxGapSec: maxTimedGapSec,
+        minRecords: 1,
+        minShare: config.nameAloneMinAgreement,
+      ) ??
+      bestOf(
+        (candidate) =>
+            !candidate.isSomebodyNamed && !hasAsianLetters(candidate.record.trackName),
+        maxGapSec: config.closeLengthSec,
+        minRecords: config.closeLengthMinRecords,
+        minShare: 0,
+      );
 }
 
 /// Whether the title of [record] names the song in [title], in the same version. The one title check
@@ -190,6 +240,8 @@ class _Candidate {
     required this.hasNamedArtist,
     required this.hasNamedOrigin,
     required this.isFromFolder,
+    required this.hasSongName,
+    required this.isSomebodyNamed,
     required this.hasRareName,
     required this.hasPlainName,
     required this.isLikelyCover,
@@ -210,7 +262,12 @@ class _Candidate {
   /// Whether the record is from the song's folder or from another name in its title.
   final bool isFromFolder;
 
-  /// Whether the name alone can be enough: it is long, and no artist is named.
+  final bool hasSongName;
+
+  /// Whether an artist tag or another name in the title may name an artist.
+  final bool isSomebodyNamed;
+
+  /// Whether the song's name is long enough to belong to few songs.
   final bool hasRareName;
 
   /// Whether the record has only the song's name, without a version or a film.
@@ -247,8 +304,6 @@ _Candidate? _judge(
   final isByAnother = tagged.isNotEmpty &&
       canCompareArtists(tagged, artists) &&
       !isSameArtist(tagged, artists, config);
-  final isArtistNamed = tagged.isNotEmpty ||
-      song != title.otherSpelling && title.names.any((part) => part != song);
   return _Candidate(
     record: record,
     artists: artists,
@@ -258,9 +313,10 @@ _Candidate? _judge(
     isFromFolder: !isByAnother &&
         song != null &&
         _isFrom({...origins, ...artists}, title, song, folder, config),
-    hasRareName: song != null &&
-        !isArtistNamed &&
-        _isRareName(title, song, config),
+    hasSongName: song != null,
+    isSomebodyNamed: tagged.isNotEmpty ||
+        song != title.otherSpelling && title.names.any((part) => part != song),
+    hasRareName: song != null && _isRareName(title, song, config),
     hasPlainName: song != null && song.names.contains(nameKey(record.trackName)),
     isLikelyCover: read.contexts.isNotEmpty,
   );

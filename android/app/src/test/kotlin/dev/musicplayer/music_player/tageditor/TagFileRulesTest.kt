@@ -43,11 +43,11 @@ class TagFileRulesTest {
         val before = FileTagSnapshot(mapOf("TITLE" to listOf("Old"), "LYRICS" to listOf("la")), 1000, listOf(cover))
         val edits = mapOf("TITLE" to listOf("New"))
         val good = before.copy(properties = mapOf("TITLE" to listOf("New"), "LYRICS" to listOf("la")))
-        assertTrue(TagFileRules.readsBackAsExpected("a.mp3", before, good, edits))
-        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", before, good.copy(properties = mapOf("TITLE" to listOf("New"))), edits))
-        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", before, good.copy(audioLengthMs = 999), edits))
-        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", before, good.copy(pictures = emptyList()), edits))
-        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", before, before, edits))
+        assertTrue(TagFileRules.readsBackAsExpected("a.mp3", TagsBeforeWrite(before), good, edits))
+        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", TagsBeforeWrite(before), good.copy(properties = mapOf("TITLE" to listOf("New"))), edits))
+        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", TagsBeforeWrite(before), good.copy(audioLengthMs = 999), edits))
+        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", TagsBeforeWrite(before), good.copy(pictures = emptyList()), edits))
+        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", TagsBeforeWrite(before), before, edits))
     }
 
     @Test
@@ -56,17 +56,17 @@ class TagFileRulesTest {
         val new = CoverPicture(byteArrayOf(3, 4, 5), "image/png")
         val before = FileTagSnapshot(mapOf("TITLE" to listOf("A")), 1000, listOf(old))
         val after = before.copy(pictures = listOf(CoverPicture(byteArrayOf(3, 4, 5), "image/png")))
-        assertTrue(TagFileRules.readsBackAsExpected("a.mp3", before, after, emptyMap(), listOf(new)))
+        assertTrue(TagFileRules.readsBackAsExpected("a.mp3", TagsBeforeWrite(before), after, emptyMap(), listOf(new)))
         val changedByte = before.copy(pictures = listOf(CoverPicture(byteArrayOf(3, 4, 6), "image/png")))
-        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", before, changedByte, emptyMap(), listOf(new)))
-        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", before, before, emptyMap(), listOf(new)))
-        assertTrue(TagFileRules.readsBackAsExpected("a.mp3", before, before.copy(pictures = emptyList()), emptyMap(), emptyList()))
+        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", TagsBeforeWrite(before), changedByte, emptyMap(), listOf(new)))
+        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", TagsBeforeWrite(before), before, emptyMap(), listOf(new)))
+        assertTrue(TagFileRules.readsBackAsExpected("a.mp3", TagsBeforeWrite(before), before.copy(pictures = emptyList()), emptyMap(), emptyList()))
     }
 
     /** Whether a save of the cover [asked] is accepted when the file gives back [found]. */
     private fun isCoverAccepted(file: String, asked: CoverPicture, found: CoverPicture): Boolean {
         val before = FileTagSnapshot(mapOf("TITLE" to listOf("A")), 1000, emptyList())
-        return TagFileRules.readsBackAsExpected(file, before, before.copy(pictures = listOf(found)), emptyMap(), listOf(asked))
+        return TagFileRules.readsBackAsExpected(file, TagsBeforeWrite(before), before.copy(pictures = listOf(found)), emptyMap(), listOf(asked))
     }
 
     /** What TagLib reads from an M4A: it has no place for a picture's type or description. */
@@ -131,7 +131,7 @@ class TagFileRulesTest {
     ): Boolean {
         val before = FileTagSnapshot(mapOf("TITLE" to listOf("T")) + listOfNotNull(old?.let { key to it }), 1000, emptyList())
         val after = before.copy(properties = before.properties - key + listOfNotNull(found?.let { key to it }))
-        return TagFileRules.readsBackAsExpected(file, before, after, mapOf(key to asked))
+        return TagFileRules.readsBackAsExpected(file, TagsBeforeWrite(before), after, mapOf(key to asked))
     }
 
     @Test
@@ -168,9 +168,9 @@ class TagFileRulesTest {
         val before = FileTagSnapshot(mapOf("COMMENT" to listOf(""), "ISRC" to listOf("X")), 1000, emptyList())
         val edits = mapOf("TITLE" to listOf("T"))
         val good = before.copy(properties = mapOf("TITLE" to listOf("T"), "ISRC" to listOf("X")))
-        assertTrue(TagFileRules.readsBackAsExpected("a.mp3", before, good, edits))
+        assertTrue(TagFileRules.readsBackAsExpected("a.mp3", TagsBeforeWrite(before), good, edits))
         val lost = before.copy(properties = mapOf("TITLE" to listOf("T"), "COMMENT" to listOf("")))
-        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", before, lost, edits))
+        assertFalse(TagFileRules.readsBackAsExpected("a.mp3", TagsBeforeWrite(before), lost, edits))
     }
 
     @Test
@@ -199,7 +199,7 @@ class TagFileRulesTest {
     private fun isKept(key: String, old: List<String>, found: List<String>, file: String): Boolean {
         val before = FileTagSnapshot(mapOf("TITLE" to listOf("T"), key to old), 1000, emptyList())
         val after = before.copy(properties = mapOf("TITLE" to listOf("New"), key to found))
-        return TagFileRules.readsBackAsExpected(file, before, after, mapOf("TITLE" to listOf("New")))
+        return TagFileRules.readsBackAsExpected(file, TagsBeforeWrite(before), after, mapOf("TITLE" to listOf("New")))
     }
 
     @Test
