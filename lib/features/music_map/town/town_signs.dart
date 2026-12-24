@@ -34,7 +34,7 @@ const _numbersEdge = 2.0;
 const _onWalkEdgeWidth = 2.0;
 
 /// Every sign has room for these stop numbers, whether it is on a walk or not.
-const _roomForNumbers = [10, 12];
+const _roomForNumbers = '10 · 12 · …';
 
 /// How the words of the signs are written.
 class SignStyle {
@@ -82,10 +82,7 @@ SignRoom measureSign({
   final nameSize = style._writeName(name, townWidth).size;
   final digits = math.max(_fewestDigits, '$songs'.length);
   final songsSize = style._write(songsWords(int.parse(_widestDigit * digits)), style.songs).size;
-  final numbers = _numbersOver(
-    Rect.zero,
-    style._write(walkNumbersOnSign(_roomForNumbers), style.numbers).size,
-  );
+  final numbers = _numbersOver(Rect.zero, style._write(_roomForNumbers, style.numbers).size);
   return (
     board: _padding.inflateSize(
       Size(math.max(nameSize.width, songsSize.width), nameSize.height + songsSize.height),

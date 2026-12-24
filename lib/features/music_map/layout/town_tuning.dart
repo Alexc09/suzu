@@ -43,7 +43,7 @@ class TownTuning {
   const TownTuning({
     this.patchHeight = 0.84,
     this.patchWobble = 0.08,
-    this.fewestHouses = 3,
+    this.fewestHouses = 2,
     this.mostHouses = 12,
     this.areaPerHouse = 280,
     this.houseGap = 0.12,
@@ -67,8 +67,8 @@ class TownTuning {
   /// How far a patch's edge goes in and out, as a share of its radius.
   final double patchWobble;
 
-  /// Houses of a neighbourhood: one per [areaPerHouse] of radius × radius, within these limits and
-  /// never more than it has songs.
+  /// Houses of a neighbourhood: one per [areaPerHouse] of the patch's radius × the height of its
+  /// block, within these limits and never more than it has songs.
   final int fewestHouses;
   final int mostHouses;
   final double areaPerHouse;

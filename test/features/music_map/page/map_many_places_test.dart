@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/theme/map_colors.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
@@ -7,6 +8,9 @@ import 'package:music_player/features/music_map/inside/inside_view.dart';
 import 'package:music_player/features/music_map/page/map_cards.dart';
 import 'package:music_player/features/music_map/page/town_view.dart';
 import 'package:music_player/features/music_map/town/town_painter.dart';
+import 'package:music_player/features/music_map/town/town_scene.dart';
+import 'package:music_player/features/music_map/walk/map_walk_card.dart';
+import 'package:music_player/features/music_map/walk/map_walk_view_model.dart';
 
 import '../../../core/ui_test_kit.dart';
 import 'map_visit_kit.dart';
@@ -53,6 +57,49 @@ void main() {
       scroll.jumpTo(scroll.maxScrollExtent);
       await tester.pump();
       expect(tester.getRect(find.byType(MapTownBar)).bottom, lessThan(size.height - shellBars));
+    });
+  }
+
+  for (final places in const [5, 24]) {
+    testWidgets('a new song or a walk moves nothing in a town with $places places', (tester) async {
+      final kinds = _places24.take(places).toList();
+      final map = _mapOf(kinds);
+      final page = VisitedMap(tester, map);
+      await page.show(size: const Size(360, 760));
+      TownScene scene() => tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<TownPainter>()
+          .single
+          .scene;
+      final (before, size) = (scene(), tester.getSize(find.byType(TownView)));
+      void expectSame() {
+        expect(scene(), same(before));
+        expect(tester.getSize(find.byType(TownView)), size);
+      }
+
+      final bigger = MusicMap(
+        songIdsByKind: {
+          ...map.songIdsByKind,
+          kinds[1]: [...map.songIdsOf(kinds[1]), 99999],
+        },
+        notYetSongIds: const [],
+        mixSongIds: const [],
+      );
+      await page.change(bigger);
+      expectSame();
+
+      final walk = ProviderScope.containerOf(
+        tester.element(find.byType(TownView)),
+      ).read(mapWalkProvider.notifier);
+      expect(walk.start(kinds.take(4).toList(), bigger), isTrue);
+      await page.settle();
+      expect(find.byType(MapWalkCard), findsOneWidget);
+      expectSame();
+      walk.clear();
+      await page.settle();
+      expect(find.byType(MapWalkCard), findsNothing);
+      expectSame();
     });
   }
 

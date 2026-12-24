@@ -103,13 +103,13 @@ TownPlace _place(TownPlot plot, int songs, TownTuning tuning) {
   final seed = stableHash(plot.kind.tag);
   // The edge goes out by the wobble: it must stay in the plot.
   final r = plot.reach / (1 + tuning.patchWobble);
-  final wanted = (r * r / tuning.areaPerHouse).round().clamp(
-    tuning.fewestHouses,
-    tuning.mostHouses,
-  );
   // The houses stand between the top of the patch and the sign, which must not cover them.
   final top = plot.centre.dy - r * tuning.blockTopShare;
   final height = math.min(r * tuning.blockHeightShare, plot.sign.top - tuning.signGap - top);
+  final wanted = (r * height / tuning.areaPerHouse).round().clamp(
+    tuning.fewestHouses,
+    tuning.mostHouses,
+  );
   final block = layoutBlock(
     houseCount: math.min(songs, wanted),
     seed: seed,
