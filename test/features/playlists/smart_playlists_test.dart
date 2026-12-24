@@ -221,6 +221,21 @@ void main() {
       },
     );
 
+    testWidgets('new, in a library without songs: says that there is no music', (tester) async {
+      usePhoneWindow(tester);
+      final db = inMemoryDatabase();
+      await tester.pumpWidget(app(db));
+      await settleSmart(tester);
+      await scrollTo(tester, find.text('New smart playlist'));
+      await tester.tap(find.text('New smart playlist'));
+      await settleSmart(tester);
+      expect(find.text('No rules yet. Add a rule to choose the songs.'), findsOneWidget);
+      expect(find.text('There is no music in your library yet'), findsOneWidget);
+      expect(find.text('No songs match'), findsNothing);
+      expect(find.text('Remove a rule, or pick more values in one.'), findsNothing);
+      await closeDatabase(tester, db);
+    });
+
     testWidgets('new: no rules, a list rule found by search, live counts, Save', (tester) async {
       usePhoneWindow(tester);
       final (db, _) = await seeded(tester);

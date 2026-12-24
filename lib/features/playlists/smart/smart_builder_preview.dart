@@ -14,7 +14,8 @@ import 'smart_wording.dart';
 
 /// The rule builder's live preview (design `.sp-preview`): "37 songs match" with a big number,
 /// the first [previewCount] songs (tapping one plays the whole match list), "…and 32 more
-/// songs"; or "No songs match" with what to do.
+/// songs"; or "No songs match" with what to do; or, in a library without songs, that there is no
+/// music yet.
 class SmartBuilderPreview extends ConsumerWidget {
   const SmartBuilderPreview({
     super.key,
@@ -66,6 +67,7 @@ class SmartBuilderPreview extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
+    final hasNoMusic = library.songs.isEmpty;
     final count = matches.length;
     final byId = {for (final song in library.songs) song.id: song};
     final shown = [for (final id in matches.take(previewCount)) ?byId[id]];
@@ -87,36 +89,38 @@ class SmartBuilderPreview extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.textSide,
-                0,
-                AppSpacing.textSide,
-                AppSpacing.sm,
-              ),
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: count == 0 ? l10n.smartNone : '$count',
-                      style: textTheme.headlineMedium?.copyWith(
-                        fontSize: _bigSize,
-                        height: 1,
-                        color: colors.onSurface,
-                        fontFeatures: AppFonts.tabularFigures,
-                      ),
-                    ),
-                    const TextSpan(text: ' '),
-                    TextSpan(
-                      text: soFar != null
-                          ? l10n.smartPreviewMatchSoFar(count)
-                          : l10n.smartPreviewMatch(count),
-                    ),
-                  ],
+            // Without any music "No songs match" would blame the rules.
+            if (!hasNoMusic)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.textSide,
+                  0,
+                  AppSpacing.textSide,
+                  AppSpacing.sm,
                 ),
-                style: muted,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: count == 0 ? l10n.smartNone : '$count',
+                        style: textTheme.headlineMedium?.copyWith(
+                          fontSize: _bigSize,
+                          height: 1,
+                          color: colors.onSurface,
+                          fontFeatures: AppFonts.tabularFigures,
+                        ),
+                      ),
+                      const TextSpan(text: ' '),
+                      TextSpan(
+                        text: soFar != null
+                            ? l10n.smartPreviewMatchSoFar(count)
+                            : l10n.smartPreviewMatch(count),
+                      ),
+                    ],
+                  ),
+                  style: muted,
+                ),
               ),
-            ),
             if (count == 0)
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -125,22 +129,28 @@ class SmartBuilderPreview extends ConsumerWidget {
                 ),
                 child: Column(
                   children: [
-                    Icon(AppIcons.filterAltOff, size: _emptyIconSize, color: colors.primary),
+                    Icon(
+                      hasNoMusic ? AppIcons.libraryMusic : AppIcons.filterAltOff,
+                      size: _emptyIconSize,
+                      color: colors.primary,
+                    ),
                     const SizedBox(height: AppSpacing.md),
                     Text(
-                      l10n.smartNoMatchTitle,
+                      hasNoMusic ? l10n.smartNoMusicTitle : l10n.smartNoMatchTitle,
                       textAlign: TextAlign.center,
                       style: context.appText.emptyStateTitle.copyWith(color: colors.onSurface),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      SmartWording.of(context, ref).noMatchReason(
-                            rules,
-                            soFar,
-                            waitingSongCount: library.progressions.waitingSongIds.length,
-                            analysisText: l10n.smartNoMatchTextSoFar,
-                          ) ??
-                          l10n.smartNoMatchText,
+                      hasNoMusic
+                          ? l10n.smartNoMusicText
+                          : SmartWording.of(context, ref).noMatchReason(
+                                  rules,
+                                  soFar,
+                                  waitingSongCount: library.progressions.waitingSongIds.length,
+                                  analysisText: l10n.smartNoMatchTextSoFar,
+                                ) ??
+                                l10n.smartNoMatchText,
                       textAlign: TextAlign.center,
                       style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
                     ),

@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/min_touch_target.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/search_text_field.dart';
@@ -54,8 +55,12 @@ class _SearchPickerSheetState extends ConsumerState<_SearchPickerSheet> {
     final viewModel = ref.read(widget.provider.notifier);
     final picked = {for (final b in state.blocks) b.key};
     final query = _text.text.trim();
+    final offers = state.labelSets?.offers;
+    // Loaded, and no song has a label of any kind.
+    final hasNoLabels = offers != null && offers.isEmpty;
+    final noneHint = hasNoLabels ? l10n.searchPickerNotAnalysed : l10n.searchPickerNoneHint;
     final list = searchPickerList(
-      offers: state.labelSets?.offers ?? const [],
+      offers: offers ?? const [],
       kind: widget.kind,
       picked: picked,
       query: query,
@@ -88,11 +93,13 @@ class _SearchPickerSheetState extends ConsumerState<_SearchPickerSheet> {
                 onChanged: (_) => setState(() {}),
               ),
             ),
-          if (list.shown.isEmpty)
+          if (offers == null && state.loadError == null)
+            const ListSkeleton(rowCount: 4)
+          else if (list.shown.isEmpty)
             EmptyState(
               icon: AppIcons.searchOff,
-              title: query.isEmpty ? l10n.searchPickerNoneHint : l10n.searchPickerNone(query),
-              message: query.isEmpty ? null : l10n.searchPickerNoneHint,
+              title: query.isEmpty ? noneHint : l10n.searchPickerNone(query),
+              message: query.isEmpty ? null : noneHint,
             )
           else
             MinTouchTargetArea(

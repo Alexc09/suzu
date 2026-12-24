@@ -12,6 +12,7 @@ import 'package:music_player/features/home/home_state.dart';
 import 'package:music_player/features/home/home_view_model.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/shared/song_lists/no_music.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../analysis_fakes.dart';
@@ -128,11 +129,13 @@ const _calmTitle = 'Calm · Harbour, Moonlit & more';
 
 void main() {
   late FakeHomeHost host;
+  late List<String> noMusicTaps;
   late FakeHomeLibraryLinks links;
   late FakeAnalysis analysis;
   setUpAll(loadAppFonts);
   setUp(() {
     host = FakeHomeHost();
+    noMusicTaps = [];
     links = FakeHomeLibraryLinks();
     analysis = FakeAnalysis();
   });
@@ -151,6 +154,12 @@ void main() {
       looksInMusicAndDownloadProvider.overrideWith((ref) async => looksInMusicAndDownload),
       homeViewModelProvider.overrideWith(() => _FixedHomeViewModel(state, failures ?? [0])),
       homeHostProvider.overrideWithValue(host),
+      noMusicActionsProvider.overrideWithValue(
+        NoMusicActions(
+          chooseMusicFolder: (_) => noMusicTaps.add('folder'),
+          scanAgain: (_) async => noMusicTaps.add('scan'),
+        ),
+      ),
       homeLibraryLinksProvider.overrideWithValue(links),
       aiEnabledProvider.overrideWithValue(isAiOn),
       ...analysis.overrides,
@@ -278,8 +287,7 @@ void main() {
       await tester.tap(find.text('Scan again'));
       await scrollTo(tester, find.text('Choose music folder'));
       await tester.tap(find.text('Choose music folder'));
-      expect(host.scanAgainCount, 1);
-      expect(host.chooseFolderCount, 1);
+      expect(noMusicTaps, ['scan', 'folder']);
     });
 
     testWidgets('music access lost banner in ${variant.name}', (tester) async {

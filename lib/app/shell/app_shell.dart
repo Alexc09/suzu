@@ -10,13 +10,12 @@ import '../../core/widgets/app_nav_rail.dart';
 import '../../core/widgets/app_top_bar.dart';
 import '../../core/widgets/double_tap_guard.dart';
 import '../../core/widgets/tab_change.dart';
-import '../../core/widgets/undo_snackbar.dart';
-import '../../features/library_scan/library_scan_view_model.dart';
 import '../routes.dart';
 import '../selection/leave_selection_observer.dart';
 import '../selection/selection_slide.dart';
 import '../selection/selection_top_bar.dart';
 import '../wiring/app_navigation.dart';
+import '../wiring/scan_again.dart';
 import 'bottom_bars.dart';
 import 'main_tab.dart';
 
@@ -199,11 +198,6 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     );
   }
 
-  Future<void> _rescan(BuildContext context) {
-    showAppSnackBar(context, message: AppLocalizations.of(context).topBarRescanStarted);
-    return ref.read(libraryScanProvider.notifier).scan();
-  }
-
   @override
   Widget build(BuildContext context) {
     // A seam (Playlists › "Go to your songs") may switch the tab too.
@@ -264,7 +258,7 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
         if (!didPop) _leaveSelection();
       },
       child: AppTopBarHost(
-        onRescan: _rescan,
+        onRescan: scanAgainWithMessages,
         isCovered: isSelecting,
         child: GlassScope(
           // The rail sits outside the Scaffold, so snackbars and the mini player start right of

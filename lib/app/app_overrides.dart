@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
@@ -26,6 +26,7 @@ import '../features/settings/settings_ports.dart';
 import '../features/sound/effects/effects_sheet.dart';
 import '../features/sound/sound_page.dart';
 import '../platform/providers.dart';
+import '../shared/song_lists/no_music.dart';
 import 'analysis/analysis_wiring.dart';
 import 'feature_tour/all_features_page.dart';
 import 'shell/main_tab.dart';
@@ -36,6 +37,7 @@ import 'wiring/library_chords_wiring.dart';
 import 'wiring/lyrics_wiring.dart';
 import 'wiring/opened_files.dart';
 import 'wiring/player_wiring.dart';
+import 'wiring/scan_again.dart';
 
 /// What `main` loads before `runApp`: the settings file, the saved settings, tuning.json, the
 /// known chord progressions, the app version and the not-music folder hints.
@@ -107,6 +109,17 @@ List<Override> appOverrides(StartupValues startup) => [
           LibraryScanFinished(:final songCount) => songCount,
           _ => null,
         },
+  ),
+  isMusicStillLoadingProvider.overrideWith(isMusicStillLoading),
+  noMusicActionsProvider.overrideWithValue(
+    NoMusicActions(
+      chooseMusicFolder: (context) => unawaited(
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const MusicFoldersPage())),
+      ),
+      scanAgain: scanAgainWithMessages,
+    ),
   ),
   settingsScanStatusProvider.overrideWith((ref) => _scanStatus(ref.watch(libraryScanProvider))),
   settingsRescanProvider.overrideWith(

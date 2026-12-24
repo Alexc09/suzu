@@ -8,6 +8,7 @@ import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/platform/models.dart';
 
 import '../../core/widgets/double_tap_guard.dart';
@@ -66,7 +67,7 @@ class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
         EmptyState(
           icon: AppIcons.errorIcon,
           title: l10n.libraryScanFoldersFailed,
-          actions: [PillButton(label: l10n.libraryScanTryAgain, onPressed: picker.load)],
+          actions: [PillButton(label: l10n.libraryScanTryAgain, onPressed: _tryAgain)],
         ),
       ),
       final MusicFolderPickerLoaded loaded when loaded.folders.isEmpty => box(
@@ -80,13 +81,30 @@ class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
             PillButton(
               label: l10n.libraryScanTryAgain,
               style: PillButtonStyle.tonal,
-              onPressed: picker.load,
+              onPressed: _tryAgain,
             ),
           ],
         ),
       ),
       final MusicFolderPickerLoaded loaded => _list(context, loaded, picker),
     };
+  }
+
+  /// Reads the folders again and says so: without music the page looks the same after it.
+  Future<void> _tryAgain() async {
+    final l10n = AppLocalizations.of(context);
+    showAppSnackBar(context, message: l10n.topBarRescanStarted);
+    await ref.read(musicFolderPickerProvider.notifier).load();
+    if (!mounted) return;
+    switch (ref.read(musicFolderPickerProvider)) {
+      case MusicFolderPickerLoaded(folders: []):
+        showAppSnackBar(context, message: l10n.libraryScanSongsFound(0));
+      case MusicFolderPickerFailed():
+        showAppSnackBar(context, message: l10n.libraryScanFoldersFailed);
+      case _:
+        // The folders, or that music access is off, show in the list.
+        return;
+    }
   }
 
   Widget _list(

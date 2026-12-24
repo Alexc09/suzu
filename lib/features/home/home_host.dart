@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/shuffle/list_source.dart';
 
 /// What Home needs from other features, filled in by the app: the player (through the player
-/// bar's `PlayerController`), the sound mix pages and their naming, and the library scan.
+/// bar's `PlayerController`) and the sound mix pages and their naming.
 /// Features never import each other, so this seam stands in (CODING_STANDARDS §1).
 abstract interface class HomeHost {
   /// [source] is the list's kind, for the shuffle message ("6 songs from Recently played");
@@ -23,12 +23,6 @@ abstract interface class HomeHost {
 
   void openSoundMix(BuildContext context, int mixIndex);
   void openAllSoundMixes(BuildContext context);
-
-  /// Android's folder picker, for "Choose music folder".
-  void chooseMusicFolder(BuildContext context);
-
-  /// Scans the picked folders again ("Scan again").
-  Future<void> scanAgain();
 
   /// "Shuffle all": a plain Shuffle of every song ("Playing from: Whole library").
   Future<void> shuffleWholeLibrary(BuildContext context);
@@ -58,12 +52,6 @@ class UnwiredHomeHost implements HomeHost {
 
   @override
   void openAllSoundMixes(BuildContext context) => _unwired();
-
-  @override
-  void chooseMusicFolder(BuildContext context) => _unwired();
-
-  @override
-  Future<void> scanAgain() async => _unwired();
 
   @override
   Future<void> shuffleWholeLibrary(BuildContext context) async => _unwired();

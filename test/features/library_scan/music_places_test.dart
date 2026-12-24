@@ -569,8 +569,20 @@ void main() {
       await tester.tap(find.text('Pick again'));
       await settle(tester);
       await tester.pumpAndSettle();
-      expect(find.text('Empty is already one of the places.'), findsOneWidget);
+      expect(
+        find.text('The app already looks in Empty, but found no songs there.'),
+        findsOneWidget,
+      );
       expect(find.text('Pick again'), findsOneWidget);
+
+      library.pickedPlaces.add('Music/');
+      await tester.tap(find.text('Pick again'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(RegExp(r'^The app already looks in Music and found \d+ songs? there')),
+        findsOneWidget,
+      );
     });
   });
 

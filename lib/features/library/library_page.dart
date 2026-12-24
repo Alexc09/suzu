@@ -5,6 +5,7 @@ import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 
+import '../../shared/song_lists/no_music.dart';
 import 'group_tabs.dart';
 import 'library_providers.dart';
 import 'library_tabs_row.dart';
@@ -89,6 +90,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 
   Widget _tabContent() {
+    final hasNoMusic = ref.watch(
+      librarySongsProvider.select((songs) => songs.value?.isEmpty ?? false),
+    );
+    if (hasNoMusic) return const SliverToBoxAdapter(child: NoMusicState());
     switch (_selected) {
       case LibraryTab.songs:
         return const SongsTabSliver();
@@ -96,7 +101,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         return widget.stylesTab!;
       case LibraryTab.albums || LibraryTab.artists || LibraryTab.folders:
         final groups = ref.watch(libraryGroupsProvider).value;
-        if (groups == null) {
+        // None: the library just got its first songs, and they are not grouped yet.
+        if (groups == null || groups.folders.isEmpty) {
           return const SliverToBoxAdapter(child: ListSkeleton());
         }
         return switch (_selected) {

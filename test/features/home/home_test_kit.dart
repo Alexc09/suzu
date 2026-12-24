@@ -13,8 +13,6 @@ class FakeHomeHost implements HomeHost {
   final List<int> openedMixIndexes = [];
   final List<List<String>> namedTitles = [];
   int openAllMixesCount = 0;
-  int chooseFolderCount = 0;
-  int scanAgainCount = 0;
   int shuffleAllCount = 0;
 
   static String shortName(String title) => 'Short $title';
@@ -40,12 +38,6 @@ class FakeHomeHost implements HomeHost {
 
   @override
   void openAllSoundMixes(BuildContext context) => openAllMixesCount++;
-
-  @override
-  void chooseMusicFolder(BuildContext context) => chooseFolderCount++;
-
-  @override
-  Future<void> scanAgain() async => scanAgainCount++;
 
   @override
   Future<void> shuffleWholeLibrary(BuildContext context) async => shuffleAllCount++;
