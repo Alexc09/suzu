@@ -147,6 +147,10 @@ String heardWords(AppLocalizations l10n, EffectsSummary effects, SpeedPitch spee
   return [
     ?sound,
     if (!speedPitch.isSpeedNormal) l10n.songFileInsideSpeed(format.speed(speedPitch.speed)),
-    if (!speedPitch.isPitchNormal) l10n.songFileInsidePitch(format.pitch(speedPitch.pitchHeard)),
+    if (!speedPitch.isPitchNormal)
+      l10n.songFileInsidePitch(
+        // The number and its unit stay on one line.
+        format.pitch(speedPitch.pitchHeard).replaceAll(' ', '\u00A0'),
+      ),
   ].join(' · ');
 }

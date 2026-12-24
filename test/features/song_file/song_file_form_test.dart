@@ -229,7 +229,8 @@ void main() {
 
   testWidgets('a song that can’t be saved: Save is off and Enter does nothing', (tester) async {
     for (final (extension, message) in [
-      ('wma', 'This song is a WMA file, so it can’t be saved.'),
+      ('wma', 'WMA songs can’t be saved as a new file.'),
+      ('m4a', 'M4A songs can’t be saved as a new file.'),
       ('flac', 'This song can’t be saved as a new file.'),
     ]) {
       final stage = SheetStage(
@@ -245,6 +246,14 @@ void main() {
       expect(find.text(message), findsOneWidget);
       expect(stage.files.starts, isEmpty);
     }
+  });
+
+  testWidgets('the keyboard is closed before the folder picker opens', (tester) async {
+    final stage = SheetStage(tester);
+    await stage.show((_) => form(paperLanterns()));
+    expect(tester.testTextInput.isVisible, isTrue);
+    await stage.tap('Music/Suzu');
+    expect(tester.testTextInput.isVisible, isFalse);
   });
 
   testWidgets('Android 9: Save is off until a folder is chosen', (tester) async {

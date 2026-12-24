@@ -11513,7 +11513,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String songFileKindNotSupported(String type) {
-    return 'This song is a $type file, so it can’t be saved.';
+    return '$type songs can’t be saved as a new file.';
   }
 
   @override

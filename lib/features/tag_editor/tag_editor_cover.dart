@@ -46,11 +46,19 @@ class TagCoverSection extends ConsumerWidget {
       NewCover() => _CoverChoice.newImage,
       RemovedCover() => _CoverChoice.remove,
     };
-    void pick(_CoverChoice choice) => switch (choice) {
-      _CoverChoice.keep => viewModel.keepCover(),
-      _CoverChoice.newImage => viewModel.pickCover(),
-      _CoverChoice.remove => viewModel.removeCover(),
-    };
+    void pick(_CoverChoice choice) {
+      // An iPhone brings the keyboard back after its picker, over whatever is there then.
+      FocusManager.instance.primaryFocus?.unfocus();
+      switch (choice) {
+        case _CoverChoice.keep:
+          viewModel.keepCover();
+        case _CoverChoice.newImage:
+          viewModel.pickCover();
+        case _CoverChoice.remove:
+          viewModel.removeCover();
+      }
+    }
+
     Widget option(
       _CoverChoice choice, {
       required IconData icon,

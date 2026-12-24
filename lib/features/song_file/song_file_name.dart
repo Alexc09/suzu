@@ -97,7 +97,7 @@ class SongFileNameRules {
   String fileNameOf(String name) => '$name.$extension';
 
   /// "Powder Snow (Edited)", or with the first free number: "Powder Snow (Edited 2)". A title
-  /// without any usable sign gives "(Edited)".
+  /// without any usable sign gives "(Edited)", and "Powder Snow (Edited)" itself "Powder Snow (Edited 2)".
   String startName(String title) {
     final usable = title
         .replaceAll(_forbidden, ' ')
@@ -107,14 +107,14 @@ class SongFileNameRules {
         .take(songFileTitleMaxCharacters)
         .string
         .trimRight();
-    return _firstFree(usable, _edited, from: 1);
+    return _endOfEdited.hasMatch(usable)
+        ? freeNameAfter(usable)
+        : _firstFree(usable, _edited, from: 1);
   }
 
   /// The next free name after [name]: "(Edited 2)" after "(Edited)", else "… 2".
   String freeNameAfter(String name) {
-    final edited = RegExp(
-      '^(?:(.*) )?\\(${RegExp.escape(editedWord)}(?: (\\d{1,9}))?\\)\$',
-    ).firstMatch(name);
+    final edited = _endOfEdited.firstMatch(name);
     if (edited == null) return _firstFree(name, (number) => '$number', from: 2);
     final number = int.parse(edited[2] ?? '1');
     return _firstFree(edited[1] ?? '', _edited, from: number + 1);
@@ -133,6 +133,9 @@ class SongFileNameRules {
     }
     return null;
   }
+
+  RegExp get _endOfEdited =>
+      RegExp('^(?:(.*) )?\\(${RegExp.escape(editedWord)}(?: (\\d{1,9}))?\\)\$');
 
   String _edited(int number) => number == 1 ? '($editedWord)' : '($editedWord $number)';
 

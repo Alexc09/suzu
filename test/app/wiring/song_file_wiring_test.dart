@@ -39,7 +39,7 @@ void main() {
     const slowed = SpeedPitch(speed: 0.85, pitchSemitones: 0, pitchFollowsSpeed: true);
     expect(
       heardWords(l10n, summary(pickedId: 'slowed'), slowed),
-      'Slowed + reverb · speed 0.85× · pitch −2.8 st',
+      'Slowed + reverb · speed 0.85× · pitch −2.8\u00A0st',
     );
     expect(
       heardWords(l10n, summary(startedFromId: 'nightcore'), normal),
@@ -50,7 +50,7 @@ void main() {
       '4 effects',
     );
     expect(heardWords(l10n, summary(), normal), l10n.effectsReverb);
-    expect(heardWords(l10n, summary(isOn: false), slowed), 'speed 0.85× · pitch −2.8 st');
+    expect(heardWords(l10n, summary(isOn: false), slowed), 'speed 0.85× · pitch −2.8\u00A0st');
     expect(heardWords(l10n, summary(isOn: false), normal), isEmpty);
   });
 

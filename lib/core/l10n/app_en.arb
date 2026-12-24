@@ -4384,7 +4384,7 @@
   "@songFileChooseFolderNote": {"description": "Under songFileChooseFolder."},
   "songFileOtherSave": "Another song is being saved. You can save this one when it’s done.",
   "@songFileOtherSave": {"description": "Sheet Save as a song file: why Save can’t be tapped."},
-  "songFileKindNotSupported": "This song is a {type} file, so it can’t be saved.",
+  "songFileKindNotSupported": "{type} songs can’t be saved as a new file.",
   "@songFileKindNotSupported": {"description": "Sheet Save as a song file: why Save can’t be tapped. type is the file’s ending in capitals.", "placeholders": {"type": {"type": "String"}}},
   "songFileSongNotSupported": "This song can’t be saved as a new file.",
   "@songFileSongNotSupported": {"description": "Sheet Save as a song file: why Save can’t be tapped, for a song whose type can be saved but whose sound can’t."},

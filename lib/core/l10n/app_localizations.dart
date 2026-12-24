@@ -15743,7 +15743,7 @@ abstract class AppLocalizations {
   /// Sheet Save as a song file: why Save can’t be tapped. type is the file’s ending in capitals.
   ///
   /// In en, this message translates to:
-  /// **'This song is a {type} file, so it can’t be saved.'**
+  /// **'{type} songs can’t be saved as a new file.'**
   String songFileKindNotSupported(String type);
 
   /// Sheet Save as a song file: why Save can’t be tapped, for a song whose type can be saved but whose sound can’t.

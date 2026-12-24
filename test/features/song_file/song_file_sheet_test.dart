@@ -107,6 +107,18 @@ void main() {
 
   for (final state in states) {
     for (final variant in themeVariants) {
+      testWidgets('no keyboard hides why a song can’t be saved', (tester) async {
+        for (final (problem, hasKeyboard) in [
+          (null, true),
+          (SongFileProblem.notSupported, false),
+        ]) {
+          final stage = SheetStage(tester, plan: planOf(problem: problem));
+          await tester.pumpWidget(const SizedBox());
+          await stage.show((_) => sheet());
+          expect(tester.testTextInput.isVisible, hasKeyboard);
+        }
+      });
+
       testWidgets('${state.name}, ${variant.name}', (tester) async {
         final stage = SheetStage(tester);
         await stage.show(

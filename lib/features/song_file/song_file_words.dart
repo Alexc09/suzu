@@ -19,7 +19,7 @@ class SongFileWords {
   static const double _smallestMegabytes = 0.1;
 
   /// The types a song can be saved in.
-  static const Set<String> _types = {'mp3', 'm4a', 'flac', 'wav', 'ogg', 'opus'};
+  static const Set<String> _types = {'mp3', 'flac', 'wav'};
 
   /// "3.1 MB", "14 MB", "21.4 GB".
   String size(int bytes) {

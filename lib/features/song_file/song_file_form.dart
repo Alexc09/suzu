@@ -119,7 +119,11 @@ class SongFileFormView extends StatelessWidget {
           spokenTitle: spoken,
           subtitle: note,
           trailing: Icon(AppIcons.chevronRight, color: context.colors.onSurfaceVariant),
-          onTap: model.pickFolder,
+          onTap: () {
+            // An iPhone brings the keyboard back after its folder picker, over whatever is there then.
+            FocusManager.instance.primaryFocus?.unfocus();
+            model.pickFolder();
+          },
         ),
       ),
     );
