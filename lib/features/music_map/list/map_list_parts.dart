@@ -72,9 +72,9 @@ class MapListHeading extends StatelessWidget {
           ),
           const SizedBox(width: _gap),
           Expanded(
-            child: Semantics(
-              header: true,
-              child: MergeSemantics(
+            child: MergeSemantics(
+              child: Semantics(
+                header: true,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
