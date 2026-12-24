@@ -661,6 +661,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get stylesBeforeStartedText =>
+      'The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. The first ones show here soon.';
+
+  @override
   String get stylesBeforeCheck => 'Songs, albums, artists and folders work as normal.';
 
   @override

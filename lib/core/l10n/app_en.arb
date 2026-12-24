@@ -221,6 +221,8 @@
   "stylesBeforeTitle": "Styles show up after analysis",
   "stylesBeforeText": "The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. It has not started yet: {total, plural, =1{0 of 1 song} other{0 of {total} songs}} so far.",
   "@stylesBeforeText": { "placeholders": { "total": { "type": "int" } } },
+  "stylesBeforeStartedText": "The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. The first ones show here soon.",
+  "@stylesBeforeStartedText": { "description": "In place of stylesBeforeText while the first songs are being analysed or wait for charging; the card above counts them." },
   "stylesBeforeCheck": "Songs, albums, artists and folders work as normal.",
   "stylesMoveUp": "Move up",
   "stylesMoveDown": "Move down",

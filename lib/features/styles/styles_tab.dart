@@ -85,32 +85,37 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
     };
   }
 
-  Widget _beforeAnalysis(AppLocalizations l10n, StylesState state) => SliverToBoxAdapter(
-    child: Column(
-      children: [
-        const StylesAnalysisCard(),
-        const SizedBox(height: _TabSizes.emptyTop),
-        EmptyState(
-          icon: AppIcons.graphicEq,
-          title: l10n.stylesBeforeTitle,
-          message: l10n.stylesBeforeText(state.songCount),
-          actions: [
-            // "Not now" at setup, or paused in Settings. The card above has its own button.
-            if (ref.watch(analysisProgressProvider).value case AnalysisProgress(
-              activity: AnalysisActivity.notRunning,
-              :final isPausedByUser,
-            ))
-              PillButton(
-                label: l10n.analysisStartNow,
-                style: PillButtonStyle.tonal,
-                onPressed: () => unawaited(_startAnalysis(isPaused: isPausedByUser)),
-              ),
-          ],
-        ),
-        _BeforeNote(text: l10n.stylesBeforeCheck),
-      ],
-    ),
-  );
+  Widget _beforeAnalysis(AppLocalizations l10n, StylesState state) {
+    final progress = ref.watch(analysisProgressProvider).value;
+    // Results are saved several songs at a time, so the card above can count songs already.
+    final hasStarted = progress != null && (progress.isActive || progress.analysedCount > 0);
+    return SliverToBoxAdapter(
+      child: Column(
+        children: [
+          const StylesAnalysisCard(),
+          const SizedBox(height: _TabSizes.emptyTop),
+          EmptyState(
+            icon: AppIcons.graphicEq,
+            title: l10n.stylesBeforeTitle,
+            message: hasStarted
+                ? l10n.stylesBeforeStartedText
+                : l10n.stylesBeforeText(state.songCount),
+            actions: [
+              // "Not now" at setup, or paused in Settings. The card has its own button.
+              if (progress?.activity == AnalysisActivity.notRunning)
+                PillButton(
+                  label: l10n.analysisStartNow,
+                  style: PillButtonStyle.tonal,
+                  onPressed: () =>
+                      unawaited(_startAnalysis(isPaused: progress?.isPausedByUser ?? false)),
+                ),
+            ],
+          ),
+          _BeforeNote(text: l10n.stylesBeforeCheck),
+        ],
+      ),
+    );
+  }
 
   /// As "Start" and "Resume" in Settings › AI features do.
   Future<void> _startAnalysis({required bool isPaused}) async {

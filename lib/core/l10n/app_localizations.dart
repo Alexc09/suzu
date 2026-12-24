@@ -998,6 +998,12 @@ abstract class AppLocalizations {
   /// **'The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. It has not started yet: {total, plural, =1{0 of 1 song} other{0 of {total} songs}} so far.'**
   String stylesBeforeText(int total);
 
+  /// In place of stylesBeforeText while the first songs are being analysed or wait for charging; the card above counts them.
+  ///
+  /// In en, this message translates to:
+  /// **'The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. The first ones show here soon.'**
+  String get stylesBeforeStartedText;
+
   /// No description provided for @stylesBeforeCheck.
   ///
   /// In en, this message translates to:

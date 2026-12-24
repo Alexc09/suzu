@@ -538,6 +538,7 @@ void main() {
       await tester.pumpWidget(app(stylesTab));
       await settle(tester);
       expect(find.text('Styles show up after analysis'), findsOneWidget);
+      expect(find.textContaining('It has not started yet'), findsOneWidget);
       await tester.tap(find.text('Start now'));
       await tester.pump(const Duration(seconds: 1));
       expect(analysis.calls, [call]);
@@ -546,6 +547,8 @@ void main() {
       analysis.progress = runningProgress(0, 1);
       await settle(tester);
       expect(find.text('Start now'), findsNothing);
+      expect(find.textContaining('It has not started yet'), findsNothing);
+      expect(find.textContaining('The first ones show here soon.'), findsOneWidget);
     });
   }
 
