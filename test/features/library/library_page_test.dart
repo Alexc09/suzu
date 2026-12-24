@@ -87,7 +87,7 @@ void main() {
           brightness: variant.brightness,
           textScale: variant.textScale,
           actions: LibrarySongActions(
-            playSongs: (ids, {startIndex = 0, shuffle = false, listName, source}) =>
+            playSongs: (ids, {startIndex = 0, shuffle = false, listName, source, listKey}) =>
                 played.add((ids, startIndex)),
           ),
         ),
@@ -376,7 +376,7 @@ void main() {
             int? listId,
             String? listKey,
           }) async => shuffled.add('$ids $listName whole:$isWholeLibrary options:$withOptions'),
-      playSongs: (ids, {startIndex = 0, listName, source}) =>
+      playSongs: (ids, {startIndex = 0, listName, source, listKey}) =>
           shuffled.add('play $ids from $startIndex in $listName'),
     );
 

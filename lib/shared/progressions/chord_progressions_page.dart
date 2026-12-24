@@ -39,6 +39,10 @@ class ChordProgressionsPage extends ConsumerWidget {
     int? songCountOf(String id) =>
         library != null && library.isCounted(id) ? songCounts[id] ?? 0 : null;
 
+    final openSongs = ref.watch(openProgressionSongsProvider);
+    VoidCallback? onTapOf(String id) =>
+        openSongs != null && (songCountOf(id) ?? 0) > 0 ? () => openSongs(context, id) : null;
+
     ProgressionEntry entryOf(KnownProgression progression) => ProgressionEntry(
       name: progression.hasUsualName ? l10n.chordProgressionName(progression.name) : null,
       numbers: progression.numbers.split('-'),
@@ -47,6 +51,7 @@ class ChordProgressionsPage extends ConsumerWidget {
       minorNumbers: minorNumbersOf([
         for (final step in progression.steps) step.semitones,
       ], id: progression.name),
+      onTap: onTapOf(progression.name),
     );
 
     return PageScaffold(
@@ -76,6 +81,7 @@ class ChordProgressionsPage extends ConsumerWidget {
                     minorNumbers: minorNumbersOf([
                       for (final step in progression.steps) step.step.semitones,
                     ]),
+                    onTap: onTapOf(progression.id),
                     onEdit: () => openOwnProgressionEditor(context, edited: progression),
                   ),
               ],

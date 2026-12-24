@@ -246,4 +246,21 @@ void main() {
       ids[0]: {'turnaround'},
     });
   });
+
+  test('the songs of a progression are those that its count counts', () {
+    const library = LibraryProgressions(
+      namesBySongId: {
+        1: {'axis', 'turnaround'},
+        2: {},
+        3: {'axis'},
+      },
+      waitingSongIds: {3, 4},
+    );
+    expect(library.songIdsWith('axis'), [1, 3]);
+    expect(library.songIdsWith('turnaround'), [1]);
+    expect(library.songIdsWith('lament'), isEmpty);
+    for (final MapEntry(key: id, value: count) in library.songCountsByName.entries) {
+      expect(library.songIdsWith(id), hasLength(count));
+    }
+  });
 }

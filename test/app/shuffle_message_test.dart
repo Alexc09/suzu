@@ -35,6 +35,7 @@ void main() {
     ListSource.language: 'Shuffling 6 songs sung in Late night',
     ListSource.mood: 'Shuffling 6 songs tagged “Late night”',
     ListSource.instrument: 'Shuffling 6 songs with late night',
+    ListSource.progression: 'Shuffling 6 songs with the chord progression “Late night”',
     ListSource.favourites: 'Shuffling 6 songs from Favourites',
     ListSource.search: 'Shuffling 6 songs from your search results',
     ListSource.recentlyPlayed: 'Shuffling 6 songs from Recently played',

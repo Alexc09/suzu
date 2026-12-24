@@ -12,6 +12,7 @@ import 'package:music_player/data/chords/own_progression.dart';
 import 'package:music_player/data/chords/own_progressions_repository.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/platform/models.dart' show ChordModel;
+import 'package:music_player/shared/progressions/open_progressions.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/chords/library_progressions_kit.dart';
@@ -125,16 +126,21 @@ const sampleSongCounts = {
   'loop-1-3-6m-4': 2,
 };
 
+void _openNothing(BuildContext context, String id) {}
+
 Widget progressionsApp(
   Widget page, {
+  Key? key,
   required FakeOwnProgressions own,
   LibraryProgressions? library,
   LibraryProgressionsRepository? counter,
   bool hasFailed = false,
+  void Function(BuildContext context, String id)? openSongs = _openNothing,
   Brightness brightness = Brightness.light,
   double textScale = 1,
   TextDirection? textDirection,
 }) => ProviderScope(
+  key: key,
   overrides: [
     knownProgressionsProvider.overrideWithValue(realKnownProgressions),
     ownProgressionsRepositoryProvider.overrideWithValue(own),
@@ -146,6 +152,7 @@ Widget progressionsApp(
       (ref) => Stream.value(_withOwn(library ?? libraryOf(sampleSongCounts), own.all)),
     ),
     hasProgressionsFailedProvider.overrideWithValue(hasFailed),
+    openProgressionSongsProvider.overrideWithValue(openSongs),
     if (counter != null) libraryProgressionsRepositoryProvider.overrideWithValue(counter),
   ],
   child: themedApp(
