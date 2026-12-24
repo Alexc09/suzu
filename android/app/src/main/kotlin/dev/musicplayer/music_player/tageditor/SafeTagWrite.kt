@@ -74,7 +74,7 @@ class SafeTagWrite(
         } catch (e: IOException) {
             return TagFileProblem.READ_FAILED
         }
-        val before = writer.read(work) ?: return TagFileProblem.READ_FAILED
+        val before = readBeforeWrite(work) ?: return TagFileProblem.READ_FAILED
         val androidLengthBeforeMs = androidReader.audioTrackLengthMs(original)
         if (!writer.write(work, TagFileRules.merged(before.properties, edits), pictures)) {
             return TagFileProblem.WRITE_FAILED
@@ -88,4 +88,7 @@ class SafeTagWrite(
             TagFileProblem.VERIFY_FAILED
         }
     }
+
+    /** A function of its own, so that nothing holds the old pictures while the new ones are written and read. */
+    private fun readBeforeWrite(work: File): TagsBeforeWrite? = writer.read(work)?.let(::TagsBeforeWrite)
 }
