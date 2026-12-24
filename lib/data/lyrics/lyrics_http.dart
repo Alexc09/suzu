@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 /// An answer from the lyrics server.
 class LyricsHttpResponse {
@@ -83,16 +84,31 @@ class IoLyricsHttp implements LyricsHttp {
     final request = await _client.getUrl(uri);
     headers.forEach(request.headers.set);
     final response = await request.close();
-    final body = await response.transform(const Utf8Decoder(allowMalformed: true)).join();
     return LyricsHttpResponse(
       statusCode: response.statusCode,
-      body: body,
+      body: await readLyricsBody(response),
       retryAfterSec: int.tryParse(response.headers.value(HttpHeaders.retryAfterHeader) ?? ''),
     );
   }
 
   @override
   void close() => _client.close(force: true);
+}
+
+/// Far more than any lyrics answer needs; a larger one must not fill the memory.
+const maxLyricsBodyBytes = 2 * 1024 * 1024;
+
+/// The text of an answer's [bytes]. Throws [LyricsHttpException], and stops listening, once they
+/// are more than [maxLyricsBodyBytes].
+Future<String> readLyricsBody(Stream<List<int>> bytes) async {
+  final body = BytesBuilder(copy: false);
+  await for (final chunk in bytes) {
+    body.add(chunk);
+    if (body.length > maxLyricsBodyBytes) {
+      throw const LyricsHttpException(LyricsHttpFailure.unreachable, 'the answer is too large');
+    }
+  }
+  return utf8.decode(body.takeBytes(), allowMalformed: true);
 }
 
 /// Linux/Android `ENETUNREACH`, and the same error on Apple systems (for tests on a Mac).
