@@ -14912,6 +14912,132 @@ abstract class AppLocalizations {
   /// **'Walk between neighbourhoods'**
   String get mapWalkButton;
 
+  /// Sheet of mapWalkButton, under its title.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap neighbourhoods in the order you want to visit. You can go back to one later.'**
+  String get mapWalkIntro;
+
+  /// No description provided for @mapWalkNoStops.
+  ///
+  /// In en, this message translates to:
+  /// **'No stops yet. Tap a neighbourhood below.'**
+  String get mapWalkNoStops;
+
+  /// The same sheet: under the stops chosen so far.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Add 2 stops or more.} =1{1 stop. Add one more to start.} other{{count} stops.}}'**
+  String mapWalkStopCount(int count);
+
+  /// In place of mapWalkStopCount when no more stops fit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} stops. That is the most a walk can have.'**
+  String mapWalkMostStops(int count);
+
+  /// Screen reader: the stops chosen so far.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops in order'**
+  String get mapWalkStopsLabel;
+
+  /// Screen reader: the × on a stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove stop {number}, {kind}'**
+  String mapWalkRemoveStop(int number, String kind);
+
+  /// Screen reader: the neighbourhoods to choose from.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbourhoods: tap to add a stop'**
+  String get mapWalkPlacesLabel;
+
+  /// Screen reader: a neighbourhood to choose. {songs} is mapSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {kind}, {songs}'**
+  String mapWalkAddStop(String kind, String songs);
+
+  /// Screen reader: a neighbourhood that can't be chosen twice in a row.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {kind} (it is the last stop already)'**
+  String mapWalkAddLastStop(String kind);
+
+  /// No description provided for @mapWalkCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get mapWalkCancel;
+
+  /// Button of the sheet: makes the walk over the chosen stops.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the walk'**
+  String get mapWalkStart;
+
+  /// Card under the town while a walk shows. {songs} is mapSongs; there are always 2 stops or more.
+  ///
+  /// In en, this message translates to:
+  /// **'{songs} along your walk · {count} stops'**
+  String mapWalkCardTitle(String songs, int count);
+
+  /// The same card, second line. {time} is playlistsMinutes or playlistsHoursMinutes; {route} is made with mapWalkRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {route}'**
+  String mapWalkCardMeta(String time, String route);
+
+  /// Two stops of a walk. Longer walks put it into itself; “…” stands for stops left out.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} → {to}'**
+  String mapWalkRoute(String from, String to);
+
+  /// Screen reader and tooltip: the × of the walk's card.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the walk'**
+  String get mapWalkClear;
+
+  /// No description provided for @mapWalkSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as playlist'**
+  String get mapWalkSave;
+
+  /// New playlist sheet opened by mapWalkSave. {songs} is mapSongs; there are always 2 songs or more.
+  ///
+  /// In en, this message translates to:
+  /// **'The {songs} along your walk go in, in the same order.'**
+  String mapWalkSaveSubtitle(String songs);
+
+  /// Suggested name of the playlist made by mapWalkSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk from {from} to {to}'**
+  String mapWalkName(String from, String to);
+
+  /// The same for a walk that ends where it began.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk from {from} and back'**
+  String mapWalkNameBack(String from);
+
+  /// mapWalkName or mapWalkNameBack when a playlist has that name already.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} {number}'**
+  String mapWalkNameNumbered(String name, int number);
+
+  /// Message with Undo after mapWalkClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk cleared'**
+  String get mapWalkCleared;
+
   /// No description provided for @mapShowAsList.
   ///
   /// In en, this message translates to:

@@ -267,12 +267,23 @@ void main() {
       }
     });
 
-    test('an unknown neighbourhood and a walk show their names but do not open', () async {
+    test('a walk over the music map opens the map on Home, with the AI features', () async {
+      for (final isAiOn in [true, false]) {
+        await follow(isAiOn: isAiOn);
+        await play('Your walk on the map', ListSource.mapWalk, key: 'Pop---J-pop|Jazz');
+        await pumpEventQueue();
+        expect(shown().canOpenList, isAiOn);
+        expect(page()?.tab, isAiOn ? MainTab.home : null);
+        expect(page()?.route().settings.arguments, isAiOn ? musicMapPlace : null);
+      }
+    });
+
+    test('an unknown neighbourhood and an unknown walk show their names but do not open', () async {
       await follow();
       for (final (name, source, key) in [
         ('Music map · Polka', ListSource.mapKind, 'polkaTown'),
         ('Music map', ListSource.mapKind, null),
-        ('Your walk on the map', ListSource.mapWalk, 'Classical,Pop'),
+        ('Your walk on the map', ListSource.mapWalk, 'polkaTown|Pop'),
       ]) {
         await play(name, source, key: key);
         await pumpEventQueue();

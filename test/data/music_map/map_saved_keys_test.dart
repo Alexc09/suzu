@@ -61,4 +61,60 @@ void main() {
     expect(savedWalkStops('${_rock.name}|polkaTown|${_rock.name}', whole), [_rock]);
     expect(savedWalkStops('', whole), isEmpty);
   });
+
+  test('a key of two known places is of a walk', () {
+    expect(isWalkKey('Classical|Pop'), isTrue);
+    for (final key in ['Classical', 'Classical|polkaTown', '', null]) {
+      expect(isWalkKey(key), isFalse, reason: '$key');
+    }
+  });
+
+  group('a saved walk with its songs', () {
+    final map = MusicMap(
+      songIdsByKind: {
+        const MapKind('Classical'): const [1, 2, 3, 4],
+        const MapKind('Pop'): const [11, 12, 13],
+        _rock: const [21, 22],
+        _metal: const [31, 32],
+      },
+      notYetSongIds: const [],
+      mixSongIds: const [],
+    );
+    String? read(String key, List<int> songIds) => savedWalk(
+      key,
+      songIds,
+      map,
+    )?.stops.map((stop) => '${stop.kind.name} ${stop.songIds.join(' ')}').join(', ');
+
+    test('each song is at the stop it was saved with, also on a second visit', () {
+      expect(
+        read('Classical|Pop|Classical', [1, 2, 11, 12, 3]),
+        'Classical 1 2, Pop 11 12, Classical 3',
+      );
+    });
+
+    test('a song that moved on the map since does not end its stop, nor take one away', () {
+      // 21 is now where the walk went next, and 99 is on the map no more.
+      expect(
+        read('Classical|Rock|Pop', [1, 21, 99, 2, 3, 22, 11]),
+        'Classical 1 21 99 2 3, Rock 22, Pop 11',
+      );
+      // The middle stop's only song is now in Classical.
+      expect(read('Classical|Pop|Classical', [1, 2, 3])!.split(', ').map((s) => s.split(' ')[0]), [
+        'Classical',
+        'Pop',
+        'Classical',
+      ]);
+    });
+
+    test('a style without a place now is its genre, and may join the stop beside it', () {
+      expect(read('Rock---Punk|Rock|Classical', [21, 22, 1]), 'Rock 21 22, Classical 1');
+    });
+
+    test('a place without songs now is no stop; one stop is no walk', () {
+      expect(read('Classical|Electronic|Pop', [1, 2, 11]), 'Classical 1 2, Pop 11');
+      expect(read('Classical|Electronic', [1, 2]), isNull);
+      expect(read('Classical|Pop', []), isNull);
+    });
+  });
 }

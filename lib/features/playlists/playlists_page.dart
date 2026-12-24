@@ -18,7 +18,7 @@ import '../../core/shuffle/list_source.dart';
 import '../../data/smart_playlist_providers.dart';
 import 'import/playlist_import_flow.dart';
 import 'import/playlist_import_view_model.dart';
-import 'playlist_length.dart';
+import '../../shared/song_lists/playlist_length.dart';
 import 'playlist_menu.dart';
 import 'playlist_name_sheet.dart';
 import 'playlist_names.dart';

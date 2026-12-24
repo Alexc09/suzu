@@ -10,7 +10,7 @@ import '../../shared/song_lists/library_tags.dart';
 import '../../shared/song_lists/song_filter_scope.dart';
 import '../../shared/song_lists/sort_sheet.dart';
 import 'order/playlist_order.dart';
-import 'playlist_length.dart';
+import '../../shared/song_lists/playlist_length.dart';
 import 'playlist_view_model.dart';
 import 'smart/smart_playlist_data.dart';
 

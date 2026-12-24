@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/music_map/map_kind.dart';
+import '../../data/music_map/map_walk.dart';
 import '../../data/queries/library_song.dart';
 
 /// What the music map needs from other features, filled in by the app.
@@ -16,6 +17,16 @@ abstract interface class MusicMapHost {
   /// Plays the song [songId] of the neighbourhood [kind], then songs that sound like it, also from
   /// other neighbourhoods. "Playing from" leads back to [kind].
   void playSong(MapKind kind, int songId);
+
+  /// Plays [walk] from its first song. "Playing from" leads back to it.
+  void playWalk(MapWalk walk);
+
+  /// All songs of the walk saved as [listKey] (`MapWalk.listKey`), in order. Null when it is not the
+  /// list that plays now.
+  List<int>? songIdsOfPlayingWalk(String listKey);
+
+  /// Asks for a name and saves the songs of [walk] as a playlist, with Undo. [context] is the map's.
+  Future<void> saveWalkAsPlaylist(BuildContext context, MapWalk walk);
 
   /// Plays the songs under "Not on the map yet".
   void playNotOnMap(List<int> songIds, {required int startIndex});
@@ -39,6 +50,15 @@ class UnwiredMusicMapHost implements MusicMapHost {
 
   @override
   void playSong(MapKind kind, int songId) => _fail();
+
+  @override
+  void playWalk(MapWalk walk) => _fail();
+
+  @override
+  List<int>? songIdsOfPlayingWalk(String listKey) => _fail();
+
+  @override
+  Future<void> saveWalkAsPlaylist(BuildContext context, MapWalk walk) async => _fail();
 
   @override
   void playNotOnMap(List<int> songIds, {required int startIndex}) => _fail();
