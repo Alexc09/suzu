@@ -12,7 +12,7 @@ import java.io.File
  * so it always gets a detached duplicate. It picks the file format from the descriptor's file
  * name, so work copies keep the song's own extension. Pictures go through TagLib's PICTURE
  * property, which covers MP3 (APIC), M4A (`covr`), FLAC and Ogg/Opus (PICTURE blocks), except
- * removing every cover from an MP4, which [Mp4CoverRemover] does.
+ * removing every cover from an MP4, which [Mp4CoverRemover] does. [Id3Comments] saves the texts of an MP3.
  */
 class TagLibTagWriter : TagWriter {
     override fun read(file: File): FileTagSnapshot? =
@@ -29,9 +29,12 @@ class TagLibTagWriter : TagWriter {
 
     override fun write(file: File, properties: Map<String, List<String>>, pictures: List<CoverPicture>?): Boolean =
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_WRITE).use { pfd ->
-            val map = HashMap<String, Array<String>>()
-            for ((key, values) in properties) map[key] = values.toTypedArray()
-            if (!TagLib.savePropertyMap(pfd.dup().detachFd(), map)) return false
+            val isSaved = if (TagFileRules.isMp3(file.name)) {
+                Id3Comments.save(properties, write = { saveTexts(pfd, it) }, readComments = { readComments(pfd) })
+            } else {
+                saveTexts(pfd, properties)
+            }
+            if (!isSaved) return false
             when {
                 pictures == null -> true
                 // TagLib would write an empty `covr` box, which stops Android playing the file.
@@ -39,6 +42,12 @@ class TagLibTagWriter : TagWriter {
                 else -> TagLib.savePictures(pfd.dup().detachFd(), pictures.map(::pictureOf).toTypedArray())
             }
         }
+
+    private fun saveTexts(pfd: ParcelFileDescriptor, properties: Map<String, List<String>>): Boolean =
+        TagLib.savePropertyMap(pfd.dup().detachFd(), properties.mapValuesTo(HashMap()) { it.value.toTypedArray() })
+
+    private fun readComments(pfd: ParcelFileDescriptor): List<String> =
+        TagLib.getMetadata(pfd.dup().detachFd(), false)?.propertyMap?.get("COMMENT").orEmpty().toList()
 
     /** The editable tags and the number of pictures of a song read in place (no copy). */
     fun readEditable(pfd: ParcelFileDescriptor): EditableTags? {
