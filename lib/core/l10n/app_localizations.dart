@@ -14840,41 +14840,41 @@ abstract class AppLocalizations {
   /// **'{style} ({genre})'**
   String mapKindStyleOfGenre(String style, String genre);
 
-  /// Music map: name of the neighbourhood of the genre Brass & Military.
+  /// The genre Brass & Military of the song analysis, everywhere in the app. No other genre may have the same name.
   ///
   /// In en, this message translates to:
   /// **'Brass and marches'**
-  String get mapKindBrass;
+  String get genreBrass;
 
-  /// Music map: name of the neighbourhood of the genre Children's.
+  /// The genre Children's of the song analysis, everywhere in the app. No other genre may have the same name.
   ///
   /// In en, this message translates to:
   /// **'Children’s music'**
-  String get mapKindChildren;
+  String get genreChildren;
 
-  /// Music map: name of the neighbourhood of the genre Folk, World, & Country.
+  /// The genre Folk, World, & Country of the song analysis, everywhere in the app. No other genre may have the same name.
   ///
   /// In en, this message translates to:
   /// **'Folk, world and country'**
-  String get mapKindFolk;
+  String get genreFolk;
 
-  /// Music map: name of the neighbourhood of the genre Funk / Soul.
+  /// The genre Funk / Soul of the song analysis, everywhere in the app. No other genre may have the same name.
   ///
   /// In en, this message translates to:
   /// **'Funk and soul'**
-  String get mapKindFunk;
+  String get genreFunk;
 
-  /// Music map: name of the neighbourhood of the genre Hip Hop.
+  /// The genre Hip Hop of the song analysis, everywhere in the app. No other genre may have the same name.
   ///
   /// In en, this message translates to:
   /// **'Hip hop'**
-  String get mapKindHipHop;
+  String get genreHipHop;
 
-  /// Music map: name of the neighbourhood of the genre Stage & Screen.
+  /// The genre Stage & Screen of the song analysis, everywhere in the app. No other genre may have the same name.
   ///
   /// In en, this message translates to:
   /// **'Film, games and stage'**
-  String get mapKindStage;
+  String get genreStage;
 
   /// Music map: under the name of a style's neighbourhood, after its number of songs: the genre of the style.
   ///

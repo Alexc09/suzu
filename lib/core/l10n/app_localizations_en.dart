@@ -10849,22 +10849,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get mapKindBrass => 'Brass and marches';
+  String get genreBrass => 'Brass and marches';
 
   @override
-  String get mapKindChildren => 'Children’s music';
+  String get genreChildren => 'Children’s music';
 
   @override
-  String get mapKindFolk => 'Folk, world and country';
+  String get genreFolk => 'Folk, world and country';
 
   @override
-  String get mapKindFunk => 'Funk and soul';
+  String get genreFunk => 'Funk and soul';
 
   @override
-  String get mapKindHipHop => 'Hip hop';
+  String get genreHipHop => 'Hip hop';
 
   @override
-  String get mapKindStage => 'Film, games and stage';
+  String get genreStage => 'Film, games and stage';
 
   @override
   String mapKindLineStyle(String genre) {

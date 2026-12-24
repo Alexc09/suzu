@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/genre_name.dart';
 import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/logic/search.dart';
@@ -60,7 +61,7 @@ Options<T> _capped<T>(List<T> all) =>
 /// Style choices for [query] (spec §4.12): with nothing typed, the AI's
 /// guesses then the biggest styles; with text, the app's one search rule
 /// (spec §0) over every style the AI knows. A style under two groups is one choice.
-Options<StyleOption> styleOptions(WrongTagData data, String query) {
+Options<StyleOption> styleOptions(WrongTagData data, String query, AppLocalizations l10n) {
   final scoreByStyle = {
     for (final guess in data.styleGuesses) styleIdentity(guess.label): guess.score,
   };
@@ -93,6 +94,7 @@ Options<StyleOption> styleOptions(WrongTagData data, String query) {
         kind: SearchKind.label,
         key: label,
         text: shortStyleName(label),
+        otherNames: genreSearchNames(l10n, styleGroupName(label)),
         count: songCountOf(label),
       ),
   ]);

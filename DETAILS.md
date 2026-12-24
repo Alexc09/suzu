@@ -132,6 +132,9 @@ the numbers are in `assets/config/tuning.json` under `labels`.
 - **Style.** The 3 best of the 400 styles are saved (`STYLE_COUNT` in `SongAnalyser.kt`). A song counts under a style
   when the style is among its 3 best and its score is at least 0.1. 16 style names exist under two groups, such as
   Disco under Electronic and under Funk / Soul. The app shows each as one style, and every fix covers both.
+  Genres show in plain words everywhere ("Film, games and stage" for Stage & Screen; `genreName` in
+  `lib/core/l10n/genre_name.dart`). Saved labels, rules and backups keep the model's names, and the search boxes for
+  styles find a genre by both.
 - **Voice.** The song "has vocals" when the voice head's best class is `voice`.
 - **Moods.** The six moods each show when the score is at least 0.7. The strongest of relaxed, happy, sad and
   aggressive always shows, even under 0.7. A song that is both Sad and Relaxed shows only Sad, because nearly

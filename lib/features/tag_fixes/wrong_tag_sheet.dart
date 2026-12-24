@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/format/artist_name.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/genre_name.dart';
 import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
@@ -139,7 +140,10 @@ class _GuessBlock extends StatelessWidget {
               for (final guess in data.styleGuesses)
                 AiGuessLine(
                   name: shortStyleName(guess.label),
-                  detail: styleGroupOf(guess.label),
+                  detail: switch (styleGroupName(guess.label)) {
+                    final group? => genreName(l10n, group),
+                    null => null,
+                  },
                   percent: l10n.tagFixPercent(percentOf(guess.score)),
                   isLow: guess.score < minScore,
                 ),

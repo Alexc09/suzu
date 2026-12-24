@@ -103,6 +103,42 @@ void main() {
     }
   });
 
+  test('a genre finds its styles by the shown name and by the old one, after matches by name', () {
+    final l10n = AppLocalizationsEn();
+    const score = SearchBlockKey(SearchBlockKind.style, 'Stage & Screen---Score');
+    const theme = SearchBlockKey(SearchBlockKind.style, 'Stage & Screen---Theme');
+    const filmPop = SearchBlockKey(SearchBlockKind.style, 'Pop---Film Pop');
+    const offers = [
+      SearchLabelOffer(score, 40),
+      SearchLabelOffer(theme, 9),
+      SearchLabelOffer(filmPop, 1),
+      SearchLabelOffer(_japanese, 50),
+    ];
+    for (final (query, expected) in [
+      ('film', [filmPop, score, theme]),
+      ('film, games and stage', [score, theme]),
+      ('Stage & Screen', [score, theme]),
+    ]) {
+      final suggested = searchLabelSuggestions(
+        offers: offers,
+        blocks: const [],
+        query: query,
+        nameOf: l10n.searchBlockName,
+        otherNamesOf: l10n.searchBlockOtherNames,
+      );
+      final listed = searchPickerList(
+        offers: offers,
+        kind: SearchBlockKind.style,
+        picked: const {},
+        query: query,
+        nameOf: l10n.searchBlockName,
+        otherNamesOf: l10n.searchBlockOtherNames,
+      );
+      expect(suggested.map((o) => o.key), expected, reason: query);
+      expect(listed.shown.map((o) => o.key), expected, reason: query);
+    }
+  });
+
   test('moods read right after any other block', () {
     const sad = SearchBlockKey(SearchBlockKind.mood, 'sad');
     const party = SearchBlockKey(SearchBlockKind.mood, 'party');

@@ -104,7 +104,7 @@ void main() {
     test(
       'with nothing typed: the AI guesses first, then the biggest styles, no repeats',
       () {
-        final options = styleOptions(tagData(), '');
+        final options = styleOptions(tagData(), '', l10n);
         expect(
           [for (final o in options.shown) o.label],
           ['Pop---K-pop', 'Electronic---Synth-pop', 'Classical---Ballad'],
@@ -116,18 +116,26 @@ void main() {
     );
 
     test('typing searches every style the AI knows, word starts first', () {
-      final options = styleOptions(tagData(), 'p');
+      final options = styleOptions(tagData(), 'p', l10n);
       // "Punk", "Polka" and "K-pop" all have a word starting with p; most songs first.
       expect([for (final o in options.shown) o.label].first, 'Pop---K-pop');
       expect(options.shown, hasLength(3));
-      expect(styleOptions(tagData(), 'zz').shown, isEmpty);
+      expect(styleOptions(tagData(), 'zz', l10n).shown, isEmpty);
+    });
+
+    test('a genre finds its styles by the shown name and by the old one', () {
+      final data = tagData(knownStyles: ['Stage & Screen---Score', 'Rock---Punk']);
+      for (final typed in ['film, games', 'Stage & Screen']) {
+        final found = styleOptions(data, typed, l10n).shown;
+        expect([for (final o in found) o.label], ['Stage & Screen---Score'], reason: typed);
+      }
     });
 
     test('more than 30 matches are cut, and say so', () {
       final many = [
         for (var i = 0; i < maxChoicesShown + 5; i++) 'Rock---Rock $i',
       ];
-      final options = styleOptions(tagData(knownStyles: many), 'rock');
+      final options = styleOptions(tagData(knownStyles: many), 'rock', l10n);
       expect(options.shown, hasLength(maxChoicesShown));
       expect(options.hasMore, isTrue);
     });

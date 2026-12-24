@@ -1,4 +1,5 @@
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/genre_name.dart';
 import '../../data/logic/labels.dart' show shortStyleName, shownStyleName;
 import '../../data/music_map/map_kind.dart';
 
@@ -76,8 +77,8 @@ const _unclearStyles = {
   'Vocal',
 };
 
-/// The name of a neighbourhood on the map: a style in sentence case, a genre in the map's own plain
-/// words. No two neighbourhoods have the same one.
+/// The name of a neighbourhood on the map: a style in sentence case, a genre in the app's plain
+/// words ([genreName]). No two neighbourhoods have the same one.
 String mapKindName(AppLocalizations l10n, MapKind kind) {
   if (!kind.isStyle) return _genreName(l10n, kind);
   final style = shownStyleName(kind.tag);
@@ -93,13 +94,5 @@ String mapKindName(AppLocalizations l10n, MapKind kind) {
   };
 }
 
-String _genreName(AppLocalizations l10n, MapKind genre) => switch (genre.tag) {
-  'Brass & Military' => l10n.mapKindBrass,
-  "Children's" => l10n.mapKindChildren,
-  'Folk, World, & Country' => l10n.mapKindFolk,
-  'Funk / Soul' => l10n.mapKindFunk,
-  'Hip Hop' => l10n.mapKindHipHop,
-  'Stage & Screen' => l10n.mapKindStage,
-  _ when genre == MapKind.other => l10n.mapKindOther,
-  _ => genre.tag,
-};
+String _genreName(AppLocalizations l10n, MapKind genre) =>
+    genre == MapKind.other ? l10n.mapKindOther : genreName(l10n, genre.tag);
