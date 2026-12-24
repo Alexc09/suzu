@@ -95,7 +95,15 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
   final WalkDrawing _drawn = WalkDrawing();
 
   ({TownScene scene, List<TownSign> signs, TownWalk walk})? _walk;
-  ({Size room, Set<MapKind> kinds, TextScaler scaler, String language, TownScene scene})? _town;
+  ({
+    Size room,
+    Set<MapKind> kinds,
+    Set<MapKind> withSmallSign,
+    TextScaler scaler,
+    String language,
+    TownScene scene,
+  })?
+  _town;
   ({
     TownScene scene,
     List<SignText> texts,
@@ -126,17 +134,19 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
       ..translateByDouble(-place.centre.dx, -place.centre.dy, 0, 1);
   }
 
-  /// The same scene until the room, the words of the signs or the set of neighbourhoods changes, so
-  /// the town stands still while songs join it.
+  /// The same scene until the room, the words of the signs, the set of neighbourhoods or which of them
+  /// have a small sign changes, so the town stands still while songs join it.
   TownScene _sceneIn(Size room, AppLocalizations l10n, SignStyle style) {
     final kinds = widget.map.songIdsByKind.keys.toSet();
+    final withSmallSign = kinds.where(_hasSmallSign).toSet();
     final language = l10n.localeName;
     final town = _town;
     if (town != null &&
         town.room == room &&
         town.scaler == style.scaler &&
         town.language == language &&
-        setEquals(town.kinds, kinds)) {
+        setEquals(town.kinds, kinds) &&
+        setEquals(town.withSmallSign, withSmallSign)) {
       return town.scene;
     }
     final scene = TownScene.of(
@@ -147,6 +157,7 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
             name: mapKindName(l10n, kind),
             songs: widget.map.songIdsOf(kind).length,
             songsWords: l10n.mapSongs,
+            smallWords: l10n.mapSmallSign,
             townWidth: room.width,
             style: style,
           ),
@@ -154,9 +165,18 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
       width: room.width,
       room: room.height,
     );
-    _town = (room: room, kinds: kinds, scaler: style.scaler, language: language, scene: scene);
+    _town = (
+      room: room,
+      kinds: kinds,
+      withSmallSign: withSmallSign,
+      scaler: style.scaler,
+      language: language,
+      scene: scene,
+    );
     return scene;
   }
+
+  bool _hasSmallSign(MapKind kind) => widget.map.songIdsOf(kind).length <= mostSongsOnSmallSign;
 
   @override
   void initState() {
@@ -230,10 +250,13 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
     return (signs: signs, offWalk: offWalk);
   }
 
-  /// A sign may reach out over the grass, where a tap means it too.
+  /// A sign may reach out over the grass, where a tap means it too, also just above or under it.
   void _tap(Offset point, TownScene scene, List<TownSign> signs) {
     final sign = signs.where((sign) => sign.contains(point)).firstOrNull;
-    final kind = sign?.kind ?? scene.kindAt(point);
+    final kind =
+        sign?.kind ??
+        scene.kindAt(point) ??
+        signs.where((sign) => sign.touchArea.contains(point)).firstOrNull?.kind;
     if (kind != null) widget.onVisit(kind);
   }
 
@@ -246,6 +269,7 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
       name: styles.mapSignName.copyWith(color: colors.onSurface),
       songs: styles.mapSignSongs.copyWith(color: colors.onSurfaceVariant),
       numbers: styles.mapSignNumbers.copyWith(color: colors.surface),
+      small: styles.mapSmallSign.copyWith(color: colors.onSurface),
       scaler: MediaQuery.textScalerOf(context),
     );
     final drawing = widget.drawing;
@@ -263,6 +287,9 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
               kind: kind,
               name: mapKindName(l10n, kind),
               songs: l10n.mapSongs(widget.map.songIdsOf(kind).length),
+              small: _hasSmallSign(kind)
+                  ? l10n.mapSmallSign(mapKindName(l10n, kind), widget.map.songIdsOf(kind).length)
+                  : null,
             ),
         ];
         final (:signs, :offWalk) = _signsOn(scene, texts, stops, colors, style, hasWalk: hasWalk);

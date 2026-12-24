@@ -36,6 +36,7 @@ SignStyle signStyle([double textScale = 1]) {
     name: styles.mapSignName,
     songs: styles.mapSignSongs,
     numbers: styles.mapSignNumbers,
+    small: styles.mapSmallSign,
     scaler: TextScaler.linear(textScale),
   );
 }
@@ -60,6 +61,7 @@ TownWithSigns townOf(
           name: name(kind),
           songs: songIds.length,
           songsWords: l10n.mapSongs,
+          smallWords: l10n.mapSmallSign,
           townWidth: room.width,
           style: style,
         ),
@@ -71,7 +73,14 @@ TownWithSigns townOf(
     scene: scene,
     texts: [
       for (final kind in biggestFirst(map))
-        (kind: kind, name: name(kind), songs: l10n.mapSongs(map.songIdsOf(kind).length)),
+        (
+          kind: kind,
+          name: name(kind),
+          songs: l10n.mapSongs(map.songIdsOf(kind).length),
+          small: map.songIdsOf(kind).length <= mostSongsOnSmallSign
+              ? l10n.mapSmallSign(name(kind), map.songIdsOf(kind).length)
+              : null,
+        ),
     ],
     style: style,
     numbers: numbers,

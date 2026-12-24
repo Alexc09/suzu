@@ -2,10 +2,12 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/features/music_map/layout/patch_shape.dart';
 import 'package:music_player/features/music_map/layout/stable_random.dart';
 import 'package:music_player/features/music_map/layout/town_plots.dart';
 import 'package:music_player/features/music_map/layout/town_tuning.dart';
+import 'package:music_player/features/music_map/town/town_signs.dart';
 
 import 'town/town_test_kit.dart';
 
@@ -18,8 +20,13 @@ const _tuning = TownTuning();
 
 enum _Names { short, long, any }
 
-/// The size of a made-up sign: a name of one or two lines and the song count under it.
-Size _sign(Random random, _Names names, double text) {
+/// The size of a made-up sign: a name of one or two lines and the song count under it, or one low
+/// line for a place with 1 or 2 songs.
+Size _sign(Random random, _Names names, double text, int songs) {
+  if (songs <= mostSongsOnSmallSign) {
+    final letters = names == _Names.short ? 26 : 90;
+    return Size(36 + random.nextInt(letters) * text, 4 + 14 * text);
+  }
   final isLong = names == _Names.long || names == _Names.any && random.nextInt(3) > 0;
   if (!isLong) return Size(56 + random.nextInt(26) * text, 37 * text);
   if (random.nextInt(3) > 0) return Size(84 + random.nextInt(62) * text, 37 * text);
@@ -29,17 +36,20 @@ Size _sign(Random random, _Names names, double text) {
 List<PlotOrder> _orders(int places, _Names names, double text, int seed, {List<int>? songs}) {
   final random = Random(1000 * places + seed);
   final kinds = [...everyKind]..shuffle(random);
+  PlotOrder order(MapKind kind, int songs) => PlotOrder(
+    kind: kind,
+    songs: songs,
+    sign: _sign(random, names, text, songs),
+    numbers: Size(24.0 + random.nextInt(60) * text, 20 * text),
+  );
   return [
     for (var i = 0; i < places; i++)
-      PlotOrder(
-        kind: kinds[i],
-        songs:
-            songs?[i] ??
+      order(
+        kinds[i],
+        songs?[i] ??
             (random.nextInt(4) == 0
                 ? 1 + random.nextInt(3)
                 : 1 + exp(random.nextDouble() * 6).round()),
-        sign: _sign(random, names, text),
-        numbers: Size(24.0 + random.nextInt(60) * text, 20 * text),
       ),
   ];
 }
@@ -184,6 +194,8 @@ void main() {
         final orders = _orders(places, _Names.any, 1, seed);
         final town = _layout(orders, page);
         for (final (i, o) in orders.indexed) {
+          // The third song gives it a bigger sign, which may move the places once.
+          if (o.songs == mostSongsOnSmallSign) continue;
           final more = PlotOrder(
             kind: o.kind,
             songs: o.songs + 1,

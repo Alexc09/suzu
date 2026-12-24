@@ -104,6 +104,7 @@ void main() {
       name: name,
       songs: 3,
       songsWords: (songs) => '$songs',
+      smallWords: (name, songs) => '$name $songs',
       townWidth: 360,
       style: signStyle(),
     ).board.width;

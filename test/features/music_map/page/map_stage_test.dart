@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
+import 'package:music_player/features/music_map/map_kind_names.dart';
 import 'package:music_player/features/music_map/page/map_cards.dart';
 import 'package:music_player/features/music_map/page/map_clock.dart';
 import 'package:music_player/features/music_map/page/map_stage.dart';
@@ -109,6 +110,53 @@ void main() {
     ].firstWhere((p) => scene.kindAt(p) == null && !signs.any((s) => s.board.contains(p)));
     await tester.tapAt(townAt + grass);
     expect(visited, isEmpty);
+  });
+
+  testWidgets('with 1 or 2 songs a sign is one low line that is as easy to tap, until the third', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    usePhoneWindow(tester);
+    final visited = <MapKind>[];
+    Future<List<TownSign>> show(List<int> counts) async {
+      await tester.pumpWidget(
+        themedApp(
+          SizedBox(
+            height: 500,
+            child: TownView(map: _map(counts), label: 'the town', time: null, onVisit: visited.add),
+          ),
+        ),
+      );
+      return _painter<TownSignsPainter>(tester).signs;
+    }
+
+    TownSign of(List<TownSign> signs, int place) =>
+        signs.singleWhere((sign) => sign.kind == nineGenres[place]);
+    final signs = await show(const [60, 2, 1, 3]);
+    final names = [for (final kind in nineGenres) mapKindName(AppLocalizationsEn(), kind)];
+    expect(of(signs, 1).firstLine, '${names[1]} 2');
+    expect(of(signs, 2).firstLine, '${names[2]} 1');
+    expect(of(signs, 3).firstLine, names[3], reason: 'two lines');
+    expect(of(signs, 1).board.height, lessThan(of(signs, 3).board.height / 1.5));
+    expect(find.bySemanticsLabel('${names[1]}, 2 songs. Visit it'), findsOneWidget);
+
+    final small = of(signs, 1);
+    expect(small.touchArea.height, 48);
+    final townAt = tester.getTopLeft(find.byType(TownView));
+    for (final y in [small.touchArea.top + 1, small.touchArea.bottom - 1]) {
+      visited.clear();
+      await tester.tapAt(townAt + Offset(small.board.center.dx, y));
+      expect(visited, [small.kind]);
+    }
+
+    final grown = of(await show(const [60, 3, 1, 3]), 1);
+    expect(grown.firstLine, names[1]);
+    expect(
+      grown.board.height,
+      greaterThan(small.board.height * 1.5),
+      reason: 'room for both lines',
+    );
+    semantics.dispose();
   });
 
   testWidgets('counts that change do not move the town, but the signs count on', (tester) async {

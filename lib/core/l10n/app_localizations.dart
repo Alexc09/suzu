@@ -15002,6 +15002,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 song} other{{count} songs}}'**
   String mapSongs(int count);
 
+  /// The whole sign of a neighbourhood of the music map with only 1 or 2 songs, on one line: its name and the number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} {count}'**
+  String mapSmallSign(String kind, int count);
+
   /// Screen reader: the drawn town. {songs} is mapSongs.
   ///
   /// In en, this message translates to:

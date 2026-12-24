@@ -13,6 +13,15 @@ import 'town_walk.dart' show mostNumbersOnSign, walkNumbersOnSign;
 const _padding = EdgeInsets.fromLTRB(9, 3, 9, 4);
 const _widest = 150.0;
 
+/// A neighbourhood with at most this many songs has a small sign: name and number on one line, so
+/// that in a big library the signs of tiny places do not pile up.
+const mostSongsOnSmallSign = 2;
+const _smallPadding = EdgeInsets.symmetric(horizontal: 8, vertical: 2);
+const _smallEdgeWidth = 1.0;
+
+/// The least height a finger can hit.
+const _touchHeight = 48.0;
+
 /// A sign leaves this much of the page free.
 const _pageSides = 16.0;
 
@@ -42,12 +51,16 @@ class SignStyle {
     required this.name,
     required this.songs,
     required this.numbers,
+    required this.small,
     required TextScaler scaler,
   }) : scaler = scaler.clamp(maxScaleFactor: largestSignScale);
 
   final TextStyle name;
   final TextStyle songs;
   final TextStyle numbers;
+
+  /// The one line of a small sign.
+  final TextStyle small;
   final TextScaler scaler;
 
   TextPainter _write(String words, TextStyle style, {double mostWidth = double.infinity}) =>
@@ -68,26 +81,40 @@ class SignStyle {
       math.min(scaler.scale(_widest), townWidth - _pageSides) - _padding.horizontal,
     ),
   );
+
+  /// On one line, unless the page is too narrow for it.
+  TextPainter _writeSmall(String words, double townWidth) => _write(
+    words,
+    small,
+    mostWidth: math.max(0, townWidth - _pageSides - _smallPadding.horizontal),
+  );
 }
 
 /// The room that the sign of a neighbourhood called [name] with [songs] songs needs in a town of
-/// [townWidth]. [songsWords] gives the words for a number of songs.
+/// [townWidth]. [songsWords] gives the words for a number of songs, [smallWords] those of a small sign
+/// (see [mostSongsOnSmallSign]).
 SignRoom measureSign({
   required String name,
   required int songs,
   required String Function(int songs) songsWords,
+  required String Function(String name, int songs) smallWords,
   required double townWidth,
   required SignStyle style,
 }) {
+  final numbers = _numbersOver(Rect.zero, style._write(_roomForNumbers, style.numbers).size);
+  final numbersSize = Size(numbers.width, -numbers.top);
+  if (songs <= mostSongsOnSmallSign) {
+    final words = style._writeSmall(smallWords(name, mostSongsOnSmallSign), townWidth);
+    return (board: _smallPadding.inflateSize(words.size), numbers: numbersSize);
+  }
   final nameSize = style._writeName(name, townWidth).size;
   final digits = math.max(_fewestDigits, '$songs'.length);
   final songsSize = style._write(songsWords(int.parse(_widestDigit * digits)), style.songs).size;
-  final numbers = _numbersOver(Rect.zero, style._write(_roomForNumbers, style.numbers).size);
   return (
     board: _padding.inflateSize(
       Size(math.max(nameSize.width, songsSize.width), nameSize.height + songsSize.height),
     ),
-    numbers: Size(numbers.width, -numbers.top),
+    numbers: numbersSize,
   );
 }
 
@@ -103,8 +130,9 @@ Rect _numbersOver(Rect board, Size size) {
   ).inflate(_numbersEdge);
 }
 
-/// The words of one sign, such as "J-pop" and "127 songs".
-typedef SignText = ({MapKind kind, String name, String songs});
+/// The words of one sign, such as "J-pop" and "127 songs". [small] is the whole small sign, such as
+/// "Latin 2"; null where the sign has two lines.
+typedef SignText = ({MapKind kind, String name, String songs, String? small});
 
 /// One sign: where it hangs and its words.
 class TownSign {
@@ -116,10 +144,17 @@ class TownSign {
   final int shade;
   final Rect board;
   final TextPainter _name;
-  final TextPainter _songs;
+
+  /// Null on a small sign, whose one line is [_name].
+  final TextPainter? _songs;
   final TextPainter? _numbers;
 
   bool get isOnWalk => _numbers != null;
+
+  bool get isSmall => _songs == null;
+
+  /// The one line of a small sign, or the name.
+  String get firstLine => _name.plainText;
 
   /// The numbers of its stops as they are written; null off the walk.
   String? get numbersWords => _numbers?.plainText;
@@ -131,6 +166,13 @@ class TownSign {
   };
 
   bool contains(Offset point) => board.contains(point) || (numbersBoard?.contains(point) ?? false);
+
+  /// The board, but never lower than a finger can hit.
+  Rect get touchArea => Rect.fromCenter(
+    center: board.center,
+    width: board.width,
+    height: math.max(_touchHeight, board.height),
+  );
 }
 
 /// The signs of [texts], in that order, each where [scene] has its place. [numbers] are the stops of
@@ -146,8 +188,11 @@ List<TownSign> hangSigns({
     text.kind,
     at.shade,
     at.place.sign,
-    style._writeName(text.name, scene.layout.width),
-    style._write(text.songs, style.songs),
+    switch (text.small) {
+      final words? => style._writeSmall(words, scene.layout.width),
+      null => style._writeName(text.name, scene.layout.width),
+    },
+    text.small == null ? style._write(text.songs, style.songs) : null,
     switch (numbers[text.kind]) {
       final own? => _numbersIn(at.place.numbers.width, own, style),
       null => null,
@@ -215,7 +260,11 @@ class TownSignsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     for (final sign in signs) {
       if (hasBoards) _paintBoard(canvas, sign, colors);
-      final edgeWidth = sign.isOnWalk ? _onWalkEdgeWidth : _edgeWidth;
+      final edgeWidth = sign.isOnWalk
+          ? _onWalkEdgeWidth
+          : sign.isSmall
+          ? _smallEdgeWidth
+          : _edgeWidth;
       canvas.drawRRect(
         _shapeOf(sign).deflate(edgeWidth / 2),
         Paint()
@@ -227,10 +276,11 @@ class TownSignsPainter extends CustomPainter {
       );
       _paintNumbers(canvas, sign);
       final middle = sign.board.center.dx;
-      final top = sign.board.top + _padding.top;
+      final top = sign.board.top + (sign.isSmall ? _smallPadding : _padding).top;
       sign._name.paint(canvas, Offset(middle - sign._name.width / 2, top));
-      final songs = sign._songs;
-      songs.paint(canvas, Offset(middle - songs.width / 2, top + sign._name.height));
+      if (sign._songs case final songs?) {
+        songs.paint(canvas, Offset(middle - songs.width / 2, top + sign._name.height));
+      }
     }
   }
 

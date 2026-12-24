@@ -10981,6 +10981,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String mapSmallSign(String kind, int count) {
+    return '$kind $count';
+  }
+
+  @override
   String mapTownLabel(String songs) {
     return 'Map of $songs.';
   }

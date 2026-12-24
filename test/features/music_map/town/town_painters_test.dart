@@ -63,10 +63,11 @@ void main() {
     expect(width(2), width(1.3));
   });
 
-  test('a sign is as wide with 1 song as with 999', () {
+  test('a sign is as wide with 3 songs as with 999, and a small one with 1 as with 2', () {
     double width(int songs) =>
         townOf(mapWith([songs]), const Size(411, 520)).signs.single.board.width;
-    expect(width(1), width(999));
+    expect(width(1), width(2));
+    expect(width(3), width(999));
     expect(width(1000), greaterThan(width(999)));
   });
 

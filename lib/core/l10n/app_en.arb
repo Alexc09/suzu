@@ -4149,6 +4149,8 @@
   "@mapTitle": {"description": "Title of the page with the library drawn as a little town: each neighbourhood is one kind of music."},
   "mapSongs": "{count, plural, =1{1 song} other{{count} songs}}",
   "@mapSongs": {"description": "On the sign of a neighbourhood of the music map, under its name.", "placeholders": {"count": {"type": "int", "format": "decimalPattern", "example": "5000"}}},
+  "mapSmallSign": "{kind} {count}",
+  "@mapSmallSign": {"description": "The whole sign of a neighbourhood of the music map with only 1 or 2 songs, on one line: its name and the number of songs.", "placeholders": {"kind": {"type": "String", "example": "Latin"}, "count": {"type": "int", "example": "2"}}},
   "mapTownLabel": "Map of {songs}.",
   "@mapTownLabel": {"description": "Screen reader: the drawn town. {songs} is mapSongs.", "placeholders": {"songs": {"type": "String", "example": "646 songs"}}},
   "mapTownLabelWithList": "Map of {songs}. For a list of the same songs, use Show as a list.",
