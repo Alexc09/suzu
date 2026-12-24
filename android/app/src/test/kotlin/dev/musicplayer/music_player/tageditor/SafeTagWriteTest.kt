@@ -16,6 +16,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.FileNotFoundException
+import java.lang.ref.WeakReference
 import java.util.Base64
 
 /**
@@ -204,6 +205,50 @@ class SafeTagWriteTest {
         assertNull(write(emptyMap(), listOf(cover)))
         assertNull(write(mapOf("LYRICS" to listOf("Line one\nLine two"))))
         assertTrue(picturesInSong().single().sameAs(cover))
+    }
+
+    /** A song with [old] pictures that TagLib would read back with [new] ones. Counts the bytes of the old ones still held then. */
+    private inner class PictureWriter(private val old: () -> List<ByteArray>, private val new: () -> List<ByteArray>) : TagWriter {
+        private val oldBytes = mutableListOf<WeakReference<ByteArray>>()
+        private var isWritten = false
+        var oldBytesHeldAtTheCheck = -1
+
+        override fun read(file: File): FileTagSnapshot {
+            val data = if (isWritten) new() else old().onEach { oldBytes += WeakReference(it) }
+            if (isWritten) {
+                System.gc()
+                oldBytesHeldAtTheCheck = oldBytes.sumOf { it.get()?.size ?: 0 }
+            }
+            return FileTagSnapshot(emptyMap(), 1000, data.map { CoverPicture(it, "image/jpeg") })
+        }
+
+        override fun write(file: File, properties: Map<String, List<String>>, pictures: List<CoverPicture>?): Boolean {
+            isWritten = true
+            file.appendText("x")
+            return true
+        }
+
+        fun save(): TagFileProblem? {
+            val songWrite = SafeSongWrite(store, SongWriteNotes(File(temp.root, "notes")), rescued)
+            return SafeTagWrite(store, this, androidReader, songWrite, File(temp.root, "work")) { freeBytes }.write(ID, emptyMap()).problem
+        }
+    }
+
+    @Test
+    fun theOldPicturesAreNotHeldWhileTheNewOnesAreRead() {
+        val scans = { List(10) { number -> ByteArray(1_000_000) { (it + number).toByte() } } }
+        val pictures = PictureWriter(scans, scans)
+        assertNull(pictures.save())
+        println("Tag save: ${pictures.oldBytesHeldAtTheCheck} bytes of old pictures held while the new ones are read")
+        assertEquals(0, pictures.oldBytesHeldAtTheCheck)
+    }
+
+    @Test
+    fun aTagOnlyEditThatChangesAByteOfAPictureLeavesTheSong() {
+        val pictures = PictureWriter({ listOf(byteArrayOf(1, 2), byteArrayOf(3, 4)) }, { listOf(byteArrayOf(1, 2), byteArrayOf(3, 5)) })
+        assertEquals(TagFileProblem.VERIFY_FAILED, pictures.save())
+        assertEquals(0, store.overwriteCount)
+        assertArrayEquals(original, store.bytes)
     }
 
     @Test

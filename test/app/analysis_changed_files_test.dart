@@ -76,7 +76,7 @@ void main() {
       queries: db.analysisQueries,
       presentSongCount: db.songQueries.presentSongCount,
       saveBatchSongCount: 20,
-      onResultsSaved: () {},
+      onResultsSaved: ({required isSoundDataChanged}) {},
       cutOffSongIds: () async => {for (final song in rescue.broken) song.mediaStoreId},
     );
     container = ProviderContainer(

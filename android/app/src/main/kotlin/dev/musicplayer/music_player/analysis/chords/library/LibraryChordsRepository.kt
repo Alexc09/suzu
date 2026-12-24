@@ -9,6 +9,7 @@ import dev.musicplayer.music_player.analysis.job.MeasuredSong
 import dev.musicplayer.music_player.analysis.job.ProcessEnd
 import dev.musicplayer.music_player.analysis.job.ProcessEnds
 import dev.musicplayer.music_player.analysis.job.SongAtWork
+import dev.musicplayer.music_player.system.LowMemory
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,6 +53,9 @@ class LibraryChordsRepository(
         private set
 
     private var taken: SetAside? = null
+
+    /** Up to 45 MB for a long Detailed song. Read it once per call: [letGoOfSetAside] clears it without the lock. */
+    @Volatile
     private var setAside: SetAside? = null
     private var hasLookedForDeath = false
 
@@ -67,8 +71,17 @@ class LibraryChordsRepository(
             storage.save(next)
             mutableState.value = next
             taken?.let { if (!isWanted(it)) isTakenSongUnwanted = true }
+            setAside?.let { if (!isWanted(it)) setAside = null }
         }
         return next
+    }
+
+    /**
+     * Frees what is known about the song set aside; the run then does that song from its start. For the main thread:
+     * without the lock, which is held during writes to disk.
+     */
+    fun letGoOfSetAside() {
+        setAside = null
     }
 
     private fun isWanted(work: SetAside): Boolean {
@@ -229,7 +242,10 @@ class LibraryChordsRepository(
                 PrefsLibraryChordsStorage(app),
                 AnalysisInbox(File(app.noBackupFilesDir, INBOX_FOLDER)),
                 app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime,
-            ).also { shared = it }
+            ).also {
+                LowMemory.inThisProcess(app).addListener(it::letGoOfSetAside)
+                shared = it
+            }
         }
     }
 }

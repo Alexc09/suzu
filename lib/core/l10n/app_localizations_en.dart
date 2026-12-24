@@ -1088,10 +1088,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count folders',
-      one: '1 folder',
+      other: 'From all $count folders. Untick a folder to leave its songs out.',
+      one: 'From 1 folder.',
     );
-    return 'From all $_temp0. Untick a folder to leave its songs out.';
+    return '$_temp0';
   }
 
   @override

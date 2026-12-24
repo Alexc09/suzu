@@ -3,9 +3,27 @@ package dev.musicplayer.music_player.analysis.job
 import android.content.Context
 import android.content.SharedPreferences
 
-/** [AnalysisJobStorage] in a private SharedPreferences file. */
+/**
+ * [AnalysisJobStorage] in two private SharedPreferences files. The note of the song at work has its own: Android writes
+ * a whole file for each change, and the other one holds the queue of the whole library.
+ */
 class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
     private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private val atWorkPrefs = context.getSharedPreferences(AT_WORK_FILE, Context.MODE_PRIVATE)
+
+    init {
+        takeOverOldNote()
+    }
+
+    /**
+     * Earlier versions kept the note in [FILE]. Written to the new file first, then removed: a process that ends in
+     * between still finds it. One left behind like that never replaces a newer note.
+     */
+    private fun takeOverOldNote() {
+        val old = noteIn(prefs) ?: return
+        if (noteIn(atWorkPrefs) == null) atWorkPrefs.edit().putNote(old).commit()
+        prefs.edit().removeNote().commit()
+    }
 
     override fun load(): AnalysisJobState = AnalysisJobState(
         pending = ids(prefs.getString(PENDING, null)),
@@ -58,17 +76,22 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
 
     // commit() here too: the process may die on the song right after.
     override var songAtWork: SongAtWork?
-        get() = if (!prefs.contains(AT_WORK_SONG)) null
-        else SongAtWork(prefs.getLong(AT_WORK_SONG, 0L), prefs.getInt(AT_WORK_PID, 0), prefs.getLong(AT_WORK_SINCE, 0L))
+        get() = noteIn(atWorkPrefs)
         set(value) {
-            val edit = prefs.edit()
-            if (value == null) {
-                edit.remove(AT_WORK_SONG).remove(AT_WORK_PID).remove(AT_WORK_SINCE)
-            } else {
-                edit.putLong(AT_WORK_SONG, value.songId).putInt(AT_WORK_PID, value.pid).putLong(AT_WORK_SINCE, value.startedAtMs)
-            }
+            val edit = atWorkPrefs.edit()
+            if (value == null) edit.removeNote() else edit.putNote(value)
             edit.commit()
         }
+
+    private fun noteIn(file: SharedPreferences): SongAtWork? =
+        if (!file.contains(AT_WORK_SONG)) null
+        else SongAtWork(file.getLong(AT_WORK_SONG, 0L), file.getInt(AT_WORK_PID, 0), file.getLong(AT_WORK_SINCE, 0L))
+
+    private fun SharedPreferences.Editor.putNote(note: SongAtWork) =
+        putLong(AT_WORK_SONG, note.songId).putInt(AT_WORK_PID, note.pid).putLong(AT_WORK_SINCE, note.startedAtMs)
+
+    private fun SharedPreferences.Editor.removeNote() =
+        remove(AT_WORK_SONG).remove(AT_WORK_PID).remove(AT_WORK_SINCE)
 
     /** Nothing learned yet in a state saved before the speeds existed. */
     private fun speed(situation: String) = AnalysisSpeed(
@@ -102,6 +125,7 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
         const val FILL_IN = "fillIn"
         const val NUMBER_SEPARATOR = ":"
         const val FILE = "analysis_job"
+        const val AT_WORK_FILE = "analysis_job_at_work"
         const val PENDING = "pending"
         const val FAILED = "failed"
         const val FAILED_PARTS = "failedParts"

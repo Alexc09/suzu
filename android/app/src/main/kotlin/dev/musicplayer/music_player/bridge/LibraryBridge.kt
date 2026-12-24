@@ -51,7 +51,7 @@ class LibraryBridge(
     override suspend fun loadArtwork(mediaStoreId: Long, sizePx: Long): ByteArray? {
         // A file opened from another app is readable without it.
         if (!OpenedFiles.isOpenedFile(mediaStoreId)) requirePermission()
-        return withContext(Dispatchers.IO) { artworkLoader.load(mediaStoreId, sizePx.toInt()) }
+        return withContext(coverReads) { artworkLoader.load(mediaStoreId, sizePx.toInt()) }
     }
 
     override fun coversChanged(mediaStoreIds: List<Long>) =
@@ -65,6 +65,12 @@ class LibraryBridge(
     }
 
     companion object {
+        /** Each cover being read holds the whole picture and its bitmap, about 5 MB. */
+        private const val COVERS_AT_ONCE = 4
+
+        /** One for the process, so a new activity shares the places. Other IO calls don't wait for it. */
+        private val coverReads = Dispatchers.IO.limitedParallelism(COVERS_AT_ONCE)
+
         /** Error code the Dart side turns into AudioPermissionDeniedException. */
         const val PERMISSION_DENIED_CODE = "permission-denied"
 

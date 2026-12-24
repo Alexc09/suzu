@@ -7,6 +7,7 @@ import '../logic/labels.dart';
 import '../logic/long_mix.dart';
 import '../logic/song_facts.dart';
 import '../logic/sound_mixes.dart';
+import 'raw_column.dart';
 
 part 'analysis_queries.g.dart';
 
@@ -146,20 +147,26 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase> with _$AnalysisQueri
         UserLabelFix(songId: songId, field: field, action: action, value: value),
       );
     }
+    final id = rawReader(songs.id);
+    final mediaStoreId = rawReader(songs.mediaStoreId);
+    final durationMs = rawReader(songs.durationMs);
+    final title = rawReader(songs.title);
+    final fileName = rawReader(songs.fileName);
+    final analysedBpm = rawReader(songAnalysis.bpm);
     final tempos = <int, double>{};
     for (final row in await query.get()) {
-      final songFixes = fixesBySong[row.read(songs.id)!] ?? const <UserLabelFix>[];
+      final songFixes = fixesBySong[id(row)!] ?? const <UserLabelFix>[];
       final longFile = LongFileState(
         guess: longFileGuess(
-          durationMs: row.read(songs.durationMs)!,
-          title: row.read(songs.title)!,
-          fileName: row.read(songs.fileName)!,
+          durationMs: durationMs(row)!,
+          title: title(row)!,
+          fileName: fileName(row)!,
           tuning: longMixes,
         ),
         userSaysMix: userSaysMix(songFixes),
       );
-      final bpm = tempoInUse(row.read(songAnalysis.bpm), songFixes, isMix: longFile.isMix);
-      if (bpm != null && bpm > 0) tempos[row.read(songs.mediaStoreId)!] = bpm;
+      final bpm = tempoInUse(analysedBpm(row), songFixes, isMix: longFile.isMix);
+      if (bpm != null && bpm > 0) tempos[mediaStoreId(row)!] = bpm;
     }
     return tempos;
   }
@@ -173,10 +180,9 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase> with _$AnalysisQueri
           ])
           ..addColumns([songs.mediaStoreId, songAnalysis.loudnessLufs])
           ..where(songs.isMissing.equals(false) & songAnalysis.loudnessLufs.isNotNull());
-    return {
-      for (final row in await query.get())
-        row.read(songs.mediaStoreId)!: row.read(songAnalysis.loudnessLufs)!,
-    };
+    final mediaStoreId = rawReader(songs.mediaStoreId);
+    final loudness = rawReader(songAnalysis.loudnessLufs);
+    return {for (final row in await query.get()) mediaStoreId(row)!: loudness(row)!};
   }
 
   Future<List<int>> _presentMediaStoreIds(Expression<bool> filter) async {
@@ -260,9 +266,12 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase> with _$AnalysisQueri
       ..orderBy([OrderingTerm.asc(songAnalysis.songId)]);
   }
 
-  /// Embeddings of all present analysed songs, by song id.
-  Future<List<StoredEmbedding>> presentEmbeddings() async {
-    final rows = await _presentOnly([songAnalysis.songId, songAnalysis.embedding]).get();
+  /// The embeddings of those of [songIds] that are present and analysed, by song id.
+  Future<List<StoredEmbedding>> presentEmbeddingsOf(Iterable<int> songIds) async {
+    final rows = await (_presentOnly([
+      songAnalysis.songId,
+      songAnalysis.embedding,
+    ])..where(songAnalysis.songId.isIn(songIds))).get();
     return [
       for (final row in rows)
         StoredEmbedding(row.read(songAnalysis.songId)!, row.read(songAnalysis.embedding)!),
@@ -351,7 +360,7 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase> with _$AnalysisQueri
     ];
   }
 
-  /// Every present song with an analysis row, by id: the songs of [presentEmbeddings].
+  /// Every present song with an analysis row, by id: the songs of the sound data.
   Future<List<int>> presentAnalysedSongIds() async => [
     for (final row in await _presentOnly([songAnalysis.songId]).get())
       row.read(songAnalysis.songId)!,

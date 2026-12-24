@@ -273,4 +273,27 @@ void main() {
     );
     expect(minutes(ChordModel.fast, count: 2), 0);
   });
+
+  test('the sum of a few songs fits the seconds of one song', () {
+    // 16 songs of 3.5 s each: the sheet says 4 seconds a song, so not "less than a minute".
+    final songs = [for (var id = 0; id < 16; id++) (mediaStoreId: id, durationMs: 4 * minute)];
+    const measured = {ChordModel.fast: 3.5 / 240};
+    int minutes(int count) => libraryChordsMinutes(
+      songs.take(count).toList(),
+      ChordModel.fast,
+      tuning: tuning.libraryChords,
+      workPerMusic: measured,
+    );
+    expect(
+      libraryChordsSecondsPerSong(
+        songs,
+        ChordModel.fast,
+        tuning: tuning.libraryChords,
+        workPerMusic: measured,
+      ),
+      4,
+    );
+    expect(minutes(16), 1);
+    expect(minutes(12), 0);
+  });
 }

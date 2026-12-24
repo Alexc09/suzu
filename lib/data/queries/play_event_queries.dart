@@ -73,6 +73,10 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase> with _$PlayEventQue
         innerJoin(songs, songs.id.equalsExp(playEvents.songId), useColumns: false),
       ])..where(_counts(rule));
 
+  /// Groups by song without the index on the song (SQLite's unary plus). With a start date SQLite
+  /// then takes the index on the start time, instead of walking through every play ever made.
+  static const _perSong = CustomExpression<int>('+play_events.song_id');
+
   /// Distinct played song ids, the most recently started first.
   Future<List<int>> recentlyPlayedSongIds(PlayTuning rule, int limit) async =>
       _songIds(await _recentlyPlayed(rule, limit).get());
@@ -109,7 +113,7 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase> with _$PlayEventQue
     final query = _countedPlays(rule)
       ..addColumns([playEvents.songId, count])
       ..where(playEvents.startedAt.isBiggerOrEqualValue(since))
-      ..groupBy([playEvents.songId])
+      ..groupBy([_perSong])
       ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(playEvents.songId)])
       ..limit(limit);
     return [
@@ -184,7 +188,7 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase> with _$PlayEventQue
     final query = _countedPlays(rule)
       ..addColumns([playEvents.songId, songs.artist, count])
       ..where(playEvents.startedAt.isBiggerOrEqualValue(since) & songs.artist.contains(artist))
-      ..groupBy([playEvents.songId])
+      ..groupBy([_perSong])
       ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(playEvents.songId)]);
     for (final row in await query.get()) {
       if (row.read(songs.artist)!.trim() == artist) return row.read(playEvents.songId);

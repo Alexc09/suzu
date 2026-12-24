@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/chords/chord_shapes.dart';
 import 'package:music_player/features/now_playing/chords/chords_landscape_layout.dart';
+import 'package:music_player/features/now_playing/chords/chords_note.dart';
 import 'package:music_player/features/now_playing/chords/chords_pane.dart';
 import 'package:music_player/features/now_playing/pane_mode_layout.dart';
 
@@ -64,6 +65,13 @@ void main() {
             );
             await openChords(tester, kit);
             expect(find.byType(ChordsLandscapeLayout), findsOneWidget);
+            // Stop and "Get detailed ones" are in this line: in sight without scrolling.
+            expect(find.byType(ChordsNote).hitTestable(), findsOneWidget, reason: '$size');
+            expect(
+              tester.getRect(find.byType(ChordsNote)).bottom,
+              lessThanOrEqualTo(tester.getRect(find.byType(ChordsPane)).bottom),
+              reason: '$size $instrument',
+            );
             for (final positionMs in [14000, 44500]) {
               await kit.player.seekTo(positionMs);
               await kit.settle();

@@ -37,8 +37,8 @@ final analysisJobControllerProvider = Provider<AnalysisJobController>((ref) {
     cutOffSongIds: () => cutOffSongIds(ref),
     startScanEnded: () => ref.read(startUpScanProvider).ended,
     saveBatchSongCount: ref.watch(tuningProvider).analysis.saveBatchSongCount,
-    onResultsSaved: () {
-      ref.read(soundRepositoryProvider).invalidate();
+    onResultsSaved: ({required isSoundDataChanged}) {
+      if (isSoundDataChanged) ref.read(soundRepositoryProvider).invalidate();
       ref.read(analysisResultsRevisionProvider.notifier).bump();
     },
   );

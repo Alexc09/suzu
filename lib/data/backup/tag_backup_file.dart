@@ -136,12 +136,14 @@ class TagBackupWriter {
   Future<void> add(TagBackupSong song) async {
     final names = <String>[];
     for (final picture in song.pictures) {
-      final key = (digest: await _digestOf(picture.bytes), mimeType: picture.mimeType);
+      // Once: each call may read the picture's file again.
+      final bytes = picture.bytes;
+      final key = (digest: await _digestOf(bytes), mimeType: picture.mimeType);
       var name = _names[key];
       if (name == null) {
         name = '$tagBackupCoversFolder${_names.length + 1}${_extensionOf(picture.mimeType)}';
         // Images are compressed already.
-        _zip.add(ArchiveFile.noCompress(name, picture.bytes.length, picture.bytes));
+        _zip.add(ArchiveFile.noCompress(name, bytes.length, bytes));
         _names[key] = name;
       }
       names.add(name);

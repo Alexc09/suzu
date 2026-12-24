@@ -103,7 +103,7 @@ void main() {
     queries: db.analysisQueries,
     presentSongCount: db.songQueries.presentSongCount,
     saveBatchSongCount: batchSize,
-    onResultsSaved: () => savedBatches++,
+    onResultsSaved: ({required isSoundDataChanged}) => savedBatches++,
   );
 
   Future<void> settle() => pumpEventQueue(times: 50);
@@ -218,7 +218,7 @@ void main() {
       queries: db.analysisQueries,
       presentSongCount: () async => isScanDone ? db.songQueries.presentSongCount() : 0,
       saveBatchSongCount: batchSize,
-      onResultsSaved: () => savedBatches++,
+      onResultsSaved: ({required isSoundDataChanged}) => savedBatches++,
     );
     await c.start();
     isScanDone = true;
@@ -399,7 +399,7 @@ void main() {
       queries: db.analysisQueries,
       presentSongCount: db.songQueries.presentSongCount,
       saveBatchSongCount: batchSize,
-      onResultsSaved: () => savedBatches++,
+      onResultsSaved: ({required isSoundDataChanged}) => savedBatches++,
     );
     await c.start();
     await c.apply(AnalysisWish.now);

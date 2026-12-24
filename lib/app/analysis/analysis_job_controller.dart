@@ -37,7 +37,10 @@ class AnalysisJobController implements AnalysisProgressSource {
   final AnalysisQueries _queries;
   final Future<int> Function() _presentSongCount;
   final int _batchSize;
-  final void Function() _onResultsSaved;
+
+  /// Something was saved. The flag tells whether the sound data ("More like this", the mixes)
+  /// changed too; a filled-in loudness, language or BPM/key does not change it.
+  final void Function({required bool isSoundDataChanged}) _onResultsSaved;
 
   /// MediaStore ids of the songs whose save was cut off: what the job finds in such a file is not
   /// the song's, so they are not queued and their results are dropped until they are put back.
@@ -170,7 +173,7 @@ class AnalysisJobController implements AnalysisProgressSource {
   /// A restored backup gave these songs their tags: they leave the queue, parts a newer detector
   /// should work out again are queued, and the screens reload.
   Future<void> resultsRestored(List<int> mediaStoreIds) async {
-    _onResultsSaved();
+    _onResultsSaved(isSoundDataChanged: true);
     await _serial(() => _service.remove(mediaStoreIds));
     await apply(_wish);
   }
@@ -287,7 +290,7 @@ class AnalysisJobController implements AnalysisProgressSource {
         );
         await _requeue(notFinite);
         await _refreshCounts();
-        _onResultsSaved();
+        _onResultsSaved(isSoundDataChanged: report.isSoundDataChanged);
         _publish();
       } while (_isDrainWanted && !_isDisposed);
     } finally {

@@ -42,8 +42,7 @@ class CarLibraryStore(
      */
     fun save(snapshotJson: String) {
         synchronized(this) {
-            val completeJson = CarLibrary.withLastLists(snapshotJson, current().smartPlaylists)
-            val library = CarLibrary.parse(completeJson)
+            val (completeJson, library) = CarLibrary.withLastLists(snapshotJson, current().smartPlaylists)
             file.parentFile?.mkdirs()
             val temporary = File(file.path + TEMPORARY_SUFFIX)
             temporary.writeText(completeJson)
@@ -66,7 +65,7 @@ class CarLibraryStore(
         return try {
             CarLibrary.parse(file.readText())
         } catch (e: IllegalArgumentException) {
-            // Only save() writes this file, after parsing the same text; a bad file means a bug or
+            // Only save() writes this file, after reading the same snapshot; a bad file means a bug or
             // an app downgrade. The car shows "open the app" until the app sends a new one.
             Log.e(TAG, "Saved car library could not be read", e)
             CarLibrary.NOTHING_FROM_APP
