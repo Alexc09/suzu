@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'oklch.dart';
@@ -38,36 +40,82 @@ class MapColors {
   /// genre's name in `assets/labels/discogs400_styles.json`.
   static const _genres = <String, _GenreColor>{
     'Rock': (lighter: 0, chroma: 0.17, hue: 25),
+    'Hip Hop': (lighter: 0.02, chroma: 0.14, hue: 50),
+    'Jazz': (lighter: 0.08, chroma: 0.14, hue: 75),
+    'Brass & Military': (lighter: 0.02, chroma: 0.05, hue: 90),
     'Pop': (lighter: 0.10, chroma: 0.14, hue: 105),
-    'Electronic': (lighter: -0.04, chroma: 0.11, hue: 228),
-    'Jazz': (lighter: 0.08, chroma: 0.14, hue: 70),
-    'Classical': (lighter: 0.06, chroma: 0.14, hue: 305),
-    'Stage & Screen': (lighter: 0, chroma: 0.14, hue: 195),
-    'Blues': (lighter: 0, chroma: 0.14, hue: 260),
-    'Funk / Soul': (lighter: 0.04, chroma: 0.14, hue: 345),
+    'Reggae': (lighter: 0.06, chroma: 0.14, hue: 130),
     'Folk, World, & Country': (lighter: 0.06, chroma: 0.14, hue: 150),
-    'Hip Hop': (lighter: 0.02, chroma: 0.14, hue: 283),
-    'Latin': (lighter: 0.04, chroma: 0.14, hue: 48),
-    'Reggae': (lighter: 0.08, chroma: 0.14, hue: 128),
-    'Brass & Military': (lighter: 0.08, chroma: 0.14, hue: 88),
-    "Children's": (lighter: 0.06, chroma: 0.14, hue: 5),
+    'Stage & Screen': (lighter: 0, chroma: 0.14, hue: 195),
+    'Electronic': (lighter: -0.04, chroma: 0.11, hue: 228),
+    'Classical': (lighter: 0, chroma: 0.14, hue: 260),
+    'Blues': (lighter: -0.08, chroma: 0.14, hue: 280),
+    "Children's": (lighter: 0.08, chroma: 0.14, hue: 305),
+    'Funk / Soul': (lighter: 0.04, chroma: 0.14, hue: 330),
+    'Latin': (lighter: 0.04, chroma: 0.14, hue: 355),
   };
 
   /// Songs without a genre: nearly grey.
   static const _GenreColor _noGenre = (lighter: 0, chroma: 0.02, hue: 260);
 
-  late final Map<String, NeighbourhoodColors> _byGenre = _genres.map(
-    (genre, color) => MapEntry(genre, _neighbourhood(color)),
-  );
-  late final NeighbourhoodColors _other = _neighbourhood(_noGenre);
+  /// How many shades the styles of a genre take by turns.
+  static const styleShades = 3;
 
-  NeighbourhoodColors _neighbourhood(_GenreColor color) => NeighbourhoodColors._(
-    oklch(oklchLightnessOf(primary) + color.lighter, color.chroma, color.hue),
-    this,
-  );
+  /// What each shade adds to the genre's lightness, and the share of its chroma it keeps. Shade 0 is
+  /// the genre itself.
+  static const _dayShades = [
+    (lighter: 0.0, chroma: 1.0),
+    (lighter: -0.06, chroma: 0.9),
+    (lighter: -0.12, chroma: 0.85),
+    (lighter: 0.05, chroma: 0.8),
+  ];
+  static const _eveningShades = [
+    (lighter: 0.0, chroma: 1.0),
+    (lighter: 0.08, chroma: 0.85),
+    (lighter: -0.07, chroma: 0.9),
+    (lighter: 0.15, chroma: 0.75),
+  ];
 
-  /// The colours of the neighbourhoods of [genre]: its own and those of its styles.
-  NeighbourhoodColors ofGenre(String genre) => _byGenre[genre] ?? _other;
+  /// An icon in the colour of [surface] stands on a genre's base colour.
+  static const _leastIconContrast = 3.0;
+  static const _lightnessStep = 0.01;
+
+  /// Lighter shades would all turn into the same near white.
+  static const _mostLightness = 0.95;
+
+  late final Map<String, List<NeighbourhoodColors>> _byGenre = _genres.map(
+    (genre, color) => MapEntry(genre, _shadesOf(color)),
+  );
+  late final List<NeighbourhoodColors> _other = _shadesOf(_noGenre);
+
+  /// All shades move together until an icon can be seen on each of them, so they stay as far apart.
+  List<NeighbourhoodColors> _shadesOf(_GenreColor color) {
+    final shades = isDark ? _eveningShades : _dayShades;
+    final away = isDark ? _lightnessStep : -_lightnessStep;
+    final brightest = shades.map((shade) => shade.lighter).reduce(math.max);
+    var lightness = math.min(oklchLightnessOf(primary) + color.lighter, _mostLightness - brightest);
+    List<Color> bases() => [
+      for (final shade in shades)
+        oklch(lightness + shade.lighter, color.chroma * shade.chroma, color.hue),
+    ];
+    var all = bases();
+    while (lightness > 0 &&
+        lightness < 1 &&
+        all.any((base) => _contrast(base, surface) < _leastIconContrast)) {
+      lightness += away;
+      all = bases();
+    }
+    return [for (final base in all) NeighbourhoodColors._(base, this)];
+  }
+
+  static double _contrast(Color a, Color b) {
+    final (one, other) = (a.computeLuminance(), b.computeLuminance());
+    return (math.max(one, other) + 0.05) / (math.min(one, other) + 0.05);
+  }
+
+  /// The colours of a neighbourhood of [genre]: its own, or for one of its styles those of [shade]
+  /// (`mapKindShades`).
+  NeighbourhoodColors ofGenre(String genre, {int shade = 0}) => (_byGenre[genre] ?? _other)[shade];
 
   late final Color grass = isDark
       ? mixOklab(oklch(0.36, 0.05, 165), surface, 0.45)

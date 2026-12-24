@@ -50,6 +50,27 @@ void main() {
     }
   }
 
+  for (final theme in AppThemeChoice.values) {
+    for (final brightness in Brightness.values) {
+      test('${theme.name}, ${brightness.name}: icons show on every shade, and shades differ', () {
+        final colors = _colorsOf(theme, brightness);
+        for (final genre in [...MapKind.genres, MapKind.other.genre]) {
+          final bases = [
+            for (var shade = 0; shade <= MapColors.styleShades; shade++)
+              colors.ofGenre(genre, shade: shade).base,
+          ];
+          for (final (i, base) in bases.indexed) {
+            expect(_contrast(base, colors.surface), greaterThanOrEqualTo(3), reason: '$genre $i');
+            for (final other in bases.skip(i + 1)) {
+              final apart = (oklchLightnessOf(base) - oklchLightnessOf(other)).abs();
+              expect(apart, greaterThan(0.03), reason: genre);
+            }
+          }
+        }
+      });
+    }
+  }
+
   test('evening windows are lit in a dark theme only', () {
     final day = _colorsOf(AppThemeChoice.system, Brightness.light);
     final evening = _colorsOf(AppThemeChoice.system, Brightness.dark);

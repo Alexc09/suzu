@@ -10753,22 +10753,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String mapKindLineStyle(String style) {
-    return 'Songs with the style $style';
+  String get mapKindBrass => 'Brass and marches';
+
+  @override
+  String get mapKindChildren => 'Children\'s music';
+
+  @override
+  String get mapKindFolk => 'Folk, world and country';
+
+  @override
+  String get mapKindFunk => 'Funk and soul';
+
+  @override
+  String get mapKindHipHop => 'Hip hop';
+
+  @override
+  String get mapKindStage => 'Film, games and stage';
+
+  @override
+  String mapKindLineStyle(String genre) {
+    return 'Part of $genre';
   }
 
   @override
-  String mapKindLineGenre(String genre) {
-    return 'All your $genre songs';
-  }
+  String get mapKindLineGenre => 'All your songs of this kind';
 
   @override
-  String mapKindLineGenreRest(String genre) {
-    return 'Your other $genre songs';
-  }
+  String get mapKindLineGenreRest => 'Your other songs of this kind';
 
   @override
-  String get mapKindLineOther => 'Songs without a style';
+  String get mapKindLineOther => 'Songs and sounds without a style';
 
   @override
   String get mapListIntro =>

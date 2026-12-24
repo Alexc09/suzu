@@ -75,7 +75,7 @@ class TownPainter extends CustomPainter {
       paintTree(canvas, tree, color: colors.tree, shade: colors.shade);
     }
     for (final neighbourhood in scene.neighbourhoods) {
-      final own = colors.ofGenre(neighbourhood.kind.genre);
+      final own = colors.ofGenre(neighbourhood.kind.genre, shade: neighbourhood.shade);
       _paintGround(canvas, neighbourhood.place, own);
       for (final house in neighbourhood.houses) {
         _paintHouse(canvas, house, own);

@@ -23,10 +23,23 @@ void main() {
     expect(byName.values.where((kinds) => kinds.length > 1), isEmpty);
   });
 
-  test('a genre has the name it has in Library > Styles, a style the word of the app', () {
-    for (final genre in MapKind.genres) {
-      expect(name(genre), genre);
-    }
+  test('a genre has a plain name of the map, a style the word of the app', () {
+    expect(MapKind.genres.map(name), [
+      'Blues',
+      'Brass and marches',
+      "Children's music",
+      'Classical',
+      'Electronic',
+      'Folk, world and country',
+      'Funk and soul',
+      'Hip hop',
+      'Jazz',
+      'Latin',
+      'Pop',
+      'Reggae',
+      'Rock',
+      'Film, games and stage',
+    ]);
     expect(mapKindName(l10n, MapKind.other), 'Other music');
     expect(name('Pop---J-pop'), 'J-pop');
     expect(name('Rock---Heavy Metal'), 'Heavy Metal');
@@ -42,16 +55,17 @@ void main() {
     expect(name('Electronic---Latin'), 'Latin (Electronic)');
     expect(name('Pop---Vocal'), 'Vocal (Pop)');
     expect(name('Reggae---Reggae'), 'Reggae (style)');
+    expect(name('Funk / Soul---Disco'), 'Disco (Funk and soul)');
   });
 
   test('what a neighbourhood holds', () {
     String line(MapKind kind, {bool apart = false}) =>
         mapKindLine(l10n, kind, hasStylesApart: apart);
-    expect(line(const MapKind('Pop---J-pop')), 'Songs with the style J-pop');
-    expect(line(const MapKind('Classical---Modern')), 'Songs with the style Modern');
-    expect(line(const MapKind('Rock')), 'All your Rock songs');
-    expect(line(const MapKind('Rock'), apart: true), 'Your other Rock songs');
-    expect(line(MapKind.other), 'Songs without a style');
+    expect(line(const MapKind('Pop---J-pop')), 'Part of Pop');
+    expect(line(const MapKind('Stage & Screen---Score')), 'Part of Film, games and stage');
+    expect(line(const MapKind('Rock')), 'All your songs of this kind');
+    expect(line(const MapKind('Rock'), apart: true), 'Your other songs of this kind');
+    expect(line(MapKind.other), 'Songs and sounds without a style');
   });
 
   test('every genre has its own icon, and its styles have the same', () {
@@ -60,6 +74,16 @@ void main() {
     for (final kind in everyKind) {
       expect(mapKindIcon(kind), icons[kind.base], reason: '$kind');
     }
+  });
+
+  test('the styles of a genre take the shades 1, 2, 3 by name, then 1 again', () {
+    const rock = ['Rock---Acid Rock', 'Rock---Grunge', 'Rock---Indie Rock', 'Rock---Punk'];
+    final shades = mapKindShades([
+      for (final tag in [...rock.reversed, 'Rock', 'Pop---J-pop']) MapKind(tag),
+    ]);
+    expect([for (final tag in rock) shades[MapKind(tag)]], [1, 2, 3, 1]);
+    expect(shades[const MapKind('Rock')], 0);
+    expect(shades[const MapKind('Pop---J-pop')], 1);
   });
 
   test('"Playing from" for a neighbourhood and for a walk', () {

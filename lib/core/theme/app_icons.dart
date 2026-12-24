@@ -58,6 +58,7 @@ abstract final class AppIcons {
   static const IconData call = IconData(0xe0b0, fontFamily: fontFamily); // call
   static const IconData callSplit = IconData(0xe0b6, fontFamily: fontFamily); // call_split
   static const IconData category = IconData(0xe574, fontFamily: fontFamily); // category
+  static const IconData celebration = IconData(0xea65, fontFamily: fontFamily); // celebration
   static const IconData check = IconData(0xe668, fontFamily: fontFamily); // check
   static const IconData checkBox = IconData(0xe9de, fontFamily: fontFamily); // check_box
   static const IconData checkBoxOutlineBlank = IconData(
@@ -140,7 +141,6 @@ abstract final class AppIcons {
     0xe313,
     fontFamily: fontFamily,
   ); // keyboard_arrow_down
-  static const IconData languageIcon = IconData(0xea07, fontFamily: fontFamily); // language
   static const IconData libraryMusic = IconData(0xe030, fontFamily: fontFamily); // library_music
   static const IconData lightbulb = IconData(0xe90f, fontFamily: fontFamily); // lightbulb
   static const IconData lockIcon = IconData(0xe899, fontFamily: fontFamily); // lock
@@ -148,6 +148,7 @@ abstract final class AppIcons {
   static const IconData menuBook = IconData(0xea19, fontFamily: fontFamily); // menu_book
   static const IconData mic = IconData(0xe31d, fontFamily: fontFamily); // mic
   static const IconData micExternalOn = IconData(0xef5a, fontFamily: fontFamily); // mic_external_on
+  static const IconData militaryTech = IconData(0xea3f, fontFamily: fontFamily); // military_tech
   static const IconData mood = IconData(0xea22, fontFamily: fontFamily); // mood
   static const IconData moreHoriz = IconData(0xe5d3, fontFamily: fontFamily); // more_horiz
   static const IconData moreVert = IconData(0xe5d4, fontFamily: fontFamily); // more_vert
@@ -158,6 +159,7 @@ abstract final class AppIcons {
   static const IconData newReleases = IconData(0xef76, fontFamily: fontFamily); // new_releases
   static const IconData nightlife = IconData(0xea62, fontFamily: fontFamily); // nightlife
   static const IconData nightlight = IconData(0xf03d, fontFamily: fontFamily); // nightlight
+  static const IconData nightsStay = IconData(0xf174, fontFamily: fontFamily); // nights_stay
   static const IconData openInNew = IconData(0xe89e, fontFamily: fontFamily); // open_in_new
   static const IconData palette = IconData(0xe40a, fontFamily: fontFamily); // palette
   static const IconData pause = IconData(0xe034, fontFamily: fontFamily); // pause
@@ -173,6 +175,7 @@ abstract final class AppIcons {
     fontFamily: fontFamily,
   ); // playlist_add_check
   static const IconData playlistPlay = IconData(0xe05f, fontFamily: fontFamily); // playlist_play
+  static const IconData public = IconData(0xe80b, fontFamily: fontFamily); // public
   static const IconData pushPin = IconData(0xf10d, fontFamily: fontFamily); // push_pin
   static const IconData radioButtonChecked = IconData(
     0xe837,
@@ -229,11 +232,11 @@ abstract final class AppIcons {
   static const IconData speaker = IconData(0xe32d, fontFamily: fontFamily); // speaker
   static const IconData speed = IconData(0xe9e4, fontFamily: fontFamily); // speed
   static const IconData spellcheck = IconData(0xe8ce, fontFamily: fontFamily); // spellcheck
-  static const IconData stadium = IconData(0xeb90, fontFamily: fontFamily); // stadium
   static const IconData star = IconData(0xf09a, fontFamily: fontFamily); // star
   static const IconData stop = IconData(0xe047, fontFamily: fontFamily); // stop
   static const IconData starRate = IconData(0xf0ec, fontFamily: fontFamily); // star_rate
   static const IconData styleIcon = IconData(0xe41d, fontFamily: fontFamily); // style
+  static const IconData sunny = IconData(0xe81a, fontFamily: fontFamily); // sunny
   static const IconData swapHoriz = IconData(0xe8d4, fontFamily: fontFamily); // swap_horiz
   static const IconData swapVert = IconData(0xe8d5, fontFamily: fontFamily); // swap_vert
   static const IconData sync = IconData(0xe627, fontFamily: fontFamily); // sync
@@ -245,6 +248,7 @@ abstract final class AppIcons {
   static const IconData timerOff = IconData(0xe426, fontFamily: fontFamily); // timer_off
   static const IconData titleIcon = IconData(0xe264, fontFamily: fontFamily); // title
   static const IconData touchApp = IconData(0xe913, fontFamily: fontFamily); // touch_app
+  static const IconData toys = IconData(0xe332, fontFamily: fontFamily); // toys
   static const IconData translate = IconData(0xe8e2, fontFamily: fontFamily); // translate
   static const IconData travelExplore = IconData(0xe2db, fontFamily: fontFamily); // travel_explore
   static const IconData trendingDown = IconData(0xe8e3, fontFamily: fontFamily); // trending_down
