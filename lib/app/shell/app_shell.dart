@@ -210,7 +210,10 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
         ..forward(from: 0);
     });
     ref.watch(currentTabProvider);
-    final isSelecting = ref.watch(songSelectionProvider.select((state) => state.isActive));
+    // While a page covers the shell, a selection is that page's (a list over the shell).
+    final isSelecting =
+        ref.watch(songSelectionProvider.select((state) => state.isActive)) &&
+        TickerMode.valuesOf(context).enabled;
     // Landscape: a navigation rail at the side replaces the bottom navigation, so the pages keep
     // the height for several rows (review R1-D08).
     final size = MediaQuery.sizeOf(context);

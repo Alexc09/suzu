@@ -41,7 +41,12 @@ void showNowPlaying(
   }
 }
 
+/// A page that can take Back for itself (to end its selection), but loses nothing when it closes.
+mixin ClosesWithoutAsking<T> on Route<T> {}
+
 /// Like the tag editor with changes. Now playing with its lyrics open also takes Back for itself,
 /// but has nothing to ask.
 bool asksBeforeClosing(Route<void> route) =>
-    route is! NowPlayingRoute && route.popDisposition == RoutePopDisposition.doNotPop;
+    route is! NowPlayingRoute &&
+    route is! ClosesWithoutAsking &&
+    route.popDisposition == RoutePopDisposition.doNotPop;

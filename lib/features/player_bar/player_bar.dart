@@ -12,14 +12,22 @@ export 'mini_player_view_model.dart' show miniPlayerViewModelProvider, MiniPlaye
 export 'player_controller.dart';
 export 'song_queue_items.dart' show playableSongs, queueItemForSong;
 
-/// The shell's mini player, fed by [miniPlayerViewModelProvider]. Shows nothing while the queue
+/// The mini player, fed by [miniPlayerViewModelProvider]. Shows nothing while the queue
 /// is empty. [onOpen] opens Now playing and [onOpenSpeedPitch] the Speed and pitch sheet (the
 /// app wires both).
 class PlayerBar extends ConsumerWidget {
-  const PlayerBar({super.key, required this.onOpen, this.onOpenSpeedPitch});
+  const PlayerBar({
+    super.key,
+    required this.onOpen,
+    this.onOpenSpeedPitch,
+    this.isCoverFlying = true,
+  });
 
   final VoidCallback onOpen;
   final VoidCallback? onOpenSpeedPitch;
+
+  /// The cover flies to Now playing and back. Only the shell's may: there is one place to fly from.
+  final bool isCoverFlying;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,7 +51,7 @@ class PlayerBar extends ConsumerWidget {
         isPitchNormal: speedPitch.isPitchNormal,
       ),
       onSpeedBadgeTap: onOpenSpeedPitch,
-      coverPlace: ref.watch(miniCoverPlaceProvider),
+      coverPlace: isCoverFlying ? ref.watch(miniCoverPlaceProvider) : null,
     );
   }
 }

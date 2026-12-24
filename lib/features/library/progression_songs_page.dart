@@ -78,7 +78,7 @@ class _ProgressionSongsPageState extends ConsumerState<ProgressionSongsPage> {
 
 /// The page with the songs of the chord progression [id]. Every way to open one goes through this: the route
 /// carries its [ListPlace].
-Route<void> progressionSongsRoute(String id) => MaterialPageRoute<void>(
+MaterialPageRoute<void> progressionSongsRoute(String id) => MaterialPageRoute<void>(
   settings: RouteSettings(arguments: ListPlace(ListSource.progression, id)),
   builder: (_) => ProgressionSongsPage(id),
 );

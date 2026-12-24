@@ -6,6 +6,7 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/selection/selectable_song_list.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/widgets/app_top_bar.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
@@ -376,7 +377,10 @@ void pushSongList(
   required String title,
   required SongGroup group,
 }) {
-  Navigator.of(context).push(songListRoute(kind: kind, title: title, group: group));
+  final page = songListRoute(kind: kind, title: title, group: group);
+  // Not listened to: this runs on a tap.
+  final frame = context.getInheritedWidgetOfExactType<AppTopBarHost>()?.frameOverShell;
+  Navigator.of(context).push(frame?.call(page) ?? page);
 }
 
 extension LibraryGroupsLookup on LibraryGroups {
@@ -393,7 +397,7 @@ extension LibraryGroupsLookup on LibraryGroups {
 
 /// The page of an album, an artist or a folder. Every way to open one goes through this: the route
 /// carries its [ListPlace].
-Route<void> songListRoute({
+MaterialPageRoute<void> songListRoute({
   required SongListKind kind,
   required String title,
   required SongGroup group,
