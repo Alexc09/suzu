@@ -11,8 +11,6 @@ import 'town_scene.dart';
 const _padding = EdgeInsets.fromLTRB(9, 3, 9, 4);
 const _widest = 150.0;
 
-/// Bigger signs would cover each other.
-
 /// A sign hangs this share of the patch's radius under its middle.
 const _hangsUnderMiddle = 0.56;
 const _pageEdge = 6.0;
@@ -41,12 +39,20 @@ const _shadowDown = Offset(0, 2);
 const _shadowBlur = 3.0;
 const _shadowSpread = -2.0;
 
-/// The words of one sign, such as "J-pop" and "127 songs".
-typedef SignText = ({MapKind kind, String name, String songs});
+/// The board of the stop numbers sits on the sign's top edge, this far over it. Its own edge keeps it
+/// apart from what is behind it.
+const _numbersPadding = EdgeInsets.symmetric(horizontal: 6, vertical: 2.5);
+const _numbersOverlap = 4.5;
+const _numbersEdge = 2.0;
+const _onWalkEdgeWidth = 2.0;
+
+/// The words of one sign, such as "J-pop" and "127 songs", and the numbers of its stops on the walk
+/// that shows, such as "2 · 4". Without [numbers] it is not on a walk.
+typedef SignText = ({MapKind kind, String name, String songs, String? numbers});
 
 /// One sign: where it hangs and its words.
 class TownSign {
-  TownSign._(this.kind, this.shade, this._name, this._songs, this._houses, this._board);
+  TownSign._(this.kind, this.shade, this._name, this._songs, this._houses, this._room);
 
   final MapKind kind;
 
@@ -57,15 +63,52 @@ class TownSign {
 
   /// The houses this sign must not cover: all of its neighbourhood when there are only a few.
   final Rect? _houses;
-  Rect _board;
+  TextPainter? _numbers;
 
-  Rect get board => _board;
+  /// The board with its numbers: no other sign comes in here.
+  Rect _room;
+
+  /// Null while the board is all of the room.
+  Rect? _boardInRoom;
+
+  Rect get board => _boardInRoom?.shift(_room.topLeft) ?? _room;
   bool get showsSongs => _songs != null;
+  bool get isOnWalk => _numbers != null;
+
+  /// The board of the numbers with its edge; null off the walk.
+  Rect? get numbersBoard => switch (_numbers) {
+    final numbers? => _numbersOver(board, numbers),
+    null => null,
+  };
+
+  bool contains(Offset point) => board.contains(point) || (numbersBoard?.contains(point) ?? false);
+
+  /// Puts [numbers] on the sign, which stays where it hangs but needs more room from now on.
+  void _setNumbers(TextPainter numbers) {
+    final board = this.board;
+    _numbers = numbers;
+    _room = board.expandToInclude(_numbersOver(board, numbers));
+    _boardInRoom = board.shift(-_room.topLeft);
+  }
+
+  static Rect _numbersOver(Rect board, TextPainter numbers) {
+    final size = _numbersPadding.inflateSize(numbers.size);
+    final width = math.max(size.width, size.height);
+    return Rect.fromLTWH(
+      board.center.dx - width / 2,
+      board.top + _numbersOverlap - size.height,
+      width,
+      size.height,
+    ).inflate(_numbersEdge);
+  }
 }
 
 /// Hangs the signs on their patches, inside a page of [width] and [height], in the order of [texts].
 /// Where one would touch a sign that hangs already, it goes to the nearest free place: down, else up,
 /// else to the side. When there is not room for all, they leave out their song counts.
+///
+/// Stop numbers come on signs that hang already, so that a new walk moves only those whose numbers
+/// would touch something.
 List<TownSign> layoutTownSigns({
   required TownScene scene,
   required List<SignText> texts,
@@ -73,17 +116,32 @@ List<TownSign> layoutTownSigns({
   required double height,
   required TextStyle nameStyle,
   required TextStyle songsStyle,
+  required TextStyle numbersStyle,
   required TextScaler textScaler,
 }) {
   final scaler = textScaler.clamp(maxScaleFactor: largestSignScale);
   final byKind = {for (final n in scene.neighbourhoods) n.kind: n};
   final page = Rect.fromLTWH(_pageEdge, 0, math.max(0, width - _pageEdge * 2), height);
+  final numbers = {
+    for (final text in texts)
+      if (text.numbers case final words?)
+        text.kind: TextPainter(
+          text: TextSpan(text: words, style: numbersStyle),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+        )..layout(),
+  };
   ({List<TownSign> signs, bool allFit}) hangAll(TextStyle? songsStyle) {
     final signs = [
       for (final text in texts)
         if (byKind[text.kind] case final at?)
           _hang(text, at, page.width, nameStyle, songsStyle, scaler),
     ];
+    final allFit = _moveApart(signs, page);
+    if (numbers.isEmpty) return (signs: signs, allFit: allFit);
+    for (final sign in signs) {
+      if (numbers[sign.kind] case final words?) sign._setNumbers(words);
+    }
     return (signs: signs, allFit: _moveApart(signs, page));
   }
 
@@ -129,17 +187,17 @@ bool _moveApart(List<TownSign> signs, Rect page) {
   bool stays(TownSign sign) => !signs.any(
     (other) =>
         !identical(sign, other) &&
-        _wayClear(sign._board, other._board, _gap, _sidewaysCost) != Offset.zero,
+        _wayClear(sign._room, other._room, _gap, _sidewaysCost) != Offset.zero,
   );
   // Those that still touch look for a place between the others.
   final settled = signs.where(stays).toList();
   final waiting = signs.where((sign) => !settled.contains(sign)).toList();
   var allFit = true;
   for (final sign in waiting) {
-    final taken = [for (final other in settled) other._board, ?sign._houses];
-    final free = _nearestFree(sign._board, page, taken);
+    final taken = [for (final other in settled) other._room, ?sign._houses];
+    final free = _nearestFree(sign._room, page, taken);
     allFit = allFit && free != null;
-    sign._board = free ?? _within(sign._board, page);
+    sign._room = free ?? _within(sign._room, page);
     settled.add(sign);
   }
   return allFit;
@@ -148,25 +206,25 @@ bool _moveApart(List<TownSign> signs, Rect page) {
 /// Lets all signs that touch give way to each other, each by half, so that none ends up far from its
 /// neighbourhood. In a crowd a few may still touch after this.
 void _pushApart(List<TownSign> signs, Rect page) {
-  final homes = [for (final sign in signs) sign._board];
+  final homes = [for (final sign in signs) sign._room];
   for (var round = 0; round < _pushRounds; round++) {
     final late = math.max(0.0, 2 * round / _pushRounds - 1);
     final homePull = _homePull * math.max(0, 1 - 2 * round / _pushRounds);
     // Signs that could not get clear up or down by now go to the side.
     final sidewaysCost = _sidewaysCost * (1 - late);
     for (final (i, sign) in signs.indexed) {
-      sign._board = sign._board.shift((homes[i].center - sign._board.center) * homePull);
+      sign._room = sign._room.shift((homes[i].center - sign._room.center) * homePull);
     }
     var pushed = false;
     for (final (i, sign) in signs.indexed) {
       for (final other in signs.skip(i + 1)) {
-        final way = _wayClear(sign._board, other._board, _pushedGap, sidewaysCost);
+        final way = _wayClear(sign._room, other._room, _pushedGap, sidewaysCost);
         if (way == Offset.zero) continue;
         pushed = true;
-        sign._board = sign._board.shift(-way / 2);
-        other._board = other._board.shift(way / 2);
+        sign._room = sign._room.shift(-way / 2);
+        other._room = other._room.shift(way / 2);
       }
-      sign._board = _nearestFree(sign._board, page, [?sign._houses]) ?? _within(sign._board, page);
+      sign._room = _nearestFree(sign._room, page, [?sign._houses]) ?? _within(sign._room, page);
     }
     if (!pushed) return;
   }
@@ -231,7 +289,8 @@ class TownSignsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     for (final sign in signs) {
-      final board = RRect.fromRectAndRadius(sign._board, _corner);
+      final edgeWidth = sign.isOnWalk ? _onWalkEdgeWidth : _edgeWidth;
+      final board = RRect.fromRectAndRadius(sign.board, _corner);
       canvas
         ..drawRRect(
           board.shift(_shadowDown).inflate(_shadowSpread),
@@ -241,18 +300,32 @@ class TownSignsPainter extends CustomPainter {
         )
         ..drawRRect(board, Paint()..color = colors.surface)
         ..drawRRect(
-          board.deflate(_edgeWidth / 2),
+          board.deflate(edgeWidth / 2),
           Paint()
-            ..color = colors.ofGenre(sign.kind.genre, shade: sign.shade).signEdge
+            ..color = sign.isOnWalk
+                ? colors.walk
+                : colors.ofGenre(sign.kind.genre, shade: sign.shade).signEdge
             ..style = PaintingStyle.stroke
-            ..strokeWidth = _edgeWidth,
+            ..strokeWidth = edgeWidth,
         );
-      final middle = sign._board.center.dx;
-      final top = sign._board.top + _padding.top;
+      _paintNumbers(canvas, sign);
+      final middle = sign.board.center.dx;
+      final top = sign.board.top + _padding.top;
       sign._name.paint(canvas, Offset(middle - sign._name.width / 2, top));
       final songs = sign._songs;
       songs?.paint(canvas, Offset(middle - songs.width / 2, top + sign._name.height));
     }
+  }
+
+  /// Before the sign's words, which stay whole.
+  void _paintNumbers(Canvas canvas, TownSign sign) {
+    final (numbers, board) = (sign._numbers, sign.numbersBoard);
+    if (numbers == null || board == null) return;
+    RRect pill(Rect rect) => RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2));
+    canvas
+      ..drawRRect(pill(board), Paint()..color = colors.surface)
+      ..drawRRect(pill(board.deflate(_numbersEdge)), Paint()..color = colors.walk);
+    numbers.paint(canvas, board.center - numbers.size.center(Offset.zero));
   }
 
   @override

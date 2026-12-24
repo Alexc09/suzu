@@ -10888,6 +10888,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String mapVisitLabelOnWalk(String kind, String songs, int count, String numbers) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'stops', one: 'stop');
+    return '$kind, $songs, $_temp0 $numbers of your walk. Visit it';
+  }
+
+  @override
+  String mapTownWalkLabel(String town, String songs, int count) {
+    return '$town Walk of $songs, $count stops.';
+  }
+
+  @override
   String get mapTapHint => 'Tap a neighbourhood to visit it';
 
   @override

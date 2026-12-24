@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/map_colors.dart';
@@ -17,10 +18,14 @@ import '../town/town_life_painter.dart';
 import '../town/town_painter.dart';
 import '../town/town_scene.dart';
 import '../town/town_signs.dart';
+import '../town/town_walk.dart';
 
 /// Close up, a patch leaves this much of the box's width and is this many of its radii wide.
 const _closeUpSides = 24.0;
 const _closeUpRadii = 2.1;
+
+/// How much of the neighbourhoods off the walk still shows.
+const _offWalkShown = 0.42;
 
 /// The town in its box: the drawing, its signs and what a tap on it means. Screen readers get one
 /// button per neighbourhood instead of the drawing.
@@ -31,6 +36,7 @@ class TownView extends StatefulWidget {
     required this.label,
     required this.time,
     required this.onVisit,
+    this.walkStops = const [],
     this.visited,
     this.near = kAlwaysDismissedAnimation,
     this.visitedKey,
@@ -45,6 +51,10 @@ class TownView extends StatefulWidget {
   final ValueListenable<Duration>? time;
   final ValueChanged<MapKind> onVisit;
 
+  /// The stops of the walk to show, in order; empty shows none. A walk that comes where there was
+  /// none fades in.
+  final List<MapKind> walkStops;
+
   /// The town glides towards this neighbourhood as [near] goes from 0 to 1: its patch comes to the
   /// middle and fills the box.
   final MapKind? visited;
@@ -57,7 +67,19 @@ class TownView extends StatefulWidget {
   State<TownView> createState() => _TownViewState();
 }
 
-class _TownViewState extends State<TownView> {
+class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin {
+  /// From 0, a new walk, to 1.
+  late final AnimationController _walkIn;
+  late final Animation<double> _lineOpacity = _walkIn.drive(CurveTween(curve: Curves.easeOut));
+  late final Animation<double> _offWalkOpacity = _walkIn.drive(
+    Tween(begin: 1.0, end: _offWalkShown).chain(
+      CurveTween(
+        curve: Interval(0, AppMotion.mapOffWalk.inMilliseconds / AppMotion.mapWalk.inMilliseconds),
+      ),
+    ),
+  );
+
+  ({TownScene scene, TownWalk walk})? _walk;
   ({Size box, Set<MapKind> kinds, TownScene scene})? _town;
   ({
     TownScene scene,
@@ -65,6 +87,7 @@ class _TownViewState extends State<TownView> {
     MapColors colors,
     TextScaler scaler,
     List<TownSign> signs,
+    List<TownSign> offWalk,
   })?
   _hung;
 
@@ -96,7 +119,44 @@ class _TownViewState extends State<TownView> {
     return scene;
   }
 
-  List<TownSign> _signsOn(
+  @override
+  void initState() {
+    super.initState();
+    _walkIn = AnimationController(vsync: this, duration: AppMotion.mapWalk, value: 1);
+  }
+
+  @override
+  void didUpdateWidget(TownView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final isNew = oldWidget.walkStops.isEmpty && widget.walkStops.isNotEmpty;
+    if (isNew && !AppMotion.isReduced(context)) {
+      _walkIn.forward(from: 0);
+    } else if (!listEquals(oldWidget.walkStops, widget.walkStops)) {
+      _walkIn.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _walkIn.dispose();
+    super.dispose();
+  }
+
+  /// The same walk until the scene or the stops change.
+  TownWalk? _walkOn(TownScene scene, Size box) {
+    final stops = widget.walkStops;
+    if (stops.isEmpty) return _walk = null;
+    final last = _walk;
+    if (last != null && identical(last.scene, scene) && listEquals(last.walk.stops, stops)) {
+      return last.walk;
+    }
+    final walk = TownWalk.over(scene, stops, box);
+    _walk = (scene: scene, walk: walk);
+    return walk;
+  }
+
+  /// All signs, or with a walk those on it and those off it.
+  ({List<TownSign> signs, List<TownSign> offWalk}) _signsOn(
     TownScene scene,
     Size box,
     List<SignText> texts,
@@ -110,30 +170,42 @@ class _TownViewState extends State<TownView> {
         listEquals(hung.texts, texts) &&
         hung.colors == colors &&
         hung.scaler == scaler) {
-      return hung.signs;
+      return (signs: hung.signs, offWalk: hung.offWalk);
     }
-    final signs = layoutTownSigns(
+    final all = layoutTownSigns(
       scene: scene,
       texts: texts,
       width: box.width,
       height: box.height,
       nameStyle: styles.mapSignName.copyWith(color: colors.onSurface),
       songsStyle: styles.mapSignSongs.copyWith(color: colors.onSurfaceVariant),
+      numbersStyle: styles.mapSignNumbers.copyWith(color: colors.surface),
       textScaler: scaler,
     );
-    _hung = (scene: scene, texts: texts, colors: colors, scaler: scaler, signs: signs);
-    return signs;
+    final hasWalk = all.any((sign) => sign.isOnWalk);
+    final signs = hasWalk ? all.where((sign) => sign.isOnWalk).toList() : all;
+    final offWalk = hasWalk ? all.where((sign) => !sign.isOnWalk).toList() : const <TownSign>[];
+    _hung = (
+      scene: scene,
+      texts: texts,
+      colors: colors,
+      scaler: scaler,
+      signs: signs,
+      offWalk: offWalk,
+    );
+    return (signs: signs, offWalk: offWalk);
   }
 
   /// A sign may hang over a neighbour's patch: the finger means the sign.
   void _tap(Offset point, TownScene scene, List<TownSign> signs) {
-    final sign = signs.where((sign) => sign.board.contains(point)).firstOrNull;
+    final sign = signs.where((sign) => sign.contains(point)).firstOrNull;
     final kind = sign?.kind ?? scene.kindAt(point);
     if (kind != null) widget.onVisit(kind);
   }
 
   @override
   Widget build(BuildContext context) {
+    final numbers = walkNumbers(widget.walkStops);
     final l10n = AppLocalizations.of(context);
     final colors = MapColors.of(context);
     final scaler = MediaQuery.textScalerOf(context);
@@ -144,13 +216,18 @@ class _TownViewState extends State<TownView> {
           kind: kind,
           name: mapKindName(l10n, kind),
           songs: l10n.mapSongs(widget.map.songIdsOf(kind).length),
+          numbers: switch (numbers[kind]) {
+            final own? => walkNumbersOnSign(own),
+            null => null,
+          },
         ),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
         final box = constraints.biggest;
         final scene = _sceneIn(box);
-        final signs = _signsOn(scene, box, texts, colors, scaler, styles);
+        final walk = _walkOn(scene, box);
+        final (:signs, :offWalk) = _signsOn(scene, box, texts, colors, scaler, styles);
         final areas = {for (final n in scene.neighbourhoods) n.kind: n.tapArea};
         final time = widget.time;
         final visited = scene.neighbourhoods.where((n) => n.kind == widget.visited).firstOrNull;
@@ -162,25 +239,36 @@ class _TownViewState extends State<TownView> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             excludeFromSemantics: true,
-            onTapUp: (tap) => _tap(tap.localPosition, scene, signs),
+            onTapUp: (tap) => _tap(tap.localPosition, scene, [...signs, ...offWalk]),
             child: Stack(
               clipBehavior: Clip.none,
               children: [
                 Positioned.fill(
                   child: RepaintBoundary(
                     child: CustomPaint(
-                      painter: TownPainter(scene: scene, colors: colors),
+                      painter: TownPainter(scene: scene, colors: colors, walk: walk),
                     ),
                   ),
                 ),
+                if (walk != null)
+                  _fading(_offWalkOpacity, OffWalkPainter(walk: walk, colors: colors)),
                 if (time != null)
                   Positioned.fill(
                     child: RepaintBoundary(
                       child: CustomPaint(
-                        painter: TownLifePainter(scene: scene, colors: colors, time: time),
+                        painter: TownLifePainter(
+                          scene: scene,
+                          colors: colors,
+                          time: time,
+                          walk: walk,
+                        ),
                       ),
                     ),
                   ),
+                if (walk != null) ...[
+                  _fading(_lineOpacity, TownWalkPainter(walk: walk, colors: colors)),
+                  _fading(_offWalkOpacity, TownSignsPainter(signs: offWalk, colors: colors)),
+                ],
                 Positioned.fill(
                   child: RepaintBoundary(
                     child: CustomPaint(
@@ -197,7 +285,15 @@ class _TownViewState extends State<TownView> {
                         container: true,
                         button: true,
                         sortKey: OrdinalSortKey(place.toDouble()),
-                        label: l10n.mapVisitLabel(text.name, text.songs),
+                        label: switch (numbers[text.kind]) {
+                          final own? => l10n.mapVisitLabelOnWalk(
+                            text.name,
+                            text.songs,
+                            own.length,
+                            own.join(', '),
+                          ),
+                          null => l10n.mapVisitLabel(text.name, text.songs),
+                        },
                         onTap: () => widget.onVisit(text.kind),
                         child: const SizedBox.expand(),
                       ),
@@ -214,4 +310,12 @@ class _TownViewState extends State<TownView> {
       },
     );
   }
+
+  /// [painter] is painted once; only its layer fades.
+  static Widget _fading(Animation<double> opacity, CustomPainter painter) => Positioned.fill(
+    child: FadeTransition(
+      opacity: opacity,
+      child: RepaintBoundary(child: CustomPaint(painter: painter)),
+    ),
+  );
 }

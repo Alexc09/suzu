@@ -8,6 +8,7 @@ import '../../../core/theme/map_colors.dart';
 import 'house_shape.dart';
 import 'town_painter.dart';
 import 'town_scene.dart';
+import 'town_walk.dart';
 
 /// Where a loop of [period] that started [ahead] of time 0 stands at [time], 0 to 1.
 double _part(Duration time, Duration period, [Duration ahead = Duration.zero]) =>
@@ -16,12 +17,15 @@ double _part(Duration time, Duration period, [Duration ahead = Duration.zero]) =
 /// The small movements on the ground, over the still town and under its signs: smoke from a few
 /// chimneys and windows whose light goes out for a moment. Leave it out with "Remove animations".
 class TownLifePainter extends CustomPainter {
-  TownLifePainter({required this.scene, required this.colors, required this.time})
+  TownLifePainter({required this.scene, required this.colors, required this.time, this.walk})
     : super(repaint: time);
 
   final TownScene scene;
   final MapColors colors;
   final ValueListenable<Duration> time;
+
+  /// Off this walk nothing moves.
+  final TownWalk? walk;
 
   static const _flicker = Duration(seconds: 7);
   static const _smoke = Duration(milliseconds: 4800);
@@ -36,7 +40,7 @@ class TownLifePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final light = _lightAt(_part(time.value, _flicker));
     final window = Paint()..color = Color.lerp(colors.darkWindow, colors.litWindow, light)!;
-    for (final neighbourhood in scene.neighbourhoods) {
+    for (final neighbourhood in walk?.onWalk ?? scene.neighbourhoods) {
       for (final house in neighbourhood.houses) {
         if (!house.flickers && !house.smokes) continue;
         canvas.save();
@@ -73,7 +77,9 @@ class TownLifePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(TownLifePainter oldDelegate) =>
-      !identical(oldDelegate.scene, scene) || oldDelegate.colors != colors;
+      !identical(oldDelegate.scene, scene) ||
+      !identical(oldDelegate.walk, walk) ||
+      oldDelegate.colors != colors;
 }
 
 /// Two birds that fly over the town by day. Not in a dark theme, and not with "Remove animations".

@@ -111,6 +111,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     required this.tempoNumber,
     required this.mapSignName,
     required this.mapSignSongs,
+    required this.mapSignNumbers,
     required this.mapInsideSign,
     required this.mapKindTitle,
     required this.mapHint,
@@ -147,6 +148,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     tempoNumber: _display(32, 32, FontWeight.w700),
     mapSignName: _display(12.5, 15, AppFontWeights.semiBoldPlus),
     mapSignSongs: _body(12, 15, FontWeight.w500),
+    mapSignNumbers: _body(12, 15, FontWeight.w700),
     mapInsideSign: _display(13, 16.25, AppFontWeights.semiBoldPlus),
     mapKindTitle: _display(17, 21.25, AppFontWeights.semiBoldPlus),
     mapHint: _display(15, 19.5, FontWeight.w600),
@@ -230,6 +232,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// Roboto Flex 500, 12 / 15.
   final TextStyle mapSignName;
   final TextStyle mapSignSongs;
+
+  /// The stop numbers of a walk on a sign ("2 · 4"): Roboto Flex 700, 12 / 15.
+  final TextStyle mapSignNumbers;
 
   /// Music map, the sign of the open neighbourhood: Figtree 650, 13 / 16.25.
   final TextStyle mapInsideSign;

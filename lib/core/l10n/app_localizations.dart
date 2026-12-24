@@ -14900,6 +14900,18 @@ abstract class AppLocalizations {
   /// **'{kind}, {songs}. Visit it'**
   String mapVisitLabel(String kind, String songs);
 
+  /// Screen reader: the button of a neighbourhood that the walk goes to {count} times. {numbers} are its places in the walk, with commas.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}, {songs}, {count, plural, =1{stop} other{stops}} {numbers} of your walk. Visit it'**
+  String mapVisitLabelOnWalk(String kind, String songs, int count, String numbers);
+
+  /// Screen reader: the drawn town while a walk shows. {town} is mapTownLabel or mapTownLabelWithList; {songs} is mapSongs; there are always 2 stops or more.
+  ///
+  /// In en, this message translates to:
+  /// **'{town} Walk of {songs}, {count} stops.'**
+  String mapTownWalkLabel(String town, String songs, int count);
+
   /// No description provided for @mapTapHint.
   ///
   /// In en, this message translates to:
