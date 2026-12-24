@@ -66,38 +66,90 @@ class _SongListPageState extends ConsumerState<SongListPage> {
   /// its last song left), so the page keeps the songs that are still on the phone.
   late SongGroup _group = widget.group;
 
-  String get title => widget.title;
-  SongListKind get kind => widget.kind;
-  Object get listKey => widget.listKey;
-  ListSource get _source => widget._source;
-
   @override
   Widget build(BuildContext context) {
     _group =
         ref.watch(
           libraryGroupsProvider.select(
-            (groups) => groups.value?.find(kind, _group.name, isUnknown: _group.isUnknown),
+            (groups) => groups.value?.find(widget.kind, _group.name, isUnknown: _group.isUnknown),
           ),
         ) ??
         _group;
-    final songIds = _group.songIds;
+    final l10n = AppLocalizations.of(context);
+    return SongListView(
+      title: widget.title,
+      subtitleOf: (count) => count == 0 ? null : l10n.songCount(count),
+      songIds: AsyncData(_group.songIds),
+      listKey: widget.listKey,
+      source: widget._source,
+      kind: widget.kind,
+    );
+  }
+}
+
+/// The look of a song list page, for any list that the Library knows by its songs' ids: large title, a line
+/// under it, Shuffle and Play, then song rows.
+class SongListView extends ConsumerWidget {
+  const SongListView({
+    super.key,
+    required this.title,
+    required this.subtitleOf,
+    required this.songIds,
+    required this.listKey,
+    required this.source,
+    this.kind,
+    this.empty,
+    this.onRetry,
+  });
+
+  final String title;
+
+  /// The line under the title, for the number of rows; null: none.
+  final String? Function(int songCount) subtitleOf;
+
+  /// In the order of the rows. Those that are not on the phone are left out.
+  final AsyncValue<List<int>> songIds;
+
+  /// Tells this list apart for selection mode and the In-list Undo strip.
+  final Object listKey;
+
+  /// What the shuffle snackbar calls this list.
+  final ListSource source;
+
+  /// Null: the list is not an album, an artist or a folder.
+  final SongListKind? kind;
+
+  /// In place of the rows and the buttons when there are no songs; null: "No songs".
+  final Widget? empty;
+
+  /// "Try again" when the songs did not load, besides reading the library again.
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final songsById = ref.watch(librarySongsByIdProvider);
     final actions = ref.watch(librarySongActionsProvider);
     // The groups come a moment after the songs: a song that has just gone is still in its group.
-    final songCount = switch (songsById) {
-      AsyncData(value: final byId) => songIds.where(byId.containsKey).length,
+    final songCount = switch ((songsById, songIds)) {
+      (AsyncData(value: final byId), AsyncData(value: final ids)) =>
+        ids.where(byId.containsKey).length,
       _ => 0,
     };
     return TabPageScaffold(
       title: title,
       slivers: [
-        SliverToBoxAdapter(
-          child: LargePageTitle(title, subtitle: songCount == 0 ? null : l10n.songCount(songCount)),
-        ),
-        ...switch (songsById) {
-          AsyncData(value: final byId) => _songSlivers(context, songIds, byId, actions, l10n),
-          AsyncError() => [
+        SliverToBoxAdapter(child: LargePageTitle(title, subtitle: subtitleOf(songCount))),
+        ...switch ((songsById, songIds)) {
+          (AsyncData(value: final byId), AsyncData(value: final ids)) => _songSlivers(
+            context,
+            ref,
+            ids,
+            byId,
+            actions,
+            l10n,
+          ),
+          (AsyncError(), _) || (_, AsyncError()) => [
             SliverToBoxAdapter(
               child: EmptyState(
                 icon: AppIcons.errorIcon,
@@ -106,7 +158,10 @@ class _SongListPageState extends ConsumerState<SongListPage> {
                   PillButton(
                     label: l10n.libraryTryAgain,
                     style: PillButtonStyle.tonal,
-                    onPressed: () => ref.invalidate(librarySongsProvider),
+                    onPressed: () {
+                      ref.invalidate(librarySongsProvider);
+                      onRetry?.call();
+                    },
                   ),
                 ],
               ),
@@ -120,6 +175,7 @@ class _SongListPageState extends ConsumerState<SongListPage> {
 
   List<Widget> _songSlivers(
     BuildContext context,
+    WidgetRef ref,
     List<int> songIds,
     Map<int, LibrarySong> byId,
     LibrarySongActions actions,
@@ -132,7 +188,7 @@ class _SongListPageState extends ConsumerState<SongListPage> {
     if (songs.isEmpty) {
       return [
         SliverToBoxAdapter(
-          child: EmptyState(icon: AppIcons.libraryMusic, title: l10n.songCount(0)),
+          child: empty ?? EmptyState(icon: AppIcons.libraryMusic, title: l10n.songCount(0)),
         ),
       ];
     }
@@ -167,13 +223,13 @@ class _SongListPageState extends ConsumerState<SongListPage> {
                 ),
               ShuffleSplitButton(
                 onShuffle: () =>
-                    actions.shuffleSongs(context, ids, listName: title, source: _source),
+                    actions.shuffleSongs(context, ids, listName: title, source: source),
                 onOptions: () => actions.shuffleSongs(
                   context,
                   ids,
                   listName: title,
                   withOptions: true,
-                  source: _source,
+                  source: source,
                 ),
               ),
               PillButton(
@@ -181,7 +237,7 @@ class _SongListPageState extends ConsumerState<SongListPage> {
                 icon: AppIcons.playArrow,
                 isIconFilled: true,
                 isSoft: true,
-                onPressed: () => actions.playSongs(ids, listName: title, source: _source),
+                onPressed: () => actions.playSongs(ids, listName: title, source: source),
               ),
             ],
           ),
@@ -200,7 +256,7 @@ class _SongListPageState extends ConsumerState<SongListPage> {
               builder: (rowContext) => LibrarySongRow(
                 song: song,
                 onTap: () =>
-                    actions.playSongs(ids, startIndex: index, listName: title, source: _source),
+                    actions.playSongs(ids, startIndex: index, listName: title, source: source),
                 onMore: () => showLibrarySongMenu(rowContext, ref, song, from: kind),
               ),
             );
