@@ -89,7 +89,7 @@ TownLayout layoutTown({
     return const TownLayout(places: [], roads: [], trees: []);
   }
   final places = [
-    for (final circle in _placeCircles(songCounts, most, inner, tuning))
+    for (final circle in _circles(songCounts, most, inner, tuning))
       _place(circle, songCounts[circle.kind]!, tuning),
   ];
   final roads = _roads(places, tuning);
@@ -104,6 +104,32 @@ class _Circle {
   double radius;
   Offset centre;
 }
+
+/// The patches of the town. One or two are as big as they would be with more neighbourhoods, up to
+/// [TownTuning.fewestPlaces], and stand in the middle with open land around them.
+List<_Circle> _circles(Map<MapKind, int> counts, int most, Rect inner, TownTuning tuning) {
+  final kinds = {
+    for (final MapEntry(:key, :value) in counts.entries)
+      if (value > 0) key,
+  };
+  final missing = tuning.fewestPlaces - kinds.length;
+  if (missing <= 0) return _placeCircles(counts, most, inner, tuning);
+  final absent = MapKind.genres.map(MapKind.new).where((kind) => !kinds.contains(kind));
+  final filledUp = {...counts, for (final kind in absent.take(missing)) kind: most};
+  final circles = [
+    for (final circle in _placeCircles(filledUp, most, inner, tuning))
+      if (kinds.contains(circle.kind)) circle,
+  ];
+  final toMiddle = inner.center - _around(circles).center;
+  for (final circle in circles) {
+    circle.centre += toMiddle;
+  }
+  return circles;
+}
+
+Rect _around(List<_Circle> circles) => circles
+    .map((c) => Rect.fromCircle(center: c.centre, radius: c.radius))
+    .reduce((a, b) => a.expandToInclude(b));
 
 /// The patches as circles near their homes, pushed apart until none touch, then grown as one group
 /// to fill [inner].
@@ -132,9 +158,7 @@ List<_Circle> _placeCircles(Map<MapKind, int> counts, int most, Rect inner, Town
     ];
     if (_pushApart(circles, inner, math.max(tuning.gap, scale * tuning.gapShare))) break;
   }
-  final all = circles
-      .map((c) => Rect.fromCircle(center: c.centre, radius: c.radius))
-      .reduce((a, b) => a.expandToInclude(b));
+  final all = _around(circles);
   final growth = [
     inner.width / all.width,
     inner.height / all.height,

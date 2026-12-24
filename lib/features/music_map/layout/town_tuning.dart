@@ -7,21 +7,21 @@ import 'stable_random.dart';
 /// are close together have colours far apart (MapColors).
 const _homesOfGenres = {
   'Latin': (x: 0.14, y: 0.12),
-  'Pop': (x: 0.40, y: 0.12),
+  'Brass & Military': (x: 0.40, y: 0.12),
   'Stage & Screen': (x: 0.64, y: 0.12),
-  'Brass & Military': (x: 0.88, y: 0.12),
+  'Pop': (x: 0.88, y: 0.12),
   'Folk, World, & Country': (x: 0.10, y: 0.36),
   'Blues': (x: 0.34, y: 0.36),
   'Funk / Soul': (x: 0.60, y: 0.36),
   'Hip Hop': (x: 0.86, y: 0.36),
-  'Classical': (x: 0.16, y: 0.62),
   'Jazz': (x: 0.40, y: 0.62),
   'Reggae': (x: 0.66, y: 0.62),
   'Electronic': (x: 0.90, y: 0.62),
   "Children's": (x: 0.22, y: 0.88),
+  'Classical': (x: 0.50, y: 0.88),
   'Rock': (x: 0.78, y: 0.88),
 };
-const _homeOfOther = (x: 0.50, y: 0.88);
+const _homeOfOther = (x: 0.16, y: 0.62);
 
 /// How far a style's home is from its genre's, as a share of the width and height.
 const _styleDistance = 0.05;
@@ -43,6 +43,7 @@ const _styleDistance = 0.05;
 class TownTuning {
   const TownTuning({
     this.padding = 14,
+    this.fewestPlaces = 3,
     this.fill = 0.44,
     this.sizeStep = 0.1,
     this.smallestShare = 0.34,
@@ -70,6 +71,9 @@ class TownTuning {
 
   /// Free edge around all patches.
   final double padding;
+
+  /// With fewer neighbourhoods, their patches do not get bigger than with this many.
+  final int fewestPlaces;
 
   /// Share of the box the patches cover before they are pushed apart.
   final double fill;
