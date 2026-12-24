@@ -247,6 +247,22 @@ void main() {
     }
   });
 
+  test('the subtitle of an OVA finds its songs, however the series is spelled', () async {
+    const title = 'NightHarbour OVA Paper Moon SoundTrack - Lantern';
+    final song = record('Lantern', 'Velvet Comet', album: 'Night:Harbour - Paper Moon');
+    expect(await lookUp(title, [song]), finds(song));
+    await lookUp(title, []);
+    expect(http.requests.map((uri) => uri.queryParameters['q']), contains('Lantern paper moon'));
+    for (final other in [
+      record('Lantern', 'Velvet Comet', album: 'Night:Harbour'),
+      record('Lantern', 'Velvet Comet', album: 'Paper Boats'),
+      record('Lantern Nights', 'Velvet Comet', album: 'Night:Harbour - Paper Moon'),
+    ]) {
+      expect(await lookUp(title, [other]), findsNothing, reason: '$other');
+    }
+    expect(await lookUp(title, [song], artist: 'Garage Neighbours'), findsNothing);
+  });
+
   test('a nearly equal name is another song', () async {
     for (final (title, other) in [
       ('Glass Harbour Part I', 'Glass Harbour Part II'),

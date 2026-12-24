@@ -46,6 +46,8 @@ List<TitleSearch> searchesFor(TitleParts title, {String artist = '', String? fol
       if (artist.isNotEmpty) {'track_name': names.single.text, 'artist_name': artist},
       if (contexts.isNotEmpty) ...[
         {'q': '${names.single.text} ${originOf(contexts.first)}'},
+        // "Series OVA Subtitle OST": the series may be spelled differently.
+        if (contexts.length > 1) {'q': '${names.single.text} ${originOf(contexts.last)}'},
         for (final asian in [true, false])
           if (names.single.half(asian: asian) case final String half)
             {'q': '$half ${originOf(contexts.first)}'},
