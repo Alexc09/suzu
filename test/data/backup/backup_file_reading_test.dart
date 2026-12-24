@@ -97,6 +97,70 @@ void main() {
     expect(problemOf(3), BackupFileProblem.notABackup);
   });
 
+  /// A zip of [files] and a link that unpacks to [linkBytes], and where its line starts in the list
+  /// at the end of the zip.
+  ({Uint8List zip, int linkLine}) withLink(Iterable<ArchiveFile> files, int linkBytes) {
+    final archive = Archive();
+    for (final entry in files) {
+      archive.add(ArchiveFile.bytes(entry.name, entry.readBytes()!));
+    }
+    archive.add(ArchiveFile.bytes('link', utf8.encode(' ' * linkBytes))..mode = 0xA1FF);
+    final made = ZipEncoder().encodeBytes(archive);
+    // The name comes after the 46 bytes of the line. Byte 5 says "made on Unix".
+    final name = latin1.encode('link');
+    final line =
+        Iterable<int>.generate(made.length - name.length).lastWhere(
+          (at) => Iterable<int>.generate(name.length).every((i) => made[at + i] == name[i]),
+        ) -
+        46;
+    made[line + 5] = 3;
+    return (zip: made, linkLine: line);
+  }
+
+  test('a zip with a link is refused before the link is unpacked', () {
+    const linkBytes = 4000000;
+    final (zip: made, linkLine: line) = withLink(entries, linkBytes);
+
+    // What the package does with it: if this fails after an update, the check may not be needed.
+    final opened = ZipDecoder().decodeBytes(made, verify: true);
+    expect(opened.findFile('link')!.symbolicLink, hasLength(linkBytes));
+
+    expect(
+      () => _read(fileOf(made)),
+      throwsA(
+        isA<BackupFileException>()
+            .having((e) => e.problem, 'problem', BackupFileProblem.damaged)
+            .having((e) => e.message, 'message', 'zip: holds a link'),
+      ),
+    );
+    // Nor is it unpacked: a wrong checksum of the link would be found by unpacking it.
+    made[line + 16] ^= 0xFF;
+    expect(
+      () => _read(fileOf(made)),
+      throwsA(isA<BackupFileException>().having((e) => e.message, 'message', 'zip: holds a link')),
+    );
+    made[line + 5] = 0;
+    expect(_read(fileOf(made)).songs, isNotEmpty, reason: 'the same zip without a link');
+
+    // Any other zip with a link is still no backup, not a damaged one.
+    expect(
+      () => _read(
+        fileOf(
+          withLink([
+            ArchiveFile.bytes('photo.jpg', [1]),
+          ], 10).zip,
+        ),
+      ),
+      throwsA(
+        isA<BackupFileException>().having(
+          (e) => e.problem,
+          'problem',
+          BackupFileProblem.notABackup,
+        ),
+      ),
+    );
+  });
+
   test('an entry that unpacks to more than the zip says is damaged', () {
     final made = ZipEncoder().encodeBytes(
       Archive()..add(ArchiveFile.bytes(backupEntryName, utf8.encode(' ' * 1000000))),

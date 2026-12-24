@@ -41,6 +41,7 @@ BackupDocument decodeBackupFile(
     }
     final Archive archive;
     try {
+      _refuseLinks(input);
       archive = ZipDecoder().decodeStream(input, verify: true);
     } on ArchiveException catch (e) {
       throw BackupFileException(BackupFileProblem.damaged, 'zip: ${e.message}');
@@ -162,6 +163,31 @@ class _EmbeddingCutter implements Sink<List<int>> {
 
   @override
   void close() {}
+}
+
+/// Throws when the zip in [input] holds a symbolic link. The app never writes one, and [ZipDecoder]
+/// unpacks each one whole into memory while it opens the zip, before any size can be checked.
+void _refuseLinks(InputStream input) {
+  final List<ZipFileHeader> headers;
+  try {
+    headers = ZipDirectory().headers(input, verify: true, files: false).toList();
+  } on Error {
+    // A broken list of files: ZipDecoder reads it first too, and says so before it unpacks anything.
+    return;
+  }
+  if (!headers.any(_isLink)) return;
+  if (!headers.any((header) => header.filename == backupEntryName)) {
+    throw const BackupFileException(BackupFileProblem.notABackup, 'no $backupEntryName');
+  }
+  throw const BackupFileException(BackupFileProblem.damaged, 'zip: holds a link');
+}
+
+bool _isLink(ZipFileHeader header) {
+  const madeOnUnix = 3;
+  const fileTypeMask = 0xF000;
+  const linkType = 0xA000;
+  return header.versionMadeBy >> 8 == madeOnUnix &&
+      (header.externalFileAttributes >> 16) & fileTypeMask == linkType;
 }
 
 /// Every zip starts with a local file header ("PK\x03\x04"), or an empty one's end record.
