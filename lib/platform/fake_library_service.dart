@@ -36,6 +36,9 @@ class FakeLibraryService implements LibraryService {
   /// How many times the notification dialog was asked for.
   int notificationRequestCount = 0;
 
+  /// The answer to [requestNotificationPermission].
+  bool areNotificationsAllowed = true;
+
   /// The folder lists passed to [scanSongs], in call order.
   final List<List<String>> scannedFolderPaths = [];
 
@@ -58,16 +61,13 @@ class FakeLibraryService implements LibraryService {
   @override
   Future<bool> requestNotificationPermission() async {
     notificationRequestCount++;
-    return true;
+    return areNotificationsAllowed;
   }
 
   @override
   Future<List<MusicFolder>> listMusicFolders() async {
     _requirePermission();
-    final byFolder = groupBy(
-      _songs,
-      (SongRecord song) => parentFolder(song.path),
-    );
+    final byFolder = groupBy(_songs, (SongRecord song) => parentFolder(song.path));
     final folders = byFolder.entries
         .map(
           (entry) => MusicFolder(
@@ -85,9 +85,7 @@ class FakeLibraryService implements LibraryService {
   Future<List<SongRecord>> scanSongs(List<String> folderPaths) async {
     _requirePermission();
     scannedFolderPaths.add(List.unmodifiable(folderPaths));
-    return _songs
-        .where((song) => isInPickedFolders(song.path, folderPaths))
-        .toList();
+    return _songs.where((song) => isInPickedFolders(song.path, folderPaths)).toList();
   }
 
   /// What the folder picker returns next, in order (null: the user cancels). A

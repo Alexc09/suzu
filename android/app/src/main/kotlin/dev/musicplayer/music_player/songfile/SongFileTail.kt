@@ -23,12 +23,15 @@ data class SongFileTailLength(val ringSeconds: Double, val quietSeconds: Double?
         private const val QUIET_WITH_DELAY_SECONDS = 1.1
         private const val QUIET_WITH_REVERB_SECONDS = 0.5
 
-        // The delay's and the reverb's own standards (effect_settings.h, effect_stages.h).
+        // The delay's and the reverb's own standards and ranges (effect_settings.h, effect_stages.h). A damaged backup
+        // can hold any number, also an endless one.
         private const val STANDARD_ECHO_BEATS = 0.75
         private const val STANDARD_FEEDBACK_PERCENT = 35.0
         private const val LEAST_FEEDBACK_PERCENT = 4.0
         private const val MOST_FEEDBACK_PERCENT = 90.0
         private const val LONGEST_ECHO_SECONDS = 1.0
+        private val ECHO_BEATS = 0.125..2.0
+        private val REVERB_SECONDS = 0.2..8.0
 
         /** -60 dB: a reverb's length is counted to there too. */
         private const val SILENT_SHARE = 0.001
@@ -49,7 +52,7 @@ data class SongFileTailLength(val ringSeconds: Double, val quietSeconds: Double?
         }
 
         private fun reverbSeconds(targets: EffectTargets): Double =
-            targets.setting(EngineSetting.REVERB_DECAY) ?: when (targets.room) {
+            targets.setting(EngineSetting.REVERB_DECAY)?.coerceIn(REVERB_SECONDS) ?: when (targets.room) {
                 ReverbRoom.SMALL_ROOM -> 0.2
                 ReverbRoom.STAGE -> 1.2
                 ReverbRoom.HALL -> 3.1
@@ -58,7 +61,7 @@ data class SongFileTailLength(val ringSeconds: Double, val quietSeconds: Double?
         private fun echoesSeconds(sound: SongFileSound): Double {
             val songBeatSeconds = sound.bpm?.takeIf { SongTempoStore.isMusical(it) }?.let { SECONDS_PER_MINUTE / it }
                 ?: EffectTargets.FALLBACK_BEAT_SECONDS.toDouble()
-            val echoBeats = sound.targets.setting(EngineSetting.DELAY_TIME) ?: STANDARD_ECHO_BEATS
+            val echoBeats = sound.targets.setting(EngineSetting.DELAY_TIME)?.coerceIn(ECHO_BEATS) ?: STANDARD_ECHO_BEATS
             var echoSeconds = songBeatSeconds / sound.playback.speed * echoBeats
             while (echoSeconds > LONGEST_ECHO_SECONDS) echoSeconds /= 2
             val feedback = (sound.targets.setting(EngineSetting.DELAY_FEEDBACK) ?: STANDARD_FEEDBACK_PERCENT)

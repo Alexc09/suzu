@@ -9,6 +9,7 @@ import '../../platform/providers.dart';
 import '../../platform/song_file_service.dart';
 import 'song_file_ends.dart';
 import 'song_file_name.dart';
+import 'song_file_notifications.dart';
 import 'song_file_state.dart';
 
 /// What the last save was asked for. The sheet can be closed while it runs; opened again, it
@@ -385,7 +386,9 @@ class SongFileViewModel extends Notifier<SongFileState> {
         if (_isLeftSaving) _handOver(fileName: fileName, problem: SongFileProblem.writeFailed);
         return await _showOtherSave(refusedFile: fileName);
       }
-      if (_isCancelled) await _stop(files);
+      if (_isCancelled) return await _stop(files);
+      // Not waited for: the save goes on while Android asks.
+      if (ref.mounted) unawaited(ref.read(songFileNotificationsProvider.notifier).ask());
     } catch (error, stack) {
       debugPrint('Song file could not be started: $error\n$stack');
       if (ref.mounted) _fail(_problemOf(error), fileName: fileName);

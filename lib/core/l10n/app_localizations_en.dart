@@ -11350,7 +11350,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String songFileKindLossless(String type) {
-    return '$type, lossless';
+    return '$type, lossless, 16-bit';
   }
 
   @override
@@ -11377,7 +11377,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can close this or leave Suzu. It goes on, and your notifications show how far it is.';
 
   @override
+  String get songFileSavingNoteQuiet => 'You can close this or leave Suzu. It goes on.';
+
+  @override
   String get songFileGoesOn => 'Saving goes on. Your notifications show how far it is.';
+
+  @override
+  String get songFileGoesOnQuiet => 'Saving goes on.';
 
   @override
   String songFileStopped(String file) {

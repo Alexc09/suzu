@@ -267,7 +267,7 @@ void main() {
     );
     await stage.show((_) => form(paperLanterns()));
     expect(find.text('About 3.1 MB'), findsOneWidget);
-    expect(find.text('FLAC, lossless'), findsOneWidget);
+    expect(find.text('FLAC, lossless, 16-bit'), findsOneWidget);
   });
 
   for (final (name, size, keyboard, textScale) in [

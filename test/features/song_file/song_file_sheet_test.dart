@@ -226,6 +226,26 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('Save asks for notifications, and speaks of them only when they are allowed', (
+    tester,
+  ) async {
+    const promise =
+        'You can close this or leave Suzu. It goes on, and your notifications show how far it is.';
+    for (final (isAllowed, note) in [
+      (true, promise),
+      (false, 'You can close this or leave Suzu. It goes on.'),
+    ]) {
+      final stage = SheetStage(tester);
+      stage.library.areNotificationsAllowed = isAllowed;
+      await stage.show((_) => sheet());
+      expect(stage.library.notificationRequestCount, 0);
+      await stage.tap('Save');
+      expect(stage.library.notificationRequestCount, 1);
+      expect(find.text(note), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('Close leaves the save running; opened again, the sheet shows it', (tester) async {
     final stage = SheetStage(tester);
     await stage.show((_) => sheet());

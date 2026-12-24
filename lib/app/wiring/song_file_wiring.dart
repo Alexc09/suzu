@@ -16,6 +16,7 @@ import '../../data/sound/effects_controller.dart';
 import '../../features/library_scan/library_scan_view_model.dart';
 import '../../features/library_scan/library_folder_check.dart';
 import '../../features/now_playing/now_playing_view_model.dart' show nowPlayingPlayerStateProvider;
+import '../../features/song_file/song_file_notifications.dart';
 import '../../features/song_file/song_file_sheet.dart';
 import '../../features/song_file/song_file_state.dart';
 import '../../platform/models.dart';
@@ -107,7 +108,13 @@ Future<void> openSongFileSheet(
           areEffectsOn: effects.isPlaying,
           onPlay: onPlay,
           onClosedWhileSaving: () {
-            if (messenger.mounted) showAppSnackBarOn(messenger, message: l10n.songFileGoesOn);
+            final hasNotifications = container.read(songFileNotificationsProvider);
+            if (messenger.mounted) {
+              showAppSnackBarOn(
+                messenger,
+                message: hasNotifications ? l10n.songFileGoesOn : l10n.songFileGoesOnQuiet,
+              );
+            }
           },
         );
       },

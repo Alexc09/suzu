@@ -18,11 +18,15 @@ class SongFileSavingView extends StatelessWidget {
   const SongFileSavingView({
     super.key,
     required this.saving,
+    required this.hasNotifications,
     required this.onCancel,
     required this.onClose,
   });
 
   final SongFileSaving saving;
+
+  /// The phone's notifications show how far it is.
+  final bool hasNotifications;
   final VoidCallback onCancel;
   final VoidCallback onClose;
 
@@ -84,7 +88,7 @@ class SongFileSavingView extends StatelessWidget {
               ],
             ),
           ),
-          SongFileNote(l10n.songFileSavingNote),
+          SongFileNote(hasNotifications ? l10n.songFileSavingNote : l10n.songFileSavingNoteQuiet),
         ],
       ),
     );

@@ -17,8 +17,8 @@ abstract interface class LibraryService {
   /// only the app's page in Android's settings can turn it on.
   Future<bool> isAudioPermissionBlocked();
 
-  /// Android 13+'s "send you notifications" dialog, asked when song analysis
-  /// is turned on (its progress shows as a notification). True below 13.
+  /// Android 13+'s "send you notifications" dialog, asked when long work
+  /// starts whose progress shows as a notification: song analysis, chords, saving a song as a file. True below 13.
   Future<bool> requestNotificationPermission();
 
   /// Every folder that directly holds audio, sorted by path.

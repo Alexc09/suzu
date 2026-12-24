@@ -15497,7 +15497,7 @@ abstract class AppLocalizations {
   /// Sheet Save as a song file: the kind of the new file.
   ///
   /// In en, this message translates to:
-  /// **'{type}, lossless'**
+  /// **'{type}, lossless, 16-bit'**
   String songFileKindLossless(String type);
 
   /// Sheet Save as a song file: closes the form, or stops the save.
@@ -15536,11 +15536,23 @@ abstract class AppLocalizations {
   /// **'You can close this or leave Suzu. It goes on, and your notifications show how far it is.'**
   String get songFileSavingNote;
 
+  /// songFileSavingNote when Suzu may not show notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'You can close this or leave Suzu. It goes on.'**
+  String get songFileSavingNoteQuiet;
+
   /// Message after the sheet was closed while saving.
   ///
   /// In en, this message translates to:
   /// **'Saving goes on. Your notifications show how far it is.'**
   String get songFileGoesOn;
+
+  /// songFileGoesOn when Suzu may not show notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving goes on.'**
+  String get songFileGoesOnQuiet;
 
   /// Message after Cancel while saving.
   ///

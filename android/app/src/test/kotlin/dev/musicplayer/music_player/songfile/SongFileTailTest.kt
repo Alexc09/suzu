@@ -67,6 +67,23 @@ class SongFileTailTest {
         assertEquals("never over the limit", 9.8, ring(120.0, 1f, 0f, "delayFeedback" to 90.0), 1e-9)
     }
 
+    @Test(timeout = 10_000)
+    fun `numbers of a damaged backup stay within what the effects take`() {
+        fun ring(setting: String, value: Double) = lengthOf(
+            EffectTargets(
+                lofi = 1f,
+                delay = if (setting == "delayTime") 1f else 0f,
+                reverb = if (setting == "reverbDecay") 1f else 0f,
+                settings = EngineSettings.of(mapOf(setting to value)),
+            ),
+            bpm = 120.0,
+        )!!.ringSeconds
+        assertEquals(ring("delayTime", 2.0), ring("delayTime", 1e300), 0.0)
+        assertEquals(ring("delayTime", 0.125), ring("delayTime", -1.0), 0.0)
+        assertEquals(8.0, ring("reverbDecay", 1e300), 0.0)
+        assertEquals(0.2, ring("reverbDecay", -5.0), 0.001)
+    }
+
     @Test
     fun `it stops after the quiet, not in a shorter gap, and fades`() {
         // Sound at 0-99, 1050-1099 (after 950 of quiet) and then none.

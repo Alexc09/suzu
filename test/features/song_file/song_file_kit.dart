@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/features/song_file/song_file_state.dart';
+import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_song_file_service.dart';
 import 'package:music_player/platform/fake_system_service.dart';
 import 'package:music_player/platform/models.dart';
@@ -68,6 +69,7 @@ class SheetStage {
   final WidgetTester tester;
   final FakeSongFileService files;
   final FakeSystemService system = FakeSystemService();
+  final FakeLibraryService library = FakeLibraryService();
 
   /// Shows the page; "open" on it opens the sheet.
   Future<void> show(
@@ -86,6 +88,7 @@ class SheetStage {
         overrides: [
           songFileServiceProvider.overrideWithValue(files),
           systemServiceProvider.overrideWithValue(system),
+          libraryServiceProvider.overrideWithValue(library),
           ...overrides,
         ],
         child: themedApp(

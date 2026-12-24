@@ -5,6 +5,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/sheet_message.dart';
 import 'song_file_ends.dart';
 import 'song_file_form.dart';
+import 'song_file_notifications.dart';
 import 'song_file_saving.dart';
 import 'song_file_state.dart';
 import 'song_file_view_model.dart';
@@ -115,6 +116,7 @@ class _SongFileSheetState extends ConsumerState<SongFileSheet> {
         ),
         final SongFileSaving saving => SongFileSavingView(
           saving: saving,
+          hasNotifications: ref.watch(songFileNotificationsProvider),
           onCancel: _model.cancel,
           onClose: _close,
         ),
