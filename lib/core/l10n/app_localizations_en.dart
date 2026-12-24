@@ -10891,6 +10891,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get mapSongCardNext => 'Next: songs that sound like it';
+
+  @override
   String mapSoFar(int onMap, int total) {
     final intl.NumberFormat onMapNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String onMapString = onMapNumberFormat.format(onMap);

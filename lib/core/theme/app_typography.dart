@@ -226,7 +226,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// A number typed in a big field (the tempo in Fix tempo): Figtree 700, 32 / 32.
   final TextStyle tempoNumber;
 
-  /// A sign in the music map's town ("Calm piano" over "127 songs"): Figtree 650, 12.5 / 15 and
+  /// A sign in the music map's town ("J-pop" over "127 songs"): Figtree 650, 12.5 / 15 and
   /// Roboto Flex 500, 11 / 13.75.
   final TextStyle mapSignName;
   final TextStyle mapSignSongs;

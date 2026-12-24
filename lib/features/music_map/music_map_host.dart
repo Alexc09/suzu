@@ -13,6 +13,10 @@ abstract interface class MusicMapHost {
   /// Plays [songIds], the songs of the neighbourhood [kind], as a list "Playing from" leads back to.
   void playKind(MapKind kind, List<int> songIds, {int startIndex = 0});
 
+  /// Plays the song [songId] of the neighbourhood [kind], then songs that sound like it, also from
+  /// other neighbourhoods. "Playing from" leads back to [kind].
+  void playSong(MapKind kind, int songId);
+
   /// Plays the songs under "Not on the map yet".
   void playNotOnMap(List<int> songIds, {required int startIndex});
 
@@ -32,6 +36,9 @@ class UnwiredMusicMapHost implements MusicMapHost {
 
   @override
   void playKind(MapKind kind, List<int> songIds, {int startIndex = 0}) => _fail();
+
+  @override
+  void playSong(MapKind kind, int songId) => _fail();
 
   @override
   void playNotOnMap(List<int> songIds, {required int startIndex}) => _fail();

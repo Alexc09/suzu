@@ -13,10 +13,13 @@ import '../map_kind_names.dart';
 
 /// "208 of 631 songs are on the map so far. …", over the town while songs are missing on it.
 class MapNote extends StatelessWidget {
-  const MapNote({super.key, required this.onMap, required this.total});
+  const MapNote({super.key, required this.onMap, required this.total, this.onTap});
 
   final int onMap;
   final int total;
+
+  /// Shows the songs that are missing. Null: the note is only text.
+  final VoidCallback? onTap;
 
   static const _padding = EdgeInsets.symmetric(horizontal: 12, vertical: 10);
   static const _iconSize = 20.0;
@@ -39,37 +42,40 @@ class MapNote extends StatelessWidget {
       ),
       style: style,
     );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.appColors.cautionContainer,
+    final note = Material(
+      color: context.appColors.cautionContainer,
+      borderRadius: AppRadii.cardRadius,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: AppRadii.cardRadius,
-      ),
-      child: Padding(
-        padding: _padding,
-        child: Row(
-          children: [
-            Icon(AppIcons.hourglassTop, size: _iconSize, color: color),
-            const SizedBox(width: _gap),
-            Expanded(
-              // As high as the note can get: one more line would move the town while songs join.
-              child: Stack(
-                alignment: AlignmentDirectional.centerStart,
-                children: [
-                  Visibility(
-                    visible: false,
-                    maintainSize: true,
-                    maintainAnimation: true,
-                    maintainState: true,
-                    child: words(total),
-                  ),
-                  words(onMap),
-                ],
+        child: Padding(
+          padding: _padding,
+          child: Row(
+            children: [
+              Icon(AppIcons.hourglassTop, size: _iconSize, color: color),
+              const SizedBox(width: _gap),
+              Expanded(
+                // As high as the note can get: one more line would move the town while songs join.
+                child: Stack(
+                  alignment: AlignmentDirectional.centerStart,
+                  children: [
+                    Visibility(
+                      visible: false,
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: words(total),
+                    ),
+                    words(onMap),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
+    return onTap == null ? note : MergeSemantics(child: Semantics(button: true, child: note));
   }
 }
 

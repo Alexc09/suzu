@@ -276,6 +276,47 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     );
   }
 
+  /// Plays the song [songId] at once, as the list [listName], and adds the songs of [findRest] to
+  /// that list when they are there. They are left out when the user changed the queue or the song
+  /// meanwhile. When [findRest] fails or finds none, the song plays alone.
+  Future<void> playSongThen(
+    int songId,
+    Future<List<int>> Function() findRest, {
+    required String listName,
+    required ListSource source,
+    required String listKey,
+  }) async {
+    await playSongs([songId], listName: listName, source: source, listKey: listKey);
+    if (!ref.mounted) return;
+    final started = state;
+    // Another list came right after it.
+    if (started.listKey != listKey || !listEquals(started.listSongIds, [songId])) return;
+    try {
+      final rest = await findRest();
+      if (rest.isEmpty || !ref.mounted) return;
+      await editQueue(() async {
+        final songs = songsInOrder(
+          rest,
+          await playableSongs(ref.read(libraryRepositoryProvider), rest),
+        );
+        final queue = (await player.getState()).queueSongIds;
+        if (!ref.mounted || state != started || !listEquals(queue, [songId])) return;
+        await player.append([for (final song in songs) queueItemForSong(song)]);
+        if (!ref.mounted || state != started) return;
+        _showSessionOfQueue(
+          PlaybackSession(
+            listName: listName,
+            listSongIds: [songId, for (final song in songs) song.id],
+            source: source,
+            listKey: listKey,
+          ),
+        );
+      });
+    } catch (error) {
+      debugPrint('Could not add songs after song $songId: $error');
+    }
+  }
+
   /// Replaces the queue with [songIds] in a [kind] shuffled order and plays from its first song
   /// (spec §6.11), so every other song of the list follows. One bridge call for the whole list.
   /// [isWholeLibrary] says the list holds every song (kept for the Shuffle sheet's note).

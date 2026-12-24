@@ -7,6 +7,7 @@ import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/features/music_map/inside/inside_view.dart';
 import 'package:music_player/features/music_map/inside/round_button.dart';
 import 'package:music_player/features/music_map/page/map_cards.dart';
+import 'package:music_player/features/music_map/page/map_song_card.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
 import 'package:music_player/features/music_map/page/town_view.dart';
 import 'package:music_player/features/music_map/town/town_life_painter.dart';
@@ -92,23 +93,50 @@ void main() {
     (const Size(360, 640), 2.0, Brightness.light),
     (const Size(411, 800), 1.0, Brightness.dark),
     (const Size(800, 360), 1.0, Brightness.light),
+    (const Size(800, 360), 2.0, Brightness.light),
   ]) {
     testWidgets('the card of a tapped song at $size, text x$textScale, ${brightness.name}', (
       tester,
     ) async {
-      final page = VisitedMap(tester, madeUpMap(madeUpCounts));
-      await page.show(size: size, textScale: textScale, brightness: brightness);
-      await tester.tapAt(_patch(tester, MapKind('Classical')));
+      late VisitedMap page;
+      Future<void> open({int? playing}) async {
+        page = VisitedMap(tester, madeUpMap(madeUpCounts));
+        await page.show(size: size, textScale: textScale, brightness: brightness, playing: playing);
+        await tester.tapAt(_patch(tester, MapKind('Classical')));
+        await page.settle();
+      }
+
+      await open();
+      final [songId, ...others] = [
+        for (final button in tester.widgetList<RoundButton>(find.byType(RoundButton)))
+          if (button.key case ValueKey<int>(:final value)) value,
+      ];
+      await tester.pumpWidget(const SizedBox());
+      await open(playing: songId);
+      await tester.ensureVisible(find.byKey(ValueKey(songId)));
       await page.settle();
+      final footBefore = tester.getRect(find.byType(MapInsideFoot));
       final insideBefore = tester.getRect(_inside);
       final bar = tester.getRect(find.byType(MapInsideBar));
-      await tester.tap(find.byType(RoundButton).first);
+      await tester.tap(find.byKey(ValueKey(songId)));
       await page.settle();
       expect(tester.takeException(), isNull);
       expect(tester.getRect(_inside), insideBefore);
+      expect(tester.getRect(find.byType(MapInsideFoot)), footBefore);
+      expect(find.text(mapL10n.mapSongCardNext), findsOneWidget);
       final close = find.byTooltip(mapL10n.close);
       expect(close, findsOneWidget);
       expect(bar.contains(tester.getCenter(close)), isTrue, reason: 'in the room of the bar');
+      expect(find.byTooltip(mapL10n.pause), findsOneWidget);
+
+      // Sideways with the largest text there is room for one cover only.
+      if (others.isEmpty) return;
+      final other = find.byKey(ValueKey(others.first));
+      await tester.ensureVisible(other);
+      await page.settle();
+      await tester.tap(other);
+      await page.settle();
+      expect(find.text(mapL10n.mapSongCardNext), findsNothing, reason: 'another song plays');
       expect(find.byTooltip(mapL10n.play), findsOneWidget);
     });
   }

@@ -91,8 +91,12 @@ class SoundRepository {
   }
 
   /// A "Play more like this" queue after [seedSongId] (seed not included).
-  /// Empty when the seed has no tags.
-  Future<List<int>> moreLikeThisQueue(int seedSongId, int length) async {
+  /// Empty when the seed has no tags. The songs of [excluding] stay out of it.
+  Future<List<int>> moreLikeThisQueue(
+    int seedSongId,
+    int length, {
+    Set<int> excluding = const {},
+  }) async {
     final matrix = await embeddingMatrix();
     if (!matrix.contains(seedSongId)) return const [];
     final recent = await _db.playEventQueries.recentlyPlayedSongIds(
@@ -107,7 +111,7 @@ class SoundRepository {
       groupingBySongId: {
         for (final s in songs) s.id: SongGrouping(artist: s.artist, album: s.album),
       },
-      recentlyPlayedSongIds: recent.toSet(),
+      recentlyPlayedSongIds: {...recent, ...excluding},
       tuning: _tuning.moreLikeThis,
       randomSeed: _random.nextInt(1 << 31),
     );

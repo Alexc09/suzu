@@ -6,7 +6,8 @@
     "randomness": 0.02,
     "recentlyPlayedSongCount": 5,
     "sheetSongCount": 5,
-    "emptyQueueSongCount": 20
+    "emptyQueueSongCount": 20,
+    "mapSongCount": 40
   },
   "mixes": {
     "mixCount": 8,

@@ -65,6 +65,7 @@ void main() {
       expect(t.stats.topArtistCount, 4);
       expect(t.moreLikeThis.sheetSongCount, 5);
       expect(t.moreLikeThis.emptyQueueSongCount, 20);
+      expect(t.moreLikeThis.mapSongCount, 40);
       expect(t.playback.pauseFadeMs, 300);
       expect(t.tagFixes.rareLanguageSongLimit, 30);
       expect(t.trimSong.closestViewSeconds, 5);
@@ -106,6 +107,7 @@ void main() {
       expect(t.labels.instrumentMinScore, d.labels.instrumentMinScore);
       expect(t.moreLikeThis.sheetSongCount, d.moreLikeThis.sheetSongCount);
       expect(t.moreLikeThis.emptyQueueSongCount, d.moreLikeThis.emptyQueueSongCount);
+      expect(t.moreLikeThis.mapSongCount, d.moreLikeThis.mapSongCount);
       expect(t.playback.pauseFadeMs, d.playback.pauseFadeMs);
       expect(t.tagFixes.rareLanguageSongLimit, d.tagFixes.rareLanguageSongLimit);
       expect(t.trimSong.closestViewSeconds, d.trimSong.closestViewSeconds);
