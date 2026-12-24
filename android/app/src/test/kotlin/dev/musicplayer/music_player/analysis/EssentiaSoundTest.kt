@@ -58,6 +58,22 @@ class EssentiaSoundTest {
     }
 
     @Test
+    fun theSoundIsFreedBeforeTheLanguageIsDetected() {
+        var stepsBefore = emptyList<String>()
+        val language = object : LanguageDetector {
+            override val version = 1
+            override fun detect(clip16k: FloatArray): LanguageGuess {
+                stepsBefore = native.steps()
+                return LanguageGuess("ja", 0.9)
+            }
+            override fun close() {}
+        }
+        SongAnalyser(SineDecoder(context, seconds = 40, rate = 8_000), noModels, language, EssentiaTempoKeyDetector { native })
+            .analyse(uri, setOf(SongPart.TEMPO_KEY, SongPart.LANGUAGE))
+        assertEquals(listOf("open", "push", "detect", "free"), stepsBefore)
+    }
+
+    @Test
     fun aSongOfUnknownLengthPastTheWindowFreesItsFirstSoundBeforeTheSecondDecode() {
         val decoder = SineDecoder(context, seconds = 700, rate = RATE, declaresLength = false)
         val song = analyse(decoder)
@@ -212,6 +228,24 @@ class EssentiaSoundTest {
                 assertEquals("$frames in blocks of $block", expected.size, native.sounds.size)
                 expected.zip(native.sounds).forEach { (old, new) -> assertArrayEquals(old, new.toFloatArray(), 0f) }
             }
+        }
+    }
+
+    @Test
+    fun aSongFarLongerThanItDeclaresGoesOnInPiecesOfItsRoom() {
+        for (declared in listOf(0, 1, 5 * RATE)) for (frames in listOf(0, 1, declared + 60 * RATE, declared + 60 * RATE + 1, 700 * RATE)) {
+            native.sounds.clear()
+            val song = FloatArray(frames) { it.toFloat() }
+            SongBeats(beatFinder, RATE, declared.toLong()) { true }.use { beats ->
+                for (at in 0 until frames step 4096) {
+                    val count = minOf(4096, frames - at)
+                    beats.push(song.copyOfRange(at, at + count), count)
+                }
+                beats.finish()
+            }
+            val expected = oldPieces(song, declared + 60 * RATE, 10 * RATE)
+            assertEquals("$frames declared as $declared", expected.size, native.sounds.size)
+            expected.zip(native.sounds).forEach { (old, new) -> assertArrayEquals(old, new.toFloatArray(), 0f) }
         }
     }
 
