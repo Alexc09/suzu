@@ -36,8 +36,8 @@ const _arrowReach = 2;
 /// Half an arrow: this far around a sign none has its middle.
 const _arrowRoom = 8.0;
 
-/// A sign has room for this many stop numbers.
-const _mostNumbers = 3;
+/// A sign shows this many stop numbers at most.
+const mostNumbersOnSign = 3;
 const _numberGap = ' · ';
 const _moreNumbers = '…';
 
@@ -88,11 +88,9 @@ Map<MapKind, List<int>> walkNumbers(List<MapKind> stops) {
   return numbers;
 }
 
-/// [numbers] as they stand on a sign: "2 · 4", or "1 · 3 · 5 · …" when there are more.
-String walkNumbersOnSign(List<int> numbers) => [
-  ...numbers.take(_mostNumbers),
-  if (numbers.length > _mostNumbers) _moreNumbers,
-].join(_numberGap);
+/// [numbers] as they stand on a sign: "2 · 4", or "1 · 3 · 5 · …" when there are more than [most].
+String walkNumbersOnSign(List<int> numbers, {int most = mostNumbersOnSign}) =>
+    [...numbers.take(most), if (numbers.length > most) _moreNumbers].join(_numberGap);
 
 WalkLeg _legOf(Offset from, Offset to, Size box) {
   final way = to - from;

@@ -27,8 +27,7 @@ const _homeOfOther = (x: 0.16, y: 0.62);
 const _styleDistance = 0.05;
 
 /// Where [kind] would like to be. A style lives beside its genre, in a direction that comes from its
-/// name alone, so a new style moves no other; two homes at the same point would never be pushed
-/// apart.
+/// name alone, so a new style moves no other.
 ({double x, double y}) homeOf(MapKind kind) {
   final home = _homesOfGenres[kind.genre] ?? _homeOfOther;
   if (!kind.isStyle) return home;
@@ -42,14 +41,6 @@ const _styleDistance = 0.05;
 /// The numbers of the town's layout. Lengths are in dp; a "share" is a part of the length named.
 class TownTuning {
   const TownTuning({
-    this.padding = 14,
-    this.fewestPlaces = 3,
-    this.fill = 0.44,
-    this.sizeStep = 0.1,
-    this.smallestShare = 0.34,
-    this.gap = 6,
-    this.gapShare = 0.18,
-    this.largestGrowth = 1.6,
     this.patchHeight = 0.84,
     this.patchWobble = 0.08,
     this.fewestHouses = 3,
@@ -59,7 +50,8 @@ class TownTuning {
     this.largestHouseShare = 0.62,
     this.blockWidthShare = 1.5,
     this.blockHeightShare = 1.0,
-    this.blockLiftShare = 0.14,
+    this.blockTopShare = 0.64,
+    this.signGap = 1,
     this.roadBend = 0.12,
     this.mostTrees = 16,
     this.treeTries = 70,
@@ -68,28 +60,6 @@ class TownTuning {
     this.treeGap = 6,
     this.roadHalfWidth = 5.5,
   });
-
-  /// Free edge around all patches.
-  final double padding;
-
-  /// With fewer neighbourhoods, their patches do not get bigger than with this many.
-  final int fewestPlaces;
-
-  /// Share of the box the patches cover before they are pushed apart.
-  final double fill;
-
-  /// Patch sizes go up in these steps, so a few new songs change no size and so no place.
-  final double sizeStep;
-
-  /// The smallest patch, as a share of the biggest.
-  final double smallestShare;
-
-  /// The gap between two patches: at least [gap], or [gapShare] of the biggest radius.
-  final double gap;
-  final double gapShare;
-
-  /// How much the whole group may grow to fill the box.
-  final double largestGrowth;
 
   /// A patch is this much flatter than it is wide, as seen from slightly above.
   final double patchHeight;
@@ -106,12 +76,13 @@ class TownTuning {
   /// The street between two houses, as a share of the biggest house.
   final double houseGap;
 
-  /// Shares of the patch's radius: the biggest house, the block of houses, and how far the block
-  /// sits above the middle (the sign goes under it).
+  /// Shares of the patch's radius: the biggest house, the block of houses, and how far over the
+  /// middle the block begins. It ends [signGap] over the sign, if not before.
   final double largestHouseShare;
   final double blockWidthShare;
   final double blockHeightShare;
-  final double blockLiftShare;
+  final double blockTopShare;
+  final double signGap;
 
   /// How far a road's bend point lies beside the straight line, as a share of its length.
   final double roadBend;

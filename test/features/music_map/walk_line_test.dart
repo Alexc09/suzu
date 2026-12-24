@@ -5,6 +5,7 @@ import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/features/music_map/layout/patch_shape.dart';
 import 'package:music_player/features/music_map/layout/town_layout.dart';
+import 'package:music_player/features/music_map/layout/town_plots.dart';
 import 'package:music_player/features/music_map/layout/walk_line.dart';
 
 import '../../data/music_map/map_test_kit.dart';
@@ -21,10 +22,14 @@ TownPlace _oval(MapKind kind, Offset centre, double radius) => TownPlace(
   shape: PatchShape.seeded(1, wobble: 0),
   square: Rect.zero,
   houses: const [],
+  sign: Rect.zero,
+  numbers: Rect.zero,
 );
 
 /// Left a big oval, in the middle a small one, right a big one.
 final _town = TownLayout(
+  width: 400,
+  height: 400,
   places: [
     _oval(_piano, const Offset(100, 100), 50),
     _oval(_jazz, const Offset(200, 100), 10),
@@ -82,8 +87,12 @@ void main() {
 
     test('a real town: a line over its nine squares stops at each', () {
       final town = layoutTown(
-        songCounts: {for (final (i, kind) in nineGenres.indexed) kind: 40 + 90 * i},
-        box: const Size(411, 622),
+        orders: [
+          for (final (i, kind) in nineGenres.indexed)
+            PlotOrder(kind: kind, songs: 40 + 90 * i, sign: const Size(76, 37)),
+        ],
+        width: 411,
+        room: 622,
       );
       final line = [for (final place in town.places) place.centre];
       final stops = stopsAlongLine(line, town, mostStops: 100);

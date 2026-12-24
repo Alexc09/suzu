@@ -16,7 +16,6 @@ import '../map_kind_look.dart';
 import '../map_visit_request.dart';
 import '../music_map_host.dart';
 import '../news/map_news_card.dart';
-import '../town/town_height.dart';
 import '../town/town_painter.dart';
 import '../town/town_life_painter.dart';
 import '../walk/map_walk_card.dart';
@@ -314,8 +313,7 @@ class _MapStageState extends ConsumerState<MapStage>
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: MapStageLayout(
                     isSideways: isSideways,
-                    townPlaces: map.songIdsByKind.length,
-                    signGrowth: signGrowth(MediaQuery.textScalerOf(context).scale(1)),
+                    textScale: MediaQuery.textScalerOf(context).scale(1),
                     bottomPadding: bottomPadding,
                     grass: RepaintBoundary(child: CustomPaint(painter: GrassPainter(colors))),
                     isOpen: isOpen,

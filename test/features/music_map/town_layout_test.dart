@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/features/music_map/layout/stable_random.dart';
 import 'package:music_player/features/music_map/layout/town_layout.dart';
+import 'package:music_player/features/music_map/layout/town_plots.dart';
 
 import '../../data/music_map/map_test_kit.dart';
 import 'town/town_test_kit.dart';
@@ -20,9 +21,18 @@ const _boxes = [
 ];
 const _songs = [120, 45, 300, 80, 610, 95, 1400, 260, 730];
 
-TownLayout _town(List<int> songs, Size box) => layoutTown(
-  songCounts: {for (final (i, count) in songs.indexed) nineGenres[i]: count},
-  box: box,
+TownLayout _town(List<int> songs, Size room) => layoutTown(
+  orders: [
+    for (final (i, count) in songs.indexed)
+      PlotOrder(
+        kind: nineGenres[i],
+        songs: count,
+        sign: Size(i.isEven ? 76 : 120, i % 3 == 0 ? 52 : 37),
+        numbers: const Size(56, 20),
+      ),
+  ],
+  width: room.width,
+  room: room.height,
 );
 
 /// Made-up libraries with [kinds] neighbourhoods: uneven, all the same, and one big one.
@@ -79,11 +89,11 @@ void main() {
 
   for (final box in _boxes) {
     test('nothing overlaps or leaves a box of ${box.width} × ${box.height}', () {
-      final screen = Offset.zero & box;
       var leastRadius = double.infinity;
       for (var kinds = 1; kinds <= 9; kinds++) {
         for (final songs in _libraries(kinds)) {
           final town = _town(songs, box);
+          final screen = Rect.fromLTWH(0, 0, box.width, town.height);
           final why = '$songs';
           expect(town.places, hasLength(kinds), reason: why);
           expect(town.roads, hasLength(kinds - 1), reason: why);
@@ -165,28 +175,28 @@ void main() {
     }
   });
 
-  test('one or two neighbourhoods are as big as with three, in the middle of open land', () {
+  test('one or two neighbourhoods stand in the middle with their signs', () {
     for (final box in _boxes) {
-      final three = _town([200, 200, 200, 0, 0, 0, 0, 0, 0], box);
-      final biggest = three.places.map((p) => p.radius).reduce(math.max);
       for (final songs in [
         [200, 0, 0, 0, 0, 0, 0, 0, 0],
         [200, 200, 0, 0, 0, 0, 0, 0, 0],
       ]) {
-        final places = _town(songs, box).places;
-        for (final place in places) {
-          expect(place.radius, closeTo(biggest, biggest * 0.25), reason: '$box');
-        }
-        final around = places
-            .map((p) => Rect.fromCircle(center: p.centre, radius: p.radius))
+        final around = _town(songs, box).places
+            .map(
+              (p) => Rect.fromCenter(
+                center: p.centre,
+                width: p.radius * 2 * 1.08,
+                height: p.radiusY * 2 * 1.08,
+              ).expandToInclude(p.sign).expandToInclude(p.numbers),
+            )
             .reduce((a, b) => a.expandToInclude(b));
         expect((around.center - box.center(Offset.zero)).distance, lessThan(0.01));
       }
     }
   });
 
-  test('a library without songs, or a box without room, gives an empty town', () {
+  test('a library without songs, or a page without width, gives an empty town', () {
     expect(_town(List.filled(9, 0), _boxes.first).places, isEmpty);
-    expect(_town(_songs, const Size(20, 400)).places, isEmpty);
+    expect(_town(_songs, const Size(0, 400)).places, isEmpty);
   });
 }

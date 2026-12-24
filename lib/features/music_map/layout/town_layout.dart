@@ -5,22 +5,13 @@ import '../../../data/music_map/map_kind.dart';
 import 'patch_shape.dart';
 import 'stable_random.dart';
 import 'town_block.dart';
+import 'town_plots.dart';
 import 'town_tuning.dart';
 
-const _roundingError = 1e-9;
-const _shrink = 0.92;
-const _mostShrinks = 40;
-const _mostPushes = 240;
-
-/// Part of the gap that may be missing after the pushing.
-const _gapSlack = 0.5;
-
-/// Patches count at least this much when their total size is worked out.
-const _leastAreaShare = 0.12;
 const _treeSeed = 11;
 const _roadSamples = 24;
 
-/// One neighbourhood: its patch of ground, its square and its houses.
+/// One neighbourhood: its patch of ground, its square, its houses and the room for its sign.
 class TownPlace {
   const TownPlace({
     required this.kind,
@@ -30,6 +21,8 @@ class TownPlace {
     required this.shape,
     required this.square,
     required this.houses,
+    required this.sign,
+    required this.numbers,
   });
 
   final MapKind kind;
@@ -45,6 +38,11 @@ class TownPlace {
 
   /// The houses, for the most played song first.
   final List<Rect> houses;
+
+  /// Where its sign hangs, and the room for the numbers of a walk straight above it. Both lie on no
+  /// other patch.
+  final Rect sign;
+  final Rect numbers;
 
   /// The edge of the patch on the map, for measuring.
   List<Offset> outline() => [for (final p in shape.outline()) centre + p.scale(radius, radiusY)];
@@ -64,185 +62,79 @@ class TownRoad {
 typedef TownTree = ({Offset centre, double radius});
 
 class TownLayout {
-  const TownLayout({required this.places, required this.roads, required this.trees});
+  const TownLayout({
+    required this.places,
+    required this.roads,
+    required this.trees,
+    required this.width,
+    required this.height,
+  });
 
   final List<TownPlace> places;
   final List<TownRoad> roads;
   final List<TownTree> trees;
+  final double width;
+  final double height;
 }
 
-/// The whole town for a box of [box], from the songs per neighbourhood in any order. A neighbourhood
-/// without songs is left out. The same input always gives the same town.
+/// The whole town on a page of [width], from what it must know of each neighbourhood, in any order:
+/// as high as [room], or higher when the neighbourhoods need it. One without songs is left out. The
+/// same input always gives the same town.
 TownLayout layoutTown({
-  required Map<MapKind, int> songCounts,
-  required Size box,
+  required List<PlotOrder> orders,
+  required double width,
+  required double room,
   TownTuning tuning = const TownTuning(),
 }) {
-  final inner = Rect.fromLTRB(
-    tuning.padding,
-    tuning.padding,
-    box.width - tuning.padding,
-    box.height - tuning.padding,
-  );
-  final most = songCounts.values.fold(0, math.max);
-  if (most <= 0 || inner.width <= 0 || inner.height <= 0) {
-    return const TownLayout(places: [], roads: [], trees: []);
-  }
-  final places = [
-    for (final circle in _circles(songCounts, most, inner, tuning))
-      _place(circle, songCounts[circle.kind]!, tuning),
-  ];
+  final TownPlots(:plots, :height) = layoutPlots(orders: orders, width: width, room: room);
+  final songs = {for (final order in orders) order.kind: order.songs};
+  final places = [for (final plot in plots) _place(plot, songs[plot.kind]!, tuning)];
   final roads = _roads(places, tuning);
-  return TownLayout(places: places, roads: roads, trees: _trees(places, roads, box, tuning));
-}
-
-class _Circle {
-  _Circle(this.kind, this.share, this.radius, this.centre);
-
-  final MapKind kind;
-  final double share;
-  double radius;
-  Offset centre;
-}
-
-/// The patches of the town. One or two are as big as they would be with more neighbourhoods, up to
-/// [TownTuning.fewestPlaces], and stand in the middle with open land around them.
-List<_Circle> _circles(Map<MapKind, int> counts, int most, Rect inner, TownTuning tuning) {
-  final kinds = {
-    for (final MapEntry(:key, :value) in counts.entries)
-      if (value > 0) key,
-  };
-  final missing = tuning.fewestPlaces - kinds.length;
-  if (missing <= 0) return _placeCircles(counts, most, inner, tuning);
-  final absent = MapKind.genres.map(MapKind.new).where((kind) => !kinds.contains(kind));
-  final filledUp = {...counts, for (final kind in absent.take(missing)) kind: most};
-  final circles = [
-    for (final circle in _placeCircles(filledUp, most, inner, tuning))
-      if (kinds.contains(circle.kind)) circle,
-  ];
-  final toMiddle = inner.center - _around(circles).center;
-  for (final circle in circles) {
-    circle.centre += toMiddle;
-  }
-  return circles;
-}
-
-Rect _around(List<_Circle> circles) => circles
-    .map((c) => Rect.fromCircle(center: c.centre, radius: c.radius))
-    .reduce((a, b) => a.expandToInclude(b));
-
-/// The patches as circles near their homes, pushed apart until none touch, then grown as one group
-/// to fill [inner].
-List<_Circle> _placeCircles(Map<MapKind, int> counts, int most, Rect inner, TownTuning tuning) {
-  final shares = {
-    // Never sorted by count: the order takes part in the pushing.
-    for (final kind in counts.keys.toList()..sort())
-      if (counts[kind]! > 0) kind: _sizeShare(counts[kind]! / most, tuning.sizeStep),
-  };
-  final area = shares.values.fold(0.0, (sum, s) => sum + math.pow(math.max(_leastAreaShare, s), 2));
-  var scale = math.sqrt(tuning.fill * inner.width * inner.height / (math.pi * area));
-  late List<_Circle> circles;
-  for (var tries = 0; tries < _mostShrinks; tries++, scale *= _shrink) {
-    circles = [
-      for (final MapEntry(key: kind, value: share) in shares.entries)
-        _Circle(
-          kind,
-          share,
-          scale * math.max(tuning.smallestShare, share),
-          inner.topLeft +
-              Offset(
-                (0.1 + homeOf(kind).x * 0.8) * inner.width,
-                (0.08 + homeOf(kind).y * 0.84) * inner.height,
-              ),
-        ),
-    ];
-    if (_pushApart(circles, inner, math.max(tuning.gap, scale * tuning.gapShare))) break;
-  }
-  final all = _around(circles);
-  final growth = [
-    inner.width / all.width,
-    inner.height / all.height,
-    tuning.largestGrowth,
-  ].reduce(math.min);
-  for (final c in circles) {
-    c.centre = inner.center + (c.centre - all.center) * growth;
-    c.radius *= growth;
-  }
-  return circles;
-}
-
-/// √(songs / most songs), rounded up to a step.
-double _sizeShare(double songShare, double step) =>
-    (math.sqrt(songShare) / step - _roundingError).ceil() * step;
-
-/// True when all circles got (nearly) their gap.
-bool _pushApart(List<_Circle> circles, Rect inner, double gap) {
-  for (var round = 0; round < _mostPushes; round++) {
-    var moved = false;
-    for (final (i, p) in circles.indexed) {
-      for (final q in circles.skip(i + 1)) {
-        final way = q.centre - p.centre;
-        final distance = math.max(way.distance, 0.01);
-        final need = p.radius + q.radius + gap;
-        if (distance >= need) continue;
-        final push = way * ((need - distance) / distance / 2);
-        p.centre -= push;
-        q.centre += push;
-        moved = true;
-      }
-    }
-    for (final c in circles) {
-      // Not clamp(): a patch bigger than the box would make its limits cross.
-      double within(double v, double low, double high) => math.max(low, math.min(high, v));
-      final inside = Offset(
-        within(c.centre.dx, inner.left + c.radius, inner.right - c.radius),
-        within(c.centre.dy, inner.top + c.radius, inner.bottom - c.radius),
-      );
-      // Homes near the edge may touch only once their patches are inside.
-      if (inside != c.centre) moved = true;
-      c.centre = inside;
-    }
-    if (!moved) return true;
-  }
-  return circles.indexed.every(
-    (p) => circles
-        .skip(p.$1 + 1)
-        .every(
-          (q) => (q.centre - p.$2.centre).distance >= p.$2.radius + q.radius + gap * _gapSlack,
-        ),
+  return TownLayout(
+    places: places,
+    roads: roads,
+    trees: _trees(places, roads, Size(width, height), tuning),
+    width: width,
+    height: height,
   );
 }
 
-TownPlace _place(_Circle circle, int songs, TownTuning tuning) {
-  final seed = stableHash(circle.kind.tag);
-  // The edge goes out by the wobble: it must stay in the circle, or big patches could touch.
-  final r = circle.radius / (1 + tuning.patchWobble);
+TownPlace _place(TownPlot plot, int songs, TownTuning tuning) {
+  final seed = stableHash(plot.kind.tag);
+  // The edge goes out by the wobble: it must stay in the plot.
+  final r = plot.reach / (1 + tuning.patchWobble);
   final wanted = (r * r / tuning.areaPerHouse).round().clamp(
     tuning.fewestHouses,
     tuning.mostHouses,
   );
+  // The houses stand between the top of the patch and the sign, which must not cover them.
+  final top = plot.centre.dy - r * tuning.blockTopShare;
+  final height = math.min(r * tuning.blockHeightShare, plot.sign.top - tuning.signGap - top);
   final block = layoutBlock(
     houseCount: math.min(songs, wanted),
     seed: seed,
     width: r * tuning.blockWidthShare,
-    height: r * tuning.blockHeightShare,
+    height: height,
     largestHouse: r * tuning.largestHouseShare,
     gap: tuning.houseGap,
   );
-  final middle = circle.centre - Offset(0, r * tuning.blockLiftShare);
+  final middle = Offset(plot.centre.dx, top + height / 2);
   return TownPlace(
-    kind: circle.kind,
-    centre: circle.centre,
+    kind: plot.kind,
+    centre: plot.centre,
     radius: r,
     radiusY: r * tuning.patchHeight,
     shape: PatchShape.seeded(seed, wobble: tuning.patchWobble),
     square: block.square.shift(middle),
     houses: [for (final house in block.houses) house.shift(middle)],
+    sign: plot.sign,
+    numbers: plot.numbers,
   );
 }
 
 /// The shortest set of roads that joins every neighbourhood, square to square.
 List<TownRoad> _roads(List<TownPlace> places, TownTuning tuning) {
+  if (places.isEmpty) return const [];
   final joined = [places.first];
   final waiting = places.skip(1).toList();
   final roads = <TownRoad>[];

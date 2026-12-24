@@ -317,7 +317,6 @@ void main() {
             .signs;
         expect(signs, hasLength(nineGenres.length));
         for (final sign in signs) {
-          expect(sign.showsSongs, isTrue);
           expect(sign.board.top, greaterThanOrEqualTo(0));
           expect(sign.board.bottom, lessThanOrEqualTo(town.height + 0.01), reason: '${sign.kind}');
         }

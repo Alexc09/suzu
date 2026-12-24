@@ -1,8 +1,15 @@
 import 'dart:math';
-import 'dart:ui' show Offset;
+import 'dart:ui' show Offset, Size;
 
+import 'package:flutter/painting.dart' show TextScaler;
+import 'package:music_player/core/l10n/app_localizations_en.dart';
+import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
+import 'package:music_player/features/music_map/map_kind_names.dart';
+import 'package:music_player/features/music_map/town/town_scene.dart';
+import 'package:music_player/features/music_map/town/town_signs.dart';
+import 'package:music_player/features/music_map/town/town_walk.dart';
 
 import '../../../data/music_map/map_test_kit.dart';
 
@@ -19,6 +26,57 @@ MusicMap mapWith(List<int> counts) {
     notYetSongIds: const [],
     mixSongIds: const [],
   );
+}
+
+typedef TownWithSigns = ({TownScene scene, List<TownSign> signs, Size size});
+
+SignStyle signStyle([double textScale = 1]) {
+  final styles = AppTextStyles.standard();
+  return SignStyle(
+    name: styles.mapSignName,
+    songs: styles.mapSignSongs,
+    numbers: styles.mapSignNumbers,
+    scaler: TextScaler.linear(textScale),
+  );
+}
+
+/// The town of [map] with its signs as the page shows it, where the screen has [room] for it.
+TownWithSigns townOf(
+  MusicMap map,
+  Size room, {
+  double textScale = 1,
+  List<MapKind> stops = const [],
+  String Function(MapKind)? nameOf,
+}) {
+  final l10n = AppLocalizationsEn();
+  final style = signStyle(textScale);
+  final numbers = walkNumbers(stops);
+  String name(MapKind kind) => nameOf?.call(kind) ?? mapKindName(l10n, kind);
+  final scene = TownScene.of(
+    map,
+    signs: {
+      for (final MapEntry(key: kind, value: songIds) in map.songIdsByKind.entries)
+        kind: measureSign(
+          name: name(kind),
+          songs: songIds.length,
+          songsWords: l10n.mapSongs,
+          townWidth: room.width,
+          style: style,
+        ),
+    },
+    width: room.width,
+    room: room.height,
+  );
+  final signs = hangSigns(
+    scene: scene,
+    texts: [
+      for (final kind in biggestFirst(map))
+        (kind: kind, name: name(kind), songs: l10n.mapSongs(map.songIdsOf(kind).length)),
+    ],
+    style: style,
+    numbers: numbers,
+  );
+  return (scene: scene, signs: signs, size: Size(room.width, scene.height));
 }
 
 bool _inside(Offset p, List<Offset> shape) {

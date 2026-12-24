@@ -6,7 +6,6 @@ import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/features/music_map/inside/inside_view.dart';
 import 'package:music_player/features/music_map/page/map_cards.dart';
 import 'package:music_player/features/music_map/page/town_view.dart';
-import 'package:music_player/features/music_map/town/town_height.dart';
 import 'package:music_player/features/music_map/town/town_painter.dart';
 
 import '../../../core/ui_test_kit.dart';
@@ -47,11 +46,6 @@ void main() {
       const size = Size(360, 760);
       final page = VisitedMap(tester, _mapOf(_places24.take(places).toList()));
       await page.show(size: size);
-      final town = tester.getSize(find.byType(TownView));
-      expect(
-        town.height,
-        greaterThanOrEqualTo(leastTownHeight(places: places, width: town.width, growth: 0)),
-      );
       final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
       expect(scroll.maxScrollExtent, grows ? greaterThan(0) : 0);
 

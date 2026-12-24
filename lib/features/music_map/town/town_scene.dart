@@ -1,10 +1,11 @@
 import 'dart:math' as math;
-import 'dart:ui' show Offset, Rect, Size;
+import 'dart:ui' show Offset, Rect;
 
 import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/music_map.dart';
 import '../layout/stable_random.dart';
 import '../layout/town_layout.dart';
+import '../layout/town_plots.dart';
 import '../map_kind_look.dart';
 
 /// Smoke rises in the biggest neighbourhoods only, from the biggest house if it can be seen there.
@@ -65,13 +66,25 @@ class Neighbourhood {
 class TownScene {
   const TownScene._(this.neighbourhoods, this.layout);
 
-  factory TownScene.of(MusicMap map, Size box) {
+  /// The town on a page of [width], at least [room] high. [signs] has the size of every sign.
+  factory TownScene.of(
+    MusicMap map, {
+    required Map<MapKind, SignRoom> signs,
+    required double width,
+    required double room,
+  }) {
     final layout = layoutTown(
-      songCounts: {
+      orders: [
         for (final MapEntry(key: kind, value: songIds) in map.songIdsByKind.entries)
-          kind: songIds.length,
-      },
-      box: box,
+          PlotOrder(
+            kind: kind,
+            songs: songIds.length,
+            sign: signs[kind]!.board,
+            numbers: signs[kind]!.numbers,
+          ),
+      ],
+      width: width,
+      room: room,
     );
     final smoking = biggestFirst(map).take(_smokingNeighbourhoods).toSet();
     final shades = mapKindShades(map.songIdsByKind.keys);
@@ -85,6 +98,8 @@ class TownScene {
 
   final List<Neighbourhood> neighbourhoods;
   final TownLayout layout;
+
+  double get height => layout.height;
 
   /// The neighbourhood a finger at [point] means: the closest one whose patch or tap area it is in.
   /// Null on the grass.

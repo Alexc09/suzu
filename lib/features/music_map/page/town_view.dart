@@ -8,7 +8,6 @@ import 'package:flutter/semantics.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/map_colors.dart';
 import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/music_map.dart';
@@ -35,8 +34,9 @@ const _offWalkShown = 0.42;
 /// these stops, which may be fewer than a walk needs.
 typedef TownDrawing = ({VoidCallback onStart, ValueChanged<List<MapKind>> onDrawn});
 
-/// The town in its box: the drawing, its signs and what a tap on it means. Screen readers get one
-/// button per neighbourhood instead of the drawing.
+/// The town, as high as it is given at least, or higher when its neighbourhoods need it: the drawing,
+/// its signs and what a tap on it means. Screen readers get one button per neighbourhood instead of
+/// the drawing.
 class TownView extends StatefulWidget {
   const TownView({
     super.key,
@@ -95,12 +95,12 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
   final WalkDrawing _drawn = WalkDrawing();
 
   ({TownScene scene, List<TownSign> signs, TownWalk walk})? _walk;
-  ({Size box, Set<MapKind> kinds, TownScene scene})? _town;
+  ({Size room, Set<MapKind> kinds, TextScaler scaler, String language, TownScene scene})? _town;
   ({
     TownScene scene,
     List<SignText> texts,
+    List<MapKind> stops,
     MapColors colors,
-    TextScaler scaler,
     bool hasWalk,
     List<TownSign> signs,
     List<TownSign> offWalk,
@@ -124,14 +124,35 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
       ..translateByDouble(-place.centre.dx, -place.centre.dy, 0, 1);
   }
 
-  /// The same scene until the room or the set of neighbourhoods changes, so the town stands still
-  /// while songs join it.
-  TownScene _sceneIn(Size box) {
+  /// The same scene until the room, the words of the signs or the set of neighbourhoods changes, so
+  /// the town stands still while songs join it.
+  TownScene _sceneIn(Size room, AppLocalizations l10n, SignStyle style) {
     final kinds = widget.map.songIdsByKind.keys.toSet();
+    final language = l10n.localeName;
     final town = _town;
-    if (town != null && town.box == box && setEquals(town.kinds, kinds)) return town.scene;
-    final scene = TownScene.of(widget.map, box);
-    _town = (box: box, kinds: kinds, scene: scene);
+    if (town != null &&
+        town.room == room &&
+        town.scaler == style.scaler &&
+        town.language == language &&
+        setEquals(town.kinds, kinds)) {
+      return town.scene;
+    }
+    final scene = TownScene.of(
+      widget.map,
+      signs: {
+        for (final kind in kinds)
+          kind: measureSign(
+            name: mapKindName(l10n, kind),
+            songs: widget.map.songIdsOf(kind).length,
+            songsWords: l10n.mapSongs,
+            townWidth: room.width,
+            style: style,
+          ),
+      },
+      width: room.width,
+      room: room.height,
+    );
+    _town = (room: room, kinds: kinds, scaler: style.scaler, language: language, scene: scene);
     return scene;
   }
 
@@ -177,39 +198,29 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
   /// All signs, or with a walk ([hasWalk]) those on it and those off it.
   ({List<TownSign> signs, List<TownSign> offWalk}) _signsOn(
     TownScene scene,
-    Size box,
     List<SignText> texts,
+    List<MapKind> stops,
     MapColors colors,
-    TextScaler scaler,
-    AppTextStyles styles, {
+    SignStyle style, {
     required bool hasWalk,
   }) {
     final hung = _hung;
     if (hung != null &&
         identical(hung.scene, scene) &&
         listEquals(hung.texts, texts) &&
+        listEquals(hung.stops, stops) &&
         hung.colors == colors &&
-        hung.scaler == scaler &&
         hung.hasWalk == hasWalk) {
       return (signs: hung.signs, offWalk: hung.offWalk);
     }
-    final all = layoutTownSigns(
-      scene: scene,
-      texts: texts,
-      width: box.width,
-      height: box.height,
-      nameStyle: styles.mapSignName.copyWith(color: colors.onSurface),
-      songsStyle: styles.mapSignSongs.copyWith(color: colors.onSurfaceVariant),
-      numbersStyle: styles.mapSignNumbers.copyWith(color: colors.surface),
-      textScaler: scaler,
-    );
+    final all = hangSigns(scene: scene, texts: texts, style: style, numbers: walkNumbers(stops));
     final signs = hasWalk ? all.where((sign) => sign.isOnWalk).toList() : all;
     final offWalk = hasWalk ? all.where((sign) => !sign.isOnWalk).toList() : const <TownSign>[];
     _hung = (
       scene: scene,
       texts: texts,
+      stops: [...stops],
       colors: colors,
-      scaler: scaler,
       hasWalk: hasWalk,
       signs: signs,
       offWalk: offWalk,
@@ -217,7 +228,7 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
     return (signs: signs, offWalk: offWalk);
   }
 
-  /// A sign may hang over a neighbour's patch: the finger means the sign.
+  /// A sign may reach out over the grass, where a tap means it too.
   void _tap(Offset point, TownScene scene, List<TownSign> signs) {
     final sign = signs.where((sign) => sign.contains(point)).firstOrNull;
     final kind = sign?.kind ?? scene.kindAt(point);
@@ -228,36 +239,30 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = MapColors.of(context);
-    final scaler = MediaQuery.textScalerOf(context);
     final styles = context.appText;
+    final style = SignStyle(
+      name: styles.mapSignName.copyWith(color: colors.onSurface),
+      songs: styles.mapSignSongs.copyWith(color: colors.onSurfaceVariant),
+      numbers: styles.mapSignNumbers.copyWith(color: colors.surface),
+      scaler: MediaQuery.textScalerOf(context),
+    );
     final drawing = widget.drawing;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final box = constraints.biggest;
-        final scene = _sceneIn(box);
+        final scene = _sceneIn(Size(constraints.maxWidth, constraints.minHeight), l10n, style);
+        final box = constraints.constrain(Size(constraints.maxWidth, scene.height));
         final hasWalk = drawing == null && widget.walkStops.isNotEmpty;
-        final numbers = walkNumbers(drawing == null ? widget.walkStops : _drawn.stopsIn(scene));
+        final stops = drawing == null ? widget.walkStops : _drawn.stopsIn(scene);
+        final numbers = walkNumbers(stops);
         final texts = <SignText>[
           for (final kind in biggestFirst(widget.map))
             (
               kind: kind,
               name: mapKindName(l10n, kind),
               songs: l10n.mapSongs(widget.map.songIdsOf(kind).length),
-              numbers: switch (numbers[kind]) {
-                final own? => walkNumbersOnSign(own),
-                null => null,
-              },
             ),
         ];
-        final (:signs, :offWalk) = _signsOn(
-          scene,
-          box,
-          texts,
-          colors,
-          scaler,
-          styles,
-          hasWalk: hasWalk,
-        );
+        final (:signs, :offWalk) = _signsOn(scene, texts, stops, colors, style, hasWalk: hasWalk);
         final walk = hasWalk ? _walkOn(scene, box, signs, offWalk) : null;
         final areas = {for (final n in scene.neighbourhoods) n.kind: n.tapArea};
         final time = widget.time;
@@ -364,7 +369,10 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
         return AnimatedBuilder(
           animation: widget.near,
           builder: (context, child) => Transform(transform: _closeUp(box), child: child),
-          child: ExcludeSemantics(excluding: drawing != null, child: town),
+          child: SizedBox.fromSize(
+            size: box,
+            child: ExcludeSemantics(excluding: drawing != null, child: town),
+          ),
         );
       },
     );

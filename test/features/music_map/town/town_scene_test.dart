@@ -11,7 +11,7 @@ void main() {
   const box = Size(411, 520);
 
   test('smoke rises in the three biggest neighbourhoods at most', () {
-    final scene = TownScene.of(mapWith(madeUpCounts), box);
+    final scene = townOf(mapWith(madeUpCounts), box).scene;
     final smoking = {
       for (final n in scene.neighbourhoods)
         if (n.houses.any((h) => h.smokes)) n.kind,
@@ -21,8 +21,8 @@ void main() {
   });
 
   test('the same songs give the same houses, near ones last', () {
-    final first = TownScene.of(mapWith(madeUpCounts), box);
-    final second = TownScene.of(mapWith(madeUpCounts), box);
+    final first = townOf(mapWith(madeUpCounts), box).scene;
+    final second = townOf(mapWith(madeUpCounts), box).scene;
     for (final (i, n) in first.neighbourhoods.indexed) {
       final other = second.neighbourhoods[i];
       expect([for (final h in n.houses) h.box], [for (final h in other.houses) h.box]);
@@ -33,7 +33,7 @@ void main() {
   });
 
   test('a tap in the middle of a patch finds it, a tap on the corner of the page nothing', () {
-    final scene = TownScene.of(mapWith(madeUpCounts), box);
+    final scene = townOf(mapWith(madeUpCounts), box).scene;
     expect(scene.neighbourhoods, hasLength(nineGenres.length));
     for (final n in scene.neighbourhoods) {
       expect(scene.kindAt(n.place.centre), n.kind);
@@ -42,10 +42,10 @@ void main() {
   });
 
   test('a small patch can be hit within 48 dp', () {
-    final scene = TownScene.of(
+    final scene = townOf(
       mapWith([900, 1, 900, 1, 900, 1, 900, 1, 900]),
       const Size(320, 302),
-    );
+    ).scene;
     final small = scene.neighbourhoods.where((n) => n.place.radiusY < 23);
     expect(small, isNotEmpty);
     for (final n in small) {

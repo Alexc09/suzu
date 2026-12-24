@@ -87,7 +87,7 @@ void main() {
       await tester.tapAt(townAt + n.place.centre - Offset(0, n.place.radiusY * 0.6));
       expect(visited, [n.kind]);
     }
-    var overAnother = 0;
+    var besideItsPatch = 0;
     for (final sign in signs) {
       for (final point in [
         sign.board.topLeft + const Offset(2, 2),
@@ -97,10 +97,10 @@ void main() {
         visited.clear();
         await tester.tapAt(townAt + point);
         expect(visited, [sign.kind], reason: '$point');
-        if (scene.kindAt(point) != sign.kind) overAnother++;
+        if (scene.kindAt(point) != sign.kind) besideItsPatch++;
       }
     }
-    expect(overAnother, isPositive, reason: 'every point was on its own patch: says nothing');
+    expect(besideItsPatch, isPositive, reason: 'every point was on its own patch: says nothing');
 
     visited.clear();
     final grass = [

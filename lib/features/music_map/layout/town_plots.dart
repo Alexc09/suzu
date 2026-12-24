@@ -4,6 +4,9 @@ import 'dart:ui' show Offset, Rect, Size;
 import '../../../data/music_map/map_kind.dart';
 import 'town_tuning.dart';
 
+/// The size of a sign, and of the room for the numbers of a walk straight above it.
+typedef SignRoom = ({Size board, Size numbers});
+
 /// What the layout must know of one neighbourhood. The words are measured before it.
 class PlotOrder {
   const PlotOrder({

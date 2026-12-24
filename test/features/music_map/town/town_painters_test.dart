@@ -4,13 +4,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
-import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/theme/map_colors.dart';
-import 'package:music_player/data/music_map/map_kind.dart';
-import 'package:music_player/features/music_map/map_kind_names.dart';
 import 'package:music_player/features/music_map/town/town_life_painter.dart';
 import 'package:music_player/features/music_map/town/town_painter.dart';
 import 'package:music_player/features/music_map/town/town_scene.dart';
@@ -25,112 +21,58 @@ const _pictureFolder = String.fromEnvironment('TOWN_PICTURES');
 MapColors _colorsOf(Brightness brightness) =>
     MapColors.from(buildAppTheme(AppThemeChoice.system, brightness).colorScheme);
 
-List<TownSign> _signs(
-  TownScene scene,
-  List<int> counts,
-  Size box, {
-  double scale = 1,
-  Brightness brightness = Brightness.light,
-  String Function(MapKind)? nameOf,
-  Map<MapKind, String> numbers = const {},
-}) {
-  final colors = _colorsOf(brightness);
-  final map = mapWith(counts);
-  return layoutTownSigns(
-    scene: scene,
-    texts: [
-      for (final kind in biggestFirst(map))
-        (
-          kind: kind,
-          name: nameOf?.call(kind) ?? mapKindName(AppLocalizationsEn(), kind),
-          songs: '${map.songIdsOf(kind).length} songs',
-          numbers: numbers[kind],
-        ),
-    ],
-    width: box.width,
-    height: box.height,
-    nameStyle: TextStyle(
-      color: colors.onSurface,
-      fontFamily: AppFonts.display,
-      fontSize: 12.5,
-      height: 1.2,
-      fontWeight: AppFontWeights.semiBoldPlus,
-    ),
-    songsStyle: TextStyle(
-      color: colors.onSurfaceVariant,
-      fontFamily: AppFonts.body,
-      fontSize: 11,
-      height: 1.25,
-      fontWeight: FontWeight.w500,
-    ),
-    numbersStyle: TextStyle(
-      color: colors.surface,
-      fontFamily: AppFonts.body,
-      fontSize: 12,
-      height: 1.25,
-      fontWeight: FontWeight.w700,
-    ),
-    textScaler: TextScaler.linear(scale),
-  );
-}
-
 bool _anyTouch(List<TownSign> signs) =>
     signs.indexed.any((a) => signs.skip(a.$1 + 1).any((b) => a.$2.board.overlaps(b.board)));
 
 void main() {
   setUpAll(loadAppFonts);
 
-  for (final size in const [Size(320, 302), Size(360, 420), Size(411, 520), Size(800, 240)]) {
+  for (final room in const [Size(320, 302), Size(360, 420), Size(411, 520), Size(800, 240)]) {
     for (final scale in const [1.0, 2.0]) {
-      testWidgets(
-        'signs on $size at ${scale}x: none cover each other or leave the sides or the bottom',
-        (tester) async {
-          final scene = TownScene.of(mapWith(madeUpCounts), size);
-          final signs = _signs(scene, madeUpCounts, size, scale: scale);
-          expect(signs, hasLength(madeUpCounts.length));
-          expect(_anyTouch(signs), isFalse);
-          for (final sign in signs) {
-            expect(sign.board.left, greaterThanOrEqualTo(6 - 0.01));
-            expect(sign.board.right, lessThanOrEqualTo(size.width - 6 + 0.01));
-            expect(sign.board.bottom, lessThanOrEqualTo(size.height + 0.01));
-          }
-        },
-      );
+      test('signs in $room at ${scale}x: none cover each other or leave the town', () {
+        final (scene: _, :signs, :size) = townOf(mapWith(madeUpCounts), room, textScale: scale);
+        expect(signs, hasLength(madeUpCounts.length));
+        expect(_anyTouch(signs), isFalse);
+        for (final sign in signs) {
+          expect((Offset.zero & size).expandToInclude(sign.board), Offset.zero & size);
+        }
+      });
     }
   }
 
-  testWidgets('a wide sign on a small patch at the side stays on the page', (tester) async {
-    const counts = [900, 1, 900, 1, 900, 1, 900, 1, 900];
-    const width = 320.0;
-    final scene = TownScene.of(mapWith(counts), const Size(width, 302));
-    final signs = _signs(
-      scene,
-      counts,
-      const Size(width, 302),
-      scale: 2,
+  test('the longest names at the largest text stay on a narrow page', () {
+    final (scene: _, :signs, :size) = townOf(
+      mapWith(const [900, 1, 900, 1, 900, 1, 900, 1, 900]),
+      const Size(180, 302),
+      textScale: 2,
       // As long as a name may be in another language.
       nameOf: (_) => 'Slow music for a rainy afternoon',
     );
-    final centres = {for (final n in scene.neighbourhoods) n.kind: n.place.centre.dx};
-    final moved = signs.where((s) => (s.board.center.dx - centres[s.kind]!).abs() > 1);
-    expect(moved, isNotEmpty, reason: 'no sign was near a side: the test says nothing');
     for (final sign in signs) {
-      expect(sign.board.left, greaterThanOrEqualTo(6 - 0.01));
-      expect(sign.board.right, lessThanOrEqualTo(width - 6 + 0.01));
+      expect((Offset.zero & size).expandToInclude(sign.board), Offset.zero & size);
     }
   });
 
-  testWidgets('sign words stop growing at 1.3x', (tester) async {
-    final scene = TownScene.of(mapWith(madeUpCounts), const Size(411, 520));
-    double width(double scale) =>
-        _signs(scene, const [120], const Size(411, 520), scale: scale).single.board.width;
+  test('sign words stop growing at 1.3x', () {
+    double width(double scale) => townOf(
+      mapWith(const [120]),
+      const Size(411, 520),
+      textScale: scale,
+    ).signs.single.board.width;
     expect(width(1.3), greaterThan(width(1)));
     expect(width(2), width(1.3));
   });
 
+  test('a sign is as wide with 1 song as with 999', () {
+    double width(int songs) =>
+        townOf(mapWith([songs]), const Size(411, 520)).signs.single.board.width;
+    expect(width(1), width(999));
+    expect(width(1000), greaterThan(width(999)));
+  });
+
   test('painted again only for another scene or theme', () {
-    final scene = TownScene.of(mapWith(madeUpCounts), const Size(411, 520));
-    final other = TownScene.of(mapWith(madeUpCounts), const Size(360, 420));
+    final scene = townOf(mapWith(madeUpCounts), const Size(411, 520)).scene;
+    final other = townOf(mapWith(madeUpCounts), const Size(360, 420)).scene;
     TownPainter painter(TownScene scene, Brightness brightness) =>
         TownPainter(scene: scene, colors: _colorsOf(brightness));
     final old = painter(scene, Brightness.light);
@@ -140,7 +82,7 @@ void main() {
   });
 
   testWidgets('the small movements do not paint the still town again', (tester) async {
-    final scene = TownScene.of(mapWith(madeUpCounts), const Size(411, 520));
+    final scene = townOf(mapWith(madeUpCounts), const Size(411, 520)).scene;
     final colors = _colorsOf(Brightness.light);
     final time = ValueNotifier(Duration.zero);
     addTearDown(time.dispose);
@@ -169,15 +111,13 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets('the whole town draws, ${brightness.name}', (tester) async {
-      const size = Size(411, 520);
       final colors = _colorsOf(brightness);
-      final scene = TownScene.of(mapWith(madeUpCounts), size);
+      final (:scene, :signs, :size) = townOf(mapWith(madeUpCounts), const Size(411, 520));
       final time = ValueNotifier(const Duration(milliseconds: 4300));
       addTearDown(time.dispose);
       const pictureScale = 3.0;
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder)..scale(pictureScale);
-      final signs = _signs(scene, madeUpCounts, size, brightness: brightness);
       for (final painter in <CustomPainter>[
         GrassPainter(colors),
         TownPainter(scene: scene, colors: colors),
