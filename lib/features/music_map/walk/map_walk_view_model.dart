@@ -9,6 +9,7 @@ import '../../../data/providers.dart';
 import '../../../shared/song_lists/library_songs.dart';
 import '../../../shared/song_lists/playlist_length.dart';
 import '../music_map_host.dart';
+import '../music_map_provider.dart';
 
 @immutable
 class MapWalkState {
@@ -64,13 +65,16 @@ class MapWalkViewModel extends Notifier<MapWalkState> {
   void forget() => state = const MapWalkState();
 }
 
-/// The walk to show, play and save: without songs that have left the library, which come back with
-/// their Undo. Null without a walk, and when songs of fewer than two stops are left.
+/// The walk to show, play and save: without songs that have left the library and stops whose
+/// neighbourhood has gone from the map. Both come back with their Undo. Null without a walk, and when
+/// fewer than two stops are left.
 final shownMapWalkProvider = Provider.autoDispose<MapWalk?>((ref) {
   final walk = ref.watch(mapWalkProvider.select((state) => state.walk));
   if (walk == null) return null;
   final songs = ref.watch(librarySongsByIdProvider).value;
-  return songs == null ? walk : walk.keepOnly(songs.containsKey);
+  final present = songs == null ? walk : walk.keepOnly(songs.containsKey);
+  final map = ref.watch(musicMapProvider).value;
+  return present == null || map == null ? present : walkOnMap(present, map);
 });
 
 /// How long the songs of the shown walk are together.

@@ -5,6 +5,7 @@ import '../../../core/glass/glass.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/keeps_its_room.dart';
 import '../../../data/music_map/map_kind.dart';
 import '../map_kind_names.dart';
 import '../walk/map_walk_view_model.dart';
@@ -96,7 +97,7 @@ class _MapNewsFootState extends ConsumerState<MapNewsFoot> {
     return Stack(
       alignment: widget.isSideways ? Alignment.topCenter : Alignment.bottomCenter,
       children: [
-        Visibility.maintain(visible: !isShown, child: widget.bar),
+        KeepsItsRoom(isVisible: !isShown, child: widget.bar),
         if (isShown)
           MapNewsCard(
             key: _card,

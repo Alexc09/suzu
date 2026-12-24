@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/map_colors.dart';
+import '../../../core/widgets/keeps_its_room.dart';
 import '../../../core/widgets/own_route.dart';
 import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/map_saved_keys.dart';
@@ -371,7 +372,7 @@ class _MapStageState extends ConsumerState<MapStage>
                             ),
                           ),
                     note: _hasShownNote
-                        ? _keepingItsRoom(
+                        ? KeepsItsRoom(
                             isVisible: _isNoteShown,
                             child: MapNote(
                               onMap: map.onMapCount,
@@ -384,7 +385,7 @@ class _MapStageState extends ConsumerState<MapStage>
                     bar: PinnedFoot(
                       // A column beside the town may be higher than the page: it scrolls.
                       scroll: isDrawing && !isSideways ? _scroll : null,
-                      child: _keepingItsRoom(
+                      child: KeepsItsRoom(
                         isVisible: !isOpen,
                         child: MapWalkFoot(
                           card: walkCard,
@@ -411,7 +412,7 @@ class _MapStageState extends ConsumerState<MapStage>
                     ),
                     insideBar: kind == null
                         ? null
-                        : _keepingItsRoom(
+                        : KeepsItsRoom(
                             isVisible: isOpen,
                             child: MapInsideFoot(
                               kind: kind,
@@ -447,9 +448,16 @@ class _MapStageState extends ConsumerState<MapStage>
     );
   }
 
+  /// A song of the walk on the map plays the walk from there.
   void _playSong(MapKind kind, int songId) {
     setState(() => _tappedSongId = songId);
-    widget.onPlaySong?.call(kind, songId);
+    final walk = ref.read(shownMapWalkProvider);
+    final placeInWalk = walk?.songIds.indexOf(songId) ?? -1;
+    if (placeInWalk >= 0) {
+      ref.read(musicMapHostProvider).playWalk(walk!, startIndex: placeInWalk);
+    } else {
+      widget.onPlaySong?.call(kind, songId);
+    }
   }
 
   static VoidCallback? _callFor(MapKind kind, ValueChanged<MapKind>? call) =>
@@ -469,14 +477,5 @@ class _MapStageState extends ConsumerState<MapStage>
         child: FadeTransition(opacity: opacity, alwaysIncludeSemantics: true, child: child),
       ),
     ),
-  );
-
-  /// Not visible, [child] can't be touched or read out, but nothing moves into its place.
-  static Widget _keepingItsRoom({required bool isVisible, required Widget child}) => Visibility(
-    visible: isVisible,
-    maintainSize: true,
-    maintainAnimation: true,
-    maintainState: true,
-    child: child,
   );
 }

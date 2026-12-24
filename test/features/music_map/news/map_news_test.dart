@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/map_walk.dart';
 import 'package:music_player/data/music_map/music_map.dart';
@@ -109,6 +110,19 @@ void main() {
     );
     expect(bar, findsNothing);
     expect(seen(), [_jpop.name]);
+  });
+
+  testWidgets('the bar behind the card does nothing and is not read out', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final size in const [Size(411, 800), Size(740, 360)]) {
+      await open(tester, size: size);
+      final walk = find.descendant(of: find.byType(MapTownBar), matching: find.byType(PillButton));
+      expect(card, findsOneWidget);
+      expect(walk, findsOneWidget);
+      expect(walk.hitTestable(), findsNothing);
+      expect(find.semantics.byLabel(mapL10n.mapWalkButton), findsNothing);
+    }
+    handle.dispose();
   });
 
   testWidgets('nothing new: the bar', (tester) async {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -27,6 +28,7 @@ import '../../features/mixes/sound_mix_page.dart';
 import '../../features/music_map/home_card/music_map_home_card.dart';
 import '../../features/music_map/map_kind_names.dart';
 import '../../features/music_map/music_map_host.dart';
+import '../../features/music_map/music_map_provider.dart';
 import '../../features/now_playing/now_playing_menu_seams.dart';
 import '../../features/now_playing/song_info_seams.dart';
 import '../../features/player_bar/player_bar.dart';
@@ -48,6 +50,7 @@ import '../../features/tag_editor/tag_editor_page.dart';
 import '../../features/tag_editor/tag_editor_seams.dart';
 import '../../features/tag_editor/tag_editor_view_model.dart';
 import '../../features/trim_song/trim_song_page.dart';
+import '../../platform/models/player_state.dart';
 import '../../platform/providers.dart';
 import '../../shared/progressions/open_progressions.dart';
 import '../rescue/song_rescue_flow.dart';
@@ -344,6 +347,14 @@ class _AppHomeLibraryLinks implements HomeLibraryLinks {
       MusicMapHomeCard(hasAnalysedSongs: hasAnalysedSongs);
 }
 
+/// Whether a song comes after the one that plays.
+final _hasNextSongProvider = StreamProvider.autoDispose<bool>((ref) async* {
+  final player = ref.watch(playerServiceProvider);
+  bool hasNext(PlayerState state) => state.currentIndex + 1 < state.queueSongIds.length;
+  yield hasNext(player.state);
+  yield* player.states.map(hasNext);
+});
+
 class _AppMusicMapHost implements MusicMapHost {
   const _AppMusicMapHost(this._ref);
 
@@ -392,7 +403,20 @@ class _AppMusicMapHost implements MusicMapHost {
   }
 
   @override
-  void playWalk(MapWalk walk) {
+  bool songsLikeItFollow(WidgetRef ref, MapKind kind, int songId) {
+    final session = ref.watch(playerControllerProvider);
+    return session.source == ListSource.mapKind &&
+        session.listKey == kind.name &&
+        session.listSongIds.firstOrNull == songId &&
+        // The whole neighbourhood has the same key, and may start with this song.
+        !listEquals(session.listSongIds, [
+          for (final (:song, plays: _) in ref.watch(mapSongsOfKindProvider(kind))) song.id,
+        ]) &&
+        (ref.watch(_hasNextSongProvider).value ?? false);
+  }
+
+  @override
+  void playWalk(MapWalk walk, {int startIndex = 0}) {
     final l10n = appL10nOf(_ref.read(rootNavigatorKeyProvider));
     unawaited(
       _ref
@@ -400,6 +424,7 @@ class _AppMusicMapHost implements MusicMapHost {
           .playSongs(
             walk.songIds,
             listName: l10n.mapWalkPlayingFrom,
+            startIndex: startIndex,
             source: ListSource.mapWalk,
             listKey: walk.listKey,
           ),

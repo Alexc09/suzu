@@ -27,6 +27,7 @@ void main() {
       int length = 4,
       Map<int, SongGrouping>? grouping,
       Set<int> recent = const {},
+      Set<int> excluded = const {},
       MoreLikeThisTuning tuning = noRandomness,
       int randomSeed = 0}) {
     return buildMoreLikeThisQueue(
@@ -35,6 +36,7 @@ void main() {
       length: length,
       groupingBySongId: grouping ?? everyoneDifferent(matrix.songCount),
       recentlyPlayedSongIds: recent,
+      excludedSongIds: excluded,
       tuning: tuning,
       random: Random(randomSeed),
     );
@@ -62,6 +64,18 @@ void main() {
 
   test('recently played songs are skipped', () {
     expect(queue(arc(10), seed: 0, recent: {1, 3}), [2, 4, 5, 6]);
+  });
+
+  test('songs played last come when no others are left, the longest ago first', () {
+    // Song 9 has no sound data any more.
+    const lastPlayedFirst = {2, 9, 0, 1, 3};
+    expect(queue(arc(5), seed: 0, recent: lastPlayedFirst), [4, 3, 1, 2]);
+    expect(queue(arc(5), seed: 0, length: 2, recent: lastPlayedFirst), [4, 3]);
+    expect(queue(arc(4), seed: 0, recent: lastPlayedFirst), [3, 1, 2]);
+  });
+
+  test('excluded songs never come, also not when they were played last', () {
+    expect(queue(arc(5), seed: 0, recent: {2, 1}, excluded: {2, 3}), [4, 1]);
   });
 
   test('never the same artist or album twice in a row', () {

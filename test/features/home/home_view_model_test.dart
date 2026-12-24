@@ -310,18 +310,33 @@ void main() {
     expect(state.mixReason, MixReasonKind.recentListeningLateNight);
   });
 
-  test('a few songs that only make mixes under minSongs → no mixes and nothing to see all of', () async {
-    final ids = await seedSongs(db, [
-      for (var i = 0; i < 5; i++) scannedSong(i + 1, title: 'Paper Boat ${i + 1}'),
+  test(
+    'a few songs that only make mixes under minSongs → no mixes and nothing to see all of',
+    () async {
+      final ids = await seedSongs(db, [
+        for (var i = 0; i < 5; i++) scannedSong(i + 1, title: 'Paper Boat ${i + 1}'),
+      ]);
+      final random = Random(7);
+      for (var i = 0; i < ids.length; i++) {
+        await seedAnalysis(db, ids[i], embedding: axisEmbedding(i, random, noise: 0.1));
+      }
+      final state = await load(container(tuning: const Tuning()));
+      expect(state.analysedSongCount, 5);
+      expect(state.mixRows, isEmpty);
+      expect(state.mixCount, 0);
+    },
+  );
+
+  test('only long mixes are analysed → analysedSongCount 0: none of them is on the map', () async {
+    final [mixId, songId] = await seedSongs(db, [
+      scannedSong(1, title: 'Study mix', durationMs: const Duration(hours: 1).inMilliseconds),
+      scannedSong(2, title: 'Quiet Attic'),
     ]);
     final random = Random(7);
-    for (var i = 0; i < ids.length; i++) {
-      await seedAnalysis(db, ids[i], embedding: axisEmbedding(i, random, noise: 0.1));
-    }
-    final state = await load(container(tuning: const Tuning()));
-    expect(state.analysedSongCount, 5);
-    expect(state.mixRows, isEmpty);
-    expect(state.mixCount, 0);
+    await seedAnalysis(db, mixId, embedding: axisEmbedding(0, random));
+    expect((await load(container())).analysedSongCount, 0);
+    await seedAnalysis(db, songId, embedding: axisEmbedding(0, random));
+    expect((await load(container())).analysedSongCount, 1);
   });
 
   test('AI off → no AI rows and analysedSongCount 0', () async {

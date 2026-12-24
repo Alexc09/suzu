@@ -6,6 +6,7 @@ import '../../../core/glass/glass.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/keeps_its_room.dart';
 import '../../../core/widgets/song_cover.dart';
 import '../../../data/music_map/map_kind.dart';
 import '../../../data/queries/library_song.dart';
@@ -51,7 +52,7 @@ class MapInsideFoot extends ConsumerWidget {
     return Stack(
       alignment: isSideways ? Alignment.topCenter : Alignment.bottomCenter,
       children: [
-        Visibility.maintain(visible: song == null, child: bar),
+        KeepsItsRoom(isVisible: song == null, child: bar),
         if (song != null)
           _SongCard(
             song: song,
@@ -96,6 +97,7 @@ class _SongCard extends ConsumerWidget {
     final playing = ref.watch(nowPlayingSongProvider).value;
     final isCurrent = playing?.songId == song.id;
     final isPlaying = isCurrent && playing!.isPlaying;
+    final host = ref.read(musicMapHostProvider);
     // The same picture as the song's round button: it is in memory already.
     final artwork = artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: insideArtworkPx));
     return GlassPane(
@@ -140,7 +142,7 @@ class _SongCard extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: context.appText.mapNote.copyWith(color: colors.onSurfaceVariant),
                       ),
-                      if (isCurrent) ...[
+                      if (isCurrent && host.songsLikeItFollow(ref, kind, song.id)) ...[
                         const SizedBox(height: _lineGap),
                         Text(
                           l10n.mapSongCardNext,
@@ -161,7 +163,7 @@ class _SongCard extends ConsumerWidget {
                 iconSize: _playIconSize,
                 color: colors.primary,
                 tooltip: isPlaying ? l10n.pause : l10n.play,
-                onPressed: isCurrent ? ref.read(musicMapHostProvider).togglePlaying : onPlay,
+                onPressed: isCurrent ? host.togglePlaying : onPlay,
               ),
               IconButton(
                 icon: const Icon(AppIcons.close),

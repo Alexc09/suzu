@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
+import '../../../core/widgets/keeps_its_room.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../page/map_cards.dart';
 
@@ -86,11 +87,11 @@ class WalkDrawBar extends StatelessWidget {
   Widget _hints(AppLocalizations l10n) => Stack(
     alignment: AlignmentDirectional.centerStart,
     children: [
-      _keepingItsRoom(
+      KeepsItsRoom(
         isVisible: !hasTooFewStops,
         child: MapBarHint(icon: AppIcons.gesture, text: l10n.mapDrawHint),
       ),
-      _keepingItsRoom(
+      KeepsItsRoom(
         isVisible: hasTooFewStops,
         child: Semantics(
           liveRegion: true,
@@ -98,13 +99,5 @@ class WalkDrawBar extends StatelessWidget {
         ),
       ),
     ],
-  );
-
-  static Widget _keepingItsRoom({required bool isVisible, required Widget child}) => Visibility(
-    visible: isVisible,
-    maintainSize: true,
-    maintainAnimation: true,
-    maintainState: true,
-    child: child,
   );
 }

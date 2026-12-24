@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/features/music_map/inside/inside_view.dart';
 import 'package:music_player/features/music_map/inside/round_button.dart';
+import 'package:music_player/features/music_map/music_map_host.dart';
 import 'package:music_player/features/music_map/page/map_cards.dart';
 import 'package:music_player/features/music_map/page/map_song_card.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
@@ -41,6 +43,13 @@ Offset _patch(WidgetTester tester, MapKind kind) {
 
 /// In the box of the open neighbourhood, but on no cover.
 Offset _besideCovers(WidgetTester tester) => tester.getRect(_inside).topLeft + const Offset(6, 6);
+
+class _SongsFollow extends UnwiredMusicMapHost {
+  const _SongsFollow();
+
+  @override
+  bool songsLikeItFollow(WidgetRef ref, MapKind kind, int songId) => true;
+}
 
 void main() {
   setUpAll(loadAppFonts);
@@ -101,7 +110,13 @@ void main() {
       late VisitedMap page;
       Future<void> open({int? playing}) async {
         page = VisitedMap(tester, madeUpMap(madeUpCounts));
-        await page.show(size: size, textScale: textScale, brightness: brightness, playing: playing);
+        await page.show(
+          size: size,
+          textScale: textScale,
+          brightness: brightness,
+          playing: playing,
+          host: const _SongsFollow(),
+        );
         // In view at every size, without scrolling.
         await tester.tapAt(_patch(tester, MapKind('Latin')));
         await page.settle();
@@ -138,6 +153,42 @@ void main() {
       await page.settle();
       expect(find.text(mapL10n.mapSongCardNext), findsNothing, reason: 'another song plays');
       expect(find.byTooltip(mapL10n.play), findsOneWidget);
+    });
+  }
+
+  for (final size in const [Size(411, 800), Size(740, 360)]) {
+    testWidgets('behind the card of a song the bar does nothing and is not read, $size', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final page = VisitedMap(tester, madeUpMap([30, 20, 10]));
+      await page.show(size: size);
+      tester.semantics.tap(find.semantics.byLabel(RegExp('Visit it')).first);
+      await page.settle();
+      tester.semantics.tap(find.semantics.byLabel(RegExp('^Play .*The Examples')).first);
+      await page.settle();
+      page.taps.clear();
+      expect(find.byType(MapInsideFoot), findsOneWidget);
+      final bar = find.byType(MapInsideBar);
+      final buttons = [
+        find.descendant(of: bar, matching: find.byType(PillButton)),
+        find.descendant(of: bar, matching: find.byType(IconButton)),
+      ];
+
+      for (final button in buttons) {
+        expect(button, findsOneWidget);
+        expect(button.hitTestable(), findsNothing);
+      }
+      final words = tester.widget<PillButton>(buttons.first).label;
+      expect(find.semantics.byLabel(words), findsNothing);
+      expect(find.byTooltip(mapL10n.mapBackToTown).hitTestable(), findsNothing);
+      final play = tester.getRect(buttons.first);
+      for (var y = play.top + 1; y < play.bottom; y += 6) {
+        await tester.tapAt(Offset(play.left + 30, y));
+        await tester.pump();
+      }
+      expect(page.taps.where((tap) => tap.startsWith('play')), isEmpty);
+      handle.dispose();
     });
   }
 
