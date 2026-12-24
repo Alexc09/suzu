@@ -18,6 +18,34 @@ void main() {
     expect(await storeOn(settings).read(), [MapKind('Latin---Salsa'), MapKind('Latin---Tango')]);
   });
 
+  test('what is seen is only added to, and keeps names of other versions', () async {
+    final settings = InMemorySettingsStore({
+      MapPartsStore.seenKey: ['polkaTown', 'Latin---Salsa'],
+    });
+    final store = storeOn(settings);
+    await store.addSeen([MapKind('Latin---Tango'), MapKind('Latin---Salsa')]);
+    await store.save([MapKind('Rock---Punk')], seen: [MapKind('Rock---Punk')]);
+    await store.save([]);
+    expect(settings.saved[MapPartsStore.seenKey], [
+      'polkaTown',
+      'Latin---Salsa',
+      'Latin---Tango',
+      'Rock---Punk',
+    ]);
+  });
+
+  test('nothing seen is not the same as never saved; a damaged value is never saved', () async {
+    for (final (saved, seen) in [
+      (null, null),
+      ('Rock---Punk', null),
+      (<Object?>[], <MapKind>{}),
+      (['Rock---Punk', 7], {MapKind('Rock---Punk')}),
+    ]) {
+      final settings = InMemorySettingsStore({MapPartsStore.seenKey: ?saved});
+      expect(await storeOn(settings).readSeen(), seen);
+    }
+  });
+
   test('unknown names, the nine kinds and a damaged value are left out', () async {
     for (final (saved, parts) in [
       (['polkaTown', 'Rock---Punk', 'Rock', 7], [MapKind('Rock---Punk')]),

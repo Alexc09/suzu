@@ -13,6 +13,7 @@ class MusicMap {
     required this.notYetSongIds,
     this.failedSongIds = const [],
     required this.mixSongIds,
+    this.newParts = const [],
   });
 
   /// Only neighbourhoods with songs, by tag; most played song first.
@@ -26,6 +27,9 @@ class MusicMap {
 
   /// Long mixes, analysed or not, by id. They have no place on the map.
   final List<int> mixSongIds;
+
+  /// The styles among the neighbourhoods that the user was not told of yet, the biggest first.
+  final List<MapKind> newParts;
 
   int get onMapCount => songIdsByKind.values.fold(0, (sum, songIds) => sum + songIds.length);
 
@@ -46,7 +50,8 @@ class MusicMap {
       songIdsByKind.entries.every((e) => listEquals(e.value, other.songIdsByKind[e.key])) &&
       listEquals(notYetSongIds, other.notYetSongIds) &&
       listEquals(failedSongIds, other.failedSongIds) &&
-      listEquals(mixSongIds, other.mixSongIds);
+      listEquals(mixSongIds, other.mixSongIds) &&
+      listEquals(newParts, other.newParts);
 
   @override
   int get hashCode => Object.hash(
@@ -57,6 +62,7 @@ class MusicMap {
     Object.hashAll(notYetSongIds),
     Object.hashAll(failedSongIds),
     Object.hashAll(mixSongIds),
+    Object.hashAll(newParts),
   );
 }
 
@@ -66,7 +72,7 @@ class MusicMap {
 /// [failedSongIds] say.
 ///
 /// Each song is in the neighbourhood of its best style when that is one of the [shownParts], else in
-/// the one of its genre. Null [shownParts] are all styles.
+/// the one of its genre. Null [shownParts] are all styles. Of the [newParts] those with songs count.
 MusicMap buildMusicMap({
   required Iterable<int> songIds,
   required Map<int, SongFacts> facts,
@@ -74,6 +80,7 @@ MusicMap buildMusicMap({
   Set<int> failedSongIds = const {},
   required Map<int, int> playCounts,
   required Iterable<MapKind>? shownParts,
+  Iterable<MapKind> newParts = const [],
 }) {
   final shown = shownParts?.toSet();
   final byKind = <MapKind, List<int>>{};
@@ -100,6 +107,7 @@ MusicMap buildMusicMap({
     notYetSongIds: notYet..sort(),
     failedSongIds: failed..sort(),
     mixSongIds: mixes..sort(),
+    newParts: newParts.where(byKind.containsKey).toList(),
   );
 }
 
