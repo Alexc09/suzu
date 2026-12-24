@@ -59,6 +59,8 @@ List<TitleSearch> searchesFor(TitleParts title, {String artist = '', String? fol
     ],
     // One word alone was searched as a title already.
     if (names.isNotEmpty && joined(names).contains(' ')) {'q': joined(names)},
+    // The artist may be written twice, in two scripts.
+    if (names.length > 2 && title.isAlbumNamed) {'q': joined([names.first, names.last])},
     // No record has all the words of a sentence.
     if (names.length > 2)
       if (title.quotedName case final song?) {'track_name': song.text},

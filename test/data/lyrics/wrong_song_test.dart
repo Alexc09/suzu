@@ -228,6 +228,25 @@ void main() {
     expect(await lookUp(title, [record('紙の船', '町内楽団')]), findsNothing);
   });
 
+  test('a track number in the middle stands between the album and the song', () async {
+    final song = record('Lantern', 'Velvet Comet', album: 'Quiet Streets');
+    const title = 'Velvet Comet / 벨벳 - 2집 Quiet Streets 04. Lantern (Official Music)';
+    expect(await lookUp(title, [song]), finds(song));
+    expect(await lookUp('Velvet Comet - Quiet Streets 12. Lantern', [song]), finds(song));
+    for (final other in [
+      record('Lantern', 'Other Band'),
+      record('Lantern Nights', 'Velvet Comet', album: 'Quiet Streets'),
+      record('Quiet Streets', 'Velvet Comet'),
+    ]) {
+      expect(await lookUp(title, [other]), findsNothing, reason: '${other['trackName']}');
+    }
+    final whole = record('Route 66. Lantern', 'Velvet Comet');
+    expect(await lookUp('Velvet Comet - Route 66. Lantern', [song, whole]), finds(whole));
+    for (final uncut in ['Symphony No 5. Lantern', 'Harbour 3.0 Lantern']) {
+      expect(await lookUp('Velvet Comet - $uncut', [song]), findsNothing, reason: uncut);
+    }
+  });
+
   test('a nearly equal name is another song', () async {
     for (final (title, other) in [
       ('Glass Harbour Part I', 'Glass Harbour Part II'),
