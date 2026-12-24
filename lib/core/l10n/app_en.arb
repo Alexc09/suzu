@@ -2862,7 +2862,7 @@
   "@backupStatusLastBody": {"description": "Status card body.", "placeholders": {"when": {"type": "String"}, "folder": {"type": "String"}}},
   "backupStatusNoneTitle": "No backups yet",
   "@backupStatusNoneTitle": {"description": "Status card title: no backup in the folder."},
-  "backupStatusNoneAutoBody": "The app makes the first one by itself once you have a playlist, a favourite or a rating. Or make one now.",
+  "backupStatusNoneAutoBody": "The app makes the first one by itself once you have a playlist, a favourite or a rating.",
   "@backupStatusNoneAutoBody": {"description": "Status card body: no backup yet, automatic backup on."},
   "backupStatusNoneNoFolderBody": "Choose a folder on this phone first. Your backups are saved there.",
   "@backupStatusNoneNoFolderBody": {"description": "Status card body: no backup and no folder chosen yet."},

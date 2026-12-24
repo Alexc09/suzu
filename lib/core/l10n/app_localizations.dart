@@ -11117,7 +11117,7 @@ abstract class AppLocalizations {
   /// Status card body: no backup yet, automatic backup on.
   ///
   /// In en, this message translates to:
-  /// **'The app makes the first one by itself once you have a playlist, a favourite or a rating. Or make one now.'**
+  /// **'The app makes the first one by itself once you have a playlist, a favourite or a rating.'**
   String get backupStatusNoneAutoBody;
 
   /// Status card body: no backup and no folder chosen yet.

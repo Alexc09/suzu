@@ -7953,7 +7953,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupStatusNoneAutoBody =>
-      'The app makes the first one by itself once you have a playlist, a favourite or a rating. Or make one now.';
+      'The app makes the first one by itself once you have a playlist, a favourite or a rating.';
 
   @override
   String get backupStatusNoneNoFolderBody =>

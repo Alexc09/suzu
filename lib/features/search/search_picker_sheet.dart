@@ -56,8 +56,8 @@ class _SearchPickerSheetState extends ConsumerState<_SearchPickerSheet> {
     final picked = {for (final b in state.blocks) b.key};
     final query = _text.text.trim();
     final offers = state.labelSets?.offers;
-    // Loaded, and no song has a label of any kind.
-    final hasNoLabels = offers != null && offers.isEmpty;
+    // Loaded, and no song has a label of any kind ("With vocals" is offered also for 0 songs).
+    final hasNoLabels = offers?.every((offer) => offer.songCount == 0) ?? false;
     final noneHint = hasNoLabels ? l10n.searchPickerNotAnalysed : l10n.searchPickerNoneHint;
     final list = searchPickerList(
       offers: offers ?? const [],

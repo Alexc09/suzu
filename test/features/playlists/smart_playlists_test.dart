@@ -236,6 +236,23 @@ void main() {
       await closeDatabase(tester, db);
     });
 
+    testWidgets('a saved one, in a library without songs: does not blame its rules', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final db = inMemoryDatabase();
+      await tester.runAsync(() => repositoryOf(db).create('Calm band', [relaxed]));
+      await tester.pumpWidget(app(db));
+      await settleSmart(tester);
+      await scrollTo(tester, find.text('Calm band'));
+      await tester.tap(find.text('Calm band'));
+      await settleSmart(tester);
+      expect(find.text('There is no music in your library yet'), findsOneWidget);
+      expect(find.text('No songs match right now'), findsNothing);
+      expect(find.widgetWithText(PillButton, 'Edit rules'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+
     testWidgets('new: no rules, a list rule found by search, live counts, Save', (tester) async {
       usePhoneWindow(tester);
       final (db, _) = await seeded(tester);

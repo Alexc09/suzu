@@ -106,8 +106,8 @@ enum PlacePickOutcome {
 }
 
 /// What adding a place did: [place] is the picked folder (`Podcasts/`) and [songCount] the songs
-/// found in it (only for [PlacePickOutcome.added] and [PlacePickOutcome.alreadyListed]). For [PlacePickOutcome.broughtBack], [place] is
-/// the default place as listed (`Music/`).
+/// found in it (only for [PlacePickOutcome.added] and [PlacePickOutcome.alreadyListed]). For
+/// [PlacePickOutcome.broughtBack], [place] is the default place as listed (`Music/`).
 class PlacePick {
   const PlacePick(this.outcome, {this.place, this.songCount = 0});
 

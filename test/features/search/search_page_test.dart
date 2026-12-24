@@ -108,6 +108,38 @@ void main() {
     });
   }
 
+  for (final (name, isAnalysed, says) in [
+    ('no song has labels', false, 'Labels show here once your songs are analysed.'),
+    (
+      'songs have labels, none of them an instrument',
+      true,
+      'Only labels your songs have are listed.',
+    ),
+  ]) {
+    testWidgets('the list of the Instruments filter, $name', (tester) async {
+      usePhoneWindow(tester);
+      final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+      addTearDown(() => closeDatabase(tester, db));
+      if (isAnalysed) await tester.runAsync(() => seedLabels(db, songIds));
+      await tester.pumpWidget(
+        pageApp(
+          db,
+          const SearchPage(),
+          overrides: [
+            searchOnTestThread,
+            searchFactsOnTestThread,
+            searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
+          ],
+        ),
+      );
+      await settle(tester);
+      await tester.ensureVisible(find.text('Instruments'));
+      await tester.tap(find.text('Instruments'));
+      await settle(tester);
+      expect(find.text(says), findsOneWidget);
+    });
+  }
+
   testWidgets('an empty playlist reads "No songs yet", as on the Playlists tab (R1-D12)', (
     tester,
   ) async {
