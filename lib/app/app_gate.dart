@@ -35,7 +35,7 @@ import 'wiring/opened_files.dart';
 import 'wiring/play_recorder.dart';
 import 'wiring/player_failure_messages.dart';
 import 'wiring/playing_playlist.dart';
-import 'wiring/interrupted_zip_message.dart';
+import 'wiring/interrupted_save_messages.dart';
 import 'wiring/library_chords_wiring.dart';
 import 'wiring/memory_pressure.dart';
 import 'wiring/rescan_on_resume.dart';
@@ -214,8 +214,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(memoryPressureProvider);
     // Android's start screen takes the colour of the theme picked in Settings › Look.
     ref.read(startScreenThemeSyncProvider);
-    // Export: says so when the app's end cut off a .zip, and deletes its half file.
-    ref.read(interruptedZipMessageProvider);
+    // Says so when the app's end cut off a .zip export or a new song file, and deletes the half file.
+    ref.read(interruptedSaveMessagesProvider);
     // Songs the app's end broke while they were trimmed or their tags saved: asks to put them back.
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(ref.read(songRescueFlowProvider).askAtStart()),

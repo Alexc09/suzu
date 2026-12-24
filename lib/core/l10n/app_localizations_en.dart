@@ -10929,6 +10929,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your effects are still on. Play switches them off, so you hear the file as it was saved.';
 
   @override
+  String get songFileSavedEffectsEqualizerNote =>
+      'Your effects and equalizer are still on. Play switches them off, so you hear the file as it was saved.';
+
+  @override
+  String get songFileSavedEqualizerNote =>
+      'Your equalizer is still on. Play switches it off, so you hear the file as it was saved.';
+
+  @override
   String get songFileDone => 'Done';
 
   @override
@@ -10943,6 +10951,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get songFileEffectsOff => 'Effects off, so you hear the file as it was saved';
+
+  @override
+  String get songFilePlayEffectsEqualizerOff =>
+      'Effects and equalizer off, so you hear the file as it was saved';
+
+  @override
+  String get songFilePlayEqualizerOff => 'Equalizer off, so you hear the file as it was saved';
+
+  @override
+  String get songFilePlaySpeedPitchNormal =>
+      'Normal speed and pitch, so you hear the file as it was saved';
+
+  @override
+  String get songFilePlaySpeedPitchEqualizerOff =>
+      'Equalizer off, normal speed and pitch, so you hear the file as it was saved';
 
   @override
   String get songFileNoRoomTitle => 'Not enough room';
@@ -11025,6 +11048,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String songFileSongUnreadable(String title) {
     return '“$title” can’t be read. Check that its file is still on your phone.';
+  }
+
+  @override
+  String songFileInterrupted(String file) {
+    return 'The app closed before “$file” was saved. Save it again.';
   }
 
   @override

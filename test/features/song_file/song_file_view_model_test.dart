@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/song_file/song_file_seam.dart';
 import 'package:music_player/features/song_file/song_file_name.dart';
 import 'package:music_player/features/song_file/song_file_state.dart';
 import 'package:music_player/features/song_file/song_file_view_model.dart';
@@ -263,6 +264,40 @@ void main() {
       expect((saved.fileName, saved.bytes, saved.mediaStoreId), ('Mine.mp3', 9000000, 900));
       expect(saved.isFolderKnown, isTrue);
       expect(sheet.state.folder, live);
+    });
+
+    test('says whether the equalizer is in the file', () async {
+      for (final withEqualizer in [true, false]) {
+        final sheet = await open();
+        sheet.model.setWithEqualizer(withEqualizer);
+        await sheet.model.save();
+        files.finish();
+        expect((sheet.phase as SongFileSaved).hasEqualizer, withEqualizer);
+        await sheet.close();
+      }
+    });
+
+    test('is not called saved before the library has looked for the file', () async {
+      final search = Completer<void>();
+      final app = ProviderContainer(
+        overrides: [
+          songFileServiceProvider.overrideWithValue(files),
+          systemServiceProvider.overrideWithValue(system),
+          findSavedSongFileProvider.overrideWithValue(() => search.future),
+        ],
+      );
+      addTearDown(app.dispose);
+      final sheet = Sheet(app, sourceOf());
+      await pumpEventQueue();
+      await sheet.model.save();
+      files.finish();
+      await pumpEventQueue();
+      expect(sheet.phase, isA<SongFileSaving>());
+      await sheet.model.cancel();
+      expect(files.cancelCount, 0, reason: 'the file is there already');
+      search.completeError(StateError('no scan'));
+      await pumpEventQueue();
+      expect(sheet.phase, isA<SongFileSaved>());
     });
 
     test('a file that the media store does not know is saved too', () async {

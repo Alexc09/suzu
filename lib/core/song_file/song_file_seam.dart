@@ -8,6 +8,9 @@ typedef OpenSongFile = void Function(BuildContext context, int songId);
 /// Null hides every way in.
 final openSongFileProvider = Provider<OpenSongFile?>((ref) => null);
 
+/// Looks for new songs after a save, so that the new file is in the library. The app fills it in.
+final findSavedSongFileProvider = Provider<Future<void> Function()?>((ref) => null);
+
 /// The song that "Save as a song file" in EQ & FX is for; null while no song of the library plays.
 /// The app fills it in.
 final songFileRowSongProvider = Provider.autoDispose<int?>((ref) => null);

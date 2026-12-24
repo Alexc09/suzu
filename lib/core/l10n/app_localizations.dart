@@ -14966,6 +14966,18 @@ abstract class AppLocalizations {
   /// **'Your effects are still on. Play switches them off, so you hear the file as it was saved.'**
   String get songFileSavedEffectsNote;
 
+  /// As songFileSavedEffectsNote, when the equalizer is in the file too.
+  ///
+  /// In en, this message translates to:
+  /// **'Your effects and equalizer are still on. Play switches them off, so you hear the file as it was saved.'**
+  String get songFileSavedEffectsEqualizerNote;
+
+  /// As songFileSavedEffectsNote, when the equalizer is in the file and no effects are on.
+  ///
+  /// In en, this message translates to:
+  /// **'Your equalizer is still on. Play switches it off, so you hear the file as it was saved.'**
+  String get songFileSavedEqualizerNote;
+
   /// Sheet Save as a song file: closes it when the file is whole.
   ///
   /// In en, this message translates to:
@@ -14989,6 +15001,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Effects off, so you hear the file as it was saved'**
   String get songFileEffectsOff;
+
+  /// As songFileEffectsOff, when the equalizer is in the file too.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects and equalizer off, so you hear the file as it was saved'**
+  String get songFilePlayEffectsEqualizerOff;
+
+  /// As songFileEffectsOff, when only the equalizer was still on.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer off, so you hear the file as it was saved'**
+  String get songFilePlayEqualizerOff;
+
+  /// As songFileEffectsOff, when only a speed or pitch was set and no effect.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal speed and pitch, so you hear the file as it was saved'**
+  String get songFilePlaySpeedPitchNormal;
+
+  /// As songFilePlaySpeedPitchNormal, when the equalizer is in the file too.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer off, normal speed and pitch, so you hear the file as it was saved'**
+  String get songFilePlaySpeedPitchEqualizerOff;
 
   /// Sheet Save as a song file: title.
   ///
@@ -15115,6 +15151,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'“{title}” can’t be read. Check that its file is still on your phone.'**
   String songFileSongUnreadable(String title);
+
+  /// Save as a song file: message at the next start; the half file was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The app closed before “{file}” was saved. Save it again.'**
+  String songFileInterrupted(String file);
 
   /// Under songFileFailedTitle.
   ///
