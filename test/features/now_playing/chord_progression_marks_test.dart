@@ -261,7 +261,8 @@ void main() {
           opensChords: false,
         );
         await _open(tester, kit, place);
-        await _tapAt(tester, kit, 125, isRtl: true);
+        // From left to right, the same spot is 0:30, in the first place.
+        await _tapAt(tester, kit, 170, isRtl: true);
         expect(kit.player.state.positionMs, 100000);
         final line = tester.getRect(_line());
         expect(
@@ -272,10 +273,18 @@ void main() {
           tester.getCenter(find.text('0:00').hitTestable().first).dx,
           greaterThan(tester.getCenter(find.text('3:20').hitTestable().first).dx),
         );
-        // The mark that plays is drawn where the tap was, and the head at its start.
+        await kit.player.seekTo(110000);
+        await kit.settle();
         final layers = find.descendant(of: _line(), matching: find.byType(CustomPaint));
-        final x = line.width * (1 - 100 / _songSeconds);
-        expect(tester.renderObject(layers.last), paints.._headAt(x));
+        // The verse at 1:40 to 2:12, its middle at 1:56.
+        expect(
+          tester.renderObject(layers.first),
+          paints.._centeredAt(line.width * (1 - 116 / _songSeconds)),
+        );
+        expect(
+          tester.renderObject(layers.last),
+          paints.._centeredAt(line.width * (1 - 110 / _songSeconds)),
+        );
         await kit.close();
       });
 
@@ -330,7 +339,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 16));
         }
         expect(built, isEmpty);
-        expect(tester.renderObject(head), paints.._headAt(width * 30.5 / _songSeconds));
+        expect(tester.renderObject(head), paints.._centeredAt(width * 30.5 / _songSeconds));
         // The next place is on the other card: both change, once.
         await kit.player.seekTo(33000);
         await kit.settle(rounds: 2);
@@ -342,9 +351,9 @@ void main() {
   }
 }
 
-/// The moving head of a line, [x] from its left side. It is drawn over a slightly bigger edge.
+/// A mark or the moving head of a line, its middle [x] from the left side.
 extension on PaintPattern {
-  void _headAt(double x) => something((method, arguments) {
+  void _centeredAt(double x) => something((method, arguments) {
     if (method != #drawRRect) return false;
     final center = (arguments.first as RRect).center;
     return (center.dx - x).abs() < 0.5;
