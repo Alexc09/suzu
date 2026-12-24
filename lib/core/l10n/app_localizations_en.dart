@@ -10729,4 +10729,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownProgressionDiscard => 'Discard';
+
+  @override
+  String get mapKindCalmPiano => 'Calm piano';
+
+  @override
+  String get mapKindStringsAndOrchestra => 'Strings and orchestra';
+
+  @override
+  String get mapKindFilmAndGame => 'Film and game music';
+
+  @override
+  String get mapKindAmbientAndDrifting => 'Ambient and drifting';
+
+  @override
+  String get mapKindSoftBallads => 'Soft ballads';
+
+  @override
+  String get mapKindJazzAndAcoustic => 'Jazz and acoustic';
+
+  @override
+  String get mapKindBrightPop => 'Bright pop';
+
+  @override
+  String get mapKindDanceBeats => 'Dance beats';
+
+  @override
+  String get mapKindLoudRock => 'Loud rock';
+
+  @override
+  String mapKindPlayingFrom(String kind) {
+    return 'Music map · $kind';
+  }
+
+  @override
+  String get mapWalkPlayingFrom => 'Your walk on the map';
+
+  @override
+  String shuffleSnackFromMapWalk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from your walk on the map';
+  }
 }

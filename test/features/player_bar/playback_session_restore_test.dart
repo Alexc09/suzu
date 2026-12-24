@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/data/settings/key_value_settings.dart';
 import 'package:music_player/data/settings/playback_session_store.dart';
@@ -97,6 +98,49 @@ void main() {
     final saved = await store.read();
 
     expect(saved?.addedToEndSongIds, isEmpty);
+  });
+
+  test('a place on the music map comes back after a restart', () async {
+    for (final (source, name, key) in [
+      (ListSource.mapKind, 'Music map · Calm piano', 'calmPiano'),
+      (ListSource.mapWalk, 'Your walk on the map', 'calmPiano,jazzAndAcoustic,calmPiano'),
+    ]) {
+      final songs = h.songIds.sublist(0, 4);
+      await h.controller.playSongs(songs, listName: name, source: source, listKey: key);
+      await pumpEventQueue();
+
+      final after = await sessionAfterRestart();
+
+      expect((after.source, after.listName, after.listKey), (source, name, key));
+      expect(after.listSongIds, songs);
+    }
+  });
+
+  test('the music map is saved under the names older saves have', () async {
+    final file = KeyValueSettings(settings);
+    for (final (saved, source) in [
+      ('mapKind', ListSource.mapKind),
+      ('mapWalk', ListSource.mapWalk),
+    ]) {
+      await file.write(PlaybackSessionStore.sessionKey, {'listName': 'Map', 'source': saved});
+      expect((await PlaybackSessionStore(file).read())?.source, source);
+    }
+  });
+
+  test('a kind of list from a later version reads as any other list, name and key kept', () async {
+    final file = KeyValueSettings(settings);
+    await file.write(PlaybackSessionStore.sessionKey, {
+      'listName': 'Something new',
+      'source': 'fromALaterVersion',
+      'listKey': 'key',
+    });
+
+    final saved = await PlaybackSessionStore(file).read();
+
+    expect(
+      (saved?.source, saved?.listName, saved?.listKey),
+      (ListSource.other, 'Something new', 'key'),
+    );
   });
 
   test('a queue of other songs does not get the saved name', () async {

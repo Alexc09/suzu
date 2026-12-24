@@ -14695,6 +14695,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discard'**
   String get ownProgressionDiscard;
+
+  /// Music map: name of a neighbourhood, one of nine kinds of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm piano'**
+  String get mapKindCalmPiano;
+
+  /// Music map: name of a neighbourhood, one of nine kinds of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Strings and orchestra'**
+  String get mapKindStringsAndOrchestra;
+
+  /// Music map: name of a neighbourhood, one of nine kinds of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Film and game music'**
+  String get mapKindFilmAndGame;
+
+  /// Music map: name of a neighbourhood, one of nine kinds of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambient and drifting'**
+  String get mapKindAmbientAndDrifting;
+
+  /// Music map: name of a neighbourhood, one of nine kinds of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft ballads'**
+  String get mapKindSoftBallads;
+
+  /// Music map: name of a neighbourhood, one of nine kinds of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Jazz and acoustic'**
+  String get mapKindJazzAndAcoustic;
+
+  /// Music map: name of a neighbourhood, one of nine kinds of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Bright pop'**
+  String get mapKindBrightPop;
+
+  /// Music map: name of a neighbourhood, one of nine kinds of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Dance beats'**
+  String get mapKindDanceBeats;
+
+  /// Music map: name of a neighbourhood, one of nine kinds of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Loud rock'**
+  String get mapKindLoudRock;
+
+  /// Now playing, Playing from: a neighbourhood of the music map.
+  ///
+  /// In en, this message translates to:
+  /// **'Music map · {kind}'**
+  String mapKindPlayingFrom(String kind);
+
+  /// Now playing, Playing from: a walk the user made over the music map.
+  ///
+  /// In en, this message translates to:
+  /// **'Your walk on the map'**
+  String get mapWalkPlayingFrom;
+
+  /// Shuffle snackbar: what a shuffle covers, a walk over the music map.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from your walk on the map'**
+  String shuffleSnackFromMapWalk(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
