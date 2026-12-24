@@ -30,6 +30,6 @@ Future<void> _openFromMenu(BuildContext context, int songId, OpenSongFile openSh
   if (isSheetNeeded) {
     openSheet(context, songId);
   } else {
-    await showEffectsSheet(context);
+    await showEffectsSheet(context, songFileFor: songId);
   }
 }

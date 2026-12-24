@@ -9,6 +9,7 @@ import 'package:music_player/core/song_file/song_file_seam.dart';
 import 'package:music_player/data/settings/speed_pitch_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/data/sound/effects_controller.dart';
 import 'package:music_player/features/sound/effects/effects_sheet.dart';
 import 'package:music_player/platform/fake_effects_service.dart';
 import 'package:music_player/platform/fake_song_file_service.dart';
@@ -26,6 +27,7 @@ void main() {
   late FakeSoundService sound;
   late FakeSongFileService songFiles;
   late List<int> opened;
+  int? playing;
 
   setUpAll(loadAppFonts);
   setUp(() {
@@ -33,6 +35,7 @@ void main() {
     sound = FakeSoundService();
     songFiles = FakeSongFileService();
     opened = [];
+    playing = null;
   });
   tearDown(() async {
     effects.dispose();
@@ -59,6 +62,7 @@ void main() {
           songFileServiceProvider.overrideWithValue(songFiles),
           openSongFileProvider.overrideWithValue((_, id) => opened.add(id)),
           songFileMenuOverride(),
+          songFileRowSongProvider.overrideWith((ref) => playing),
         ],
         child: themedApp(
           Consumer(
@@ -111,6 +115,23 @@ void main() {
     await tapItem(tester);
     expectEffects();
   });
+
+  for (final other in [null, songId + 1]) {
+    testWidgets('its row in EQ & FX is for the picked song while ${other ?? 'none'} plays', (
+      tester,
+    ) async {
+      playing = other;
+      await tapItem(tester);
+      expectEffects();
+      ProviderScope.containerOf(
+        tester.element(find.byType(EffectsSheet)),
+      ).read(effectsProvider.notifier).setAmount(SoundEffect.reverb, 30);
+      await settle(tester);
+      await tester.tap(find.text('Save as a song file'));
+      await settle(tester);
+      expectSheet();
+    });
+  }
 
   testWidgets('the effects are switched off: EQ & FX', (tester) async {
     effects.effects = const SoundEffects(reverb: 30);

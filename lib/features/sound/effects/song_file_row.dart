@@ -8,16 +8,19 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/action_rows.dart';
 import '../../../data/sound/effects_controller.dart';
 
-/// "Save as a song file" under the bar of EQ & FX, for the song that plays. Hidden while none does.
+/// "Save as a song file" under the bar of EQ & FX, for [songId] or else the song that plays.
+/// Hidden while there is neither.
 /// Faded, with the reason, while the file would sound the same as the song. The equalizer alone does
 /// not count: it is added to a file only if the user asks for it.
 class SongFileRow extends ConsumerWidget {
-  const SongFileRow({super.key});
+  const SongFileRow({super.key, this.songId});
+
+  final int? songId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final open = ref.watch(openSongFileProvider);
-    final songId = ref.watch(songFileRowSongProvider);
+    final songId = this.songId ?? ref.watch(songFileRowSongProvider);
     if (open == null || songId == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final isAnySet = ref.watch(effectsSummaryProvider.select((summary) => summary.isAnySet));
