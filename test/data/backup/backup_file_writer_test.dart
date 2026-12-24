@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -89,6 +90,107 @@ BackgroundRunner _runnerThat(
     before(phone.temporaryFolder.listSync().whereType<Directory>().single, number++);
     return await work();
   };
+}
+
+/// Every file a backup of [seedOldBackupLibrary] writes, in order.
+const List<String> _temporaryFiles = [
+  backupAnalysisEntryName,
+  backupEmbeddingsEntryName,
+  backupChordsEntryName,
+  backupEntryName,
+  'same-content.json',
+  'backup.zip',
+];
+
+/// Real files, on a phone that has [room] bytes left for the file called [name]: as Android does, it
+/// writes what still fits and then fails.
+final class _PhoneThatGetsFull extends IOOverrides {
+  _PhoneThatGetsFull({this.name, this.room = 0});
+
+  final String? name;
+  final int room;
+
+  /// The bytes written to each file, in the order the files were first written.
+  final Map<String, int> writtenByName = {};
+
+  @override
+  File createFile(String path) => _LimitedFile(super.createFile(path), this);
+
+  void write(RandomAccessFile file, List<int> bytes) {
+    final fileName = file.path.split('/').last;
+    final written = writtenByName[fileName] ?? 0;
+    final fits = fileName == name ? min(bytes.length, room - written) : bytes.length;
+    file.writeFromSync(bytes, 0, fits);
+    writtenByName[fileName] = written + fits;
+    if (fits < bytes.length) {
+      throw FileSystemException(
+        'writeFrom failed',
+        file.path,
+        const OSError('No space left on device', 28),
+      );
+    }
+  }
+}
+
+/// Only what a backup uses of a file.
+class _LimitedFile implements File {
+  _LimitedFile(this._file, this._phone);
+
+  final File _file;
+  final _PhoneThatGetsFull _phone;
+
+  @override
+  String get path => _file.path;
+
+  @override
+  void createSync({bool recursive = false, bool exclusive = false}) =>
+      _file.createSync(recursive: recursive, exclusive: exclusive);
+
+  @override
+  RandomAccessFile openSync({FileMode mode = FileMode.read}) =>
+      _LimitedOpenFile(_file.openSync(mode: mode), _phone);
+
+  @override
+  int lengthSync() => _file.lengthSync();
+
+  @override
+  Uint8List readAsBytesSync() => _file.readAsBytesSync();
+
+  @override
+  void deleteSync({bool recursive = false}) => _file.deleteSync(recursive: recursive);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _LimitedOpenFile implements RandomAccessFile {
+  _LimitedOpenFile(this._file, this._phone);
+
+  final RandomAccessFile _file;
+  final _PhoneThatGetsFull _phone;
+
+  @override
+  String get path => _file.path;
+
+  @override
+  void writeFromSync(List<int> buffer, [int start = 0, int? end]) =>
+      _phone.write(_file, buffer.sublist(start, end));
+
+  @override
+  int readIntoSync(List<int> buffer, [int start = 0, int? end]) =>
+      _file.readIntoSync(buffer, start, end);
+
+  @override
+  void setPositionSync(int position) => _file.setPositionSync(position);
+
+  @override
+  int lengthSync() => _file.lengthSync();
+
+  @override
+  void closeSync() => _file.closeSync();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 final _isWriteFailure = isA<BackupFolderException>().having(
@@ -249,14 +351,7 @@ void main() {
       return phone;
     }
 
-    for (final name in [
-      backupEntryName,
-      'same-content.json',
-      backupAnalysisEntryName,
-      backupEmbeddingsEntryName,
-      backupChordsEntryName,
-      'backup.zip',
-    ]) {
+    for (final name in _temporaryFiles) {
       test('$name can’t be written', () async {
         final phone = await phoneWithOlderBackup();
         // A folder in its place can't be opened as a file, as a file on a full phone can't.
@@ -265,6 +360,25 @@ void main() {
         await expectNoBackup(phone, phone.serviceWith(_runnerThat(phone, block)));
       });
     }
+
+    test('the phone gets full in the middle of any of its files', () async {
+      final phone = await phoneWithOlderBackup();
+      final roomy = await _oldPhone();
+      final whole = _PhoneThatGetsFull();
+      await IOOverrides.runWithIOOverrides(roomy.service.backUpNow, whole);
+      expect(whole.writtenByName.keys, _temporaryFiles);
+
+      for (final MapEntry(key: name, value: length) in whole.writtenByName.entries) {
+        final full = _PhoneThatGetsFull(name: name, room: length ~/ 2);
+        await IOOverrides.runWithIOOverrides(
+          () => expectNoBackup(phone, phone.service, reason: name),
+          full,
+        );
+        // Half of it was on the phone when the backup ended.
+        expect(full.writtenByName[name], length ~/ 2, reason: name);
+        expect(full.writtenByName.keys.last, name);
+      }
+    });
 
     test('the temporary files are cut or cleared between any two steps', () async {
       final phone = await phoneWithOlderBackup();
