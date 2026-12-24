@@ -64,7 +64,7 @@ class MapInsideFoot extends ConsumerWidget {
   }
 }
 
-/// The tapped song: its cover, title, artist and neighbourhood, Play or Pause, and Close (design
+/// The tapped song: its cover, title, artist and neighbourhood, what comes after it, Play or Pause, and Close (design
 /// tonal-map.css `.mp-card`).
 class _SongCard extends ConsumerWidget {
   const _SongCard({
@@ -140,6 +140,18 @@ class _SongCard extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: context.appText.mapNote.copyWith(color: colors.onSurfaceVariant),
                       ),
+                      if (isCurrent) ...[
+                        const SizedBox(height: _lineGap),
+                        Text(
+                          l10n.mapSongCardNext,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.appText.mapNote.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

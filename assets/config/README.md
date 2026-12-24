@@ -19,6 +19,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `moreLikeThis.recentlyPlayedSongCount` | 5 | 0–10000 | The queue skips this many most recently played songs. |
 | `moreLikeThis.sheetSongCount` | 5 | 1–100 | Now playing › More like this shows and queues this many songs. |
 | `moreLikeThis.emptyQueueSongCount` | 20 | 1–1000 | The empty queue's "Play more like this" adds this many songs. |
+| `moreLikeThis.mapSongCount` | 40 | 1–1000 | A tap on a song in the music map plays this many songs: that song, then songs that sound like it. |
 | `mixes.mixCount` | 8 | 1–100 | How many sound mixes the library is split into (k in k-means). |
 | `mixes.randomSeed` | 0 | ≥ 0 | Seed for the first mix centres, so mixes stay the same between runs. |
 | `mixes.iterations` | 50 | 1–1000 | k-means rounds. |

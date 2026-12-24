@@ -26,15 +26,14 @@ class _MusicMap extends ConsumerWidget {
 
   final String? openAt;
 
-  /// Plays the whole neighbourhood in the map's order, from [songId] or from its first song.
-  static void _play(WidgetRef ref, MapKind kind, {int? songId}) {
+  /// Plays the whole neighbourhood in the map's order.
+  static void _playKind(WidgetRef ref, MapKind kind) {
     final songIds = [
       for (final (:song, plays: _) in ref.read(mapSongsOfKindProvider(kind))) song.id,
     ];
-    final startIndex = songId == null ? 0 : songIds.indexOf(songId);
-    // The song, or the last one there, has just left the library.
-    if (songIds.isEmpty || startIndex < 0) return;
-    ref.read(musicMapHostProvider).playKind(kind, songIds, startIndex: startIndex);
+    // The last song there has just left the library.
+    if (songIds.isEmpty) return;
+    ref.read(musicMapHostProvider).playKind(kind, songIds);
   }
 
   static void _showList(BuildContext context, {MapListPlace? openAt}) => Navigator.of(
@@ -44,9 +43,10 @@ class _MusicMap extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => MusicMapPage(
     openAt: openAt,
-    onPlaySong: (kind, songId) => _play(ref, kind, songId: songId),
-    onPlayKind: (kind) => _play(ref, kind),
+    onPlaySong: ref.read(musicMapHostProvider).playSong,
+    onPlayKind: (kind) => _playKind(ref, kind),
     onShowKindList: (kind) => _showList(context, openAt: MapListKind(kind)),
+    onShowNotYet: () => _showList(context, openAt: const MapListNotYet()),
     onShowList: () => _showList(context),
   );
 }

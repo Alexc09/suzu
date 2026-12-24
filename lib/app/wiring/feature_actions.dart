@@ -364,6 +364,34 @@ class _AppMusicMapHost implements MusicMapHost {
   }
 
   @override
+  void playSong(MapKind kind, int songId) {
+    final l10n = appL10nOf(_ref.read(rootNavigatorKeyProvider));
+    unawaited(
+      _ref
+          .read(playerControllerProvider.notifier)
+          .playSongThen(
+            songId,
+            () => _songsLike(songId),
+            listName: l10n.mapKindPlayingFrom(mapKindName(l10n, kind)),
+            source: ListSource.mapKind,
+            listKey: kind.name,
+          ),
+    );
+  }
+
+  /// The songs that follow [songId]. Long mixes are left out.
+  Future<List<int>> _songsLike(int songId) async {
+    final longMixIds = await _ref.read(songFactsRepositoryProvider).mixSongIds();
+    return _ref
+        .read(soundRepositoryProvider)
+        .moreLikeThisQueue(
+          songId,
+          _ref.read(tuningProvider).moreLikeThis.mapSongCount - 1,
+          excluding: longMixIds,
+        );
+  }
+
+  @override
   void playNotOnMap(List<int> songIds, {required int startIndex}) {
     final l10n = appL10nOf(_ref.read(rootNavigatorKeyProvider));
     unawaited(

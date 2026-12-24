@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,11 +15,13 @@ import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/widgets/song_row.dart';
+import 'package:music_player/data/database/app_database.dart' show SongsCompanion;
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/music_map/inside/inside_view.dart';
+import 'package:music_player/features/music_map/list/map_list_place.dart';
 import 'package:music_player/features/music_map/list/map_list_view.dart';
 import 'package:music_player/features/music_map/music_map_provider.dart';
 import 'package:music_player/features/music_map/page/map_cards.dart';
@@ -60,10 +63,11 @@ void main() {
 
   NavigatorState tab(MainTab tab) => h.container.read(tabNavigatorKeysProvider)[tab]!.currentState!;
 
-  Future<void> openApp(WidgetTester tester) async {
+  Future<void> openApp(WidgetTester tester, {int songCount = 8}) async {
     usePhoneWindow(tester, size: const Size(412, 1000));
     h = (await tester.runAsync(
       () => PlayerHarness.start(
+        songCount: songCount,
         overrides: [
           ...wiring.playerOverrides(),
           ...featureActionOverrides(),
@@ -166,13 +170,14 @@ void main() {
 
   final card = find.descendant(of: find.byType(MapInsideFoot), matching: find.byType(IconButton));
 
-  testWidgets('a cover plays its neighbourhood from that song; Play plays it from the start', (
+  testWidgets('a cover plays that song; Play plays the neighbourhood from the start', (
     tester,
   ) async {
     await openApp(tester);
     await openMap(tester, openAt: 'calmPiano');
     await tapCover(tester, h.songIds[5]);
-    expectPlaying(MapKind.calmPiano, 'Calm piano', ids(piano), start: h.songIds[5]);
+    // Without sound data the song plays alone.
+    expectPlaying(MapKind.calmPiano, 'Calm piano', ids([5]), start: h.songIds[5]);
     expect(tester.widget<InsideView>(find.byType(InsideView)).currentSongId, h.songIds[5]);
     expect(tester.widget<InsideView>(find.byType(InsideView)).isPlaying, isTrue);
 
@@ -181,6 +186,53 @@ void main() {
     await tester.tap(find.text(_l10n.mapListPlayKind('Calm piano')).hitTestable());
     await settle(tester);
     expectPlaying(MapKind.calmPiano, 'Calm piano', ids(piano), start: h.songIds[6]);
+  });
+
+  testWidgets('a cover plays 40 songs: it, then songs that sound like it, no long mix', (
+    tester,
+  ) async {
+    await openApp(tester, songCount: 90);
+    const clusters = 2;
+    const mixes = {7, 9, 11};
+    await tester.runAsync(() async {
+      await seedClusterEmbeddings(h, clusterCount: clusters);
+      for (final id in ids([...mixes])) {
+        await (h.db.update(h.db.songs)..where((song) => song.id.equals(id))).write(
+          SongsCompanion(
+            title: const Value('Study mix'),
+            durationMs: Value(const Duration(hours: 1).inMilliseconds),
+          ),
+        );
+      }
+    });
+    await openMap(tester, openAt: 'calmPiano');
+    final songId = h.songIds[5];
+    await tapCover(tester, songId);
+    for (var i = 0; i < 20 && h.queue.length == 1; i++) {
+      await settle(tester);
+    }
+    expect(h.queue, hasLength(40));
+    expect(h.queue.toSet(), hasLength(40));
+    expect(h.queue.toSet().intersection(ids([...mixes]).toSet()), isEmpty);
+    // 45 songs are in its cluster, 3 of them long mixes.
+    expect(clustersOf(h, h.queue, clusters).toSet(), {5 % clusters});
+    expectPlaying(MapKind.calmPiano, 'Calm piano', h.queue, start: songId);
+    expect(h.queue.first, songId);
+    expect(h.session.listSongIds, h.queue);
+    expect(h.session.addedByYouSongIds, isEmpty);
+    expect(h.session.addedToEndSongIds, isEmpty);
+  });
+
+  testWidgets('the note opens the list at the songs that are not on the map yet', (tester) async {
+    final handle = tester.ensureSemantics();
+    await openApp(tester);
+    await openMap(tester);
+    final note = find.semantics.byLabel(RegExp(RegExp.escape(_l10n.mapSoFar(6, 8))));
+    expect(note, isSemantics(isButton: true, hasTapAction: true));
+    await tester.tap(find.byType(MapNote));
+    await settle(tester);
+    expect(tester.widget<MapListView>(find.byType(MapListView)).openAt, const MapListNotYet());
+    handle.dispose();
   });
 
   testWidgets('the song card pauses its song, plays it again later and closes; no cover moves', (
@@ -209,7 +261,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byTooltip(_l10n.play).hitTestable());
     await settle(tester);
-    expectPlaying(MapKind.calmPiano, 'Calm piano', ids(piano), start: songId);
+    expectPlaying(MapKind.calmPiano, 'Calm piano', [songId], start: songId);
 
     await tester.tap(find.byTooltip(_l10n.close).hitTestable());
     await settle(tester);

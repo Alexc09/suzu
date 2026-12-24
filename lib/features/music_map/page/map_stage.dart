@@ -32,6 +32,7 @@ class MapStage extends ConsumerStatefulWidget {
     this.onPlaySong,
     this.onPlayKind,
     this.onShowKindList,
+    this.onShowNotYet,
     required this.onWalk,
     required this.hasListButton,
   });
@@ -45,6 +46,9 @@ class MapStage extends ConsumerStatefulWidget {
   final void Function(MapKind kind, int songId)? onPlaySong;
   final ValueChanged<MapKind>? onPlayKind;
   final ValueChanged<MapKind>? onShowKindList;
+
+  /// As on `MusicMapPage`.
+  final VoidCallback? onShowNotYet;
 
   /// Null hides "Walk between neighbourhoods", and so does a map with one neighbourhood.
   final VoidCallback? onWalk;
@@ -274,7 +278,11 @@ class _MapStageState extends ConsumerState<MapStage> with SingleTickerProviderSt
                     note: _hasShownNote
                         ? _keepingItsRoom(
                             isVisible: _isNoteShown,
-                            child: MapNote(onMap: map.onMapCount, total: map.mappableCount),
+                            child: MapNote(
+                              onMap: map.onMapCount,
+                              total: map.mappableCount,
+                              onTap: widget.onShowNotYet,
+                            ),
                           )
                         : null,
                     bar: _keepingItsRoom(

@@ -167,6 +167,7 @@ class MoreLikeThisTuning {
     this.recentlyPlayedSongCount = 5,
     this.sheetSongCount = 5,
     this.emptyQueueSongCount = 20,
+    this.mapSongCount = 40,
   });
 
   factory MoreLikeThisTuning._read(_Reader r) {
@@ -188,6 +189,7 @@ class MoreLikeThisTuning {
         min: 1,
         max: 1000,
       ),
+      mapSongCount: r.integer('mapSongCount', d.mapSongCount, min: 1, max: 1000),
     );
   }
 
@@ -208,6 +210,9 @@ class MoreLikeThisTuning {
 
   /// How many songs the empty queue's "Play more like this" adds (spec §4.17 "Empty").
   final int emptyQueueSongCount;
+
+  /// How many songs a tap on a song of the music map plays: that song, then songs like it.
+  final int mapSongCount;
 }
 
 /// Sound mixes and the Home pick.
