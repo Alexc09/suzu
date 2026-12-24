@@ -11,7 +11,11 @@ enum ChordsRoom {
   /// A low phone (360 × 800 leaves about 300): tighter sizes.
   low,
   largeText,
-  landscape;
+  landscape,
+
+  /// Landscape on a very low phone (780 × 360 leaves about 170), with normal text: the names of both
+  /// chords must be in sight.
+  lowestLandscape;
 
   /// The height of the chords view below which a phone is low.
   static const double _lowBelow = 350;
@@ -19,12 +23,19 @@ enum ChordsRoom {
   /// The same in landscape, where every phone is low; nearly all of them are lower than this.
   static const double lowLandscapeBelow = 240;
 
+  /// Lower than this in landscape, the usual sizes would push the next chord out of sight.
+  static const double lowestLandscapeBelow = 216;
+
+  bool get isSideways => this == landscape || this == lowestLandscape;
+
   static bool isLandscape(BuildContext context) =>
       MediaQuery.orientationOf(context) == Orientation.landscape;
 
   static ChordsRoom of(BuildContext context, double height, {double lowBelow = _lowBelow}) =>
       isLandscape(context)
-      ? landscape
+      ? (height < lowestLandscapeBelow && !ChordsNote.isLargeText(context)
+            ? lowestLandscape
+            : landscape)
       : ChordsNote.isLargeText(context)
       ? largeText
       : height < lowBelow
@@ -58,7 +69,7 @@ class ChordsFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLandscape = room == ChordsRoom.landscape;
+    final isLandscape = room.isSideways;
     final gap = SizedBox(height: isLandscape || room == ChordsRoom.low ? _tightGap : _gap);
     const note = ChordsNote();
     if (!isLandscape) return _page(gap, note);
@@ -79,7 +90,7 @@ class ChordsFrame extends StatelessWidget {
 
   Widget _page(Widget gap, Widget? note) {
     final band = this.band;
-    if (room == ChordsRoom.landscape && band != null) {
+    if (room.isSideways && band != null) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

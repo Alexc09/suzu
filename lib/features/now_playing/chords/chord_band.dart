@@ -18,6 +18,7 @@ class ChordBand extends StatelessWidget {
   final ChordsRoom room;
 
   static const double _gap = 8;
+  static const double _lowestGap = 6;
   static const double _largeTextHeight = 130;
   static const double _largeTextNextWidth = 140;
   static const double _overviewNextWidth = 124;
@@ -53,9 +54,9 @@ class ChordBand extends StatelessWidget {
       ],
     );
     return switch (room) {
-      ChordsRoom.landscape => Column(
+      ChordsRoom.landscape || ChordsRoom.lowestLandscape => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: _gap,
+        spacing: room == ChordsRoom.lowestLandscape ? _lowestGap : _gap,
         children: [
           Expanded(child: now),
           next,
@@ -86,17 +87,19 @@ class _BandNow extends StatelessWidget {
   static const double _keysMaxWidth = 232;
   static const double _largeTextKeysHeight = 66;
   static const double _landscapeMinHeight = 106;
+  static const double _lowestMinHeight = 90;
 
   /// A name with a smaller rest (Cmaj7) is about 1.15 of its size high, a plain one (C) 1.08.
   static const double _keysNameHeight = 1.16;
 
   bool get _isPiano => moment.chords.instrument == ChordInstrument.piano;
   bool get _isOverview => moment.chords.settings.isOverview;
-  bool get _isLandscape => room == ChordsRoom.landscape;
+  bool get _isLandscape => room.isSideways;
+  bool get _isLowest => room == ChordsRoom.lowestLandscape;
 
   double get _nameSize {
-    if (_isOverview) return _isLandscape ? 96 : 56;
-    if (_isPiano) return room == ChordsRoom.low ? 34 : 48;
+    if (_isOverview) return _isLowest ? 80 : (_isLandscape ? 96 : 56);
+    if (_isPiano) return room == ChordsRoom.low || _isLowest ? 34 : 48;
     if (room != ChordsRoom.low) return 56;
     return moment.chords.hasLineAt(moment.item) ? 40 : 50;
   }
@@ -105,7 +108,7 @@ class _BandNow extends StatelessWidget {
     ChordsRoom.normal => const Size(126, 106),
     ChordsRoom.low => const Size(118, 100),
     ChordsRoom.largeText => const Size(102, 88),
-    ChordsRoom.landscape => const Size(150, 136),
+    ChordsRoom.landscape || ChordsRoom.lowestLandscape => const Size(150, 136),
   };
 
   @override
@@ -186,7 +189,9 @@ class _BandNow extends StatelessWidget {
       ],
     );
     return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: _isLandscape ? _landscapeMinHeight : 0),
+      constraints: BoxConstraints(
+        minHeight: _isLowest ? _lowestMinHeight : (_isLandscape ? _landscapeMinHeight : 0),
+      ),
       child: isSoundsBelow
           ? Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -207,8 +212,11 @@ class _BandNext extends StatelessWidget {
 
   static const EdgeInsets _padding = EdgeInsets.all(6);
   static const EdgeInsets _landscapePadding = EdgeInsets.symmetric(vertical: 8, horizontal: 12);
+  static const EdgeInsets _lowestPadding = EdgeInsets.symmetric(vertical: 4, horizontal: 12);
   static const double _landscapeMinHeight = 76;
+  static const double _lowestMinHeight = 48;
   static const Size _landscapeShape = Size(68, 60);
+  static const Size _lowestShape = Size(68, 40);
   static const double _landscapeCountWidth = 84;
   static const double _landscapeGap = 8;
   static const double _gap = 3;
@@ -230,15 +238,20 @@ class _BandNext extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLandscape = room == ChordsRoom.landscape;
+    final isLandscape = room.isSideways;
+    final isLowest = room == ChordsRoom.lowestLandscape;
     final tile = NextChordFrame(
       moment: moment,
-      padding: isLandscape ? _landscapePadding : _padding,
+      padding: isLowest
+          ? _lowestPadding
+          : isLandscape
+          ? _landscapePadding
+          : _padding,
       child: moment.next == null ? const SizedBox.shrink() : _content(context),
     );
     if (isLandscape) {
       return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _landscapeMinHeight),
+        constraints: BoxConstraints(minHeight: isLowest ? _lowestMinHeight : _landscapeMinHeight),
         child: tile,
       );
     }
@@ -271,18 +284,29 @@ class _BandNext extends StatelessWidget {
       style: AppChordsText.smallCount,
       hasDots: room != ChordsRoom.low,
     );
-    if (room == ChordsRoom.landscape) {
+    final nameBesideLabel = Row(
+      spacing: _labelGap,
+      children: [
+        label,
+        Expanded(child: _name(context, size: 28, height: 30)),
+      ],
+    );
+    if (room.isSideways) {
+      final isLowest = room == ChordsRoom.lowestLandscape;
       return Row(
         spacing: _landscapeGap,
         children: [
           Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [label, _name(context, size: 32, height: 34)],
-            ),
+            child: isLowest
+                ? nameBesideLabel
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [label, _name(context, size: 32, height: 34)],
+                  ),
           ),
-          if (_hasShape) SizedBox.fromSize(size: _landscapeShape, child: shape),
+          if (_hasShape)
+            SizedBox.fromSize(size: isLowest ? _lowestShape : _landscapeShape, child: shape),
           SizedBox(width: _landscapeCountWidth, child: count),
         ],
       );
@@ -295,13 +319,7 @@ class _BandNext extends StatelessWidget {
           label,
           _name(context, size: 40, height: 44),
         ] else
-          Row(
-            spacing: _labelGap,
-            children: [
-              label,
-              Expanded(child: _name(context, size: 28, height: 30)),
-            ],
-          ),
+          nameBesideLabel,
         if (_hasShape) Expanded(child: shape),
         count,
       ],

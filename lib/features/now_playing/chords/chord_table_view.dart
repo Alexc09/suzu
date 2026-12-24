@@ -41,9 +41,9 @@ class ChordTableView extends StatelessWidget {
             ChordsRoom.normal => ChordTableSizes.normal,
             ChordsRoom.low => ChordTableSizes.low,
             ChordsRoom.largeText => ChordTableSizes.largeText,
-            ChordsRoom.landscape => ChordTableSizes.landscape,
+            ChordsRoom.landscape || ChordsRoom.lowestLandscape => ChordTableSizes.landscape,
           },
-          side: room == ChordsRoom.landscape
+          side: room.isSideways
               ? const EdgeInsets.only(right: AppSpacing.xl)
               : const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
         ),
