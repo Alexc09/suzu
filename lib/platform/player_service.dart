@@ -121,11 +121,17 @@ abstract interface class PlayerService {
   });
 
   /// The app's colours for the widgets: [light] and [dark] hold 8 ARGB ints each; [themeMode] is
-  /// `SYSTEM`, `LIGHT` or `DARK`.
+  /// `SYSTEM`, `LIGHT` or `DARK`. They are the colours of [songId]'s cover; Android makes those of
+  /// another song itself, as [songStyle] says (`NONE`, `TONAL`, `AMOLED`, `PASTEL`), from the theme's
+  /// colours without a song, [ownLight] and [ownDark].
   Future<void> setWidgetColours({
     required List<int> light,
     required List<int> dark,
     required String themeMode,
+    required int? songId,
+    required String songStyle,
+    required List<int> ownLight,
+    required List<int> ownDark,
   });
 
   /// What a widget tap or another app asked this app to open (`now_playing`, `file:<id>`), or null.

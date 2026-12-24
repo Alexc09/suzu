@@ -11,7 +11,7 @@ import 'package:music_player/platform/pigeon_player_service.dart';
 /// Records what the app sends for the notification, the lock screen and the widgets.
 class _HostApi extends pg.PlayerHostApi {
   final List<(int?, bool, pg.ExtrasShuffle, pg.ExtrasShuffle)> extras = [];
-  final List<(List<int>, List<int>, String)> colours = [];
+  final List<(List<int>, List<int>, String, int?, String, List<int>, List<int>)> colours = [];
   String? openRequest;
   pg.ServiceQueueReplacement? queueReplacement;
 
@@ -31,8 +31,15 @@ class _HostApi extends pg.PlayerHostApi {
   ) async => extras.add((songId, isFavourite, shuffle, shuffleAfterTap));
 
   @override
-  Future<void> setWidgetColours(List<int> light, List<int> dark, String themeMode) async =>
-      colours.add((light, dark, themeMode));
+  Future<void> setWidgetColours(
+    List<int> light,
+    List<int> dark,
+    String themeMode,
+    int? songId,
+    String songStyle,
+    List<int> ownLight,
+    List<int> ownDark,
+  ) async => colours.add((light, dark, themeMode, songId, songStyle, ownLight, ownDark));
 
   @override
   Future<String?> takeOpenRequest() async {
@@ -108,7 +115,15 @@ void main() {
       shuffle: ShuffleKind.off,
       shuffleAfterTap: ShuffleKind.random,
     );
-    await service.setColours(light: [1, 2], dark: [3, 4], themeMode: 'DARK');
+    await service.setColours(
+      light: [1, 2],
+      dark: [3, 4],
+      themeMode: 'DARK',
+      songId: 7,
+      songStyle: WidgetSongStyle.pastel,
+      ownLight: [5],
+      ownDark: [6],
+    );
     expect(host.extras, [
       (7, true, pg.ExtrasShuffle.random, pg.ExtrasShuffle.similarity),
       (null, false, pg.ExtrasShuffle.off, pg.ExtrasShuffle.random),
@@ -116,6 +131,10 @@ void main() {
     expect(host.colours.single.$1, [1, 2]);
     expect(host.colours.single.$2, [3, 4]);
     expect(host.colours.single.$3, 'DARK');
+    expect(host.colours.single.$4, 7);
+    expect(host.colours.single.$5, 'PASTEL', reason: 'a name of Kotlin\'s SongColourStyle');
+    expect(host.colours.single.$6, [5]);
+    expect(host.colours.single.$7, [6]);
   });
 
   test('Like and Shuffle taps from Kotlin reach the taps stream', () async {

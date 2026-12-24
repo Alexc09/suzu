@@ -10,11 +10,13 @@ import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.car.CarLibrary
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.CarTestKit
+import dev.musicplayer.music_player.extras.ColoursFromApp
 import dev.musicplayer.music_player.extras.ExtrasFromApp
 import dev.musicplayer.music_player.extras.ExtrasTap
 import dev.musicplayer.music_player.extras.ExtrasThemeMode
 import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.ShuffleState
+import dev.musicplayer.music_player.extras.SongColourStyle
 import dev.musicplayer.music_player.playback.PlaybackService
 import dev.musicplayer.music_player.playback.CoverVersions
 import dev.musicplayer.music_player.playback.PhoneSongs
@@ -441,10 +443,11 @@ class PlayerWidgetTest {
     fun coloursSurviveSavingAndLoading() {
         val store = ExtrasColourStore(context.getSharedPreferences("test_colours", Context.MODE_PRIVATE))
         val light = ExtrasColourStore.FALLBACK_LIGHT.copy(primary = 0xFF123456.toInt())
-        store.save(light, ExtrasColourStore.FALLBACK_DARK, dev.musicplayer.music_player.extras.ExtrasThemeMode.DARK)
+        val dark = ExtrasColourStore.FALLBACK_DARK
+        val sent = ColoursFromApp(light, dark, ExtrasThemeMode.DARK, songId = 7, SongColourStyle.TONAL, ownLight = dark, ownDark = light)
+        store.save(sent)
 
-        assertEquals(light to ExtrasColourStore.FALLBACK_DARK, store.load())
-        assertEquals(dev.musicplayer.music_player.extras.ExtrasThemeMode.DARK, store.loadMode())
+        assertEquals(sent, store.load())
         assertNull(ExtrasColourStore.decode("1,2,3"))
     }
 

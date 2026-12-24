@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_theme_choice.dart';
 import '../../data/providers.dart';
 import '../../features/now_playing/now_playing_view_model.dart';
 import '../../features/player_bar/player_bar.dart';
+import '../../features/settings/app_settings_view_model.dart';
 import '../../platform/models.dart';
 import '../../platform/now_playing_extras_service.dart';
 import '../../platform/providers.dart';
@@ -82,44 +84,78 @@ class NowPlayingExtrasSync {
     );
   }
 
-  /// The widget colours from the app's theme, light and dark, as the app itself builds them. Not
-  /// before the playing song's colour is known: Kotlin kept the right ones from the last time.
-  void sendColours(ThemeSettings settings) {
-    if (settings.isCoverHuePending) return;
-    ExtrasColourList colours(Brightness brightness) {
-      final scheme = buildAppTheme(
-        settings.theme,
-        brightness,
-        coverHue: settings.coverHue,
-      ).colorScheme;
-      return [
-        for (final color in [
-          scheme.surfaceContainer,
-          scheme.onSurface,
-          scheme.onSurfaceVariant,
-          scheme.primary,
-          scheme.onPrimary,
-          scheme.secondaryContainer,
-          scheme.onSecondaryContainer,
-          scheme.surfaceContainerHigh,
-        ])
-          color.toARGB32(),
-      ];
-    }
+  bool _areColoursWaiting = false;
 
+  /// All that the colours sent last were made from.
+  ({ThemeSettings settings, int? songId, bool doFollowSong})? _lastColourSource;
+
+  /// Sends the colours once after all that changes now: the hue, its song and the switch.
+  void sendColoursSoon() {
+    if (_areColoursWaiting) return;
+    _areColoursWaiting = true;
+    scheduleMicrotask(() {
+      _areColoursWaiting = false;
+      if (!_isDisposed) _sendColours();
+    });
+  }
+
+  /// The widget colours from the app's theme, light and dark. Not before the playing song's colour is
+  /// known: Kotlin kept the right ones from the last time, or makes them itself.
+  void _sendColours() {
+    final settings = _ref.read(themeSettingsProvider);
+    if (settings.isCoverHuePending) return;
+    final theme = settings.theme;
+    final doFollowSong = _ref.read(appSettingsProvider).doColoursFollowSong;
+    final songId = doFollowSong ? _ref.read(coverHueSongProvider) : null;
+    final source = (settings: settings, songId: songId, doFollowSong: doFollowSong);
+    if (source == _lastColourSource) return;
+    _lastColourSource = source;
     unawaited(
       _service.setColours(
-        light: colours(Brightness.light),
-        dark: colours(Brightness.dark),
-        themeMode: switch (settings.theme.themeMode) {
+        light: widgetColoursOf(theme, Brightness.light, coverHue: settings.coverHue),
+        dark: widgetColoursOf(theme, Brightness.dark, coverHue: settings.coverHue),
+        themeMode: switch (theme.themeMode) {
           ThemeMode.system => 'SYSTEM',
           ThemeMode.light => 'LIGHT',
           ThemeMode.dark => 'DARK',
         },
+        songId: songId,
+        songStyle: doFollowSong ? songStyleOf(theme) : WidgetSongStyle.none,
+        ownLight: widgetColoursOf(theme, Brightness.light),
+        ownDark: widgetColoursOf(theme, Brightness.dark),
       ),
     );
   }
 }
+
+/// The widgets' colours in [theme], as the app's own ColorScheme has them, in the order of
+/// [ExtrasColourList].
+ExtrasColourList widgetColoursOf(AppThemeChoice theme, Brightness brightness, {double? coverHue}) {
+  final scheme = buildAppColorScheme(theme.palette(brightness, coverHue: coverHue));
+  return [
+    for (final color in [
+      scheme.surfaceContainer,
+      scheme.onSurface,
+      scheme.onSurfaceVariant,
+      scheme.primary,
+      scheme.onPrimary,
+      scheme.secondaryContainer,
+      scheme.onSecondaryContainer,
+      scheme.surfaceContainerHigh,
+    ])
+      color.toARGB32(),
+  ];
+}
+
+/// How Kotlin's SongColours makes [theme]'s colours for a song.
+WidgetSongStyle songStyleOf(AppThemeChoice theme) => switch (theme) {
+  AppThemeChoice.system || AppThemeChoice.light || AppThemeChoice.dark => WidgetSongStyle.tonal,
+  AppThemeChoice.amoledBlack => WidgetSongStyle.amoled,
+  AppThemeChoice.candy ||
+  AppThemeChoice.sky ||
+  AppThemeChoice.cloud ||
+  AppThemeChoice.fox => WidgetSongStyle.pastel,
+};
 
 /// Starts the sync for the life of the main shell. Read once by the main shell.
 final nowPlayingExtrasSyncProvider = Provider<NowPlayingExtrasSync>((ref) {
@@ -142,10 +178,12 @@ final nowPlayingExtrasSyncProvider = Provider<NowPlayingExtrasSync>((ref) {
   ref.listen(aiEnabledProvider, (_, _) => unawaited(sync.sendState()));
   // It finds out the song's colour, which the widget colours wait for.
   ref.read(coverHueSyncProvider);
+  ref.listen(themeSettingsProvider, (_, _) => sync.sendColoursSoon(), fireImmediately: true);
+  ref.listen(coverHueSongProvider, (_, _) => sync.sendColoursSoon());
+  // With a cover that has no colour the switch changes nothing in the theme.
   ref.listen(
-    themeSettingsProvider,
-    (_, settings) => sync.sendColours(settings),
-    fireImmediately: true,
+    appSettingsProvider.select((settings) => settings.doColoursFollowSong),
+    (_, _) => sync.sendColoursSoon(),
   );
   unawaited(sync.sendState());
   ref.onDispose(() {

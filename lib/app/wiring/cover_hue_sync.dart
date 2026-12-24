@@ -37,6 +37,16 @@ Future<Uint8List?> decodeCoverPixels(Uint8List cover) async {
   }
 }
 
+/// The song whose cover gave the theme's hue; null until one did. It changes just after the hue.
+class CoverHueSong extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void set(int songId) => state = songId;
+}
+
+final coverHueSongProvider = NotifierProvider<CoverHueSong, int?>(CoverHueSong.new);
+
 /// Tells the theme the playing song's cover hue: the hue the cover is mostly made of,
 /// none when the cover has no colour, or the hue of its default cover when it has no picture.
 /// Follows the cover too: Edit tags can change it while the song plays. Read once by the main shell.
@@ -100,6 +110,7 @@ class CoverHueSync {
     if (!_ref.mounted || seen != _coversSeen || _latestSongId != songId) return;
     _longestWait?.cancel();
     _ref.read(themeSettingsProvider.notifier).setCoverHue(hue);
+    _ref.read(coverHueSongProvider.notifier).set(songId);
   }
 
   void dispose() {
