@@ -53,7 +53,7 @@ Future<void> saveWalkAsNewPlaylist(BuildContext context, Ref ref, MapWalk walk) 
 
 /// "Walk from Jazz to Rock", or "Walk from Jazz and back"; with [number], "Walk from Jazz to Rock 2".
 /// Never longer than a playlist's name can be: a long one first loses the genres behind its styles
-/// ("Nordic (Folk, World, & Country)"), then its end.
+/// ("Nordic (Folk, world and country)"), then its end.
 String walkPlaylistName(AppLocalizations l10n, MapWalk walk, {int? number}) {
   final from = walk.stops.first.kind;
   final to = walk.stops.last.kind;
