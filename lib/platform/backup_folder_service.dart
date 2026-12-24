@@ -80,7 +80,9 @@ abstract interface class BackupFolderService {
   /// The files directly in the folder (not its subfolders).
   Future<List<FolderFile>> listFiles(String treeUri);
 
-  Future<Uint8List> readFile(String treeUri, String fileName);
+  /// Copies [fileName] into a file of the app's own and returns its path; the caller deletes it.
+  /// Null when it holds more than [maxBytes], of which nothing stays.
+  Future<String?> copyFile(String treeUri, String fileName, {required int maxBytes});
 
   /// Deletes [fileName]; nothing happens when it is not there.
   Future<void> deleteFile(String treeUri, String fileName);

@@ -11,8 +11,8 @@ import java.io.InputStream
 class PickedFileUnreadableException(message: String, cause: Throwable) : Exception(message, cause)
 
 /**
- * Copies of files the user picked in Android's file picker, for Flutter, which can't read a content
- * address itself and deletes each copy after reading it. Blocking: call it off the main thread.
+ * Copies of files the user picked in Android's file picker or in the backup folder, for Flutter, which
+ * can't read a content address itself and deletes each copy after reading it. Blocking: call it off the main thread.
  */
 class PickedFileCopies(private val resolver: ContentResolver, private val cacheDir: File) {
     private val folder = File(cacheDir, "picked-file")

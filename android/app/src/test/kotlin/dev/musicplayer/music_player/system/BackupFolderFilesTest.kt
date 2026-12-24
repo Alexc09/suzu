@@ -13,10 +13,13 @@ import android.system.ErrnoException
 import android.system.OsConstants
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -36,17 +39,31 @@ class BackupFolderFilesTest {
     private var onSync: (FileDescriptor) -> Unit = {}
     private var syncCount = 0
 
+    @get:Rule
+    val temporary = TemporaryFolder()
+    private lateinit var cache: File
+
     @Before
     fun setUp() {
+        val resolver = RuntimeEnvironment.getApplication().contentResolver
+        cache = temporary.newFolder("cache")
         provider = Robolectric.setupContentProvider(FakeFolderProvider::class.java, AUTHORITY)
         files = BackupFolderFiles(
-            RuntimeEnvironment.getApplication().contentResolver,
+            resolver,
+            PickedFileCopies(resolver, cache),
             syncToDisk = {
                 syncCount++
                 onSync(it)
             },
         ) { hasAccess }
     }
+
+    private fun bytesOf(fileName: String): ByteArray {
+        val copy = files.copy(treeUri, fileName, maxBytes = 1_000_000)!!
+        return copy.readBytes().also { copy.delete() }
+    }
+
+    private fun filesInCache() = cache.walk().filter { it.isFile }.toList()
 
     @Test
     fun writesListsReadsAndDeletesAFile() {
@@ -57,7 +74,7 @@ class BackupFolderFilesTest {
         assertEquals(listOf("backup-2026-12-06-0900.zip"), listed.map { it.name })
         assertEquals(bytes.size.toLong(), listed.single().sizeBytes)
         assertTrue(listed.single().modifiedAtMs > 0)
-        assertArrayEquals(bytes, files.read(treeUri, "backup-2026-12-06-0900.zip"))
+        assertArrayEquals(bytes, bytesOf("backup-2026-12-06-0900.zip"))
 
         files.delete(treeUri, "backup-2026-12-06-0900.zip")
         assertEquals(emptyList<FolderFile>(), files.list(treeUri))
@@ -68,7 +85,7 @@ class BackupFolderFilesTest {
         files.write(treeUri, "notes.json", ByteArray(10) { 7 })
         files.write(treeUri, "notes.json", byteArrayOf(1, 2))
         assertEquals(1, files.list(treeUri).size)
-        assertArrayEquals(byteArrayOf(1, 2), files.read(treeUri, "notes.json"))
+        assertArrayEquals(byteArrayOf(1, 2), bytesOf("notes.json"))
     }
 
     @Test
@@ -76,7 +93,7 @@ class BackupFolderFilesTest {
         val bytes = ByteArray(100_000) { (it * 7).toByte() }
         val source = File.createTempFile("source", ".zip").apply { writeBytes(bytes) }
         assertEquals("tags.zip", files.write(treeUri, "tags.zip", source))
-        assertArrayEquals(bytes, files.read(treeUri, "tags.zip"))
+        assertArrayEquals(bytes, bytesOf("tags.zip"))
     }
 
     @Test
@@ -105,7 +122,7 @@ class BackupFolderFilesTest {
     fun aProviderThatCanNotSyncSavesAllTheSame() {
         onSync = { throw ErrnoException("fsync", OsConstants.EINVAL) }
         files.write(treeUri, "tags.zip", byteArrayOf(1, 2))
-        assertArrayEquals(byteArrayOf(1, 2), files.read(treeUri, "tags.zip"))
+        assertArrayEquals(byteArrayOf(1, 2), bytesOf("tags.zip"))
     }
 
     @Test
@@ -131,7 +148,26 @@ class BackupFolderFilesTest {
 
     @Test
     fun readingAMissingFileSaysSo() {
-        assertThrows(FolderFileNotFoundException::class.java) { files.read(treeUri, "nope.zip") }
+        assertThrows(FolderFileNotFoundException::class.java) { files.copy(treeUri, "nope.zip", maxBytes = 10) }
+    }
+
+    @Test
+    fun aFileIsCopiedUpToTheLimitAndABiggerOneLeavesNothing() {
+        files.write(treeUri, "a.zip", ByteArray(100_000) { 7 })
+        val copy = files.copy(treeUri, "a.zip", maxBytes = 100_000)!!
+        assertEquals(100_000L, copy.length())
+        assertEquals(listOf(copy), filesInCache())
+        copy.delete()
+        assertNull(files.copy(treeUri, "a.zip", maxBytes = 99_999))
+        assertEquals(emptyList<File>(), filesInCache())
+    }
+
+    @Test
+    fun aFileThatCanNotBeOpenedIsAFailedReadAndLeavesNothing() {
+        files.write(treeUri, "a.zip", byteArrayOf(1))
+        provider.isLocked = true
+        assertThrows(FolderFileReadFailedException::class.java) { files.copy(treeUri, "a.zip", maxBytes = 10) }
+        assertEquals(emptyList<File>(), filesInCache())
     }
 
     @Test
@@ -156,6 +192,9 @@ class BackupFolderFilesTest {
 
         /** Files can be made, but nothing can be written into them. */
         var isFull = false
+
+        /** The files are listed, but can't be opened. */
+        var isLocked = false
 
         override fun onCreate() = true
 
@@ -209,6 +248,7 @@ class BackupFolderFilesTest {
         }
 
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            if (isLocked) throw SecurityException("Permission Denial")
             val file = folder.resolve(DocumentsContract.getDocumentId(uri))
             return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(if (isFull) "r" else mode))
         }

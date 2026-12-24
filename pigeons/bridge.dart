@@ -1097,9 +1097,10 @@ abstract class BackupFolderHostApi {
   @async
   List<FolderFileInfo> listFiles(String treeUri);
 
-  /// The bytes of [fileName] in the folder.
+  /// Copies [fileName] in the folder into the app's cache and returns the copy's path; the caller
+  /// deletes it. Null when the file holds more than [maxBytes], of which nothing stays.
   @async
-  Uint8List readFile(String treeUri, String fileName);
+  String? copyFile(String treeUri, String fileName, int maxBytes);
 
   /// Deletes [fileName] from the folder. Nothing happens when it is not there.
   @async

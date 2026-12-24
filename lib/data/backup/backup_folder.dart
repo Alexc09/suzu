@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import '../../platform/backup_folder_service.dart';
 import '../settings/backup_settings_store.dart';
 
@@ -34,7 +32,10 @@ class BackupFolder {
 
   Future<List<FolderFile>> listFiles() async => _files.listFiles(await _treeUri());
 
-  Future<Uint8List> readFile(String fileName) async => _files.readFile(await _treeUri(), fileName);
+  /// Copies [fileName] into a file of the app's own and returns its path; the caller deletes it. Null
+  /// when it holds more than [maxBytes].
+  Future<String?> copyFile(String fileName, {required int maxBytes}) async =>
+      _files.copyFile(await _treeUri(), fileName, maxBytes: maxBytes);
 
   Future<void> deleteFile(String fileName) async => _files.deleteFile(await _treeUri(), fileName);
 }

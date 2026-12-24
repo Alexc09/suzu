@@ -34,8 +34,8 @@ class PigeonBackupFolderService implements BackupFolderService {
   });
 
   @override
-  Future<Uint8List> readFile(String treeUri, String fileName) =>
-      _asFolderErrors(() => _hostApi.readFile(treeUri, fileName));
+  Future<String?> copyFile(String treeUri, String fileName, {required int maxBytes}) =>
+      _asFolderErrors(() => _hostApi.copyFile(treeUri, fileName, maxBytes));
 
   @override
   Future<void> deleteFile(String treeUri, String fileName) =>

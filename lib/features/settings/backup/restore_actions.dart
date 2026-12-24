@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -57,17 +59,43 @@ class RestoreActions {
   BackupService get _service => _ref.read(backupServiceProvider);
 
   Future<RestoreOpening> openFromFolder(FolderFile file) async {
-    if (file.sizeBytes > _service.maxFileBytes) {
+    final maxBytes = _service.maxFileBytes;
+    if (file.sizeBytes > maxBytes) {
       return RestoreWrongFile(file.name, BackupFileProblem.notABackup);
     }
+    final String? copyPath;
     try {
-      final bytes = await _ref.read(backupFolderProvider).readFile(file.name);
-      final document = await _service.read(bytes);
-      return RestoreReady(file.name, document, backupTimeOf(file.name) ?? document.createdAt);
-    } on BackupFileException catch (e) {
-      return RestoreWrongFile(file.name, e.problem);
-    } on BackupFolderException {
+      copyPath = await _ref.read(backupFolderProvider).copyFile(file.name, maxBytes: maxBytes);
+    } on BackupFolderException catch (error) {
+      debugPrint('Restore: $error');
       return RestoreUnreadable(file.name);
+    }
+    return _openCopy(copyPath, file.name, madeAt: backupTimeOf(file.name));
+  }
+
+  /// Reads the app's own copy of the backup [fileName] and deletes it. [copyPath] is null when the
+  /// file is too big to be a backup.
+  Future<RestoreOpening> _openCopy(String? copyPath, String fileName, {DateTime? madeAt}) async {
+    if (copyPath == null) return RestoreWrongFile(fileName, BackupFileProblem.notABackup);
+    try {
+      final document = await _service.readFile(copyPath);
+      return RestoreReady(fileName, document, madeAt ?? document.createdAt);
+    } on BackupFileException catch (e) {
+      return RestoreWrongFile(fileName, e.problem);
+    } on FileSystemException catch (error) {
+      debugPrint('Restore: $error');
+      return RestoreUnreadable(fileName);
+    } finally {
+      _delete(copyPath);
+    }
+  }
+
+  /// A copy that can't be deleted only takes room: the app's next start deletes it.
+  static void _delete(String copyPath) {
+    try {
+      File(copyPath).deleteSync();
+    } on FileSystemException catch (error) {
+      debugPrint('Restore: could not delete the copy of the backup: $error');
     }
   }
 

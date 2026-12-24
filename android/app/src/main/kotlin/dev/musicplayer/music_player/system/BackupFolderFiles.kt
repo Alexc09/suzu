@@ -28,10 +28,11 @@ class FolderFileReadFailedException(message: String, cause: Throwable? = null) :
  * the backup folder (backups, and files other features keep there). Blocking: call it off the main
  * thread. [hasWriteAccess] says whether the app still holds write access to a tree; tests pass
  * their own, because the real check reads the persisted grants. [syncToDisk] waits until a file's
- * bytes are on the disk.
+ * bytes are on the disk. [copies] makes the copies Flutter reads.
  */
 class BackupFolderFiles(
     private val resolver: ContentResolver,
+    private val copies: PickedFileCopies,
     private val syncToDisk: (FileDescriptor) -> Unit = Os::fsync,
     private val hasWriteAccess: (Uri) -> Boolean = { treeUri ->
         resolver.persistedUriPermissions.any { it.uri == treeUri && it.isWritePermission }
@@ -102,15 +103,13 @@ class BackupFolderFiles(
     fun list(treeUri: Uri): List<FolderFile> =
         listedOrUnavailable(treeUri).map { FolderFile(it.name, it.sizeBytes, it.modifiedAtMs) }
 
-    fun read(treeUri: Uri, fileName: String): ByteArray {
+    /** A copy of the file in the app's cache, or null when it holds more than [maxBytes]. */
+    fun copy(treeUri: Uri, fileName: String, maxBytes: Long): File? {
         val file = listedOrUnavailable(treeUri).firstOrNull { it.name == fileName }
             ?: throw FolderFileNotFoundException("$fileName is not in the backup folder")
         return try {
-            resolver.openInputStream(file.uri)?.use { it.readBytes() }
-                ?: throw FileNotFoundException("Can't open $fileName")
-        } catch (e: IOException) {
-            throw FolderFileReadFailedException("Could not read $fileName: ${e.message}", e)
-        } catch (e: RuntimeException) {
+            copies.copy(file.uri, maxBytes)
+        } catch (e: PickedFileUnreadableException) {
             throw FolderFileReadFailedException("Could not read $fileName: ${e.message}", e)
         }
     }

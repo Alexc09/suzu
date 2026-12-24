@@ -16,6 +16,7 @@ import 'package:music_player/data/chords/own_progression.dart';
 import 'package:music_player/data/backup/backup_file_exception.dart';
 import 'package:music_player/data/backup/backup_providers.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
+import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/lyrics/lyrics_settings.dart';
 import 'package:music_player/data/providers.dart';
@@ -192,6 +193,76 @@ void main() {
         FolderFile(name: 'huge.zip', sizeBytes: phone.picker.lastMaxBytes! + 1),
       );
       expect((opened as RestoreWrongFile).problem, BackupFileProblem.notABackup);
+    });
+
+    group('the copy of a file in the backup folder is gone after', () {
+      const name = 'backup-2026-12-01-0300.zip';
+
+      Future<RestoreOpening> open() async {
+        final container = ProviderContainer(overrides: phone.overrides);
+        addTearDown(container.dispose);
+        final opening = await container
+            .read(restoreActionsProvider)
+            .openFromFolder(const FolderFile(name: name, sizeBytes: 0));
+        for (final path in phone.folder.copyPaths) {
+          expect(FileSystemEntity.typeSync(path), FileSystemEntityType.notFound);
+        }
+        return opening;
+      }
+
+      test('a backup that opens', () async {
+        phone.folder.addFile(_folderUri, name, backupBytes);
+        final opening = await open() as RestoreReady;
+        expect(opening.madeAt, DateTime(2026, 12, 1, 3));
+        expect(opening.document.playlists!.single.name, 'Evening');
+        expect(phone.folder.copyPaths, hasLength(1));
+      });
+
+      test('a damaged backup and a file that is no backup', () async {
+        for (final (bytes, problem) in [
+          (backupBytes.sublist(0, backupBytes.length - 1), BackupFileProblem.damaged),
+          (Uint8List.fromList([1, 2, 3, 4, 5]), BackupFileProblem.notABackup),
+        ]) {
+          phone.folder.addFile(_folderUri, name, bytes);
+          expect((await open() as RestoreWrongFile).problem, problem);
+        }
+        expect(phone.folder.copyPaths, hasLength(2));
+      });
+
+      test('a copy that can’t be read', () async {
+        phone.folder
+          ..addFile(_folderUri, name, backupBytes)
+          ..onCopied = (path) => File(path).deleteSync();
+        expect((await open() as RestoreUnreadable).fileName, name);
+        expect(phone.folder.copyPaths, hasLength(1));
+      });
+    });
+
+    test('a file in the folder that is bigger than listed is refused, one that is gone is '
+        'unreadable', () async {
+      phone.folder.addFile(_folderUri, 'backup-2026-12-01-0300.zip', backupBytes);
+      final container = ProviderContainer(
+        overrides: [
+          ...phone.overrides,
+          tuningProvider.overrideWithValue(
+            const Tuning(
+              backup: BackupTuning(
+                maxBackupMegabytes: 0,
+                maxAnalysisMegabytes: 0,
+                maxChordsMegabytes: 0,
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final actions = container.read(restoreActionsProvider);
+      final opened = await actions.openFromFolder(
+        const FolderFile(name: 'backup-2026-12-01-0300.zip', sizeBytes: 0),
+      );
+      expect((opened as RestoreWrongFile).problem, BackupFileProblem.notABackup);
+      final gone = await actions.openFromFolder(const FolderFile(name: 'gone.zip', sizeBytes: 0));
+      expect(gone, isA<RestoreUnreadable>());
     });
 
     test('so do the chord settings, with no default in between', () async {

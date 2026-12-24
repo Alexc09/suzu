@@ -14,6 +14,7 @@ import dev.musicplayer.music_player.sound.SongLoudnessStore
 import dev.musicplayer.music_player.sound.SongTempoStore
 import dev.musicplayer.music_player.sound.SoundEngine
 import dev.musicplayer.music_player.system.BackupFolderFiles
+import dev.musicplayer.music_player.system.PickedFileCopies
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
@@ -54,7 +55,9 @@ class HeadlessBackupEngine(context: Context) : BackgroundBackupRunner {
         loader.ensureInitializationComplete(context, null)
         val engine = FlutterEngine(context)
         val messenger = engine.dartExecutor.binaryMessenger
-        BackupFolderHostApi.setUp(messenger, BackupFolderBridge(BackupFolderFiles(context.contentResolver)))
+        val folderFiles =
+            BackupFolderFiles(context.contentResolver, PickedFileCopies(context.contentResolver, context.cacheDir))
+        BackupFolderHostApi.setUp(messenger, BackupFolderBridge(folderFiles))
         val sound = SoundBridge(
             SoundEngine.inThisProcess(context),
             SoundEvents(messenger),

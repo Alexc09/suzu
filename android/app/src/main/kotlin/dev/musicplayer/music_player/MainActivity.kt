@@ -212,12 +212,12 @@ class MainActivity : FlutterActivity() {
                 TextFileSharer(this),
             ),
         )
+        val pickedFiles = PickedFileCopies(applicationContext.contentResolver, cacheDir)
         // Backup folder (milestone 4): backups and other files in the folder picked above.
         BackupFolderHostApi.setUp(
             messenger,
-            BackupFolderBridge(BackupFolderFiles(applicationContext.contentResolver)),
+            BackupFolderBridge(BackupFolderFiles(applicationContext.contentResolver, pickedFiles)),
         )
-        val pickedFiles = PickedFileCopies(applicationContext.contentResolver, cacheDir)
         thread(name = "picked-file-leftovers") { pickedFiles.deleteLeftovers() }
         PickedFileHostApi.setUp(messenger, PickedFileBridge(pickedFiles))
         // The background backup job skips its runs while this engine lives (BackgroundBackupGate).

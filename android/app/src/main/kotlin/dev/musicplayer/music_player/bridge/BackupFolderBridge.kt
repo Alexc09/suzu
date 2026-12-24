@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Flutter's backup folder calls: write, list, read and delete files in a picked folder. */
+/** Flutter's backup folder calls: write, list, copy out and delete files in a picked folder. */
 class BackupFolderBridge(
     private val files: BackupFolderFiles,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -33,8 +33,8 @@ class BackupFolderBridge(
         onIo { files.list(Uri.parse(treeUri)) }
             .map { FolderFileInfo(name = it.name, sizeBytes = it.sizeBytes, modifiedAtMs = it.modifiedAtMs) }
 
-    override suspend fun readFile(treeUri: String, fileName: String): ByteArray =
-        onIo { files.read(Uri.parse(treeUri), fileName) }
+    override suspend fun copyFile(treeUri: String, fileName: String, maxBytes: Long): String? =
+        onIo { files.copy(Uri.parse(treeUri), fileName, maxBytes) }?.path
 
     override suspend fun deleteFile(treeUri: String, fileName: String) =
         onIo { files.delete(Uri.parse(treeUri), fileName) }

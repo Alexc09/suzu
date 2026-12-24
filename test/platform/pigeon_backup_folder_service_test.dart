@@ -32,10 +32,10 @@ class _RecordingHostApi extends pg.BackupFolderHostApi {
   }
 
   @override
-  Future<Uint8List> readFile(String treeUri, String fileName) async {
-    calls.add('read $fileName');
+  Future<String?> copyFile(String treeUri, String fileName, int maxBytes) async {
+    calls.add('copy $treeUri $fileName $maxBytes');
     _throwIfSet();
-    return Uint8List.fromList([1, 2]);
+    return '/cache/copy';
   }
 
   @override
@@ -64,9 +64,14 @@ void main() {
       ),
       const FolderFile(name: 'b.zip', sizeBytes: 4),
     ]);
-    expect(await service.readFile('tree', 'a.zip'), [1, 2]);
+    expect(await service.copyFile('tree', 'a.zip', maxBytes: 9), '/cache/copy');
     await service.deleteFile('tree', 'a.zip');
-    expect(hostApi.calls, ['write tree a:b.zip 5', 'list tree', 'read a.zip', 'delete a.zip']);
+    expect(hostApi.calls, [
+      'write tree a:b.zip 5',
+      'list tree',
+      'copy tree a.zip 9',
+      'delete a.zip',
+    ]);
   });
 
   test('Kotlin error codes become BackupFolderException', () async {

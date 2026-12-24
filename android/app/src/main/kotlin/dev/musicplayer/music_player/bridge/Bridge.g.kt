@@ -5997,8 +5997,11 @@ interface BackupFolderHostApi {
   suspend fun writeFileFrom(treeUri: String, fileName: String, sourcePath: String): String
   /** The files directly in the folder. */
   suspend fun listFiles(treeUri: String): List<FolderFileInfo>
-  /** The bytes of [fileName] in the folder. */
-  suspend fun readFile(treeUri: String, fileName: String): ByteArray
+  /**
+   * Copies [fileName] in the folder into the app's cache and returns the copy's path; the caller
+   * deletes it. Null when the file holds more than [maxBytes], of which nothing stays.
+   */
+  suspend fun copyFile(treeUri: String, fileName: String, maxBytes: Long): String?
   /** Deletes [fileName] from the folder. Nothing happens when it is not there. */
   suspend fun deleteFile(treeUri: String, fileName: String)
 
@@ -6073,15 +6076,16 @@ interface BackupFolderHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.BackupFolderHostApi.readFile$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.BackupFolderHostApi.copyFile$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val treeUriArg = args[0] as String
             val fileNameArg = args[1] as String
+            val maxBytesArg = args[2] as Long
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.readFile(treeUriArg, fileNameArg))
+                listOf(api.copyFile(treeUriArg, fileNameArg, maxBytesArg))
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }

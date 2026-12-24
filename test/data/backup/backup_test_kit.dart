@@ -78,6 +78,9 @@ class BackupPhone {
     (await backupSettings.read()).copyWith(folder: () => (treeUri: folderUri, label: 'Backups')),
   );
 
+  /// What the file [fileName] in the backup folder holds.
+  Uint8List savedBytes(String fileName) => folderFiles.filesByFolder[folderUri]![fileName]!.bytes;
+
   Future<void> close() async {
     await db.close();
     if (temporaryFolder.existsSync()) temporaryFolder.deleteSync(recursive: true);

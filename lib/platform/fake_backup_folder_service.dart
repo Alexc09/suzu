@@ -18,6 +18,12 @@ class FakeBackupFolderService implements BackupFolderService {
   /// When set, the next write throws it (and then clears it).
   BackupFolderException? nextWriteFailure;
 
+  /// Where [copyFile] put its copies, which the caller deletes.
+  final List<String> copyPaths = [];
+
+  /// Called with the path of each new copy.
+  void Function(String path)? onCopied;
+
   /// The time a written file gets; tests move it.
   DateTime now = DateTime(2026, 12, 6, 9);
 
@@ -70,12 +76,17 @@ class FakeBackupFolderService implements BackupFolderService {
   ];
 
   @override
-  Future<Uint8List> readFile(String treeUri, String fileName) async {
+  Future<String?> copyFile(String treeUri, String fileName, {required int maxBytes}) async {
     final file = _folder(treeUri)[fileName];
     if (file == null) {
       throw BackupFolderException(BackupFolderFailure.fileNotFound, '$fileName is not there');
     }
-    return Uint8List.fromList(file.bytes);
+    if (file.bytes.length > maxBytes) return null;
+    final path = '${Directory.systemTemp.path}/backup-copy-$pid-${copyPaths.length}-$fileName';
+    copyPaths.add(path);
+    File(path).writeAsBytesSync(file.bytes);
+    onCopied?.call(path);
+    return path;
   }
 
   @override

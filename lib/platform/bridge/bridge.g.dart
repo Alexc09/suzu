@@ -5857,23 +5857,24 @@ class BackupFolderHostApi {
     return (pigeonVar_replyValue! as List<Object?>).cast<FolderFileInfo>();
   }
 
-  /// The bytes of [fileName] in the folder.
-  Future<Uint8List> readFile(String treeUri, String fileName) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.BackupFolderHostApi.readFile$pigeonVar_messageChannelSuffix';
+  /// Copies [fileName] in the folder into the app's cache and returns the copy's path; the caller
+  /// deletes it. Null when the file holds more than [maxBytes], of which nothing stays.
+  Future<String?> copyFile(String treeUri, String fileName, int maxBytes) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.BackupFolderHostApi.copyFile$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[treeUri, fileName]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[treeUri, fileName, maxBytes]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
         pigeonVar_replyList,
         pigeonVar_channelName,
-        isNullValid: false,
+        isNullValid: true,
     )
     ;
-    return pigeonVar_replyValue! as Uint8List;
+    return pigeonVar_replyValue as String?;
   }
 
   /// Deletes [fileName] from the folder. Nothing happens when it is not there.

@@ -43,7 +43,7 @@ void main() {
     await seedPlaylist(oldPhone.db, 'Road trip', [oldIds.first]);
     await oldPhone.pickFolder();
     final written = (await oldPhone.service.backUpNow()).written;
-    final file = await oldPhone.folder.readFile(written.fileName);
+    final file = oldPhone.savedBytes(written.fileName);
 
     final db = inMemoryDatabase();
     await seedSongs(db, songs);

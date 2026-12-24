@@ -33,7 +33,7 @@ void main() {
   Future<Uint8List> backupFileOf(BackupPhone phone) async {
     await phone.pickFolder();
     final saved = (await phone.service.backUpNow()).written;
-    return phone.folder.readFile(saved.fileName);
+    return phone.savedBytes(saved.fileName);
   }
 
   Future<RestoreOutcome> restoreFile(Uint8List file) async =>
@@ -85,9 +85,7 @@ void main() {
     final saved = (await oldPhone.serviceWith(Isolate.run).backUpNow()).written;
     final service = newPhone.serviceWith(Isolate.run);
 
-    final outcome = await service.restore(
-      await service.read(await oldPhone.folder.readFile(saved.fileName)),
-    );
+    final outcome = await service.restore(await service.read(oldPhone.savedBytes(saved.fileName)));
 
     final rows = {
       for (final r in await newPhone.db.select(newPhone.db.songAnalysis).get()) r.songId: r,
