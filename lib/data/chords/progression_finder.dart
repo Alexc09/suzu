@@ -158,16 +158,27 @@ List<FoundProgression> _progressionsOf(
       name: shown.name,
       share: share,
       isWellKnown: shown.isKnown,
-      stretches: _stretchesOf(parts, best.runs),
+      stretches: _stretchesOf(parts, best.runs, first: best.stepOf(shown.steps)),
     ),
     rest: _without(parts, best.runs),
   );
 }
 
-List<SongStretch> _stretchesOf(List<List<SongStep>> parts, List<_Run> runs) => [
-  for (final run in runs)
-    (start: parts[run.part][run.from].start, end: parts[run.part][run.end - 1].end),
-];
+/// [first]: the step of the loop that it is written from.
+List<SongStretch> _stretchesOf(List<List<SongStep>> parts, List<_Run> runs, {required int first}) =>
+    [
+      for (final run in runs)
+        (start: parts[run.part][_startOf(run, first)].start, end: parts[run.part][run.end - 1].end),
+    ];
+
+/// The last chords of another loop can fit this one, up to the wrong chord that a run may have. It then
+/// begins after that one, where this loop comes from its [first] step.
+int _startOf(_Run run, int first) {
+  final again = run.again;
+  final count = run.lengths.length;
+  final isPickup = again != null && again.place % count == first && run.loopStart % count != first;
+  return isPickup ? again.step : run.from;
+}
 
 Duration _lengthOf(Iterable<SongStep> steps) =>
     steps.fold(Duration.zero, (sum, step) => sum + step.length);
@@ -182,6 +193,9 @@ typedef _Run = ({
   int matched,
   Duration length,
   List<Duration> lengths,
+
+  /// Where it goes on after a mistake in its first round.
+  ({int step, int place})? again,
 });
 
 /// A loop laid over the song.
@@ -256,6 +270,13 @@ class _Cover {
     ])
       (semitones: semitones, isMinor: isMinor ?? isMinorInScale(semitones)),
   ];
+
+  /// The step of [loop] that [shown] begins with.
+  int stepOf(List<ProgressionStep> shown) =>
+      Iterable<int>.generate(loop.length).firstWhere((start) {
+        final steps = _stepsFrom(start);
+        return Iterable<int>.generate(loop.length).every((i) => steps[i] == shown[i]);
+      }, orElse: () => 0);
 
   /// For each step of the loop, how much of the song can go round from it. Only where the loop begins
   /// anew: a run that goes on after a few wrong chords says nothing about its start. A song's first
@@ -463,6 +484,7 @@ _Run? _follow(
   var end = from;
   var loopEnd = start;
   var sinceMistake = count * roundsPerMistake;
+  ({int step, int place})? again;
   while (step < part.length) {
     if (fits(step, place)) {
       lengths[place % count] += part[step].length;
@@ -493,6 +515,7 @@ _Run? _follow(
       break;
     }
     sinceMistake = 0;
+    if (matched < count) again = (step: step, place: place);
   }
   return (
     part: partIndex,
@@ -503,6 +526,7 @@ _Run? _follow(
     matched: matched,
     length: lengths.fold(Duration.zero, (sum, length) => sum + length),
     lengths: lengths,
+    again: again,
   );
 }
 

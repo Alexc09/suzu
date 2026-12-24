@@ -89,7 +89,7 @@ FoundProgression? _ownIn(
         .firstOrNull
         ?.name,
     share: cover.length.inMicroseconds / total.inMicroseconds,
-    stretches: _stretchesOf(parts, cover.runs),
+    stretches: _stretchesOf(parts, cover.runs, first: 0),
   );
 }
 

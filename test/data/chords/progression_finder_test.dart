@@ -289,4 +289,19 @@ void main() {
     expect(found.first.stretches, [beats(0, 48), beats(80, 128)]);
     expect(found.last.stretches, [beats(48, 80)]);
   });
+
+  group('a progression begins at its first chord', () {
+    SongStretch beats(int from, int to) => (start: testBeat * from, end: testBeat * to);
+
+    test('also when the loop before it ends with the same chords', () {
+      final found = _find('${times(4, 'C Am F G')} ${times(5, 'C G Am F')}');
+      expect(found.first.name, 'axis');
+      expect(found.first.stretches, [beats(64, 144)]);
+    });
+
+    test('also when a chord of its first round is wrong', () {
+      final found = _find('C G D F ${times(5, 'C G Am F')}');
+      expect(found.single.stretches, [beats(0, 96)]);
+    });
+  });
 }
