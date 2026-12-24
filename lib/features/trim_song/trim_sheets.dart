@@ -183,7 +183,7 @@ class TrimFailedSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final icon = switch (problem) {
-      TrimProblem.notEnoughSpace => AppIcons.sdCardAlert,
+      TrimProblem.notEnoughSpace => AppIcons.discFull,
       TrimProblem.restoreFailed ||
       TrimProblem.brokenEarlier ||
       TrimProblem.androidTooOld => AppIcons.errorIcon,

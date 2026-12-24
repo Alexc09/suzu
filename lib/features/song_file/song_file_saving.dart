@@ -193,7 +193,7 @@ class SongFileFailedView extends StatelessWidget {
           PillButton(label: l10n.songFileTryAgain, onPressed: onTryAgain),
         ],
       ),
-      child: _Outcome(icon: isRoom ? AppIcons.sdCardAlert : AppIcons.errorIcon, message: message),
+      child: _Outcome(icon: isRoom ? AppIcons.discFull : AppIcons.errorIcon, message: message),
     );
   }
 }

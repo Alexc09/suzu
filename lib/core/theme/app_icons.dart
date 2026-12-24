@@ -87,6 +87,7 @@ abstract final class AppIcons {
     0xe536,
     fontFamily: fontFamily,
   ); // directions_walk
+  static const IconData discFull = IconData(0xe610, fontFamily: fontFamily); // disc_full
   static const IconData done = IconData(0xe876, fontFamily: fontFamily); // done
   static const IconData doneAll = IconData(0xe877, fontFamily: fontFamily); // done_all
   static const IconData download = IconData(0xf090, fontFamily: fontFamily); // download
@@ -218,7 +219,6 @@ abstract final class AppIcons {
   static const IconData schedule = IconData(0xefd6, fontFamily: fontFamily); // schedule
   static const IconData sdCard = IconData(0xe623, fontFamily: fontFamily); // sd_card
   static const IconData search = IconData(0xef7a, fontFamily: fontFamily); // search
-  static const IconData sdCardAlert = IconData(0xf057, fontFamily: fontFamily); // sd_card_alert
   static const IconData searchOff = IconData(0xea76, fontFamily: fontFamily); // search_off
   static const IconData sell = IconData(0xf05b, fontFamily: fontFamily); // sell
   static const IconData settings = IconData(0xe8b8, fontFamily: fontFamily); // settings
@@ -244,6 +244,7 @@ abstract final class AppIcons {
   static const IconData star = IconData(0xf09a, fontFamily: fontFamily); // star
   static const IconData stop = IconData(0xe047, fontFamily: fontFamily); // stop
   static const IconData starRate = IconData(0xf0ec, fontFamily: fontFamily); // star_rate
+  static const IconData storage = IconData(0xe1db, fontFamily: fontFamily); // storage
   static const IconData styleIcon = IconData(0xe41d, fontFamily: fontFamily); // style
   static const IconData sunny = IconData(0xe81a, fontFamily: fontFamily); // sunny
   static const IconData swapHoriz = IconData(0xe8d4, fontFamily: fontFamily); // swap_horiz

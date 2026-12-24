@@ -132,7 +132,7 @@ class SongFileFormView extends StatelessWidget {
   Widget _size(AppLocalizations l10n, SongFileWords words) {
     final plan = state.plan;
     return OptionRow(
-      icon: AppIcons.sdCard,
+      icon: AppIcons.storage,
       title: plan == null ? l10n.loading : l10n.songFileSize(words.size(plan.expectedBytes)),
       subtitle: plan == null ? null : words.sizeNote(plan),
     );
