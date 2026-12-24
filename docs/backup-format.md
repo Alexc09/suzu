@@ -2,7 +2,8 @@
 
 Settings › Backup saves the user's own data (not the music files) in a folder they pick. This
 file describes the backup file so other tools, and later versions of the app, can read it.
-Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
+Code: `lib/data/backup/` (format: `backup_codec.dart`; zip: written in
+`backup_file_writer.dart`, read in `backup_zip.dart`).
 
 ## The file
 - Name: `backup-YYYY-MM-DD-HHMM.zip` in the phone's local time, for example
@@ -12,6 +13,9 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   `analysis.json` and `embeddings.bin` (AI results, below) and their chords in `chords.json`
   (Chords, below). Apps from before 2026-12-08 read only `backup.json`; an app that does not know
   one of the other files leaves it out.
+- In the zip, the JSON files are compressed and have their sizes after the data (a data descriptor,
+  general purpose flag bit 3); `embeddings.bin` is stored as it is, with its size before the data.
+  In files from versions up to 1.3.0 every size comes before the data. The app reads both.
 - The folder keeps the newest `backup.keepCount` (tuning.json, 10) files with such names. The app
   deletes only files named like this, never anything else in the folder, and only after a normal
   backup: the copy saved just before a restore deletes nothing. A backup that could not be written
