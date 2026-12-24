@@ -79,6 +79,21 @@ void main() {
     expect(height(), threeLines);
   });
 
+  testWidgets('a line break in the middle leaves the cursor where it is', (tester) async {
+    final stage = SheetStage(tester);
+    await stage.show((_) => form(paperLanterns()));
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'Paper\nLanterns',
+        selection: TextSelection.collapsed(offset: 6),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(stage.typed, 'Paper Lanterns');
+    final box = tester.widget<TextField>(find.byType(TextField));
+    expect(box.controller!.selection.baseOffset, 6);
+  });
+
   testWidgets('Enter saves, once', (tester) async {
     final stage = SheetStage(tester);
     await stage.show((_) => form(paperLanterns()));
@@ -232,13 +247,15 @@ void main() {
     }
   });
 
-  testWidgets('Android 9: Save asks for a folder first', (tester) async {
+  testWidgets('Android 9: Save is off until a folder is chosen', (tester) async {
     final stage = SheetStage(tester);
     stage.files.plans[null] = planOf(problem: SongFileProblem.folderUnavailable);
     await stage.show((_) => form(paperLanterns()));
     expect(find.text('Choose a folder'), findsOneWidget);
     expect(find.text('On this phone, choose a folder before saving.'), findsOneWidget);
+    expect(saveOf(tester), isNull);
     stage.system.folderToPick = live;
+    await stage.tap('Choose a folder');
     await stage.tap('Save');
     expect(stage.files.starts.single.treeUri, live.treeUri);
   });

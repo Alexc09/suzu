@@ -39,7 +39,8 @@ class SongFileFormView extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final words = SongFileWords(l10n);
     final blocked = words.blocked(state);
-    final save = blocked == null ? model.save : null;
+    // Without a folder, the folder row says what to do.
+    final save = blocked == null && !state.needsFolder ? model.save : null;
     final problem = state.shownNameProblem;
     return BottomSheetFrame(
       title: l10n.songFileTitle,
