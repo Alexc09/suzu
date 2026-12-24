@@ -349,10 +349,12 @@ class BackupService {
     final songs = await _db.matchableSongs();
     final match = await _matchSongs(backup.songs, songs);
     final (:plan, :skips) = planRestore(backup, match);
-    final addedPlayIds = await _db.applyRestorePlan(plan);
-    if (backup.settings case final restored?) await _replaceSettings(restored);
+    // These only fill gaps, so they go first: when the app is ended in the middle, the playlists are
+    // still the old ones and show that the backup is not restored.
     final addedAnalysis = await _restoreAnalysis(backup.analysis, songs);
     final addedChordSongs = await _restoreChords(backup.chords, songs);
+    final addedPlayIds = await _db.applyRestorePlan(plan);
+    if (backup.settings case final restored?) await _replaceSettings(restored);
     return RestoreOutcome(
       restored: backup,
       shown: plan.countsShownWith({

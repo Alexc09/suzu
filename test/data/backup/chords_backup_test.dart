@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/backup/backup_service.dart';
 import 'package:music_player/data/backup/backup_zip.dart';
@@ -78,6 +79,39 @@ void main() {
   Future<Map<int, ChordModel>> picksOf(BackupPhone phone) async => {
     for (final row in await phone.db.select(phone.db.songChordPicks).get()) row.songId: row.model,
   };
+
+  test(
+    'the playlists come last, after the chords: an app ended before that shows the old ones',
+    () async {
+      final file = await usualBackup();
+      final ids = await seedSongs(newPhone.db, [for (var i = 1; i <= 3; i++) scannedSong(i)]);
+      await seedPlaylist(newPhone.db, 'Old one', [ids.first]);
+      final chordCounts = <int>[];
+      final changes = newPhone.db
+          .tableUpdates(TableUpdateQuery.onTable(newPhone.db.playlists))
+          .listen((_) async => chordCounts.add((await rowsOf(newPhone)).length));
+      addTearDown(changes.cancel);
+      final namesDuringWork = <String>{};
+      final service = newPhone.serviceWith(<R>(work) async {
+        final playlists = await newPhone.db.select(newPhone.db.playlists).get();
+        namesDuringWork.addAll([for (final playlist in playlists) playlist.name]);
+        return await work();
+      });
+
+      await service.restore(await service.read(file));
+      await pumpEventQueue();
+
+      expect(namesDuringWork, {'Old one'}, reason: 'the songs of the chords are matched before');
+      expect(chordCounts, isNotEmpty);
+      expect(
+        chordCounts,
+        everyElement(3),
+        reason: 'the chords are there when the playlists change',
+      );
+      final names = await newPhone.db.select(newPhone.db.playlists).map((p) => p.name).get();
+      expect(names, ['Road trip']);
+    },
+  );
 
   test(
     'chords of both models and the picks come back, through the real background isolate',
