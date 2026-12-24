@@ -17,6 +17,7 @@ import 'glass_values.dart';
 class GlassSlider extends StatefulWidget {
   const GlassSlider({
     super.key,
+    this.label,
     required this.value,
     this.min = 0,
     this.max = 1,
@@ -43,10 +44,14 @@ class GlassSlider extends StatefulWidget {
     this.onChangeEnd,
     this.semanticFormatterCallback,
   }) : isSongLength = true,
+       label = null,
        divisions = null,
        fillFrom = null,
        ink = null;
 
+  /// The screen reader's name for the slider ("Bass"). Given here, not around the slider, it stays
+  /// next to the slider in the screen reader's tree.
+  final String? label;
   final double value;
   final double min;
   final double max;
@@ -104,24 +109,26 @@ class _GlassSliderState extends State<GlassSlider> with SingleTickerProviderStat
           tickMarkShape: SliderTickMarkShape.noTickMark,
           showValueIndicator: ShowValueIndicator.never,
         ),
-        child: SizedBox(
-          height: AppSizes.minTouchTarget,
-          child: Slider(
-            value: widget.value,
-            min: widget.min,
-            max: widget.max,
-            divisions: widget.divisions,
-            padding: EdgeInsets.zero,
-            semanticFormatterCallback: widget.semanticFormatterCallback,
-            onChanged: widget.onChanged,
-            onChangeStart: (value) {
-              _swell.to(1, context);
-              widget.onChangeStart?.call(value);
-            },
-            onChangeEnd: (value) {
-              _swell.to(0, context);
-              widget.onChangeEnd?.call(value);
-            },
+        child: _OwnOverlay(
+          child: Semantics(
+            label: widget.label,
+            child: Slider(
+              value: widget.value,
+              min: widget.min,
+              max: widget.max,
+              divisions: widget.divisions,
+              padding: EdgeInsets.zero,
+              semanticFormatterCallback: widget.semanticFormatterCallback,
+              onChanged: widget.onChanged,
+              onChangeStart: (value) {
+                _swell.to(1, context);
+                widget.onChangeStart?.call(value);
+              },
+              onChangeEnd: (value) {
+                _swell.to(0, context);
+                widget.onChangeEnd?.call(value);
+              },
+            ),
           ),
         ),
       );
@@ -193,8 +200,7 @@ class _GlassRangeSliderState extends State<GlassRangeSlider> with SingleTickerPr
           rangeTickMarkShape: const RoundRangeSliderTickMarkShape(tickMarkRadius: 0),
           showValueIndicator: ShowValueIndicator.never,
         ),
-        child: SizedBox(
-          height: AppSizes.minTouchTarget,
+        child: _OwnOverlay(
           child: RangeSlider(
             values: widget.values,
             min: widget.min,
@@ -219,6 +225,23 @@ class _GlassRangeSliderState extends State<GlassRangeSlider> with SingleTickerPr
         ),
       );
     },
+  );
+}
+
+/// The slider's height, and an [Overlay] of its own. Flutter's sliders always keep a value bubble in
+/// the nearest overlay, also when it is switched off. In the page's overlay the screen reader's part
+/// for it is sent while a slider that fades in is not there yet, and on iPhone that empties the whole
+/// app for VoiceOver until a restart (flutter/flutter#194541). Here both come and go together.
+/// Can go once the app's Flutter has flutter/flutter#198077 (merged for 3.50).
+class _OwnOverlay extends StatelessWidget {
+  const _OwnOverlay({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: AppSizes.minTouchTarget,
+    child: Overlay.wrap(clipBehavior: Clip.none, child: child),
   );
 }
 

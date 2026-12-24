@@ -59,20 +59,18 @@ class ValueSlider extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Semantics(
+      GlassSlider(
         label: label,
-        child: GlassSlider(
-          value: value,
-          min: min,
-          max: max,
-          divisions: divisions,
-          fillFrom: normalValue,
-          ink: ink,
-          surface: surface,
-          semanticFormatterCallback: valueText,
-          onChanged: onChanged,
-          onChangeEnd: onChangeEnd,
-        ),
+        value: value,
+        min: min,
+        max: max,
+        divisions: divisions,
+        fillFrom: normalValue,
+        ink: ink,
+        surface: surface,
+        semanticFormatterCallback: valueText,
+        onChanged: onChanged,
+        onChangeEnd: onChangeEnd,
       ),
       ExcludeSemantics(
         child: _Marks(
