@@ -101,11 +101,11 @@ class SongFileMakerFailureTest {
 
     @Test
     fun `a song that changes its format is refused, at its own rate and at a new one`() {
-        for (rates in listOf(44_100 to 48_000, 22_050 to 24_000)) {
+        for (rates in listOf(44_100 to 48_000, 22_050 to 24_000, 44_100 to 22_050, 22_050 to 44_100)) {
             val kit = MakerKit()
             kit.open = {
                 object : OpenSong by kit.song {
-                    override fun decode(onLength: (Long?) -> Unit, onPiece: (SoundPiece) -> Unit) {
+                    override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
                         onLength(null)
                         try {
                             for (rateHz in rates.toList()) onPiece(SoundPiece(FloatArray(8_000), 4_000, 2, rateHz))
@@ -118,6 +118,29 @@ class SongFileMakerFailureTest {
             assertEquals("$rates", NOT_SUPPORTED, (kit.save() as SongFileOutcome.Failed).problem)
             assertNothingIsLeft("$rates", kit)
         }
+    }
+
+    @Test
+    fun `a cancel reaches a decoder that gives nothing any more`() {
+        val kit = MakerKit()
+        var isCancelled = false
+        kit.open = {
+            object : OpenSong by kit.song {
+                override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
+                    onLength(null)
+                    onPiece(SoundPiece(FloatArray(8_000), 4_000, 2, 44_100))
+                    cancelNow()
+                    if (isCancelled()) throw IOException("Stopped")
+                    throw AssertionError("The decoder would hang here for ever")
+                }
+
+                private fun cancelNow() {
+                    isCancelled = true
+                }
+            }
+        }
+        assertEquals(SongFileOutcome.Cancelled, kit.save(isCancelled = { isCancelled }))
+        assertNothingIsLeft("cancelled", kit)
     }
 
     @Test
@@ -168,6 +191,14 @@ class SongFileMakerFailureTest {
         }
         // Before the start, in the sound, at the tags, while copying and just before the file gets its name.
         assertTrue("Only $reached", reached.containsAll(listOf(null, 0, 95, 97, 99)))
+    }
+
+    @Test
+    fun `a cancel during the tags waits for one try at most`() {
+        val kit = MakerKit().apply { writer.isRefusing = true }
+        assertEquals(SongFileOutcome.Cancelled, kit.save(isCancelled = { kit.writer.writes > 0 }))
+        assertEquals(1, kit.writer.writes)
+        assertNothingIsLeft("cancelled", kit)
     }
 
     @Test

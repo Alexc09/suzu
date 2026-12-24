@@ -77,16 +77,24 @@ class SongFileTags(
 ) {
     /**
      * [song] is the new file as encoded, [fileName] its name with the ending, [lengthMs] the
-     * length of the frames written.
+     * length of the frames written. [stopIfCancelled] is called before each try and ends the work by
+     * throwing; the song is then as it was.
      */
-    fun copyTo(song: File, fileName: String, source: SourceTags, change: SoundChange, lengthMs: Long): SongFileTagResult {
+    fun copyTo(
+        song: File,
+        fileName: String,
+        source: SourceTags,
+        change: SoundChange,
+        lengthMs: Long,
+        stopIfCancelled: () -> Unit = {},
+    ): SongFileTagResult {
         val isPlayable = isWhole(song, lengthMs)
         if (!TagFileRules.isSupportedFileType(fileName)) return SongFileTagResult(isPlayable, isTypeWithoutTags = true)
         if (!isPlayable) return SongFileTagResult(isPlayable = false, missing = SongFileTagPart.entries.toSet())
         return try {
             workFolder.deleteRecursively()
             Files.createDirectories(workFolder.toPath())
-            Tagging(song, fileName, source, change, lengthMs).run()
+            Tagging(song, fileName, source, change, lengthMs, stopIfCancelled).run()
         } catch (e: IOException) {
             // The storage is full, or the like. The song itself was not touched.
             nothingWritten()
@@ -106,6 +114,7 @@ class SongFileTags(
         private val source: SourceTags,
         change: SoundChange,
         private val lengthMs: Long,
+        private val stopIfCancelled: () -> Unit,
     ) {
         private val work = File(workFolder, "work.${TagFileRules.extensionOf(fileName)}")
         private val sourceTexts = source.texts()
@@ -126,8 +135,11 @@ class SongFileTags(
 
         /** Null when the file with these tags is not good; the song is then as it was. */
         private fun tryWith(texts: Map<String, List<String>>, withPictures: Boolean): SongFileTagResult? {
+            stopIfCancelled()
             val written = write(texts, withPictures) ?: return null
             if (!isWhole(work, lengthMs)) return null
+            // Android goes by the header, which says nothing about a lost or empty end.
+            if (!SoundBetweenTags.isSame(song, work)) return null
             val found = writer.read(work) ?: return null
             val changed = texts.filterNot { (key, values) -> isKept(key, values, found) }.keys
             if (SongFileTagRules.TITLE in changed) return null

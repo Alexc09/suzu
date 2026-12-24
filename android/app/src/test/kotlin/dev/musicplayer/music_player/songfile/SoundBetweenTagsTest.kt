@@ -1,0 +1,150 @@
+package dev.musicplayer.music_player.songfile
+
+import dev.musicplayer.music_player.songfile.SongFileTagPart.PICTURES
+import dev.musicplayer.music_player.songfile.SongFileTagPart.TEXTS
+import dev.musicplayer.music_player.songfile.SongFileTagPart.TITLE
+import dev.musicplayer.music_player.tageditor.AndroidAudioReader
+import dev.musicplayer.music_player.tageditor.CoverPicture
+import dev.musicplayer.music_player.tageditor.FileTagSnapshot
+import dev.musicplayer.music_player.tageditor.TagWriter
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.nio.ByteBuffer
+import kotlin.random.Random
+
+/** Files as tag writers leave them, good and damaged. Android finds the right length in all of them. */
+class SoundBetweenTagsTest {
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private val cover = CoverPicture(byteArrayOf(1, 2, 3), "image/png")
+
+    /** Behind the sync bytes of a frame. */
+    private val mp3Sound = byteArrayOf(-1, -5) + Random(1).nextBytes(200_000)
+    private val flacSound = byteArrayOf(-1, -8) + Random(2).nextBytes(200_000)
+    private val streamInfo = flacBlock(type = 0, bytes = 34)
+
+    private fun id3v2(bytes: Int): ByteArray {
+        val size = ByteArray(4) { (bytes shr (7 * (3 - it)) and 0x7F).toByte() }
+        return "ID3".toByteArray() + byteArrayOf(4, 0, 0) + size + ByteArray(bytes)
+    }
+
+    private fun id3v1() = "TAG".toByteArray() + ByteArray(125) { 'a'.code.toByte() }
+
+    private fun flacBlock(type: Int, bytes: Int, isLast: Boolean = false): ByteArray =
+        ByteBuffer.allocate(4 + bytes).putInt(((if (isLast) 0x80 or type else type) shl 24) or bytes).array()
+
+    private fun flac(vararg blocks: ByteArray, sound: ByteArray = flacSound): ByteArray =
+        blocks.fold("fLaC".toByteArray() + streamInfo, ByteArray::plus) + flacBlock(type = 4, bytes = 40, isLast = true) + sound
+
+    private fun withoutEnd(file: ByteArray) = file.copyOf(file.size - END_BYTES)
+
+    private fun withEmptyEnd(file: ByteArray) = withoutEnd(file).copyOf(file.size)
+
+    /** Tags [song]; the writer leaves what [write] gives, which is null when it refuses. */
+    private fun tag(song: ByteArray, ending: String, write: (withPictures: Boolean) -> ByteArray?): Pair<Set<SongFileTagPart>, ByteArray> {
+        val file = temp.newFile().apply { writeBytes(song) }
+        var kept = FileTagSnapshot(emptyMap(), 0, emptyList())
+        val writer = object : TagWriter {
+            override fun write(file: File, properties: Map<String, List<String>>, pictures: List<CoverPicture>?): Boolean {
+                file.writeBytes(write(pictures != null) ?: return false)
+                kept = FileTagSnapshot(properties, 0, pictures.orEmpty())
+                return true
+            }
+
+            override fun read(file: File) = kept
+        }
+        val source = object : SourceTags {
+            override fun texts() = mapOf("ARTIST" to listOf("Ann"))
+            override fun pictures() = listOf(cover)
+        }
+        val result = SongFileTags(writer, AndroidAudioReader { LENGTH_MS }, File(temp.root, "work")) { Long.MAX_VALUE }
+            .copyTo(file, "New name.$ending", source, SoundChange(1.0, isPitchChanged = false), LENGTH_MS)
+        return result.missing to file.readBytes()
+    }
+
+    private fun assertTaken(what: String, song: ByteArray, tagged: ByteArray, ending: String) {
+        val (missing, file) = tag(song, ending) { tagged }
+        assertEquals(what, emptySet<SongFileTagPart>(), missing)
+        assertArrayEquals(what, tagged, file)
+    }
+
+    private fun assertRefused(what: String, song: ByteArray, tagged: ByteArray, ending: String) {
+        val (missing, file) = tag(song, ending) { tagged }
+        assertEquals(what, setOf(TITLE, TEXTS, PICTURES), missing)
+        assertArrayEquals(what, song, file)
+    }
+
+    @Test
+    fun aGoodMp3IsTaken() {
+        val tagged = id3v2(3_000) + mp3Sound
+        assertTaken("first tags", mp3Sound, tagged, "mp3")
+        assertTaken("an ID3v1 at the end", mp3Sound, tagged + id3v1(), "mp3")
+        // "Try again" with another name writes over the tags of the first time.
+        assertTaken("larger tags", tagged, id3v2(90_000) + mp3Sound, "mp3")
+        assertTaken("smaller tags without padding", tagged, id3v2(200) + mp3Sound, "mp3")
+        assertTaken("no ID3v1 any more", tagged + id3v1(), tagged, "mp3")
+        assertTaken("two tags become one", id3v2(50) + tagged, tagged, "mp3")
+        val short = mp3Sound.copyOf(1_000)
+        assertTaken("a sound shorter than what is compared", short, id3v2(3_000) + short, "mp3")
+    }
+
+    @Test
+    fun aGoodFlacIsTaken() {
+        val song = flac()
+        val largePicture = flacBlock(type = 6, bytes = 9_000_000)
+        val padding = flacBlock(type = 1, bytes = 4_096)
+        assertTaken("a large picture", song, flac(largePicture, padding), "flac")
+        assertTaken("a large picture goes", flac(largePicture, padding), song, "flac")
+        assertTaken("an ID3v2 in front", song, id3v2(300) + flac(padding), "flac")
+    }
+
+    @Test
+    fun aDamagedMp3IsRefused() {
+        val good = id3v2(3_000) + mp3Sound
+        for (song in listOf(mp3Sound, good)) {
+            assertRefused("the end is missing", song, withoutEnd(good), "mp3")
+            assertRefused("the end is empty", song, withEmptyEnd(good), "mp3")
+            assertRefused("the end is missing before an ID3v1", song, withoutEnd(good) + id3v1(), "mp3")
+            assertRefused("the end is empty before an ID3v1", song, withEmptyEnd(good) + id3v1(), "mp3")
+            // Larger than the song all the same.
+            assertRefused("large tags hide the loss", song, id3v2(500_000) + withoutEnd(mp3Sound), "mp3")
+        }
+        assertRefused("nothing but a tag", mp3Sound, id3v2(3_000), "mp3")
+    }
+
+    @Test
+    fun aDamagedFlacIsRefused() {
+        val good = flac(flacBlock(type = 6, bytes = 300_000))
+        for (song in listOf(flac(), good)) {
+            assertRefused("the end is missing", song, withoutEnd(good), "flac")
+            assertRefused("the end is empty", song, withEmptyEnd(good), "flac")
+            assertRefused("the blocks are cut off", song, good.copyOf(100_000), "flac")
+        }
+    }
+
+    @Test
+    fun aFileThatIsOnlyGoodWithoutPicturesIsTakenWithoutThem() {
+        val good = id3v2(200) + mp3Sound
+        for (song in listOf(mp3Sound, id3v2(3_000) + mp3Sound)) {
+            val (missing, file) = tag(song, "mp3") { withPictures -> if (withPictures) withoutEnd(id3v2(3_000) + mp3Sound) else good }
+            assertEquals(setOf(PICTURES), missing)
+            assertArrayEquals(good, file)
+        }
+    }
+
+    @Test
+    fun anUnknownKindIsNotChecked() {
+        val song = "    ftypM4A ".toByteArray() + mp3Sound
+        assertTaken("unknown", song, song.copyOf(5_000), "m4a")
+    }
+
+    private companion object {
+        const val LENGTH_MS = 2_000L
+        const val END_BYTES = 64 * 1024
+    }
+}

@@ -13,6 +13,7 @@ typedef struct {
 
 void* dr_stream_open(int fd, mp3_stream_info* info);
 int64_t dr_stream_read(void* handle, float* out, int64_t max_frames);
+uint32_t dr_stream_other_rate(const void* handle);
 void dr_stream_close(void* handle);
 
 #endif

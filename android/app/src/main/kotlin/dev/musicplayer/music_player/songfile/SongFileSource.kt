@@ -12,6 +12,12 @@ data class SongHeader(
     val lengthUs: Long?,
 )
 
+/**
+ * How long a song's file says it is. [isExact]: a decoder that gives clearly less has not read the whole song. False for
+ * an MP3, whose length may be a guess from its size.
+ */
+data class DeclaredLength(val frames: Long, val isExact: Boolean)
+
 /** A file that was written to since the last look has another one. */
 data class SongStamp(val bytes: Long, val modifiedNs: Long)
 
@@ -25,8 +31,11 @@ interface OpenSong : AutoCloseable {
 
     fun header(): SongHeader
 
-    /** The whole song. [onLength] comes first, with the frames the file declares, or null. */
-    fun decode(onLength: (Long?) -> Unit, onPiece: (SoundPiece) -> Unit)
+    /**
+     * The whole song. [onLength] comes first, with what the file declares, or null. [isCancelled] is asked also while the
+     * decoder gives nothing; once it says so, any exception comes out.
+     */
+    fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit)
 
     /** To be used before [close]. */
     fun tags(): SourceTags

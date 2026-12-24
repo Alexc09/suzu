@@ -145,10 +145,29 @@ class SongFileMaker(
 
         private fun soundOf(song: OpenSong) = SongSoundSource { onPiece ->
             fromSong {
-                song.decode(progress::startSong) { piece ->
+                var declared: DeclaredLength? = null
+                var frames = 0L
+                var sampleRateHz = 0
+                val onLength = { length: DeclaredLength? ->
+                    declared = length
+                    progress.startSong(length?.frames)
+                }
+                song.decode(isCancelled, onLength) { piece ->
                     onPiece(piece)
                     progress.addSongFrames(piece.frames)
+                    frames += piece.frames
+                    sampleRateHz = piece.sampleRateHz
                 }
+                failWhenCutOff(declared, frames, sampleRateHz)
+            }
+        }
+
+        /** Android's reader ends a song it can't read any further as if that were the song's end. */
+        private fun failWhenCutOff(declared: DeclaredLength?, frames: Long, sampleRateHz: Int) {
+            if (declared == null || !declared.isExact) return
+            val missingFrames = declared.frames - frames
+            if (missingFrames * MILLIS_PER_SECOND > MOST_MISSING_MS * sampleRateHz) {
+                throw IOException("The decoder gave $frames of ${declared.frames} frames")
             }
         }
 
@@ -178,7 +197,7 @@ class SongFileMaker(
 
         private fun writeTags(note: UnfinishedSongFile, source: SourceTags, change: SoundChange, lengthMs: Long): Set<SongFileTagPart> {
             stopIfCancelled()
-            val result = tags.copyTo(unfinished.privateFile(note), note.fileName, source, change, lengthMs)
+            val result = tags.copyTo(unfinished.privateFile(note), note.fileName, source, change, lengthMs, ::stopIfCancelled)
             stopIfCancelled()
             if (!result.isPlayable) throw SongFileFailedException(SongFileProblem.WRITE_FAILED, "Android can't play the new file")
             return result.missing
@@ -262,8 +281,7 @@ class SongFileMaker(
             return SongFileMaker(
                 songs = AndroidSongs(context),
                 unfinished = unfinished,
-                // Next to the private folder: a checked copy with tags is moved there in one step.
-                tags = SongFileTags(TagLibTagWriter(), MediaExtractorAudioReader(), File(context.noBackupFilesDir, "song-file-tags")),
+                tags = SongFileTags(TagLibTagWriter(), MediaExtractorAudioReader(), unfinished.tagFolder),
                 publisher = SongFilePublisher(
                     context.contentResolver,
                     unfinished,
@@ -274,6 +292,9 @@ class SongFileMaker(
 
         private const val TAG = "SongFile"
         private const val MILLIS_PER_SECOND = 1_000
+
+        /** Encoders round a song's length and count silence at its ends in different ways. */
+        private const val MOST_MISSING_MS = 500L
 
         /** Less than one more piece of a WAV would need. */
         private const val FULL_BELOW_BYTES = 1024L * 1024

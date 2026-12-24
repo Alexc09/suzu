@@ -28,7 +28,8 @@ class SongFilePlannerTest {
     private val song = object : OpenSong {
         override fun stamp() = SongStamp(songBytes, 0)
         override fun header() = this@SongFilePlannerTest.header
-        override fun decode(onLength: (Long?) -> Unit, onPiece: (SoundPiece) -> Unit) = error("A plan must not decode")
+        override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) =
+            error("A plan must not decode")
         override fun tags() = error("A plan needs no tags")
         override fun close() {
             isClosed = true

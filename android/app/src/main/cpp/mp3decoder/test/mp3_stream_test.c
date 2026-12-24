@@ -36,6 +36,7 @@ typedef struct {
     int rate, channels;
     long long declared;
     int error;
+    int other_rate;
 } decoded;
 
 static int open_fixture(const char* name) {
@@ -46,9 +47,9 @@ static int open_fixture(const char* name) {
     return fd;
 }
 
-static decoded decode(const char* name) {
+// Closes fd.
+static decoded decode_fd(int fd) {
     decoded d = {0};
-    int fd = open_fixture(name);
     mp3_stream* s = fd < 0 ? NULL : mp3_stream_open_fd(fd);
     if (s == NULL) {
         d.error = 1;
@@ -79,10 +80,29 @@ static decoded decode(const char* name) {
         }
         d.frames += got;
     }
+    d.other_rate = (int)mp3_stream_other_rate(s);
     free(chunk);
     mp3_stream_close(s);
     close(fd);
     return d;
+}
+
+static decoded decode(const char* name) { return decode_fd(open_fixture(name)); }
+
+// A file without a name that holds both fixtures, one after the other.
+static int open_joined(const char* first, const char* second) {
+    char path[] = "/tmp/mp3_stream_test_XXXXXX";
+    int joined = mkstemp(path);
+    unlink(path);
+    const char* names[2] = {first, second};
+    for (int i = 0; i < 2; i++) {
+        int fd = open_fixture(names[i]);
+        char bytes[4096];
+        ssize_t got;
+        while ((got = read(fd, bytes, sizeof bytes)) > 0) CHECK(write(joined, bytes, (size_t)got) == got, "write");
+        close(fd);
+    }
+    return joined;
 }
 
 // The lag (decoded sample index minus sweep index) where the decoded audio best matches the sweep,
@@ -121,6 +141,7 @@ static void check_gapless(const char* name, int rate, int channels) {
     CHECK(d.channels == channels, "channels %d, expected %d", d.channels, channels);
     CHECK(d.frames == expected, "frames %ld, expected %ld", d.frames, expected);
     CHECK(d.declared == expected, "declared %lld, expected %ld", d.declared, expected);
+    CHECK(d.other_rate == 0, "another rate %d", d.other_rate);
     double correlation;
     long lag = best_lag(&d, 1200, &correlation);
     CHECK(lag == 0, "starts %ld samples late", lag);
@@ -156,6 +177,16 @@ static void run_all(void) {
     CHECK(d.error, "a channel change mid-stream must be an error");
     CHECK(d.frames > 0 && d.frames < (long)(SECONDS * 44100) + 2304,
           "the mono part decodes before the error (%ld frames)", d.frames);
+    free(d.mono);
+
+    // The song analysis reads on as if nothing had changed; only who asks is told.
+    printf("44.1 kHz, then 32 kHz\n");
+    decoded alone = decode("cbr-44k-noxing.mp3");
+    d = decode_fd(open_joined("cbr-44k-noxing.mp3", "vbr-32k-stereo.mp3"));
+    CHECK(!d.error && d.rate == 44100, "error %d, rate %d", d.error, d.rate);
+    CHECK(d.other_rate == 32000, "the other rate is %d, expected 32000", d.other_rate);
+    CHECK(d.frames >= alone.frames + (long)(SECONDS * 32000), "%ld frames, the first part alone %ld", d.frames, alone.frames);
+    free(alone.mono);
     free(d.mono);
 
     printf("not an MP3\n");
