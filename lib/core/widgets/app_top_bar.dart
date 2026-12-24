@@ -10,6 +10,7 @@ import '../theme/app_theme.dart';
 import '../theme/dark_theme_of.dart';
 import 'app_menu.dart';
 import 'glass_top_buttons.dart';
+import 'keeps_its_room.dart';
 import 'overhang.dart';
 import 'suzu_wordmark.dart';
 import 'top_bar_done.dart';
@@ -175,8 +176,8 @@ class AppTopBar extends StatelessWidget {
       height: statusBar + AppSizes.topBarHeight,
       child: Padding(
         padding: EdgeInsets.only(top: statusBar),
-        child: Visibility.maintain(
-          visible: !isCovered,
+        child: KeepsItsRoom(
+          isVisible: !isCovered,
           child: Builder(builder: (barContext) => _items(context, barContext)),
         ),
       ),

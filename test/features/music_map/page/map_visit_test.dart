@@ -141,6 +141,42 @@ void main() {
     });
   }
 
+  for (final size in const [Size(411, 800), Size(740, 360)]) {
+    testWidgets('behind the card of a song the bar does nothing and is not read, $size', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final page = VisitedMap(tester, madeUpMap([30, 20, 10]));
+      await page.show(size: size);
+      tester.semantics.tap(find.semantics.byLabel(RegExp('Visit it')).first);
+      await page.settle();
+      tester.semantics.tap(find.semantics.byLabel(RegExp('^Play .*The Examples')).first);
+      await page.settle();
+      page.taps.clear();
+      expect(find.byType(MapInsideFoot), findsOneWidget);
+      final bar = find.byType(MapInsideBar);
+      final buttons = [
+        find.descendant(of: bar, matching: find.byType(PillButton)),
+        find.descendant(of: bar, matching: find.byType(IconButton)),
+      ];
+
+      for (final button in buttons) {
+        expect(button, findsOneWidget);
+        expect(button.hitTestable(), findsNothing);
+      }
+      final words = tester.widget<PillButton>(buttons.first).label;
+      expect(find.semantics.byLabel(words), findsNothing);
+      expect(find.byTooltip(mapL10n.mapBackToTown).hitTestable(), findsNothing);
+      final play = tester.getRect(buttons.first);
+      for (var y = play.top + 1; y < play.bottom; y += 6) {
+        await tester.tapAt(Offset(play.left + 30, y));
+        await tester.pump();
+      }
+      expect(page.taps.where((tap) => tap.startsWith('play')), isEmpty);
+      handle.dispose();
+    });
+  }
+
   testWidgets('a tap on a sign and a screen reader open it too', (tester) async {
     final handle = tester.ensureSemantics();
     final page = await shown(tester);

@@ -7,6 +7,7 @@ import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import 'app_top_bar.dart';
 import 'glass_top_buttons.dart';
+import 'keeps_its_room.dart';
 
 /// The layout of a pushed page that is not a list of the shell (Playback, Sound, a mix, the Queue):
 /// its content fills the screen, and a bar with Back, the title and [actions] floats over it.
@@ -130,8 +131,8 @@ class PageBar extends StatelessWidget {
           start: _sidePadding - backMargin,
           end: _sidePadding,
         ),
-        child: Visibility.maintain(
-          visible: !isCovered,
+        child: KeepsItsRoom(
+          isVisible: !isCovered,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppSizes.topBarHeight),
             child: Row(

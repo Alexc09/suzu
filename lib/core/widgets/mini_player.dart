@@ -13,6 +13,7 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import 'keeps_its_room.dart';
 import 'mini_player_song.dart';
 import 'song_cover.dart';
 
@@ -432,7 +433,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
       ),
     );
     if (isMiddle) {
-      page = Visibility.maintain(visible: song != null, child: page);
+      page = KeepsItsRoom(isVisible: song != null, child: page);
     } else {
       page = ExcludeSemantics(child: IgnorePointer(child: page));
     }

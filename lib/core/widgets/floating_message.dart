@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../glass/glass.dart';
 import '../theme/app_motion.dart';
 
+import 'keeps_its_room.dart';
+
 /// The two kinds of message that float over a page, with how each comes and goes.
 enum FloatingMessageKind {
   snackbar(
@@ -130,8 +132,8 @@ class _MessageMotionState extends State<_MessageMotion> with SingleTickerProvide
     builder: (context, child) {
       final shown = _shown;
       final smallest = widget.kind.smallestScale;
-      return Visibility.maintain(
-        visible: _snackBar.status != AnimationStatus.reverse || shown > 0,
+      return KeepsItsRoom(
+        isVisible: _snackBar.status != AnimationStatus.reverse || shown > 0,
         // Its button takes taps where it comes to rest, from the first frame: the part of a moving
         // message outside its place would take none, and a tap aimed at its place would miss it.
         child: Transform.translate(

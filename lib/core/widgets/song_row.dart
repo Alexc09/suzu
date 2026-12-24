@@ -16,6 +16,7 @@ import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
 import 'double_tap_guard.dart';
+import 'keeps_its_room.dart';
 import 'playing_indicator.dart';
 import 'pressable.dart';
 import 'row_highlight.dart';
@@ -163,8 +164,8 @@ class SongRow extends StatelessWidget {
           children: [
             Expanded(child: content),
             // Hidden but still taking its room while selecting, so rows don't shift.
-            Visibility.maintain(
-              visible: !isSelecting,
+            KeepsItsRoom(
+              isVisible: !isSelecting,
               child: (moreBuilder ?? _plainMore)(
                 RowMoreButton(
                   states: moreStates,

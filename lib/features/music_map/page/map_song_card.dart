@@ -6,6 +6,7 @@ import '../../../core/glass/glass.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/keeps_its_room.dart';
 import '../../../core/widgets/song_cover.dart';
 import '../../../data/music_map/map_kind.dart';
 import '../../../data/queries/library_song.dart';
@@ -51,7 +52,7 @@ class MapInsideFoot extends ConsumerWidget {
     return Stack(
       alignment: isSideways ? Alignment.topCenter : Alignment.bottomCenter,
       children: [
-        Visibility.maintain(visible: song == null, child: bar),
+        KeepsItsRoom(isVisible: song == null, child: bar),
         if (song != null)
           _SongCard(
             song: song,

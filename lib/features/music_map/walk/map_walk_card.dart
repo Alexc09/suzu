@@ -5,6 +5,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/keeps_its_room.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../data/music_map/map_walk.dart';
 import '../../../shared/song_lists/playlist_length.dart';
@@ -38,19 +39,10 @@ class MapWalkFoot extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     alignment: isSideways ? Alignment.topCenter : Alignment.bottomCenter,
     children: [
-      _keepingItsRoom(isVisible: card == null && !isDrawing, child: bar),
-      if (drawBar case final drawBar?) _keepingItsRoom(isVisible: isDrawing, child: drawBar),
+      KeepsItsRoom(isVisible: card == null && !isDrawing, child: bar),
+      if (drawBar case final drawBar?) KeepsItsRoom(isVisible: isDrawing, child: drawBar),
       if (!isDrawing) ?card,
     ],
-  );
-
-  /// Not visible, [child] can't be touched or read out.
-  static Widget _keepingItsRoom({required bool isVisible, required Widget child}) => Visibility(
-    visible: isVisible,
-    maintainSize: true,
-    maintainAnimation: true,
-    maintainState: true,
-    child: child,
   );
 }
 
