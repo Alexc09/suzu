@@ -166,4 +166,11 @@ void main() {
     expect((await settledMap()).onMapCount, 4);
     expect(isSoundDataAsked, isFalse);
   });
+
+  test('the songs of one kind, in the order of the map', () async {
+    final listening = container.listen(mapSongsOfKindProvider(MapKind.brightPop), (_, _) {});
+    final map = await settledMap();
+    expect([for (final s in listening.read()) s.song.id], map.songIdsOf(MapKind.brightPop));
+    expect(listening.read().map((s) => s.plays), everyElement(0));
+  });
 }

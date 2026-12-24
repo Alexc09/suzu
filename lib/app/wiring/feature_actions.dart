@@ -7,7 +7,9 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/shuffle/shuffle_choice.dart';
+import '../../data/music_map/map_kind.dart';
 import '../../data/providers.dart';
+import '../../data/queries/library_song.dart';
 import '../../data/smart_playlist_providers.dart';
 import '../../features/export/export_choice_sheet.dart';
 import '../../features/export/export_sources.dart';
@@ -21,6 +23,7 @@ import '../../features/library_scan/library_scan_view_model.dart';
 import '../../features/mixes/mix_wording.dart';
 import '../../features/mixes/mixes_view_model.dart';
 import '../../features/mixes/sound_mix_page.dart';
+import '../../features/music_map/map_kind_names.dart';
 import '../../features/music_map/music_map_host.dart';
 import '../../features/now_playing/now_playing_menu_seams.dart';
 import '../../features/now_playing/song_info_seams.dart';
@@ -43,6 +46,7 @@ import '../../features/tag_editor/tag_editor_page.dart';
 import '../../features/tag_editor/tag_editor_seams.dart';
 import '../../features/tag_editor/tag_editor_view_model.dart';
 import '../../features/trim_song/trim_song_page.dart';
+import '../../platform/providers.dart';
 import '../../shared/progressions/open_progressions.dart';
 import '../rescue/song_rescue_flow.dart';
 import '../trim/song_trim_steps.dart';
@@ -342,4 +346,44 @@ class _AppMusicMapHost implements MusicMapHost {
       await analysis.start();
     }
   }
+
+  @override
+  void playKind(MapKind kind, List<int> songIds, {int startIndex = 0}) {
+    final l10n = appL10nOf(_ref.read(rootNavigatorKeyProvider));
+    unawaited(
+      _ref
+          .read(playerControllerProvider.notifier)
+          .playSongs(
+            songIds,
+            listName: l10n.mapKindPlayingFrom(mapKindName(l10n, kind)),
+            startIndex: startIndex,
+            source: ListSource.mapKind,
+            listKey: kind.name,
+          ),
+    );
+  }
+
+  @override
+  void playNotOnMap(List<int> songIds, {required int startIndex}) {
+    final l10n = appL10nOf(_ref.read(rootNavigatorKeyProvider));
+    unawaited(
+      _ref
+          .read(playerControllerProvider.notifier)
+          .playSongs(
+            songIds,
+            listName: l10n.mapKindPlayingFrom(l10n.mapListNotYet),
+            startIndex: startIndex,
+          ),
+    );
+  }
+
+  @override
+  void togglePlaying() {
+    final player = _ref.read(playerServiceProvider);
+    unawaited(player.state.isPlaying ? player.pause() : player.play());
+  }
+
+  @override
+  void showSongMenu(BuildContext rowContext, WidgetRef ref, LibrarySong song) =>
+      unawaited(showLibrarySongMenu(rowContext, ref, song));
 }

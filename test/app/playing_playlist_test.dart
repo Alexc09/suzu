@@ -24,6 +24,7 @@ import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/library/library_providers.dart';
 import 'package:music_player/features/library/progression_songs_page.dart';
 import 'package:music_player/features/library/song_list_page.dart';
+import 'package:music_player/features/music_map/page/music_map_route.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/opening/now_playing_route.dart';
 import 'package:music_player/features/player_bar/player_controller.dart';
@@ -254,10 +255,23 @@ void main() {
       }
     });
 
-    test('a place on the music map shows its name but does not open yet', () async {
+    test('a neighbourhood of the music map opens the map on Home, with the AI features', () async {
+      for (final isAiOn in [true, false]) {
+        await follow(isAiOn: isAiOn);
+        await play('Music map · Heavy metal', ListSource.mapKind, key: 'heavyMetal');
+        await pumpEventQueue();
+        expect(shown().listName, 'Music map · Heavy metal');
+        expect(shown().canOpenList, isAiOn);
+        expect(page()?.tab, isAiOn ? MainTab.home : null);
+        expect(page()?.route().settings.arguments, isAiOn ? musicMapPlace : null);
+      }
+    });
+
+    test('an unknown neighbourhood and a walk show their names but do not open', () async {
       await follow();
       for (final (name, source, key) in [
-        ('Music map · Calm piano', ListSource.mapKind, 'calmPiano'),
+        ('Music map · Polka', ListSource.mapKind, 'polkaTown'),
+        ('Music map', ListSource.mapKind, null),
         ('Your walk on the map', ListSource.mapWalk, 'calmPiano,brightPop'),
       ]) {
         await play(name, source, key: key);

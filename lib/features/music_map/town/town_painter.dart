@@ -72,7 +72,7 @@ class TownPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     _paintRoads(canvas);
     for (final tree in scene.layout.trees) {
-      _paintTree(canvas, tree);
+      paintTree(canvas, tree, color: colors.tree, shade: colors.shade);
     }
     for (final neighbourhood in scene.neighbourhoods) {
       final own = colors.neighbourhoods[neighbourhood.kind.base.index];
@@ -106,20 +106,6 @@ class TownPainter extends CustomPainter {
     );
     stroke(roads, colors.road, _roadWidth);
     stroke(line, colors.roadLine, _roadLineWidth);
-  }
-
-  void _paintTree(Canvas canvas, TownTree tree) {
-    final (:centre, :radius) = tree;
-    canvas
-      ..drawOval(
-        Rect.fromCenter(
-          center: centre + Offset(_treeShadowRight, radius * _treeShadowDown),
-          width: radius * 2,
-          height: radius * 2 * _treeShadowHeight,
-        ),
-        Paint()..color = colors.shade,
-      )
-      ..drawCircle(centre, radius, Paint()..color = colors.tree);
   }
 
   void _paintGround(Canvas canvas, TownPlace place, NeighbourhoodColors own) {
@@ -175,6 +161,27 @@ class TownPainter extends CustomPainter {
   @override
   bool shouldRepaint(TownPainter oldDelegate) =>
       !identical(oldDelegate.scene, scene) || oldDelegate.colors != colors;
+}
+
+/// One tree seen from above, with its shadow.
+void paintTree(
+  Canvas canvas,
+  TownTree tree, {
+  required Color color,
+  required Color shade,
+  double shadowRight = _treeShadowRight,
+}) {
+  final (:centre, :radius) = tree;
+  canvas
+    ..drawOval(
+      Rect.fromCenter(
+        center: centre + Offset(shadowRight, radius * _treeShadowDown),
+        width: radius * 2,
+        height: radius * 2 * _treeShadowHeight,
+      ),
+      Paint()..color = shade,
+    )
+    ..drawCircle(centre, radius, Paint()..color = color);
 }
 
 /// Lets [HouseShape]'s box of 100 × 100 fall on [house].

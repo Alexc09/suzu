@@ -3,7 +3,9 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/features/music_map/inside/ground_trees.dart';
 import 'package:music_player/features/music_map/inside/round_button.dart';
+import 'package:music_player/features/music_map/layout/town_layout.dart' show TownTree;
 
 import '../../core/ui_test_kit.dart';
 import 'inside_kit.dart';
@@ -177,6 +179,53 @@ void main() {
     expect(without.containsKey(107), isFalse);
     for (final id in playing.keys.where((id) => id != 107)) {
       expect(without[id], playing[id]);
+    }
+  });
+
+  testWidgets('songs that join while it is open move no cover', (tester) async {
+    usePhoneWindow(tester);
+    for (final (few, many) in [(5, 6), (5, 60), (60, 200)]) {
+      await tester.pumpWidget(const SizedBox());
+      Future<Map<Object, Rect>> show(int count) async {
+        await tester.pumpWidget(
+          insideApp(songs: madeUpSongs(count), taps: Taps(), disableAnimations: true),
+        );
+        return shownCovers(tester);
+      }
+
+      final before = await show(few);
+      expect(await show(many), before, reason: '$few, then $many');
+    }
+    expect(find.textContaining('more'), findsOneWidget);
+  });
+
+  testWidgets('a deleted song leaves no "and 0 more"', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      insideApp(songs: madeUpSongs(60), taps: Taps(), disableAnimations: true),
+    );
+    final spots = shownCovers(tester).length - 1;
+    await tester.pumpWidget(
+      insideApp(songs: madeUpSongs(spots), taps: Taps(), disableAnimations: true),
+    );
+    expect(find.text('and 0 more'), findsNothing);
+  });
+
+  test('trees stand on the ground, clear of covers and sign, the same each time', () {
+    const ground = Rect.fromLTWH(10, 10, 380, 500);
+    const spots = [(centre: Offset(200, 260), diameter: 100.0)];
+    const sign = Offset(200, 40);
+    List<TownTree> trees(int seed) =>
+        groundTrees(ground: ground, spots: spots, sign: sign, seed: seed);
+    for (var seed = 0; seed < 30; seed++) {
+      expect(trees(seed), isNotEmpty);
+      expect(trees(seed), trees(seed));
+      for (final (:centre, :radius) in trees(seed)) {
+        expect(ground.contains(centre), isTrue);
+        expect((centre - spots.single.centre).distance, greaterThanOrEqualTo(68 + radius));
+        final toSign = centre - sign;
+        expect(toSign.dx.abs() >= 90 || toSign.dy.abs() >= 22, isTrue);
+      }
     }
   });
 

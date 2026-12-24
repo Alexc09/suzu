@@ -4,11 +4,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/features/music_map/page/map_cards.dart';
+import 'package:music_player/features/music_map/page/map_clock.dart';
 import 'package:music_player/features/music_map/page/map_stage.dart';
 import 'package:music_player/features/music_map/page/town_view.dart';
 import 'package:music_player/features/music_map/town/town_life_painter.dart';
@@ -39,7 +41,6 @@ void main() {
   Future<void> pumpStage(
     WidgetTester tester,
     MusicMap map, {
-    ValueChanged<MapKind>? onVisit,
     VoidCallback? onWalk,
     bool hasListButton = false,
     double textScale = 1,
@@ -48,11 +49,8 @@ void main() {
   }) => tester.pumpWidget(
     themedApp(
       RepaintBoundary(
-        child: MapStage(
-          map: map,
-          onVisit: onVisit ?? (_) {},
-          onWalk: onWalk,
-          hasListButton: hasListButton,
+        child: ProviderScope(
+          child: MapStage(map: map, onWalk: onWalk, hasListButton: hasListButton),
         ),
       ),
       textScale: textScale,
@@ -66,7 +64,19 @@ void main() {
   ) async {
     usePhoneWindow(tester);
     final visited = <MapKind>[];
-    await pumpStage(tester, _map(madeUpCounts), onVisit: visited.add);
+    await tester.pumpWidget(
+      themedApp(
+        SizedBox(
+          height: 500,
+          child: TownView(
+            map: _map(madeUpCounts),
+            label: 'the town',
+            time: null,
+            onVisit: visited.add,
+          ),
+        ),
+      ),
+    );
     final townAt = tester.getTopLeft(find.byType(TownView));
     final scene = _painter<TownPainter>(tester).scene;
     final signs = _painter<TownSignsPainter>(tester).signs;
@@ -163,6 +173,30 @@ void main() {
     expect(_painted<TownLifePainter>(), findsNothing);
     expect(_painted<BirdsPainter>(), findsNothing);
     expect(_painted<TownPainter>(), findsOneWidget);
+  });
+
+  testWidgets('the clock stands still when told to, and then goes on', (tester) async {
+    late ValueListenable<Duration> time;
+    Future<Duration> after(bool isRunning) async {
+      await tester.pumpWidget(
+        themedApp(
+          MapClock(
+            isRunning: isRunning,
+            builder: (_, value) {
+              time = value;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      return time.value;
+    }
+
+    final ran = await after(true);
+    expect(ran, greaterThan(Duration.zero));
+    expect(await after(false), ran);
+    expect(await after(true), greaterThan(ran));
   });
 
   testWidgets('the walk button needs its step and two neighbourhoods', (tester) async {

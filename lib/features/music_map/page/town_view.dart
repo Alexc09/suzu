@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -8,11 +11,16 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/map_colors.dart';
 import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/music_map.dart';
+import '../layout/town_layout.dart' show TownPlace;
 import '../map_kind_names.dart';
 import '../town/town_life_painter.dart';
 import '../town/town_painter.dart';
 import '../town/town_scene.dart';
 import '../town/town_signs.dart';
+
+/// Close up, a patch leaves this much of the box's width and is this many of its radii wide.
+const _closeUpSides = 24.0;
+const _closeUpRadii = 2.1;
 
 /// The town in its box: the drawing, its signs and what a tap on it means. Screen readers get one
 /// button per neighbourhood instead of the drawing.
@@ -23,6 +31,9 @@ class TownView extends StatefulWidget {
     required this.label,
     required this.time,
     required this.onVisit,
+    this.visited,
+    this.near = kAlwaysDismissedAnimation,
+    this.visitedKey,
   });
 
   final MusicMap map;
@@ -33,6 +44,14 @@ class TownView extends StatefulWidget {
   /// Null leaves the small movements out.
   final ValueListenable<Duration>? time;
   final ValueChanged<MapKind> onVisit;
+
+  /// The town glides towards this neighbourhood as [near] goes from 0 to 1: its patch comes to the
+  /// middle and fills the box.
+  final MapKind? visited;
+  final Animation<double> near;
+
+  /// On the button of [visited], to send a screen reader back there.
+  final Key? visitedKey;
 
   @override
   State<TownView> createState() => _TownViewState();
@@ -48,6 +67,23 @@ class _TownViewState extends State<TownView> {
     List<TownSign> signs,
   })?
   _hung;
+
+  /// Where [TownView.visited] is, or was before it lost its last song.
+  TownPlace? _visitedPlace;
+
+  Matrix4 _closeUp(Size box) {
+    final place = _visitedPlace;
+    final near = widget.near.value;
+    if (place == null || near == 0) return Matrix4.identity();
+    final fullScale =
+        math.min(box.width - _closeUpSides, box.height) / (_closeUpRadii * place.radius);
+    final scale = lerpDouble(1, fullScale, near)!;
+    final centre = Offset.lerp(place.centre, box.center(Offset.zero), near)!;
+    return Matrix4.identity()
+      ..translateByDouble(centre.dx, centre.dy, 0, 1)
+      ..scaleByDouble(scale, scale, 1, 1)
+      ..translateByDouble(-place.centre.dx, -place.centre.dy, 0, 1);
+  }
 
   /// The same scene until the room or the set of neighbourhoods changes, so the town stands still
   /// while songs join it.
@@ -117,7 +153,9 @@ class _TownViewState extends State<TownView> {
         final signs = _signsOn(scene, box, texts, colors, scaler, styles);
         final areas = {for (final n in scene.neighbourhoods) n.kind: n.tapArea};
         final time = widget.time;
-        return Semantics(
+        final visited = scene.neighbourhoods.where((n) => n.kind == widget.visited).firstOrNull;
+        if (visited != null || widget.visited == null) _visitedPlace = visited?.place;
+        final town = Semantics(
           container: true,
           explicitChildNodes: true,
           label: widget.label,
@@ -155,6 +193,7 @@ class _TownViewState extends State<TownView> {
                     Positioned.fromRect(
                       rect: area,
                       child: Semantics(
+                        key: text.kind == widget.visited ? widget.visitedKey : null,
                         container: true,
                         button: true,
                         sortKey: OrdinalSortKey(place.toDouble()),
@@ -166,6 +205,11 @@ class _TownViewState extends State<TownView> {
               ],
             ),
           ),
+        );
+        return AnimatedBuilder(
+          animation: widget.near,
+          builder: (context, child) => Transform(transform: _closeUp(box), child: child),
+          child: town,
         );
       },
     );

@@ -14750,6 +14750,126 @@ abstract class AppLocalizations {
   /// **'Loud rock'**
   String get mapKindLoudRock;
 
+  /// Music map as a list: what mapKindCalmPiano holds, after its number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow, quiet pieces, mostly piano'**
+  String get mapKindLineCalmPiano;
+
+  /// Music map as a list: what mapKindStringsAndOrchestra holds, after its number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Classical pieces with strings and orchestra'**
+  String get mapKindLineStringsAndOrchestra;
+
+  /// Music map as a list: what mapKindFilmAndGame holds, after its number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Soundtracks from films, series and games'**
+  String get mapKindLineFilmAndGame;
+
+  /// Music map as a list: what mapKindAmbientAndDrifting holds, after its number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft electronic sound without a strong beat'**
+  String get mapKindLineAmbientAndDrifting;
+
+  /// Music map as a list: what mapKindSoftBallads holds, after its number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow songs with singing'**
+  String get mapKindLineSoftBallads;
+
+  /// Music map as a list: what mapKindJazzAndAcoustic holds, after its number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Jazz, folk and other music on real instruments'**
+  String get mapKindLineJazzAndAcoustic;
+
+  /// Music map as a list: what mapKindBrightPop holds, after its number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Lively, cheerful songs'**
+  String get mapKindLineBrightPop;
+
+  /// Music map as a list: what mapKindDanceBeats holds, after its number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Electronic music and hip hop with a steady beat'**
+  String get mapKindLineDanceBeats;
+
+  /// Music map as a list: what mapKindLoudRock holds, after its number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Guitars, drums and strong voices'**
+  String get mapKindLineLoudRock;
+
+  /// Music map: what a neighbourhood holds that is a part of one of the nine kinds, after its number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs with the style {name}'**
+  String mapKindLinePart(String name);
+
+  /// Music map as a list: the text above the kinds.
+  ///
+  /// In en, this message translates to:
+  /// **'The map in words: each kind of music with its songs, biggest first. Songs in one kind sound alike.'**
+  String get mapListIntro;
+
+  /// Under a heading of the list: mapSongs, then what is in it.
+  ///
+  /// In en, this message translates to:
+  /// **'{songs} · {line}'**
+  String mapListKindMeta(String songs, String line);
+
+  /// Screen reader name and tooltip of the round Play button of one kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {kind}'**
+  String mapListPlayKind(String kind);
+
+  /// Button under the first songs of a kind. There are always more than one.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} songs'**
+  String mapListShowAll(int count);
+
+  /// Screen reader name of mapListShowAll. It must begin with the same words.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} songs, {kind}'**
+  String mapListShowAllLabel(int count, String kind);
+
+  /// Button under all the songs of a kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get mapListShowFewer;
+
+  /// Screen reader name of mapListShowFewer. It must begin with the same words.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer, {kind}'**
+  String mapListShowFewerLabel(String kind);
+
+  /// Heading of the songs that are not analysed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on the map yet'**
+  String get mapListNotYet;
+
+  /// Under mapListNotYet, after the number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'They join as soon as they are analysed'**
+  String get mapListNotYetLine;
+
+  /// The last line of the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Long mixes aren’t on the map ({count}): the songs in one file sound too different to place.'**
+  String mapListMixes(int count);
+
   /// Music map: name of a neighbourhood, a part of Film and game music.
   ///
   /// In en, this message translates to:
@@ -15116,6 +15236,18 @@ abstract class AppLocalizations {
   /// **'Show as a list'**
   String get mapShowAsList;
 
+  /// Tooltip of the button from the music map's list back to the map.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as a map'**
+  String get mapShowAsMap;
+
+  /// Music map: under the title of the song that was tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'{artist} · {kind}'**
+  String mapSongCardMeta(String artist, String kind);
+
   /// Note over the town while some songs are not analysed. mapOthersJoin follows it.
   ///
   /// In en, this message translates to:
@@ -15181,6 +15313,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'And {count} more: show all songs as a list'**
   String mapMoreSongsLabel(int count);
+
+  /// Music map, inside a neighbourhood: the arrow beside its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the whole town'**
+  String get mapBackToTown;
+
+  /// Screen reader: said when a neighbourhood has closed.
+  ///
+  /// In en, this message translates to:
+  /// **'Back in the whole town'**
+  String get mapBackInTown;
+
+  /// Screen reader: the sign of the open neighbourhood. {songs} is mapSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}: {songs}, most played first'**
+  String mapInsideLabel(String kind, String songs);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

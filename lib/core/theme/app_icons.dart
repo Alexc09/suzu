@@ -93,6 +93,7 @@ abstract final class AppIcons {
   static const IconData earbuds = IconData(0xf003, fontFamily: fontFamily); // earbuds
   static const IconData edit = IconData(0xf097, fontFamily: fontFamily); // edit
   static const IconData editNote = IconData(0xe745, fontFamily: fontFamily); // edit_note
+  static const IconData electricBolt = IconData(0xec1c, fontFamily: fontFamily); // electric_bolt
   static const IconData elevation = IconData(0xf6e7, fontFamily: fontFamily); // elevation
   static const IconData energy = IconData(0xe9a6, fontFamily: fontFamily); // energy
   static const IconData equalizer = IconData(0xe01d, fontFamily: fontFamily); // equalizer
@@ -150,10 +151,12 @@ abstract final class AppIcons {
   static const IconData mood = IconData(0xea22, fontFamily: fontFamily); // mood
   static const IconData moreHoriz = IconData(0xe5d3, fontFamily: fontFamily); // more_horiz
   static const IconData moreVert = IconData(0xe5d4, fontFamily: fontFamily); // more_vert
+  static const IconData movie = IconData(0xe404, fontFamily: fontFamily); // movie
   static const IconData musicNote = IconData(0xe405, fontFamily: fontFamily); // music_note
   static const IconData musicOff = IconData(0xe440, fontFamily: fontFamily); // music_off
   // new_releases is an alias of this glyph in Material Symbols (the font names it verified).
   static const IconData newReleases = IconData(0xef76, fontFamily: fontFamily); // new_releases
+  static const IconData nightlife = IconData(0xea62, fontFamily: fontFamily); // nightlife
   static const IconData nightlight = IconData(0xf03d, fontFamily: fontFamily); // nightlight
   static const IconData openInNew = IconData(0xe89e, fontFamily: fontFamily); // open_in_new
   static const IconData palette = IconData(0xe40a, fontFamily: fontFamily); // palette

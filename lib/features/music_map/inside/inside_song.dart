@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import '../../../core/widgets/song_cover.dart';
 
@@ -11,6 +15,7 @@ class InsideSong {
     required this.artist,
     required this.plays,
     required this.cover,
+    this.artwork,
   });
 
   final int id;
@@ -20,6 +25,9 @@ class InsideSong {
   final String artist;
   final int plays;
   final CoverArt cover;
+
+  /// The picture for [cover], loaded only while the song has a button.
+  final ProviderListenable<AsyncValue<Uint8List?>>? artwork;
 }
 
 /// The neighbourhood's own colours. Everything else comes from the theme.
@@ -27,6 +35,9 @@ class InsideSong {
 class InsideColors {
   const InsideColors({
     required this.ground,
+    required this.groundEdge,
+    required this.tree,
+    required this.shade,
     required this.ring,
     required this.lit,
     required this.onLit,
@@ -35,6 +46,11 @@ class InsideColors {
 
   /// The oval patch the covers stand on.
   final Color ground;
+  final Color groundEdge;
+
+  /// The trees on the ground, and their shadows.
+  final Color tree;
+  final Color shade;
 
   /// The thin ring round every cover.
   final Color ring;

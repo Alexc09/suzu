@@ -7,9 +7,11 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_motion.dart';
 import '../bubbles/bubble_tuning.dart';
 import '../layout/song_spots.dart';
+import '../layout/town_layout.dart' show TownTree;
 import '../layout/town_tuning.dart';
 import 'covers_touch.dart';
 import 'ground_painter.dart';
+import 'ground_trees.dart';
 import 'inside_motion.dart';
 import 'inside_song.dart';
 import 'round_button.dart';
@@ -28,7 +30,7 @@ const _longestFrame = Duration(milliseconds: 50);
 /// Inside a neighbourhood of the music map: its most played songs as round covers that float on a
 /// patch of ground, and "and N more" for the rest. A cover can be dragged, and the others make
 /// room; a drag never counts as a tap. It fills the room it gets. It plays nothing itself: it only
-/// calls [onSongTap] and [onMoreTap].
+/// calls [onSongTap], [onMoreTap] and [onGroundTap].
 class InsideView extends StatefulWidget {
   const InsideView({
     super.key,
@@ -37,6 +39,7 @@ class InsideView extends StatefulWidget {
     required this.colors,
     required this.onSongTap,
     required this.onMoreTap,
+    this.onGroundTap,
     this.currentSongId,
     this.isPlaying = true,
     this.sign,
@@ -54,8 +57,15 @@ class InsideView extends StatefulWidget {
   /// Fixed for each neighbourhood, so that it always looks the same (`stableHash` of its name).
   final int seed;
   final InsideColors colors;
-  final ValueChanged<InsideSong> onSongTap;
-  final VoidCallback onMoreTap;
+
+  /// Null: a cover only says which song it is.
+  final ValueChanged<InsideSong>? onSongTap;
+
+  /// Null: "and N more" only says how many there are.
+  final VoidCallback? onMoreTap;
+
+  /// A tap beside the covers. Never the end of a drag.
+  final VoidCallback? onGroundTap;
 
   /// The neighbourhood's name sign, at the top of the ground, and the room kept for it.
   final Widget? sign;
@@ -86,6 +96,7 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
   _LayoutKey? _key;
   late InsideMotion _motion;
   late Rect _ground;
+  late List<TownTree> _trees;
   late HoodSpots _spots;
   int _hidden = 0;
 
@@ -189,12 +200,10 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
       _layOut(context, key);
     } else if (_hasNewSongs && !_motion.isBusy) {
       // During a drag this waits for [_onSettled], so that nothing jumps.
-      final fit = _fit(context, key);
-      final sameSpots =
-          fit.spots.songs.length == _spots.songs.length &&
-          (fit.spots.more == null) == (_spots.more == null);
-      if (sameSpots) {
-        _hidden = fit.hidden;
+      // Songs that join move nothing. Without "and N more" they wait until the view opens again.
+      final hidden = widget.songs.length - _spots.songs.length;
+      if (_spots.more == null ? hidden >= 0 : hidden > 0) {
+        _hidden = hidden;
         _arrange(keep: true);
       } else {
         _layOut(context, key);
@@ -252,8 +261,25 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
       width: 2 * (_spots.oval.halfWidth + _groundPastSides),
       height: 2 * (_spots.oval.halfHeight + key.signHeight / 2 + _groundPastEnds),
     );
+    _trees = groundTrees(
+      ground: _ground,
+      spots: [
+        for (final spot in _spots.songs) (centre: centre + spot.centre, diameter: spot.diameter),
+        if (_spots.more case final more?) (centre: centre + more.centre, diameter: more.diameter),
+      ],
+      sign: _signRow.center,
+      seed: key.seed,
+    );
     _arrange(keep: false);
   }
+
+  /// The sign's place, across the whole width.
+  Rect get _signRow => Rect.fromLTWH(
+    0,
+    _motion.centre.dy - _spots.oval.halfHeight - widget.signHeight + _signDrop,
+    _key!.size.width,
+    widget.signHeight,
+  );
 
   void _arrange({required bool keep}) {
     final played = [for (final s in widget.songs) (id: s.id, plays: s.plays)];
@@ -268,13 +294,13 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
   }
 
   void _tap(int index) =>
-      index < _shown.length ? widget.onSongTap(_shown[index]) : widget.onMoreTap();
+      index < _shown.length ? widget.onSongTap?.call(_shown[index]) : widget.onMoreTap?.call();
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       _prepare(context, constraints.biggest);
-      return Stack(
+      final view = Stack(
         clipBehavior: Clip.none,
         fit: StackFit.expand,
         children: [
@@ -282,17 +308,15 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
             child: CustomPaint(
               painter: GroundPainter(
                 patch: _ground,
+                trees: _trees,
                 seed: widget.seed,
-                color: widget.colors.ground,
+                colors: widget.colors,
               ),
             ),
           ),
           if (widget.sign != null)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: _motion.centre.dy - _spots.oval.halfHeight - widget.signHeight + _signDrop,
-              height: widget.signHeight,
+            Positioned.fromRect(
+              rect: _signRow,
               child: Center(child: widget.sign),
             ),
           RawGestureDetector(
@@ -317,6 +341,12 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
           ),
         ],
       );
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: widget.onGroundTap,
+        child: view,
+      );
     },
   );
 
@@ -332,8 +362,10 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
         RoundButton(
           key: ValueKey(song.id),
           order: i,
-          label: l10n.mapPlaySong(song.title, song.artist),
-          onTap: () => _tap(i),
+          label: widget.onSongTap == null
+              ? '${song.title}, ${song.artist}'
+              : l10n.mapPlaySong(song.title, song.artist),
+          onTap: widget.onSongTap == null ? null : () => _tap(i),
           child: RingedCover(
             song: song,
             diameter: _motion.diameterOf(i),
@@ -348,8 +380,10 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
         RoundButton(
           key: const ValueKey('more'),
           order: _shown.length,
-          label: l10n.mapMoreSongsLabel(_hidden),
-          onTap: () => _tap(_shown.length),
+          label: widget.onMoreTap == null
+              ? l10n.mapMoreSongs(_hidden)
+              : l10n.mapMoreSongsLabel(_hidden),
+          onTap: widget.onMoreTap,
           child: MoreButton(
             words: l10n.mapMoreSongs(_hidden),
             colors: widget.colors,

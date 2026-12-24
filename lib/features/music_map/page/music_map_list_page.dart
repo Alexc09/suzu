@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/l10n/app_localizations.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/widgets/glass_top_buttons.dart';
+import '../list/map_list_place.dart';
+import '../list/map_list_view.dart';
+import '../music_map_host.dart';
+import 'map_page_frame.dart';
+
+/// The music map as a list, over the map: Back and the button at the top lead to the map as it was.
+class MusicMapListPage extends ConsumerWidget {
+  const MusicMapListPage({super.key, this.openAt});
+
+  /// The section the list starts at; null: its top.
+  final MapListPlace? openAt;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final host = ref.read(musicMapHostProvider);
+    return MapPageFrame(
+      // The Undo strip of the last song on the map is in the list.
+      showsMapWithoutSongs: true,
+      button: TopButton(
+        icon: AppIcons.bubbleChart,
+        tooltip: AppLocalizations.of(context).mapShowAsMap,
+        onPressed: (_) => Navigator.of(context).pop(),
+      ),
+      body: (map) => MapListView(
+        map: map,
+        openAt: openAt,
+        onPlayKind: host.playKind,
+        onPlaySong: (kind, songIds, index) => kind == null
+            ? host.playNotOnMap(songIds, startIndex: index)
+            : host.playKind(kind, songIds, startIndex: index),
+        onSongMenu: (rowContext, song) => host.showSongMenu(rowContext, ref, song),
+      ),
+    );
+  }
+}

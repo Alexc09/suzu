@@ -14,8 +14,11 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/features/music_map/inside/round_button.dart';
 import 'package:music_player/features/music_map/page/map_stage.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
+import 'package:music_player/features/music_map/page/music_map_route.dart';
+import 'package:music_player/features/music_map/page/town_view.dart';
 import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/platform/fake_analysis_job_service.dart';
@@ -213,6 +216,15 @@ void main() {
       expect(find.text(tab).hitTestable(), findsWidgets);
     }
     expect(find.text(_l10n.mapTapHint).hitTestable(), findsOneWidget);
+
+    // All six songs are in one neighbourhood, in the middle of the town.
+    await tester.tapAt(tester.getCenter(find.byType(TownView)));
+    await _settle(tester);
+    expect(find.byType(RoundButton), findsNWidgets(6));
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    expect(find.byType(RoundButton), findsNothing);
+    expect(find.byType(MapStage), findsOneWidget, reason: 'Back only closed the neighbourhood');
 
     await tester.tap(find.byTooltip(_l10n.back).hitTestable());
     await _settle(tester);

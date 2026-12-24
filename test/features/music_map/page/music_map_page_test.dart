@@ -21,7 +21,6 @@ import 'package:music_player/features/music_map/page/map_cards.dart';
 import 'package:music_player/features/music_map/page/map_stage.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
 import 'package:music_player/features/music_map/page/town_view.dart';
-import 'package:music_player/features/music_map/town/town_painter.dart';
 import 'package:music_player/features/music_map/town/town_signs.dart';
 
 import '../../../core/ui_test_kit.dart';
@@ -43,6 +42,9 @@ class _FakeHost implements MusicMapHost {
 
   @override
   Future<void> turnOnAnalysis() async => turnOns++;
+
+  @override
+  void noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// The mini player and the tabs under a page of the shell.
@@ -60,7 +62,6 @@ void main() {
     double textScale = 1,
     Brightness brightness = Brightness.light,
     bool isAiEnabled = true,
-    ValueChanged<MapKind>? onVisit,
     VoidCallback? onWalk,
     VoidCallback? onShowList,
     List<Override> overrides = const [],
@@ -81,7 +82,7 @@ void main() {
         ],
         child: RepaintBoundary(
           child: themedApp(
-            MusicMapPage(onVisit: onVisit, onWalk: onWalk, onShowList: onShowList),
+            MusicMapPage(onWalk: onWalk, onShowList: onShowList),
             textScale: textScale,
             brightness: brightness,
           ),
@@ -213,21 +214,6 @@ void main() {
   });
 
   group('buttons', () {
-    testWidgets('a tap in each neighbourhood gives its kind', (tester) async {
-      final visited = <MapKind>[];
-      await pumpPage(tester, onVisit: visited.add);
-      final townAt = tester.getTopLeft(find.byType(TownView));
-      final painted = tester.widget<CustomPaint>(
-        find.byWidgetPredicate((w) => w is CustomPaint && w.painter is TownPainter),
-      );
-      final places = (painted.painter! as TownPainter).scene.neighbourhoods;
-      for (final n in places) {
-        await tester.tapAt(townAt + n.place.centre - Offset(0, n.place.radiusY * 0.6));
-      }
-      expect(visited, [for (final n in places) n.kind]);
-      expect(visited.toSet(), MapKind.nine.toSet());
-    });
-
     testWidgets('list and walk show only when they lead somewhere', (tester) async {
       await pumpPage(tester);
       expect(find.byTooltip(_l10n.mapShowAsList), findsNothing);
@@ -243,11 +229,10 @@ void main() {
   });
 
   group('screen readers', () {
-    testWidgets('title, note, town, neighbourhoods by size, hint; a tap visits', (tester) async {
+    testWidgets('title, note, town, neighbourhoods by size, hint', (tester) async {
       final handle = tester.ensureSemantics();
-      final visited = <MapKind>[];
       final map = _map(madeUpCounts, notYet: 423);
-      await pumpPage(tester, load: () => map, onVisit: visited.add);
+      await pumpPage(tester, load: () => map);
 
       const kinds = [
         MapKind.softBallads,
@@ -279,9 +264,7 @@ void main() {
       for (final kind in kinds) {
         final node = find.semantics.byLabel(button(kind));
         expect(node, isSemantics(isButton: true, hasTapAction: true));
-        tester.semantics.tap(node);
       }
-      expect(visited, kinds);
       handle.dispose();
     });
 
