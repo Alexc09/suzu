@@ -126,8 +126,8 @@ int? liveMatchCount(SmartRuleDraft draft, List<SmartRule> others, SmartLibrary l
 }
 
 /// The rows a list field shows (design `listRows`): the values that match [query] (best match
-/// first, those found only by one of their `otherNamesOf` last, then most songs, then by name). Picking a value never moves it (the user, 2026-12-14:
-/// "the list items should remain in place"); a picked value is always shown, at the end while a
+/// first, those found only by one of their `otherNamesOf` last, then most songs, then by name).
+/// Picking a value never moves it (the user, 2026-12-14: "the list items should remain in place"); a picked value is always shown, at the end while a
 /// search leaves it out. At most [maxShown] values that are not picked; [hiddenCount] says how
 /// many more there are.
 @immutable

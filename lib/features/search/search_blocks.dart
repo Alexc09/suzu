@@ -295,8 +295,7 @@ class SearchLabelSets {
 /// "Add to search:" while typing (design `suggestHTML`): up to [limit] labels with a word that
 /// starts with [query] (accents and case ignored, and from 4 letters on spaces and signs: "kpop"),
 /// names starting with it first, labels found only by one of their [otherNamesOf] last, then the
-/// biggest, then by name. Labels already in [blocks] are left
-/// out.
+/// biggest, then by name. Labels already in [blocks] are left out.
 List<SearchLabelOffer> searchLabelSuggestions({
   required List<SearchLabelOffer> offers,
   required List<SearchBlock> blocks,
@@ -335,8 +334,8 @@ const int searchPickerStyleCap = 16;
 const int searchPickerStyleCapTyping = 40;
 
 /// The list one filter button opens: with [query], the labels whose name matches
-/// (word starts first, those found only by one of their [otherNamesOf] last, then the biggest); styles show the picked ones plus the [styleCap]
-/// biggest (40 while typing). [total] counts every match; [hasMore] says some are left out.
+/// (word starts first, those found only by one of their [otherNamesOf] last, then the biggest);
+/// styles show the picked ones plus the [styleCap] biggest (40 while typing). [total] counts every match; [hasMore] says some are left out.
 ({List<SearchLabelOffer> shown, int total, bool hasMore}) searchPickerList({
   required List<SearchLabelOffer> offers,
   required SearchBlockKind kind,
