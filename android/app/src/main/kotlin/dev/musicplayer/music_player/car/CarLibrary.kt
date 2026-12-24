@@ -67,9 +67,6 @@ class CarLibrary(
 ) {
     private val songById: Map<Long, CarSong> = songs.associateBy { it.id }
 
-    /** The smart playlists the car shows and finds: only while the AI features are on. */
-    val shownSmartPlaylists: List<CarPlaylist> get() = if (isAiOn) smartPlaylists else emptyList()
-
     fun song(songId: Long): CarSong? = songById[songId]
 
     /** [songIds] that are still songs, in order. */

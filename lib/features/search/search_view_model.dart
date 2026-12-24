@@ -70,7 +70,7 @@ class SearchViewModel extends Notifier<SearchState> {
   int _favouriteCount = 0;
   int _rebuildGeneration = 0;
 
-  /// What [_loadAiParts] must load again before the next index.
+  /// What [_loadParts] must load again before the next index.
   bool _areLabelsStale = true;
   bool _areSmartPlaylistsStale = true;
   final Set<String> _loaded = {};
@@ -139,7 +139,7 @@ class SearchViewModel extends Notifier<SearchState> {
       // Riverpod tells listeners before the providers built on this one: read at once, those
       // still answer with the old lists.
       scheduleMicrotask(() {
-        if (ref.mounted && state.isAiEnabled) _rebuild(reloadSmartPlaylists: true);
+        if (ref.mounted) _rebuild(reloadSmartPlaylists: true);
       });
     });
     ref.listen(analysisProgressProvider, (previous, next) {
@@ -241,10 +241,8 @@ class SearchViewModel extends Notifier<SearchState> {
     final generation = ++_rebuildGeneration;
     bool isSuperseded() => !ref.mounted || generation != _rebuildGeneration;
     try {
-      if (state.isAiEnabled) {
-        await _loadAiParts(isSuperseded);
-        if (isSuperseded()) return;
-      }
+      await _loadParts(isSuperseded);
+      if (isSuperseded()) return;
       final isAi = state.isAiEnabled;
       final source = SearchSource(
         songs: _songs,
@@ -255,14 +253,13 @@ class SearchViewModel extends Notifier<SearchState> {
             songCount: _favouriteCount,
             kind: SearchListKind.favourites,
           ),
-          if (isAi)
-            for (final list in _smartPlaylists)
-              SearchPlaylist(
-                id: list.id,
-                name: list.name,
-                songCount: list.songCount,
-                kind: SearchListKind.smartPlaylist,
-              ),
+          for (final list in _smartPlaylists)
+            SearchPlaylist(
+              id: list.id,
+              name: list.name,
+              songCount: list.songCount,
+              kind: SearchListKind.smartPlaylist,
+            ),
           if (isAi)
             for (final mix in _soundMixes)
               SearchPlaylist(
@@ -293,10 +290,10 @@ class SearchViewModel extends Notifier<SearchState> {
     }
   }
 
-  /// Loads what is stale: the labels and each label's songs after the user's fixes, and the lists
-  /// other features make (sound mixes, smart playlists). A list that fails to load is left out.
+  /// Loads what is stale: with the AI features on the labels and each label's songs after the user's fixes, and the lists
+  /// other features make (sound mixes with them on, smart playlists always). A list that fails to load is left out.
   /// Once [isSuperseded], the newer rebuild loads what is still stale.
-  Future<void> _loadAiParts(bool Function() isSuperseded) async {
+  Future<void> _loadParts(bool Function() isSuperseded) async {
     final actions = ref.read(searchActionsProvider);
     Future<List<SearchListEntry>> load(Future<List<SearchListEntry>> Function()? loader) async {
       if (loader == null) return const [];
@@ -308,7 +305,7 @@ class SearchViewModel extends Notifier<SearchState> {
       }
     }
 
-    if (_areLabelsStale) {
+    if (state.isAiEnabled && _areLabelsStale) {
       final LibraryFacts facts = await ref.read(searchLibraryFactsProvider)();
       if (isSuperseded()) return;
       final soundMixes = await load(actions.loadSoundMixes);

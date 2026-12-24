@@ -433,12 +433,29 @@ void main() {
           searchOnTestThread,
           searchFactsOnTestThread,
           aiEnabledProvider.overrideWithValue(false),
+          searchActionsProvider.overrideWithValue(
+            SearchActions(
+              loadSoundMixes: () async => [
+                const SearchListEntry(id: '1', name: 'Rated mix', songCount: 2),
+              ],
+              loadSmartPlaylists: () async => [
+                const SearchListEntry(id: '4', name: 'Rated', songCount: 1),
+              ],
+            ),
+          ),
         ],
       );
       addTearDown(off.dispose);
       final provider = searchViewModelProvider('Favourites');
       final sub = off.listen(provider, (_, _) {});
       await _settle();
+      off.read(provider.notifier).setQuery('rated');
+      await _settle();
+      expect(
+        [for (final hit in sub.read().groups[SearchKind.playlist] ?? const []) hit.doc.mainText],
+        ['Rated'],
+        reason: 'smart playlists stay, sound mixes do not',
+      );
       off.read(provider.notifier).setQuery('k-pop');
       expect(sub.read().browseBy, isNull);
       expect(sub.read().labelSets, isNull);

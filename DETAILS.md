@@ -636,6 +636,9 @@ Where in the code: `lib/data/logic/smart_rules.dart`, `smart_rule_matching.dart`
 - A rule on AI tags only matches analysed songs, and it uses the tags after the user's fixes. A song with no value for
   a number rule (no BPM, no year) never matches it. A rule on chord progressions only matches songs with chords, also
   with "is not". A progression this app does not know stays in the rule and matches no song.
+- While the AI features are off, a smart playlist without an AI rule works as always. One with an AI rule stays on the
+  Playlists tab, greyed out: its page and menu let the user edit, rename or delete it, but it does not play or export, and
+  the car, Search and "Export all playlists" leave it out (`SmartPlaylist.worksWith`).
 - The rule "Length" is one slider with two handles (`length_scale.dart`, numbers under `smartLength` in `tuning.json`):
   15-second steps up to 10 minutes, 5-minute steps up to an hour. A handle at its end sets no limit. "Longer than" and
   "Shorter than" leave out the time they name; "3:00 to 5:00" includes both. Lengths count in whole seconds, as shown. A

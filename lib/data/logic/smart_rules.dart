@@ -148,7 +148,7 @@ enum SmartField {
 
   const SmartField({required this.kind, required this.ops, this.ai = false, this.oneValue = false});
 
-  /// Needs AI tags: hidden while the AI features are off, and only analysed songs can match a
+  /// Needs AI tags: can't be picked while the AI features are off, and only analysed songs can match a
   /// playlist with such a rule.
   final bool ai;
   final SmartValueKind kind;
@@ -325,6 +325,9 @@ class SmartPlaylist {
   final SongSortChoice? sort;
 
   bool get usesAiTags => smartRulesUseAiTags(rules);
+
+  /// Without the AI features, one with an AI rule can only be edited and deleted.
+  bool worksWith({required bool isAiOn}) => isAiOn || !usesAiTags;
   bool get usesProgressions => smartRulesUseProgressions(rules);
 
   @override
