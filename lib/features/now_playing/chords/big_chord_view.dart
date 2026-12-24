@@ -65,7 +65,7 @@ class BigChordView extends StatelessWidget {
         valueListenable: song.chordIndex,
         builder: (context, index, _) {
           final parts = _Parts(chords: chords, song: song, index: index, sizes: sizes);
-          if (isLandscape) return _landscape(parts, strip);
+          if (isLandscape) return _landscape(parts, strip, isLargeText: isLargeText);
           if (isLargeText || height < _compactBelow) {
             return _compact(parts, strip, scrollsWhole: height < _scrollsWholeBelow);
           }
@@ -205,8 +205,9 @@ class BigChordView extends StatelessWidget {
   static const double _landscapeGap = 16;
   static const double _soundsBottom = 4;
 
-  /// Now and next across the width, the strip below.
-  Widget _landscape(_Parts parts, Widget strip) {
+  /// Now and next across the width, the strip below. With large text the note gets the whole width under
+  /// it: beside the chord it would be out of sight, and Stop with it.
+  Widget _landscape(_Parts parts, Widget strip, {required bool isLargeText}) {
     int flex(double share) => (share * 10).round();
     final now = chords.settings.isOverview
         ? Center(child: _NowName(parts))
@@ -248,8 +249,7 @@ class BigChordView extends StatelessWidget {
                   child: ScrollIfNeeded(
                     children: [
                       Expanded(child: _LandscapeNextTile(parts)),
-                      gap,
-                      _note,
+                      if (!isLargeText) ...[gap, _note],
                     ],
                   ),
                 ),
@@ -259,6 +259,7 @@ class BigChordView extends StatelessWidget {
         ),
         gap,
         strip,
+        if (isLargeText) ...[gap, _note],
       ],
     );
   }
