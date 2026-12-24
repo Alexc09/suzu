@@ -37,6 +37,7 @@ class ChordCardsView extends StatelessWidget {
           ChordsRoom.normal || ChordsRoom.low => 236,
           ChordsRoom.largeText => isPiano ? 400 : 380,
           ChordsRoom.landscape => ChordsNote.isLargeText(context) ? 250 : 180,
+          ChordsRoom.lowestLandscape => 140,
         },
         area: _CardRow(chords: chords, song: song, room: room),
       );
@@ -168,7 +169,7 @@ class _CardRowState extends State<_CardRow> with TickerProviderStateMixin {
 
   bool get _isPiano => widget.chords.instrument == ChordInstrument.piano;
 
-  _CardSizes get _sizes => widget.room == ChordsRoom.landscape
+  _CardSizes get _sizes => widget.room.isSideways
       ? (_isPiano ? _CardSizes.landscapePiano : _CardSizes.landscape)
       : (_isPiano ? _CardSizes.piano : _CardSizes.neck);
 
@@ -243,7 +244,7 @@ class _CardRowState extends State<_CardRow> with TickerProviderStateMixin {
     required double smallStep,
     required Widget child,
   }) {
-    final side = widget.room == ChordsRoom.landscape ? AppSpacing.xl : AppSpacing.listSide;
+    final side = widget.room.isSideways ? AppSpacing.xl : AppSpacing.listSide;
     return AnimatedBuilder(
       animation: _movement,
       builder: (context, child) {
@@ -268,7 +269,7 @@ class _CardRowState extends State<_CardRow> with TickerProviderStateMixin {
       _look.place.value == null || _look.isGoingBack ? 0 : (_index - _look.shownPlace.round()).sign;
 
   Widget _nowButton() => Positioned(
-    right: widget.room == ChordsRoom.landscape ? AppSpacing.xl : AppSpacing.listSide,
+    right: widget.room.isSideways ? AppSpacing.xl : AppSpacing.listSide,
     bottom: _buttonBottom,
     child: BuildOnChange(
       listenable: _movement,

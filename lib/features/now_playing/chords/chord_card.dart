@@ -34,6 +34,7 @@ class ChordCard extends StatelessWidget {
   static const double _radius = 24;
   static const EdgeInsets _padding = EdgeInsets.all(12);
   static const EdgeInsets _landscapePadding = EdgeInsets.symmetric(vertical: 8, horizontal: 12);
+  static const EdgeInsets _lowestPadding = EdgeInsets.symmetric(vertical: 4, horizontal: 12);
   static const double _gap = 4;
   static const double _landscapeGap = 2;
 
@@ -41,6 +42,7 @@ class ChordCard extends StatelessWidget {
 
   ({double size, double height}) get _name => switch (room) {
     ChordsRoom.landscape => (size: 52, height: 56),
+    ChordsRoom.lowestLandscape => (size: 36, height: 40),
     ChordsRoom.low when _isPiano => (size: 60, height: 64),
     _ when _isPiano => (size: 80, height: 88),
     ChordsRoom.largeText => (size: 72, height: 78),
@@ -53,7 +55,8 @@ class ChordCard extends StatelessWidget {
     final colors = ChordColors.of(context);
     final item = moment.item;
     final ink = isNow ? colors.text : colors.pale;
-    final isLandscape = room == ChordsRoom.landscape;
+    final isLandscape = room.isSideways;
+    final isLowest = room == ChordsRoom.lowestLandscape;
     final length = l10n.chordsBeats(item.wholeBeats);
     return Semantics(
       button: true,
@@ -73,7 +76,11 @@ class ChordCard extends StatelessWidget {
             borderRadius: const BorderRadius.all(Radius.circular(_radius)),
           ),
           child: Padding(
-            padding: isLandscape ? _landscapePadding : _padding,
+            padding: isLowest
+                ? _lowestPadding
+                : isLandscape
+                ? _landscapePadding
+                : _padding,
             child: Column(
               spacing: isLandscape ? _landscapeGap : _gap,
               children: [
@@ -112,6 +119,8 @@ class ChordCard extends StatelessWidget {
                     style: AppChordsText.cardCount,
                     color: ink,
                     saysNext: !_isPiano || isLandscape,
+                    // The words say the same as the dots.
+                    hasDots: !isLowest,
                   ),
                 ] else
                   Text(

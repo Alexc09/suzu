@@ -50,7 +50,7 @@ class BigChordView extends StatelessWidget {
       final height = constraints.maxHeight;
       final isLow = height < (isPiano ? _lowPianoBelow : _lowBelow);
       final sizes = isLandscape
-          ? (height < _lowestLandscapeBelow && !isLargeText
+          ? (height < ChordsRoom.lowestLandscapeBelow && !isLargeText
                 ? _Sizes.lowestLandscape
                 : height < ChordsRoom.lowLandscapeBelow && !isLargeText
                 ? (isLetters ? _Sizes.lowLandscapeLetters : _Sizes.lowLandscape)
@@ -218,11 +218,8 @@ class BigChordView extends StatelessWidget {
   static const double _landscapeGap = 16;
   static const double _soundsBottom = 4;
 
-  /// Lower than this the next chord stands on one line, without its shape: else the note under it
-  /// would be out of sight.
-  static const double _lowestLandscapeBelow = 216;
-
-  /// Now and next across the width, the strip below. With large text the note gets the whole width under
+  /// Now and next across the width, the strip below. On a very low phone the next chord stands on one
+  /// line, without its shape: else the note under it would be out of sight. With large text the note gets the whole width under
   /// it: beside the chord it would be out of sight, and Stop with it.
   Widget _landscape(_Parts parts, Widget strip, {required bool isLargeText}) {
     int flex(double share) => (share * 10).round();
