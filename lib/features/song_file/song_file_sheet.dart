@@ -73,9 +73,7 @@ class _SongFileSheetState extends ConsumerState<SongFileSheet> {
 
   void _onClosed(ScaffoldMessengerState? page) {
     if (page != null) _message.moveToPage(page);
-    if (ref.read(songFileViewModelProvider(widget.source)).phase is SongFileSaving) {
-      widget.onClosedWhileSaving();
-    }
+    if (_model.sheetClosed()) widget.onClosedWhileSaving();
   }
 
   @override

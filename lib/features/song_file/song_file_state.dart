@@ -20,6 +20,8 @@ class SongFileSource {
     required this.title,
     required this.editedWord,
     required this.isEqualizerOn,
+    this.failedSave,
+    this.opening,
   });
 
   final int mediaStoreId;
@@ -32,6 +34,12 @@ class SongFileSource {
   /// Whether the user's equalizer changes the sound now.
   final bool isEqualizerOn;
 
+  /// Try again after this save: the form starts with what it was asked for.
+  final SongFileStatus? failedSave;
+
+  /// One for each time the sheet opens, so that it shares nothing with one that still slides away.
+  final Object? opening;
+
   @override
   bool operator ==(Object other) =>
       other is SongFileSource &&
@@ -39,10 +47,13 @@ class SongFileSource {
       other.songId == songId &&
       other.title == title &&
       other.editedWord == editedWord &&
-      other.isEqualizerOn == isEqualizerOn;
+      other.isEqualizerOn == isEqualizerOn &&
+      other.failedSave == failedSave &&
+      other.opening == opening;
 
   @override
-  int get hashCode => Object.hash(mediaStoreId, songId, title, editedWord, isEqualizerOn);
+  int get hashCode =>
+      Object.hash(mediaStoreId, songId, title, editedWord, isEqualizerOn, failedSave, opening);
 }
 
 /// What the sheet shows.
@@ -100,6 +111,21 @@ class SongFileFailed extends SongFilePhase {
   /// Whether Try again saves at once. Else it goes back to the form, because the folder is
   /// another one now or has to be, or it is not known what was asked for.
   final bool triesAgainAtOnce;
+}
+
+/// "Music/Suzu" for null, or the system's name for a place without a path (a cloud drive).
+String songFileFolderLabel(ExportFolder? folder) => switch (folder) {
+  null => songFileStartFolder,
+  ExportFolder(:final relativePath?) when relativePath.isNotEmpty => relativePath,
+  ExportFolder(:final label) => label,
+};
+
+/// Whether Suzu looks for songs in [folder]; null is [songFileStartFolder]. [musicPlaces] are the
+/// places from Settings.
+bool isSongFileFolderInLibrary(ExportFolder? folder, Iterable<String> musicPlaces) {
+  if (folder == null) return isInMusicPlaces(songFileStartFolder, musicPlaces);
+  final path = folder.relativePath;
+  return folder.storageRoot == _phoneStorage && path != null && isInMusicPlaces(path, musicPlaces);
 }
 
 @immutable
@@ -162,22 +188,9 @@ class SongFileState {
     final problem => problem,
   };
 
-  /// "Music/Suzu", or the system's name for a place without a path (a cloud drive).
-  String get folderLabel => switch (folder) {
-    null => songFileStartFolder,
-    ExportFolder(:final relativePath?) when relativePath.isNotEmpty => relativePath,
-    ExportFolder(:final label) => label,
-  };
+  String get folderLabel => songFileFolderLabel(folder);
 
-  /// Whether Suzu looks for songs in [folder]. [musicPlaces] are the places from Settings.
-  bool isInLibrary(Iterable<String> musicPlaces) {
-    final picked = folder;
-    if (picked == null) return isInMusicPlaces(songFileStartFolder, musicPlaces);
-    final path = picked.relativePath;
-    return picked.storageRoot == _phoneStorage &&
-        path != null &&
-        isInMusicPlaces(path, musicPlaces);
-  }
+  bool isInLibrary(Iterable<String> musicPlaces) => isSongFileFolderInLibrary(folder, musicPlaces);
 
   SongFileState copyWith({
     SongFilePhase? phase,

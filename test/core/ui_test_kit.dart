@@ -50,8 +50,10 @@ Widget themedApp(
   double textScale = 1,
   bool disableAnimations = false,
   TextDirection? textDirection,
+  GlobalKey<NavigatorState>? navigatorKey,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
+  navigatorKey: navigatorKey,
   navigatorObservers: [DoubleTapRouteObserver()],
   theme: buildAppTheme(theme, brightness),
   localizationsDelegates: AppLocalizations.localizationsDelegates,

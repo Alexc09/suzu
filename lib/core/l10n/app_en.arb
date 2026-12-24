@@ -4212,5 +4212,11 @@
   "songFileRowNothingSet": "Set an effect, a speed or a pitch first.",
   "@songFileRowNothingSet": {"description": "EQ & FX: under songFileTitle while nothing is set; the row is faded."},
   "songFileRowEffectsOff": "Effects are off. Switch them on first.",
-  "@songFileRowEffectsOff": {"description": "EQ & FX: under songFileTitle while the effects are switched off; the row is faded."}
+  "@songFileRowEffectsOff": {"description": "EQ & FX: under songFileTitle while the effects are switched off; the row is faded."},
+  "songFileJobTitle": "Saving “{file}”",
+  "@songFileJobTitle": {"description": "EQ & FX: in place of songFileTitle while a new song file is made.", "placeholders": {"file": {"type": "String", "example": "Paper Lanterns (Edited).mp3"}}},
+  "songFileJobPercent": "{percent}% · goes on when you close this",
+  "@songFileJobPercent": {"description": "EQ & FX: under songFileJobTitle.", "placeholders": {"percent": {"type": "int", "example": "37"}}},
+  "songFileJobNote": "Goes on when you close this",
+  "@songFileJobNote": {"description": "EQ & FX: under songFileJobTitle while it is not known how far the save is."}
 }

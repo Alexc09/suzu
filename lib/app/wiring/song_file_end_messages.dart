@@ -1,0 +1,193 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/l10n/app_localizations.dart';
+import '../../core/song_file/song_file_seam.dart';
+import '../../core/widgets/sheet_message.dart';
+import '../../core/widgets/undo_snackbar.dart';
+import '../../features/library_scan/music_places.dart';
+import '../../features/song_file/song_file_ends.dart';
+import '../../features/song_file/song_file_state.dart';
+import '../../platform/providers.dart';
+import '../../platform/song_file_service.dart';
+import 'app_navigation.dart';
+import 'song_file_play.dart';
+import 'song_file_wiring.dart';
+
+/// Says how a save of "Save as a song file" ended when its sheet is not open; an open sheet says it
+/// itself ([SongFileEnds]). Read once by the main shell.
+final songFileEndMessagesProvider = Provider<void>((ref) {
+  if (!ref.watch(isSongFileServiceReadyProvider)) return;
+  final ends = ref.watch(songFileEndsProvider);
+  final messages = _SongFileEndMessages(ref);
+  final statuses = ref.watch(songFileServiceProvider).statuses.listen(
+    (status) {
+      if (status.isRunning || ends.isShownInSheet(status.songId)) return;
+      unawaited(messages.tell(SongFileEnd(status)));
+    },
+    onError: (Object error, StackTrace stack) =>
+        debugPrint('Song file status failed: $error\n$stack'),
+  );
+  final handedOver = ends.handedOver.listen((end) => unawaited(messages.tell(end)));
+  ref.onDispose(statuses.cancel);
+  ref.onDispose(handedOver.cancel);
+});
+
+class _SongFileEndMessages {
+  _SongFileEndMessages(this._ref);
+
+  final Ref _ref;
+  SheetMessage? _overSheet;
+
+  GlobalKey<NavigatorState> get _key => _ref.read(rootNavigatorKeyProvider);
+
+  Future<void> tell(SongFileEnd end) async {
+    final status = end.status;
+    if (status.isSaved) return _tellSaved(end);
+    final l10n = _l10n;
+    if (status.problem == null) {
+      if (l10n != null) _show(l10n.songFileStopped(status.fileName));
+      return;
+    }
+    if (l10n == null) return _letGo();
+    var isTriedAgain = false;
+    _show(
+      l10n.songFileFailedMessage(status.fileName),
+      action: (
+        label: l10n.songFileTryAgain,
+        onPressed: () {
+          isTriedAgain = true;
+          _tryAgain(status);
+        },
+      ),
+      // Try again needs the finished file; the sheet lets go of it then.
+      onClosed: () {
+        if (!isTriedAgain) unawaited(_letGo());
+      },
+    );
+  }
+
+  Future<void> _tellSaved(SongFileEnd end) async {
+    final status = end.status;
+    await (end.search ?? _findFile());
+    final isInLibrary = await _isInLibrary(status);
+    final l10n = _ref.mounted ? _l10n : null;
+    if (l10n == null) return;
+    if (!isInLibrary) {
+      return _show(
+        l10n.songFileSavedOutsideMessage(status.fileName, songFileFolderLabel(status.folder)),
+      );
+    }
+    _show(
+      l10n.songFileSavedMessage(status.fileName),
+      // As in the sheet: only a file that Android knows can be played.
+      action: status.savedMediaStoreId == null
+          ? null
+          : (label: l10n.play, onPressed: () => _play(status)),
+    );
+  }
+
+  Future<void> _findFile() async {
+    try {
+      await _ref.read(findSavedSongFileProvider)?.call();
+    } catch (error, stack) {
+      debugPrint('The new song file could not be looked for: $error\n$stack');
+    }
+  }
+
+  Future<bool> _isInLibrary(SongFileStatus status) async {
+    if (!_ref.mounted) return false;
+    try {
+      final places = await _ref.read(musicPlacesProvider).all();
+      return isSongFileFolderInLibrary(status.folder, places);
+    } catch (error, stack) {
+      debugPrint('The music folders could not be read: $error\n$stack');
+      return false;
+    }
+  }
+
+  void _play(SongFileStatus status) => unawaited(
+    _ref
+        .read(songFilePlayProvider)
+        .play(
+          SongFileSaved(
+            fileName: status.fileName,
+            bytes: status.savedBytes!,
+            mediaStoreId: status.savedMediaStoreId,
+            isFolderKnown: true,
+            hasEqualizer: status.hasEqualizer,
+          ),
+        ),
+  );
+
+  void _tryAgain(SongFileStatus status) {
+    final context = _key.currentContext;
+    if (context == null) return;
+    unawaited(
+      openSongFileSheet(
+        context,
+        status.songId,
+        failedSave: status,
+        onPlay: (saved) => unawaited(_ref.read(songFilePlayProvider).play(saved)),
+      ),
+    );
+  }
+
+  Future<void> _letGo() async {
+    try {
+      await _ref.read(songFileServiceProvider).closed();
+    } catch (error, stack) {
+      debugPrint('Song file could not be put away: $error\n$stack');
+    }
+  }
+
+  AppLocalizations? get _l10n => switch (_key.currentContext) {
+    null => null,
+    final context => AppLocalizations.of(context),
+  };
+
+  /// On the page, or over the sheet that is open: the page's messages lie under it.
+  void _show(
+    String message, {
+    ({String label, VoidCallback onPressed})? action,
+    VoidCallback? onClosed,
+  }) {
+    final navigator = _key.currentState!;
+    _overSheet?.hide();
+    _overSheet = null;
+    if (_openSheetOf(navigator) case final sheet?) {
+      final over = _overSheet = SheetMessage();
+      return over.show(
+        sheet,
+        message: message,
+        actionLabel: action?.label,
+        onAction: action?.onPressed,
+        onClosed: () {
+          over.hide();
+          onClosed?.call();
+        },
+      );
+    }
+    final shown = showAppSnackBarOn(
+      ScaffoldMessenger.of(navigator.context),
+      message: message,
+      action: action,
+    );
+    unawaited(shown.closed.then((_) => onClosed?.call()));
+  }
+
+  /// Inside the sheet, menu or question on top; null when a page is on top.
+  static BuildContext? _openSheetOf(NavigatorState navigator) {
+    Route<void>? top;
+    navigator.popUntil((route) {
+      top = route;
+      return true;
+    });
+    return switch (top) {
+      final PopupRoute<void> sheet => sheet.subtreeContext,
+      _ => null,
+    };
+  }
+}

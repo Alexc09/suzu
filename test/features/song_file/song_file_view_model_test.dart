@@ -515,8 +515,8 @@ void main() {
       files.finish();
       files.holdStatus!.complete();
       await pumpEventQueue();
-      expect(sheet.phase, isA<SongFileForm>());
-      expect(sheet.state.plan, isNotNull);
+      expect(sheet.phase, isA<SongFileSaved>());
+      expect((sheet.phase as SongFileSaved).fileName, 'Mine.mp3');
     });
   });
 

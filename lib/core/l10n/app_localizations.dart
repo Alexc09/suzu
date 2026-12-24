@@ -15187,6 +15187,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Effects are off. Switch them on first.'**
   String get songFileRowEffectsOff;
+
+  /// EQ & FX: in place of songFileTitle while a new song file is made.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving “{file}”'**
+  String songFileJobTitle(String file);
+
+  /// EQ & FX: under songFileJobTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% · goes on when you close this'**
+  String songFileJobPercent(int percent);
+
+  /// EQ & FX: under songFileJobTitle while it is not known how far the save is.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes on when you close this'**
+  String get songFileJobNote;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

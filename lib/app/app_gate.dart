@@ -39,6 +39,7 @@ import 'wiring/interrupted_save_messages.dart';
 import 'wiring/library_chords_wiring.dart';
 import 'wiring/memory_pressure.dart';
 import 'wiring/rescan_on_resume.dart';
+import 'wiring/song_file_end_messages.dart';
 import 'wiring/song_loudness_sync.dart';
 import 'wiring/song_tempo_sync.dart';
 import 'wiring/start_page.dart';
@@ -216,6 +217,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(startScreenThemeSyncProvider);
     // Says so when the app's end cut off a .zip export or a new song file, and deletes the half file.
     ref.read(interruptedSaveMessagesProvider);
+    // Says how the save of a new song file ended when its sheet is closed.
+    ref.read(songFileEndMessagesProvider);
     // Songs the app's end broke while they were trimmed or their tags saved: asks to put them back.
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(ref.read(songRescueFlowProvider).askAtStart()),

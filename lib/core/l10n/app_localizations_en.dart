@@ -11072,4 +11072,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get songFileRowEffectsOff => 'Effects are off. Switch them on first.';
+
+  @override
+  String songFileJobTitle(String file) {
+    return 'Saving “$file”';
+  }
+
+  @override
+  String songFileJobPercent(int percent) {
+    return '$percent% · goes on when you close this';
+  }
+
+  @override
+  String get songFileJobNote => 'Goes on when you close this';
 }

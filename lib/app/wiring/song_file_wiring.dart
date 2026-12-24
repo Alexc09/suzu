@@ -21,6 +21,8 @@ import '../../features/song_file/song_file_state.dart';
 import '../../platform/models.dart';
 import '../../platform/providers.dart';
 import '../../shared/effects/effects_wording.dart';
+import '../../platform/song_file_service.dart';
+import 'song_file_job_wiring.dart';
 import 'song_file_play.dart';
 
 /// More effects than this read "4 effects".
@@ -49,14 +51,16 @@ List<Override> songFileOverrides() => [
     );
     return songId == null || isOpenedFile(songId) ? null : songId;
   }),
+  ...songFileJobOverrides(),
 ];
 
 /// Opens "Save as a song file" for a song of the library. Does nothing when the song is gone.
-/// [onPlay] is Play after a save; the sheet is closed by then.
+/// [onPlay] is Play after a save; the sheet is closed by then. [failedSave] is the one to try again.
 Future<void> openSongFileSheet(
   BuildContext context,
   int songId, {
   required ValueChanged<SongFileSaved> onPlay,
+  SongFileStatus? failedSave,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final l10n = AppLocalizations.of(context);
@@ -72,6 +76,8 @@ Future<void> openSongFileSheet(
     title: song.title,
     editedWord: l10n.songFileEditedWord,
     isEqualizerOn: doesEqualizerChange(sound.activeOutput?.sound),
+    failedSave: failedSave,
+    opening: Object(),
   );
   await showAppBottomSheet<void>(
     context: context,

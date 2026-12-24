@@ -7,6 +7,7 @@ import '../../core/song_file/song_file_seam.dart';
 import '../../platform/models.dart';
 import '../../platform/providers.dart';
 import '../../platform/song_file_service.dart';
+import 'song_file_ends.dart';
 import 'song_file_name.dart';
 import 'song_file_state.dart';
 
@@ -51,7 +52,16 @@ class SongFileViewModel extends Notifier<SongFileState> {
   bool _isCancelled = false;
 
   /// The file is whole, and the library is looking for it. Too late for Cancel.
-  bool _isFindingFile = false;
+  SongFileEnd? _pendingEnd;
+
+  /// The sheet is gone from the screen; it may still slide away.
+  bool _isClosed = false;
+
+  /// Closed during a save: the app says how that ends, and lets go of the finished file.
+  bool _isLeftSaving = false;
+
+  /// Until it is known whether a save of this song runs.
+  bool _isLookingForSave = true;
 
   /// A status that came in is newer than the answer to [SongFileService.status].
   bool _heardStatus = false;
@@ -67,19 +77,67 @@ class SongFileViewModel extends Notifier<SongFileState> {
       onError: (Object error, StackTrace stack) =>
           debugPrint('Song file status failed: $error\n$stack'),
     );
+    final ends = ref.watch(songFileEndsProvider)..sheetOpened(this, source.songId);
     ref.onDispose(statuses.cancel);
-    ref.onDispose(() => unawaited(_tellClosed(files)));
+    ref.onDispose(() {
+      ends.sheetClosed(this);
+      if (_isLeftSaving) return;
+      if (_pendingEnd case final end?) ends.handOver(end);
+      unawaited(_tellClosed(files));
+    });
     final start = SongFileState(source: source, name: '');
     _folderOpened = _begin();
     return start.copyWith(name: start.nameRules.startName(source.title));
   }
 
-  /// Shows a save that runs already, then looks at the folder.
+  /// The sheet leaves the screen. True when its save goes on; from now on the app says how that
+  /// ends.
+  bool sheetClosed() {
+    if (_isClosed) return false;
+    _isClosed = true;
+    final ends = ref.read(songFileEndsProvider)..sheetClosed(this);
+    if (state.phase is! SongFileSaving) return false;
+    _isLeftSaving = true;
+    if (_pendingEnd case final end?) {
+      ends.handOver(end);
+      return false;
+    }
+    return !_isCancelled;
+  }
+
+  /// A save that did not get as far as the service, whose sheet is closed. No [problem]: cancelled.
+  void _handOver({required String fileName, SongFileProblem? problem}) => ref
+      .read(songFileEndsProvider)
+      .handOver(
+        SongFileEnd(
+          SongFileStatus(
+            songId: source.songId,
+            fileName: fileName,
+            percent: null,
+            isRunning: false,
+            problem: problem,
+            folder: state.folder,
+            hasEqualizer: state.withEqualizer,
+          ),
+        ),
+      );
+
+  /// Shows a save that runs already, or what a failed one was asked for, then looks at the folder.
   Future<void> _begin() async {
     final running = await _runningSave();
     if (!ref.mounted) return;
     if (running != null && !_heardStatus) _onStatus(running);
-    if (state.phase is SongFileSaving) _recallLastSave(running);
+    _isLookingForSave = false;
+    if (state.phase is SongFileSaving) {
+      _recallLastSave(running);
+    } else if (source.failedSave case final failed? when state.phase is SongFileForm) {
+      _recallLastSave(failed);
+      if (failed.problem == SongFileProblem.folderUnavailable) {
+        state = state.copyWith(folder: () => null);
+      }
+    }
+    // Nothing can be asked for any more.
+    if (state.phase is SongFileSaved) return;
     // The user picked a folder in the meantime.
     if (_folderTurn > 0) return;
     await _lookInto(state.folder);
@@ -104,9 +162,9 @@ class SongFileViewModel extends Notifier<SongFileState> {
     }
   }
 
-  void _recallLastSave(SongFileStatus? running) {
+  void _recallLastSave(SongFileStatus? save) {
     final last = ref.read(_lastSaveProvider);
-    if (last == null || last.songId != source.songId) return _recallFrom(running);
+    if (last == null || last.songId != source.songId) return _recallFrom(save);
     _isSaveKnown = true;
     state = state.copyWith(
       name: last.name,
@@ -117,15 +175,15 @@ class SongFileViewModel extends Notifier<SongFileState> {
   }
 
   /// A save from before the app was opened again says itself what it was asked for.
-  void _recallFrom(SongFileStatus? running) {
-    if (running == null || running.songId != source.songId) return;
-    final ending = running.fileName.lastIndexOf('.');
+  void _recallFrom(SongFileStatus? save) {
+    if (save == null || save.songId != source.songId) return;
+    final ending = save.fileName.lastIndexOf('.');
     _isSaveKnown = true;
     state = state.copyWith(
-      name: ending < 0 ? running.fileName : running.fileName.substring(0, ending),
+      name: ending < 0 ? save.fileName : save.fileName.substring(0, ending),
       isNameTyped: true,
-      folder: () => running.folder,
-      withEqualizer: running.hasEqualizer && state.canAddEqualizer,
+      folder: () => save.folder,
+      withEqualizer: save.hasEqualizer && state.canAddEqualizer,
     );
   }
 
@@ -244,13 +302,19 @@ class SongFileViewModel extends Notifier<SongFileState> {
     _isStarting = true;
     _isCancelled = false;
     state = state.copyWith(phase: SongFileSaving(fileName: state.fileName, percent: 0));
+    // Closed now, the sheet still starts its save.
+    final alive = ref.keepAlive();
     try {
       await _openFolder(state.folder);
       if (!ref.mounted || state.phase is! SongFileSaving) return;
-      if (_isCancelled) return _backToForm();
+      if (_isCancelled) {
+        if (_isLeftSaving) _handOver(fileName: state.fileName);
+        return _backToForm();
+      }
       await _checkAndStart();
     } finally {
       _isStarting = false;
+      alive.close();
     }
   }
 
@@ -264,8 +328,14 @@ class SongFileViewModel extends Notifier<SongFileState> {
   }
 
   Future<void> _checkAndStart() async {
-    if (state.otherSave != null) return _backToForm();
+    if (state.otherSave != null) {
+      if (_isLeftSaving) {
+        _handOver(fileName: state.fileName, problem: SongFileProblem.writeFailed);
+      }
+      return _backToForm();
+    }
     if (state.nameProblem != null) {
+      if (_isLeftSaving) _handOver(fileName: state.fileName, problem: SongFileProblem.nameTaken);
       state = state.copyWith(phase: const SongFileForm(), showsEmptyName: true);
       return;
     }
@@ -286,6 +356,8 @@ class SongFileViewModel extends Notifier<SongFileState> {
     ));
     state = state.copyWith(phase: SongFileSaving(fileName: fileName, percent: 0));
     final files = _files;
+    // Closed before the service has the save, the sheet still says when it can't start.
+    final alive = ref.keepAlive();
     try {
       final isStarted = await files.start(
         SongFileRequest(
@@ -297,11 +369,16 @@ class SongFileViewModel extends Notifier<SongFileState> {
           withEqualizer: state.withEqualizer,
         ),
       );
-      if (!isStarted) return await _showOtherSave();
+      if (!isStarted) {
+        if (_isLeftSaving) _handOver(fileName: fileName, problem: SongFileProblem.writeFailed);
+        return await _showOtherSave();
+      }
       if (_isCancelled) await _stop(files);
     } catch (error, stack) {
       debugPrint('Song file could not be started: $error\n$stack');
       if (ref.mounted) _fail(_problemOf(error), fileName: fileName);
+    } finally {
+      alive.close();
     }
   }
 
@@ -316,7 +393,7 @@ class SongFileViewModel extends Notifier<SongFileState> {
 
   /// Stops the save and goes back to the form. A save that is done first stays saved.
   Future<void> cancel() async {
-    if (state.phase is! SongFileSaving || _isCancelled || _isFindingFile) return;
+    if (state.phase is! SongFileSaving || _isCancelled || _pendingEnd != null) return;
     _isCancelled = true;
     // Whoever starts it now stops it as soon as it can be stopped.
     if (!_isStarting) await _stop(_files);
@@ -336,7 +413,7 @@ class SongFileViewModel extends Notifier<SongFileState> {
   void _backToForm() => state = state.copyWith(phase: const SongFileForm());
 
   void _onStatus(SongFileStatus status) {
-    if (!ref.mounted) return;
+    if (!ref.mounted || _isClosed) return;
     _heardStatus = true;
     if (status.songId != source.songId) {
       state = state.copyWith(otherSave: () => status.isRunning ? status : null);
@@ -347,7 +424,8 @@ class SongFileViewModel extends Notifier<SongFileState> {
       state = state.copyWith(
         phase: SongFileSaving(fileName: status.fileName, percent: status.percent),
       );
-    } else if (state.phase is SongFileSaving && !_isFindingFile) {
+    } else if (_pendingEnd == null && (state.phase is SongFileSaving || _isLookingForSave)) {
+      if (state.phase is! SongFileSaving) _recallLastSave(status);
       unawaited(_end(status));
     }
   }
@@ -355,8 +433,14 @@ class SongFileViewModel extends Notifier<SongFileState> {
   Future<void> _end(SongFileStatus status) async {
     if (status.isSaved) {
       if (ref.read(findSavedSongFileProvider) case final find?) {
-        await _findFile(find);
-        if (!ref.mounted) return;
+        final search = _findFile(find);
+        _pendingEnd = SongFileEnd(status, search: search);
+        state = state.copyWith(
+          phase: SongFileSaving(fileName: status.fileName, percent: status.percent),
+        );
+        await search;
+        if (!ref.mounted || _isClosed) return;
+        _pendingEnd = null;
       }
       state = state.copyWith(
         phase: SongFileSaved(
@@ -375,18 +459,16 @@ class SongFileViewModel extends Notifier<SongFileState> {
   }
 
   /// Before "It’s in your library now" is said.
-  Future<void> _findFile(Future<void> Function() find) async {
-    _isFindingFile = true;
+  static Future<void> _findFile(Future<void> Function() find) async {
     try {
       await find();
     } catch (error, stack) {
       debugPrint('The new song file could not be looked for: $error\n$stack');
-    } finally {
-      _isFindingFile = false;
     }
   }
 
   void _fail(SongFileProblem problem, {required String fileName}) {
+    if (_isLeftSaving) return _handOver(fileName: fileName, problem: problem);
     if (problem == SongFileProblem.nameTaken) {
       // Android can know of a file that the list of the folder left out.
       state = state.copyWith(phase: const SongFileForm(), taken: state.taken.plus(fileName));
