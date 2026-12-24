@@ -2,15 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/shuffle/list_source.dart';
 
-/// Plays [songIds] from [startIndex] as a list named [listName] of kind [source]. Features never import each
-/// other, so the app fills this in with the player bar's controller (CODING_STANDARDS §1).
+/// Plays [songIds] from [startIndex] as a list named [listName] of kind [source]. Features never
+/// import each other, so the app fills this in with the player bar's controller.
 typedef StatsPlaySongs =
-    void Function(
-      List<int> songIds, {
-      required String listName,
-      int startIndex,
-      ListSource source,
-    });
+    void Function(List<int> songIds, {required String listName, int startIndex, ListSource source});
 
 void _ignorePlay(
   List<int> songIds, {

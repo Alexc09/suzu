@@ -6,9 +6,9 @@ import '../../../data/music_map/music_map.dart';
 import '../town/town_painter.dart';
 import '../town/town_scene.dart';
 
-/// The town is laid out this many times bigger than the picture, which shows its upper part: so many
-/// that no neighbourhood is cut off at the lower edge.
-const _shrink = 3.8;
+/// The town is laid out this many times bigger than the picture, which shows its upper part: big
+/// enough houses to see that it is a town, and no neighbourhood cut off at the lower edge.
+const _shrink = 3.1;
 
 /// The picture has no signs, but the layout wants a size for each.
 const _signRoom = (board: Size(8, 2), numbers: Size.zero);
@@ -41,7 +41,7 @@ class SmallTownPicture extends StatelessWidget {
 }
 
 TownScene _smallTown() {
-  const songsByGenre = {'Pop': 2, 'Latin': 1, 'Classical': 1, 'Hip Hop': 1, 'Jazz': 1};
+  const songsByGenre = {'Pop': 3, 'Latin': 2, 'Classical': 2};
   final songIdsByKind = <MapKind, List<int>>{};
   var nextId = 1;
   for (final MapEntry(key: genre, value: songs) in songsByGenre.entries) {

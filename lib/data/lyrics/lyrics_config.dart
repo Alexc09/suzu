@@ -476,7 +476,7 @@ class _Reader {
     return _fallBack(key, value, fallback);
   }
 
-  /// An absolute https URL without a trailing slash (HTTPS only, CODING_STANDARDS §12).
+  /// An absolute https URL without a trailing slash (HTTPS only).
   String httpsUrl(String key, String fallback) {
     final value = _map[key];
     final uri = value is String ? Uri.tryParse(value.trim()) : null;

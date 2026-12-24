@@ -13,7 +13,7 @@ void main() {
     );
     final picture = Offset.zero & paint.size;
     final scene = (paint.foregroundPainter! as TownPainter).scene;
-    expect(scene.neighbourhoods, hasLength(5));
+    expect(scene.neighbourhoods, hasLength(3));
     for (final neighbourhood in scene.neighbourhoods) {
       expect(neighbourhood.houses, isNotEmpty);
       for (final point in neighbourhood.place.outline()) {

@@ -5,7 +5,7 @@ import '../../core/shuffle/list_source.dart';
 
 /// What Home needs from other features, filled in by the app: the player (through the player
 /// bar's `PlayerController`), the sound mix pages and their naming, and the library scan.
-/// Features never import each other, so this seam stands in (CODING_STANDARDS §1).
+/// Features never import each other, so this seam stands in.
 abstract interface class HomeHost {
   /// [source] is the list's kind, for the shuffle message ("6 songs from Recently played");
   /// [listId] says which mix it is, so "Playing from" can open its page. [source] has no default:
