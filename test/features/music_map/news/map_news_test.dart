@@ -17,6 +17,7 @@ import 'package:music_player/features/music_map/walk/map_walk_card.dart';
 import 'package:music_player/features/music_map/walk/map_walk_view_model.dart';
 
 import '../../../core/ui_test_kit.dart';
+import '../page/map_draw_kit.dart';
 import '../page/map_visit_kit.dart';
 
 /// Give a folder to look at the pictures: `--dart-define=MAP_PICTURES=<folder>`.
@@ -125,6 +126,23 @@ void main() {
     expect(bar, findsOneWidget);
     // A change of the map does not bring it back.
     await page.change(_town(const [_jpop, MapKind('Rock---Punk')]));
+    expect(card, findsNothing);
+  });
+
+  testWidgets('after OK a walk can be drawn', (tester) async {
+    final page = await open(tester);
+    final walkButton = find.text(mapL10n.mapWalkButton).hitTestable();
+    expect(ok.hitTestable(), findsOneWidget);
+    expect(walkButton, findsNothing);
+    await tester.tap(ok);
+    await page.settle();
+    expect(walkButton, findsOneWidget);
+    await startDrawing(page);
+    final finger = await tester.startGesture(middleOf(tester, const MapKind('Pop')));
+    await finger.moveTo(middleOf(tester, const MapKind('Rock')));
+    await finger.up();
+    await page.settle();
+    expect(find.byType(MapWalkCard).hitTestable(), findsOneWidget);
     expect(card, findsNothing);
   });
 

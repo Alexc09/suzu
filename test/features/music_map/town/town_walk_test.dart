@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'dart:ui' show Offset, Size;
+import 'dart:ui' show Offset, Rect, Size;
 
 import 'package:flutter/material.dart' show TextScaler;
 import 'package:flutter_test/flutter_test.dart';
@@ -111,6 +111,49 @@ void main() {
         }
       }
     }
+  });
+
+  test('points along a line are one step apart, also round its corners', () {
+    expect(pointsAlong(const [], 3), isEmpty);
+    expect(pointsAlong(const [Offset(5, 5)], 3), const [Offset(5, 5)]);
+    expect(pointsAlong(const [Offset.zero, Offset(2, 0)], 3), const [Offset.zero]);
+    // 4 to the right, then down: the second step ends 2 below the corner.
+    expect(pointsAlong(const [Offset.zero, Offset(4, 0), Offset(4, 5)], 3), const [
+      Offset.zero,
+      Offset(3, 0),
+      Offset(4, 2),
+      Offset(4, 5),
+    ]);
+  });
+
+  group('the arrow of a line', () {
+    const line = [Offset.zero, Offset(300, 0)];
+    Rect board(double left, double right) => Rect.fromLTRB(left, -10, right, 10);
+
+    test('is in the middle and points the way of the line', () {
+      final there = arrowOn(line, const [])!;
+      expect(there.middle.dx, closeTo(150, 3));
+      expect(there.direction, 0);
+      final back = arrowOn([...line.reversed], const [])!;
+      expect(back.middle.dx, closeTo(150, 3));
+      expect(back.direction.abs(), closeTo(pi, 0.001));
+    });
+
+    test('is in the middle of the longest stretch between boards', () {
+      double at(List<Rect> boards) => arrowOn(line, boards)!.middle.dx;
+      expect(at([board(100, 220)]), closeTo(50, 3));
+      expect(at([board(80, 200)]), closeTo(250, 3));
+      expect(at([board(-10, 60), board(200, 310)]), closeTo(130, 3));
+    });
+
+    test('is not there without room for it', () {
+      expect(arrowOn(line, [board(-10, 310)]), isNull);
+      // Two steps of 3 are free, then three.
+      expect(arrowOn(line, [board(5, 310)]), isNull);
+      expect(arrowOn(line, [board(8, 310)]), isNotNull);
+      expect(arrowOn(const [Offset(5, 5)], const []), isNull);
+      expect(arrowOn(const [], const []), isNull);
+    });
   });
 
   test('an arrow is in the middle of a free leg, beside a sign, and not on a covered leg', () {

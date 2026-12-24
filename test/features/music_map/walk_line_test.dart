@@ -117,6 +117,24 @@ void main() {
       expect(drawn.stops, [_jazz]);
     });
 
+    test('dropped points: each stop still starts at the first point in its neighbourhood', () {
+      final drawn = line(points: 100);
+      // From the big oval through the small one into the last, then down out of the town.
+      final way = [
+        for (var x = 100.0; x <= 300; x += 4) Offset(x, 100),
+        for (var y = 104.0; y <= 400; y += 4) Offset(300, y),
+      ];
+      way.forEach(drawn.add);
+      expect(drawn.points.length, lessThan(way.length));
+      expect(drawn.stops, [_piano, _jazz, _pop]);
+      expect(drawn.stopStarts.first, 0);
+      for (final (i, start) in drawn.stopStarts.indexed.skip(1)) {
+        bool isIn(Offset point) => _stops([point]).contains(drawn.stops[i]);
+        expect(isIn(drawn.points[start]), isTrue, reason: '$i');
+        expect(isIn(drawn.points[start - 1]), isFalse, reason: '$i');
+      }
+    });
+
     test('never more stops than a walk can have', () {
       final drawn = line();
       for (var i = 0; i < 50; i++) {

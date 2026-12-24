@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../../core/theme/map_colors.dart';
@@ -27,12 +28,16 @@ class WalkDrawingPainter extends CustomPainter {
     final line = drawing.line;
     if (line == null || line.points.isEmpty) return;
     final points = line.points;
+    final arrows = Path();
+    for (final arrow in arrowsOf(line)) {
+      addWalkArrow(arrows, arrow);
+    }
     paintWalkLine(
       canvas,
       colors,
       under: Path()..addPolygon(points, false),
       dots: pointsAlong(points, walkDotStep),
-      arrows: _arrows(line),
+      arrows: arrows,
     );
     canvas
       ..drawCircle(
@@ -50,15 +55,15 @@ class WalkDrawingPainter extends CustomPainter {
       );
   }
 
-  Path _arrows(WalkLine line) {
+  /// One between each two stops of [line] where the signs leave room for it.
+  @visibleForTesting
+  List<WalkArrow> arrowsOf(WalkLine line) {
     final WalkLine(:points, :stopStarts) = line;
     final covered = coveredBySigns(signs);
-    final arrows = Path();
-    for (var i = 1; i < stopStarts.length; i++) {
-      final arrow = arrowOn(points.sublist(stopStarts[i - 1], stopStarts[i] + 1), covered);
-      if (arrow != null) addWalkArrow(arrows, arrow);
-    }
-    return arrows;
+    return [
+      for (var i = 1; i < stopStarts.length; i++)
+        ?arrowOn(points.sublist(stopStarts[i - 1], stopStarts[i] + 1), covered),
+    ];
   }
 
   @override
