@@ -13643,13 +13643,13 @@ abstract class AppLocalizations {
   /// The same place: under a line of the whole song with a mark for each place where the progression plays. A tap on a mark plays the song from there.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 place} other{{count} places}} · tap one to play'**
+  /// **'{count, plural, =1{1 place · tap it to play} other{{count} places · tap one to play}}'**
   String progressionPlaces(int count);
 
   /// As progressionPlaces, for a song that is not the one playing: the tap starts this song.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 place} other{{count} places}} · tap one to play this song'**
+  /// **'{count, plural, =1{1 place · tap it to play this song} other{{count} places · tap one to play this song}}'**
   String progressionPlacesOfSong(int count);
 
   /// Screen reader: the line with the marks. Each mark in it is a button (progressionPlayFrom).

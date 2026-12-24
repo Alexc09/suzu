@@ -32,6 +32,15 @@ SongChords _placesOf(int count, {bool isOutsideKey = false}) => madeUpChords([
   ],
 ]);
 
+/// Two loops of chords that do not fit the key, one after the other, each in two places.
+SongChords _twoLoopsOutsideKey() => madeUpChords([
+  for (var i = 0; i < 2; i++)
+    for (final loop in const [
+      [(9, 'M7', 2.0), (2, 'M7', 2.0), (8, 'm7', 2.0), (1, 'm7', 2.0), (11, 'M7', 2.0)],
+      [(3, 'M7', 2.0), (6, 'm7', 2.0), (4, 'M7', 2.0), (11, 'm7', 2.0), (1, 'M7', 2.0)],
+    ]) ...[for (var round = 0; round < 2; round++) ...loop, (null, '', 12.0)],
+]);
+
 /// Where the same cards show.
 enum _Place { sheet, songInfo }
 
@@ -52,6 +61,9 @@ Future<void> _open(WidgetTester tester, ChordsKit kit, _Place place) async {
 
 /// The line of card [card], from the top.
 Finder _line([int card = 0]) => find.byType(ProgressionMarksLine).at(card);
+
+/// What the line paints, from below: the line itself, where the song is, the marks.
+Finder _layers() => find.descendant(of: _line(), matching: find.byType(CustomPaint));
 
 /// The spot on the line of [card] where the song is at [seconds].
 Offset _spotAt(WidgetTester tester, double seconds, {int card = 0, bool isRtl = false}) {
@@ -103,15 +115,15 @@ void main() {
     }
 
     testWidgets('is there only where the words can come and go', (tester) async {
-      final once = _placesOf(1, isOutsideKey: true);
-      final often = _placesOf(3, isOutsideKey: true);
-      final withoutRoom = await heightAboveLine(tester, once, isPlayingSong: true);
-      expect(await heightAboveLine(tester, once, isPlayingSong: false), withoutRoom);
-      expect(await heightAboveLine(tester, often, isPlayingSong: false), withoutRoom);
-      final playing = await heightAboveLine(tester, often, isPlayingSong: true);
+      final oneLoop = _placesOf(3, isOutsideKey: true);
+      final twoLoops = _twoLoopsOutsideKey();
+      final withoutRoom = await heightAboveLine(tester, oneLoop, isPlayingSong: true);
+      expect(await heightAboveLine(tester, oneLoop, isPlayingSong: false), withoutRoom);
+      expect(await heightAboveLine(tester, twoLoops, isPlayingSong: false), withoutRoom);
+      final playing = await heightAboveLine(tester, twoLoops, isPlayingSong: true);
       expect(playing, greaterThan(withoutRoom));
       expect(
-        await heightAboveLine(tester, often, isPlayingSong: true, positionMs: 190000),
+        await heightAboveLine(tester, twoLoops, isPlayingSong: true, positionMs: 190000),
         playing,
         reason: 'between the places the marks stay where they are',
       );
@@ -163,7 +175,8 @@ void main() {
           await _tapAt(tester, kit, tapped);
           expect(kit.player.state.positionMs, playsFrom * 1000, reason: 'a tap at $tapped s');
         }
-        expect(_isPlayingNowShown(tester), isTrue, reason: 'one loop, but not all the time');
+        expect(find.text('Playing from 0:32'), findsOneWidget);
+        expect(find.text(_playingNow), findsNothing, reason: 'the only loop');
         await kit.close();
       });
 
@@ -174,11 +187,14 @@ void main() {
         final kit = ChordsKit(tester);
         await kit.open(chords: _placesOf(1), positionMs: 150000, opensChords: false);
         await _open(tester, kit, place);
-        expect(find.text('1 place · tap one to play'), findsOneWidget);
+        expect(find.text('1 place · tap it to play'), findsOneWidget);
         await _tapAt(tester, kit, 180);
         expect(kit.player.state.positionMs, 0);
         expect(find.text('Playing from 0:00'), findsOneWidget);
         expect(find.text(_playingNow), findsNothing);
+        await kit.player.skipToNext();
+        await kit.settle();
+        expect(find.text('1 place · tap it to play this song'), findsOneWidget);
         await kit.close();
       });
 
@@ -275,14 +291,14 @@ void main() {
         );
         await kit.player.seekTo(110000);
         await kit.settle();
-        final layers = find.descendant(of: _line(), matching: find.byType(CustomPaint));
+        final layers = _layers();
         // The verse at 1:40 to 2:12, its middle at 1:56.
         expect(
-          tester.renderObject(layers.first),
+          tester.renderObject(layers.last),
           paints.._centeredAt(line.width * (1 - 116 / _songSeconds)),
         );
         expect(
-          tester.renderObject(layers.last),
+          tester.renderObject(layers.at(1)),
           paints.._centeredAt(line.width * (1 - 110 / _songSeconds)),
         );
         await kit.close();
@@ -331,7 +347,7 @@ void main() {
           if (isInCards) built.add('${element.widget.runtimeType}');
         };
         addTearDown(() => debugOnRebuildDirtyWidget = null);
-        final head = find.descendant(of: _line(), matching: find.byType(CustomPaint)).last;
+        final head = _layers().at(1);
         final width = tester.getSize(_line()).width;
         for (var ms = 1000; ms < 31000; ms += 500) {
           await kit.player.seekTo(ms);

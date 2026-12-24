@@ -198,7 +198,7 @@ class ChordProgressionContent extends ConsumerWidget {
 }
 
 /// One loop: its numbers and name, when it has them, its chords, and the line with its places in the
-/// song. The one that plays has a ring and "Playing now", unless it is the only loop and has one place:
+/// song. The one that plays has a ring and "Playing now", unless it is the only loop:
 /// "Playing from 0:00" under the line says it all. The screen reader reads all above the line as one.
 class _LoopCard extends ConsumerWidget {
   const _LoopCard({
@@ -237,7 +237,7 @@ class _LoopCard extends ConsumerWidget {
       ).select((playing) => identical(playing?.progression, progression) ? playing!.index : null),
     );
     final isPlayingSong = ref.watch(nowPlayingSongIdProvider.select((id) => id == songId));
-    final canSayPlaying = isPlayingSong && !(isOnlyLoop && places.length == 1);
+    final canSayPlaying = isPlayingSong && !isOnlyLoop;
     final saysPlaying = canSayPlaying && playingIndex != null;
     final chordBoxes = _ChordBoxes(chords);
     return Padding(

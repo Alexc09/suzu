@@ -9852,10 +9852,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count places',
-      one: '1 place',
+      other: '$count places · tap one to play',
+      one: '1 place · tap it to play',
     );
-    return '$_temp0 · tap one to play';
+    return '$_temp0';
   }
 
   @override
@@ -9863,10 +9863,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count places',
-      one: '1 place',
+      other: '$count places · tap one to play this song',
+      one: '1 place · tap it to play this song',
     );
-    return '$_temp0 · tap one to play this song';
+    return '$_temp0';
   }
 
   @override

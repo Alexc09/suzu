@@ -117,8 +117,8 @@ class ProgressionMarksLine extends ConsumerWidget {
   }
 }
 
-/// The line with its marks, and over it where the song is. It runs with the text direction, as the
-/// seek bar does.
+/// The line, on it where the song is, and over both the marks, so that the song never covers a mark,
+/// however short. It runs with the text direction, as the seek bar does.
 class _Track extends StatelessWidget {
   const _Track({
     required this.geometry,
@@ -151,14 +151,15 @@ class _Track extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
+          CustomPaint(painter: _LinePainter(color: colors.outline)),
+          if (hasHead) _SongHead(songLength: songLength),
           RepaintBoundary(
             child: CustomPaint(
               painter: _MarksPainter(
                 geometry: geometry,
                 playingIndex: playingIndex,
                 isRtl: isRtl,
-                lineColor: colors.outline,
-                markColor: colors.primary,
+                color: colors.primary,
               ),
             ),
           ),
@@ -177,7 +178,6 @@ class _Track extends StatelessWidget {
                   onTap: () => onTap(index),
                 ),
               ),
-          if (hasHead) IgnorePointer(child: _SongHead(songLength: songLength)),
         ],
       ),
     );
@@ -227,25 +227,49 @@ class _SongHeadState extends ConsumerState<_SongHead> {
   );
 }
 
-/// `.pj-rail` and `.pj-mark`.
+/// `.pj-rail`.
+class _LinePainter extends CustomPainter {
+  const _LinePainter({required this.color});
+
+  final Color color;
+
+  static const double _height = 4;
+  static const double _opacity = 0.7;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final middle = size.height / 2;
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        0,
+        middle - _height / 2,
+        size.width,
+        middle + _height / 2,
+        const Radius.circular(_height / 2),
+      ),
+      Paint()..color = color.withValues(alpha: _opacity),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LinePainter old) => old.color != color;
+}
+
+/// `.pj-mark`.
 class _MarksPainter extends CustomPainter {
   const _MarksPainter({
     required this.geometry,
     required this.playingIndex,
     required this.isRtl,
-    required this.lineColor,
-    required this.markColor,
+    required this.color,
   });
 
   final MarkGeometry geometry;
   final int? playingIndex;
   final bool isRtl;
-  final Color lineColor;
-  final Color markColor;
+  final Color color;
 
   static const double minMarkWidth = 10;
-  static const double _lineHeight = 4;
-  static const double _lineOpacity = 0.7;
 
   /// On each side of a mark, so that two that touch stay two.
   static const double _markInset = 1;
@@ -257,16 +281,6 @@ class _MarksPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final middle = size.height / 2;
-    canvas.drawRRect(
-      RRect.fromLTRBR(
-        0,
-        middle - _lineHeight / 2,
-        size.width,
-        middle + _lineHeight / 2,
-        const Radius.circular(_lineHeight / 2),
-      ),
-      Paint()..color = lineColor.withValues(alpha: _lineOpacity),
-    );
     for (final (index, (:left, :right)) in geometry.marks.indexed) {
       final isPlaying = index == playingIndex;
       final height = isPlaying ? _playingMarkHeight : _markHeight;
@@ -280,7 +294,7 @@ class _MarksPainter extends CustomPainter {
           middle + height / 2,
           _markCorner,
         ),
-        Paint()..color = isPlaying ? markColor : markColor.withValues(alpha: _markOpacity),
+        Paint()..color = isPlaying ? color : color.withValues(alpha: _markOpacity),
       );
     }
   }
@@ -289,8 +303,7 @@ class _MarksPainter extends CustomPainter {
   bool shouldRepaint(_MarksPainter old) =>
       old.playingIndex != playingIndex ||
       old.isRtl != isRtl ||
-      old.lineColor != lineColor ||
-      old.markColor != markColor ||
+      old.color != color ||
       old.geometry.width != geometry.width ||
       !listEquals(old.geometry.marks, geometry.marks);
 }
