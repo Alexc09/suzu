@@ -196,6 +196,70 @@ void main() {
     expect(find.text('<unknown>', findRichText: true), findsNothing);
   });
 
+  testWidgets('what comes for another search starts at the top of the page', (tester) async {
+    usePhoneWindow(tester, size: const Size(360, 420));
+    final (db, _) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    addTearDown(() => closeDatabase(tester, db));
+    await tester.runAsync(
+      () => seedSongs(db, [
+        for (var i = 0; i < 12; i++)
+          scannedSong(900 + i, title: 'Quiet Harbour $i', artist: 'Quiet Band $i'),
+      ]),
+    );
+    await tester.pumpWidget(
+      pageApp(
+        db,
+        const SearchPage(),
+        overrides: [
+          searchOnTestThread,
+          searchFactsOnTestThread,
+          searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
+        ],
+      ),
+    );
+    await settle(tester);
+    final viewModel = ProviderScope.containerOf(
+      tester.element(find.byType(SearchPage)),
+    ).read(searchViewModelProvider('Favourites').notifier);
+    for (final query in ['glass', 'river', 'paper', 'lamp', 'stone', 'cloud', 'quiet']) {
+      viewModel
+        ..setQuery(query)
+        ..rememberQuery();
+    }
+    viewModel.setQuery('');
+    await settle(tester);
+    final scroll = tester
+        .state<ScrollableState>(
+          find
+              .descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable))
+              .first,
+        )
+        .position;
+
+    Future<void> scrollDown() async {
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -120));
+      await settle(tester);
+      expect(scroll.pixels, greaterThan(60));
+    }
+
+    await scrollDown();
+    await tester.tap(find.textContaining(RegExp('glass|river|paper|lamp')).hitTestable().first);
+    await settle(tester);
+    expect(scroll.pixels, 0, reason: 'a recent search');
+
+    await tester.enterText(find.byType(TextField), 'quiet');
+    await settle(tester);
+    await scrollDown();
+    await tester.enterText(find.byType(TextField), 'quiet h');
+    await settle(tester);
+    expect(scroll.pixels, 0, reason: 'another letter');
+
+    await scrollDown();
+    await tester.enterText(find.byType(TextField), '');
+    await settle(tester);
+    expect(scroll.pixels, 0, reason: 'back to the recent searches');
+  });
+
   Future<List<int>> showBlocks(
     WidgetTester tester, {
     List<dynamic> overrides = const [],
