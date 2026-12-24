@@ -86,6 +86,7 @@ class RecordingNowPlayingHost implements NowPlayingHost {
   int chooseShuffleCount = 0;
   int tapShuffleCount = 0;
   final List<List<int>> playAllNextCalls = [];
+  final List<(int, {int positionMs})> playSongFromCalls = [];
   int openQueueCount = 0;
   int openEffectsCount = 0;
   final List<(int, LabelField)> wrongTagCalls = [];
@@ -100,6 +101,10 @@ class RecordingNowPlayingHost implements NowPlayingHost {
 
   @override
   Future<void> playAllNext(List<int> songIds) async => playAllNextCalls.add(songIds);
+
+  @override
+  Future<void> playSongFrom(int songId, {required int positionMs}) async =>
+      playSongFromCalls.add((songId, positionMs: positionMs));
 
   @override
   void openQueue(BuildContext context) => openQueueCount++;

@@ -9855,6 +9855,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chordProgressionPlaying => 'Playing now';
 
   @override
+  String progressionPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places · tap one to play',
+      one: '1 place · tap it to play',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String progressionPlacesOfSong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places · tap one to play this song',
+      one: '1 place · tap it to play this song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String progressionPlacesSpoken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places',
+      one: '1 place',
+    );
+    return 'Where it plays in the song, $_temp0';
+  }
+
+  @override
+  String progressionPlayingFrom(String time) {
+    return 'Playing from $time';
+  }
+
+  @override
+  String progressionPlayFrom(String time) {
+    return 'Play from $time';
+  }
+
+  @override
+  String progressionPlaySongFrom(String time) {
+    return 'Play this song from $time';
+  }
+
+  @override
+  String progressionPlayingSong(String title, String time) {
+    return 'Playing ‘$title’ from $time';
+  }
+
+  @override
   String get chordProgressionNoName => 'No name';
 
   @override

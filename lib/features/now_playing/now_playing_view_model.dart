@@ -10,6 +10,7 @@ import '../../data/providers.dart';
 import '../../data/repositories/labels_repository.dart' show tagFamilyFixOf;
 import '../../platform/models.dart';
 import '../../platform/providers.dart';
+import 'now_playing_host.dart';
 import 'song_tags.dart';
 
 /// Cover size asked from the library for the big Now playing cover.
@@ -173,6 +174,21 @@ class NowPlayingActions {
 
   Future<void> seekTo(Duration position) =>
       _ref.read(playerServiceProvider).seekTo(position.inMilliseconds);
+
+  /// Plays [songId] from exactly [start], also when the player is paused or on another song. True when
+  /// this started another song.
+  Future<bool> playFrom(int songId, Duration start) async {
+    // The player counts whole milliseconds: rounded up, so it is never just before the place.
+    final positionMs = (start.inMicroseconds / Duration.microsecondsPerMillisecond).ceil();
+    final player = _ref.read(playerServiceProvider);
+    if (player.state.currentSongId != songId) {
+      await _ref.read(nowPlayingHostProvider).playSongFrom(songId, positionMs: positionMs);
+      return true;
+    }
+    await player.seekTo(positionMs);
+    await player.play();
+    return false;
+  }
 
   /// Off → all → one → off (spec §4.10).
   Future<void> cycleRepeat() {

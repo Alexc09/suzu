@@ -111,6 +111,13 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
   Future<void> playAllNext(List<int> songIds) => _controller.playAllNext(songIds);
 
   @override
+  Future<void> playSongFrom(int songId, {required int positionMs}) => _controller.playSongFrom(
+    songId,
+    positionMs: positionMs,
+    listName: appL10nOf(_ref.read(rootNavigatorKeyProvider)).chordProgression,
+  );
+
+  @override
   void openQueue(BuildContext context) => Navigator.of(context).push(QueuePage.route());
 
   @override

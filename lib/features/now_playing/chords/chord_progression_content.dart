@@ -15,8 +15,10 @@ import '../../../data/chords/progression_finder.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
 import '../../../shared/progressions/yours_badge.dart';
 import '../../../shared/song_lists/progression_pages.dart';
+import '../now_playing_view_model.dart';
 import 'chord_name_text.dart';
 import 'chords_view_model.dart';
+import 'progression_marks_line.dart';
 import 'shown_chords.dart';
 import 'song_progressions.dart';
 import 'spoken_chord.dart';
@@ -102,13 +104,15 @@ class ChordProgressionContent extends ConsumerWidget {
     final stepNumbers = ref.watch(songStepNumbersProvider(songId));
     if (stepNumbers == null) return const [];
     final hasTwo = progressions.length > 1;
-    final playing = hasTwo ? ref.watch(playingProgressionProvider(songId)) : null;
     final key = chords.held(stepNumbers.key);
     final all = ref.watch(allProgressionsProvider);
     return [
       if (hasTwo) _text(context, l10n.chordProgressionTwo),
       for (final progression in progressions)
         _LoopCard(
+          songId: songId,
+          progression: progression,
+          isOnlyLoop: !hasTwo,
           place: place,
           numbers: _Numbers(
             stepNumbers.numbersOf(progression),
@@ -117,7 +121,6 @@ class ChordProgressionContent extends ConsumerWidget {
           ),
           name: _LoopName(progression.nameIn(l10n, all), isOwn: progression.isOwnIn(all)),
           chords: chords.namesOfProgression(progression.steps, key: key),
-          isPlaying: identical(progression, playing),
         ),
       _keyText(context, key, l10n.chordProgressionText, isQuiet: true, isAfterLoop: true),
       if (place == ProgressionPlace.sheet) const _AllProgressionsLink(),
@@ -135,6 +138,9 @@ class ChordProgressionContent extends ConsumerWidget {
       _keyText(context, chords.key, (key, _) => l10n.chordProgressionOutsideKey(key)),
       for (final loop in _inOrderHeard(outsideKey))
         _LoopCard(
+          songId: songId,
+          progression: loop,
+          isOnlyLoop: outsideKey.length == 1,
           place: place,
           chords: chords.namesOfProgression(loop.steps, key: chords.key),
         ),
@@ -191,61 +197,108 @@ class ChordProgressionContent extends ConsumerWidget {
   );
 }
 
-/// One loop: its numbers and name, when it has them, and its chords. The one of two that plays has a
-/// ring and "Playing now". The screen reader reads it as one.
-class _LoopCard extends StatelessWidget {
+/// One loop: its numbers and name, when it has them, its chords, and the line with its places in the
+/// song. The one that plays has a ring and "Playing now", unless it is the only loop:
+/// "Playing from 0:00" under the line says it all. The screen reader reads all above the line as one.
+class _LoopCard extends ConsumerWidget {
   const _LoopCard({
+    required this.songId,
+    required this.progression,
+    required this.isOnlyLoop,
     required this.place,
     required this.chords,
     this.numbers,
     this.name,
-    this.isPlaying = false,
   });
 
+  final int songId;
+  final FoundProgression progression;
+  final bool isOnlyLoop;
   final ProgressionPlace place;
   final Widget? numbers;
   final Widget? name;
   final List<ChordName> chords;
-  final bool isPlaying;
 
   static const EdgeInsets _padding = EdgeInsets.fromLTRB(16, 12, 16, 14);
   static const double _ringWidth = 2;
   static const double _playingGap = 10;
 
+  /// `.pj-line { margin-top: 6px }`, less the 2 that a finger's height adds above the line.
+  static const double _lineTopGap = AppSpacing.xs;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final marks = ref.watch(progressionMarksProvider(songId));
+    final places = marks?.placesOf(progression) ?? const [];
+    final playingIndex = ref.watch(
+      playingPlaceProvider(
+        songId,
+      ).select((playing) => identical(playing?.progression, progression) ? playing!.index : null),
+    );
+    final isPlayingSong = ref.watch(nowPlayingSongIdProvider.select((id) => id == songId));
+    final canSayPlaying = isPlayingSong && !isOnlyLoop;
+    final saysPlaying = canSayPlaying && playingIndex != null;
+    final chordBoxes = _ChordBoxes(chords);
     return Padding(
       padding: EdgeInsets.fromLTRB(place.loopSide, 0, place.loopSide, AppSpacing.sm),
-      child: MergeSemantics(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerHigh,
-            borderRadius: AppRadii.cardRadius,
-            border: isPlaying ? Border.all(color: colors.primary, width: _ringWidth) : null,
-          ),
-          child: Padding(
-            padding: _padding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.xs,
-              children: [
-                if (numbers case final numbers?)
-                  // Large text on a narrow phone: "Playing now" goes under the numbers.
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: _playingGap,
-                    runSpacing: AppSpacing.xs,
-                    children: [numbers, if (isPlaying) const _PlayingNow()],
-                  ),
-                ?name,
-                Padding(
-                  padding: EdgeInsets.only(top: numbers == null ? 0 : AppSpacing.xs),
-                  child: _ChordBoxes(chords),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHigh,
+          borderRadius: AppRadii.cardRadius,
+          border: saysPlaying ? Border.all(color: colors.primary, width: _ringWidth) : null,
+        ),
+        child: Padding(
+          padding: _padding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.xs,
+            children: [
+              MergeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.xs,
+                  children: [
+                    // Large text on a narrow phone: "Playing now" goes under the numbers. It has its
+                    // room wherever it can come and go while the song plays, so that the marks never
+                    // move under the finger that taps one.
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: _playingGap,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        numbers ?? chordBoxes,
+                        if (canSayPlaying)
+                          Visibility(
+                            visible: saysPlaying,
+                            maintainState: true,
+                            maintainAnimation: true,
+                            maintainSize: true,
+                            child: const _PlayingNow(),
+                          ),
+                      ],
+                    ),
+                    ?name,
+                    if (numbers != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                        child: chordBoxes,
+                      ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              if (marks != null && places.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: _lineTopGap),
+                  child: ProgressionMarksLine(
+                    songId: songId,
+                    places: places,
+                    songLength: marks.songLength,
+                    playingIndex: playingIndex,
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -396,6 +449,7 @@ class _ChordBoxes extends StatelessWidget {
       excludeSemantics: true,
       child: Align(
         alignment: AlignmentDirectional.centerStart,
+        widthFactor: 1,
         child: Wrap(
           // As the numbers.
           textDirection: TextDirection.ltr,

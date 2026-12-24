@@ -7,6 +7,7 @@ import '../../../data/chords/known_progressions.dart';
 import '../../../data/chords/long_song_chords.dart';
 import '../../../data/chords/own_progressions_repository.dart';
 import '../../../data/chords/progression_finder.dart';
+import '../../../data/chords/progression_marks.dart';
 import '../../../data/chords/progression_numbers.dart';
 import '../../../data/chords/progression_times.dart';
 import '../../../data/providers.dart';
@@ -89,13 +90,17 @@ final progressionsOutsideKeyProvider = Provider.autoDispose.family<List<FoundPro
 final progressionTimesProvider = Provider.autoDispose.family<ProgressionTimes?, int>((ref, songId) {
   final timeline = ref.watch(_shownTimelineProvider(songId));
   final found = ref.watch(songProgressionsProvider(songId));
-  if (timeline == null || found == null) return null;
-  return ProgressionTimes.of(
-    timeline,
-    found,
-    longestBreakBeats: ref.watch(tuningProvider).chordProgressions.longestBreakBeats,
-  );
+  return timeline == null ? null : _timesOf(ref, timeline, found);
 });
+
+ProgressionTimes? _timesOf(Ref ref, ChordTimeline timeline, List<FoundProgression>? found) =>
+    found == null
+    ? null
+    : ProgressionTimes.of(
+        timeline,
+        found,
+        longestBreakBeats: ref.watch(tuningProvider).chordProgressions.longestBreakBeats,
+      );
 
 /// The one that plays now. Beside the chords it changes with the chord they show; elsewhere it follows
 /// the player. Null: none, or another song plays.
@@ -104,14 +109,38 @@ final playingProgressionProvider = Provider.autoDispose.family<FoundProgression?
   songId,
 ) {
   final times = ref.watch(progressionTimesProvider(songId));
-  if (times == null || ref.watch(nowPlayingSongIdProvider) != songId) return null;
-  if (ref.watch(playingChordStartProvider(songId)) case final start?) return times.at(start);
+  return times == null ? null : _nowIn(ref, songId, times.at);
+});
+
+/// Where the song plays the progressions that its cards show, also the ones outside the key. Null while
+/// there are no chords, or while those of a long song are worked out.
+final progressionMarksProvider = Provider.autoDispose.family<ProgressionMarks?, int>((ref, songId) {
+  final timeline = ref.watch(_shownTimelineProvider(songId));
+  final found = ref.watch(songProgressionsProvider(songId));
+  if (timeline == null || found == null) return null;
+  final times = found.isNotEmpty
+      ? ref.watch(progressionTimesProvider(songId))
+      : _timesOf(ref, timeline, ref.watch(progressionsOutsideKeyProvider(songId)));
+  if (times == null) return null;
+  return ProgressionMarks(times, songLength: timeline.timeOfBeat(timeline.beatCount));
+});
+
+/// The place that plays now, in step with [playingProgressionProvider].
+final playingPlaceProvider = Provider.autoDispose.family<PlayingPlace?, int>((ref, songId) {
+  final marks = ref.watch(progressionMarksProvider(songId));
+  return marks == null ? null : _nowIn(ref, songId, marks.playingAt);
+});
+
+/// [at] where the song is now, and again each time that changes it. Null while another song plays.
+T? _nowIn<T extends Object>(Ref ref, int songId, T? Function(Duration position) at) {
+  if (ref.watch(nowPlayingSongIdProvider) != songId) return null;
+  if (ref.watch(playingChordStartProvider(songId)) case final start?) return at(start);
   return ref.watch(
     nowPlayingPlayerStateProvider.select(
-      (state) => times.at(Duration(milliseconds: state.value?.positionMs ?? 0)),
+      (state) => at(Duration(milliseconds: state.value?.positionMs ?? 0)),
     ),
   );
-});
+}
 
 extension FoundProgressionWording on FoundProgression {
   /// The user made it.

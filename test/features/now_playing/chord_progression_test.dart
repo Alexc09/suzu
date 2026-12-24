@@ -45,14 +45,15 @@ String? _shownLine(WidgetTester tester) {
 const _line = '1-6-2-5 · Turnaround';
 const _numbers = '1-6-2-5';
 
-/// The numbers and names in the sheet, from the top.
+/// The numbers and names in the sheet, from the top. Each card holds the room of "Playing now" between
+/// the two, also while the words are hidden.
 List<String> _inSheet(WidgetTester tester) {
   final texts = [
     for (final text in tester.widgetList<RichText>(
       find.descendant(of: find.byType(ChordProgressionContent), matching: find.byType(RichText)),
     ))
       text.text.toPlainText(includePlaceholders: false),
-  ]..remove('Playing now');
+  ]..removeWhere((text) => text == 'Playing now');
   return [
     for (final (index, text) in texts.indexed)
       if (text.startsWith(RegExp('[1-7]-'))) '$text ${texts[index + 1]}',

@@ -374,7 +374,10 @@ is worse than none.
 
 The progression shows on one line between the two times under the seek bar, where nothing else moves for it. A tap on
 the line opens the sheet "Chord progression", and Song info has a card with the same content: of two loops, the one heard
-first is on top, and the one that plays has "Playing now". The card also says that nothing repeats or that the chords are
+first is on top. Each loop has a thin line of the whole song with a mark for each place where it plays. A tap on a mark,
+or near it, plays the song from the start of that place, also when it is paused. If another song plays, the tap starts
+this one there: at its nearest copy in the queue, or alone when it is not in the queue. The loop that plays has "Playing
+now"; a song with one loop in one place has only "Playing from 0:00" under the line. The card also says that nothing repeats or that the chords are
 not analysed yet, when there is no line to tap. It reads the saved chords once the sheet has stopped moving and never
 starts an analysis. Where the line does not fit, the
 name goes first, then the whole line. It follows the song (`ProgressionTimes`): other chords for up to 12 beats
