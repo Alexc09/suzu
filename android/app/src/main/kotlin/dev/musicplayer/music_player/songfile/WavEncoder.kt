@@ -91,6 +91,10 @@ class WavEncoder(
         fun fits(frames: Long, channels: Int, bits: SampleBits): Boolean =
             riffBytes(frames * channels * bits.bytes) <= MOST_RIFF_BYTES
 
+        /** The size of a WAV of [frames] frames. */
+        fun bytesFor(frames: Long, channels: Int, bits: SampleBits): Long =
+            RIFF_SIZE_END + riffBytes(frames * channels * bits.bytes)
+
         /** What the header gives as the file's size: all after that number, with the byte that makes the sound's bytes even. */
         private fun riffBytes(soundBytes: Long): Long = HEADER_BYTES - RIFF_SIZE_END + soundBytes + soundBytes % 2
 
