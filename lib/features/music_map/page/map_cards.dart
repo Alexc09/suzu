@@ -5,7 +5,11 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/map_colors.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../../../data/music_map/map_kind.dart';
+import '../map_kind_names.dart';
+import 'map_kind_look.dart';
 
 /// "208 of 631 songs are on the map so far. …", over the town while songs are missing on it.
 class MapNote extends StatelessWidget {
@@ -69,6 +73,12 @@ class MapNote extends StatelessWidget {
   }
 }
 
+const _barRadius = 20.0;
+const _barMinHeight = 64.0;
+const _barGap = 8.0;
+const _barButtonGap = 10.0;
+const _barButtonLines = 2;
+
 /// The glass bar under the town: what a tap does, and the button for a walk.
 class MapTownBar extends StatelessWidget {
   const MapTownBar({super.key, required this.onWalk});
@@ -76,12 +86,7 @@ class MapTownBar extends StatelessWidget {
   /// Null hides "Walk between neighbourhoods".
   final VoidCallback? onWalk;
 
-  static const _radius = 20.0;
   static const _padding = EdgeInsetsDirectional.fromSTEB(6, 10, 12, 12);
-  static const _minHeight = 64.0;
-  static const _iconGap = 8.0;
-  static const _buttonGap = 10.0;
-  static const _buttonLines = 2;
 
   @override
   Widget build(BuildContext context) {
@@ -89,9 +94,9 @@ class MapTownBar extends StatelessWidget {
     final colors = context.colors;
     return GlassPane(
       kind: GlassKind.undoCard,
-      radius: _radius,
+      radius: _barRadius,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _minHeight),
+        constraints: const BoxConstraints(minHeight: _barMinHeight),
         child: Padding(
           padding: _padding,
           child: Column(
@@ -102,7 +107,7 @@ class MapTownBar extends StatelessWidget {
               Row(
                 children: [
                   Icon(AppIcons.touchApp, color: colors.primary),
-                  const SizedBox(width: _iconGap),
+                  const SizedBox(width: _barGap),
                   Expanded(
                     child: Text(
                       l10n.mapTapHint,
@@ -112,13 +117,111 @@ class MapTownBar extends StatelessWidget {
                 ],
               ),
               if (onWalk != null) ...[
-                const SizedBox(height: _buttonGap),
+                const SizedBox(height: _barButtonGap),
                 PillButton(
                   label: l10n.mapWalkButton,
                   icon: AppIcons.directionsWalk,
                   style: PillButtonStyle.tonal,
-                  maxLines: _buttonLines,
+                  maxLines: _barButtonLines,
                   onPressed: onWalk,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The glass bar under an open neighbourhood: the way back, its name and its Play button.
+class MapInsideBar extends StatelessWidget {
+  const MapInsideBar({
+    super.key,
+    required this.kind,
+    required this.songCount,
+    required this.onClose,
+    required this.onPlay,
+  });
+
+  final MapKind kind;
+  final int songCount;
+  final VoidCallback onClose;
+
+  /// Null hides "Play Calm piano".
+  final VoidCallback? onPlay;
+
+  static const _padding = EdgeInsetsDirectional.fromSTEB(8, 10, 12, 12);
+  static const _nameGap = 2.0;
+  static const _badgeSize = 40.0;
+  static const _badgeIconSize = 22.0;
+  static const _playHeight = 52.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final name = mapKindName(l10n, kind);
+    final look = mapKindLook(l10n, kind);
+    return GlassPane(
+      kind: GlassKind.undoCard,
+      radius: _barRadius,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _barMinHeight),
+        child: Padding(
+          padding: _padding,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(AppIcons.arrowBack),
+                    color: colors.onSurface,
+                    tooltip: l10n.mapBackToTown,
+                    onPressed: onClose,
+                  ),
+                  const SizedBox(width: _barGap),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: context.appText.mapKindTitle.copyWith(color: colors.onSurface),
+                        ),
+                        const SizedBox(height: _nameGap),
+                        Text(
+                          l10n.mapListKindMeta(l10n.mapSongs(songCount), look.line),
+                          style: context.appText.mapNote.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: _barGap),
+                  SizedBox.square(
+                    dimension: _badgeSize,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: MapColors.of(context).neighbourhoods[kind.index].base,
+                      ),
+                      child: Icon(look.icon, size: _badgeIconSize, color: colors.surface, fill: 1),
+                    ),
+                  ),
+                ],
+              ),
+              if (onPlay != null) ...[
+                const SizedBox(height: _barButtonGap),
+                PillButton(
+                  label: l10n.mapListPlayKind(name),
+                  icon: AppIcons.playArrow,
+                  isIconFilled: true,
+                  height: _playHeight,
+                  maxLines: _barButtonLines,
+                  onPressed: onPlay,
                 ),
               ],
             ],

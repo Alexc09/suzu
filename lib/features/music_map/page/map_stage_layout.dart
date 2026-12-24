@@ -17,22 +17,28 @@ const _smallestBarRoom = 150.0;
 /// Sideways: the note and the bar stand in a column beside the town.
 const _columnWidth = 320.0;
 
-enum MapStagePart { grass, town, birds, note, bar }
+enum MapStagePart { grass, town, inside, birds, note, bar, insideBar }
 
 /// Places the parts of the map's page. The town gets the room between the note at the top and the
 /// bar at the bottom, whose heights follow the text size, but at least [minTownHeight]: with less
 /// room the stage grows higher than its own minimum height, and its scroll view scrolls.
+///
+/// An open neighbourhood has a box of its own, with room for its own bar. The town keeps its box
+/// meanwhile, so that it does not change behind it; the stage is as high as [isOpen] needs.
 class MapStageLayout extends SlottedMultiChildRenderObjectWidget<MapStagePart, RenderBox> {
   const MapStageLayout({
     super.key,
     required this.isSideways,
     required this.minTownHeight,
     required this.bottomPadding,
+    required this.isOpen,
     required this.grass,
     required this.town,
+    required this.inside,
     required this.birds,
     required this.note,
     required this.bar,
+    required this.insideBar,
   });
 
   final bool isSideways;
@@ -41,12 +47,19 @@ class MapStageLayout extends SlottedMultiChildRenderObjectWidget<MapStagePart, R
   /// The mini player and the tabs, which lie over the stage.
   final double bottomPadding;
 
+  /// Whether a neighbourhood is open.
+  final bool isOpen;
+
   /// [grass] and [birds] cover the whole stage.
   final Widget grass;
   final Widget town;
+
+  /// The open neighbourhood; null with [insideBar].
+  final Widget? inside;
   final Widget? birds;
   final Widget? note;
   final Widget bar;
+  final Widget? insideBar;
 
   @override
   Iterable<MapStagePart> get slots => MapStagePart.values;
@@ -55,38 +68,43 @@ class MapStageLayout extends SlottedMultiChildRenderObjectWidget<MapStagePart, R
   Widget? childForSlot(MapStagePart slot) => switch (slot) {
     MapStagePart.grass => grass,
     MapStagePart.town => town,
+    MapStagePart.inside => inside,
     MapStagePart.birds => birds,
     MapStagePart.note => note,
     MapStagePart.bar => bar,
+    MapStagePart.insideBar => insideBar,
   };
 
   @override
   SlottedContainerRenderObjectMixin<MapStagePart, RenderBox> createRenderObject(
     BuildContext context,
-  ) => RenderMapStage(isSideways, minTownHeight, bottomPadding);
+  ) => RenderMapStage(isSideways, minTownHeight, bottomPadding, isOpen);
 
   @override
   void updateRenderObject(BuildContext context, RenderMapStage renderObject) =>
-      renderObject.update(isSideways, minTownHeight, bottomPadding);
+      renderObject.update(isSideways, minTownHeight, bottomPadding, isOpen);
 }
 
 class RenderMapStage extends RenderBox
     with SlottedContainerRenderObjectMixin<MapStagePart, RenderBox> {
-  RenderMapStage(this._isSideways, this._minTownHeight, this._bottomPadding);
+  RenderMapStage(this._isSideways, this._minTownHeight, this._bottomPadding, this._isOpen);
 
   bool _isSideways;
   double _minTownHeight;
   double _bottomPadding;
+  bool _isOpen;
 
-  void update(bool isSideways, double minTownHeight, double bottomPadding) {
+  void update(bool isSideways, double minTownHeight, double bottomPadding, bool isOpen) {
     if (isSideways == _isSideways &&
         minTownHeight == _minTownHeight &&
-        bottomPadding == _bottomPadding) {
+        bottomPadding == _bottomPadding &&
+        isOpen == _isOpen) {
       return;
     }
     _isSideways = isSideways;
     _minTownHeight = minTownHeight;
     _bottomPadding = bottomPadding;
+    _isOpen = isOpen;
     markNeedsLayout();
   }
 
@@ -104,34 +122,48 @@ class RenderMapStage extends RenderBox
     final cardLeft = width - _side - cardWidth;
     final card = BoxConstraints.tightFor(width: cardWidth);
     final note = childForSlot(MapStagePart.note)?..layout(card, parentUsesSize: true);
-    final bar = childForSlot(MapStagePart.bar)!..layout(card, parentUsesSize: true);
     final noteBottom = note == null ? null : _noteTop + note.size.height;
     if (note != null) _place(note, Offset(cardLeft, _noteTop));
 
-    final Rect townBox;
-    final double height;
-    if (_isSideways) {
-      final barTop = noteBottom == null ? _noteTop : noteBottom + _townUnderNote;
-      _place(bar, Offset(cardLeft, barTop));
-      final underTown = _bottomPadding + _townAboveBar;
-      height = [
-        constraints.minHeight,
-        _townTop + _minTownHeight + underTown,
-        barTop + bar.size.height + _barBottom + _bottomPadding,
-      ].reduce(math.max);
-      townBox = Rect.fromLTRB(0, _townTop, cardLeft - _side, height - underTown);
-    } else {
+    /// Places [bar] and gives the box beside or over it, and the height the stage needs for both.
+    ({Rect box, double height}) placeOver(RenderBox bar) {
+      bar.layout(card, parentUsesSize: true);
+      if (_isSideways) {
+        final barTop = noteBottom == null ? _noteTop : noteBottom + _townUnderNote;
+        _place(bar, Offset(cardLeft, barTop));
+        final underTown = _bottomPadding + _townAboveBar;
+        final height = [
+          constraints.minHeight,
+          _townTop + _minTownHeight + underTown,
+          barTop + bar.size.height + _barBottom + _bottomPadding,
+        ].reduce(math.max);
+        return (
+          box: Rect.fromLTRB(0, _townTop, cardLeft - _side, height - underTown),
+          height: height,
+        );
+      }
       final top = noteBottom == null ? _townTop : noteBottom + _townUnderNote;
       final barRoom = bar.size.height + _barBottom + _bottomPadding;
       final underTown = math.max(barRoom, _smallestBarRoom) + _townAboveBar;
-      height = math.max(constraints.minHeight, top + _minTownHeight + underTown);
+      final height = math.max(constraints.minHeight, top + _minTownHeight + underTown);
       _place(bar, Offset(cardLeft, height - barRoom));
-      townBox = Rect.fromLTRB(0, top, width, height - underTown);
+      return (box: Rect.fromLTRB(0, top, width, height - underTown), height: height);
     }
 
+    void fill(RenderBox part, Rect box) {
+      part.layout(BoxConstraints.tight(box.size));
+      _place(part, box.topLeft);
+    }
+
+    final town = placeOver(childForSlot(MapStagePart.bar)!);
+    fill(childForSlot(MapStagePart.town)!, town.box);
+    var height = town.height;
+    if (childForSlot(MapStagePart.insideBar) case final insideBar?) {
+      final inside = placeOver(insideBar);
+      fill(childForSlot(MapStagePart.inside)!, inside.box);
+      if (_isOpen) height = inside.height;
+    }
     size = constraints.constrain(Size(width, height));
-    final town = childForSlot(MapStagePart.town)!..layout(BoxConstraints.tight(townBox.size));
-    _place(town, townBox.topLeft);
     childForSlot(MapStagePart.grass)!.layout(BoxConstraints.tight(size));
     childForSlot(MapStagePart.birds)?.layout(BoxConstraints.tight(size));
   }

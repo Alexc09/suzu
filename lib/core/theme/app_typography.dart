@@ -111,6 +111,8 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     required this.tempoNumber,
     required this.mapSignName,
     required this.mapSignSongs,
+    required this.mapInsideSign,
+    required this.mapKindTitle,
     required this.mapHint,
     required this.mapNote,
   });
@@ -145,6 +147,8 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     tempoNumber: _display(32, 32, FontWeight.w700),
     mapSignName: _display(12.5, 15, AppFontWeights.semiBoldPlus),
     mapSignSongs: _body(11, 13.75, FontWeight.w500),
+    mapInsideSign: _display(13, 16.25, AppFontWeights.semiBoldPlus),
+    mapKindTitle: _display(17, 21.25, AppFontWeights.semiBoldPlus),
     mapHint: _display(15, 19.5, FontWeight.w600),
     mapNote: _body(13, 18.2, FontWeight.w400),
   );
@@ -226,6 +230,12 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// Roboto Flex 500, 11 / 13.75.
   final TextStyle mapSignName;
   final TextStyle mapSignSongs;
+
+  /// Music map, the sign of the open neighbourhood: Figtree 650, 13 / 16.25.
+  final TextStyle mapInsideSign;
+
+  /// Music map, the open neighbourhood's name in the bar: Figtree 650, 17 / 21.25.
+  final TextStyle mapKindTitle;
 
   /// The bar under the town ("Tap a neighbourhood to visit it"): Figtree 600, 15 / 19.5.
   final TextStyle mapHint;

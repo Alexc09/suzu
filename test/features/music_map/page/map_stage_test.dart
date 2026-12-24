@@ -40,7 +40,6 @@ void main() {
   Future<void> pumpStage(
     WidgetTester tester,
     MusicMap map, {
-    ValueChanged<MapKind>? onVisit,
     VoidCallback? onWalk,
     bool hasListButton = false,
     double textScale = 1,
@@ -49,12 +48,7 @@ void main() {
   }) => tester.pumpWidget(
     themedApp(
       RepaintBoundary(
-        child: MapStage(
-          map: map,
-          onVisit: onVisit ?? (_) {},
-          onWalk: onWalk,
-          hasListButton: hasListButton,
-        ),
+        child: MapStage(map: map, onWalk: onWalk, hasListButton: hasListButton),
       ),
       textScale: textScale,
       disableAnimations: disableAnimations,
@@ -67,7 +61,19 @@ void main() {
   ) async {
     usePhoneWindow(tester);
     final visited = <MapKind>[];
-    await pumpStage(tester, _map(madeUpCounts), onVisit: visited.add);
+    await tester.pumpWidget(
+      themedApp(
+        SizedBox(
+          height: 500,
+          child: TownView(
+            map: _map(madeUpCounts),
+            label: 'the town',
+            time: null,
+            onVisit: visited.add,
+          ),
+        ),
+      ),
+    );
     final townAt = tester.getTopLeft(find.byType(TownView));
     final scene = _painter<TownPainter>(tester).scene;
     final signs = _painter<TownSignsPainter>(tester).signs;

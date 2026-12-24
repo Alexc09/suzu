@@ -10758,6 +10758,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapKindLoudRock => 'Loud rock';
 
   @override
+  String get mapKindLineCalmPiano => 'Slow, quiet pieces, mostly piano';
+
+  @override
+  String get mapKindLineStringsAndOrchestra => 'Classical pieces with strings and orchestra';
+
+  @override
+  String get mapKindLineFilmAndGame => 'Soundtracks from films, series and games';
+
+  @override
+  String get mapKindLineAmbientAndDrifting => 'Soft electronic sound without a strong beat';
+
+  @override
+  String get mapKindLineSoftBallads => 'Slow songs with singing';
+
+  @override
+  String get mapKindLineJazzAndAcoustic => 'Jazz, folk and other music on real instruments';
+
+  @override
+  String get mapKindLineBrightPop => 'Lively, cheerful songs';
+
+  @override
+  String get mapKindLineDanceBeats => 'Electronic music and hip hop with a steady beat';
+
+  @override
+  String get mapKindLineLoudRock => 'Guitars, drums and strong voices';
+
+  @override
   String mapKindPlayingFrom(String kind) {
     return 'Music map · $kind';
   }
@@ -10870,5 +10897,26 @@ class AppLocalizationsEn extends AppLocalizations {
     final String countString = countNumberFormat.format(count);
 
     return 'And $countString more: show all songs as a list';
+  }
+
+  @override
+  String mapListKindMeta(String songs, String line) {
+    return '$songs · $line';
+  }
+
+  @override
+  String mapListPlayKind(String kind) {
+    return 'Play $kind';
+  }
+
+  @override
+  String get mapBackToTown => 'Back to the whole town';
+
+  @override
+  String get mapBackInTown => 'Back in the whole town';
+
+  @override
+  String mapInsideLabel(String kind, String songs) {
+    return '$kind: $songs, most played first';
   }
 }

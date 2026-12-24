@@ -30,7 +30,7 @@ const _longestFrame = Duration(milliseconds: 50);
 /// Inside a neighbourhood of the music map: its most played songs as round covers that float on a
 /// patch of ground, and "and N more" for the rest. A cover can be dragged, and the others make
 /// room; a drag never counts as a tap. It fills the room it gets. It plays nothing itself: it only
-/// calls [onSongTap] and [onMoreTap].
+/// calls [onSongTap], [onMoreTap] and [onGroundTap].
 class InsideView extends StatefulWidget {
   const InsideView({
     super.key,
@@ -39,6 +39,7 @@ class InsideView extends StatefulWidget {
     required this.colors,
     required this.onSongTap,
     required this.onMoreTap,
+    this.onGroundTap,
     this.currentSongId,
     this.isPlaying = true,
     this.sign,
@@ -56,10 +57,15 @@ class InsideView extends StatefulWidget {
   /// Fixed for each neighbourhood, so that it always looks the same (`stableHash` of its name).
   final int seed;
   final InsideColors colors;
-  final ValueChanged<InsideSong> onSongTap;
+
+  /// Null: a cover only says which song it is.
+  final ValueChanged<InsideSong>? onSongTap;
 
   /// Null: "and N more" only says how many there are.
   final VoidCallback? onMoreTap;
+
+  /// A tap beside the covers. Never the end of a drag, nor a second finger during one.
+  final VoidCallback? onGroundTap;
 
   /// The neighbourhood's name sign, at the top of the ground, and the room kept for it.
   final Widget? sign;
@@ -176,6 +182,10 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
     if (tapped != null) _tap(tapped);
   }
 
+  void _onGroundTap() {
+    if (!_motion.isHeld) widget.onGroundTap?.call();
+  }
+
   void _onCancel() {
     _motion.release(cancelled: true);
     _syncDragged();
@@ -288,13 +298,13 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
   }
 
   void _tap(int index) =>
-      index < _shown.length ? widget.onSongTap(_shown[index]) : widget.onMoreTap?.call();
+      index < _shown.length ? widget.onSongTap?.call(_shown[index]) : widget.onMoreTap?.call();
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       _prepare(context, constraints.biggest);
-      return Stack(
+      final view = Stack(
         clipBehavior: Clip.none,
         fit: StackFit.expand,
         children: [
@@ -335,6 +345,12 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
           ),
         ],
       );
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: _onGroundTap,
+        child: view,
+      );
     },
   );
 
@@ -350,8 +366,10 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
         RoundButton(
           key: ValueKey(song.id),
           order: i,
-          label: l10n.mapPlaySong(song.title, song.artist),
-          onTap: () => _tap(i),
+          label: widget.onSongTap == null
+              ? '${song.title}, ${song.artist}'
+              : l10n.mapPlaySong(song.title, song.artist),
+          onTap: widget.onSongTap == null ? null : () => _tap(i),
           child: RingedCover(
             song: song,
             diameter: _motion.diameterOf(i),

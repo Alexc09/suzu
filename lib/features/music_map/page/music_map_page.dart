@@ -30,10 +30,24 @@ Route<void> musicMapRoute() => MaterialPageRoute<void>(
 
 /// "Music map": the user's songs as a little town.
 class MusicMapPage extends ConsumerWidget {
-  const MusicMapPage({super.key, this.onVisit, this.onWalk, this.onShowList});
+  const MusicMapPage({
+    super.key,
+    this.onPlaySong,
+    this.onPlayKind,
+    this.onShowKindList,
+    this.onWalk,
+    this.onShowList,
+  });
 
-  /// Opens a neighbourhood. Null: a tap does nothing.
-  final ValueChanged<MapKind>? onVisit;
+  /// A tap on a song of the open neighbourhood, with the song's id. Null: its cover only says which
+  /// song it is.
+  final void Function(MapKind kind, int songId)? onPlaySong;
+
+  /// Null hides the open neighbourhood's Play button.
+  final ValueChanged<MapKind>? onPlayKind;
+
+  /// "and N more" in the open neighbourhood. Null: it only says how many there are.
+  final ValueChanged<MapKind>? onShowKindList;
 
   /// Null hides "Walk between neighbourhoods".
   final VoidCallback? onWalk;
@@ -52,7 +66,9 @@ class MusicMapPage extends ConsumerWidget {
         l10n,
         MapStage(
           map: map,
-          onVisit: onVisit ?? (_) {},
+          onPlaySong: onPlaySong,
+          onPlayKind: onPlayKind,
+          onShowKindList: onShowKindList,
           onWalk: onWalk,
           hasListButton: onShowList != null,
         ),
