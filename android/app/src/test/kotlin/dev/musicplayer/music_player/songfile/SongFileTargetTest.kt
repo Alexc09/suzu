@@ -120,6 +120,17 @@ class SongFileTargetTest {
     }
 
     @Test
+    fun aFolderAppThatReplacesFilesGetsNoChanceTo() {
+        val folder = pickedFolder().apply { replacesOnRename = true }
+        assertEquals(
+            SongFileProblem.NAME_TAKEN,
+            problemOf { saveInto(isPicked = true) { folder.addFile(NAME, otherSong) } },
+        )
+        assertEquals(setOf(NAME), folder.filesOnStorage().keys)
+        assertArrayEquals(otherSong, folder.filesOnStorage()[NAME])
+    }
+
+    @Test
     fun aCardTakenOutWhileCopyingIsClearedOnceItIsBack() {
         val folder = pickedFolder()
         val problem = problemOf {

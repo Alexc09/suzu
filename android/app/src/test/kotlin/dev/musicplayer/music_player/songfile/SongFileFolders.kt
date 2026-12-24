@@ -193,6 +193,9 @@ class FakePickedFolder : ContentProvider(), TestFolder {
     var canRename = true
     var canDelete = true
 
+    /** A folder app that replaces a file of the same name instead of adding a number. */
+    var replacesOnRename = false
+
     override fun onCreate(): Boolean {
         folder = File.createTempFile("picked", "").apply { delete(); mkdirs() }
         return true
@@ -244,7 +247,8 @@ class FakePickedFolder : ContentProvider(), TestFolder {
                 addressOf(uri, name)
             }
             "android:renameDocument" -> {
-                val name = freeNameFor(extras)
+                val wanted = extras.getString(Document.COLUMN_DISPLAY_NAME)!!
+                val name = if (replacesOnRename) wanted else freeNameFor(extras)
                 check(fileOf(uri).renameTo(folder.resolve(name)))
                 addressOf(uri, name)
             }
