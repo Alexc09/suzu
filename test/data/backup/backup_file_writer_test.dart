@@ -448,6 +448,16 @@ void main() {
     expect(running.existsSync(), isTrue);
     expect(other.existsSync(), isTrue);
   });
+
+  test('a backup first deletes the files of one that Android ended', () async {
+    final phone = await _oldPhone();
+    final ended = Directory('${phone.temporaryFolder.path}/library-backup-${pid + 1}-abc')
+      ..createSync();
+
+    await phone.service.backUpNow();
+
+    expect(ended.existsSync(), isFalse);
+  });
 }
 
 int? _firstDifference(List<int> a, List<int> b) {

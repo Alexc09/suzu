@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/background_backup.dart';
+import 'package:music_player/app/wiring/auto_backup.dart';
 import 'package:music_player/core/clock.dart' as core;
 import 'package:music_player/data/backup/backup_providers.dart';
 import 'package:music_player/data/backup/backup_zip.dart';
@@ -163,6 +164,20 @@ void main() {
       expect(phone.fileNames, ['backup-2026-12-06-0930.zip', 'backup-2026-12-08-0900.zip']);
     },
   );
+
+  test('the app’s start deletes the files of an ended backup, also when none is due', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final off = _Phone(isAutomatic: false);
+    addTearDown(off.db.close);
+    final ended = Directory('${off.temporaryFolder.path}/library-backup-${pid + 1}-abc')
+      ..createSync();
+
+    off.container().read(autoBackupRunnerProvider);
+    await pumpEventQueue();
+
+    expect(ended.existsSync(), isFalse);
+    expect(off.fileNames, isEmpty);
+  });
 
   test('a folder that is gone is reported and shows as a failed backup', () async {
     phone.folder.unavailableFolders.add(_folderUri);
