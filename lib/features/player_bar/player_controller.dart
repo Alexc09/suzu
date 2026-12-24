@@ -344,7 +344,8 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
   /// [isWholeLibrary] says the list holds every song (kept for the Shuffle sheet's note).
   ///
   /// Songs the user adds while the order is worked out come along. When another list was asked
-  /// for meanwhile, that one plays, and this does nothing and returns false.
+  /// for meanwhile, that one plays, and this does nothing and returns false. [addedSince] is the
+  /// [AddedMeanwhile.mark] of the user's tap, for a caller that read something first.
   Future<bool> playShuffled(
     List<int> songIds, {
     required String listName,
@@ -353,8 +354,9 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     ListSource source = ListSource.other,
     int? listId,
     String? listKey,
+    int? addedSince,
   }) async {
-    final since = addedMeanwhile.mark;
+    final since = addedSince ?? addedMeanwhile.mark;
     final songs = await _songsToPlay(songIds);
     final listIds = [for (final song in songs) song.id];
     final request = ++_listRequestCount;
@@ -433,11 +435,14 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
   }
 
   /// Plays every library song in a [kind] shuffled order, as [listName] (the whole library's
-  /// name). Does nothing and returns false for an empty library, or as in [playShuffled].
+  /// name). Does nothing and returns false for an empty library, or as in [playShuffled], which
+  /// also explains [addedSince].
   Future<bool> playWholeLibraryShuffled({
     required String listName,
     required ShuffleKind kind,
+    int? addedSince,
   }) async {
+    final since = addedSince ?? addedMeanwhile.mark;
     final library = await _librarySongs();
     if (library.isEmpty) return false;
     return playShuffled(
@@ -445,6 +450,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
       listName: listName,
       kind: kind,
       isWholeLibrary: true,
+      addedSince: since,
     );
   }
 
@@ -687,7 +693,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     final playerState = await player.getState();
     if (_isListReplaced(request)) return false;
     if (!playerState.hasQueue || playerState.currentSongId == null) {
-      return playWholeLibraryShuffled(listName: listName, kind: kind);
+      return playWholeLibraryShuffled(listName: listName, kind: kind, addedSince: since);
     }
     ShufflePart othersThan(PlayerState now) => ShufflePart(
       firstIndex: now.currentIndex + 1,
