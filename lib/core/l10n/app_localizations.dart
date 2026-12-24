@@ -14924,6 +14924,24 @@ abstract class AppLocalizations {
   /// **'Walk between neighbourhoods'**
   String get mapWalkButton;
 
+  /// Under the town after mapWalkButton, while the finger draws a walk over the town.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw from one neighbourhood to the next. You can go back to one.'**
+  String get mapDrawHint;
+
+  /// Button under mapDrawHint: opens the sheet of mapWalkIntro, for a walk without drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from a list'**
+  String get mapDrawChooseFromList;
+
+  /// In place of mapDrawHint, after a line that went through none or one.
+  ///
+  /// In en, this message translates to:
+  /// **'Go through at least two neighbourhoods'**
+  String get mapDrawTooFewStops;
+
   /// Sheet of mapWalkButton, under its title.
   ///
   /// In en, this message translates to:

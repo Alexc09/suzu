@@ -17,6 +17,7 @@ import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/features/music_map/map_kind_names.dart';
 import 'package:music_player/features/music_map/music_map_host.dart';
 import 'package:music_player/features/music_map/music_map_provider.dart';
+import 'package:music_player/features/music_map/draw/walk_drawing_touch.dart';
 import 'package:music_player/features/music_map/page/map_cards.dart';
 import 'package:music_player/features/music_map/page/map_stage.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
@@ -63,7 +64,7 @@ void main() {
     double textScale = 1,
     Brightness brightness = Brightness.light,
     bool isAiEnabled = true,
-    VoidCallback? onWalk,
+    VoidCallback? onChooseFromList,
     VoidCallback? onShowList,
     List<Override> overrides = const [],
   }) async {
@@ -83,7 +84,7 @@ void main() {
         ],
         child: RepaintBoundary(
           child: themedApp(
-            MusicMapPage(onWalk: onWalk, onShowList: onShowList),
+            MusicMapPage(onChooseFromList: onChooseFromList, onShowList: onShowList),
             textScale: textScale,
             brightness: brightness,
           ),
@@ -215,16 +216,22 @@ void main() {
   });
 
   group('buttons', () {
-    testWidgets('list and walk show only when they lead somewhere', (tester) async {
+    testWidgets('both ways to a list show only when they lead somewhere', (tester) async {
       await pumpPage(tester);
       expect(find.byTooltip(_l10n.mapShowAsList), findsNothing);
-      expect(find.text(_l10n.mapWalkButton), findsNothing);
+      expect(find.text(_l10n.mapDrawChooseFromList), findsNothing);
       await tester.pumpWidget(const SizedBox());
 
       final taps = <String>[];
-      await pumpPage(tester, onWalk: () => taps.add('walk'), onShowList: () => taps.add('list'));
+      await pumpPage(
+        tester,
+        onChooseFromList: () => taps.add('walk'),
+        onShowList: () => taps.add('list'),
+      );
       await tester.tap(find.byTooltip(_l10n.mapShowAsList));
       await tester.tap(find.text(_l10n.mapWalkButton));
+      await tester.pump();
+      await tester.tap(find.text(_l10n.mapDrawChooseFromList));
       expect(taps, ['list', 'walk']);
     });
   });
@@ -260,6 +267,7 @@ void main() {
           _l10n.mapTownLabel(_l10n.mapSongs(599)),
           ...kinds.map(button),
           _l10n.mapTapHint,
+          _l10n.mapWalkButton,
         ],
       );
       for (final kind in kinds) {
@@ -288,13 +296,12 @@ void main() {
       ('800x360-200', const Size(800, 360), 2.0),
     ]) {
       testWidgets('$name: nothing covers the town, and all of it can be reached', (tester) async {
-        var walks = 0;
         await pumpPage(
           tester,
           size: size,
           textScale: scale,
           load: () => _map(madeUpCounts, notYet: 423),
-          onWalk: () => walks++,
+          onChooseFromList: () {},
         );
         await savePicture(tester, 'page-$name');
         final town = tester.getRect(find.byType(TownView));
@@ -330,7 +337,8 @@ void main() {
         await tester.ensureVisible(find.text(_l10n.mapWalkButton));
         await tester.pump(const Duration(seconds: 1));
         await tester.tap(find.text(_l10n.mapWalkButton));
-        expect(walks, 1);
+        await tester.pump();
+        expect(find.byType(WalkDrawingTouch), findsOneWidget);
       });
     }
 

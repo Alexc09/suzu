@@ -17,7 +17,7 @@ class MusicMapPage extends StatelessWidget {
     this.onPlaySong,
     this.onPlayKind,
     this.onShowKindList,
-    this.onWalk,
+    this.onChooseFromList,
     this.onShowNotYet,
     this.onShowList,
   });
@@ -36,8 +36,8 @@ class MusicMapPage extends StatelessWidget {
   /// "and N more" in the open neighbourhood. Null: it only says how many there are.
   final ValueChanged<MapKind>? onShowKindList;
 
-  /// Null hides "Walk between neighbourhoods".
-  final VoidCallback? onWalk;
+  /// "Choose from a list" while a walk is drawn. Null hides it.
+  final VoidCallback? onChooseFromList;
 
   /// A tap on the note about songs that are not on the map yet. Null: the note is only text.
   final VoidCallback? onShowNotYet;
@@ -64,7 +64,7 @@ class MusicMapPage extends StatelessWidget {
           onPlayKind: onPlayKind,
           onShowKindList: onShowKindList,
           onShowNotYet: onShowNotYet,
-          onWalk: onWalk,
+          onChooseFromList: onChooseFromList,
           hasListButton: onShowList != null,
         ),
       ),

@@ -395,6 +395,8 @@ void main() {
   /// Classical, Pop, then Classical again, with the sheet.
   Future<void> makeWalk(WidgetTester tester) async {
     await tester.tap(find.text(_l10n.mapWalkButton).hitTestable());
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text(_l10n.mapDrawChooseFromList).hitTestable());
     await settle(tester);
     for (final kind in ['Classical', 'Pop', 'Classical']) {
       final tile = find.bySemanticsLabel(RegExp('^Add $kind'));

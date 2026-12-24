@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math' as math;
 import 'dart:ui' show Offset;
 
@@ -58,9 +59,14 @@ class WalkLine {
   final MusicMapTuning _tuning;
   List<Offset> _points = [];
   List<MapKind> _stops = [];
+  List<int> _stopStarts = [];
 
-  List<Offset> get points => List.unmodifiable(_points);
+  // Views, not copies: the points are read on every frame while the finger moves.
+  List<Offset> get points => UnmodifiableListView(_points);
   List<MapKind> get stops => List.unmodifiable(_stops);
+
+  /// For each stop the place in [points] of the point that reached it.
+  List<int> get stopStarts => UnmodifiableListView(_stopStarts);
 
   /// The finger is at [point], in the town's coordinates. False when that is too near the last point
   /// to count.
@@ -73,6 +79,9 @@ class WalkLine {
       mostStops: _tuning.mostWalkStops,
       before: _stops,
     );
+    while (_stopStarts.length < _stops.length) {
+      _stopStarts.add(_points.length);
+    }
     _points.add(point);
     if (_points.length >= _tuning.walkLinePoints) _dropEverySecond();
     return true;
@@ -85,5 +94,7 @@ class WalkLine {
       for (final (i, point) in _points.indexed)
         if ((newest - i).isEven) point,
     ];
+    // A stop at a dropped point starts at the next one that is left.
+    _stopStarts = [for (final start in _stopStarts) _points.length - 1 - (newest - start) ~/ 2];
   }
 }

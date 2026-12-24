@@ -42,7 +42,6 @@ void main() {
   Future<void> pumpStage(
     WidgetTester tester,
     MusicMap map, {
-    VoidCallback? onWalk,
     bool hasListButton = false,
     double textScale = 1,
     bool disableAnimations = false,
@@ -51,7 +50,7 @@ void main() {
     themedApp(
       RepaintBoundary(
         child: ProviderScope(
-          child: MapStage(map: map, onWalk: onWalk, hasListButton: hasListButton),
+          child: MapStage(map: map, onChooseFromList: null, hasListButton: hasListButton),
         ),
       ),
       textScale: textScale,
@@ -200,17 +199,13 @@ void main() {
     expect(await after(true), greaterThan(ran));
   });
 
-  testWidgets('the walk button needs its step and two neighbourhoods', (tester) async {
+  testWidgets('the walk button needs two neighbourhoods', (tester) async {
     usePhoneWindow(tester);
-    var walks = 0;
     final button = find.text(AppLocalizationsEn().mapWalkButton);
-    await pumpStage(tester, _map(madeUpCounts));
+    await pumpStage(tester, _map(const [5]));
     expect(button, findsNothing);
-    await pumpStage(tester, _map(const [5]), onWalk: () => walks++);
-    expect(button, findsNothing);
-    await pumpStage(tester, _map(const [5, 1]), onWalk: () => walks++);
-    await tester.tap(button);
-    expect(walks, 1);
+    await pumpStage(tester, _map(const [5, 1]));
+    expect(button, findsOneWidget);
   });
 
   for (final brightness in Brightness.values) {

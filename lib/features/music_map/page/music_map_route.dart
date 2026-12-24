@@ -38,7 +38,7 @@ class _MusicMap extends ConsumerWidget {
     ref.read(musicMapHostProvider).playKind(kind, songIds);
   }
 
-  static Future<void> _makeWalk(BuildContext context, WidgetRef ref) async {
+  static Future<void> _chooseWalk(BuildContext context, WidgetRef ref) async {
     final map = ref.read(musicMapProvider).value;
     if (map == null) return;
     final stops = await showMapWalkSheet(context, map);
@@ -56,7 +56,7 @@ class _MusicMap extends ConsumerWidget {
     onPlaySong: ref.read(musicMapHostProvider).playSong,
     onPlayKind: (kind) => _playKind(ref, kind),
     onShowKindList: (kind) => _showList(context, openAt: MapListKind(kind)),
-    onWalk: () => _makeWalk(context, ref),
+    onChooseFromList: () => _chooseWalk(context, ref),
     onShowNotYet: () => _showList(context, openAt: const MapListNotYet()),
     onShowList: () => _showList(context),
   );

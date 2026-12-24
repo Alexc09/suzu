@@ -108,7 +108,7 @@ class VisitedMap {
                           onPlaySong: (kind, id) => taps.add('song ${kind.name} $id'),
                           onPlayKind: (kind) => taps.add('play ${kind.name}'),
                           onShowKindList: (kind) => taps.add('list ${kind.name}'),
-                          onWalk: () => taps.add('walk'),
+                          onChooseFromList: () => taps.add('choose'),
                           onShowList: () => taps.add('list'),
                         )
                       : const MusicMapPage(),

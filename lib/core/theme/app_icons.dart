@@ -127,6 +127,11 @@ abstract final class AppIcons {
   static const IconData handshake = IconData(0xebcb, fontFamily: fontFamily); // handshake
   static const IconData headphones = IconData(0xf01f, fontFamily: fontFamily); // headphones
   static const IconData help = IconData(0xe8fd, fontFamily: fontFamily); // help
+  static const IconData formatListBulleted = IconData(
+    0xe241,
+    fontFamily: fontFamily,
+  ); // format_list_bulleted
+  static const IconData gesture = IconData(0xe155, fontFamily: fontFamily); // gesture
   static const IconData hideImage = IconData(0xf022, fontFamily: fontFamily); // hide_image
   static const IconData history = IconData(0xe8b3, fontFamily: fontFamily); // history
   static const IconData home = IconData(0xe9b2, fontFamily: fontFamily); // home

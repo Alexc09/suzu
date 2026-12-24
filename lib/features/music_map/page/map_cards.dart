@@ -92,50 +92,73 @@ class MapTownBar extends StatelessWidget {
   /// Null hides "Walk between neighbourhoods".
   final VoidCallback? onWalk;
 
-  static const _padding = EdgeInsetsDirectional.fromSTEB(6, 10, 12, 12);
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    return GlassPane(
-      kind: GlassKind.undoCard,
-      radius: _barRadius,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _barMinHeight),
-        child: Padding(
-          padding: _padding,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(AppIcons.touchApp, color: colors.primary),
-                  const SizedBox(width: _barGap),
-                  Expanded(
-                    child: Text(
-                      l10n.mapTapHint,
-                      style: context.appText.mapHint.copyWith(color: colors.onSurface),
-                    ),
-                  ),
-                ],
-              ),
-              if (onWalk != null) ...[
-                const SizedBox(height: _barButtonGap),
-                PillButton(
-                  label: l10n.mapWalkButton,
-                  icon: AppIcons.directionsWalk,
-                  style: PillButtonStyle.tonal,
-                  maxLines: _barButtonLines,
-                  onPressed: onWalk,
-                ),
-              ],
-            ],
+    return MapBarPane(
+      children: [
+        MapBarHint(icon: AppIcons.touchApp, text: l10n.mapTapHint),
+        if (onWalk != null) ...[
+          const SizedBox(height: _barButtonGap),
+          PillButton(
+            label: l10n.mapWalkButton,
+            icon: AppIcons.directionsWalk,
+            style: PillButtonStyle.tonal,
+            maxLines: _barButtonLines,
+            onPressed: onWalk,
           ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The glass of a bar under the whole town, with its parts under each other.
+class MapBarPane extends StatelessWidget {
+  const MapBarPane({super.key, required this.children});
+
+  final List<Widget> children;
+
+  static const _padding = EdgeInsetsDirectional.fromSTEB(6, 10, 12, 12);
+
+  @override
+  Widget build(BuildContext context) => GlassPane(
+    kind: GlassKind.undoCard,
+    radius: _barRadius,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _barMinHeight),
+      child: Padding(
+        padding: _padding,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
         ),
       ),
+    ),
+  );
+}
+
+/// The first line of a [MapBarPane]: what the finger can do now.
+class MapBarHint extends StatelessWidget {
+  const MapBarHint({super.key, required this.icon, required this.text, this.isWarning = false});
+
+  final IconData icon;
+  final String text;
+  final bool isWarning;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      children: [
+        Icon(icon, color: isWarning ? colors.error : colors.primary),
+        const SizedBox(width: _barGap),
+        Expanded(
+          child: Text(text, style: context.appText.mapHint.copyWith(color: colors.onSurface)),
+        ),
+      ],
     );
   }
 }

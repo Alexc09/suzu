@@ -34,10 +34,13 @@ class MapWalkViewModel extends Notifier<MapWalkState> {
   /// Shows [walk] in place of the one before. That one can't come back.
   void set(MapWalk walk) => state = MapWalkState(walk: walk);
 
-  /// Shows the walk over [stops] of [map]. Nothing happens when fewer than two have songs.
-  void start(List<MapKind> stops, MusicMap map) {
+  /// Shows the walk over [stops] of [map]. False, and nothing happens, when fewer than two have
+  /// songs.
+  bool start(List<MapKind> stops, MusicMap map) {
     final walk = buildMapWalk(stops, map.songIdsByKind, ref.read(tuningProvider).musicMap);
-    if (walk != null) set(walk);
+    if (walk == null) return false;
+    set(walk);
+    return true;
   }
 
   /// Shows the walk that is playing, saved as [listKey], on [map]. When it can't be shown any more,

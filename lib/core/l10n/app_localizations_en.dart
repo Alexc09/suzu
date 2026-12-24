@@ -10905,6 +10905,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapWalkButton => 'Walk between neighbourhoods';
 
   @override
+  String get mapDrawHint => 'Draw from one neighbourhood to the next. You can go back to one.';
+
+  @override
+  String get mapDrawChooseFromList => 'Choose from a list';
+
+  @override
+  String get mapDrawTooFewStops => 'Go through at least two neighbourhoods';
+
+  @override
   String get mapWalkIntro =>
       'Tap neighbourhoods in the order you want to visit. You can go back to one later.';
 

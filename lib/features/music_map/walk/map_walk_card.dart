@@ -10,25 +10,47 @@ import '../../../data/music_map/map_walk.dart';
 import '../../../shared/song_lists/playlist_length.dart';
 import '../map_kind_names.dart';
 
-/// Under the town: [bar], or [card] in the bar's room while a walk shows. A card that needs more
-/// room than the bar gets it.
+/// Under the town: [bar], or in the same room [drawBar] while a walk is drawn or [card] while a walk
+/// shows. Both bars always keep their room, so the town doesn't move when drawing begins. A card that
+/// needs more room than the bars gets it.
 class MapWalkFoot extends StatelessWidget {
-  const MapWalkFoot({super.key, required this.card, required this.isSideways, required this.bar});
+  const MapWalkFoot({
+    super.key,
+    required this.card,
+    required this.isSideways,
+    required this.bar,
+    this.drawBar,
+    this.isDrawing = false,
+  });
 
-  /// Null while no walk shows.
+  /// Null while no walk shows. Hidden while [isDrawing].
   final MapWalkCard? card;
 
   /// The bar then hangs at the top of a column.
   final bool isSideways;
   final Widget bar;
 
+  /// Null when no walk can be drawn.
+  final Widget? drawBar;
+  final bool isDrawing;
+
   @override
   Widget build(BuildContext context) => Stack(
     alignment: isSideways ? Alignment.topCenter : Alignment.bottomCenter,
     children: [
-      Visibility.maintain(visible: card == null, child: bar),
-      ?card,
+      _keepingItsRoom(isVisible: card == null && !isDrawing, child: bar),
+      if (drawBar case final drawBar?) _keepingItsRoom(isVisible: isDrawing, child: drawBar),
+      if (!isDrawing) ?card,
     ],
+  );
+
+  /// Not visible, [child] can't be touched or read out.
+  static Widget _keepingItsRoom({required bool isVisible, required Widget child}) => Visibility(
+    visible: isVisible,
+    maintainSize: true,
+    maintainAnimation: true,
+    maintainState: true,
+    child: child,
   );
 }
 

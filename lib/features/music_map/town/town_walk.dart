@@ -16,7 +16,7 @@ const _edge = 8.0;
 const _underWidth = 9.0;
 const _underOpacity = 0.7;
 const _dotSize = 4.5;
-const _dotStep = 9.0;
+const walkDotStep = 9.0;
 const _arrowEdgeWidth = 2.5;
 const _arrowEdgeOpacity = 0.8;
 
@@ -96,26 +96,52 @@ class _WalkLinePaths {
         ..quadraticBezierTo(bend.dx, bend.dy, to.dx, to.dy);
       under.addPath(line, Offset.zero);
       for (final metric in line.computeMetrics()) {
-        for (var at = 0.0; at < metric.length; at += _dotStep) {
+        for (var at = 0.0; at < metric.length; at += walkDotStep) {
           dots.add(metric.getTangentForOffset(at)!.position);
         }
       }
-      final arrow = Matrix4.identity()
-        ..translateByDouble(leg.middle.dx, leg.middle.dy, 0, 1)
-        ..rotateZ((to - from).direction);
-      arrows.addPath(_arrow, Offset.zero, matrix4: arrow.storage);
+      addWalkArrow(arrows, leg.middle, (to - from).direction);
     }
   }
-
-  static final Path _arrow = Path()
-    ..moveTo(-5.5, -6)
-    ..lineTo(6, 0)
-    ..lineTo(-5.5, 6)
-    ..close();
 
   final Path under = Path();
   final List<Offset> dots = [];
   final Path arrows = Path();
+}
+
+final Path _arrow = Path()
+  ..moveTo(-5.5, -6)
+  ..lineTo(6, 0)
+  ..lineTo(-5.5, 6)
+  ..close();
+
+/// Adds an arrow at [middle] to [arrows], pointing to [direction] (radians).
+void addWalkArrow(Path arrows, Offset middle, double direction) {
+  final place = Matrix4.identity()
+    ..translateByDouble(middle.dx, middle.dy, 0, 1)
+    ..rotateZ(direction);
+  arrows.addPath(_arrow, Offset.zero, matrix4: place.storage);
+}
+
+/// A walk's line in its colours: [under] is the way, [dots] and [arrows] lie on it.
+void paintWalkLine(
+  Canvas canvas,
+  MapColors colors, {
+  required Path under,
+  required List<Offset> dots,
+  required Path arrows,
+}) {
+  Paint stroke(Color color, double width) => Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round
+    ..strokeWidth = width;
+  canvas
+    ..drawPath(under, stroke(colors.surface.withValues(alpha: _underOpacity), _underWidth))
+    ..drawPoints(PointMode.points, dots, stroke(colors.walk, _dotSize))
+    ..drawPath(arrows, stroke(colors.surface.withValues(alpha: _arrowEdgeOpacity), _arrowEdgeWidth))
+    ..drawPath(arrows, Paint()..color = colors.walk);
 }
 
 extension WalkLegMiddle on WalkLeg {
@@ -133,20 +159,7 @@ class TownWalkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final line = walk._line;
-    Paint stroke(Color color, double width) => Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = width;
-    canvas
-      ..drawPath(line.under, stroke(colors.surface.withValues(alpha: _underOpacity), _underWidth))
-      ..drawPoints(PointMode.points, line.dots, stroke(colors.walk, _dotSize))
-      ..drawPath(
-        line.arrows,
-        stroke(colors.surface.withValues(alpha: _arrowEdgeOpacity), _arrowEdgeWidth),
-      )
-      ..drawPath(line.arrows, Paint()..color = colors.walk);
+    paintWalkLine(canvas, colors, under: line.under, dots: line.dots, arrows: line.arrows);
   }
 
   @override

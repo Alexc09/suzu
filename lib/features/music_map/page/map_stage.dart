@@ -10,6 +10,8 @@ import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/map_saved_keys.dart';
 import '../../../data/music_map/music_map.dart';
 import '../../../data/music_map/map_walk.dart';
+import '../draw/pinned_foot.dart';
+import '../draw/walk_draw_bar.dart';
 import '../map_kind_look.dart';
 import '../map_visit_request.dart';
 import '../music_map_host.dart';
@@ -29,7 +31,8 @@ import 'town_view.dart';
 /// Everything under the title bar while there are songs on the map: grass, town, birds, the note
 /// about songs that are missing and the bar, or the card of the walk in its place. A tap on a
 /// neighbourhood opens it in the town's place;
-/// Back closes it before it leaves the page. The stage scrolls only when the town would get too low.
+/// Back closes it before it leaves the page. "Walk between neighbourhoods" lets the finger draw a walk
+/// over the town; Back leaves that first too. The stage scrolls only when the town would get too low.
 class MapStage extends ConsumerStatefulWidget {
   const MapStage({
     super.key,
@@ -39,7 +42,7 @@ class MapStage extends ConsumerStatefulWidget {
     this.onPlayKind,
     this.onShowKindList,
     this.onShowNotYet,
-    required this.onWalk,
+    required this.onChooseFromList,
     required this.hasListButton,
   });
 
@@ -56,8 +59,8 @@ class MapStage extends ConsumerStatefulWidget {
   /// As on `MusicMapPage`.
   final VoidCallback? onShowNotYet;
 
-  /// Null hides "Walk between neighbourhoods", and so does a map with one neighbourhood.
-  final VoidCallback? onWalk;
+  /// As on `MusicMapPage`.
+  final VoidCallback? onChooseFromList;
 
   /// Whether "Show as a list" is there for a screen reader to be sent to.
   final bool hasListButton;
@@ -81,6 +84,9 @@ class _MapStageState extends ConsumerState<MapStage>
   final GlobalKey _sign = GlobalKey();
   final GlobalKey _townButton = GlobalKey();
 
+  /// Where a screen reader goes when drawing begins: the way to a walk without it.
+  final GlobalKey _drawButton = GlobalKey();
+
   /// How far the town was scrolled when a neighbourhood opened.
   double _townOffset = 0;
 
@@ -96,6 +102,12 @@ class _MapStageState extends ConsumerState<MapStage>
 
   /// The song of the open neighbourhood that was tapped last, while its card shows.
   int? _tappedSongId;
+
+  /// A walk is being drawn over the town, and whether its last line had too few stops.
+  bool _isDrawing = false;
+  bool _hasTooFewStops = false;
+
+  bool get _hasPlacesToWalk => widget.map.songIdsByKind.length > 1;
 
   bool get _isNoteShown => widget.map.notYetSongIds.isNotEmpty;
 
@@ -116,6 +128,7 @@ class _MapStageState extends ConsumerState<MapStage>
   void didUpdateWidget(MapStage oldWidget) {
     super.didUpdateWidget(oldWidget);
     _hasShownNote = _hasShownNote || _isNoteShown;
+    _isDrawing = _isDrawing && _hasPlacesToWalk;
     final kind = _kind;
     if (kind == null) return;
     final songCount = widget.map.songIdsOf(kind).length;
@@ -144,6 +157,7 @@ class _MapStageState extends ConsumerState<MapStage>
     _kind = kind;
     _visited = kind;
     _isOpen = true;
+    _isDrawing = false;
     _songCount = widget.map.songIdsOf(kind).length;
     _tappedSongId = null;
     _scrollTo(0);
@@ -155,6 +169,7 @@ class _MapStageState extends ConsumerState<MapStage>
     if (listKey == null) return;
     if (isWalkKey(listKey)) {
       if (_isOpen) setState(() => _startClosing(jumps: true));
+      if (_isDrawing) _stopDrawing();
       return _showPlayingWalk(listKey);
     }
     final kind = _savedKind(listKey);
@@ -215,12 +230,40 @@ class _MapStageState extends ConsumerState<MapStage>
   bool _isSideways(double width) =>
       width >= _minSidewaysWidth && MediaQuery.orientationOf(context) == Orientation.landscape;
 
-  /// Where a scrolled stage shows the card of a new walk: it hangs at the top beside the town, and
-  /// is at the end under it.
   void _onWalk(MapWalk? before, MapWalk? now) {
-    if (before != null || now == null) return;
+    if (before == null && now != null && !_isDrawing) _showFoot();
+  }
+
+  /// Scrolls to the bar, or the card of a walk: it hangs at the top beside the town, and is at the
+  /// end under it.
+  void _showFoot() {
     // The size can't be read before: a walk can come while the page is built.
     _afterFrame(() => _scrollNow(_isSideways(context.size!.width) ? 0 : double.infinity));
+  }
+
+  void _startDrawing() {
+    setState(() {
+      _isDrawing = true;
+      _hasTooFewStops = false;
+    });
+    _afterFrame(() => _readFrom(_drawButton));
+  }
+
+  void _stopDrawing() => setState(() => _isDrawing = false);
+
+  void _chooseFromList() {
+    _stopDrawing();
+    widget.onChooseFromList?.call();
+  }
+
+  /// The line went over [stops]: their walk shows, or the bar says that they are too few.
+  void _onDrawn(List<MapKind> stops) {
+    final isWalk = ref.read(mapWalkProvider.notifier).start(stops, widget.map);
+    setState(() {
+      _isDrawing = !isWalk;
+      _hasTooFewStops = !isWalk;
+    });
+    _showFoot();
   }
 
   MapWalkCard _walkCard(MapWalk walk) {
@@ -248,13 +291,13 @@ class _MapStageState extends ConsumerState<MapStage>
     final townLabel = widget.hasListButton
         ? l10n.mapTownLabelWithList(songs)
         : l10n.mapTownLabel(songs);
-    final hasWalk = map.songIdsByKind.length > 1;
     final shades = mapKindShades(map.songIdsByKind.keys);
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final kind = _kind;
     final isOpen = _isOpen;
+    final isDrawing = _isDrawing;
     final stage = MapClock(
-      isRunning: !isOpen,
+      isRunning: !isOpen && !isDrawing,
       builder: (context, time) {
         final movingTime = AppMotion.isReduced(context) ? null : time;
         return LayoutBuilder(
@@ -286,6 +329,12 @@ class _MapStageState extends ConsumerState<MapStage>
                                 walk.stops.length,
                               ),
                         walkStops: [...?walk?.stops.map((stop) => stop.kind)],
+                        drawing: isDrawing
+                            ? (
+                                onStart: () => setState(() => _hasTooFewStops = false),
+                                onDrawn: _onDrawn,
+                              )
+                            : null,
                         time: movingTime,
                         onVisit: _open,
                         visited: _visited,
@@ -311,7 +360,7 @@ class _MapStageState extends ConsumerState<MapStage>
                               onClose: _close,
                             ),
                           ),
-                    birds: movingTime == null || isOpen || walk != null
+                    birds: movingTime == null || isOpen || isDrawing || walk != null
                         ? null
                         : IgnorePointer(
                             child: RepaintBoundary(
@@ -330,12 +379,28 @@ class _MapStageState extends ConsumerState<MapStage>
                             ),
                           )
                         : null,
-                    bar: _keepingItsRoom(
-                      isVisible: !isOpen,
-                      child: MapWalkFoot(
-                        card: walkCard,
-                        isSideways: isSideways,
-                        bar: MapTownBar(onWalk: hasWalk ? widget.onWalk : null),
+                    // Outermost: a widget around it would not let touches through outside its box.
+                    bar: PinnedFoot(
+                      // A column beside the town may be higher than the page: it scrolls.
+                      scroll: isDrawing && !isSideways ? _scroll : null,
+                      child: _keepingItsRoom(
+                        isVisible: !isOpen,
+                        child: MapWalkFoot(
+                          card: walkCard,
+                          isSideways: isSideways,
+                          bar: MapTownBar(onWalk: _hasPlacesToWalk ? _startDrawing : null),
+                          drawBar: _hasPlacesToWalk
+                              ? WalkDrawBar(
+                                  hasTooFewStops: _hasTooFewStops,
+                                  onChooseFromList: widget.onChooseFromList == null
+                                      ? null
+                                      : _chooseFromList,
+                                  onCancel: _stopDrawing,
+                                  readFirst: _drawButton,
+                                )
+                              : null,
+                          isDrawing: isDrawing,
+                        ),
                       ),
                     ),
                     insideBar: kind == null
@@ -367,9 +432,10 @@ class _MapStageState extends ConsumerState<MapStage>
       },
     );
     return PopScope(
-      canPop: !isOpen,
+      canPop: !isOpen && !isDrawing,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _close();
+        if (didPop) return;
+        _isDrawing ? _stopDrawing() : _close();
       },
       child: stage,
     );
