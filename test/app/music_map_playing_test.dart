@@ -40,6 +40,7 @@ import 'package:music_player/platform/providers.dart';
 import 'package:music_player/shared/song_lists/library_songs.dart';
 
 import '../core/ui_test_kit.dart';
+import '../data/test_kit.dart' show seedPlay;
 import '../features/player_bar/player_test_kit.dart';
 
 final _l10n = AppLocalizationsEn();
@@ -230,6 +231,59 @@ void main() {
     expect(h.session.listSongIds, h.queue);
     expect(h.session.addedByYouSongIds, isEmpty);
     expect(h.session.addedToEndSongIds, isEmpty);
+  });
+
+  Finder nextLine() => find.text(_l10n.mapSongCardNext).hitTestable();
+
+  testWidgets('in a small library the songs played last follow too, and the card says so', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await tester.runAsync(() async {
+      await seedClusterEmbeddings(h, clusterCount: 1);
+      for (final (minutesAgo, id) in ids([0, 1, 3, 4, 5]).indexed) {
+        await seedPlay(h.db, id, DateTime.now().subtract(Duration(minutes: 10 * minutesAgo + 10)));
+      }
+    });
+    await openMap(tester, openAt: 'Classical');
+    await tapCover(tester, h.songIds[2]);
+    for (var i = 0; i < 20 && h.queue.length == 1; i++) {
+      await settle(tester);
+    }
+    expect(h.queue.take(3), unorderedEquals(ids([2, 6, 7])));
+    expect(h.queue.skip(3), ids([5, 4, 3, 1, 0]), reason: 'the longest ago first');
+    await settle(tester);
+    expect(nextLine(), findsOneWidget);
+
+    await tester.runAsync(() => h.controller.playSongs(ids(pop), listName: 'Another list'));
+    await settle(tester);
+    expect(nextLine(), findsNothing);
+  });
+
+  testWidgets('the card does not promise similar songs when none follow or another list plays', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await openMap(tester, openAt: 'Classical');
+    // Without sound data the song plays alone.
+    await tapCover(tester, h.songIds[6]);
+    expect(find.byTooltip(_l10n.pause).hitTestable(), findsOneWidget);
+    expect(nextLine(), findsNothing);
+    // The same song starts the whole neighbourhood, which has the same key.
+    await tester.runAsync(
+      () => h.controller.playSongs(
+        ids(piano),
+        listName: 'Music map · Classical',
+        source: ListSource.mapKind,
+        listKey: 'Classical',
+      ),
+    );
+    await settle(tester);
+    expect(find.byTooltip(_l10n.pause).hitTestable(), findsOneWidget);
+    expect(nextLine(), findsNothing);
+    await tester.runAsync(() => h.controller.playSongs(ids([6, 1]), listName: 'Another list'));
+    await settle(tester);
+    expect(nextLine(), findsNothing);
   });
 
   testWidgets('the note opens the list at the songs that are not on the map yet', (tester) async {
@@ -435,6 +489,30 @@ void main() {
     await tester.tap(find.text(_l10n.undo));
     await settle(tester);
     expect(shownWalk(tester)!.songIds, walkSongs());
+  });
+
+  testWidgets('a cover of the shown walk plays the walk from there, another one similar songs', (
+    tester,
+  ) async {
+    await openApp(tester);
+    kinds.change({MapKind('Classical'): piano, MapKind('Pop'): pop, MapKind('Rock'): metal});
+    await openMap(tester);
+    await makeWalk(tester);
+    h.container.read(mapVisitRequestProvider.notifier).request('Classical');
+    await settle(tester);
+    await tapCover(tester, h.songIds[2]);
+    expect(h.queue, walkSongs());
+    expect(h.player.state.currentSongId, h.songIds[2]);
+    expect(h.session.source, ListSource.mapWalk);
+    expect(h.session.listKey, 'Classical|Pop|Classical');
+    expect(h.session.listName, 'Your walk on the map');
+    expect(find.byTooltip(_l10n.pause).hitTestable(), findsOneWidget);
+    expect(nextLine(), findsNothing);
+
+    h.container.read(mapVisitRequestProvider.notifier).request('Rock');
+    await settle(tester);
+    await tapCover(tester, h.songIds[3]);
+    expectPlaying(MapKind('Rock'), 'Rock', ids(metal), start: h.songIds[3]);
   });
 
   testWidgets('"Playing from" a walk brings it back: map closed, in a neighbourhood, other tab', (

@@ -91,7 +91,8 @@ class SoundRepository {
   }
 
   /// A "Play more like this" queue after [seedSongId] (seed not included).
-  /// Empty when the seed has no tags. The songs of [excluding] stay out of it.
+  /// Empty when the seed has no tags. The songs of [excluding] stay out of it; the songs played last
+  /// come only when too few others are left.
   Future<List<int>> moreLikeThisQueue(
     int seedSongId,
     int length, {
@@ -111,7 +112,8 @@ class SoundRepository {
       groupingBySongId: {
         for (final s in songs) s.id: SongGrouping(artist: s.artist, album: s.album),
       },
-      recentlyPlayedSongIds: {...recent, ...excluding},
+      recentlyPlayedSongIds: recent,
+      excludedSongIds: excluding,
       tuning: _tuning.moreLikeThis,
       randomSeed: _random.nextInt(1 << 31),
     );

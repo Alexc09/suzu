@@ -12,24 +12,31 @@ export 'song_grouping.dart';
 ///
 /// Each next song has the best score = seedWeight × similarity to the seed +
 /// lastSongWeight × similarity to the last song in the queue + a random
-/// amount up to `randomness`. Songs in [recentlyPlayedSongIds] are skipped,
-/// and the next song never shares the artist or album of the last one,
-/// unless no other song is left.
+/// amount up to `randomness`. The next song never shares the artist or album
+/// of the last one, unless no other song is left. Songs in [excludedSongIds]
+/// never come.
+///
+/// Songs in [recentlyPlayedSongIds], the last played first, come only when all
+/// others are in the queue: the longest ago first.
 List<int> buildMoreLikeThisQueue({
   required EmbeddingMatrix matrix,
   required int seedSongId,
   required int length,
   required Map<int, SongGrouping> groupingBySongId,
-  required Set<int> recentlyPlayedSongIds,
+  required Iterable<int> recentlyPlayedSongIds,
+  Set<int> excludedSongIds = const {},
   required MoreLikeThisTuning tuning,
   required Random random,
 }) {
   final seedScores = matrix.similaritiesToSong(seedSongId);
+  final recentSongIds = [
+    for (final id in recentlyPlayedSongIds)
+      if (id != seedSongId && matrix.contains(id) && !excludedSongIds.contains(id)) id,
+  ];
+  final skippedSongIds = {seedSongId, ...recentSongIds, ...excludedSongIds};
   final remainingRows = <int>{
     for (var row = 0; row < matrix.songCount; row++)
-      if (matrix.songIds[row] != seedSongId &&
-          !recentlyPlayedSongIds.contains(matrix.songIds[row]))
-        row,
+      if (!skippedSongIds.contains(matrix.songIds[row])) row,
   };
   final queue = <int>[];
   var lastRow = matrix.rowOf(seedSongId);
@@ -64,7 +71,7 @@ List<int> buildMoreLikeThisQueue({
     remainingRows.remove(chosenRow);
     lastRow = chosenRow;
   }
-  return queue;
+  return [...queue, ...recentSongIds.reversed.take(length - queue.length)];
 }
 
 /// [buildMoreLikeThisQueue] in a background isolate, with a seeded random
@@ -74,7 +81,8 @@ Future<List<int>> buildMoreLikeThisQueueInBackground({
   required int seedSongId,
   required int length,
   required Map<int, SongGrouping> groupingBySongId,
-  required Set<int> recentlyPlayedSongIds,
+  required List<int> recentlyPlayedSongIds,
+  required Set<int> excludedSongIds,
   required MoreLikeThisTuning tuning,
   required int randomSeed,
 }) =>
@@ -84,6 +92,7 @@ Future<List<int>> buildMoreLikeThisQueueInBackground({
           length: length,
           groupingBySongId: groupingBySongId,
           recentlyPlayedSongIds: recentlyPlayedSongIds,
+          excludedSongIds: excludedSongIds,
           tuning: tuning,
           random: Random(randomSeed),
         ));

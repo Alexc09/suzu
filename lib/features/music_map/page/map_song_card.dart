@@ -97,6 +97,7 @@ class _SongCard extends ConsumerWidget {
     final playing = ref.watch(nowPlayingSongProvider).value;
     final isCurrent = playing?.songId == song.id;
     final isPlaying = isCurrent && playing!.isPlaying;
+    final host = ref.read(musicMapHostProvider);
     // The same picture as the song's round button: it is in memory already.
     final artwork = artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: insideArtworkPx));
     return GlassPane(
@@ -141,7 +142,7 @@ class _SongCard extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: context.appText.mapNote.copyWith(color: colors.onSurfaceVariant),
                       ),
-                      if (isCurrent) ...[
+                      if (isCurrent && host.songsLikeItFollow(ref, kind, song.id)) ...[
                         const SizedBox(height: _lineGap),
                         Text(
                           l10n.mapSongCardNext,
@@ -162,7 +163,7 @@ class _SongCard extends ConsumerWidget {
                 iconSize: _playIconSize,
                 color: colors.primary,
                 tooltip: isPlaying ? l10n.pause : l10n.play,
-                onPressed: isCurrent ? ref.read(musicMapHostProvider).togglePlaying : onPlay,
+                onPressed: isCurrent ? host.togglePlaying : onPlay,
               ),
               IconButton(
                 icon: const Icon(AppIcons.close),

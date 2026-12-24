@@ -448,9 +448,16 @@ class _MapStageState extends ConsumerState<MapStage>
     );
   }
 
+  /// A song of the walk on the map plays the walk from there.
   void _playSong(MapKind kind, int songId) {
     setState(() => _tappedSongId = songId);
-    widget.onPlaySong?.call(kind, songId);
+    final walk = ref.read(shownMapWalkProvider);
+    final placeInWalk = walk?.songIds.indexOf(songId) ?? -1;
+    if (placeInWalk >= 0) {
+      ref.read(musicMapHostProvider).playWalk(walk!, startIndex: placeInWalk);
+    } else {
+      widget.onPlaySong?.call(kind, songId);
+    }
   }
 
   static VoidCallback? _callFor(MapKind kind, ValueChanged<MapKind>? call) =>

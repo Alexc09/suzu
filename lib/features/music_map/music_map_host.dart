@@ -18,8 +18,12 @@ abstract interface class MusicMapHost {
   /// other neighbourhoods. "Playing from" leads back to [kind].
   void playSong(MapKind kind, int songId);
 
-  /// Plays [walk] from its first song. "Playing from" leads back to it.
-  void playWalk(MapWalk walk);
+  /// Whether the list that plays is the one [playSong] started for this song, and another song
+  /// follows. Watches both through [ref].
+  bool songsLikeItFollow(WidgetRef ref, MapKind kind, int songId);
+
+  /// Plays [walk] from song number [startIndex]. "Playing from" leads back to it.
+  void playWalk(MapWalk walk, {int startIndex = 0});
 
   /// All songs of the walk saved as [listKey] (`MapWalk.listKey`), in order. Null when it is not the
   /// list that plays now.
@@ -52,7 +56,10 @@ class UnwiredMusicMapHost implements MusicMapHost {
   void playSong(MapKind kind, int songId) => _fail();
 
   @override
-  void playWalk(MapWalk walk) => _fail();
+  bool songsLikeItFollow(WidgetRef ref, MapKind kind, int songId) => _fail();
+
+  @override
+  void playWalk(MapWalk walk, {int startIndex = 0}) => _fail();
 
   @override
   List<int>? songIdsOfPlayingWalk(String listKey) => _fail();
