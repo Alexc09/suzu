@@ -54,11 +54,14 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
   /// Those of Music and Download that the user removed from the places.
   final List<String> removedDefaults;
 
-  /// Songs in [place] and the folders inside it (the folder list holds only places' folders).
-  int songsInPlace(String place) => folders
-      .where((folder) => isInMusicPlaces(folder.relativePath, [place]))
-      .map((folder) => folder.songCount)
-      .sum;
+  /// The folders in [place], itself included (the folder list holds only places' folders).
+  List<MusicFolder> foldersInPlace(String place) => [
+    for (final folder in folders)
+      if (isInMusicPlaces(folder.relativePath, [place])) folder,
+  ];
+
+  /// Songs in [place] and the folders inside it.
+  int songsInPlace(String place) => foldersInPlace(place).map((folder) => folder.songCount).sum;
 
   bool get hasUnsavedChanges => !const SetEquality<String>().equals(tickedPaths, savedPaths);
 
