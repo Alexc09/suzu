@@ -26,8 +26,9 @@ class SongFileJobsTest {
     private val jobs = kit.jobs
     private val state get() = jobs.state.value
 
-    private val cancelled = SongFileState.Cancelled(SONG_ID, TITLE, NAME)
-    private fun failedState(problem: SongFileProblem, onlyCopies: Boolean) = SongFileState.Failed(SONG_ID, TITLE, NAME, problem, onlyCopies)
+    private val cancelled = SongFileState.Cancelled(SONG_ID, TITLE, NAME, treeUri = null, withEqualizer = false)
+    private fun failedState(problem: SongFileProblem, onlyCopies: Boolean) =
+        SongFileState.Failed(SONG_ID, TITLE, NAME, treeUri = null, withEqualizer = false, problem, onlyCopies)
 
     @Test
     fun `a save goes from waiting to saved, and its end stays readable`() {
@@ -38,7 +39,7 @@ class SongFileJobsTest {
 
         kit.run()
 
-        assertEquals(SongFileState.Saved(SONG_ID, TITLE, NAME, saved().file, setOf(SongFileTagPart.TITLE)), state)
+        assertEquals(SongFileState.Saved(SONG_ID, TITLE, NAME, treeUri = null, withEqualizer = false, saved().file, setOf(SongFileTagPart.TITLE)), state)
         assertEquals(listOf("clean up", "save $NAME"), kit.calls)
     }
 

@@ -24,6 +24,8 @@ data class SongFileOrder(
     /** The picked folder; null for Music/Suzu. */
     val treeUri: Uri?,
     val sound: SongFileSound,
+    /** The user wants the equalizer in the file, also when it changes nothing now. */
+    val withEqualizer: Boolean,
 )
 
 /** A whole song file with its tags that only the app has so far. */

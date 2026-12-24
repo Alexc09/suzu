@@ -38,7 +38,7 @@ class SongFileSavingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final percent = saving.percent.clamp(0, _wholePercent);
+    final percent = saving.percent?.clamp(0, _wholePercent);
     return BottomSheetFrame(
       title: l10n.songFileSavingTitle,
       subtitle: l10n.songFileSavingName(saving.fileName),
@@ -57,22 +57,25 @@ class SongFileSavingView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppSpacing.sm,
               children: [
-                Text(
-                  l10n.songFilePercent(percent),
-                  style: context.appText.tempoNumber.copyWith(
-                    height: _numberHeight,
-                    fontFeatures: AppFonts.tabularFigures,
-                    color: context.colors.onSurface,
+                if (percent != null)
+                  Text(
+                    l10n.songFilePercent(percent),
+                    style: context.appText.tempoNumber.copyWith(
+                      height: _numberHeight,
+                      fontFeatures: AppFonts.tabularFigures,
+                      color: context.colors.onSurface,
+                    ),
                   ),
-                ),
                 Semantics(
                   container: true,
                   liveRegion: true,
                   label: l10n.songFileSavingTitle,
-                  value: l10n.songFilePercent(percent - percent % _spokenStep),
+                  value: percent == null
+                      ? null
+                      : l10n.songFilePercent(percent - percent % _spokenStep),
                   child: ExcludeSemantics(
                     child: LinearProgressIndicator(
-                      value: percent / _wholePercent,
+                      value: percent == null ? null : percent / _wholePercent,
                       minHeight: _barHeight,
                       borderRadius: BorderRadius.circular(_barHeight / 2),
                     ),

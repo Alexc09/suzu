@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'models.dart';
 import 'song_file_service.dart';
 
 /// In-memory [SongFileService] for tests. A save waits for [progress], [finish] or [fail].
@@ -22,6 +23,9 @@ class FakeSongFileService implements SongFileService {
 
   /// File names by tree URI (null is Music/Suzu).
   final Map<String?, List<String>> files;
+
+  /// The folders of the picker, by tree URI; a status names them.
+  final Map<String, ExportFolder> folders = {};
 
   /// Folders that can't be read, by tree URI.
   final Set<String?> goneFolders = {};
@@ -46,10 +50,11 @@ class FakeSongFileService implements SongFileService {
 
   final List<SongFileRequest> starts = [];
   int cancelCount = 0;
+  int closedCount = 0;
 
   final StreamController<SongFileStatus> _statuses = StreamController.broadcast(sync: true);
 
-  void progress(int percent) => _send(_statusOf(running!, percent: percent, isRunning: true));
+  void progress(int? percent) => _send(_statusOf(running!, percent: percent, isRunning: true));
 
   void finish({int savedBytes = 9000000, int? savedMediaStoreId = 900}) => _send(
     _statusOf(running!, percent: 100, savedBytes: savedBytes, savedMediaStoreId: savedMediaStoreId),
@@ -72,11 +77,13 @@ class FakeSongFileService implements SongFileService {
   }) => SongFileStatus(
     songId: from.songId,
     fileName: from.fileName,
-    percent: percent ?? from.percent,
+    percent: percent,
     isRunning: isRunning,
     problem: problem,
     savedBytes: savedBytes,
     savedMediaStoreId: savedMediaStoreId,
+    folder: from.folder,
+    hasEqualizer: from.hasEqualizer,
   );
 
   SongFilePlan _planOf(String? treeUri) => plans[treeUri] ?? planNow;
@@ -107,6 +114,11 @@ class FakeSongFileService implements SongFileService {
       fileName: '${request.nameWithoutExtension}.${_planOf(request.treeUri).extension}',
       percent: 0,
       isRunning: true,
+      folder: switch (request.treeUri) {
+        null => null,
+        final treeUri => folders[treeUri] ?? ExportFolder(treeUri: treeUri, label: treeUri),
+      },
+      hasEqualizer: request.withEqualizer,
     );
     return true;
   }
@@ -126,6 +138,9 @@ class FakeSongFileService implements SongFileService {
 
   @override
   Stream<SongFileStatus> get statuses => _statuses.stream;
+
+  @override
+  Future<void> closed() async => closedCount++;
 
   @override
   Future<String?> takeInterrupted() async {

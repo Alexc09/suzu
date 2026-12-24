@@ -41,7 +41,7 @@ class SongFileJobsKit {
         const val TITLE = "Paper Lanterns"
         val MADE = MadeSongFile(UnfinishedSongFile("id", NAME, null, "suzu-id.mp3", 0, "this run"), 180_000, emptySet())
 
-        fun order(fileName: String = NAME) = SongFileOrder(SONG, fileName, treeUri = null, PLAIN)
+        fun order(fileName: String = NAME) = SongFileOrder(SONG, fileName, treeUri = null, PLAIN, withEqualizer = false)
 
         fun saved() = SongFileOutcome.Saved(
             SavedSongFile(Uri.parse("content://media/external/audio/media/70"), NAME, bytes = 5_000, mediaStoreId = 70),
@@ -51,6 +51,6 @@ class SongFileJobsKit {
         fun failed(made: MadeSongFile?, problem: SongFileProblem = SongFileProblem.NO_SPACE) =
             SongFileOutcome.Failed(problem, made, IOException("made up"))
 
-        fun running(percent: Int?, fileName: String = NAME) = SongFileState.Running(SONG_ID, TITLE, fileName, percent)
+        fun running(percent: Int?, fileName: String = NAME) = SongFileState.Running(SONG_ID, TITLE, fileName, treeUri = null, withEqualizer = false, percent)
     }
 }

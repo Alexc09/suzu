@@ -418,17 +418,34 @@ void main() {
       expect(sheet.state.folder, isNull);
     });
 
-    test('a save from before the app was opened again does not say its folder', () async {
+    test('a save from before the app was opened again says itself where it goes', () async {
       files.running = const SongFileStatus(
         songId: 1,
         fileName: 'Mine.mp3',
         percent: 60,
         isRunning: true,
+        folder: live,
+        hasEqualizer: true,
       );
       final sheet = await open();
       expect((sheet.phase as SongFileSaving).fileName, 'Mine.mp3');
+      expect((sheet.state.folder, sheet.state.name), (live, 'Mine'));
+      expect(sheet.state.withEqualizer, isTrue);
+      files.fail(SongFileProblem.writeFailed);
+      expect((sheet.phase as SongFileFailed).triesAgainAtOnce, isTrue);
+      await sheet.model.tryAgain();
       files.finish();
-      expect((sheet.phase as SongFileSaved).isFolderKnown, isFalse);
+      expect((sheet.phase as SongFileSaved).isFolderKnown, isTrue);
+      expect(files.starts.single.treeUri, 'tree:live');
+    });
+
+    test('says that the end was seen, so a finished file is not kept for nothing', () async {
+      final sheet = await open();
+      await sheet.model.save();
+      files.fail(SongFileProblem.noSpace);
+      expect(files.closedCount, 0);
+      await sheet.close();
+      expect(files.closedCount, 1);
     });
 
     test(

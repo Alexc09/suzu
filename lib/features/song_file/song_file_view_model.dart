@@ -64,6 +64,7 @@ class SongFileViewModel extends Notifier<SongFileState> {
           debugPrint('Song file status failed: $error\n$stack'),
     );
     ref.onDispose(statuses.cancel);
+    ref.onDispose(() => unawaited(_tellClosed(files)));
     final start = SongFileState(source: source, name: '');
     _folderOpened = _begin();
     return start.copyWith(name: start.nameRules.startName(source.title));
@@ -74,7 +75,7 @@ class SongFileViewModel extends Notifier<SongFileState> {
     final running = await _runningSave();
     if (!ref.mounted) return;
     if (running != null && !_heardStatus) _onStatus(running);
-    if (state.phase is SongFileSaving) _recallLastSave();
+    if (state.phase is SongFileSaving) _recallLastSave(running);
     // The user picked a folder in the meantime.
     if (_folderTurn > 0) return;
     await _lookInto(state.folder);
@@ -90,15 +91,37 @@ class SongFileViewModel extends Notifier<SongFileState> {
     }
   }
 
-  void _recallLastSave() {
+  /// The sheet is gone, so nobody tries a failed save again. A save that runs goes on.
+  static Future<void> _tellClosed(SongFileService files) async {
+    try {
+      await files.closed();
+    } catch (error, stack) {
+      debugPrint('Song file could not be put away: $error\n$stack');
+    }
+  }
+
+  void _recallLastSave(SongFileStatus? running) {
     final last = ref.read(_lastSaveProvider);
-    if (last == null || last.songId != source.songId) return;
+    if (last == null || last.songId != source.songId) return _recallFrom(running);
     _isSaveKnown = true;
     state = state.copyWith(
       name: last.name,
       isNameTyped: last.isNameTyped,
       folder: () => last.folder,
       withEqualizer: last.withEqualizer && state.canAddEqualizer,
+    );
+  }
+
+  /// A save from before the app was opened again says itself what it was asked for.
+  void _recallFrom(SongFileStatus? running) {
+    if (running == null || running.songId != source.songId) return;
+    final ending = running.fileName.lastIndexOf('.');
+    _isSaveKnown = true;
+    state = state.copyWith(
+      name: ending < 0 ? running.fileName : running.fileName.substring(0, ending),
+      isNameTyped: true,
+      folder: () => running.folder,
+      withEqualizer: running.hasEqualizer && state.canAddEqualizer,
     );
   }
 

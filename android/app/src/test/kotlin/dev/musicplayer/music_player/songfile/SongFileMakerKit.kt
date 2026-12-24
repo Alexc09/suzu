@@ -172,7 +172,7 @@ class MakerKit(val song: MadeUpSong = MadeUpSong()) {
         treeUri: Uri? = null,
         sound: SongFileSound = PLAIN,
         isCancelled: () -> Boolean = { false },
-    ): SongFileOutcome = maker.save(SongFileOrder(SONG, fileName, treeUri, sound), isCancelled) { progress += it }
+    ): SongFileOutcome = maker.save(SongFileOrder(SONG, fileName, treeUri, sound, withEqualizer = false), isCancelled) { progress += it }
 
     fun saveAgain(made: MadeSongFile, fileName: String = NAME, treeUri: Uri? = null, isCancelled: () -> Boolean = { false }): SongFileOutcome =
         maker.saveAgain(made, fileName, treeUri, isCancelled) { progress += it }

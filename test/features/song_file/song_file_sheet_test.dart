@@ -147,19 +147,20 @@ void main() {
     expect(theSheet(), findsNothing);
   });
 
-  testWidgets('a save from before the app was opened again: no folder, only Done', (tester) async {
+  testWidgets('a save from before the app was opened again names its folder', (tester) async {
     final stage = SheetStage(tester);
     stage.files.running = const SongFileStatus(
       songId: 1,
       fileName: _fileName,
       percent: 80,
       isRunning: true,
+      folder: documents,
     );
     await stage.show((_) => sheet());
     expect(find.text('80%'), findsOneWidget);
     stage.files.finish(savedBytes: 14000000);
     await tester.pumpAndSettle();
-    expect(find.text('It’s 14 MB. You can find it in the folder you chose.'), findsOneWidget);
+    expect(find.textContaining('In Documents · 14 MB.'), findsOneWidget);
     expect(find.text('Play'), findsNothing);
   });
 
@@ -174,6 +175,23 @@ void main() {
     expect(theSheet(), findsNothing);
     expect(played.single.mediaStoreId, 900);
     expect(closedWhileSaving, 0);
+  });
+
+  testWidgets('a song that does not say its length has a moving bar and no number', (tester) async {
+    final stage = SheetStage(tester);
+    await stage.show((_) => sheet());
+    await stage.tap('Save');
+    stage.files.progress(null);
+    // The bar never stands still, so nothing settles.
+    await tester.pump();
+    expect(
+      tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value,
+      isNull,
+    );
+    expect(find.textContaining('%'), findsNothing);
+    stage.files.progress(95);
+    await tester.pump();
+    expect(find.text('95%'), findsOneWidget);
   });
 
   testWidgets('Cancel stops the save, says so and goes back to the form', (tester) async {

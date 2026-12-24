@@ -42,7 +42,7 @@ class SongFileNotificationTest {
     @Test
     fun `there is nothing to show without a save at work`() {
         assertNull(SongFileNotification.lookOf(null))
-        assertNull(SongFileNotification.lookOf(SongFileState.Cancelled(7, "Song", "Song.mp3")))
+        assertNull(SongFileNotification.lookOf(SongFileState.Cancelled(7, "Song", "Song.mp3", treeUri = null, withEqualizer = false)))
     }
 
     @Test

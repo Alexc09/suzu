@@ -60,6 +60,9 @@ import dev.musicplayer.music_player.trim.SafeTrim
 import dev.musicplayer.music_player.trim.TrimFileTypes
 import dev.musicplayer.music_player.trim.TrimPreview
 import dev.musicplayer.music_player.bridge.QueueEditHostApi
+import dev.musicplayer.music_player.bridge.SongFileBridge
+import dev.musicplayer.music_player.bridge.SongFileEvents
+import dev.musicplayer.music_player.bridge.SongFileHostApi
 import dev.musicplayer.music_player.bridge.SongRescueBridge
 import dev.musicplayer.music_player.bridge.SongRescueEvents
 import dev.musicplayer.music_player.bridge.SongRescueHostApi
@@ -155,6 +158,7 @@ class MainActivity : FlutterActivity() {
     private var chordBridge: ChordBridge? = null
     private var libraryChordsBridge: LibraryChordsBridge? = null
     private var songZipBridge: SongZipBridge? = null
+    private var songFileBridge: SongFileBridge? = null
     private var contrastBridge: ContrastBridge? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -300,6 +304,10 @@ class MainActivity : FlutterActivity() {
         val songZip = songZipBridge(SongZipEvents(messenger))
         SongZipHostApi.setUp(messenger, songZip)
         songZipBridge = songZip
+        // Save as a song file. The save belongs to the process and goes on without this screen.
+        val songFile = SongFileBridge.create(applicationContext, SongFileEvents(messenger))
+        SongFileHostApi.setUp(messenger, songFile)
+        songFileBridge = songFile
         val contrast = ContrastBridge(HighContrastText(applicationContext.contentResolver), ContrastEvents(messenger))
         ContrastHostApi.setUp(messenger, contrast)
         contrastBridge = contrast
@@ -399,6 +407,9 @@ class MainActivity : FlutterActivity() {
         SongZipHostApi.setUp(messenger, null)
         songZipBridge?.release()
         songZipBridge = null
+        SongFileHostApi.setUp(messenger, null)
+        songFileBridge?.close()
+        songFileBridge = null
         ContrastHostApi.setUp(messenger, null)
         contrastBridge?.release()
         contrastBridge = null

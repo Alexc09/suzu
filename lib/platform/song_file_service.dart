@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'models.dart';
+
 /// Why a song file could not be saved. No half file is left behind in any case.
 enum SongFileProblem {
   /// A file of that name is in the folder. Nothing is ever written over.
@@ -42,7 +44,8 @@ class SongFilePlan {
     this.problem,
   });
 
-  /// Without the dot: "mp3".
+  /// Without the dot: "mp3". The song's own type when it can't be saved ("wma"); empty when that is
+  /// not known.
   final String extension;
 
   /// Null for a lossless file.
@@ -96,13 +99,17 @@ class SongFileStatus {
     this.problem,
     this.savedMediaStoreId,
     this.savedBytes,
+    this.folder,
+    this.hasEqualizer = false,
   });
 
   final int songId;
 
-  /// The name asked for, with its ending.
+  /// The name asked for, with its ending. Of a saved file the one it has: Android may add a number.
   final String fileName;
-  final int percent;
+
+  /// Null while the song does not say how long it is, and after a save that did not work.
+  final int? percent;
   final bool isRunning;
   final SongFileProblem? problem;
 
@@ -111,6 +118,12 @@ class SongFileStatus {
 
   /// Not null once the file is whole.
   final int? savedBytes;
+
+  /// Where the file goes; null for Music/Suzu.
+  final ExportFolder? folder;
+
+  /// The user's equalizer goes into the file.
+  final bool hasEqualizer;
 
   bool get isSaved => !isRunning && problem == null && savedBytes != null;
 }
@@ -127,7 +140,8 @@ abstract interface class SongFileService {
   Future<List<String>> namesIn({String? treeUri});
 
   /// Starts a save; [statuses] says how it goes on. False when another one is running: there is
-  /// one at a time. Throws [SongFileException].
+  /// one at a time. After a save that failed with its file finished, the same request (maybe with
+  /// another name or folder) only copies that file. Throws [SongFileException].
   Future<bool> start(SongFileRequest request);
 
   /// Stops the save that is running. Completes after its last status was sent.
@@ -138,6 +152,10 @@ abstract interface class SongFileService {
 
   /// Every step of a save, and how it ended.
   Stream<SongFileStatus> get statuses;
+
+  /// The user has seen how a save ended and is done with it: forgets the finished file that is kept
+  /// for another try. Does nothing while a save runs.
+  Future<void> closed();
 
   /// The name of a file that the app's end cut off, once. Its half file is deleted.
   Future<String?> takeInterrupted();

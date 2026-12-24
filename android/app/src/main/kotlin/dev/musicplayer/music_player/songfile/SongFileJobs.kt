@@ -15,13 +15,26 @@ sealed interface SongFileState {
     /** The name asked for, with its ending. */
     val fileName: String
 
+    /** The picked folder; null for Music/Suzu. */
+    val treeUri: Uri?
+    val withEqualizer: Boolean
+
     /** Also while it waits for its worker. [percent] is 0..100; null when the song does not say how long it is. */
-    data class Running(override val songId: Long, override val title: String, override val fileName: String, val percent: Int?) : SongFileState
+    data class Running(
+        override val songId: Long,
+        override val title: String,
+        override val fileName: String,
+        override val treeUri: Uri?,
+        override val withEqualizer: Boolean,
+        val percent: Int?,
+    ) : SongFileState
 
     data class Saved(
         override val songId: Long,
         override val title: String,
         override val fileName: String,
+        override val treeUri: Uri?,
+        override val withEqualizer: Boolean,
         val file: SavedSongFile,
         val missingTags: Set<SongFileTagPart>,
     ) : SongFileState
@@ -31,12 +44,20 @@ sealed interface SongFileState {
         override val songId: Long,
         override val title: String,
         override val fileName: String,
+        override val treeUri: Uri?,
+        override val withEqualizer: Boolean,
         val problem: SongFileProblem,
         val onlyCopies: Boolean,
     ) : SongFileState
 
     /** Nothing is left of the save. */
-    data class Cancelled(override val songId: Long, override val title: String, override val fileName: String) : SongFileState
+    data class Cancelled(
+        override val songId: Long,
+        override val title: String,
+        override val fileName: String,
+        override val treeUri: Uri?,
+        override val withEqualizer: Boolean,
+    ) : SongFileState
 }
 
 sealed interface SongFileStart {
@@ -97,6 +118,12 @@ class SongFileJobs(
         val last = checkNotNull(failed) { "No save has failed" }
         require(endingOf(fileName) == endingOf(last.order.fileName)) { "The file is a ${endingOf(last.order.fileName)}" }
         Job(last.order.copy(fileName = fileName, treeUri = treeUri), last.songId, last.title, last.made)
+    }
+
+    /** Whether [tryAgain] would only copy the finished file, and that file is what is asked for now. */
+    fun hasFinishedFileOf(song: Uri, withEqualizer: Boolean, ending: String): Boolean = synchronized(lock) {
+        val last = failed ?: return false
+        last.made != null && last.order.song == song && last.order.withEqualizer == withEqualizer && endingOf(last.order.fileName) == ending
     }
 
     private fun startUnlessBusy(newJob: () -> Job): SongFileStart {
@@ -199,14 +226,23 @@ class SongFileJobs(
         }
     }
 
-    private fun runningState(job: Job, percent: Int?) = SongFileState.Running(job.songId, job.title, job.order.fileName, percent)
+    private fun runningState(job: Job, percent: Int?) =
+        SongFileState.Running(job.songId, job.title, job.order.fileName, job.order.treeUri, job.order.withEqualizer, percent)
 
-    private fun cancelledState(job: Job) = SongFileState.Cancelled(job.songId, job.title, job.order.fileName)
+    private fun cancelledState(job: Job) =
+        SongFileState.Cancelled(job.songId, job.title, job.order.fileName, job.order.treeUri, job.order.withEqualizer)
 
-    private fun stateOf(job: Job, end: End): SongFileState = when (end) {
-        is End.Saved -> SongFileState.Saved(job.songId, job.title, job.order.fileName, end.outcome.file, end.outcome.missingTags)
-        is End.Failed -> SongFileState.Failed(job.songId, job.title, job.order.fileName, end.problem, onlyCopies = end.made != null)
-        End.Cancelled -> cancelledState(job)
+    private fun stateOf(job: Job, end: End): SongFileState {
+        val order = job.order
+        return when (end) {
+            is End.Saved -> SongFileState.Saved(
+                job.songId, job.title, order.fileName, order.treeUri, order.withEqualizer, end.outcome.file, end.outcome.missingTags,
+            )
+            is End.Failed -> SongFileState.Failed(
+                job.songId, job.title, order.fileName, order.treeUri, order.withEqualizer, end.problem, onlyCopies = end.made != null,
+            )
+            End.Cancelled -> cancelledState(job)
+        }
     }
 
     private fun endingOf(fileName: String) = fileName.substringAfterLast('.')

@@ -59,7 +59,9 @@ class SongFileSaving extends SongFilePhase {
   const SongFileSaving({required this.fileName, required this.percent});
 
   final String fileName;
-  final int percent;
+
+  /// Null while the song does not say how long it is.
+  final int? percent;
 }
 
 class SongFileSaved extends SongFilePhase {
