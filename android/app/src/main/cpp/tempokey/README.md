@@ -18,7 +18,7 @@ Licences: `LICENCES.md` (Essentia is AGPL-3.0; the upstream licence files are ke
 |---|---|
 | `src/tempokey.h`, `src/tempokey.cpp` | C API: `tempokey_detect(samples, n, sampleRate, &result)`; `tempokey_detect_window(..., maxSeconds, ...)` (0 = whole input) |
 | `src/cli.cpp` | `tempokey_cli file.f32 sampleRate [repeat] [maxSeconds]`: raw mono float32 LE in, one TSV line out (not built in the app) |
-| `test/` | compares BPM, key and beats of two versions bit for bit on made-up sounds, and measures their memory (`test/build.sh`) |
+| `test/` | compares BPM, key and beats of two versions bit for bit on made-up sounds, and measures their memory; also checks two calls at once and calls after a stopped or failed one (`test/build.sh`) |
 | `android/tempokey_jni.cpp`, `android/exports.map` | JNI glue for the app's `EssentiaTempoKeyDetector`; export list for the .so |
 | `android/proguard-rules.pro` | keep rule for the JNI class (copied into `android/app/proguard-rules.pro`) |
 | `gen/` | Essentia's algorithm registration file, `version.h` and the list of algorithm sources |
@@ -38,10 +38,17 @@ cmake -S . -B build/mac -DCMAKE_BUILD_TYPE=Release && cmake --build build/mac -j
 # -> build/mac/libtempokey.dylib, build/mac/tempokey_cli
 ```
 
+## Changes to Essentia
+Six files in `third_party/essentia/src/algorithms/rhythm` differ from upstream (each says so at its top):
+`onsetdetectionglobal`, `beattrackermultifeature` and `rhythmextractor2013`, `.h` and `.cpp`. Upstream, each of the two
+`OnsetDetectionGlobal` in the beat tracker stores its own copy of the whole signal before it starts. With the added
+`shareSignal()` both read the caller's vector instead. The results are bit for bit the same.
+
 ## Updating the sources
 The upstream projects are `https://github.com/MTG/essentia`, `https://github.com/libsndfile/libsamplerate` and
 `https://gitlab.com/libeigen/eigen`. To move to a newer Essentia, check out the new commit, list again which
 algorithm sources `RhythmExtractor2013` and `KeyExtractor` need, regenerate `gen/`, copy only those files here, and
+make the changes above again, and
 raise `EssentiaTempoKeyDetector.version` if the results change (the app then works BPM and key out again for every
 song).
 

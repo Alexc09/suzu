@@ -17,6 +17,9 @@ a network; the app runs on the phone, so in practice: publish the full source, w
 | Our own files (`src/`, `android/`, `tools/`, `gen/`) | | AGPL-3.0-or-later (they link Essentia) | |
 
 Notes
+- Essentia is changed: `onsetdetectionglobal`, `beattrackermultifeature` and `rhythmextractor2013` (`.h` and `.cpp`,
+  2026-12-24) can read the signal from the caller's vector instead of storing copies. Each file says so at its top; the
+  changes are under the same licence (AGPL-3.0-or-later).
 - The Essentia **models** (Discogs-EffNet etc., CC BY-NC-SA 4.0) are not used here; this library has no models.
 - The Mac reference wheel was most likely built with libsamplerate 0.1.8 (GPL-2.0-or-later; Essentia's
   `packaging/build_config.sh`) and FFTW. We use libsamplerate 0.2.2 (BSD) and KissFFT; parity results in README.md

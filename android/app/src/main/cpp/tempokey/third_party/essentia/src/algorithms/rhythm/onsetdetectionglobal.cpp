@@ -15,6 +15,9 @@
  *
  * You should have received a copy of the Affero GNU General Public License
  * version 3 along with this program.  If not, see http://www.gnu.org/licenses/
+ *
+ * Changed for the Suzu music player, 2026-12-24: the streaming version can read the signal from a vector
+ * that the caller shares (shareSignal), instead of storing its own copy.
  */
 
 #include "onsetdetectionglobal.h"
@@ -449,7 +452,6 @@ void OnsetDetectionGlobal::reset() {
 } // namespace essentia
 
 
-#include "poolstorage.h"
 #include "algorithmfactory.h"
 
 namespace essentia {
@@ -458,10 +460,35 @@ namespace streaming {
 const char* OnsetDetectionGlobal::name = standard::OnsetDetectionGlobal::name;
 const char* OnsetDetectionGlobal::description = standard::OnsetDetectionGlobal::description;
 
+const vector<Real>& SignalKeeper::signal() const {
+  if (!_count) throw EssentiaException("OnsetDetectionGlobal: no signal");
+  if (!_shared) return _stored;
+  if (_shared->size() != _count) throw EssentiaException("OnsetDetectionGlobal: the shared signal is not the one that streamed in");
+  return *_shared;
+}
+
+AlgorithmStatus SignalKeeper::process() {
+  int ntokens = max(1, min(_data.available(), _data.buffer().bufferInfo().maxContiguousElements));
+  if (!_data.acquire(ntokens)) return NO_INPUT;
+  if (!_shared) {
+    const Real* first = &_data.firstToken();
+    _stored.insert(_stored.end(), first, first + ntokens);
+  }
+  _count += ntokens;
+  _data.release(ntokens);
+  return OK;
+}
+
+void SignalKeeper::reset() {
+  Algorithm::reset();
+  _stored.clear();
+  _count = 0;
+}
+
 OnsetDetectionGlobal::OnsetDetectionGlobal() : AlgorithmComposite() {
 
   _onsetDetectionGlobal = standard::AlgorithmFactory::create("OnsetDetectionGlobal");
-  _poolStorage = new PoolStorage<Real>(&_pool, "internal.signal");
+  _keeper = new SignalKeeper();
 
   declareInput(_signal, 1, "signal", "the input signal");
   declareOutput(_onsetDetections, 0, "onsetDetections", "the frame-wise values of the detection function");
@@ -473,12 +500,12 @@ OnsetDetectionGlobal::OnsetDetectionGlobal() : AlgorithmComposite() {
   // we want to cover recordings up to 60 min = 3600secs = 310078 frames
    _onsetDetections.setBufferInfo(BufferInfo(327680, 163840)); // too large?
 
-  _signal >> _poolStorage->input("data"); // attach input proxy
+  _signal >> _keeper->input("data"); // attach input proxy
 }
 
 OnsetDetectionGlobal::~OnsetDetectionGlobal() {
   delete _onsetDetectionGlobal;
-  delete _poolStorage;
+  delete _keeper;
 }
 
 void OnsetDetectionGlobal::reset() {
@@ -490,9 +517,7 @@ AlgorithmStatus OnsetDetectionGlobal::process() {
   if (!shouldStop()) return PASS;
 
   vector<Real> detections;
-  //const vector<Real>& signal = _pool.value<vector<Real> >("internal.signal");
-
-  _onsetDetectionGlobal->input("signal").set(_pool.value<vector<Real> >("internal.signal"));
+  _onsetDetectionGlobal->input("signal").set(_keeper->signal());
   _onsetDetectionGlobal->output("onsetDetections").set(detections);
   _onsetDetectionGlobal->compute();
 

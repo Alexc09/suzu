@@ -8,6 +8,7 @@
 
 #include "essentia.h"
 #include "algorithmfactory.h"
+#include "algorithms/rhythm/rhythmextractor2013.h"
 #include "scheduler/network.h"
 #include "streaming/algorithms/vectorinput.h"
 #include "streaming/algorithms/vectoroutput.h"
@@ -141,6 +142,7 @@ extern "C" int tempokey_beats(const float* samples, long n_samples, int sample_r
       auto* in = new essentia::streaming::VectorInput<Real>(&a44);
       essentia::streaming::Algorithm* r =
           essentia::streaming::AlgorithmFactory::create("RhythmExtractor2013", "method", "multifeature");
+      static_cast<essentia::streaming::RhythmExtractor2013*>(r)->shareSignal(&a44);
       *in >> r->input("signal");
       r->output("ticks") >> essentia::streaming::PoolConnector(pool, "ticks");
       for (const char* name : {"confidence", "bpm", "estimates", "bpmIntervals"}) r->output(name) >> essentia::streaming::PoolConnector(pool, name);

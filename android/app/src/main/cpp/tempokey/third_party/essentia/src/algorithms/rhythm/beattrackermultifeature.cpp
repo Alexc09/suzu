@@ -15,9 +15,13 @@
  *
  * You should have received a copy of the Affero GNU General Public License
  * version 3 along with this program.  If not, see http://www.gnu.org/licenses/
+ *
+ * Changed for the Suzu music player, 2026-12-24: shareSignal() passes the caller's vector on to the
+ * onset detectors inside, so that they store no copies of the signal.
  */
 
 #include "beattrackermultifeature.h"
+#include "onsetdetectionglobal.h"
 #include "poolstorage.h"
 #include "algorithmfactory.h"
 
@@ -198,6 +202,12 @@ void BeatTrackerMultiFeature::configure() {
                              "maxTempo", maxTempo);
 
   _configured = true;
+}
+
+void BeatTrackerMultiFeature::shareSignal(const vector<Real>* signal) {
+  // _scale passes the samples on unchanged (factor 1, no clipping), so both see exactly this signal.
+  static_cast<OnsetDetectionGlobal*>(_onsetBeatEmphasis3)->shareSignal(signal);
+  static_cast<OnsetDetectionGlobal*>(_onsetInfogain4)->shareSignal(signal);
 }
 
 AlgorithmStatus BeatTrackerMultiFeature::process() {
