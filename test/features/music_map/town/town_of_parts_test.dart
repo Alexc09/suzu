@@ -1,12 +1,14 @@
-import 'dart:ui';
-
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/map_colors.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/features/music_map/layout/stable_random.dart';
 import 'package:music_player/features/music_map/layout/town_layout.dart';
 import 'package:music_player/features/music_map/layout/town_tuning.dart';
+import 'package:music_player/features/music_map/town/town_painter.dart';
 import 'package:music_player/features/music_map/town/town_scene.dart';
+import 'package:music_player/features/music_map/town/town_signs.dart';
 
 import 'town_test_kit.dart';
 
@@ -117,4 +119,42 @@ void main() {
       expect(scene.kindAt(n.place.centre), n.kind);
     }
   });
+
+  test('a part and its sign are painted in the colours of its kind', () {
+    final colors = MapColors.from(ColorScheme.fromSeed(seedColor: Colors.teal));
+    const box = Size(411, 520);
+    for (final part in [MapKind.kpopBallads, MapKind.heavyMetal, MapKind.rockAndRoll]) {
+      final own = colors.neighbourhoods[part.base.index];
+      final scene = TownScene.of(
+        MusicMap(
+          songIdsByKind: {
+            part: const [1, 2, 3],
+          },
+          notYetSongIds: const [],
+          mixSongIds: const [],
+        ),
+        box,
+      );
+      final signs = layoutTownSigns(
+        scene: scene,
+        texts: [(kind: part, name: part.name, songs: '3 songs')],
+        width: box.width,
+        height: box.height,
+        nameStyle: const TextStyle(fontSize: 12),
+        songsStyle: const TextStyle(fontSize: 11),
+        textScaler: TextScaler.noScaling,
+      );
+      expect(
+        (Canvas canvas) => TownPainter(scene: scene, colors: colors).paint(canvas, box),
+        paints..something((_, arguments) => _isPaintedIn(own.ground, arguments)),
+      );
+      expect(
+        (Canvas canvas) => TownSignsPainter(signs: signs, colors: colors).paint(canvas, box),
+        paints..something((_, arguments) => _isPaintedIn(own.signEdge, arguments)),
+      );
+    }
+  });
 }
+
+bool _isPaintedIn(Color color, List<dynamic> arguments) =>
+    arguments.whereType<Paint>().any((paint) => paint.color.toARGB32() == color.toARGB32());
