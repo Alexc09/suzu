@@ -23,6 +23,18 @@ List<MapKind> savedWalkStops(String listKey, MusicMap map) {
   return stops;
 }
 
+/// [walk] on the [map] of now: a stop at a place without songs now is left out, and one at a style
+/// without a place goes to its genre. The walk itself when nothing changes; null when fewer than two
+/// stops remain.
+MapWalk? walkOnMap(MapWalk walk, MusicMap map) {
+  if (walk.stops.every((stop) => map.songIdsOf(stop.kind).isNotEmpty)) return walk;
+  return MapWalk.of([
+    for (final stop in walk.stops)
+      if (savedMapKind(stop.kind.name, map) case final kind? when map.songIdsOf(kind).isNotEmpty)
+        MapWalkStop(kind, stop.songIds),
+  ]);
+}
+
 /// Whether [listKey] is of a walk ([MapWalk.listKey]) and not of one neighbourhood: it names two
 /// places or more that the app knows.
 bool isWalkKey(String? listKey) =>

@@ -567,7 +567,7 @@ void main() {
     });
     await settle(tester);
     expect(tester.takeException(), isNull);
-    expect(shownWalk(tester), isNotNull);
+    expect(shownWalk(tester), isNull);
     await tapPlayingFrom(tester);
     expect(tester.takeException(), isNull);
     expect(shownWalk(tester), isNull);

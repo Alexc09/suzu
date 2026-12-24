@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/map_walk.dart';
+import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/data/queries/library_song.dart';
+import 'package:music_player/features/music_map/music_map_provider.dart';
 import 'package:music_player/features/music_map/walk/map_walk_view_model.dart';
 import 'package:music_player/features/music_map/walk/walk_stops.dart';
 import 'package:music_player/shared/song_lists/library_songs.dart';
@@ -30,12 +32,15 @@ LibrarySong _song(int id) => LibrarySong(
 
 void main() {
   late ProviderContainer container;
+  MusicMap? shownMap;
   MapWalkState state() => container.read(mapWalkProvider);
   MapWalkViewModel viewModel() => container.read(mapWalkProvider.notifier);
 
-  void start(List<int> songIds) {
+  void start(List<int> songIds, {MusicMap? map}) {
+    shownMap = map;
     container = ProviderContainer.test(
       overrides: [
+        musicMapProvider.overrideWith((ref) => shownMap),
         librarySongsByIdProvider.overrideWithValue(
           AsyncData({for (final id in songIds) id: _song(id)}),
         ),
@@ -81,6 +86,63 @@ void main() {
     start([1, 2, 4]);
     viewModel().set(_walk);
     expect(container.read(shownMapWalkProvider), isNull);
+  });
+
+  test('a stop whose neighbourhood goes is left out, and comes back with it', () async {
+    const classical = MapKind('Classical'), pop = MapKind('Pop'), jazz = MapKind('Jazz');
+    const ballad = MapKind('Pop---Ballad');
+    const walk = MapWalk([
+      MapWalkStop(classical, [1]),
+      MapWalkStop(ballad, [2]),
+      MapWalkStop(jazz, [3]),
+      MapWalkStop(classical, [4]),
+    ]);
+    MusicMap mapOf(Map<MapKind, List<int>> songIdsByKind) =>
+        MusicMap(songIdsByKind: songIdsByKind, notYetSongIds: const [], mixSongIds: const []);
+    Future<List<String>?> stopsOn(Map<MapKind, List<int>> songIdsByKind) async {
+      shownMap = mapOf(songIdsByKind);
+      container.invalidate(musicMapProvider);
+      await container.pump();
+      return container
+          .read(shownMapWalkProvider)
+          ?.stops
+          .map((s) => '${s.kind.name} ${s.songIds}')
+          .toList();
+    }
+
+    final all = {
+      classical: [1, 4],
+      ballad: [2],
+      jazz: [3],
+    };
+    start([1, 2, 3, 4], map: mapOf(all));
+    viewModel().set(walk);
+    expect(container.read(shownMapWalkProvider), same(walk));
+    expect(
+      await stopsOn({
+        classical: [1, 4],
+        ballad: [2, 3],
+      }),
+      ['Classical [1]', 'Pop---Ballad [2]', 'Classical [4]'],
+    );
+    // The style is in the place of its genre now.
+    expect(
+      await stopsOn({
+        classical: [1, 4],
+        pop: [2],
+        jazz: [3],
+      }),
+      ['Classical [1]', 'Pop [2]', 'Jazz [3]', 'Classical [4]'],
+    );
+    // The two equal stops touch and are one, which is no walk.
+    expect(
+      await stopsOn({
+        classical: [1, 2, 3, 4],
+      }),
+      isNull,
+    );
+    await stopsOn(all);
+    expect(container.read(shownMapWalkProvider), same(walk));
   });
 
   test('stops: not twice in a row, and equal stops that touch become one', () {
