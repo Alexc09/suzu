@@ -112,14 +112,7 @@ class RestoreActions {
       return const RestoreUnreadable(null);
     }
     if (picked == null) return null;
-    final bytes = picked.bytes;
-    if (bytes == null) return RestoreWrongFile(picked.name, BackupFileProblem.notABackup);
-    try {
-      final document = await _service.read(bytes);
-      return RestoreReady(picked.name, document, document.createdAt);
-    } on BackupFileException catch (e) {
-      return RestoreWrongFile(picked.name, e.problem);
-    }
+    return _openCopy(picked.copyPath, picked.name);
   }
 
   Future<RestoreOutcome> restore(BackupDocument document) async {

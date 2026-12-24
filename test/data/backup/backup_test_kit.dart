@@ -101,6 +101,15 @@ Uint8List encodeBackupZip(BackupDocument document) => ZipEncoder().encodeBytes(
   modified: document.createdAt,
 );
 
+/// Reads a backup given as bytes, through a file, as the app does.
+extension ReadBackupBytes on BackupService {
+  Future<BackupDocument> read(Uint8List bytes) => readFile(fileInTestFolder(bytes));
+}
+
+/// A file with [bytes] in a folder of its own, for one test.
+String fileInTestFolder(List<int> bytes) =>
+    (File('${temporaryFolderOfTest().path}/backup.zip')..writeAsBytesSync(bytes)).path;
+
 /// The file a backup wrote; fails the test when it wrote none.
 extension WrittenBackup on BackupAttempt {
   SavedBackup get written => switch (this) {

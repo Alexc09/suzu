@@ -98,11 +98,18 @@ void main() {
         (
           name: 'Restore from backup',
           maxBytes: tuning.backup.maxFileBytes,
-          pickAndRead: () async =>
-              (await container
-                      .read(backupFilePickerProvider)
-                      .pick(maxBytes: tuning.backup.maxFileBytes))
-                  ?.bytes,
+          pickAndRead: () async {
+            final picked = await container
+                .read(backupFilePickerProvider)
+                .pick(maxBytes: tuning.backup.maxFileBytes);
+            final copyPath = picked?.copyPath;
+            if (copyPath == null) return null;
+            // The restore deletes the copy: backup_screens_test.dart.
+            final copy = File(copyPath);
+            final bytes = copy.readAsBytesSync();
+            copy.deleteSync();
+            return bytes;
+          },
         ),
         (
           name: 'Import playlist',

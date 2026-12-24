@@ -55,15 +55,28 @@ import '../../analysis_fakes.dart';
 const _folderUri = 'content://tree/primary%3AMusic%2FBackups';
 
 class _FakeBackupFilePicker implements BackupFilePicker {
-  final List<PickedBackupFile?> picks = [];
+  /// What the user picks; null bytes are a file too big to be a backup.
+  final List<({String name, Uint8List? bytes})> picks = [];
   Exception? error;
   int? lastMaxBytes;
+
+  /// The copies made so far, and what happens right after one is made.
+  final List<String> copyPaths = [];
+  void Function(String path)? onCopied;
+  final Directory _copies = temporaryFolderOfTest();
 
   @override
   Future<PickedBackupFile?> pick({required int maxBytes}) async {
     lastMaxBytes = maxBytes;
     if (error != null) throw error!;
-    return picks.isEmpty ? null : picks.removeAt(0);
+    if (picks.isEmpty) return null;
+    final (:name, :bytes) = picks.removeAt(0);
+    if (bytes == null) return (name: name, copyPath: null);
+    final path = '${_copies.path}/copy${copyPaths.length}';
+    File(path).writeAsBytesSync(bytes);
+    copyPaths.add(path);
+    onCopied?.call(path);
+    return (name: name, copyPath: path);
   }
 }
 
@@ -195,48 +208,57 @@ void main() {
       expect((opened as RestoreWrongFile).problem, BackupFileProblem.notABackup);
     });
 
-    group('the copy of a file in the backup folder is gone after', () {
-      const name = 'backup-2026-12-01-0300.zip';
+    for (final isPicked in [false, true]) {
+      final place = isPicked ? 'the user picks' : 'in the backup folder';
+      group('the copy of a file $place is gone after', () {
+        const name = 'backup-2026-12-01-0300.zip';
+        List<String> copyPaths() => isPicked ? phone.picker.copyPaths : phone.folder.copyPaths;
 
-      Future<RestoreOpening> open() async {
-        final container = ProviderContainer(overrides: phone.overrides);
-        addTearDown(container.dispose);
-        final opening = await container
-            .read(restoreActionsProvider)
-            .openFromFolder(const FolderFile(name: name, sizeBytes: 0));
-        for (final path in phone.folder.copyPaths) {
-          expect(FileSystemEntity.typeSync(path), FileSystemEntityType.notFound);
+        Future<RestoreOpening> open(Uint8List bytes) async {
+          final container = ProviderContainer(overrides: phone.overrides);
+          addTearDown(container.dispose);
+          final actions = container.read(restoreActionsProvider);
+          final RestoreOpening opening;
+          if (isPicked) {
+            phone.picker.picks.add((name: name, bytes: bytes));
+            opening = (await actions.pickFile())!;
+          } else {
+            phone.folder.addFile(_folderUri, name, bytes);
+            opening = await actions.openFromFolder(const FolderFile(name: name, sizeBytes: 0));
+          }
+          for (final path in copyPaths()) {
+            expect(FileSystemEntity.typeSync(path), FileSystemEntityType.notFound);
+          }
+          return opening;
         }
-        return opening;
-      }
 
-      test('a backup that opens', () async {
-        phone.folder.addFile(_folderUri, name, backupBytes);
-        final opening = await open() as RestoreReady;
-        expect(opening.madeAt, DateTime(2026, 12, 1, 3));
-        expect(opening.document.playlists!.single.name, 'Evening');
-        expect(phone.folder.copyPaths, hasLength(1));
-      });
+        test('a backup that opens', () async {
+          final opening = await open(backupBytes) as RestoreReady;
+          // A picked file can have any name, so its time is the one inside it.
+          expect(opening.madeAt, isPicked ? opening.document.createdAt : DateTime(2026, 12, 1, 3));
+          expect(opening.document.playlists!.single.name, 'Evening');
+          expect(copyPaths(), hasLength(1));
+        });
 
-      test('a damaged backup and a file that is no backup', () async {
-        for (final (bytes, problem) in [
-          (backupBytes.sublist(0, backupBytes.length - 1), BackupFileProblem.damaged),
-          (Uint8List.fromList([1, 2, 3, 4, 5]), BackupFileProblem.notABackup),
-        ]) {
-          phone.folder.addFile(_folderUri, name, bytes);
-          expect((await open() as RestoreWrongFile).problem, problem);
-        }
-        expect(phone.folder.copyPaths, hasLength(2));
-      });
+        test('a damaged backup and a file that is no backup', () async {
+          for (final (bytes, problem) in [
+            (backupBytes.sublist(0, backupBytes.length - 1), BackupFileProblem.damaged),
+            (Uint8List.fromList([1, 2, 3, 4, 5]), BackupFileProblem.notABackup),
+          ]) {
+            expect((await open(bytes) as RestoreWrongFile).problem, problem);
+          }
+          expect(copyPaths(), hasLength(2));
+        });
 
-      test('a copy that can’t be read', () async {
-        phone.folder
-          ..addFile(_folderUri, name, backupBytes)
-          ..onCopied = (path) => File(path).deleteSync();
-        expect((await open() as RestoreUnreadable).fileName, name);
-        expect(phone.folder.copyPaths, hasLength(1));
+        test('a copy that can’t be read', () async {
+          void deleteCopy(String path) => File(path).deleteSync();
+          phone.folder.onCopied = deleteCopy;
+          phone.picker.onCopied = deleteCopy;
+          expect((await open(backupBytes) as RestoreUnreadable).fileName, name);
+          expect(copyPaths(), hasLength(1));
+        });
       });
-    });
+    }
 
     test('a file in the folder that is bigger than listed is refused, one that is gone is '
         'unreadable', () async {

@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart' as p;
@@ -320,23 +319,8 @@ class BackupService {
   /// A bigger file is no backup, so it is not worth reading.
   int get maxFileBytes => _tuning.maxFileBytes;
 
-  /// Reads a backup file's bytes. Throws `BackupFileException` (not a backup, damaged, newer).
-  Future<BackupDocument> read(Uint8List bytes) {
-    final maxJsonBytes = _tuning.maxBackupJsonBytes;
-    final maxAnalysisBytes = _tuning.maxAnalysisBytes;
-    final maxChordsBytes = _tuning.maxChordsBytes;
-    return runInBackground(
-      () => decodeBackupZip(
-        bytes,
-        maxJsonBytes: maxJsonBytes,
-        maxAnalysisBytes: maxAnalysisBytes,
-        maxChordsBytes: maxChordsBytes,
-      ),
-    );
-  }
-
-  /// As [read], for the file at [path], which is never all in memory. Also throws
-  /// [FileSystemException] when it can't be read.
+  /// Reads the backup file at [path], which is never all in memory. Throws `BackupFileException`
+  /// (not a backup, damaged, newer), and [FileSystemException] when it can't be read.
   Future<BackupDocument> readFile(String path) {
     final maxJsonBytes = _tuning.maxBackupJsonBytes;
     final maxAnalysisBytes = _tuning.maxAnalysisBytes;

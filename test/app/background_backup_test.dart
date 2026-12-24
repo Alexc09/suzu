@@ -21,7 +21,8 @@ import 'package:music_player/platform/fake_backup_folder_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/providers.dart';
 
-import '../data/backup/backup_test_kit.dart' show fullResult, seedPlaylist, temporaryFolderOfTest;
+import '../data/backup/backup_test_kit.dart'
+    show fileInTestFolder, fullResult, seedPlaylist, temporaryFolderOfTest;
 import '../data/test_kit.dart';
 
 const _folderUri = 'content://tree/primary%3AMusic%2FBackups';
@@ -99,8 +100,8 @@ void main() {
     await phone.db.into(phone.db.songAnalysis).insert(fullResult(id));
     await runBackgroundBackup(phone.container());
     final file = phone.folder.filesByFolder[_folderUri]!.values.single.bytes;
-    final document = decodeBackupZip(
-      file,
+    final document = decodeBackupFile(
+      fileInTestFolder(file),
       maxJsonBytes: 1 << 20,
       maxAnalysisBytes: 1 << 20,
       maxChordsBytes: 1 << 20,

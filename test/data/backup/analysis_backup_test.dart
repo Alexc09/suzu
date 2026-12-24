@@ -287,8 +287,8 @@ void main() {
       final size =
           zip.findFile(backupAnalysisEntryName)!.size +
           zip.findFile(backupEmbeddingsEntryName)!.size;
-      BackupDocument read(int maxAnalysisBytes) => decodeBackupZip(
-        file,
+      BackupDocument read(int maxAnalysisBytes) => decodeBackupFile(
+        fileInTestFolder(file),
         maxJsonBytes: 1 << 20,
         maxAnalysisBytes: maxAnalysisBytes,
         maxChordsBytes: 1 << 20,

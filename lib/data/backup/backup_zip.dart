@@ -33,33 +33,8 @@ BackupDocument decodeBackupFile(
   required int maxJsonBytes,
   required int maxAnalysisBytes,
   required int maxChordsBytes,
-}) => _decode(
-  InputFileStream(path),
-  maxJsonBytes: maxJsonBytes,
-  maxAnalysisBytes: maxAnalysisBytes,
-  maxChordsBytes: maxChordsBytes,
-);
-
-/// As [decodeBackupFile], for a file whose [bytes] are in memory already.
-BackupDocument decodeBackupZip(
-  List<int> bytes, {
-  required int maxJsonBytes,
-  required int maxAnalysisBytes,
-  required int maxChordsBytes,
-}) => _decode(
-  InputMemoryStream(bytes),
-  maxJsonBytes: maxJsonBytes,
-  maxAnalysisBytes: maxAnalysisBytes,
-  maxChordsBytes: maxChordsBytes,
-);
-
-/// Closes [input].
-BackupDocument _decode(
-  InputStream input, {
-  required int maxJsonBytes,
-  required int maxAnalysisBytes,
-  required int maxChordsBytes,
 }) {
+  final input = InputFileStream(path);
   try {
     if (!_looksLikeZip(input.peekBytes(4).toUint8List())) {
       throw const BackupFileException(BackupFileProblem.notABackup, 'not a zip file');

@@ -11,9 +11,13 @@ abstract interface class PickedFile {
   /// As Android shows it.
   String get name;
 
-  /// Never reads or copies more than [maxBytes], and leaves no copy behind. Throws
-  /// [PickedFileTooBigException] for a bigger file and [PickedFileUnreadableException] when it can't
-  /// be read: moved, no access, no connection, or the phone's storage is full.
+  /// The path of a copy in the app's cache, which the caller deletes. Never copies more than
+  /// [maxBytes]. Throws [PickedFileTooBigException] for a bigger file and
+  /// [PickedFileUnreadableException] when it can't be read: moved, no access, no connection, or the
+  /// phone's storage is full.
+  Future<String> copy({required int maxBytes});
+
+  /// All its bytes, for small files. Throws as [copy] does, and leaves no copy behind.
   Future<Uint8List> read({required int maxBytes});
 }
 
