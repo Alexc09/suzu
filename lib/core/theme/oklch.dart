@@ -43,9 +43,8 @@ Color mixWithBlack(Color color, double share) {
   );
 }
 
-double _decodeSrgb(double encoded) => encoded <= 0.04045
-    ? encoded / 12.92
-    : math.pow((encoded + 0.055) / 1.055, 2.4).toDouble();
+double _decodeSrgb(double encoded) =>
+    encoded <= 0.04045 ? encoded / 12.92 : math.pow((encoded + 0.055) / 1.055, 2.4).toDouble();
 
 double _encodeSrgb(double linear) {
   final clipped = linear.clamp(0.0, 1.0);
@@ -89,6 +88,31 @@ Color mixOklch(Color a, Color b, double share) {
     _oklabLightness(a) * share + _oklabLightness(b) * (1 - share),
     first.chroma * share + second.chroma * (1 - share),
     secondHue + turn * share,
+  );
+}
+
+/// The OKLCH lightness (0–1) of [color].
+double oklchLightnessOf(Color color) => _oklabLightness(color);
+
+/// CSS `color-mix(in oklab, [a] [share], [b])` for opaque colours: a straight line between the two,
+/// so opposite hues meet in grey instead of going round the colour wheel.
+Color mixOklab(Color a, Color b, double share) {
+  final first = oklchChromaAndHue(a);
+  final second = oklchChromaAndHue(b);
+  double mix(double one, double other) => one * share + other * (1 - share);
+  double radians(double degrees) => degrees * math.pi / 180;
+  final green = mix(
+    first.chroma * math.cos(radians(first.hue)),
+    second.chroma * math.cos(radians(second.hue)),
+  );
+  final blue = mix(
+    first.chroma * math.sin(radians(first.hue)),
+    second.chroma * math.sin(radians(second.hue)),
+  );
+  return oklch(
+    mix(_oklabLightness(a), _oklabLightness(b)),
+    math.sqrt(green * green + blue * blue),
+    math.atan2(blue, green) * 180 / math.pi,
   );
 }
 
