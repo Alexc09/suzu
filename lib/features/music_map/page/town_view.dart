@@ -110,14 +110,16 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
   /// Where [TownView.visited] is, or was before it lost its last song.
   TownPlace? _visitedPlace;
 
-  Matrix4 _closeUp(Size box) {
+  /// The patch of the open neighbourhood glides to the middle of [room]: what the screen shows of
+  /// the town, which can be higher.
+  Matrix4 _closeUp(Size room) {
     final place = _visitedPlace;
     final near = widget.near.value;
     if (place == null || near == 0) return Matrix4.identity();
     final fullScale =
-        math.min(box.width - _closeUpSides, box.height) / (_closeUpRadii * place.radius);
+        math.min(room.width - _closeUpSides, room.height) / (_closeUpRadii * place.radius);
     final scale = lerpDouble(1, fullScale, near)!;
-    final centre = Offset.lerp(place.centre, box.center(Offset.zero), near)!;
+    final centre = Offset.lerp(place.centre, room.center(Offset.zero), near)!;
     return Matrix4.identity()
       ..translateByDouble(centre.dx, centre.dy, 0, 1)
       ..scaleByDouble(scale, scale, 1, 1)
@@ -249,7 +251,8 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
     final drawing = widget.drawing;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final scene = _sceneIn(Size(constraints.maxWidth, constraints.minHeight), l10n, style);
+        final room = Size(constraints.maxWidth, constraints.minHeight);
+        final scene = _sceneIn(room, l10n, style);
         final box = constraints.constrain(Size(constraints.maxWidth, scene.height));
         final hasWalk = drawing == null && widget.walkStops.isNotEmpty;
         final stops = drawing == null ? widget.walkStops : _drawn.stopsIn(scene);
@@ -368,7 +371,7 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
         );
         return AnimatedBuilder(
           animation: widget.near,
-          builder: (context, child) => Transform(transform: _closeUp(box), child: child),
+          builder: (context, child) => Transform(transform: _closeUp(room), child: child),
           child: SizedBox.fromSize(
             size: box,
             child: ExcludeSemantics(excluding: drawing != null, child: town),

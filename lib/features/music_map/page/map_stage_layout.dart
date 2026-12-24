@@ -23,7 +23,8 @@ enum MapStagePart { grass, town, inside, birds, note, bar, insideBar }
 
 /// Places the parts of the map's page. The town gets the room between the note at the top and the
 /// bar at the bottom, whose heights follow the text size, but at least [leastStageHeight]. It may
-/// take more, and keeps its room when the bar changes: then the stage grows higher than its own minimum height, and its scroll view scrolls.
+/// take more, and keeps its room when the bar changes: then the stage grows higher than its own
+/// minimum height, and its scroll view scrolls.
 ///
 /// An open neighbourhood has a box of its own, with room for its own bar. The town keeps its box
 /// meanwhile, so that it does not change behind it; the stage is as high as [isOpen] needs.

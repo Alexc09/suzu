@@ -103,6 +103,32 @@ void main() {
     });
   }
 
+  testWidgets('in a town higher than the page a patch glides to where its songs are', (
+    tester,
+  ) async {
+    final page = VisitedMap(tester, _mapOf(_places24));
+    await page.show(size: const Size(360, 760));
+    final drawing = find.byWidgetPredicate(
+      (w) => w is CustomPaint && w.painter is TownPainter,
+      skipOffstage: false,
+    );
+    final scene = (tester.widget<CustomPaint>(drawing).painter! as TownPainter).scene;
+    final lowest = scene.neighbourhoods.reduce(
+      (a, b) => a.place.centre.dy > b.place.centre.dy ? a : b,
+    );
+    Offset middle() => tester.renderObject<RenderBox>(drawing).localToGlobal(lowest.place.centre);
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pump();
+    await tester.tapAt(middle() - Offset(0, lowest.place.radiusY * 0.6));
+    await page.settle();
+    expect(
+      (middle() - tester.getCenter(find.byType(InsideView))).distance,
+      lessThan(20),
+      reason: 'the bars under the two differ a little in height',
+    );
+  });
+
   testWidgets('inside a style everything has the shade of its patch in the town', (tester) async {
     const jPop = MapKind('Pop---J-pop');
     const kPop = MapKind('Pop---K-pop');
