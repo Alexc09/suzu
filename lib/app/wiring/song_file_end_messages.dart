@@ -7,7 +7,6 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/song_file/song_file_seam.dart';
 import '../../core/widgets/sheet_message.dart';
 import '../../core/widgets/undo_snackbar.dart';
-import '../../features/library_scan/music_places.dart';
 import '../../features/song_file/song_file_ends.dart';
 import '../../features/song_file/song_file_state.dart';
 import '../../platform/providers.dart';
@@ -126,8 +125,8 @@ class _SongFileEndMessages {
   Future<bool> _isInLibrary(SongFileStatus status) async {
     if (!_ref.mounted) return false;
     try {
-      final places = await _ref.read(musicPlacesProvider).all();
-      return isSongFileFolderInLibrary(status.folder, places);
+      final isInLibrary = await _ref.read(songFileFolderCheckProvider)();
+      return isInLibrary(status.folder);
     } catch (error, stack) {
       debugPrint('The music folders could not be read: $error\n$stack');
       return false;

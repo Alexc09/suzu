@@ -12,6 +12,7 @@ import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/data/settings/unticked_folders_store.dart';
 import 'package:music_player/features/song_file/song_file_sheet.dart';
 import 'package:music_player/features/song_file/song_file_state.dart';
 import 'package:music_player/platform/fake_song_file_service.dart';
@@ -72,6 +73,7 @@ class _App {
       ),
     ],
   );
+  final settings = InMemorySettingsStore({UntickedFoldersStore.untickedKey: <String>[]});
   final played = <SongFileSaved>[];
   final events = <String>[];
 
@@ -91,7 +93,7 @@ class _App {
     container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
-        sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore()),
+        sharedSettingsStoreProvider.overrideWithValue(settings),
         soundServiceProvider.overrideWithValue(sound),
         systemServiceProvider.overrideWithValue(system),
         songFileServiceProvider.overrideWithValue(files),
@@ -326,6 +328,29 @@ void main() {
     app.files.finish(savedMediaStoreId: null);
     await app.settle();
     expect(find.text(_savedMessage), findsOneWidget);
+    expect(find.text('Play'), findsNothing);
+  });
+
+  testWidgets('in a folder unticked in the library: the form, the sheet and the app say so', (
+    tester,
+  ) async {
+    final app = await startApp(tester);
+    app.settings.saved = {
+      UntickedFoldersStore.untickedKey: ['/storage/emulated/0/Music/Suzu'],
+    };
+    await app.open();
+    expect(find.textContaining('the file won’t show in your library'), findsOneWidget);
+    await app.tap('Save');
+    app.files.finish();
+    await app.settle();
+    expect(find.textContaining('it isn’t in your library'), findsOneWidget);
+    expect(find.text('Play'), findsNothing);
+    await app.tap('Done');
+
+    await app.saveAndClose();
+    app.files.finish();
+    await app.settle();
+    expect(find.text('$_savedMessage in Music/Suzu'), findsOneWidget);
     expect(find.text('Play'), findsNothing);
   });
 

@@ -19,7 +19,7 @@ class SongFileSheet extends ConsumerStatefulWidget {
     required this.source,
     required this.artist,
     required this.heard,
-    required this.musicPlaces,
+    required this.isInLibrary,
     required this.areEffectsOn,
     required this.onPlay,
     required this.onClosedWhileSaving,
@@ -33,8 +33,8 @@ class SongFileSheet extends ConsumerStatefulWidget {
   /// What goes into the file: "Slowed + reverb · speed 0.85× · pitch −2.8 st".
   final String heard;
 
-  /// The folders Suzu looks for songs in, from Settings.
-  final List<String> musicPlaces;
+  /// From the places and the ticked folders in Settings.
+  final SongFileFolderCheck isInLibrary;
 
   /// Play then switches them off, and the sheet says so.
   final bool areEffectsOn;
@@ -110,7 +110,7 @@ class _SongFileSheetState extends ConsumerState<SongFileSheet> {
             context,
           ).songFileSubtitle(widget.source.title, widget.artist),
           heard: widget.heard,
-          musicPlaces: widget.musicPlaces,
+          isInLibrary: widget.isInLibrary,
           onCancel: _close,
         ),
         final SongFileSaving saving => SongFileSavingView(
@@ -121,7 +121,7 @@ class _SongFileSheetState extends ConsumerState<SongFileSheet> {
         final SongFileSaved saved => SongFileSavedView(
           saved: saved,
           folder: state.folderLabel,
-          isInLibrary: state.isInLibrary(widget.musicPlaces),
+          isInLibrary: widget.isInLibrary(state.folder),
           areEffectsOn: widget.areEffectsOn,
           onDone: _close,
           onPlay: () {

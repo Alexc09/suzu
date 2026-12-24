@@ -1,15 +1,11 @@
 import 'package:flutter/foundation.dart';
 
 import '../../platform/models.dart';
-import '../../platform/music_folder_rules.dart';
 import '../../platform/song_file_service.dart';
 import 'song_file_name.dart';
 
 /// Where a new song file goes first.
 const String songFileStartFolder = 'Music/Suzu';
-
-/// Android's id for the phone's own storage; an SD card has another one.
-const String _phoneStorage = 'primary';
 
 /// The song that the sheet "Save as a song file" is for.
 @immutable
@@ -123,13 +119,8 @@ String songFileFolderLabel(ExportFolder? folder) => switch (folder) {
   ExportFolder(:final label) => label,
 };
 
-/// Whether Suzu looks for songs in [folder]; null is [songFileStartFolder]. [musicPlaces] are the
-/// places from Settings.
-bool isSongFileFolderInLibrary(ExportFolder? folder, Iterable<String> musicPlaces) {
-  if (folder == null) return isInMusicPlaces(songFileStartFolder, musicPlaces);
-  final path = folder.relativePath;
-  return folder.storageRoot == _phoneStorage && path != null && isInMusicPlaces(path, musicPlaces);
-}
+/// Whether the library shows the songs of a folder; null is [songFileStartFolder].
+typedef SongFileFolderCheck = bool Function(ExportFolder? folder);
 
 @immutable
 class SongFileState {
@@ -192,8 +183,6 @@ class SongFileState {
   };
 
   String get folderLabel => songFileFolderLabel(folder);
-
-  bool isInLibrary(Iterable<String> musicPlaces) => isSongFileFolderInLibrary(folder, musicPlaces);
 
   SongFileState copyWith({
     SongFilePhase? phase,

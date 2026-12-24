@@ -221,24 +221,9 @@ void main() {
       expect(sheet.state.folder, documents);
     });
 
-    test('is in the library when Suzu looks there', () async {
+    test('without a path shows the name that the system gives it', () async {
       final sheet = await open();
-      bool isIn(ExportFolder? folder, List<String> places) =>
-          sheet.state.copyWith(folder: () => folder).isInLibrary(places);
-      const sdCard = ExportFolder(
-        treeUri: 'tree:sd',
-        storageRoot: '1A2B-3C4D',
-        relativePath: 'Music',
-        label: 'Music',
-      );
       const cloud = ExportFolder(treeUri: 'tree:cloud', label: 'My drive');
-      expect(isIn(null, ['Music/']), isTrue);
-      expect(isIn(null, ['Download/']), isFalse);
-      expect(isIn(live, ['Music/']), isTrue);
-      expect(isIn(documents, ['Music/']), isFalse);
-      expect(isIn(documents, ['documents/']), isTrue);
-      expect(isIn(sdCard, ['Music/']), isFalse);
-      expect(isIn(cloud, ['Music/']), isFalse);
       expect(sheet.state.copyWith(folder: () => cloud).folderLabel, 'My drive');
     });
   });

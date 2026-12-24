@@ -15,7 +15,10 @@ import '../../core/ui_test_kit.dart';
 // Made-up songs and folders for the tests of the sheet "Save as a song file".
 
 const String heardNow = 'Slowed + reverb · speed 0.85× · pitch −2.8 st';
-const List<String> places = ['Music/', 'Download/'];
+
+/// As with Music as the only place to look for music.
+bool isInMusic(ExportFolder? folder) => folder == null || folder == live;
+
 const Size smallPhone = Size(360, 800);
 const Size narrowPhone = Size(320, 640);
 const double keyboardHeight = 280;
