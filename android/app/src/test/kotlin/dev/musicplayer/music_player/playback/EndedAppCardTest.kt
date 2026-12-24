@@ -12,6 +12,11 @@ import android.view.KeyEvent
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.R
 import androidx.test.core.app.ApplicationProvider
+import dev.musicplayer.music_player.extras.ExtrasFromApp
+import dev.musicplayer.music_player.extras.NowPlayingExtras
+import dev.musicplayer.music_player.extras.SessionButtonWords
+import dev.musicplayer.music_player.extras.SessionButtons
+import dev.musicplayer.music_player.extras.ShuffleState
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -62,6 +67,34 @@ class EndedAppCardTest {
         assertTrue(service.sessions.none { it.player.playWhenReady })
     }
 
+    /** The buttons come from [SessionButtons], so a new icon there shows up here. */
+    @Test
+    fun likeAndShuffleGoBecauseOnlyTheRunningAppCanCarryThemOut() {
+        for (isFavourite in listOf(false, true)) {
+            for (shuffle in ShuffleState.entries) {
+                val extras = NowPlayingExtras().apply {
+                    connect {}
+                    update(ExtrasFromApp(7L, isFavourite, shuffle, shuffleAfterTap = ShuffleState.OFF))
+                }
+                val buttons = SessionButtons.preferences(extras, 7L, Words)
+                assertEquals(2, buttons.size)
+                val paused = card(R.drawable.media3_icon_play, *buttons.map { it.iconResId }.toIntArray())
+                assertTrue(EndedAppCard.keepWhatWorks(context, paused, tap(0)))
+                assertEquals(
+                    listOf(R.drawable.media3_icon_previous, R.drawable.media3_icon_play, R.drawable.media3_icon_next),
+                    paused.actions.map { it.icon },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun theCardOfPausedMusicLosesTheHeartWhenTheServiceStarts() {
+        notifications.notify(CARD_ID, card(R.drawable.media3_icon_play, R.drawable.media3_icon_heart_unfilled))
+        restartService()
+        assertEquals(3, notifications.activeNotifications.single().notification.actions.size)
+    }
+
     @Test
     fun aCardOfPausedMusicStaysAsItIs() {
         val paused = card(R.drawable.media3_icon_play)
@@ -79,7 +112,7 @@ class EndedAppCardTest {
     @Test
     fun aNotificationWithoutButtonsIsLeftAlone() {
         val plain = Notification.Builder(context, "channel").build()
-        assertFalse(EndedAppCard.offerPlay(context, plain, tap(0)))
+        assertFalse(EndedAppCard.keepWhatWorks(context, plain, tap(0)))
     }
 
     private fun restartService(): PlaybackService {
@@ -92,12 +125,13 @@ class EndedAppCardTest {
         return playback
     }
 
-    private fun card(playPauseIcon: Int): Notification = Notification.Builder(context, "channel")
+    private fun card(playPauseIcon: Int, vararg more: Int): Notification = Notification.Builder(context, "channel")
         .setSmallIcon(android.R.drawable.ic_media_play)
         .setContentTitle("Paper Kite")
         .addAction(action(R.drawable.media3_icon_previous, 1))
         .addAction(action(playPauseIcon, 2))
         .addAction(action(R.drawable.media3_icon_next, 3))
+        .apply { more.forEachIndexed { index, icon -> addAction(action(icon, 4 + index)) } }
         .build()
 
     private fun action(icon: Int, request: Int): Notification.Action =
@@ -105,6 +139,14 @@ class EndedAppCardTest {
 
     private fun tap(request: Int): PendingIntent =
         PendingIntent.getService(context, request, Intent("test"), PendingIntent.FLAG_IMMUTABLE)
+
+    private object Words : SessionButtonWords {
+        override val addToFavourites = "add"
+        override val removeFromFavourites = "remove"
+        override val turnShuffleOn = "on"
+        override val shuffleBySimilarity = "similar"
+        override val turnShuffleOff = "off"
+    }
 
     private companion object {
         const val CARD_ID = DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID

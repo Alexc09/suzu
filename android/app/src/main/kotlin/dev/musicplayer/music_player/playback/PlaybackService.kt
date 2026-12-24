@@ -269,7 +269,7 @@ class PlaybackService : MediaLibraryService() {
             .setBitmapLoader(CacheBitmapLoader(SongArtworkBitmapLoader(ArtworkLoader(this), executor)))
             .build()
         startNowPlayingExtras(player)
-        cardOfEndedApp?.let(::offerPlayOn)
+        cardOfEndedApp?.let(::correctCard)
     }
 
     /** Play found no queue, because Android ended the app since: the saved one goes on. */
@@ -523,15 +523,15 @@ class PlaybackService : MediaLibraryService() {
         getSystemService(NotificationManager::class.java).activeNotifications
             .firstOrNull { it.id in NOTIFICATION_IDS }
 
-    /** Nothing plays yet, so a Pause on that card is wrong ([EndedAppCard]). */
+    /** Nothing plays yet and the app is not open, so some buttons on that card are wrong ([EndedAppCard]). */
     @OptIn(UnstableApi::class) // PlaybackPendingIntentBuilder
-    private fun offerPlayOn(card: StatusBarNotification) {
+    private fun correctCard(card: StatusBarNotification) {
         // As Media3 makes it for paused music.
         val play = PlaybackPendingIntentBuilder(this, Player.COMMAND_PLAY_PAUSE, javaClass)
             .setSessionId(session?.id)
             .setStartAsForegroundService(true)
             .build()
-        if (!EndedAppCard.offerPlay(this, card.notification, play)) return
+        if (!EndedAppCard.keepWhatWorks(this, card.notification, play)) return
         getSystemService(NotificationManager::class.java).notify(card.id, card.notification)
     }
 
