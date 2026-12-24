@@ -3,11 +3,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../theme/app_motion.dart';
 
 /// Three bars that bounce in the row of the song that plays (spec §1.7). Static under
-/// "Remove animations"; they stop when the row is off-screen (TickerMode).
+/// "Remove animations"; they stop when the row is off-screen (TickerMode) or the app is hidden.
 class PlayingIndicator extends StatefulWidget {
   const PlayingIndicator({super.key, required this.color, this.isAnimating = true});
 
@@ -32,6 +33,14 @@ class _PlayingIndicatorState extends State<PlayingIndicator> {
   int _elapsedMs = 0;
   Timer? _timer;
 
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onStateChange: (_) => _syncAnimation());
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -46,8 +55,13 @@ class _PlayingIndicatorState extends State<PlayingIndicator> {
 
   void _syncAnimation() {
     // TickerMode is off when the page is covered by another, so hidden bars stop too.
+    // Behind another app or with the screen off nothing is drawn, and a timer, unlike a Ticker,
+    // would go on.
     final shouldRun =
-        widget.isAnimating && !AppMotion.isReduced(context) && TickerMode.valuesOf(context).enabled;
+        widget.isAnimating &&
+        !AppMotion.isReduced(context) &&
+        TickerMode.valuesOf(context).enabled &&
+        SchedulerBinding.instance.framesEnabled;
     if (shouldRun && _timer == null) {
       _timer = Timer.periodic(AppMotion.playingIndicatorFrame, (_) => _step());
     } else if (!shouldRun && _timer != null) {
@@ -66,6 +80,7 @@ class _PlayingIndicatorState extends State<PlayingIndicator> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _timer?.cancel();
     _bounce.dispose();
     super.dispose();
