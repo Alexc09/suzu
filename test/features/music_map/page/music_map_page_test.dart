@@ -225,7 +225,7 @@ void main() {
         await tester.tapAt(townAt + n.place.centre - Offset(0, n.place.radiusY * 0.6));
       }
       expect(visited, [for (final n in places) n.kind]);
-      expect(visited.toSet(), MapKind.values.toSet());
+      expect(visited.toSet(), MapKind.nine.toSet());
     });
 
     testWidgets('list and walk show only when they lead somewhere', (tester) async {
@@ -324,7 +324,7 @@ void main() {
             .whereType<TownSignsPainter>()
             .single
             .signs;
-        expect(signs, hasLength(MapKind.values.length));
+        expect(signs, hasLength(MapKind.nine.length));
         for (final sign in signs) {
           expect(sign.showsSongs, isTrue);
           expect(sign.board.top, greaterThanOrEqualTo(0));

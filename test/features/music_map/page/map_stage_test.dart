@@ -70,7 +70,7 @@ void main() {
     final townAt = tester.getTopLeft(find.byType(TownView));
     final scene = _painter<TownPainter>(tester).scene;
     final signs = _painter<TownSignsPainter>(tester).signs;
-    expect(signs, hasLength(MapKind.values.length));
+    expect(signs, hasLength(MapKind.nine.length));
     for (final n in scene.neighbourhoods) {
       visited.clear();
       // The upper half of the patch, clear of the signs.
