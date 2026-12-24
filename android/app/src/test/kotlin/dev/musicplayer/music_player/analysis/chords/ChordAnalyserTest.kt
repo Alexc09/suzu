@@ -8,6 +8,7 @@ import dev.musicplayer.music_player.analysis.AudioDecoder
 import dev.musicplayer.music_player.analysis.DecodedFormat
 import dev.musicplayer.music_player.analysis.InterleavedChunk
 import java.security.MessageDigest
+import java.util.concurrent.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -65,6 +66,68 @@ class ChordAnalyserTest {
             analyser.analyse(Uri.EMPTY, ChordModel.FAST, onProgress = {}, isCancelled = { false })
         }
         assertSame(failure, thrown)
+    }
+
+    /** Counts the sounds that are open. */
+    private class CountingFinder : BeatFinder {
+        var opened = 0
+        val open = HashSet<BeatSound>()
+
+        override fun openSound(sampleRate: Int, expectedFrames: Long): BeatSound {
+            val sound = object : BeatSound {
+                override fun push(samples: FloatArray, from: Int, count: Int) {}
+                override fun beats(progress: BeatProgress) = throw AssertionError("The song never got to its beats")
+                override fun close() {
+                    open.remove(this)
+                }
+            }
+            opened++
+            open.add(sound)
+            return sound
+        }
+    }
+
+    @Test
+    fun aSongStoppedWhileItIsDecodedFreesItsSound() {
+        for (model in ChordModel.entries) {
+            val finder = CountingFinder()
+            var openAtStop = 0
+            val analyser = ChordAnalyser(wrapping(MadeUpSong(context, 60)), finder, detailedModel) { MadeUpSong.rootNetwork() }
+            assertThrows(CancellationException::class.java) {
+                var done = 0.0
+                analyser.analyse(Uri.EMPTY, model, onProgress = { done = it }, isCancelled = {
+                    (done > 0).also { if (it) openAtStop = maxOf(openAtStop, finder.open.size) }
+                })
+            }
+            assertEquals("$model", 1, openAtStop)
+            assertEquals("$model", 1, finder.opened)
+            assertEquals("$model", emptySet<BeatSound>(), finder.open)
+        }
+    }
+
+    @Test
+    fun aSongThatFailsWhileItIsDecodedFreesItsSound() {
+        for (model in ChordModel.entries) {
+            val finder = CountingFinder()
+            val song = MadeUpSong(context, 60)
+            val broken = object : AudioDecoder(context, mp3 = null) {
+                override fun decode(
+                    uri: Uri,
+                    onFormat: (DecodedFormat) -> Unit,
+                    onMono: (FloatArray, Int) -> Unit,
+                    onInterleaved: InterleavedChunk?,
+                ): Int {
+                    song.decode(uri, onFormat, onMono, onInterleaved)
+                    throw AudioDecodeException("The file ends here")
+                }
+            }
+            val analyser = ChordAnalyser(broken, finder, detailedModel) { MadeUpSong.rootNetwork() }
+            assertThrows(AudioDecodeException::class.java) {
+                analyser.analyse(Uri.EMPTY, model, onProgress = {}, isCancelled = { false })
+            }
+            assertEquals("$model", 1, finder.opened)
+            assertEquals("$model", emptySet<BeatSound>(), finder.open)
+        }
     }
 
     private fun wrapping(song: AudioDecoder) = object : AudioDecoder(context, mp3 = null) {
