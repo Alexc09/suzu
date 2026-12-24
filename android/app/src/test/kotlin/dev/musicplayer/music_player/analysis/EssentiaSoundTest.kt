@@ -84,6 +84,27 @@ class EssentiaSoundTest {
     }
 
     @Test
+    fun aSongFarShorterThanItDeclaresFreesItsFirstSoundBeforeTheSecondDecode() {
+        // Declared so long that it ends before its middle 10 minutes do.
+        val song = analyse(Frames(400L * RATE, declared = 1000L * RATE))
+        assertEquals(listOf("open", "push", "free", "open", "push", "detect", "free"), native.steps())
+        assertEquals(400 * RATE, native.lastSound.size)
+        assertEquals(native.answer, song.extras.tempoKey)
+    }
+
+    @Test
+    fun aDetectorThatFailsToOpenCostsOnlyBpmAndKey() {
+        val broken = object : TempoKeyDetector {
+            override val version = 1
+            override fun openSound(sampleRate: Int, expectedFrames: Long): TempoKeySound = throw IllegalStateException("broken")
+        }
+        val decoder = SineDecoder(context, seconds = 10, rate = 8_000)
+        val song = SongAnalyser(decoder, noModels, tempoKeyDetector = broken).analyse(uri, setOf(SongPart.TEMPO_KEY, SongPart.LOUDNESS))
+        assertEquals(setOf(SongPart.TEMPO_KEY), song.failedParts.keys)
+        assertEquals(1, decoder.decodeCount)
+    }
+
+    @Test
     fun anEmptySongAsksTheLibraryForNothing() {
         val song = analyse(Frames(0))
         assertEquals(listOf("open", "free"), native.steps())
@@ -148,24 +169,31 @@ class EssentiaSoundTest {
     }
 
     @Test
-    fun closingWaitsForADetectOnAnotherThread() {
-        val started = CountDownLatch(1)
-        val goOn = CountDownLatch(1)
-        native.duringDetect = {
-            started.countDown()
-            goOn.await(WAIT_SECONDS, TimeUnit.SECONDS)
+    fun closingWaitsForACallOnAnotherThread() {
+        for ((name, call) in listOf<Pair<String, (EssentiaSound) -> Unit>>(
+            "push" to { it.push(FloatArray(10), 0, 10) },
+            "detect" to { it.detect() },
+            "beats" to { it.beats { true } },
+        )) {
+            val sound = EssentiaSound(native, RATE, 10)
+            sound.push(FloatArray(10), 0, 10)
+            val started = CountDownLatch(1)
+            val goOn = CountDownLatch(1)
+            native.duringCall = {
+                started.countDown()
+                goOn.await(WAIT_SECONDS, TimeUnit.SECONDS)
+            }
+            val calling = thread { call(sound) }
+            assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            val closing = thread { sound.close() }
+            while (closing.state != Thread.State.BLOCKED && closing.isAlive) Thread.sleep(1)
+            assertEquals("not freed during $name", 1, native.alive().size)
+            goOn.countDown()
+            calling.join()
+            closing.join()
+            assertEquals(name, emptySet<Long>(), native.alive())
+            native.duringCall = {}
         }
-        val sound = EssentiaSound(native, RATE, 10)
-        sound.push(FloatArray(10), 0, 10)
-        val detecting = thread { sound.detect() }
-        assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
-        val closing = thread { sound.close() }
-        while (closing.state != Thread.State.BLOCKED && closing.isAlive) Thread.sleep(1)
-        assertEquals("not freed while detect runs", listOf("open", "push", "detect"), native.steps())
-        goOn.countDown()
-        detecting.join()
-        closing.join()
-        assertEquals(listOf("open", "push", "detect", "free"), native.steps())
     }
 
     @Test
@@ -289,6 +317,7 @@ class EssentiaSoundTest {
         val beats = SongBeats(beatFinder, RATE, null) { true }
         beats.push(FloatArray(10), 10)
         assertThrows(OutOfMemoryError::class.java) { beats.push(FloatArray(10), 10) }
+        assertEquals("freed at once", emptySet<Long>(), native.alive())
         beats.close()
         assertEquals(listOf("open", "push", "free"), native.steps())
     }
@@ -328,7 +357,7 @@ class EssentiaSoundTest {
         var answer: TempoKey? = TempoKey(120.0, 3.0, "C major", 0.8)
         var opensThatFit = Int.MAX_VALUE
         var pushesThatFit = Int.MAX_VALUE
-        var duringDetect: () -> Unit = {}
+        var duringCall: () -> Unit = {}
 
         /** The samples of each sound, in the order they were opened. */
         val sounds = ArrayList<ArrayList<Float>>()
@@ -360,8 +389,13 @@ class EssentiaSoundTest {
             return last
         }
 
-        @Synchronized
         override fun push(sound: Long, samples: FloatArray, from: Int, count: Int): Boolean {
+            duringCall()
+            return add(sound, samples, from, count)
+        }
+
+        @Synchronized
+        private fun add(sound: Long, samples: FloatArray, from: Int, count: Int): Boolean {
             note("push", sound)
             if (sound in ended) brokenRules.add("push after detect or beats")
             if (pushesThatFit-- <= 0) return false
@@ -372,7 +406,7 @@ class EssentiaSoundTest {
         override fun detect(sound: Long, out: DoubleArray): String? {
             note("detect", sound)
             ended.add(sound)
-            duringDetect()
+            duringCall()
             val found = answer ?: return null
             out[0] = found.bpm
             out[1] = found.bpmConfidence
@@ -383,6 +417,7 @@ class EssentiaSoundTest {
         override fun beats(sound: Long, progress: BeatProgress, key: Array<String?>): FloatArray? {
             note("beats", sound)
             ended.add(sound)
+            duringCall()
             if (!progress.onProgress(1f)) return null
             key[0] = "A minor"
             return FloatArray(0)
