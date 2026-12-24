@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/app_localizations.dart';
@@ -37,8 +39,10 @@ class MapStage extends StatefulWidget {
 }
 
 class _MapStageState extends State<MapStage> {
-  /// The town is at least this high, and as much higher as its signs' text grows.
-  static const _minTownHeight = 240.0;
+  /// The town is at least this high, or its nine signs end up far from their neighbourhoods; at
+  /// the signs' largest text, [_minTownHeightLargestText].
+  static const _minTownHeight = 280.0;
+  static const _minTownHeightLargestText = 400.0;
   static const _largestSignScale = 1.3;
 
   /// Narrower than this, a page on its side has no room for a column beside the town.
@@ -68,9 +72,9 @@ class _MapStageState extends State<MapStage> {
     final colors = MapColors.of(context);
     final songs = l10n.mapSongs(map.onMapCount);
     final hasWalk = map.songIdsByKind.length > 1;
-    final signScale = MediaQuery.textScalerOf(
-      context,
-    ).clamp(minScaleFactor: 1, maxScaleFactor: _largestSignScale);
+    final signGrowth =
+        (MediaQuery.textScalerOf(context).scale(1).clamp(1, _largestSignScale) - 1) /
+        (_largestSignScale - 1);
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     return MapClock(
       builder: (context, time) {
@@ -83,7 +87,7 @@ class _MapStageState extends State<MapStage> {
                 isSideways:
                     constraints.maxWidth >= _minSidewaysWidth &&
                     MediaQuery.orientationOf(context) == Orientation.landscape,
-                minTownHeight: signScale.scale(_minTownHeight),
+                minTownHeight: lerpDouble(_minTownHeight, _minTownHeightLargestText, signGrowth)!,
                 bottomPadding: bottomPadding,
                 grass: RepaintBoundary(child: CustomPaint(painter: GrassPainter(colors))),
                 town: TownView(

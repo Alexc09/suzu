@@ -28,7 +28,7 @@ MapColors _colorsOf(Brightness brightness) =>
 List<TownSign> _signs(
   TownScene scene,
   List<int> counts,
-  double width, {
+  Size box, {
   double scale = 1,
   Brightness brightness = Brightness.light,
   String Function(MapKind)? nameOf,
@@ -45,7 +45,8 @@ List<TownSign> _signs(
           songs: '${map.songIdsOf(kind).length} songs',
         ),
     ],
-    width: width,
+    width: box.width,
+    height: box.height,
     nameStyle: TextStyle(
       color: colors.onSurface,
       fontFamily: AppFonts.display,
@@ -72,18 +73,20 @@ void main() {
 
   for (final size in const [Size(320, 302), Size(360, 420), Size(411, 520), Size(800, 240)]) {
     for (final scale in const [1.0, 2.0]) {
-      testWidgets('signs on $size at ${scale}x: none cover each other or leave the sides', (
-        tester,
-      ) async {
-        final scene = TownScene.of(mapWith(madeUpCounts), size);
-        final signs = _signs(scene, madeUpCounts, size.width, scale: scale);
-        expect(signs, hasLength(madeUpCounts.length));
-        expect(_anyTouch(signs), isFalse);
-        for (final sign in signs) {
-          expect(sign.board.left, greaterThanOrEqualTo(6 - 0.01));
-          expect(sign.board.right, lessThanOrEqualTo(size.width - 6 + 0.01));
-        }
-      });
+      testWidgets(
+        'signs on $size at ${scale}x: none cover each other or leave the sides or the bottom',
+        (tester) async {
+          final scene = TownScene.of(mapWith(madeUpCounts), size);
+          final signs = _signs(scene, madeUpCounts, size, scale: scale);
+          expect(signs, hasLength(madeUpCounts.length));
+          expect(_anyTouch(signs), isFalse);
+          for (final sign in signs) {
+            expect(sign.board.left, greaterThanOrEqualTo(6 - 0.01));
+            expect(sign.board.right, lessThanOrEqualTo(size.width - 6 + 0.01));
+            expect(sign.board.bottom, lessThanOrEqualTo(size.height + 0.01));
+          }
+        },
+      );
     }
   }
 
@@ -94,7 +97,7 @@ void main() {
     final signs = _signs(
       scene,
       counts,
-      width,
+      const Size(width, 302),
       scale: 2,
       // As long as a name may be in another language.
       nameOf: (_) => 'Slow music for a rainy afternoon',
@@ -110,7 +113,8 @@ void main() {
 
   testWidgets('sign words stop growing at 1.3x', (tester) async {
     final scene = TownScene.of(mapWith(madeUpCounts), const Size(411, 520));
-    double width(double scale) => _signs(scene, const [120], 411, scale: scale).single.board.width;
+    double width(double scale) =>
+        _signs(scene, const [120], const Size(411, 520), scale: scale).single.board.width;
     expect(width(1.3), greaterThan(width(1)));
     expect(width(2), width(1.3));
   });
@@ -164,7 +168,7 @@ void main() {
       const pictureScale = 3.0;
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder)..scale(pictureScale);
-      final signs = _signs(scene, madeUpCounts, size.width, brightness: brightness);
+      final signs = _signs(scene, madeUpCounts, size, brightness: brightness);
       for (final painter in <CustomPainter>[
         GrassPainter(colors),
         TownPainter(scene: scene, colors: colors),

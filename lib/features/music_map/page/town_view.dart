@@ -62,7 +62,7 @@ class _TownViewState extends State<TownView> {
 
   List<TownSign> _signsOn(
     TownScene scene,
-    double width,
+    Size box,
     List<SignText> texts,
     MapColors colors,
     TextScaler scaler,
@@ -79,7 +79,8 @@ class _TownViewState extends State<TownView> {
     final signs = layoutTownSigns(
       scene: scene,
       texts: texts,
-      width: width,
+      width: box.width,
+      height: box.height,
       nameStyle: styles.mapSignName.copyWith(color: colors.onSurface),
       songsStyle: styles.mapSignSongs.copyWith(color: colors.onSurfaceVariant),
       textScaler: scaler,
@@ -113,7 +114,7 @@ class _TownViewState extends State<TownView> {
       builder: (context, constraints) {
         final box = constraints.biggest;
         final scene = _sceneIn(box);
-        final signs = _signsOn(scene, box.width, texts, colors, scaler, styles);
+        final signs = _signsOn(scene, box, texts, colors, scaler, styles);
         final areas = {for (final n in scene.neighbourhoods) n.kind: n.tapArea};
         final time = widget.time;
         return Semantics(

@@ -42,12 +42,14 @@ class TownSign {
   bool _touches(TownSign other) => _board.inflate(_touching).overlaps(other._board);
 }
 
-/// Hangs the signs on their patches, inside a page [width] wide. Where two touch, the lower one
-/// moves down; when that does not help, all signs leave out their song counts.
+/// Hangs the signs on their patches, inside a page of [width] and [height]. Where two touch, the
+/// lower one moves down, and signs that end up under the page push the others up; when that does not
+/// help, all signs leave out their song counts.
 List<TownSign> layoutTownSigns({
   required TownScene scene,
   required List<SignText> texts,
   required double width,
+  required double height,
   required TextStyle nameStyle,
   required TextStyle songsStyle,
   required TextScaler textScaler,
@@ -59,9 +61,9 @@ List<TownSign> layoutTownSigns({
       if (byKind[text.kind] case final at?) _hang(text, at, width, nameStyle, songsStyle, scaler),
   ];
   final signs = hang(songsStyle);
-  if (_moveApart(signs)) return signs;
+  if (_moveApart(signs, height)) return signs;
   final withoutSongs = hang(null);
-  _moveApart(withoutSongs);
+  _moveApart(withoutSongs, height);
   return withoutSongs;
 }
 
@@ -100,14 +102,28 @@ TownSign _hang(
 }
 
 /// False when some still touch.
-bool _moveApart(List<TownSign> signs) {
+bool _moveApart(List<TownSign> signs, double height) {
+  if (!_pushAlong(signs, 1)) return false;
+  if (signs.every((sign) => sign._board.bottom <= height)) return true;
+  for (final sign in signs) {
+    sign._board = sign._board.translate(0, math.min(0, height - sign._board.bottom));
+  }
+  return _pushAlong(signs, -1);
+}
+
+/// Moves the second of two signs that touch: the lower one down ([direction] 1) or the upper one up
+/// (-1). False when some still touch.
+bool _pushAlong(List<TownSign> signs, int direction) {
   for (var round = 0; round <= signs.length; round++) {
     var moved = false;
-    for (final upper in signs) {
-      for (final lower in signs) {
-        if (identical(upper, lower) || !upper._touches(lower)) continue;
-        if (lower._board.top < upper._board.top) continue;
-        lower._board = lower._board.translate(0, upper._board.bottom + _pushGap - lower._board.top);
+    for (final first in signs) {
+      for (final second in signs) {
+        if (identical(first, second) || !first._touches(second)) continue;
+        if ((second._board.top - first._board.top) * direction < 0) continue;
+        final by = direction > 0
+            ? first._board.bottom + _pushGap - second._board.top
+            : first._board.top - _pushGap - second._board.bottom;
+        second._board = second._board.translate(0, by);
         moved = true;
       }
     }

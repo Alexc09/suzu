@@ -21,6 +21,7 @@ import '../../features/library_scan/library_scan_view_model.dart';
 import '../../features/mixes/mix_wording.dart';
 import '../../features/mixes/mixes_view_model.dart';
 import '../../features/mixes/sound_mix_page.dart';
+import '../../features/music_map/music_map_host.dart';
 import '../../features/now_playing/now_playing_menu_seams.dart';
 import '../../features/now_playing/song_info_seams.dart';
 import '../../features/player_bar/player_bar.dart';
@@ -30,6 +31,9 @@ import '../../features/playlists/playlists_actions.dart';
 import '../../features/playlists/smart/smart_navigation.dart';
 import '../../features/search/search_actions.dart';
 import '../../features/tag_fixes/tag_fix_flow.dart';
+import '../../features/settings/analysis_settings_view_model.dart';
+import '../../features/settings/app_settings.dart';
+import '../../features/settings/app_settings_view_model.dart';
 import '../../features/settings/backup/backup_view_model.dart';
 import '../../features/stats/stats_seams.dart';
 import '../../features/styles/label_page.dart';
@@ -292,6 +296,7 @@ List<Override> featureActionOverrides() => [
     ),
   ),
   homeLibraryLinksProvider.overrideWith((ref) => _AppHomeLibraryLinks(ref)),
+  musicMapHostProvider.overrideWith((ref) => _AppMusicMapHost(ref)),
   songInfoSeamsProvider.overrideWith(
     (ref) => SongInfoSeams(
       undoTagFix: (context, songId, field) =>
@@ -320,5 +325,21 @@ class _AppHomeLibraryLinks implements HomeLibraryLinks {
   void openFolders(BuildContext context) {
     _ref.read(libraryTabRequestProvider.notifier).request(LibraryTab.folders);
     _ref.read(currentTabProvider.notifier).select(MainTab.library);
+  }
+}
+
+class _AppMusicMapHost implements MusicMapHost {
+  const _AppMusicMapHost(this._ref);
+
+  final Ref _ref;
+
+  @override
+  Future<void> turnOnAnalysis() async {
+    final analysis = _ref.read(analysisSettingsProvider.notifier);
+    await analysis.setAiEnabled(true);
+    // "Not now" keeps the analysis off when the AI features go on, but this button promises it.
+    if (_ref.read(appSettingsProvider).analysisStart == AnalysisStart.notNow) {
+      await analysis.start();
+    }
   }
 }
