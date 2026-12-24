@@ -104,16 +104,22 @@ class AnalysisJobController implements AnalysisProgressSource {
     await _drain(isEverythingWanted: true);
   }
 
-  /// Follows the user's choice: queues the songs without tags or length, or stops the job.
-  Future<void> apply(AnalysisWish wish) => _serial(() {
+  /// Follows the user's choice: queues the songs without tags or length, or stops the job. With the
+  /// AI features off the job only pauses, so a re-analysis goes on when they are on again: its songs
+  /// have tags, so nothing else would queue them.
+  Future<void> apply(AnalysisWish wish) => _serial(() async {
+    final isBackOn = _wish == AnalysisWish.aiOff && wish != AnalysisWish.aiOff;
     _wish = wish;
-    return _queueWished();
+    if (isBackOn) await _service.resume();
+    await _queueWished();
   });
 
   /// Part of [_serial] work.
   Future<void> _queueWished() async {
     switch (_wish) {
-      case AnalysisWish.aiOff || AnalysisWish.notNow:
+      case AnalysisWish.aiOff:
+        await _service.pause();
+      case AnalysisWish.notNow:
         await _service.cancel();
       case AnalysisWish.onlyWhileCharging || AnalysisWish.now:
         final onlyWhileCharging = _wish == AnalysisWish.onlyWhileCharging;

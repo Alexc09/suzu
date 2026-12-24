@@ -760,6 +760,53 @@ void main() {
       },
     );
 
+    test('goes on when the AI features are switched off and on again', () async {
+      final first = controller();
+      await first.start();
+      await first.apply(AnalysisWish.now);
+      for (var i = 0; i < 8; i++) {
+        job.finishNext();
+      }
+      await settle();
+      await first.reanalyseAll();
+      job.finishNext();
+      final left = [...job.pending];
+      expect(left, isNotEmpty);
+
+      await first.apply(AnalysisWish.aiOff);
+      await settle();
+      expect(job.finishNext(), isNull, reason: 'nothing runs while they are off');
+      expect(first.current.activity, AnalysisActivity.done);
+      expect(first.current.isPausedByUser, isFalse);
+      await first.dispose();
+
+      // Also when the app was closed in between.
+      final second = controller();
+      await second.start();
+      await second.apply(AnalysisWish.aiOff);
+      expect(job.finishNext(), isNull);
+      await second.apply(AnalysisWish.now);
+      await settle();
+      expect(job.pending, left);
+      expect(second.current.activity, AnalysisActivity.running);
+      expect(job.finishNext(), left.first);
+      await second.dispose();
+    });
+
+    test('a pause of the user stays when the app starts again', () async {
+      final first = controller();
+      await first.start();
+      await first.apply(AnalysisWish.now);
+      await first.pause();
+      await first.dispose();
+
+      final second = controller();
+      await second.start();
+      await second.apply(AnalysisWish.now);
+      expect(job.isPaused, isTrue);
+      await second.dispose();
+    });
+
     test('does nothing while the user chose Not now', () async {
       final c = controller();
       await c.start();
