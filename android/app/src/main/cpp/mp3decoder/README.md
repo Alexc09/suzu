@@ -24,6 +24,8 @@ library can't open or decode from its start, still go to MediaCodec.
   the file size (MediaExtractor's rule for constant-bitrate files).
 - A change of channel count mid-stream (a broken or joined file) is an error; at the very start the
   app then uses MediaCodec, later the song fails like any decode error.
+- A change of sample rate mid-stream (joined songs) is only told (`mp3_stream_other_rate`): the analysis
+  goes on with the first rate, and saving the song as a new file refuses it.
 
 ## Checks (2026-12-06, Galaxy S23, Android 16)
 - Same samples as MediaCodec on 3 real songs (2, 4 and 7 min; 32-bit float): same length, no offset,

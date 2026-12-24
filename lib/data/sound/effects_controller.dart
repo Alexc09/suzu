@@ -59,6 +59,15 @@ class EffectsController extends Notifier<EffectsState> {
 
   /// Only the last of several reads counts.
   int _readCount = 0;
+  late Future<void> _restored;
+
+  /// The saved effects, speed and pitch have been read, also when a restored backup made that start
+  /// again.
+  Future<void> get restored => _restored;
+
+  /// Done when the last change of the effects has reached the player.
+  Future<void> get sent => _sent;
+  Future<void> _sent = Future.value();
 
   @override
   EffectsState build() {
@@ -70,7 +79,9 @@ class EffectsController extends Notifier<EffectsState> {
   SpeedPitchController get _speedPitch => ref.read(speedPitchProvider.notifier);
 
   /// Also after a restored backup, which replaces the effects.
-  Future<void> reloadSaved() async {
+  Future<void> reloadSaved() => _restored = _readSaved();
+
+  Future<void> _readSaved() async {
     final read = ++_readCount;
     _isLoaded = false;
     var effects = SoundEffects(room: _tuning.startRoom);
@@ -86,7 +97,8 @@ class EffectsController extends Notifier<EffectsState> {
     if (!ref.mounted) return;
     final speedPitch = _speedPitch;
     await speedPitch.restored;
-    if (!ref.mounted || read != _readCount) return;
+    if (!ref.mounted) return;
+    if (read != _readCount) return _restored;
     ref.read(ownSoundsProvider.notifier)._hold(ownSounds);
     _deletedSourceId = null;
     state = _withKnownSource(remembered.copyWith(effects: effects));
@@ -442,7 +454,7 @@ class EffectsController extends Notifier<EffectsState> {
     if (ownSounds != null) ref.read(ownSoundsProvider.notifier)._hold(ownSounds);
     state = next;
     if (next.sourceId != null) _deletedSourceId = null;
-    if (next.effects != before.effects) unawaited(_send(next.effects));
+    if (next.effects != before.effects) unawaited(_sent = _send(next.effects));
     final isStoreStale = ownSounds != null || next.copyWith(effects: before.effects) != before;
     if (isStoreStale) unawaited(ref.read(effectsStoreProvider).save(next, ownSounds: ownSounds));
   }
@@ -465,4 +477,11 @@ final effectsSummaryProvider = Provider<EffectsSummary>(
     ref.watch(speedPitchProvider.select((value) => value.ofSound)),
     ref.watch(ownSoundsProvider),
   ),
+);
+
+/// Whether a song sounds different from its file now, the equalizer aside.
+final isSoundChangedProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(effectsSummaryProvider.select((summary) => summary.isPlaying)) ||
+      !ref.watch(speedPitchProvider.select((value) => value.isNormal)),
 );

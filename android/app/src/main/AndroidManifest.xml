@@ -130,6 +130,11 @@
         <receiver
             android:name=".playback.PausedControlsReceiver"
             android:exported="false" />
+        <!-- Cancel in the notification of "Save as a song file". NOT exported: only the app's own
+             notification reaches it. -->
+        <receiver
+            android:name=".songfile.SongFileCancelReceiver"
+            android:exported="false" />
         <!-- WorkManager's own service, given the analysis worker's foreground service types. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

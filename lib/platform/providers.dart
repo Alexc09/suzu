@@ -23,6 +23,7 @@ import 'pigeon_library_chords_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
 import 'pigeon_song_lyrics_service.dart';
+import 'pigeon_song_file_service.dart';
 import 'pigeon_song_zip_service.dart';
 import 'pigeon_sound_service.dart';
 import 'pigeon_system_service.dart';
@@ -30,6 +31,7 @@ import 'pigeon_tag_editor_service.dart';
 import 'pigeon_trim_service.dart';
 import 'player_service.dart';
 import 'screen_awake_service.dart';
+import 'song_file_service.dart';
 import 'song_lyrics_service.dart';
 import 'sound_service.dart';
 import 'song_rescue_service.dart';
@@ -132,6 +134,13 @@ final carServiceProvider = Provider<CarService>((ref) => PigeonCarService());
 
 /// Export › "Playlist and its songs". Tests override it with a `FakeSongZipService`.
 final songZipServiceProvider = Provider<SongZipService>((ref) => PigeonSongZipService());
+
+/// "Save as a song file". Tests override it with a `FakeSongFileService`.
+final songFileServiceProvider = Provider<SongFileService>((ref) => PigeonSongFileService());
+
+/// Whether the phone's side of [songFileServiceProvider] is there. The one switch for "Save as a song
+/// file": while it is false, no way in shows. Set it to true together with the service.
+final isSongFileServiceReadyProvider = Provider<bool>((ref) => false);
 
 final screenAwakeServiceProvider = Provider<ScreenAwakeService>(
   (ref) => const WakelockScreenAwakeService(),

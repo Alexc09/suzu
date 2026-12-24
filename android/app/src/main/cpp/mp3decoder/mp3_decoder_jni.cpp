@@ -39,6 +39,13 @@ Java_dev_musicplayer_music_1player_analysis_NativeMp3_read(JNIEnv* env, jobject,
   return static_cast<jint>(frames);
 }
 
+// external fun otherSampleRate(handle: Long): Int
+// The first other sample rate among the frames read so far, 0 while there is none.
+extern "C" JNIEXPORT jint JNICALL
+Java_dev_musicplayer_music_1player_analysis_NativeMp3_otherSampleRate(JNIEnv*, jobject, jlong handle) {
+  return static_cast<jint>(mp3_stream_other_rate(streamOf(handle)));
+}
+
 // external fun close(handle: Long)
 extern "C" JNIEXPORT void JNICALL
 Java_dev_musicplayer_music_1player_analysis_NativeMp3_close(JNIEnv*, jobject, jlong handle) {

@@ -1972,6 +1972,135 @@ abstract class LibraryChordsEvents {
 }
 
 // ---------------------------------------------------------------------------
+// "Save as a song file": a song as a new file, with the sound as it is heard now. The save goes on
+// without this screen, one at a time.
+
+/// Why a song file could not be saved. A call that fails for one of these has it as the details of
+/// its error.
+enum SongFileProblemData {
+  nameTaken,
+  noSpace,
+  folderUnavailable,
+  songUnreadable,
+  notSupported,
+  tooLarge,
+  writeFailed,
+}
+
+class SongFilePlanData {
+  SongFilePlanData({
+    required this.extension,
+    required this.kbps,
+    required this.expectedBytes,
+    required this.neededBytes,
+    required this.freeBytes,
+    required this.problem,
+  });
+
+  /// Of the new file, without the dot. For a song that can't be saved, the song's own ("wma"); empty
+  /// when that is not known either.
+  String extension;
+
+  /// Null for a lossless file.
+  int? kbps;
+
+  /// 0, like [neededBytes], for a song that can't be saved.
+  int expectedBytes;
+  int neededBytes;
+  int? freeBytes;
+  SongFileProblemData? problem;
+}
+
+class SongFileRequestData {
+  SongFileRequestData({
+    required this.mediaStoreId,
+    required this.songId,
+    required this.title,
+    required this.nameWithoutExtension,
+    required this.treeUri,
+    required this.withEqualizer,
+  });
+
+  int mediaStoreId;
+  int songId;
+  String title;
+  String nameWithoutExtension;
+
+  /// Null for Music/Suzu.
+  String? treeUri;
+  bool withEqualizer;
+}
+
+/// Running, saved ([savedBytes]), failed ([problem]), or else cancelled.
+class SongFileStatusData {
+  SongFileStatusData({
+    required this.songId,
+    required this.fileName,
+    required this.percent,
+    required this.isRunning,
+    required this.problem,
+    required this.savedMediaStoreId,
+    required this.savedBytes,
+    required this.folder,
+    required this.hasEqualizer,
+  });
+
+  int songId;
+
+  /// The name asked for; of a saved file the one it has.
+  String fileName;
+
+  /// 0 to 100. Null while the song does not say how long it is, and after a save that did not work.
+  int? percent;
+  bool isRunning;
+  SongFileProblemData? problem;
+  int? savedMediaStoreId;
+  int? savedBytes;
+
+  /// Null for Music/Suzu.
+  ExportFolder? folder;
+  bool hasEqualizer;
+}
+
+@HostApi()
+abstract class SongFileHostApi {
+  @async
+  SongFilePlanData plan(int mediaStoreId, String? treeUri);
+
+  /// The names of all files in the folder.
+  @async
+  List<String> namesIn(String? treeUri);
+
+  /// Takes the sound as it is now. After a save that failed with its file finished, the same request
+  /// (maybe with another name or folder) only copies that file. False while another save runs.
+  @async
+  bool start(SongFileRequestData request);
+
+  /// Answers after the last [SongFileEvents.onSongFileStatus] of the save.
+  @async
+  void cancel();
+
+  /// The save that is running, or null.
+  @async
+  SongFileStatusData? getStatus();
+
+  /// The end of the last save was seen, and nobody will try it again.
+  @async
+  void closed();
+
+  /// The name of a file that the app's end cut off, once.
+  @async
+  String? takeInterrupted();
+}
+
+/// Kotlin → Flutter.
+@FlutterApi()
+abstract class SongFileEvents {
+  /// Each step, and the end once.
+  void onSongFileStatus(SongFileStatusData status);
+}
+
+// ---------------------------------------------------------------------------
 // The sleep timer. It runs in the playback service, so it also stops the music after the app was
 // closed; the app starts it, shows it and turns it off.
 

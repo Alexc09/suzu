@@ -517,6 +517,28 @@ enum class LibraryChordsActivity(val raw: Int) {
   }
 }
 
+/**
+ * Why a song file could not be saved. A call that fails for one of these has it as the details of
+ * its error.
+ */
+enum class SongFileProblemData(val raw: Int) {
+  NAME_TAKEN(0),
+  NO_SPACE(1),
+  FOLDER_UNAVAILABLE(2),
+  SONG_UNREADABLE(3),
+  NOT_SUPPORTED(4),
+  TOO_LARGE(5),
+  WRITE_FAILED(6);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): SongFileProblemData? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 enum class SleepTimerKind(val raw: Int) {
   OFF(0),
   AFTER_MINUTES(1),
@@ -3512,6 +3534,203 @@ data class LibraryChordsResultData (
 }
 
 /** Generated class from Pigeon that represents data sent in messages. */
+data class SongFilePlanData (
+  /**
+   * Of the new file, without the dot. For a song that can't be saved, the song's own ("wma"); empty
+   * when that is not known either.
+   */
+  val extension: String,
+  /** Null for a lossless file. */
+  val kbps: Long? = null,
+  /** 0, like [neededBytes], for a song that can't be saved. */
+  val expectedBytes: Long,
+  val neededBytes: Long,
+  val freeBytes: Long? = null,
+  val problem: SongFileProblemData? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SongFilePlanData {
+      val extension = pigeonVar_list[0] as String
+      val kbps = pigeonVar_list[1] as Long?
+      val expectedBytes = pigeonVar_list[2] as Long
+      val neededBytes = pigeonVar_list[3] as Long
+      val freeBytes = pigeonVar_list[4] as Long?
+      val problem = pigeonVar_list[5] as SongFileProblemData?
+      return SongFilePlanData(extension, kbps, expectedBytes, neededBytes, freeBytes, problem)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      extension,
+      kbps,
+      expectedBytes,
+      neededBytes,
+      freeBytes,
+      problem,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SongFilePlanData
+    return BridgePigeonUtils.deepEquals(this.extension, other.extension) && BridgePigeonUtils.deepEquals(this.kbps, other.kbps) && BridgePigeonUtils.deepEquals(this.expectedBytes, other.expectedBytes) && BridgePigeonUtils.deepEquals(this.neededBytes, other.neededBytes) && BridgePigeonUtils.deepEquals(this.freeBytes, other.freeBytes) && BridgePigeonUtils.deepEquals(this.problem, other.problem)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.extension)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.kbps)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.expectedBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.neededBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.freeBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.problem)
+    return result
+  }
+  override fun toString(): String {
+    return "SongFilePlanData(extension=$extension, kbps=$kbps, expectedBytes=$expectedBytes, neededBytes=$neededBytes, freeBytes=$freeBytes, problem=$problem)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class SongFileRequestData (
+  val mediaStoreId: Long,
+  val songId: Long,
+  val title: String,
+  val nameWithoutExtension: String,
+  /** Null for Music/Suzu. */
+  val treeUri: String? = null,
+  val withEqualizer: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SongFileRequestData {
+      val mediaStoreId = pigeonVar_list[0] as Long
+      val songId = pigeonVar_list[1] as Long
+      val title = pigeonVar_list[2] as String
+      val nameWithoutExtension = pigeonVar_list[3] as String
+      val treeUri = pigeonVar_list[4] as String?
+      val withEqualizer = pigeonVar_list[5] as Boolean
+      return SongFileRequestData(mediaStoreId, songId, title, nameWithoutExtension, treeUri, withEqualizer)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      mediaStoreId,
+      songId,
+      title,
+      nameWithoutExtension,
+      treeUri,
+      withEqualizer,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SongFileRequestData
+    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.songId, other.songId) && BridgePigeonUtils.deepEquals(this.title, other.title) && BridgePigeonUtils.deepEquals(this.nameWithoutExtension, other.nameWithoutExtension) && BridgePigeonUtils.deepEquals(this.treeUri, other.treeUri) && BridgePigeonUtils.deepEquals(this.withEqualizer, other.withEqualizer)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.mediaStoreId)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songId)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.title)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.nameWithoutExtension)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.treeUri)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.withEqualizer)
+    return result
+  }
+  override fun toString(): String {
+    return "SongFileRequestData(mediaStoreId=$mediaStoreId, songId=$songId, title=$title, nameWithoutExtension=$nameWithoutExtension, treeUri=$treeUri, withEqualizer=$withEqualizer)"
+  }
+}
+
+/**
+ * Running, saved ([savedBytes]), failed ([problem]), or else cancelled.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SongFileStatusData (
+  val songId: Long,
+  /** The name asked for; of a saved file the one it has. */
+  val fileName: String,
+  /** 0 to 100. Null while the song does not say how long it is, and after a save that did not work. */
+  val percent: Long? = null,
+  val isRunning: Boolean,
+  val problem: SongFileProblemData? = null,
+  val savedMediaStoreId: Long? = null,
+  val savedBytes: Long? = null,
+  /** Null for Music/Suzu. */
+  val folder: ExportFolder? = null,
+  val hasEqualizer: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SongFileStatusData {
+      val songId = pigeonVar_list[0] as Long
+      val fileName = pigeonVar_list[1] as String
+      val percent = pigeonVar_list[2] as Long?
+      val isRunning = pigeonVar_list[3] as Boolean
+      val problem = pigeonVar_list[4] as SongFileProblemData?
+      val savedMediaStoreId = pigeonVar_list[5] as Long?
+      val savedBytes = pigeonVar_list[6] as Long?
+      val folder = pigeonVar_list[7] as ExportFolder?
+      val hasEqualizer = pigeonVar_list[8] as Boolean
+      return SongFileStatusData(songId, fileName, percent, isRunning, problem, savedMediaStoreId, savedBytes, folder, hasEqualizer)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      songId,
+      fileName,
+      percent,
+      isRunning,
+      problem,
+      savedMediaStoreId,
+      savedBytes,
+      folder,
+      hasEqualizer,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SongFileStatusData
+    return BridgePigeonUtils.deepEquals(this.songId, other.songId) && BridgePigeonUtils.deepEquals(this.fileName, other.fileName) && BridgePigeonUtils.deepEquals(this.percent, other.percent) && BridgePigeonUtils.deepEquals(this.isRunning, other.isRunning) && BridgePigeonUtils.deepEquals(this.problem, other.problem) && BridgePigeonUtils.deepEquals(this.savedMediaStoreId, other.savedMediaStoreId) && BridgePigeonUtils.deepEquals(this.savedBytes, other.savedBytes) && BridgePigeonUtils.deepEquals(this.folder, other.folder) && BridgePigeonUtils.deepEquals(this.hasEqualizer, other.hasEqualizer)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songId)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.fileName)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.percent)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isRunning)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.problem)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.savedMediaStoreId)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.savedBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.folder)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.hasEqualizer)
+    return result
+  }
+  override fun toString(): String {
+    return "SongFileStatusData(songId=$songId, fileName=$fileName, percent=$percent, isRunning=$isRunning, problem=$problem, savedMediaStoreId=$savedMediaStoreId, savedBytes=$savedBytes, folder=$folder, hasEqualizer=$hasEqualizer)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
 data class SleepTimerData (
   val kind: SleepTimerKind,
   /** The choice the timer started with; 0 for the other kinds. */
@@ -3642,255 +3861,275 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       145.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          SleepTimerKind.ofRaw(it.toInt())
+          SongFileProblemData.ofRaw(it.toInt())
         }
       }
       146.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          MusicFolder.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          SleepTimerKind.ofRaw(it.toInt())
         }
       }
       147.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongRecord.fromList(it)
+          MusicFolder.fromList(it)
         }
       }
       148.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          QueueItem.fromList(it)
+          SongRecord.fromList(it)
         }
       }
       149.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PlayerState.fromList(it)
+          QueueItem.fromList(it)
         }
       }
       150.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExportFolder.fromList(it)
+          PlayerState.fromList(it)
         }
       }
       151.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TextFile.fromList(it)
+          ExportFolder.fromList(it)
         }
       }
       152.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SaveTextFilesResult.fromList(it)
+          TextFile.fromList(it)
         }
       }
       153.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          OpenedFile.fromList(it)
+          SaveTextFilesResult.fromList(it)
         }
       }
       154.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FinishedPlay.fromList(it)
+          OpenedFile.fromList(it)
         }
       }
       155.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysedStyle.fromList(it)
+          FinishedPlay.fromList(it)
         }
       }
       156.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisTimings.fromList(it)
+          AnalysedStyle.fromList(it)
         }
       }
       157.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongAnalysisResult.fromList(it)
+          AnalysisTimings.fromList(it)
         }
       }
       158.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisJobStatus.fromList(it)
+          SongAnalysisResult.fromList(it)
         }
       }
       159.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PhoneAnalysisResult.fromList(it)
+          AnalysisJobStatus.fromList(it)
         }
       }
       160.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongExtras.fromList(it)
+          PhoneAnalysisResult.fromList(it)
         }
       }
       161.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisPartVersions.fromList(it)
+          SongExtras.fromList(it)
         }
       }
       162.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BatteryHelperInfo.fromList(it)
+          AnalysisPartVersions.fromList(it)
         }
       }
       163.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LyricsTimedLine.fromList(it)
+          BatteryHelperInfo.fromList(it)
         }
       }
       164.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongLyricsFound.fromList(it)
+          LyricsTimedLine.fromList(it)
         }
       }
       165.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          EqPoint.fromList(it)
+          SongLyricsFound.fromList(it)
         }
       }
       166.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          EqFilter.fromList(it)
+          EqPoint.fromList(it)
         }
       }
       167.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          OutputSound.fromList(it)
+          EqFilter.fromList(it)
         }
       }
       168.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SoundOutput.fromList(it)
+          OutputSound.fromList(it)
         }
       }
       169.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SoundState.fromList(it)
+          SoundOutput.fromList(it)
         }
       }
       170.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LevelledSong.fromList(it)
+          SoundState.fromList(it)
         }
       }
       171.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SoundEffects.fromList(it)
+          LevelledSong.fromList(it)
         }
       }
       172.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FolderFileInfo.fromList(it)
+          SoundEffects.fromList(it)
         }
       }
       173.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FilePicture.fromList(it)
+          FolderFileInfo.fromList(it)
         }
       }
       174.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongFileTags.fromList(it)
+          FilePicture.fromList(it)
         }
       }
       175.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PictureFile.fromList(it)
+          SongFileTags.fromList(it)
         }
       }
       176.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongPictureFiles.fromList(it)
+          PictureFile.fromList(it)
         }
       }
       177.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTagEdit.fromList(it)
+          SongPictureFiles.fromList(it)
         }
       }
       178.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTagWriteResult.fromList(it)
+          SongTagEdit.fromList(it)
         }
       }
       179.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTrashResult.fromList(it)
+          SongTagWriteResult.fromList(it)
         }
       }
       180.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PlaybackSettings.fromList(it)
+          SongTrashResult.fromList(it)
         }
       }
       181.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ServiceQueueReplacement.fromList(it)
+          PlaybackSettings.fromList(it)
         }
       }
       182.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimSongInfo.fromList(it)
+          ServiceQueueReplacement.fromList(it)
         }
       }
       183.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimWaveformData.fromList(it)
+          TrimSongInfo.fromList(it)
         }
       }
       184.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimResult.fromList(it)
+          TrimWaveformData.fromList(it)
         }
       }
       185.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimDecoding.fromList(it)
+          TrimResult.fromList(it)
         }
       }
       186.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ZipSong.fromList(it)
+          TrimDecoding.fromList(it)
         }
       }
       187.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongZipRequest.fromList(it)
+          ZipSong.fromList(it)
         }
       }
       188.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BrokenSong.fromList(it)
+          SongZipRequest.fromList(it)
         }
       }
       189.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongPutBackResult.fromList(it)
+          BrokenSong.fromList(it)
         }
       }
       190.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ChordData.fromList(it)
+          SongPutBackResult.fromList(it)
         }
       }
       191.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongChordsData.fromList(it)
+          ChordData.fromList(it)
         }
       }
       192.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LibraryChordsSongData.fromList(it)
+          SongChordsData.fromList(it)
         }
       }
       193.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LibraryChordsStatusData.fromList(it)
+          LibraryChordsSongData.fromList(it)
         }
       }
       194.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LibraryChordsResultData.fromList(it)
+          LibraryChordsStatusData.fromList(it)
         }
       }
       195.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          LibraryChordsResultData.fromList(it)
+        }
+      }
+      196.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongFilePlanData.fromList(it)
+        }
+      }
+      197.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongFileRequestData.fromList(it)
+        }
+      }
+      198.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongFileStatusData.fromList(it)
+        }
+      }
+      199.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           SleepTimerData.fromList(it)
         }
@@ -3964,208 +4203,224 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
         stream.write(144)
         writeValue(stream, value.raw.toLong())
       }
-      is SleepTimerKind -> {
+      is SongFileProblemData -> {
         stream.write(145)
         writeValue(stream, value.raw.toLong())
       }
-      is MusicFolder -> {
+      is SleepTimerKind -> {
         stream.write(146)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is SongRecord -> {
+      is MusicFolder -> {
         stream.write(147)
         writeValue(stream, value.toList())
       }
-      is QueueItem -> {
+      is SongRecord -> {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is PlayerState -> {
+      is QueueItem -> {
         stream.write(149)
         writeValue(stream, value.toList())
       }
-      is ExportFolder -> {
+      is PlayerState -> {
         stream.write(150)
         writeValue(stream, value.toList())
       }
-      is TextFile -> {
+      is ExportFolder -> {
         stream.write(151)
         writeValue(stream, value.toList())
       }
-      is SaveTextFilesResult -> {
+      is TextFile -> {
         stream.write(152)
         writeValue(stream, value.toList())
       }
-      is OpenedFile -> {
+      is SaveTextFilesResult -> {
         stream.write(153)
         writeValue(stream, value.toList())
       }
-      is FinishedPlay -> {
+      is OpenedFile -> {
         stream.write(154)
         writeValue(stream, value.toList())
       }
-      is AnalysedStyle -> {
+      is FinishedPlay -> {
         stream.write(155)
         writeValue(stream, value.toList())
       }
-      is AnalysisTimings -> {
+      is AnalysedStyle -> {
         stream.write(156)
         writeValue(stream, value.toList())
       }
-      is SongAnalysisResult -> {
+      is AnalysisTimings -> {
         stream.write(157)
         writeValue(stream, value.toList())
       }
-      is AnalysisJobStatus -> {
+      is SongAnalysisResult -> {
         stream.write(158)
         writeValue(stream, value.toList())
       }
-      is PhoneAnalysisResult -> {
+      is AnalysisJobStatus -> {
         stream.write(159)
         writeValue(stream, value.toList())
       }
-      is SongExtras -> {
+      is PhoneAnalysisResult -> {
         stream.write(160)
         writeValue(stream, value.toList())
       }
-      is AnalysisPartVersions -> {
+      is SongExtras -> {
         stream.write(161)
         writeValue(stream, value.toList())
       }
-      is BatteryHelperInfo -> {
+      is AnalysisPartVersions -> {
         stream.write(162)
         writeValue(stream, value.toList())
       }
-      is LyricsTimedLine -> {
+      is BatteryHelperInfo -> {
         stream.write(163)
         writeValue(stream, value.toList())
       }
-      is SongLyricsFound -> {
+      is LyricsTimedLine -> {
         stream.write(164)
         writeValue(stream, value.toList())
       }
-      is EqPoint -> {
+      is SongLyricsFound -> {
         stream.write(165)
         writeValue(stream, value.toList())
       }
-      is EqFilter -> {
+      is EqPoint -> {
         stream.write(166)
         writeValue(stream, value.toList())
       }
-      is OutputSound -> {
+      is EqFilter -> {
         stream.write(167)
         writeValue(stream, value.toList())
       }
-      is SoundOutput -> {
+      is OutputSound -> {
         stream.write(168)
         writeValue(stream, value.toList())
       }
-      is SoundState -> {
+      is SoundOutput -> {
         stream.write(169)
         writeValue(stream, value.toList())
       }
-      is LevelledSong -> {
+      is SoundState -> {
         stream.write(170)
         writeValue(stream, value.toList())
       }
-      is SoundEffects -> {
+      is LevelledSong -> {
         stream.write(171)
         writeValue(stream, value.toList())
       }
-      is FolderFileInfo -> {
+      is SoundEffects -> {
         stream.write(172)
         writeValue(stream, value.toList())
       }
-      is FilePicture -> {
+      is FolderFileInfo -> {
         stream.write(173)
         writeValue(stream, value.toList())
       }
-      is SongFileTags -> {
+      is FilePicture -> {
         stream.write(174)
         writeValue(stream, value.toList())
       }
-      is PictureFile -> {
+      is SongFileTags -> {
         stream.write(175)
         writeValue(stream, value.toList())
       }
-      is SongPictureFiles -> {
+      is PictureFile -> {
         stream.write(176)
         writeValue(stream, value.toList())
       }
-      is SongTagEdit -> {
+      is SongPictureFiles -> {
         stream.write(177)
         writeValue(stream, value.toList())
       }
-      is SongTagWriteResult -> {
+      is SongTagEdit -> {
         stream.write(178)
         writeValue(stream, value.toList())
       }
-      is SongTrashResult -> {
+      is SongTagWriteResult -> {
         stream.write(179)
         writeValue(stream, value.toList())
       }
-      is PlaybackSettings -> {
+      is SongTrashResult -> {
         stream.write(180)
         writeValue(stream, value.toList())
       }
-      is ServiceQueueReplacement -> {
+      is PlaybackSettings -> {
         stream.write(181)
         writeValue(stream, value.toList())
       }
-      is TrimSongInfo -> {
+      is ServiceQueueReplacement -> {
         stream.write(182)
         writeValue(stream, value.toList())
       }
-      is TrimWaveformData -> {
+      is TrimSongInfo -> {
         stream.write(183)
         writeValue(stream, value.toList())
       }
-      is TrimResult -> {
+      is TrimWaveformData -> {
         stream.write(184)
         writeValue(stream, value.toList())
       }
-      is TrimDecoding -> {
+      is TrimResult -> {
         stream.write(185)
         writeValue(stream, value.toList())
       }
-      is ZipSong -> {
+      is TrimDecoding -> {
         stream.write(186)
         writeValue(stream, value.toList())
       }
-      is SongZipRequest -> {
+      is ZipSong -> {
         stream.write(187)
         writeValue(stream, value.toList())
       }
-      is BrokenSong -> {
+      is SongZipRequest -> {
         stream.write(188)
         writeValue(stream, value.toList())
       }
-      is SongPutBackResult -> {
+      is BrokenSong -> {
         stream.write(189)
         writeValue(stream, value.toList())
       }
-      is ChordData -> {
+      is SongPutBackResult -> {
         stream.write(190)
         writeValue(stream, value.toList())
       }
-      is SongChordsData -> {
+      is ChordData -> {
         stream.write(191)
         writeValue(stream, value.toList())
       }
-      is LibraryChordsSongData -> {
+      is SongChordsData -> {
         stream.write(192)
         writeValue(stream, value.toList())
       }
-      is LibraryChordsStatusData -> {
+      is LibraryChordsSongData -> {
         stream.write(193)
         writeValue(stream, value.toList())
       }
-      is LibraryChordsResultData -> {
+      is LibraryChordsStatusData -> {
         stream.write(194)
         writeValue(stream, value.toList())
       }
-      is SleepTimerData -> {
+      is LibraryChordsResultData -> {
         stream.write(195)
+        writeValue(stream, value.toList())
+      }
+      is SongFilePlanData -> {
+        stream.write(196)
+        writeValue(stream, value.toList())
+      }
+      is SongFileRequestData -> {
+        stream.write(197)
+        writeValue(stream, value.toList())
+      }
+      is SongFileStatusData -> {
+        stream.write(198)
+        writeValue(stream, value.toList())
+      }
+      is SleepTimerData -> {
+        stream.write(199)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -7756,6 +8011,198 @@ class LibraryChordsEvents(private val binaryMessenger: BinaryMessenger, private 
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
     return suspendCancellableCoroutine { continuation ->
       val channelName = "dev.flutter.pigeon.music_player.LibraryChordsEvents.onStatusChanged$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(listOf(statusArg)) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface SongFileHostApi {
+  suspend fun plan(mediaStoreId: Long, treeUri: String?): SongFilePlanData
+  /** The names of all files in the folder. */
+  suspend fun namesIn(treeUri: String?): List<String>
+  /**
+   * Takes the sound as it is now. After a save that failed with its file finished, the same request
+   * (maybe with another name or folder) only copies that file. False while another save runs.
+   */
+  suspend fun start(request: SongFileRequestData): Boolean
+  /** Answers after the last [SongFileEvents.onSongFileStatus] of the save. */
+  suspend fun cancel()
+  /** The save that is running, or null. */
+  suspend fun getStatus(): SongFileStatusData?
+  /** The end of the last save was seen, and nobody will try it again. */
+  suspend fun closed()
+  /** The name of a file that the app's end cut off, once. */
+  suspend fun takeInterrupted(): String?
+
+  companion object {
+    /** The codec used by SongFileHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `SongFileHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: SongFileHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongFileHostApi.plan$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mediaStoreIdArg = args[0] as Long
+            val treeUriArg = args[1] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.plan(mediaStoreIdArg, treeUriArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongFileHostApi.namesIn$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val treeUriArg = args[0] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.namesIn(treeUriArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongFileHostApi.start$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val requestArg = args[0] as SongFileRequestData
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.start(requestArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongFileHostApi.cancel$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.cancel()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongFileHostApi.getStatus$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getStatus())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongFileHostApi.closed$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.closed()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongFileHostApi.takeInterrupted$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.takeInterrupted())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/**
+ * Kotlin → Flutter.
+ *
+ * Generated class from Pigeon that represents Flutter messages that can be called from Kotlin.
+ */
+class SongFileEvents(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+  companion object {
+    /** The codec used by SongFileEvents. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+  }
+  /** Each step, and the end once. */
+  suspend fun onSongFileStatus(statusArg: SongFileStatusData)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.SongFileEvents.onSongFileStatus$separatedMessageChannelSuffix"
       val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
       channel.send(listOf(statusArg)) {
         if (it is List<*>) {

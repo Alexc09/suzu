@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/song_file/song_file_menu.dart';
+import 'package:music_player/core/song_file/song_file_seam.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/library/library_page.dart';
@@ -17,7 +19,8 @@ import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
 import '../delete_test_kit.dart';
 
-/// "Trim song" in the song ⋮ menus: right after Edit tags, only when the app wires it.
+/// "Trim song" and "Save as a song file…" in the song ⋮ menus: right after Edit tags, only when the
+/// app wires them.
 void main() {
   late AppDatabase db;
 
@@ -32,7 +35,11 @@ void main() {
     }
   }
 
-  Future<void> openLibraryMenu(WidgetTester tester, LibrarySongActions actions) async {
+  Future<void> openLibraryMenu(
+    WidgetTester tester,
+    LibrarySongActions actions, {
+    OpenSongFile? openSongFile,
+  }) async {
     usePhoneWindow(tester);
     await tester.runAsync(() => seedSongs(db, [scannedSong(1, title: 'Paper Lanterns')]));
     await tester.pumpWidget(
@@ -42,6 +49,7 @@ void main() {
           libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
           playerServiceProvider.overrideWithValue(FakePlayerService()),
           librarySongActionsProvider.overrideWithValue(actions),
+          if (openSongFile != null) songFileMenuProvider.overrideWithValue(openSongFile),
         ],
         child: themedApp(const LibraryPage(stylesTab: StylesTabSliver())),
       ),
@@ -66,6 +74,23 @@ void main() {
   testWidgets('Library: no Trim song when the app has not wired it', (tester) async {
     await openLibraryMenu(tester, const LibrarySongActions());
     expect(openMenuLabels(), isNot(contains('Trim song')));
+    expect(openMenuLabels(), isNot(contains('Save as a song file…')));
+  });
+
+  testWidgets('Library: ⋮ › Save as a song file… comes after Trim song, for that song', (
+    tester,
+  ) async {
+    final opened = <int>[];
+    await openLibraryMenu(
+      tester,
+      LibrarySongActions(trimSong: (_, _) {}),
+      openSongFile: (_, songId) => opened.add(songId),
+    );
+    final labels = openMenuLabels();
+    expect(labels.indexOf('Save as a song file…'), labels.indexOf('Trim song') + 1);
+    await tester.tap(find.text('Save as a song file…'));
+    await tester.pumpAndSettle();
+    expect(opened, [(await tester.runAsync(() => db.select(db.songs).getSingle()))!.id]);
   });
 
   testWidgets('Search: ⋮ › Trim song after Edit tags, with the song id', (tester) async {
@@ -85,6 +110,7 @@ void main() {
       pageContext: pageContext,
       actions: SearchActions(onEditTags: (_, _) {}, onTrimSong: (_, songId) => opened.add(songId)),
       deleteSongs: (_, _, {place}) async {},
+      openSongFile: null,
       song: const SearchSong(
         id: 7,
         title: 'Blue Static',

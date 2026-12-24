@@ -3056,6 +3056,12 @@ abstract class AppLocalizations {
   /// **'Mozilla Public License 2.0'**
   String get settingsLicenceMpl2;
 
+  /// No description provided for @settingsLicenceLgpl20.
+  ///
+  /// In en, this message translates to:
+  /// **'GNU Library General Public License 2'**
+  String get settingsLicenceLgpl20;
+
   /// No description provided for @settingsLicenceLgpl21.
   ///
   /// In en, this message translates to:
@@ -9139,6 +9145,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved as {sound}'**
   String effectsSavedLabel(String sound);
+
+  /// As effectsSave, in the bar when the row songFileTitle is there too.
+  ///
+  /// In en, this message translates to:
+  /// **'Save sound'**
+  String get effectsSaveSound;
+
+  /// As effectsCopy, in the bar when the row songFileTitle is there too.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy sound'**
+  String get effectsCopySound;
 
   /// Button in the bar while a ready-made sound is picked and not changed.
   ///
@@ -15307,6 +15325,486 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{kind}: {songs}, most played first'**
   String mapInsideLabel(String kind, String songs);
+
+  /// Song ⋮ menu item, after Trim song: opens the sheet songFileTitle, or EQ & FX when no effect, speed or pitch is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a song file…'**
+  String get songFileMenu;
+
+  /// Sheet Save as a song file: title. It makes a new audio file with the effects, speed and pitch as heard now.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a song file'**
+  String get songFileTitle;
+
+  /// Sheet Save as a song file: under the title, the song it is made from.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} · {artist}'**
+  String songFileSubtitle(String title, String artist);
+
+  /// The word in brackets behind the title in the name of the new file: “Paper Lanterns (Edited).mp3”. Without brackets, and without signs that file names can’t have.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get songFileEditedWord;
+
+  /// Sheet Save as a song file: label of the name box.
+  ///
+  /// In en, this message translates to:
+  /// **'File name'**
+  String get songFileName;
+
+  /// Sheet Save as a song file: under the name box after Save with an empty name.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a file name.'**
+  String get songFileNameEmpty;
+
+  /// One sign in songFileNameSigns.
+  ///
+  /// In en, this message translates to:
+  /// **'“{sign}”'**
+  String songFileNameSign(String sign);
+
+  /// Joins the signs in songFileNameSigns, one more each time. Both are quoted already.
+  ///
+  /// In en, this message translates to:
+  /// **'{signs} and {sign}'**
+  String songFileNameSignAnd(String signs, String sign);
+
+  /// Sheet Save as a song file: under the name box. The signs in the name are quoted and joined already.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out {signs}. File names can’t have / \\ : * ? \" < > |'**
+  String songFileNameSigns(String signs);
+
+  /// Sheet Save as a song file: under the name box.
+  ///
+  /// In en, this message translates to:
+  /// **'File names can be up to {count} characters.'**
+  String songFileNameTooLong(int count);
+
+  /// Sheet Save as a song file: under the name box.
+  ///
+  /// In en, this message translates to:
+  /// **'There’s already a file called “{file}” in {folder}.'**
+  String songFileNameTaken(String file, String folder);
+
+  /// Sheet Save as a song file: button under songFileNameTaken with the next free name, without the ending.
+  ///
+  /// In en, this message translates to:
+  /// **'Use “{name}”'**
+  String songFileUseName(String name);
+
+  /// Sheet Save as a song file: under the effects, speed and pitch that go into the file.
+  ///
+  /// In en, this message translates to:
+  /// **'As you hear it now. The song itself stays as it is.'**
+  String get songFileInsideNote;
+
+  /// Sheet Save as a song file: a sound that the user changed since.
+  ///
+  /// In en, this message translates to:
+  /// **'{sound}, changed'**
+  String songFileInsideChanged(String sound);
+
+  /// Sheet Save as a song file: in place of the effects’ names when there are more than three.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 effect} other{{count} effects}}'**
+  String songFileInsideEffects(int count);
+
+  /// Sheet Save as a song file: in the line of what goes into the file.
+  ///
+  /// In en, this message translates to:
+  /// **'speed {speed}'**
+  String songFileInsideSpeed(String speed);
+
+  /// Sheet Save as a song file: in the line of what goes into the file.
+  ///
+  /// In en, this message translates to:
+  /// **'pitch {pitch}'**
+  String songFileInsidePitch(String pitch);
+
+  /// Sheet Save as a song file: switch, off at first.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your equalizer too'**
+  String get songFileEqualizer;
+
+  /// Sheet Save as a song file: under the switch, the same when it is on or off. The user’s own words.
+  ///
+  /// In en, this message translates to:
+  /// **'Bakes your equalizer settings into the sound of the new song file. Your original song stays the same.'**
+  String get songFileEqualizerNote;
+
+  /// Sheet Save as a song file: under the switch when it can’t be used.
+  ///
+  /// In en, this message translates to:
+  /// **'Your equalizer is off, so there is nothing to add.'**
+  String get songFileEqualizerOff;
+
+  /// Sheet Save as a song file: the folder button for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder: {folder}. Choose another folder'**
+  String songFileFolderLabel(String folder);
+
+  /// Sheet Save as a song file: under the folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows in your library with your other songs'**
+  String get songFileFolderInLibrary;
+
+  /// Sheet Save as a song file: under the folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu doesn’t look in this folder, so the file won’t show in your library'**
+  String get songFileFolderOutside;
+
+  /// Sheet Save as a song file: the size of the new file.
+  ///
+  /// In en, this message translates to:
+  /// **'About {size}'**
+  String songFileSize(String size);
+
+  /// Sheet Save as a song file: under the size: songFileKind or songFileKindLossless, and the free room.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} · {free} free'**
+  String songFileSizeNote(String kind, String free);
+
+  /// Sheet Save as a song file: the kind of the new file.
+  ///
+  /// In en, this message translates to:
+  /// **'{type}, {kbps} kbps'**
+  String songFileKind(String type, int kbps);
+
+  /// Sheet Save as a song file: the kind of the new file.
+  ///
+  /// In en, this message translates to:
+  /// **'{type}, lossless'**
+  String songFileKindLossless(String type);
+
+  /// Sheet Save as a song file: closes the form, or stops the save.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get songFileCancel;
+
+  /// Sheet Save as a song file: button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get songFileSave;
+
+  /// Sheet Save as a song file: title while saving, and the progress bar for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving the song file'**
+  String get songFileSavingTitle;
+
+  /// Sheet Save as a song file: under songFileSavingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'“{file}”'**
+  String songFileSavingName(String file);
+
+  /// Sheet Save as a song file: over the progress bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String songFilePercent(int percent);
+
+  /// Sheet Save as a song file: while saving.
+  ///
+  /// In en, this message translates to:
+  /// **'You can close this or leave Suzu. It goes on, and your notifications show how far it is.'**
+  String get songFileSavingNote;
+
+  /// Message after the sheet was closed while saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving goes on. Your notifications show how far it is.'**
+  String get songFileGoesOn;
+
+  /// Message after Cancel while saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped saving “{file}”. Nothing was left behind.'**
+  String songFileStopped(String file);
+
+  /// Sheet Save as a song file: title when the file is whole.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get songFileSavedTitle;
+
+  /// Sheet Save as a song file: when the file is whole.
+  ///
+  /// In en, this message translates to:
+  /// **'“{file}” is saved'**
+  String songFileSavedName(String file);
+
+  /// Sheet Save as a song file: under songFileSavedName.
+  ///
+  /// In en, this message translates to:
+  /// **'In {folder} · {size}. It’s in your library now, with your other songs.'**
+  String songFileSavedInLibrary(String folder, String size);
+
+  /// Sheet Save as a song file: under songFileSavedName.
+  ///
+  /// In en, this message translates to:
+  /// **'In {folder} · {size}. Suzu doesn’t look in that folder, so it isn’t in your library. Open it with the Files app.'**
+  String songFileSavedOutside(String folder, String size);
+
+  /// Sheet Save as a song file: when the file is whole and effects are on.
+  ///
+  /// In en, this message translates to:
+  /// **'Your effects are still on. Play switches them off, so you hear the file as it was saved.'**
+  String get songFileSavedEffectsNote;
+
+  /// As songFileSavedEffectsNote, when the equalizer is in the file too.
+  ///
+  /// In en, this message translates to:
+  /// **'Your effects and equalizer are still on. Play switches them off, so you hear the file as it was saved.'**
+  String get songFileSavedEffectsEqualizerNote;
+
+  /// As songFileSavedEffectsNote, when the equalizer is in the file and no effects are on.
+  ///
+  /// In en, this message translates to:
+  /// **'Your equalizer is still on. Play switches it off, so you hear the file as it was saved.'**
+  String get songFileSavedEqualizerNote;
+
+  /// Sheet Save as a song file: closes it when the file is whole.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get songFileDone;
+
+  /// Message when a save ends after the sheet was closed, with Play.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved “{file}”'**
+  String songFileSavedMessage(String file);
+
+  /// The same for a folder Suzu does not look in, without Play.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved “{file}” in {folder}'**
+  String songFileSavedOutsideMessage(String file, String folder);
+
+  /// Message with Undo after Play.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects off, so you hear the file as it was saved'**
+  String get songFileEffectsOff;
+
+  /// As songFileEffectsOff, when the equalizer is in the file too.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects and equalizer off, so you hear the file as it was saved'**
+  String get songFilePlayEffectsEqualizerOff;
+
+  /// As songFileEffectsOff, when only the equalizer was still on.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer off, so you hear the file as it was saved'**
+  String get songFilePlayEqualizerOff;
+
+  /// As songFileEffectsOff, when only a speed or pitch was set and no effect.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal speed and pitch, so you hear the file as it was saved'**
+  String get songFilePlaySpeedPitchNormal;
+
+  /// As songFilePlaySpeedPitchNormal, when the equalizer is in the file too.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer off, normal speed and pitch, so you hear the file as it was saved'**
+  String get songFilePlaySpeedPitchEqualizerOff;
+
+  /// Sheet Save as a song file: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough room'**
+  String get songFileNoRoomTitle;
+
+  /// Sheet Save as a song file: under songFileNoRoomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The file needs about {size}, and your phone has {free} free. Free some room, then try again.'**
+  String songFileNoRoom(String size, String free);
+
+  /// Sheet Save as a song file: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the file'**
+  String get songFileFailedTitle;
+
+  /// Sheet Save as a song file: under songFileFailedTitle. The title is the song it was made from.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while saving “{file}”. Nothing was left behind, and “{title}” is as it was.'**
+  String songFileFailed(String file, String title);
+
+  /// Message when a save fails after the sheet was closed, with Try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save “{file}”'**
+  String songFileFailedMessage(String file);
+
+  /// Sheet Save as a song file: button when it could not save.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get songFileTryAgain;
+
+  /// Sheet Save as a song file: title when no effect, speed or pitch is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to save yet'**
+  String get songFileNothingTitle;
+
+  /// Sheet Save as a song file: under songFileNothingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects, speed and pitch are all off, so the file would sound the same as “{title}”.'**
+  String songFileNothingSet(String title);
+
+  /// Sheet Save as a song file: under songFileNothingTitle when effects are chosen but switched off.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects are switched off, so the file would sound the same as “{title}”. Switch them on in EQ & FX first.'**
+  String songFileNothingEffectsOff(String title);
+
+  /// Sheet Save as a song file: button under songFileNothingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open EQ & FX'**
+  String get songFileOpenEffects;
+
+  /// A file size below 10 MB, with one decimal: “3.1 MB”.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} MB'**
+  String songFileMegabytes(String amount);
+
+  /// Sheet Save as a song file: the folder button on Android 9 and older, before a folder is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder'**
+  String get songFileChooseFolder;
+
+  /// Under songFileChooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone, choose a folder before saving.'**
+  String get songFileChooseFolderNote;
+
+  /// Sheet Save as a song file: why Save can’t be tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Another song is being saved. You can save this one when it’s done.'**
+  String get songFileOtherSave;
+
+  /// Sheet Save as a song file: why Save can’t be tapped. type is the file’s ending in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'This song is a {type} file, so it can’t be saved.'**
+  String songFileKindNotSupported(String type);
+
+  /// Sheet Save as a song file: why Save can’t be tapped, for a song whose type can be saved but whose sound can’t.
+  ///
+  /// In en, this message translates to:
+  /// **'This song can’t be saved as a new file.'**
+  String get songFileSongNotSupported;
+
+  /// Sheet Save as a song file: under the name.
+  ///
+  /// In en, this message translates to:
+  /// **'File names can’t start with a dot.'**
+  String get songFileNameHidden;
+
+  /// Sheet Save as a song file: under a name with few enough characters that take too much space.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is too long for a file. Make it shorter.'**
+  String get songFileNameTooManyBytes;
+
+  /// Under songFileNoRoomTitle, when the phone doesn’t say how much is free.
+  ///
+  /// In en, this message translates to:
+  /// **'There isn’t enough free room for the file. Free some room, then try again.'**
+  String get songFileNoRoomLeft;
+
+  /// Under songFileFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu can’t use that folder any more, so nothing was saved. Tap Try again, then save in {folder} or choose another folder.'**
+  String songFileFolderGone(String folder);
+
+  /// Under songFileFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” can’t be read. Check that its file is still on your phone.'**
+  String songFileSongUnreadable(String title);
+
+  /// Save as a song file: message at the next start; the half file was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The app closed before “{file}” was saved. Save it again.'**
+  String songFileInterrupted(String file);
+
+  /// Under songFileFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The new file would be too large for this storage. Choose a folder on another storage.'**
+  String get songFileTooLarge;
+
+  /// Under songFileSavedName, when Suzu was closed while saving.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s {size}. You can find it in the folder you chose.'**
+  String songFileSavedFolderUnknown(String size);
+
+  /// EQ & FX: under songFileTitle on the dashed row.
+  ///
+  /// In en, this message translates to:
+  /// **'A new file with this sound. The song stays as it is.'**
+  String get songFileRowNote;
+
+  /// EQ & FX: under songFileTitle while nothing is set; the row is faded.
+  ///
+  /// In en, this message translates to:
+  /// **'Set an effect, a speed or a pitch first.'**
+  String get songFileRowNothingSet;
+
+  /// EQ & FX: under songFileTitle while the effects are switched off; the row is faded.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects are off. Switch them on first.'**
+  String get songFileRowEffectsOff;
+
+  /// EQ & FX: in place of songFileTitle while a new song file is made.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving “{file}”'**
+  String songFileJobTitle(String file);
+
+  /// EQ & FX: under songFileJobTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% · goes on when you close this'**
+  String songFileJobPercent(int percent);
+
+  /// EQ & FX: under songFileJobTitle while it is not known how far the save is.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes on when you close this'**
+  String get songFileJobNote;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

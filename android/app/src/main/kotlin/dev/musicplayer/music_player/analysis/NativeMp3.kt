@@ -44,6 +44,12 @@ internal object NativeMp3 {
     /** Interleaved frames written to [out], 0 at the end, -1 on error. */
     external fun read(handle: Long, out: FloatArray, maxFrames: Int): Int
 
+    /**
+     * The first sample rate other than that of [open] among the frames read so far; 0 while there is none. The song
+     * analysis does not ask.
+     */
+    external fun otherSampleRate(handle: Long): Int
+
     external fun close(handle: Long)
 
     /** Opens songs whose MediaStore type is MP3; null when the library did not load. */

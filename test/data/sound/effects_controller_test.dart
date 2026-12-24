@@ -442,6 +442,26 @@ void main() {
   });
 
   test(
+    'restored waits for the saved effects, also when a second read replaces the first',
+    () async {
+      final slow = _SlowEffectsService();
+      service = slow;
+      final c = await start();
+      var isRestored = false;
+      unawaited(effects(c).restored.then((_) => isRestored = true));
+      unawaited(effects(c).reloadSaved());
+      await pumpEventQueue();
+      slow.reads[0].complete(const SoundEffects());
+      await pumpEventQueue();
+      expect(isRestored, isFalse);
+      slow.reads[1].complete(const SoundEffects(isOn: true, reverb: 30));
+      await pumpEventQueue();
+      expect(isRestored, isTrue);
+      expect(c.read(isSoundChangedProvider), isTrue);
+    },
+  );
+
+  test(
     'after a restore it reads the effects again, and drops a pick they no longer match',
     () async {
       final c = await start();
@@ -899,5 +919,17 @@ class _NeverAnsweringEffects extends FakeEffectsService {
   Future<void> save(SoundEffects effects) {
     saved.add(effects);
     return Completer<void>().future;
+  }
+}
+
+/// Every read waits until its completer in [reads] is completed.
+class _SlowEffectsService extends FakeEffectsService {
+  final List<Completer<SoundEffects>> reads = [];
+
+  @override
+  Future<SoundEffects> read() {
+    final answer = Completer<SoundEffects>();
+    reads.add(answer);
+    return answer.future;
   }
 }

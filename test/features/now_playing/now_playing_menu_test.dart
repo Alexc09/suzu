@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/song_file/song_file_menu.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
@@ -29,6 +30,7 @@ void main() {
   final clock = FixedClock(DateTime(2026, 3, 1, 15));
   final tagEditorCalls = <int>[];
   final trimCalls = <int>[];
+  final songFileCalls = <int>[];
   final addSheetCalls = <int>[];
   late DeleteRecorder deletes;
 
@@ -42,6 +44,7 @@ void main() {
     settings = InMemorySettingsStore(saved);
     tagEditorCalls.clear();
     trimCalls.clear();
+    songFileCalls.clear();
     addSheetCalls.clear();
     deletes = DeleteRecorder();
     await player.setQueue([
@@ -49,8 +52,14 @@ void main() {
     ], playWhenReady: false);
   }
 
-  Widget app({Brightness brightness = Brightness.light, double textScale = 1}) => ProviderScope(
+  Widget app({
+    Brightness brightness = Brightness.light,
+    double textScale = 1,
+    bool hasSongFiles = false,
+  }) => ProviderScope(
     overrides: [
+      if (hasSongFiles)
+        songFileMenuProvider.overrideWithValue((_, songId) => songFileCalls.add(songId)),
       databaseProvider.overrideWithValue(db),
       clockProvider.overrideWithValue(clock.asClock),
       tuningProvider.overrideWithValue(const Tuning()),
@@ -130,6 +139,25 @@ void main() {
       await finish(tester);
     },
   );
+
+  testWidgets('Save as a song file… comes after Trim song, for the song playing', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(app(hasSongFiles: true));
+    await settle(tester);
+    await tester.tap(find.byTooltip('More options'));
+    await settle(tester);
+    final labels = openMenuLabels();
+    expect(labels.sublist(labels.indexOf('Trim song')), [
+      'Trim song',
+      'Save as a song file…',
+      'Delete from phone',
+    ]);
+    await tester.tap(find.text('Save as a song file…'));
+    await settle(tester);
+    expect(songFileCalls, [ids[0]]);
+    await finish(tester);
+  });
 
   testWidgets('Show lyrics does what the Lyrics button does; then it is Show cover', (
     tester,

@@ -20,6 +20,7 @@ class SheetMessage {
     required String message,
     String? actionLabel,
     VoidCallback? onAction,
+    VoidCallback? onClosed,
   }) {
     assert(
       (actionLabel == null) == (onAction == null),
@@ -46,11 +47,12 @@ class SheetMessage {
       if (messenger == null || _shown != shown) return;
       await _showOn(messenger, shown).closed;
       if (_shown == shown) _remove();
+      onClosed?.call();
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  /// Takes the message away, as a sheet opening over this one does with the page's message.
+  /// Takes the message away without its `onClosed`, as a sheet opening over this one does with the page's message.
   void hide() => _remove();
 
   void moveToPage(ScaffoldMessengerState page) {

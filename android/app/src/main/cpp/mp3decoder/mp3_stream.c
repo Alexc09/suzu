@@ -63,6 +63,8 @@ int64_t mp3_stream_read(mp3_stream* s, float* out, int64_t max_frames) {
     return tail;
 }
 
+uint32_t mp3_stream_other_rate(const mp3_stream* s) { return dr_stream_other_rate(s->handle); }
+
 void mp3_stream_close(mp3_stream* s) {
     if (s == NULL) return;
     dr_stream_close(s->handle);

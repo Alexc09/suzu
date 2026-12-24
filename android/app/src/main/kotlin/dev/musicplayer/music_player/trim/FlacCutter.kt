@@ -102,7 +102,7 @@ class FlacCutter : CheckingSongCutter {
             out.write(header.array())
             val content = bytes.copyOf(block.offset, block.offset + block.size)
             if (block.type == FlacBlock.STREAMINFO) {
-                updateStreamInfo(content, keptSamples, smallestFrame, largestFrame)
+                FlacStreamInfo.setSound(content, keptSamples, smallestFrame, largestFrame)
             }
             out.write(content)
         }
@@ -123,28 +123,6 @@ class FlacCutter : CheckingSongCutter {
     }
 
     private class NewHeader(val oldSize: Int, val bytes: ByteArray)
-
-    private fun updateStreamInfo(
-        content: ByteArray,
-        samples: Long,
-        smallestFrame: Int,
-        largestFrame: Int,
-    ) {
-        val info = ByteBuffer.wrap(content)
-        val sizesAt = FlacStreamInfo.FRAME_BYTES_OFFSET
-        listOf(smallestFrame, largestFrame).forEachIndexed { i, size ->
-            content[sizesAt + i * 3] = (size shr 16).toByte()
-            info.putShort(sizesAt + i * 3 + 1, size.toShort())
-        }
-        val rateToSamples = info.getLong(FlacStreamInfo.RATE_OFFSET)
-        info.putLong(
-            FlacStreamInfo.RATE_OFFSET,
-            (rateToSamples and FlacStreamInfo.SAMPLES_MASK.inv()) or samples,
-        )
-        content.fill(
-            0, FlacStreamInfo.MD5_OFFSET, FlacStreamInfo.MD5_OFFSET + FlacStreamInfo.MD5_BYTES,
-        )
-    }
 
     /** Reads the written file as a new one: every frame whole, the right length, the same tags. */
     private fun check(source: ByteBuffer, old: FlacLayout, target: ByteBuffer, keptSamples: Long) {

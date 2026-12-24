@@ -4,6 +4,7 @@ import 'package:music_player/core/widgets/soft_buttons.dart';
 import 'package:music_player/core/delete/delete_songs_seam.dart';
 import 'package:music_player/core/delete/in_list_undo.dart';
 import 'package:music_player/core/selection/selectable_song_list.dart';
+import 'package:music_player/core/song_file/song_file_menu.dart';
 import 'package:music_player/data/queries/library_song.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
@@ -318,6 +319,7 @@ class LabelPage extends ConsumerWidget {
           label: l10n.trimSongMenu,
           onSelected: () => whileMounted(() => trimSong(rowContext, song.id)),
         ),
+      ?songFileMenuItem(rowContext, ref.read(songFileMenuProvider), song.id),
       AppMenuItem(
         icon: AppIcons.delete,
         label: l10n.deleteFromPhone,

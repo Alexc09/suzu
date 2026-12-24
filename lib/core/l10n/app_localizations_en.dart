@@ -2014,6 +2014,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLicenceMpl2 => 'Mozilla Public License 2.0';
 
   @override
+  String get settingsLicenceLgpl20 => 'GNU Library General Public License 2';
+
+  @override
   String get settingsLicenceLgpl21 => 'GNU Lesser General Public License 2.1';
 
   @override
@@ -6722,6 +6725,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get effectsSaveSound => 'Save sound';
+
+  @override
+  String get effectsCopySound => 'Copy sound';
+
+  @override
   String get effectsCopy => 'Copy';
 
   @override
@@ -11215,4 +11224,336 @@ class AppLocalizationsEn extends AppLocalizations {
   String mapInsideLabel(String kind, String songs) {
     return '$kind: $songs, most played first';
   }
+
+  @override
+  String get songFileMenu => 'Save as a song file…';
+
+  @override
+  String get songFileTitle => 'Save as a song file';
+
+  @override
+  String songFileSubtitle(String title, String artist) {
+    return '$title · $artist';
+  }
+
+  @override
+  String get songFileEditedWord => 'Edited';
+
+  @override
+  String get songFileName => 'File name';
+
+  @override
+  String get songFileNameEmpty => 'Type a file name.';
+
+  @override
+  String songFileNameSign(String sign) {
+    return '“$sign”';
+  }
+
+  @override
+  String songFileNameSignAnd(String signs, String sign) {
+    return '$signs and $sign';
+  }
+
+  @override
+  String songFileNameSigns(String signs) {
+    return 'Take out $signs. File names can’t have / \\ : * ? \" < > |';
+  }
+
+  @override
+  String songFileNameTooLong(int count) {
+    return 'File names can be up to $count characters.';
+  }
+
+  @override
+  String songFileNameTaken(String file, String folder) {
+    return 'There’s already a file called “$file” in $folder.';
+  }
+
+  @override
+  String songFileUseName(String name) {
+    return 'Use “$name”';
+  }
+
+  @override
+  String get songFileInsideNote => 'As you hear it now. The song itself stays as it is.';
+
+  @override
+  String songFileInsideChanged(String sound) {
+    return '$sound, changed';
+  }
+
+  @override
+  String songFileInsideEffects(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count effects',
+      one: '1 effect',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songFileInsideSpeed(String speed) {
+    return 'speed $speed';
+  }
+
+  @override
+  String songFileInsidePitch(String pitch) {
+    return 'pitch $pitch';
+  }
+
+  @override
+  String get songFileEqualizer => 'Add your equalizer too';
+
+  @override
+  String get songFileEqualizerNote =>
+      'Bakes your equalizer settings into the sound of the new song file. Your original song stays the same.';
+
+  @override
+  String get songFileEqualizerOff => 'Your equalizer is off, so there is nothing to add.';
+
+  @override
+  String songFileFolderLabel(String folder) {
+    return 'Folder: $folder. Choose another folder';
+  }
+
+  @override
+  String get songFileFolderInLibrary => 'Shows in your library with your other songs';
+
+  @override
+  String get songFileFolderOutside =>
+      'Suzu doesn’t look in this folder, so the file won’t show in your library';
+
+  @override
+  String songFileSize(String size) {
+    return 'About $size';
+  }
+
+  @override
+  String songFileSizeNote(String kind, String free) {
+    return '$kind · $free free';
+  }
+
+  @override
+  String songFileKind(String type, int kbps) {
+    return '$type, $kbps kbps';
+  }
+
+  @override
+  String songFileKindLossless(String type) {
+    return '$type, lossless';
+  }
+
+  @override
+  String get songFileCancel => 'Cancel';
+
+  @override
+  String get songFileSave => 'Save';
+
+  @override
+  String get songFileSavingTitle => 'Saving the song file';
+
+  @override
+  String songFileSavingName(String file) {
+    return '“$file”';
+  }
+
+  @override
+  String songFilePercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get songFileSavingNote =>
+      'You can close this or leave Suzu. It goes on, and your notifications show how far it is.';
+
+  @override
+  String get songFileGoesOn => 'Saving goes on. Your notifications show how far it is.';
+
+  @override
+  String songFileStopped(String file) {
+    return 'Stopped saving “$file”. Nothing was left behind.';
+  }
+
+  @override
+  String get songFileSavedTitle => 'Saved';
+
+  @override
+  String songFileSavedName(String file) {
+    return '“$file” is saved';
+  }
+
+  @override
+  String songFileSavedInLibrary(String folder, String size) {
+    return 'In $folder · $size. It’s in your library now, with your other songs.';
+  }
+
+  @override
+  String songFileSavedOutside(String folder, String size) {
+    return 'In $folder · $size. Suzu doesn’t look in that folder, so it isn’t in your library. Open it with the Files app.';
+  }
+
+  @override
+  String get songFileSavedEffectsNote =>
+      'Your effects are still on. Play switches them off, so you hear the file as it was saved.';
+
+  @override
+  String get songFileSavedEffectsEqualizerNote =>
+      'Your effects and equalizer are still on. Play switches them off, so you hear the file as it was saved.';
+
+  @override
+  String get songFileSavedEqualizerNote =>
+      'Your equalizer is still on. Play switches it off, so you hear the file as it was saved.';
+
+  @override
+  String get songFileDone => 'Done';
+
+  @override
+  String songFileSavedMessage(String file) {
+    return 'Saved “$file”';
+  }
+
+  @override
+  String songFileSavedOutsideMessage(String file, String folder) {
+    return 'Saved “$file” in $folder';
+  }
+
+  @override
+  String get songFileEffectsOff => 'Effects off, so you hear the file as it was saved';
+
+  @override
+  String get songFilePlayEffectsEqualizerOff =>
+      'Effects and equalizer off, so you hear the file as it was saved';
+
+  @override
+  String get songFilePlayEqualizerOff => 'Equalizer off, so you hear the file as it was saved';
+
+  @override
+  String get songFilePlaySpeedPitchNormal =>
+      'Normal speed and pitch, so you hear the file as it was saved';
+
+  @override
+  String get songFilePlaySpeedPitchEqualizerOff =>
+      'Equalizer off, normal speed and pitch, so you hear the file as it was saved';
+
+  @override
+  String get songFileNoRoomTitle => 'Not enough room';
+
+  @override
+  String songFileNoRoom(String size, String free) {
+    return 'The file needs about $size, and your phone has $free free. Free some room, then try again.';
+  }
+
+  @override
+  String get songFileFailedTitle => 'Couldn’t save the file';
+
+  @override
+  String songFileFailed(String file, String title) {
+    return 'Something went wrong while saving “$file”. Nothing was left behind, and “$title” is as it was.';
+  }
+
+  @override
+  String songFileFailedMessage(String file) {
+    return 'Couldn’t save “$file”';
+  }
+
+  @override
+  String get songFileTryAgain => 'Try again';
+
+  @override
+  String get songFileNothingTitle => 'Nothing to save yet';
+
+  @override
+  String songFileNothingSet(String title) {
+    return 'Effects, speed and pitch are all off, so the file would sound the same as “$title”.';
+  }
+
+  @override
+  String songFileNothingEffectsOff(String title) {
+    return 'Effects are switched off, so the file would sound the same as “$title”. Switch them on in EQ & FX first.';
+  }
+
+  @override
+  String get songFileOpenEffects => 'Open EQ & FX';
+
+  @override
+  String songFileMegabytes(String amount) {
+    return '$amount MB';
+  }
+
+  @override
+  String get songFileChooseFolder => 'Choose a folder';
+
+  @override
+  String get songFileChooseFolderNote => 'On this phone, choose a folder before saving.';
+
+  @override
+  String get songFileOtherSave =>
+      'Another song is being saved. You can save this one when it’s done.';
+
+  @override
+  String songFileKindNotSupported(String type) {
+    return 'This song is a $type file, so it can’t be saved.';
+  }
+
+  @override
+  String get songFileSongNotSupported => 'This song can’t be saved as a new file.';
+
+  @override
+  String get songFileNameHidden => 'File names can’t start with a dot.';
+
+  @override
+  String get songFileNameTooManyBytes => 'This name is too long for a file. Make it shorter.';
+
+  @override
+  String get songFileNoRoomLeft =>
+      'There isn’t enough free room for the file. Free some room, then try again.';
+
+  @override
+  String songFileFolderGone(String folder) {
+    return 'Suzu can’t use that folder any more, so nothing was saved. Tap Try again, then save in $folder or choose another folder.';
+  }
+
+  @override
+  String songFileSongUnreadable(String title) {
+    return '“$title” can’t be read. Check that its file is still on your phone.';
+  }
+
+  @override
+  String songFileInterrupted(String file) {
+    return 'The app closed before “$file” was saved. Save it again.';
+  }
+
+  @override
+  String get songFileTooLarge =>
+      'The new file would be too large for this storage. Choose a folder on another storage.';
+
+  @override
+  String songFileSavedFolderUnknown(String size) {
+    return 'It’s $size. You can find it in the folder you chose.';
+  }
+
+  @override
+  String get songFileRowNote => 'A new file with this sound. The song stays as it is.';
+
+  @override
+  String get songFileRowNothingSet => 'Set an effect, a speed or a pitch first.';
+
+  @override
+  String get songFileRowEffectsOff => 'Effects are off. Switch them on first.';
+
+  @override
+  String songFileJobTitle(String file) {
+    return 'Saving “$file”';
+  }
+
+  @override
+  String songFileJobPercent(int percent) {
+    return '$percent% · goes on when you close this';
+  }
+
+  @override
+  String get songFileJobNote => 'Goes on when you close this';
 }

@@ -31,8 +31,8 @@ class FlacMetadata private constructor(
          * most half of this (0.1 s) from the chosen time. Usual files have 4096 samples (93 ms).
          */
         private const val LONGEST_FRAME_MS = 200
-        private const val MARK = "fLaC"
-        private const val STREAMINFO_BYTES = 34
+        /** The first bytes of the file itself, after any tags in front. */
+        const val MARK = "fLaC"
         private const val INVALID_TYPE = 127
 
         /** Throws [TrimCutException] when this is not a FLAC file the app can cut. */
@@ -63,7 +63,7 @@ class FlacMetadata private constructor(
                 val isLast = header < 0
             } while (!isLast)
             val info = blocks.first()
-            if (info.type != FlacBlock.STREAMINFO || info.size != STREAMINFO_BYTES ||
+            if (info.type != FlacBlock.STREAMINFO || info.size != FlacStreamInfo.BYTES ||
                 blocks.count { it.type == FlacBlock.STREAMINFO } != 1
             ) {
                 throw TrimCutException("Bad STREAMINFO block")
@@ -94,6 +94,8 @@ class FlacMetadata private constructor(
 
 /** Where the changing values stand in a STREAMINFO block. */
 object FlacStreamInfo {
+    const val BYTES = 34
+
     /** The smallest and largest frame in bytes, 3 bytes each. */
     const val FRAME_BYTES_OFFSET = 4
 
@@ -102,6 +104,21 @@ object FlacStreamInfo {
     const val SAMPLES_MASK = (1L shl 36) - 1
     const val MD5_OFFSET = 18
     const val MD5_BYTES = 16
+
+    /**
+     * Gives the block [content] the length of a new sound and its smallest and largest frame in bytes (0 = not
+     * known). The MD5 of the sound is set to "not known".
+     */
+    fun setSound(content: ByteArray, samples: Long, smallestFrame: Int, largestFrame: Int) {
+        val info = ByteBuffer.wrap(content)
+        listOf(smallestFrame, largestFrame).forEachIndexed { i, size ->
+            content[FRAME_BYTES_OFFSET + i * 3] = (size shr 16).toByte()
+            info.putShort(FRAME_BYTES_OFFSET + i * 3 + 1, size.toShort())
+        }
+        val rateToSamples = info.getLong(RATE_OFFSET)
+        info.putLong(RATE_OFFSET, (rateToSamples and SAMPLES_MASK.inv()) or samples)
+        content.fill(0, MD5_OFFSET, MD5_OFFSET + MD5_BYTES)
+    }
 }
 
 /** A FLAC file's [metadata] and all its frames, every one checked with its CRC-16. */

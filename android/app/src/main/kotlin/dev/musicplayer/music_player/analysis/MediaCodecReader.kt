@@ -20,21 +20,29 @@ internal class TrackFacts(val mime: String, val durationUs: Long?, val sampleRat
 /** One chunk from the platform decoder: its time and its interleaved samples, which are reused for the next chunk. */
 internal class DecodedChunk(val timeUs: Long, val samples: FloatArray, val frames: Int, val channels: Int, val sampleRate: Int)
 
-/** Reads songs with the platform decoder (MediaExtractor + MediaCodec). Problems are [AudioDecodeException]s. */
-internal class MediaCodecReader(private val context: Context) {
+/**
+ * Reads songs with the platform decoder (MediaExtractor + MediaCodec). Problems are [AudioDecodeException]s.
+ * [setSource] opens the song; another one than the usual reads a file that is open already.
+ */
+internal class MediaCodecReader(
+    private val context: Context,
+    private val setSource: (MediaExtractor, Uri) -> Unit = { extractor, uri -> extractor.setDataSource(context, uri, null) },
+) {
 
     fun facts(uri: Uri): TrackFacts = withTrack(uri) { _, format -> factsOf(format, isMp4(uri)) }
 
     /**
      * Decodes the song from the packet at or before [fromUs] and gives each chunk to [onChunk] until
      * the song ends or [onChunk] returns false. Throws when [isStopped]. [onFormat] gets the sample
-     * rate once, before the first chunk. Returns the last sample rate.
+     * rate once, before the first chunk. [givesUpWhenHung]: also throws when the decoder takes and gives nothing for a
+     * long time, instead of waiting for ever. Returns the last sample rate.
      */
     fun read(
         uri: Uri,
         fromUs: Long = 0,
         onFormat: (Int, TrackFacts) -> Unit = { _, _ -> },
         isStopped: () -> Boolean = { false },
+        givesUpWhenHung: Boolean = false,
         onChunk: (DecodedChunk) -> Boolean,
     ): Int = withTrack(uri) { extractor, format ->
         if (fromUs > 0) extractor.seekTo(fromUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
@@ -44,7 +52,7 @@ internal class MediaCodecReader(private val context: Context) {
         try {
             codec.configure(format, null, null, 0)
             codec.start()
-            pump(extractor, codec, format, { onFormat(it, facts) }, isStopped, onChunk)
+            pump(extractor, codec, format, { onFormat(it, facts) }, isStopped, givesUpWhenHung, onChunk)
         } finally {
             runCatching { codec.stop() }
             runCatching { codec.release() }
@@ -69,7 +77,7 @@ internal class MediaCodecReader(private val context: Context) {
     private fun <T> withTrack(uri: Uri, use: (MediaExtractor, MediaFormat) -> T): T {
         val extractor = MediaExtractor()
         try {
-            extractor.setDataSource(context, uri, null)
+            setSource(extractor, uri)
             val track = (0 until extractor.trackCount).firstOrNull {
                 extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith(AUDIO_MIME_PREFIX) == true
             } ?: throw AudioDecodeException("The file has no audio track")
@@ -90,6 +98,7 @@ internal class MediaCodecReader(private val context: Context) {
         inputFormat: MediaFormat,
         onRate: (Int) -> Unit,
         isStopped: () -> Boolean,
+        givesUpWhenHung: Boolean,
         onChunk: (DecodedChunk) -> Boolean,
     ): Int {
         val info = MediaCodec.BufferInfo()
@@ -97,12 +106,15 @@ internal class MediaCodecReader(private val context: Context) {
         var rateSent = false
         var inputDone = false
         val inputTimes = DecoderInputTimes()
+        // Counted, not timed: a phone that sleeps or freezes the app between two waits must not look like a hung decoder.
+        var idleWaits = 0
         while (true) {
             if (isStopped()) throw AudioDecodeException("Stopped")
             // Fill every free input buffer, then wait for decoded audio.
             while (!inputDone) {
                 val inIndex = codec.dequeueInputBuffer(0)
                 if (inIndex < 0) break
+                idleWaits = 0
                 val buffer = codec.getInputBuffer(inIndex)!!
                 val size = extractor.readSampleData(buffer, 0)
                 if (size < 0) {
@@ -114,6 +126,8 @@ internal class MediaCodecReader(private val context: Context) {
                 }
             }
             val outIndex = codec.dequeueOutputBuffer(info, TIMEOUT_US)
+            if (outIndex == MediaCodec.INFO_TRY_AGAIN_LATER) idleWaits++ else idleWaits = 0
+            if (givesUpWhenHung && idleWaits >= MOST_IDLE_WAITS) throw AudioDecodeException("The decoder hangs")
             when {
                 outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> output = AudioDecoder.OutputLayout.from(codec.outputFormat, inputFormat)
                 outIndex >= 0 -> {
@@ -149,6 +163,9 @@ internal class MediaCodecReader(private val context: Context) {
 
         /** How long to wait for decoded audio; input buffers are only polled. */
         private const val TIMEOUT_US = 10_000L
+
+        /** Of [TIMEOUT_US], so 10 s in a row; a busy phone needs milliseconds. */
+        private const val MOST_IDLE_WAITS = 1_000
 
         /** Throws an [IOException] when the file is shorter than that. */
         fun startsAsMp4(file: InputStream): Boolean {

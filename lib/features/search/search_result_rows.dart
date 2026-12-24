@@ -7,6 +7,7 @@ import '../../core/delete/delete_songs_seam.dart';
 import '../../core/format/artist_name.dart';
 import '../../core/format/duration_format.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/song_file/song_file_menu.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/song_cover.dart';
@@ -276,6 +277,7 @@ class SearchResultTile extends ConsumerWidget {
             pageContext: pageContext,
             actions: ref.read(searchActionsProvider),
             deleteSongs: ref.read(deleteSongsProvider),
+            openSongFile: ref.read(songFileMenuProvider),
             song: song,
           ),
         );

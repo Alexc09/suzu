@@ -10,6 +10,8 @@ import 'package:music_player/features/search/search_engine.dart';
 import 'package:music_player/features/search/search_lyrics_source.dart';
 import 'package:music_player/features/search/search_page.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/song_file/song_file_menu.dart';
+import 'package:music_player/core/song_file/song_file_seam.dart';
 import 'package:music_player/core/widgets/playing_indicator.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/models/queue_item.dart';
@@ -465,8 +467,9 @@ void main() {
     Future<List<int>> showSearch(
       WidgetTester tester,
       SearchActions actions,
-      DeleteRecorder deletes,
-    ) async {
+      DeleteRecorder deletes, {
+      OpenSongFile? openSongFile,
+    }) async {
       usePhoneWindow(tester);
       final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
       addTearDown(() => closeDatabase(tester, db));
@@ -480,6 +483,7 @@ void main() {
             searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
             searchActionsProvider.overrideWithValue(actions),
             deletes.override,
+            if (openSongFile != null) songFileMenuProvider.overrideWithValue(openSongFile),
           ],
         ),
       );
@@ -495,6 +499,22 @@ void main() {
       await tester.tap(find.text(label));
       await settle(tester);
     }
+
+    testWidgets('Save as a song file… comes after Trim song, for that song', (tester) async {
+      final opened = <int>[];
+      final songIds = await showSearch(
+        tester,
+        SearchActions(onTrimSong: (_, _) {}),
+        DeleteRecorder(),
+        openSongFile: (_, songId) => opened.add(songId),
+      );
+      await tester.tap(find.byTooltip('More for Glass River'));
+      await settle(tester);
+      expect(openMenuLabels(), ['Trim song', 'Save as a song file…', 'Delete from phone']);
+      await tester.tap(find.text('Save as a song file…'));
+      await settle(tester);
+      expect(opened, [songIds[1]]);
+    });
 
     testWidgets('lists the song menu and runs each item on the song', (tester) async {
       final calls = <String>[];
