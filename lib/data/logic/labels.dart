@@ -350,8 +350,15 @@ String shortStyleName(String styleLabel) {
 
 final RegExp _styleWord = RegExp(r'[^\s/-]+');
 
-/// Words that the labels write in a way of their own: "Drum n Bass", "Rock & Roll", "Ragga HipHop".
-const _styleWordsWritten = {'n': 'and', '&': 'and', 'HipHop': 'hip-hop'};
+/// Words that the labels write in a way of their own: "Drum n Bass", "Rock & Roll", "Ragga HipHop",
+/// "RnB/Swing", "Nueva Cancion".
+const _styleWordsWritten = {
+  'n': 'and',
+  '&': 'and',
+  'HipHop': 'hip-hop',
+  'RnB': 'R&B',
+  'Cancion': 'canción',
+};
 
 /// The names of places, people and languages that a label has after its first word. The first word
 /// needs none: it always keeps its capital ("Italo-disco", "Goa trance").

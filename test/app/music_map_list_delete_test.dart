@@ -110,7 +110,13 @@ void main() {
     final strip = tester.getRect(find.byType(InListUndoStrip));
     expect(strip.top, tester.getRect(heading('Jazz')).bottom);
     expect(strip.bottom, tester.getRect(row(h.songIds[4])).top);
-    expect(find.textContaining('1 song · All your Jazz songs'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: heading('Jazz'),
+        matching: find.textContaining('1 song · All your songs of this kind'),
+      ),
+      findsOneWidget,
+    );
 
     h.container.read(inListUndoProvider)!.onUndo();
     await settle(tester);
