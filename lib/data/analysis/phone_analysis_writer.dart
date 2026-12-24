@@ -12,6 +12,7 @@ class PhoneAnalysisWriteReport {
     required this.savedCount,
     required this.keptImportedCount,
     required this.unknownSongCount,
+    required this.isSoundDataChanged,
     this.notFiniteMediaStoreIds = const [],
   });
 
@@ -24,6 +25,10 @@ class PhoneAnalysisWriteReport {
 
   /// Results for songs no longer in the library (removed or missing since they were queued).
   final int unknownSongCount;
+
+  /// Songs got an embedding, tags or a length, which "More like this" and the sound mixes are built
+  /// from. False when only the language, BPM/key or loudness was filled in.
+  final bool isSoundDataChanged;
 
   /// Songs whose tags hold NaN or infinite values (a broken decode). Not saved, so the song
   /// keeps no tags and is analysed again; the rest of the batch is saved.
@@ -99,6 +104,7 @@ class PhoneAnalysisWriter {
       savedCount: rows.length + savedFillIns,
       keptImportedCount: keptImported,
       unknownSongCount: unknown,
+      isSoundDataChanged: rows.isNotEmpty || lengthsMs.isNotEmpty,
       notFiniteMediaStoreIds: notFinite,
     );
   }
