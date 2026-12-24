@@ -13634,11 +13634,53 @@ abstract class AppLocalizations {
   /// **'Two loops repeat in this song.'**
   String get chordProgressionTwo;
 
-  /// The same place: on the one of two progressions that the song plays at this moment.
+  /// The same place: on the progression that the song plays at this moment.
   ///
   /// In en, this message translates to:
   /// **'Playing now'**
   String get chordProgressionPlaying;
+
+  /// The same place: under a line of the whole song with a mark for each place where the progression plays. A tap on a mark plays the song from there.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 place} other{{count} places}} · tap one to play'**
+  String progressionPlaces(int count);
+
+  /// As progressionPlaces, for a song that is not the one playing: the tap starts this song.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 place} other{{count} places}} · tap one to play this song'**
+  String progressionPlacesOfSong(int count);
+
+  /// Screen reader: the line with the marks. Each mark in it is a button (progressionPlayFrom).
+  ///
+  /// In en, this message translates to:
+  /// **'Where it plays in the song, {count, plural, =1{1 place} other{{count} places}}'**
+  String progressionPlacesSpoken(int count);
+
+  /// In place of progressionPlaces while the song plays one of the places. {time}: where that place starts in the song.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing from {time}'**
+  String progressionPlayingFrom(String time);
+
+  /// Screen reader: a mark on the line.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from {time}'**
+  String progressionPlayFrom(String time);
+
+  /// Screen reader: a mark on the line, for a song that is not the one playing.
+  ///
+  /// In en, this message translates to:
+  /// **'Play this song from {time}'**
+  String progressionPlaySongFrom(String time);
+
+  /// Message after a tap on a mark of a song that was not the one playing.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing ‘{title}’ from {time}'**
+  String progressionPlayingSong(String title, String time);
 
   /// The same place: under the numbers of a progression that has no usual name.
   ///

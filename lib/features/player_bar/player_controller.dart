@@ -276,6 +276,28 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     );
   }
 
+  /// Plays [songId] from [positionMs]: its copy in the queue nearest to the song playing now, or, when
+  /// it is not in the queue, the song alone, as a list called [listName].
+  Future<void> playSongFrom(int songId, {required int positionMs, required String listName}) async {
+    final isInQueue = await editQueue(() async {
+      final PlayerState(:queueSongIds, :currentIndex) = player.state;
+      final copies = [
+        for (final (index, id) in queueSongIds.indexed)
+          if (id == songId) index,
+      ];
+      if (copies.isEmpty) return false;
+      await player.skipToIndex(
+        copies.reduce((a, b) => (b - currentIndex).abs() < (a - currentIndex).abs() ? b : a),
+      );
+      await player.seekTo(positionMs);
+      await player.play();
+      return true;
+    });
+    if (!isInQueue) {
+      await playSongs([songId], listName: listName, startPositionMs: positionMs);
+    }
+  }
+
   /// Replaces the queue with [songIds] in a [kind] shuffled order and plays from its first song
   /// (spec §6.11), so every other song of the list follows. One bridge call for the whole list.
   /// [isWholeLibrary] says the list holds every song (kept for the Shuffle sheet's note).

@@ -381,6 +381,18 @@ abstract final class AppChordsText {
   /// `.pg-now`.
   static final TextStyle progressionPlaying = _body(12, 16, FontWeight.w600);
 
+  /// `.pj-ends` and `.pj-say`: under the line with a song's places.
+  static final TextStyle progressionLineEnds = _body(
+    12,
+    16,
+    FontWeight.w400,
+  ).copyWith(fontFeatures: AppFonts.tabularFigures);
+  static final TextStyle progressionLineWords = _body(
+    13,
+    18,
+    FontWeight.w400,
+  ).copyWith(fontFeatures: AppFonts.tabularFigures);
+
   /// `.ch-view b`: the words on a tile of the sheet.
   static final TextStyle tile = _body(15, 20, FontWeight.w600);
 

@@ -46,6 +46,10 @@ abstract interface class NowPlayingHost {
   /// Puts [songIds] right after the current song, in order (More like this › Play these next).
   Future<void> playAllNext(List<int> songIds);
 
+  /// Plays [songId], which is not the song playing now, from [positionMs]. The queue stays when the song
+  /// is in it.
+  Future<void> playSongFrom(int songId, {required int positionMs});
+
   void openQueue(BuildContext context);
 
   /// Closes Now playing ([context]'s page) and shows the page of the list it plays from.
@@ -100,6 +104,9 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
 
   @override
   Future<void> playAllNext(List<int> songIds) async => _unwired();
+
+  @override
+  Future<void> playSongFrom(int songId, {required int positionMs}) async => _unwired();
 
   @override
   void openQueue(BuildContext context) => _unwired();

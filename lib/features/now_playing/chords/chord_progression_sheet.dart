@@ -4,15 +4,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
+import '../../../core/widgets/sheet_message.dart';
 import '../now_playing_view_model.dart';
 import 'chord_progression_content.dart';
 
-/// Opens "Chord progression" for [songId], from the line under the seek bar.
-Future<void> showChordProgressionSheet(BuildContext context, int songId) =>
-    showAppBottomSheet<void>(
-      context: context,
-      builder: (_) => ChordProgressionSheet(songId: songId),
-    );
+/// Opens "Chord progression" for [songId], from the line under the seek bar. Its message (another song
+/// starts) shows over the sheet, and moves to the page when it closes.
+Future<void> showChordProgressionSheet(BuildContext context, int songId) async {
+  final page = ScaffoldMessenger.of(context);
+  final message = SheetMessage();
+  await showAppBottomSheet<void>(
+    context: context,
+    builder: (_) => SheetMessageScope(
+      message: message,
+      child: ChordProgressionSheet(songId: songId),
+    ),
+  );
+  message.moveToPage(page);
+}
 
 /// The chords that repeat in one song. It stays on that song when the next one starts.
 class ChordProgressionSheet extends ConsumerWidget {
