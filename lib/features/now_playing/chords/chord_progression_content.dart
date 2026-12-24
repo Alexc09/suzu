@@ -262,8 +262,11 @@ class _LoopCard extends ConsumerWidget {
                       runSpacing: AppSpacing.xs,
                       children: [
                         numbers ?? chordBoxes,
-                        Visibility.maintain(
+                        Visibility(
                           visible: playingIndex != null,
+                          maintainState: true,
+                          maintainAnimation: true,
+                          maintainSize: true,
                           child: const _PlayingNow(),
                         ),
                       ],
