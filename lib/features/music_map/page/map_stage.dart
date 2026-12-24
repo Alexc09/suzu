@@ -180,78 +180,81 @@ class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin
       builder: (context, time) {
         final movingTime = AppMotion.isReduced(context) ? null : time;
         return LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            controller: _scroll,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: MapStageLayout(
-                isSideways:
-                    constraints.maxWidth >= _minSidewaysWidth &&
-                    MediaQuery.orientationOf(context) == Orientation.landscape,
-                minTownHeight: lerpDouble(_minTownHeight, _minTownHeightLargestText, signGrowth)!,
-                bottomPadding: bottomPadding,
-                grass: RepaintBoundary(child: CustomPaint(painter: GrassPainter(colors))),
-                isOpen: isOpen,
-                town: _fading(
-                  _glide.town,
-                  isInUse: !isOpen,
-                  child: TownView(
-                    map: map,
-                    label: widget.hasListButton
-                        ? l10n.mapTownLabelWithList(songs)
-                        : l10n.mapTownLabel(songs),
-                    time: movingTime,
-                    onVisit: _open,
-                    visited: _visited,
-                    visitedKey: _townButton,
-                    near: _glide.near,
+          builder: (context, constraints) => ClipRect(
+            // Close up, the town is bigger than the page: it must not come over the title bar.
+            child: SingleChildScrollView(
+              controller: _scroll,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: MapStageLayout(
+                  isSideways:
+                      constraints.maxWidth >= _minSidewaysWidth &&
+                      MediaQuery.orientationOf(context) == Orientation.landscape,
+                  minTownHeight: lerpDouble(_minTownHeight, _minTownHeightLargestText, signGrowth)!,
+                  bottomPadding: bottomPadding,
+                  grass: RepaintBoundary(child: CustomPaint(painter: GrassPainter(colors))),
+                  isOpen: isOpen,
+                  town: _fading(
+                    _glide.town,
+                    isInUse: !isOpen,
+                    child: TownView(
+                      map: map,
+                      label: widget.hasListButton
+                          ? l10n.mapTownLabelWithList(songs)
+                          : l10n.mapTownLabel(songs),
+                      time: movingTime,
+                      onVisit: _open,
+                      visited: _visited,
+                      visitedKey: _townButton,
+                      near: _glide.near,
+                    ),
                   ),
-                ),
-                inside: kind == null
-                    ? null
-                    : _fading(
-                        _glide.inside,
-                        isInUse: isOpen,
-                        child: MapInside(
-                          key: ValueKey(kind),
-                          signKey: _sign,
-                          kind: kind,
-                          songCount: _songCount,
-                          onSongTap: _forKind(kind, widget.onPlaySong),
-                          onMoreTap: _callFor(kind, widget.onShowKindList),
-                          onClose: _close,
-                        ),
-                      ),
-                birds: movingTime == null || isOpen
-                    ? null
-                    : IgnorePointer(
-                        child: RepaintBoundary(
-                          child: CustomPaint(
-                            painter: BirdsPainter(colors: colors, time: movingTime),
+                  inside: kind == null
+                      ? null
+                      : _fading(
+                          _glide.inside,
+                          isInUse: isOpen,
+                          child: MapInside(
+                            key: ValueKey(kind),
+                            signKey: _sign,
+                            kind: kind,
+                            songCount: _songCount,
+                            onSongTap: _forKind(kind, widget.onPlaySong),
+                            onMoreTap: _callFor(kind, widget.onShowKindList),
+                            onClose: _close,
                           ),
                         ),
-                      ),
-                note: _hasShownNote
-                    ? _keepingItsRoom(
-                        isVisible: _isNoteShown,
-                        child: MapNote(onMap: map.onMapCount, total: map.mappableCount),
-                      )
-                    : null,
-                bar: _keepingItsRoom(
-                  isVisible: !isOpen,
-                  child: MapTownBar(onWalk: hasWalk ? widget.onWalk : null),
-                ),
-                insideBar: kind == null
-                    ? null
-                    : _keepingItsRoom(
-                        isVisible: isOpen,
-                        child: MapInsideBar(
-                          kind: kind,
-                          songCount: _songCount,
-                          onClose: _close,
-                          onPlay: _callFor(kind, widget.onPlayKind),
+                  birds: movingTime == null || isOpen
+                      ? null
+                      : IgnorePointer(
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: BirdsPainter(colors: colors, time: movingTime),
+                            ),
+                          ),
                         ),
-                      ),
+                  note: _hasShownNote
+                      ? _keepingItsRoom(
+                          isVisible: _isNoteShown,
+                          child: MapNote(onMap: map.onMapCount, total: map.mappableCount),
+                        )
+                      : null,
+                  bar: _keepingItsRoom(
+                    isVisible: !isOpen,
+                    child: MapTownBar(onWalk: hasWalk ? widget.onWalk : null),
+                  ),
+                  insideBar: kind == null
+                      ? null
+                      : _keepingItsRoom(
+                          isVisible: isOpen,
+                          child: MapInsideBar(
+                            kind: kind,
+                            songCount: _songCount,
+                            onClose: _close,
+                            onPlay: _callFor(kind, widget.onPlayKind),
+                          ),
+                        ),
+                ),
               ),
             ),
           ),
