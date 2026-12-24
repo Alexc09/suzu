@@ -307,6 +307,38 @@ void main() {
     expect(find.byType(SelectionActionBar, skipOffstage: false), findsOneWidget);
   });
 
+  // A covered page does not hear of a selection by itself; turning the phone builds it again.
+  testWidgets('turning the phone keeps the selection, with the bars only on the page on top', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await _startOnSongs(tester);
+
+    Future<void> selectAndTurn(String below) async {
+      await _select(tester, [1]);
+      tester.view.physicalSize = tester.view.physicalSize.flipped;
+      await _settle(tester);
+      expect(_selection().selectedIds, hasLength(1), reason: 'kept over $below');
+      expect(
+        find.byType(SelectionActionBar, skipOffstage: false),
+        findsOneWidget,
+        reason: 'not in $below',
+      );
+      tester.view.physicalSize = tester.view.physicalSize.flipped;
+      await _settle(tester);
+      expect(_selection().selectedIds, hasLength(1), reason: 'turned back');
+    }
+
+    await selectAndTurn('the shell');
+    await _back(tester);
+    await _tap(tester, find.byTooltip('More for ${harnessTitles[1]}').hitTestable());
+    await _tap(tester, find.text('Go to album'));
+    await selectAndTurn('the songs under the album');
+  });
+
   testWidgets('a page that covers the list, or closes it, ends the selection; a sheet does not', (
     tester,
   ) async {

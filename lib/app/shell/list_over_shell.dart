@@ -40,8 +40,9 @@ class _ListOverShellState extends ConsumerState<ListOverShell> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final wasCovered = _isCovered;
     _isCovered = !TickerMode.valuesOf(context).enabled;
-    if (_isCovered) {
+    if (_isCovered && !wasCovered) {
       // Not during this build: Riverpod forbids changing state while widgets build.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _isCovered) _leaveSelection();

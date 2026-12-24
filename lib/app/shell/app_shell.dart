@@ -73,13 +73,19 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     });
   MainTab? _leavingTab;
 
+  /// By a page over the whole shell.
+  bool _isCovered = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Tickers stop only when an opaque page covers the whole shell (Now playing, pushed on the
     // root navigator); menus and sheets leave them running.
-    final isCovered = !TickerMode.valuesOf(context).enabled;
-    if (isCovered) {
+    final wasCovered = _isCovered;
+    _isCovered = !TickerMode.valuesOf(context).enabled;
+    // Only when it gets covered: this also runs when the phone turns, and then the selection is
+    // that of the page on top.
+    if (_isCovered && !wasCovered) {
       // Not during this build: Riverpod forbids changing state while widgets build.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _leaveSelection();
