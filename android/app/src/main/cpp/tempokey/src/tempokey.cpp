@@ -10,15 +10,17 @@
 #include "algorithmfactory.h"
 #include "algorithms/rhythm/rhythmextractor2013.h"
 #include "scheduler/network.h"
+#include "song_44100.h"
 #include "streaming/algorithms/vectorinput.h"
-#include "streaming/algorithms/vectoroutput.h"
 #include "streaming/algorithms/poolstorage.h"
 
 using essentia::Real;
+using tempokey::kTargetRate;
+using tempokey::Part;
+using tempokey::Song44100;
 
 namespace {
 
-const double kTargetRate = 44100.0;
 const double kLongS = 600.0;  // tag.py LONG_S: longer audio uses only the middle 600 s
 
 thread_local std::string g_error;  // per-thread, so calls never share state
@@ -30,22 +32,6 @@ void ensureInit() {
     essentia::infoLevelActive = false;
     essentia::warningLevelActive = false;
   });
-}
-
-// MonoLoader's resampling: the streaming Resample (libsamplerate src_process, quality 1 = SINC_MEDIUM).
-std::vector<Real> resampleLikeMonoLoader(const float* x, long n, int sr) {
-  std::vector<Real> in(x, x + n);
-  std::vector<Real> out;
-  if (sr == (int)kTargetRate) return in;
-  essentia::streaming::VectorInput<Real>* vin = new essentia::streaming::VectorInput<Real>(&in);
-  essentia::streaming::Algorithm* rs = essentia::streaming::AlgorithmFactory::create(
-      "Resample", "inputSampleRate", (Real)sr, "outputSampleRate", (Real)kTargetRate, "quality", 1);
-  essentia::streaming::VectorOutput<Real>* vout = new essentia::streaming::VectorOutput<Real>(&out);
-  *vin >> rs->input("signal");
-  rs->output("signal") >> vout->input("data");
-  essentia::scheduler::Network net(vin);   // owns and deletes the three algorithms
-  net.run();
-  return out;
 }
 
 // KeyExtractor with the tagger's profile: "Eb major".
@@ -76,21 +62,19 @@ extern "C" int tempokey_detect_window(const float* samples, long n_samples, int 
   if (!samples || !out || n_samples <= 0 || sample_rate <= 0) { g_error = "bad arguments"; return -1; }
   try {
     ensureInit();
-    std::vector<Real> a44 = resampleLikeMonoLoader(samples, n_samples, sample_rate);
 
     // tag.py: dur = len(a16)/16000; if dur > 600, EasyLoader(startTime=dur/2-300, endTime=dur/2+300)
     // -> Trimmer at 44.1 kHz: index = (long long)(float(time) * 44100.f).
+    Part part;
     double dur = (double)n_samples / sample_rate;
     if (max_seconds > 0 && dur > max_seconds) {
-      long long s = (long long)((Real)(dur / 2 - max_seconds / 2) * (Real)kTargetRate);
-      long long e = (long long)((Real)(dur / 2 + max_seconds / 2) * (Real)kTargetRate);
-      if (e > (long long)a44.size()) e = a44.size();
-      if (s < 0) s = 0;
-      if (s > e) s = e;
-      a44.resize(e);                          // in place: no second full-length copy
-      a44.erase(a44.begin(), a44.begin() + s);
-      a44.shrink_to_fit();
+      part.from = std::max(0LL, (long long)((Real)(dur / 2 - max_seconds / 2) * (Real)kTargetRate));
+      part.to = (long long)((Real)(dur / 2 + max_seconds / 2) * (Real)kTargetRate);
     }
+    Song44100 song(sample_rate, n_samples, part);
+    song.push(samples, n_samples);
+    song.finish();
+    const std::vector<Real>& a44 = song.samples();
 
     essentia::standard::AlgorithmFactory& f = essentia::standard::AlgorithmFactory::instance();
 
@@ -135,7 +119,10 @@ extern "C" int tempokey_beats(const float* samples, long n_samples, int sample_r
   *n_beats = 0;
   try {
     ensureInit();
-    std::vector<Real> a44 = resampleLikeMonoLoader(samples, n_samples, sample_rate);
+    Song44100 song(sample_rate, n_samples);
+    song.push(samples, n_samples);
+    song.finish();
+    const std::vector<Real>& a44 = song.samples();
     std::vector<Real> ticks;
     {
       essentia::Pool pool;
