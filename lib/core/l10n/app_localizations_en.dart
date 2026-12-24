@@ -7620,7 +7620,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundLevelling => 'Loudness levelling';
 
   @override
-  String get soundLevellingSubtitle => 'Keeps every song at a similar volume';
+  String get soundLevellingSubtitle => 'Makes quiet and loud songs play at a similar volume';
 
   @override
   String get soundTarget => 'Target';
@@ -7644,8 +7644,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundSoftening => 'Soften loud parts';
 
   @override
-  String get soundSofteningSubtitle =>
-      'Turns down the loud parts inside a song, so they stand out less';
+  String get soundSofteningSubtitle => 'Also evens out loud parts within a song';
 
   @override
   String get soundFooter => 'Changes are kept separately for each output.';
@@ -7713,7 +7712,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundSettingsLevelling => 'Loudness levelling';
 
   @override
-  String get soundSettingsLevellingSubtitle => 'Keeps every song at a similar volume';
+  String get soundSettingsLevellingSubtitle =>
+      'Makes quiet and loud songs play at a similar volume';
 
   @override
   String get soundSettingsGroup => 'Sound';

@@ -695,10 +695,7 @@ void main() {
     await settle(tester);
     await tester.pump(const Duration(seconds: 2));
     await settle(tester);
-    expect(
-      find.text('Turns down the loud parts inside a song, so they stand out less'),
-      findsOneWidget,
-    );
+    expect(find.text('Also evens out loud parts within a song'), findsOneWidget);
 
     await tapText(tester, 'Soften loud parts');
     expect(engine.saved.last.sound, FakeSoundService.phoneDefault.copyWith(isSofteningOn: true));

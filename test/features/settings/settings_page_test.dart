@@ -317,7 +317,7 @@ void main() {
 
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Keeps every song at a similar volume'));
+    await tester.tap(find.text('Makes quiet and loud songs play at a similar volume'));
     await tester.pumpAndSettle();
     expect(find.text('Sound page stand-in, levelling true'), findsOneWidget);
   });

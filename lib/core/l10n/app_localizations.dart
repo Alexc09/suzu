@@ -10667,7 +10667,7 @@ abstract class AppLocalizations {
   /// Switch row subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Keeps every song at a similar volume'**
+  /// **'Makes quiet and loud songs play at a similar volume'**
   String get soundLevellingSubtitle;
 
   /// Label above the loudness target choice.
@@ -10715,7 +10715,7 @@ abstract class AppLocalizations {
   /// Subtitle of that switch.
   ///
   /// In en, this message translates to:
-  /// **'Turns down the loud parts inside a song, so they stand out less'**
+  /// **'Also evens out loud parts within a song'**
   String get soundSofteningSubtitle;
 
   /// Footer of the Sound page.
@@ -10817,7 +10817,7 @@ abstract class AppLocalizations {
   /// Subtitle of that row.
   ///
   /// In en, this message translates to:
-  /// **'Keeps every song at a similar volume'**
+  /// **'Makes quiet and loud songs play at a similar volume'**
   String get soundSettingsLevellingSubtitle;
 
   /// Settings group heading.
