@@ -6,7 +6,6 @@ import '../../../core/song_file/song_file_seam.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/action_rows.dart';
-import '../../../data/playback/speed_pitch_controller.dart';
 import '../../../data/sound/effects_controller.dart';
 
 /// "Save as a song file" under the bar of EQ & FX, for the song that plays. Hidden while none does.
@@ -21,10 +20,8 @@ class SongFileRow extends ConsumerWidget {
     final songId = ref.watch(songFileRowSongProvider);
     if (open == null || songId == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final (isPlaying, isAnySet) = ref.watch(
-      effectsSummaryProvider.select((summary) => (summary.isPlaying, summary.isAnySet)),
-    );
-    final isHeard = isPlaying || !ref.watch(speedPitchProvider.select((value) => value.isNormal));
+    final isAnySet = ref.watch(effectsSummaryProvider.select((summary) => summary.isAnySet));
+    final isHeard = ref.watch(isSoundChangedProvider);
     return ActionRows(
       bottom: AppSpacing.md,
       children: [

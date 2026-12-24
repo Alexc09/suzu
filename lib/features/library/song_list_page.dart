@@ -4,6 +4,7 @@ import 'package:music_player/core/delete/delete_songs_seam.dart';
 import 'package:music_player/core/delete/in_list_undo.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/selection/selectable_song_list.dart';
+import 'package:music_player/core/song_file/song_file_menu.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/app_top_bar.dart';
@@ -339,6 +340,7 @@ Future<void> showLibrarySongMenu(
         label: l10n.trimSongMenu,
         onSelected: () => trimSong(rowContext, song.id),
       ),
+    ?songFileMenuItem(rowContext, ref.read(songFileMenuProvider), song.id),
     AppMenuItem(
       icon: AppIcons.delete,
       label: l10n.deleteFromPhone,

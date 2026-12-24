@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/shuffle/shuffle_choice.dart';
+import '../../core/song_file/song_file_menu.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -25,8 +26,8 @@ import '../../shared/effects/effects_wording.dart';
 import 'speed_pitch_sheet.dart';
 
 /// The ⋮ menu in the head (design `#npMenu`): Show lyrics or Show cover, Speed and pitch,
-/// Sleep timer, Song info, Edit tags and Trim song when the app wires them, and last Delete from
-/// phone, as in every song's ⋮ (design §2 "Player ⋮").
+/// Sleep timer, Song info, Edit tags, Trim song and Save as a song file when the app wires them, and
+/// last Delete from phone, as in every song's ⋮ (design §2 "Player ⋮").
 class NowPlayingMenuButton extends ConsumerWidget {
   const NowPlayingMenuButton({
     super.key,
@@ -91,6 +92,7 @@ class NowPlayingMenuButton extends ConsumerWidget {
               label: l10n.trimSongMenu,
               onSelected: () => openTrimSong(context, songId),
             ),
+          if (isLibrarySong) ?songFileMenuItem(context, ref.read(songFileMenuProvider), songId),
           if (isLibrarySong)
             AppMenuItem(
               icon: AppIcons.delete,

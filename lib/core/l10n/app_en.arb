@@ -4059,6 +4059,8 @@
   "@ownProgressionKeepEditing": {"description": "Button of the sheet on Back."},
   "ownProgressionDiscard": "Discard",
   "@ownProgressionDiscard": {"description": "Button of the sheet on Back."},
+  "songFileMenu": "Save as a song file…",
+  "@songFileMenu": {"description": "Song ⋮ menu item, after Trim song: opens the sheet songFileTitle, or EQ & FX when no effect, speed or pitch is set."},
   "songFileTitle": "Save as a song file",
   "@songFileTitle": {"description": "Sheet Save as a song file: title. It makes a new audio file with the effects, speed and pitch as heard now."},
   "songFileSubtitle": "{title} · {artist}",

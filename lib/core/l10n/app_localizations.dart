@@ -14726,6 +14726,12 @@ abstract class AppLocalizations {
   /// **'Discard'**
   String get ownProgressionDiscard;
 
+  /// Song ⋮ menu item, after Trim song: opens the sheet songFileTitle, or EQ & FX when no effect, speed or pitch is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a song file…'**
+  String get songFileMenu;
+
   /// Sheet Save as a song file: title. It makes a new audio file with the effects, speed and pitch as heard now.
   ///
   /// In en, this message translates to:

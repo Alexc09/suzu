@@ -13,6 +13,7 @@ import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/settings/colours_follow_song.dart';
+import 'package:music_player/core/song_file/song_file_menu.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/labels.dart';
@@ -1315,6 +1316,7 @@ void main() {
     final file = songOfOpenedFile(const OpenedFile(songId: -1, title: 'Voice Note'));
     final overrides = [
       openedFileSongProvider.overrideWithValue((id) async => id == -1 ? file : null),
+      songFileMenuProvider.overrideWithValue((_, _) {}),
     ];
     // Opened while the chords of a library song show: they go with that song.
     await tester.pumpWidget(
@@ -1335,7 +1337,7 @@ void main() {
     await tester.tap(find.byIcon(AppIcons.moreVert));
     await settle(tester);
     expect(find.text('Sleep timer'), findsOneWidget);
-    for (final gone in ['Show lyrics', 'Song info', 'Delete from phone']) {
+    for (final gone in ['Show lyrics', 'Song info', 'Save as a song file…', 'Delete from phone']) {
       expect(find.text(gone), findsNothing, reason: gone);
     }
     await finish(tester);

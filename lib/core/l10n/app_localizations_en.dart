@@ -10755,6 +10755,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownProgressionDiscard => 'Discard';
 
   @override
+  String get songFileMenu => 'Save as a song file…';
+
+  @override
   String get songFileTitle => 'Save as a song file';
 
   @override
