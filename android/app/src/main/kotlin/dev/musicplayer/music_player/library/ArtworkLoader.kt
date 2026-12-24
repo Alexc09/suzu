@@ -12,6 +12,7 @@ import android.provider.MediaStore
 import android.util.Size
 import dev.musicplayer.music_player.openfile.OpenedFiles
 import java.io.ByteArrayOutputStream
+import java.io.FileInputStream
 import java.io.IOException
 
 /**
@@ -37,7 +38,8 @@ class ArtworkLoader(private val context: Context) {
         val retriever = MediaMetadataRetriever()
         val pictureBytes = try {
             retriever.setDataSource(context, songUri)
-            retriever.embeddedPicture
+            val isFlac = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE) == FLAC
+            (if (isFlac) flacFrontCover(songUri) else null) ?: retriever.embeddedPicture
         } catch (e: RuntimeException) {
             // The file is gone, unreadable or no sound file at all: it has no embedded picture.
             null
@@ -45,6 +47,14 @@ class ArtworkLoader(private val context: Context) {
             retriever.release()
         }
         return pictureBytes?.let { decodeScaled(it, sizePx) }
+    }
+
+    private fun flacFrontCover(songUri: Uri): ByteArray? = try {
+        context.contentResolver.openFileDescriptor(songUri, "r")?.use { file ->
+            FileInputStream(file.fileDescriptor).channel.use(FlacFrontCover::find)
+        }
+    } catch (_: IOException) {
+        null
     }
 
     private fun albumArt(mediaStoreId: Long, sizePx: Int): Bitmap? {
@@ -97,6 +107,7 @@ class ArtworkLoader(private val context: Context) {
 
     private companion object {
         const val JPEG_QUALITY = 90
+        const val FLAC = "audio/flac"
     }
 }
 
