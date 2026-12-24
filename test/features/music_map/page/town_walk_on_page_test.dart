@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/map_colors.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
@@ -129,6 +130,25 @@ void main() {
     tester.element(find.byType(TownView)).markNeedsBuild();
     await tester.pump();
     expect(walk(), same(measured));
+  });
+
+  testWidgets('nothing shows through the sign of a place off the walk', (tester) async {
+    final full = fullTowns().first;
+    final page = VisitedMap(tester, full);
+    await page.show(size: const Size(360, 1250));
+    _walks(tester).start(full.songIdsByKind.keys.take(8).toList(), full);
+    await page.settle();
+    final signs = (tester.widget<CustomPaint>(_offWalkSigns).painter! as TownSignsPainter).signs;
+    final town = tester.getTopLeft(find.byType(TownView));
+    // Between the edge of the board and its words.
+    final beside = [
+      for (final sign in signs)
+        for (var down = 10.0; down < sign.board.height - 10; down++)
+          for (final aside in const [4.0, 6.0]) town + sign.board.topLeft + Offset(aside, down),
+    ];
+    final surface = MapColors.of(tester.element(find.byType(TownView))).surface;
+    final colours = await page.coloursAt(beside);
+    expect({for (final colour in colours) colour.toARGB32()}, {surface.toARGB32()});
   });
 
   testWidgets('a screen reader hears the stops of each neighbourhood, and the walk once', (

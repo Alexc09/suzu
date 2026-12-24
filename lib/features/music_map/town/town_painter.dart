@@ -75,7 +75,11 @@ class TownPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.save();
+    // A faded patch would let the road under it show through.
+    if (walk case final walk?) canvas.clipPath(_outside(walk.offWalk, size));
     _paintRoads(canvas);
+    canvas.restore();
     for (final tree in scene.layout.trees) {
       paintTree(canvas, tree, color: colors.tree, shade: colors.shade);
     }
@@ -139,7 +143,18 @@ void _paintNeighbourhoods(Canvas canvas, List<Neighbourhood> neighbourhoods, Map
   }
 }
 
-void _paintGround(Canvas canvas, TownPlace place, NeighbourhoodColors own, MapColors colors) {
+/// All of a town of [size] but the patches of [neighbourhoods], which never overlap.
+Path _outside(List<Neighbourhood> neighbourhoods, Size size) {
+  final outside = Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRect(Offset.zero & size);
+  for (final neighbourhood in neighbourhoods) {
+    outside.addPath(_groundOf(neighbourhood.place), Offset.zero);
+  }
+  return outside;
+}
+
+Path _groundOf(TownPlace place) {
   Offset at(Offset p) => place.centre + p.scale(place.radius, place.radiusY);
   final start = at(place.shape.start);
   final ground = Path()..moveTo(start.dx, start.dy);
@@ -147,8 +162,11 @@ void _paintGround(Canvas canvas, TownPlace place, NeighbourhoodColors own, MapCo
     final (c1, c2, end) = (at(curve.control1), at(curve.control2), at(curve.end));
     ground.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, end.dx, end.dy);
   }
-  ground.close();
-  _fillAndEdge(canvas, ground, own.ground, own.groundEdge, _groundEdgeWidth);
+  return ground..close();
+}
+
+void _paintGround(Canvas canvas, TownPlace place, NeighbourhoodColors own, MapColors colors) {
+  _fillAndEdge(canvas, _groundOf(place), own.ground, own.groundEdge, _groundEdgeWidth);
   final square = place.square;
   _fillAndEdge(canvas, Path()..addOval(square), own.square, own.squareEdge, _squareEdgeWidth);
   canvas.drawCircle(

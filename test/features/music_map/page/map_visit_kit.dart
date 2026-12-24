@@ -167,12 +167,28 @@ class VisitedMap {
     await tester.pump();
   }
 
-  Future<void> savePicture(String path) async {
-    final page = tester.renderObject<RenderRepaintBoundary>(
-      find.ancestor(of: find.byType(MaterialApp), matching: find.byType(RepaintBoundary)).first,
-    );
+  RenderRepaintBoundary get _shown => tester.renderObject<RenderRepaintBoundary>(
+    find.ancestor(of: find.byType(MaterialApp), matching: find.byType(RepaintBoundary)).first,
+  );
+
+  /// The colour that shows at each of [points] of the page.
+  Future<List<Color>> coloursAt(List<Offset> points) async {
+    final colours = <Color>[];
     await tester.runAsync(() async {
-      final image = await page.toImage(pixelRatio: 3);
+      final image = await _shown.toImage();
+      final pixels = (await image.toByteData())!;
+      for (final point in points) {
+        final at = (point.dy.floor() * image.width + point.dx.floor()) * 4;
+        final [red, green, blue, alpha] = [for (var i = 0; i < 4; i++) pixels.getUint8(at + i)];
+        colours.add(Color.fromARGB(alpha, red, green, blue));
+      }
+    });
+    return colours;
+  }
+
+  Future<void> savePicture(String path) async {
+    await tester.runAsync(() async {
+      final image = await _shown.toImage(pixelRatio: 3);
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       File(path)
         ..parent.createSync(recursive: true)

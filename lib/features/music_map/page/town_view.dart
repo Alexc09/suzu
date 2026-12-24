@@ -27,7 +27,8 @@ import '../town/town_walk.dart';
 const _closeUpSides = 24.0;
 const _closeUpRadii = 2.1;
 
-/// How much of the neighbourhoods off the walk still shows.
+/// How much of the neighbourhoods off the walk, and of the words and edges of their signs, still
+/// shows. The boards of the signs stay solid: the line of the walk runs under them.
 const _offWalkShown = 0.42;
 
 /// A walk is drawn over the town. [onStart]: a finger begins a line. [onDrawn]: it was lifted, after
@@ -297,7 +298,17 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
                   ),
                 if (walk != null) ...[
                   _fading(_lineOpacity, TownWalkPainter(walk: walk, colors: colors)),
-                  _fading(_offWalkOpacity, TownSignsPainter(signs: offWalk, colors: colors)),
+                  Positioned.fill(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: TownSignBoardsPainter(signs: offWalk, colors: colors),
+                      ),
+                    ),
+                  ),
+                  _fading(
+                    _offWalkOpacity,
+                    TownSignsPainter(signs: offWalk, colors: colors, hasBoards: false),
+                  ),
                 ],
                 if (drawing != null)
                   Positioned.fill(

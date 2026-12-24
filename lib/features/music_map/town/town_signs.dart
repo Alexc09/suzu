@@ -279,9 +279,10 @@ Rect? _nearestFree(Rect board, Rect page, List<Rect> taken) {
   return best;
 }
 
-/// The signs, over the town and its small movements.
-class TownSignsPainter extends CustomPainter {
-  const TownSignsPainter({required this.signs, required this.colors});
+/// The solid boards of [signs] with their shadows. Signs whose words fade have them in a layer of
+/// their own, so that nothing under a board ever shows through it.
+class TownSignBoardsPainter extends CustomPainter {
+  const TownSignBoardsPainter({required this.signs, required this.colors});
 
   final List<TownSign> signs;
   final MapColors colors;
@@ -289,25 +290,53 @@ class TownSignsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     for (final sign in signs) {
+      _paintBoard(canvas, sign, colors);
+    }
+  }
+
+  @override
+  bool shouldRepaint(TownSignBoardsPainter oldDelegate) =>
+      !identical(oldDelegate.signs, signs) || oldDelegate.colors != colors;
+}
+
+RRect _shapeOf(TownSign sign) => RRect.fromRectAndRadius(sign.board, _corner);
+
+void _paintBoard(Canvas canvas, TownSign sign, MapColors colors) {
+  final board = _shapeOf(sign);
+  canvas
+    ..drawRRect(
+      board.shift(_shadowDown).inflate(_shadowSpread),
+      Paint()
+        ..color = MapColors.signShadow
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, _shadowBlur),
+    )
+    ..drawRRect(board, Paint()..color = colors.surface);
+}
+
+/// The signs, over the town and its small movements.
+class TownSignsPainter extends CustomPainter {
+  const TownSignsPainter({required this.signs, required this.colors, this.hasBoards = true});
+
+  final List<TownSign> signs;
+  final MapColors colors;
+
+  /// False leaves the boards to a [TownSignBoardsPainter]: only edges and words are painted.
+  final bool hasBoards;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final sign in signs) {
+      if (hasBoards) _paintBoard(canvas, sign, colors);
       final edgeWidth = sign.isOnWalk ? _onWalkEdgeWidth : _edgeWidth;
-      final board = RRect.fromRectAndRadius(sign.board, _corner);
-      canvas
-        ..drawRRect(
-          board.shift(_shadowDown).inflate(_shadowSpread),
-          Paint()
-            ..color = MapColors.signShadow
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, _shadowBlur),
-        )
-        ..drawRRect(board, Paint()..color = colors.surface)
-        ..drawRRect(
-          board.deflate(edgeWidth / 2),
-          Paint()
-            ..color = sign.isOnWalk
-                ? colors.walk
-                : colors.ofGenre(sign.kind.genre, shade: sign.shade).signEdge
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = edgeWidth,
-        );
+      canvas.drawRRect(
+        _shapeOf(sign).deflate(edgeWidth / 2),
+        Paint()
+          ..color = sign.isOnWalk
+              ? colors.walk
+              : colors.ofGenre(sign.kind.genre, shade: sign.shade).signEdge
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = edgeWidth,
+      );
       _paintNumbers(canvas, sign);
       final middle = sign.board.center.dx;
       final top = sign.board.top + _padding.top;
@@ -330,5 +359,7 @@ class TownSignsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(TownSignsPainter oldDelegate) =>
-      !identical(oldDelegate.signs, signs) || oldDelegate.colors != colors;
+      !identical(oldDelegate.signs, signs) ||
+      oldDelegate.colors != colors ||
+      oldDelegate.hasBoards != hasBoards;
 }
