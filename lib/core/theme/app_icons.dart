@@ -148,6 +148,7 @@ abstract final class AppIcons {
   static const IconData mic = IconData(0xe31d, fontFamily: fontFamily); // mic
   static const IconData micExternalOn = IconData(0xef5a, fontFamily: fontFamily); // mic_external_on
   static const IconData mood = IconData(0xea22, fontFamily: fontFamily); // mood
+  static const IconData moreHoriz = IconData(0xe5d3, fontFamily: fontFamily); // more_horiz
   static const IconData moreVert = IconData(0xe5d4, fontFamily: fontFamily); // more_vert
   static const IconData musicNote = IconData(0xe405, fontFamily: fontFamily); // music_note
   static const IconData musicOff = IconData(0xe440, fontFamily: fontFamily); // music_off

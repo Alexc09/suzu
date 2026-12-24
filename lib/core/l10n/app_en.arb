@@ -4097,5 +4097,11 @@
   "mapEmptyTitle": "Your map starts once songs are analysed",
   "mapEmptyText": "Songs appear on the map as soon as each one is done.",
   "mapEmptyTextWithStatus": "{status}. Songs appear on the map as soon as each one is done.",
-  "@mapEmptyTextWithStatus": {"description": "mapEmptyText while analysis runs or waits. {status} is analysisStarting, analysisRunning or analysisWaitingForCharging.", "placeholders": {"status": {"type": "String", "example": "Starting to analyse 646 songs"}}}
+  "@mapEmptyTextWithStatus": {"description": "mapEmptyText while analysis runs or waits. {status} is analysisStarting, analysisRunning or analysisWaitingForCharging.", "placeholders": {"status": {"type": "String", "example": "Starting to analyse 646 songs"}}},
+  "mapPlaySong": "Play {title}, {artist}",
+  "@mapPlaySong": {"description": "Music map, inside a neighbourhood: screen reader name of a round song button.", "placeholders": {"title": {"type": "String", "example": "Paper Lanterns"}, "artist": {"type": "String", "example": "Night Bus"}}},
+  "mapMoreSongs": "and {count} more",
+  "@mapMoreSongs": {"description": "Music map, inside a neighbourhood: under the last round button, how many songs have no button of their own.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "mapMoreSongsLabel": "And {count} more: show all songs as a list",
+  "@mapMoreSongsLabel": {"description": "Screen reader name of the button “and N more”.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}}
 }

@@ -303,6 +303,10 @@
     "walkSongs": 60,
     "walkLeastSongsPerStop": 3,
     "walkLineGap": 3,
-    "walkLinePoints": 2000
+    "walkLinePoints": 2000,
+    "bubbleFriction": 0.9,
+    "bubblePush": 0.35,
+    "bubbleBounce": 0.6,
+    "bubbleGap": 8
   }
 }

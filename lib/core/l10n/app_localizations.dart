@@ -14863,6 +14863,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{status}. Songs appear on the map as soon as each one is done.'**
   String mapEmptyTextWithStatus(String status);
+
+  /// Music map, inside a neighbourhood: screen reader name of a round song button.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {title}, {artist}'**
+  String mapPlaySong(String title, String artist);
+
+  /// Music map, inside a neighbourhood: under the last round button, how many songs have no button of their own.
+  ///
+  /// In en, this message translates to:
+  /// **'and {count} more'**
+  String mapMoreSongs(int count);
+
+  /// Screen reader name of the button “and N more”.
+  ///
+  /// In en, this message translates to:
+  /// **'And {count} more: show all songs as a list'**
+  String mapMoreSongsLabel(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

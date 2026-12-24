@@ -10850,4 +10850,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String mapEmptyTextWithStatus(String status) {
     return '$status. Songs appear on the map as soon as each one is done.';
   }
+
+  @override
+  String mapPlaySong(String title, String artist) {
+    return 'Play $title, $artist';
+  }
+
+  @override
+  String mapMoreSongs(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'and $countString more';
+  }
+
+  @override
+  String mapMoreSongsLabel(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'And $countString more: show all songs as a list';
+  }
 }
