@@ -20,34 +20,107 @@ class PushedViewTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    child = SideInsetsGuard(child: child);
-    // The view underneath fades out quickly while the new one fades in a little later, so the
-    // two never show through each other (prototype: out 90 ms, in 210 ms after 60 ms).
-    final fadeOutUnderneath = ReverseAnimation(
-      CurvedAnimation(parent: secondaryAnimation, curve: const Interval(0, 0.3)),
+    return _PushedView(
+      animation: animation,
+      secondaryAnimation: secondaryAnimation,
+      child: SideInsetsGuard(child: child),
     );
-    final fade = CurvedAnimation(
-      parent: animation,
+  }
+}
+
+/// Holds the page's curved animations. The builder above runs on every frame of the slide, and a
+/// [CurvedAnimation] listens to the route's animation until it is disposed: made there, hundreds of
+/// them stayed behind for every page opened.
+class _PushedView extends StatefulWidget {
+  const _PushedView({
+    required this.animation,
+    required this.secondaryAnimation,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final Animation<double> secondaryAnimation;
+  final Widget child;
+
+  @override
+  State<_PushedView> createState() => _PushedViewState();
+}
+
+class _PushedViewState extends State<_PushedView> {
+  // The view underneath fades out quickly while the new one fades in a little later, so the
+  // two never show through each other (prototype: out 90 ms, in 210 ms after 60 ms).
+  late CurvedAnimation _coveredByNext;
+  late Animation<double> _fadeOutUnderneath;
+  late CurvedAnimation _fade;
+
+  /// A page closed while it still opens goes back along the curve it came on, from where it is;
+  /// the reverse curve is for a page that had arrived.
+  late CurvedAnimation _slide;
+
+  @override
+  void initState() {
+    super.initState();
+    _curveAnimation();
+    _curveSecondaryAnimation();
+  }
+
+  @override
+  void didUpdateWidget(_PushedView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation) {
+      _disposeAnimation();
+      _curveAnimation();
+    }
+    if (oldWidget.secondaryAnimation != widget.secondaryAnimation) {
+      _coveredByNext.dispose();
+      _curveSecondaryAnimation();
+    }
+  }
+
+  void _curveAnimation() {
+    _fade = CurvedAnimation(
+      parent: widget.animation,
       curve: const Interval(0.2, 0.9, curve: Curves.easeOut),
     );
-    child = FadeTransition(opacity: fadeOutUnderneath, child: child);
-    if (AppMotion.isReduced(context)) {
-      return FadeTransition(opacity: fade, child: child);
-    }
-    final textDirection = Directionality.of(context);
-    final slideFrom = textDirection == TextDirection.rtl
-        ? -AppMotion.pushSlide
-        : AppMotion.pushSlide;
-    final slide = CurvedAnimation(
-      parent: animation,
+    _slide = CurvedAnimation(
+      parent: widget.animation,
       curve: AppMotion.standard.curve,
       reverseCurve: Curves.easeIn,
     );
+  }
+
+  void _curveSecondaryAnimation() {
+    _coveredByNext = CurvedAnimation(
+      parent: widget.secondaryAnimation,
+      curve: const Interval(0, 0.3),
+    );
+    _fadeOutUnderneath = ReverseAnimation(_coveredByNext);
+  }
+
+  void _disposeAnimation() {
+    _fade.dispose();
+    _slide.dispose();
+  }
+
+  @override
+  void dispose() {
+    _disposeAnimation();
+    _coveredByNext.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final child = FadeTransition(opacity: _fadeOutUnderneath, child: widget.child);
+    if (AppMotion.isReduced(context)) return FadeTransition(opacity: _fade, child: child);
+    final slideFrom = Directionality.of(context) == TextDirection.rtl
+        ? -AppMotion.pushSlide
+        : AppMotion.pushSlide;
     return AnimatedBuilder(
-      animation: slide,
+      animation: _slide,
       builder: (context, child) =>
-          Transform.translate(offset: Offset(slideFrom * (1 - slide.value), 0), child: child),
-      child: FadeTransition(opacity: fade, child: child),
+          Transform.translate(offset: Offset(slideFrom * (1 - _slide.value), 0), child: child),
+      child: FadeTransition(opacity: _fade, child: child),
     );
   }
 }
