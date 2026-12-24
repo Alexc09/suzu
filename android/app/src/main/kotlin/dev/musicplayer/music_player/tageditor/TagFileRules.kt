@@ -30,6 +30,8 @@ object TagFileRules {
 
     fun isMp4(fileName: String): Boolean = extensionOf(fileName) in MP4_EXTENSIONS
 
+    fun isMp3(fileName: String): Boolean = extensionOf(fileName) == ID3_EXTENSION
+
     /** Why [fileName] can't be changed on Android [sdkInt] at all, or null when it may be tried. */
     fun problemBeforeWriting(fileName: String, sdkInt: Int): TagFileProblem? = when {
         !isSupportedFileType(fileName) -> TagFileProblem.UNSUPPORTED_FILE_TYPE
@@ -86,7 +88,7 @@ object TagFileRules {
         edits: Map<String, List<String>>,
         pictures: List<CoverPicture>? = null,
     ): Boolean {
-        val isId3 = extensionOf(fileName) == ID3_EXTENSION
+        val isId3 = isMp3(fileName)
         val editsMatch = edits.all { (key, values) ->
             asReadBack(key, values, isId3) == plain(key, after.properties[key].orEmpty())
         }
@@ -114,8 +116,8 @@ object TagFileRules {
     }
 
     /**
-     * Whether [found] still has every value of a tag nobody edited. It may have more: in an MP3 with
-     * two comments TagLib adds the one of the old ID3v1 tag again.
+     * Whether [found] still has every value of a tag nobody edited. It may have more: TagLib can add
+     * the one of an MP3's old ID3v1 tag again ([Id3Comments] keeps the comments from that).
      */
     private fun isKept(key: String, old: List<String>, found: List<String>, isId3: Boolean): Boolean {
         // TagLib takes a genre like "(80)Weird" apart when it moves an APE tag to ID3.

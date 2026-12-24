@@ -67,6 +67,19 @@ class RemoveCoverOnDeviceTest {
         assertTrue(TagFileRules.readsBackAsExpected(song.name, TagsBeforeWrite(before), readTags(song), edits))
     }
 
+    /** Three saves: TagLib alone adds the first comment again at each. */
+    @Test fun mp3CommentsStayAsTheyAreAtEverySave() {
+        for (comments in listOf(listOf("one"), listOf("one", "two"), listOf("one", "two", "one"), listOf("one", "two", "three", "four"))) {
+            val song = copyAsset("made-up-tone.mp3")
+            assertTrue(writer.write(song, readTags(song).properties + ("COMMENT" to comments), null))
+            repeat(3) {
+                assertEquals(comments, readTags(song).properties["COMMENT"])
+                assertTrue(writer.write(song, readTags(song).properties, null))
+            }
+            assertEquals(comments, readTags(song).properties["COMMENT"])
+        }
+    }
+
     /** What TagLib alone does: the damage the post-write check must catch. */
     @Test fun theAndroidCheckCatchesAnM4aWithAnEmptyCoverBox() {
         val song = copyAsset("made-up-tone.m4a")
