@@ -221,7 +221,7 @@ void main() {
 
   test('a song in Japanese quotes inside a sentence is asked for by its name', () async {
     final song = record('紙の船の歌', 'Velvet Comet feat. 町内楽団');
-    const title = '町内楽団の新しい歌が登場！『紙の船の歌』 Harbour Liveもう見た？';
+    const title = '町内楽団の新しい歌が登場！『紙の船の歌』 Harbour Live公開中！';
     expect(await lookUp(title, [song]), finds(song));
     expect(http.requests, hasLength(2));
     expect(await lookUp(title, [record('紙の船の歌', '別の楽団')]), findsNothing);
