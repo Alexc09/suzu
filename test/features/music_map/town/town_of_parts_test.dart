@@ -187,6 +187,28 @@ void main() {
     }
   });
 
+  test('in a town that is too low for all signs, none leaves it', () {
+    const box = Size(360, 280);
+    final styles = AppTextStyles.standard();
+    for (final map in _fullTowns()) {
+      final signs = layoutTownSigns(
+        scene: TownScene.of(map, box),
+        texts: [
+          for (final kind in biggestFirst(map))
+            (kind: kind, name: mapKindName(AppLocalizationsEn(), kind), songs: '15 songs'),
+        ],
+        width: box.width,
+        height: box.height,
+        nameStyle: styles.mapSignName,
+        songsStyle: styles.mapSignSongs,
+        textScaler: TextScaler.noScaling,
+      );
+      for (final sign in signs) {
+        expect((Offset.zero & box).expandToInclude(sign.board), Offset.zero & box);
+      }
+    }
+  });
+
   test('the words on a sign are at least 12 px', () {
     final styles = AppTextStyles.standard();
     expect(styles.mapSignName.fontSize, greaterThanOrEqualTo(12));
