@@ -145,6 +145,9 @@ abstract final class AppMotion {
   /// while music played (2026-12-06). The bars are 18 dp, so 12 steps still read as bouncing.
   static const Duration playingIndicatorFrame = Duration(milliseconds: 83);
 
+  /// The music map's birds, smoke and windows move one step this often.
+  static const Duration mapFrame = Duration(milliseconds: 40);
+
   /// Loading shimmer loop.
   static const Duration shimmer = Duration(milliseconds: 1100);
 

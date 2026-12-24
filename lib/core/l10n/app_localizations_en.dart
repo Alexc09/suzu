@@ -10775,4 +10775,79 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0 from your walk on the map';
   }
+
+  @override
+  String get mapTitle => 'Music map';
+
+  @override
+  String mapSongs(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString songs',
+      one: '1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapTownLabel(String songs) {
+    return 'Map of $songs.';
+  }
+
+  @override
+  String mapTownLabelWithList(String songs) {
+    return 'Map of $songs. For a list of the same songs, use Show as a list.';
+  }
+
+  @override
+  String mapVisitLabel(String kind, String songs) {
+    return '$kind, $songs. Visit it';
+  }
+
+  @override
+  String get mapTapHint => 'Tap a neighbourhood to visit it';
+
+  @override
+  String get mapWalkButton => 'Walk between neighbourhoods';
+
+  @override
+  String get mapShowAsList => 'Show as a list';
+
+  @override
+  String mapSoFar(int onMap, int total) {
+    final intl.NumberFormat onMapNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String onMapString = onMapNumberFormat.format(onMap);
+    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$onMapString of $totalString songs are on the map so far.';
+  }
+
+  @override
+  String get mapOthersJoin => 'The others join as soon as they are analysed.';
+
+  @override
+  String get mapAiOffTitle => 'The map needs song analysis';
+
+  @override
+  String get mapAiOffText =>
+      'Suzu places each song by how it sounds. That needs Song analysis and suggestions, which is off.';
+
+  @override
+  String get mapAiOffButton => 'Turn on song analysis';
+
+  @override
+  String get mapEmptyTitle => 'Your map starts once songs are analysed';
+
+  @override
+  String get mapEmptyText => 'Songs appear on the map as soon as each one is done.';
+
+  @override
+  String mapEmptyTextWithStatus(String status) {
+    return '$status. Songs appear on the map as soon as each one is done.';
+  }
 }

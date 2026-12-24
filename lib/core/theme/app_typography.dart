@@ -109,6 +109,10 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     required this.groupHeading,
     required this.searchField,
     required this.tempoNumber,
+    required this.mapSignName,
+    required this.mapSignSongs,
+    required this.mapHint,
+    required this.mapNote,
   });
 
   factory AppTextStyles.standard() => AppTextStyles(
@@ -139,6 +143,10 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     groupHeading: _display(18, 22.5, FontWeight.w700),
     searchField: _body(16, 20, FontWeight.w400),
     tempoNumber: _display(32, 32, FontWeight.w700),
+    mapSignName: _display(12.5, 15, AppFontWeights.semiBoldPlus),
+    mapSignSongs: _body(11, 13.75, FontWeight.w500),
+    mapHint: _display(15, 19.5, FontWeight.w600),
+    mapNote: _body(13, 18.2, FontWeight.w400),
   );
 
   /// Top bar title after scroll: Figtree 650, 20 / 24.
@@ -213,6 +221,17 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
 
   /// A number typed in a big field (the tempo in Fix tempo): Figtree 700, 32 / 32.
   final TextStyle tempoNumber;
+
+  /// A sign in the music map's town ("Calm piano" over "127 songs"): Figtree 650, 12.5 / 15 and
+  /// Roboto Flex 500, 11 / 13.75.
+  final TextStyle mapSignName;
+  final TextStyle mapSignSongs;
+
+  /// The bar under the town ("Tap a neighbourhood to visit it"): Figtree 600, 15 / 19.5.
+  final TextStyle mapHint;
+
+  /// The note over the town ("208 of 631 songs are on the map so far."): Roboto Flex 400, 13 / 18.2.
+  final TextStyle mapNote;
 
   @override
   AppTextStyles copyWith() => this;

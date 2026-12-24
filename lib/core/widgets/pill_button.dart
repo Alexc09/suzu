@@ -28,6 +28,7 @@ class PillButton extends StatelessWidget {
     this.isSmall = false,
     this.height,
     this.isSoft = false,
+    this.maxLines = 1,
   });
 
   final String label;
@@ -44,6 +45,9 @@ class PillButton extends StatelessWidget {
 
   /// Beside Shuffle above a song list (Play, Edit tags): small, 44 high, 16 corners.
   final bool isSoft;
+
+  /// More for a long label on a full-width button: large text then wraps instead of being cut.
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +74,12 @@ class PillButton extends StatelessWidget {
             )
           : null,
     );
-    final child = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
+    final child = Text(
+      label,
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      textAlign: maxLines > 1 ? TextAlign.center : null,
+    );
     final iconWidget = icon == null ? null : Icon(icon, size: 20, fill: isIconFilled ? 1 : 0);
 
     return switch (style) {

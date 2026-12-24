@@ -82,6 +82,10 @@ abstract final class AppIcons {
   static const IconData delete = IconData(0xe92e, fontFamily: fontFamily); // delete
   static const IconData description = IconData(0xe873, fontFamily: fontFamily); // description
   static const IconData directionsCar = IconData(0xeff7, fontFamily: fontFamily); // directions_car
+  static const IconData directionsWalk = IconData(
+    0xe536,
+    fontFamily: fontFamily,
+  ); // directions_walk
   static const IconData done = IconData(0xe876, fontFamily: fontFamily); // done
   static const IconData doneAll = IconData(0xe877, fontFamily: fontFamily); // done_all
   static const IconData download = IconData(0xf090, fontFamily: fontFamily); // download
@@ -130,6 +134,7 @@ abstract final class AppIcons {
   static const IconData insights = IconData(0xf092, fontFamily: fontFamily); // insights
   static const IconData joinInner = IconData(0xeaf4, fontFamily: fontFamily); // join_inner
   static const IconData keyIcon = IconData(0xe73c, fontFamily: fontFamily); // key
+  static const IconData list = IconData(0xe896, fontFamily: fontFamily); // list
   static const IconData keyboardArrowDown = IconData(
     0xe313,
     fontFamily: fontFamily,

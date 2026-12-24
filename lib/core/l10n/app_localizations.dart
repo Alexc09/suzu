@@ -14767,6 +14767,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 song} other{{count} songs}} from your walk on the map'**
   String shuffleSnackFromMapWalk(int count);
+
+  /// Title of the page with the library drawn as a little town: each neighbourhood is one kind of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Music map'**
+  String get mapTitle;
+
+  /// On the sign of a neighbourhood of the music map, under its name.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
+  String mapSongs(int count);
+
+  /// Screen reader: the drawn town. {songs} is mapSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Map of {songs}.'**
+  String mapTownLabel(String songs);
+
+  /// Screen reader: the same when the button mapShowAsList is there.
+  ///
+  /// In en, this message translates to:
+  /// **'Map of {songs}. For a list of the same songs, use Show as a list.'**
+  String mapTownLabelWithList(String songs);
+
+  /// Screen reader: the button of one neighbourhood.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}, {songs}. Visit it'**
+  String mapVisitLabel(String kind, String songs);
+
+  /// No description provided for @mapTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a neighbourhood to visit it'**
+  String get mapTapHint;
+
+  /// Button under the town: draw a line over it and hear songs along the way.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk between neighbourhoods'**
+  String get mapWalkButton;
+
+  /// No description provided for @mapShowAsList.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as a list'**
+  String get mapShowAsList;
+
+  /// Note over the town while some songs are not analysed. mapOthersJoin follows it.
+  ///
+  /// In en, this message translates to:
+  /// **'{onMap} of {total} songs are on the map so far.'**
+  String mapSoFar(int onMap, int total);
+
+  /// No description provided for @mapOthersJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'The others join as soon as they are analysed.'**
+  String get mapOthersJoin;
+
+  /// No description provided for @mapAiOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The map needs song analysis'**
+  String get mapAiOffTitle;
+
+  /// 'Song analysis and suggestions' is the switch settingsAiSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu places each song by how it sounds. That needs Song analysis and suggestions, which is off.'**
+  String get mapAiOffText;
+
+  /// No description provided for @mapAiOffButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on song analysis'**
+  String get mapAiOffButton;
+
+  /// No description provided for @mapEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your map starts once songs are analysed'**
+  String get mapEmptyTitle;
+
+  /// No description provided for @mapEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs appear on the map as soon as each one is done.'**
+  String get mapEmptyText;
+
+  /// mapEmptyText while analysis runs or waits. {status} is analysisStarting, analysisRunning or analysisWaitingForCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'{status}. Songs appear on the map as soon as each one is done.'**
+  String mapEmptyTextWithStatus(String status);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -31,3 +31,12 @@ final musicMapProvider = FutureProvider.autoDispose<MusicMap?>((ref) async {
     tuning: tuning,
   );
 });
+
+/// Loads the map again after an error, with everything it reads: the map alone would only give the
+/// same error once more.
+void reloadMusicMap(WidgetRef ref) {
+  ref.invalidate(librarySongsProvider);
+  ref.invalidate(libraryTagsProvider);
+  ref.invalidate(_mapPlayCountsProvider);
+  ref.invalidate(musicMapProvider);
+}
