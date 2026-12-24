@@ -1,18 +1,25 @@
 package dev.musicplayer.music_player.tageditor
 
 import android.app.Activity
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Intent
+import android.database.Cursor
+import android.database.MatrixCursor
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
+import android.provider.OpenableColumns
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,7 +28,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowContentResolver
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import kotlin.math.abs
 
 /** "Choose an image…": what is saved for the picked image, with Android's own picture code. */
@@ -31,9 +40,11 @@ import kotlin.math.abs
 class CoverPickerTest {
     private val activity = Robolectric.buildActivity(Activity::class.java).get()
 
-    private fun pick(image: ByteArray): CoverPicture? = runBlocking {
+    private fun pick(image: ByteArray): CoverPicture? = pick(image.inputStream())
+
+    private fun pick(image: InputStream): CoverPicture? = runBlocking {
         val uri = Uri.parse("content://photos/1")
-        shadowOf(activity.contentResolver).registerInputStream(uri, image.inputStream())
+        shadowOf(activity.contentResolver).registerInputStream(uri, image)
         val picker = CoverPicker(activity)
         val picked = async(start = CoroutineStart.UNDISPATCHED) { picker.pick() }
         picker.onActivityResult(4106, Activity.RESULT_OK, Intent().setData(uri))
@@ -126,7 +137,61 @@ class CoverPickerTest {
         assertArrayEquals(png, pick(png)!!.data)
     }
 
+    /** A small photo with zeros behind it up to [size] bytes, which picture readers ignore; counts what is read. */
+    private inner class PaddedPhoto(private val size: Long) : InputStream() {
+        private val photo = photo(300, 400, 1)
+        var readCount = 0L
+
+        override fun read(): Int = throw UnsupportedOperationException("Read in blocks")
+
+        override fun read(target: ByteArray, offset: Int, length: Int): Int {
+            if (readCount >= size) return -1
+            val count = minOf(length.toLong(), size - readCount).toInt()
+            for (i in 0 until count) target[offset + i] = photo.getOrElse((readCount + i).toInt()) { 0 }
+            readCount += count
+            return count
+        }
+    }
+
+    private fun providerSays(size: Long?) = ShadowContentResolver.registerProviderInternal("photos", PhotoSize(size))
+
+    @Test
+    fun aPictureThatSaysItIsTooLargeIsNotReadAtAll() {
+        providerSays(MAX_BYTES + 1)
+        val image = PaddedPhoto(MAX_BYTES + 1)
+        assertNull(pick(image))
+        assertEquals(0L, image.readCount)
+    }
+
+    @Test
+    fun readingATooLargePictureOfUnknownSizeStopsAtTheLimit() {
+        providerSays(null)
+        val image = PaddedPhoto(MAX_BYTES * 3 / 2)
+        assertNull(pick(image))
+        assertTrue("${image.readCount} bytes read", image.readCount <= MAX_BYTES + 1_000_000)
+    }
+
+    @Test
+    fun aPictureAtTheLimitIsTaken() {
+        providerSays(MAX_BYTES)
+        assertNotNull(pick(PaddedPhoto(MAX_BYTES)))
+    }
+
     private companion object {
+        const val MAX_BYTES = 40L * 1024 * 1024
         val QUARTERS = listOf(Color.RED, Color.GREEN, Color.BLUE, Color.YELLOW)
     }
+}
+
+/** Knows only the size of its pictures, or not even that. */
+private class PhotoSize(private val size: Long?) : ContentProvider() {
+    override fun onCreate() = true
+
+    override fun query(uri: Uri, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?, sortOrder: String?): Cursor =
+        MatrixCursor(arrayOf(OpenableColumns.SIZE)).apply { addRow(arrayOf(size)) }
+
+    override fun getType(uri: Uri) = "image/jpeg"
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<String>?) = 0
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<String>?) = 0
 }

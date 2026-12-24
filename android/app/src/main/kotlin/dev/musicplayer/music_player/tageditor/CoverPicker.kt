@@ -10,6 +10,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.ext.SdkExtensions
 import android.provider.MediaStore
+import android.provider.OpenableColumns
+import android.util.Log
 import dev.musicplayer.music_player.library.onWhite
 import dev.musicplayer.music_player.system.PickerBusyException
 import kotlinx.coroutines.CancellableContinuation
@@ -18,6 +20,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import kotlin.coroutines.resume
 
 /**
@@ -25,7 +28,8 @@ import kotlin.coroutines.resume
  * phone has it, else the system image chooser), then the picked image as a front cover. JPEG
  * and PNG up to [CoverImageRules.MAX_SIDE_PX] are kept byte for byte; anything else (HEIC,
  * WebP, a large photo, one stored on its side) is scaled down, turned as its Exif orientation says
- * and saved as JPEG, which every format (MP4 `covr` too) can hold. The activity forwards onActivityResult here.
+ * and saved as JPEG, which every format (MP4 `covr` too) can hold.
+ * A file above [CoverImageRules.MAX_FILE_BYTES] counts as no picture. The activity forwards onActivityResult here.
  */
 class CoverPicker(private val activity: Activity) {
     private var pendingPick: CancellableContinuation<Uri?>? = null
@@ -62,7 +66,8 @@ class CoverPicker(private val activity: Activity) {
 
     private fun read(uri: Uri): CoverPicture? {
         val resolver = activity.contentResolver
-        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        if ((sizeOf(uri) ?: 0L) > CoverImageRules.MAX_FILE_BYTES) return null
+        val bytes = resolver.openInputStream(uri)?.use(::readUpToLimit) ?: return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -83,6 +88,30 @@ class CoverPicker(private val activity: Activity) {
         return CoverPicture(out.toByteArray(), "image/jpeg")
     }
 
+    /** What the picture's app says its size is; null when it does not say. */
+    private fun sizeOf(uri: Uri): Long? = try {
+        activity.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
+            val column = it.getColumnIndex(OpenableColumns.SIZE)
+            if (column < 0 || !it.moveToFirst() || it.isNull(column)) null else it.getLong(column)
+        }
+    } catch (e: RuntimeException) {
+        // Any app may answer here, and its own errors come through. Reading stops at the limit anyway.
+        Log.w(TAG, "The size of the picked picture is not known", e)
+        null
+    }
+
+    /** All of [input], or null when it is longer than [CoverImageRules.MAX_FILE_BYTES]. */
+    private fun readUpToLimit(input: InputStream): ByteArray? {
+        val bytes = ByteArrayOutputStream()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) return bytes.toByteArray()
+            if (bytes.size() + count > CoverImageRules.MAX_FILE_BYTES) return null
+            bytes.write(buffer, 0, count)
+        }
+    }
+
     /** BitmapFactory gives the picture as it is stored, whatever this says. */
     private fun orientationOf(bytes: ByteArray): Int = try {
         ExifInterface(bytes.inputStream())
@@ -92,6 +121,8 @@ class CoverPicker(private val activity: Activity) {
     }
 
     private companion object {
+        const val TAG = "CoverPicker"
+
         // After AudioPermission (4101), ExportFolderPicker (4102), LyricsFolderPicker (4103),
         // TagWriteAccess (4104) and the trash prompt (4105).
         const val REQUEST_CODE = 4106
@@ -103,6 +134,9 @@ object CoverImageRules {
     /** Covers bigger than this are scaled down: enough for any screen, small inside each file. */
     const val MAX_SIDE_PX = 1200
     const val JPEG_QUALITY = 90
+
+    /** Far above any photo; the whole file is held in memory while it is read. */
+    const val MAX_FILE_BYTES = 40L * 1024 * 1024
     private val KEPT_TYPES = setOf("image/jpeg", "image/png")
 
     fun isKeptAsIs(mimeType: String, width: Int, height: Int): Boolean =
