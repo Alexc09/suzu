@@ -41,12 +41,24 @@ class _Play extends SongFilePlay {
   Future<void> play(SongFileSaved saved) async => played.add(saved);
 }
 
+/// A save can have its file already when Cancel arrives: it still ends as saved.
+class _LateCancelFiles extends FakeSongFileService {
+  bool isCancelTooLate = false;
+
+  @override
+  Future<void> cancel() async {
+    if (!isCancelTooLate) return super.cancel();
+    cancelCount++;
+    finish();
+  }
+}
+
 /// A page with the app's messages, and songs whose sheet can be opened.
 class _App {
   _App(this.tester);
 
   final WidgetTester tester;
-  final files = FakeSongFileService()..folders.addAll({'tree:live': live});
+  final files = _LateCancelFiles()..folders.addAll({'tree:live': live});
   final system = FakeSystemService();
   final db = inMemoryDatabase();
   final sound = FakeSoundService(
@@ -192,6 +204,22 @@ void main() {
       expect(find.text(_savedInSheet), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
       expect(app.events, ['search']);
+    });
+
+    testWidgets('the open sheet, when Cancel came too late', (tester) async {
+      final app = await startApp(tester);
+      app.holdSearch = Completer();
+      await app.open();
+      await app.tap('Save');
+      app.files.isCancelTooLate = true;
+      await app.tap('Cancel');
+      expect(app.files.cancelCount, 1);
+      expect(find.text(_stoppedMessage), findsNothing);
+      expect(find.text('Save'), findsNothing);
+      app.holdSearch!.complete();
+      await app.settle();
+      expect(find.text(_savedInSheet), findsOneWidget);
+      expect(find.text(_stoppedMessage), findsNothing);
     });
 
     testWidgets('the app, when the sheet closed before the end', (tester) async {

@@ -407,6 +407,8 @@ class SongFileViewModel extends Notifier<SongFileState> {
       _isCancelled = false;
       return;
     }
+    // Too late: the file is whole, and the sheet says so once the library has looked for it.
+    if (_pendingEnd != null) return;
     if (ref.mounted && state.phase is SongFileSaving) _backToForm();
   }
 
