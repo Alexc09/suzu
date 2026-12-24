@@ -15,7 +15,6 @@ import dev.musicplayer.music_player.sound.EndOnceSonicAudioProcessor
 import dev.musicplayer.music_player.sound.NativeEffects
 import dev.musicplayer.music_player.sound.SongLevelling
 import dev.musicplayer.music_player.sound.SoundAudioProcessor
-import dev.musicplayer.music_player.sound.SoundChainSpec
 import dev.musicplayer.music_player.sound.StreamSong
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -60,7 +59,7 @@ class SongFilePipeline(private val sound: SongFileSound, newEffects: () -> Effec
     // The effects are given here and never changed: at its start the engine then builds all it needs by itself, the
     // reverb too. A later change would be built by the worker in real time, and this loop would run past it.
     private val soundStep = SoundAudioProcessor(
-        SoundChainSpec.UNCHANGED,
+        sound.spec,
         streamSongOf = { StreamSong(SONG_ID, SongLevelling.loudnessOf(null, null), sound.bpm) },
         effects = EffectsStep(effectsWorker, sound.targets, newEffects),
     )
