@@ -129,8 +129,8 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`; zip: written in
   sets them. The equalizer is no part of a sound. A broken entry, or one with a part or a `version`
   this app does not know, never stops a restore: it is not shown or counted, and is kept and saved
   again as it is. When the sound in use is such a one, what plays stays, without a name.
-- `settings["musicMap.parts"]` (added 2026-12-24): the parts of big neighbourhoods that have a place
-  of their own on the music map, by name: `["kpopBallads", "jpopBallads"]`. Unknown names are ignored.
+- `settings["musicMap.parts"]` (added 2026-12-24): the parts of the kinds of music that have a
+  neighbourhood of their own on the music map, by name: `["kpopBallads", "jpopBallads"]`. Unknown names are ignored.
   A restore replaces them; a backup without the key clears them, and the map chooses afresh.
 - `soundSettings` (optional, added after the first release of the format) is the sound engine's
   own file, `sound_settings.json`, as the playback service keeps it: each output's equalizer,

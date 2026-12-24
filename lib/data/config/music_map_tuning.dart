@@ -1,8 +1,8 @@
 part of 'tuning.dart';
 
 /// Which songs of the music map live in which neighbourhood (lib/data/music_map/map_kind_rules.dart),
-/// when a big one splits into parts (map_parts_choice.dart), the walks over the map (map_walk.dart),
-/// and how the covers inside a neighbourhood move when one is dragged.
+/// which parts have a neighbourhood of their own (map_parts_choice.dart), the walks over the map
+/// (map_walk.dart), and how the covers inside a neighbourhood move when one is dragged.
 /// Energy is the song's own number, from -1/3 (calm) to 1, not its place on the Calm–Energetic scale.
 class MusicMapTuning {
   const MusicMapTuning({
@@ -16,13 +16,11 @@ class MusicMapTuning {
     this.quietBelowEnergy = 0.35,
     this.ambientStyles = defaultAmbientStyles,
     this.balladStyles = defaultBalladStyles,
-    this.mostNeighbourhoods = 12,
-    this.splitFromSongs = 60,
-    this.splitFromShare = 0.15,
-    this.splitAlwaysFromSongs = 200,
-    this.partFromSongs = 20,
-    this.partFromShare = 0.1,
-    this.partStaysFromSongs = 10,
+    this.mostNeighbourhoods = 16,
+    this.partFromSongs = 3,
+    this.partFromShare = 0.03,
+    this.partStaysFromSongs = 2,
+    this.partStaysFromShare = 0.02,
     this.partSwapTimes = 3,
     this.splitMostNotYetShare = 0.1,
     this.walkSongs = 60,
@@ -61,18 +59,11 @@ class MusicMapTuning {
       ambientStyles: r.words('ambientStyles', d.ambientStyles),
       balladStyles: r.words('balladStyles', d.balladStyles),
       mostNeighbourhoods: r.integer('mostNeighbourhoods', d.mostNeighbourhoods, min: 9, max: 59),
-      splitFromSongs: r.integer('splitFromSongs', d.splitFromSongs, min: 1, max: 10000),
-      splitFromShare: r.number('splitFromShare', d.splitFromShare, min: 0, max: 1),
-      splitAlwaysFromSongs: r.integer(
-        'splitAlwaysFromSongs',
-        d.splitAlwaysFromSongs,
-        min: 1,
-        max: 100000,
-      ),
       partFromSongs: r.integer('partFromSongs', d.partFromSongs, min: 1, max: 10000),
       partFromShare: r.number('partFromShare', d.partFromShare, min: 0, max: 1),
       partStaysFromSongs: r.integer('partStaysFromSongs', d.partStaysFromSongs, min: 1, max: 10000),
-      partSwapTimes: r.number('partSwapTimes', d.partSwapTimes, min: 1, max: 100),
+      partStaysFromShare: r.number('partStaysFromShare', d.partStaysFromShare, min: 0, max: 1),
+      partSwapTimes: r.number('partSwapTimes', d.partSwapTimes, min: 1.1, max: 100),
       splitMostNotYetShare: r.number(
         'splitMostNotYetShare',
         d.splitMostNotYetShare,
@@ -129,26 +120,22 @@ class MusicMapTuning {
   /// Styles whose sung songs are Soft ballads at any energy. Full labels too.
   final List<String> balladStyles;
 
-  /// The town has at most this many neighbourhoods. The kinds that have songs come first, parts of
-  /// big kinds get the places that are left (map_parts_choice.dart).
+  /// The town has at most this many neighbourhoods. The kinds with songs outside the parts that show
+  /// always have one, parts get the places that are left (map_parts_choice.dart).
   final int mostNeighbourhoods;
 
-  /// A kind is big, so that it can split into parts, from this many songs on, if it also has
-  /// [splitFromShare] of the songs on the map or [splitAlwaysFromSongs] songs.
-  final int splitFromSongs;
-  final double splitFromShare;
-  final int splitAlwaysFromSongs;
-
-  /// A part of a big kind can show from this many songs on, if they are also [partFromShare] of its
-  /// kind.
+  /// A part can show from this many songs on, if they are also [partFromShare] of the songs on the
+  /// map.
   final int partFromSongs;
   final double partFromShare;
 
-  /// A part that shows goes back into its kind below this many songs.
+  /// A part that shows goes back into its kind below this many songs, or below [partStaysFromShare]
+  /// of the songs on the map.
   final int partStaysFromSongs;
+  final double partStaysFromShare;
 
   /// When the town is full, a waiting part takes the place of the smallest one that shows if it has
-  /// this many times its songs.
+  /// this many times its songs. More than 1, or two equal parts would take turns.
   final double partSwapTimes;
 
   /// While more than this share of the songs is not analysed yet, the parts that show stay as they

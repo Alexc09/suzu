@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/features/music_map/layout/stable_random.dart';
 import 'package:music_player/features/music_map/layout/town_layout.dart';
 
+import 'town/town_test_kit.dart';
+
 const _boxes = [
   Size(320, 480),
   Size(360, 640),
@@ -39,22 +41,6 @@ Iterable<List<int>> _libraries(int kinds) sync* {
     ];
   }
 }
-
-bool _inside(Offset p, List<Offset> shape) {
-  var inside = false;
-  for (var i = 0, j = shape.length - 1; i < shape.length; j = i++) {
-    final a = shape[i];
-    final b = shape[j];
-    if ((a.dy > p.dy) != (b.dy > p.dy) &&
-        p.dx < (b.dx - a.dx) * (p.dy - a.dy) / (b.dy - a.dy) + a.dx) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
-bool _touch(List<Offset> a, List<Offset> b) =>
-    a.any((p) => _inside(p, b)) || b.any((p) => _inside(p, a));
 
 List<Offset> _edge(Rect r) => [
   for (var t = 0.0; t < 1; t += 0.125) ...[
@@ -111,9 +97,11 @@ void main() {
             }
             for (var k = 0; k < outlines.length; k++) {
               if (k == i) continue;
-              if (k > i) expect(_touch(outlines[i], outlines[k]), isFalse, reason: 'patches: $why');
+              if (k > i) {
+                expect(outlinesTouch(outlines[i], outlines[k]), isFalse, reason: 'patches: $why');
+              }
               expect(
-                buildings.any((b) => _touch(_edge(b), outlines[k])),
+                buildings.any((b) => outlinesTouch(_edge(b), outlines[k])),
                 isFalse,
                 reason: 'house on another patch: $why',
               );
@@ -131,7 +119,11 @@ void main() {
               for (var a = 0; a < 16; a++)
                 tree.centre + Offset.fromDirection(a / 16 * 2 * math.pi, tree.radius),
             ];
-            expect(outlines.any((o) => _touch(edge, o)), isFalse, reason: 'tree on patch: $why');
+            expect(
+              outlines.any((o) => outlinesTouch(edge, o)),
+              isFalse,
+              reason: 'tree on patch: $why',
+            );
             for (final other in town.trees.skip(i + 1)) {
               expect(
                 (other.centre - tree.centre).distance,

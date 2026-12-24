@@ -9,12 +9,10 @@ import 'package:music_player/data/music_map/map_parts_choice.dart';
 /// change what these tests say.
 MusicMapTuning _limit(int most) => MusicMapTuning(
   mostNeighbourhoods: most,
-  splitFromSongs: 60,
-  splitFromShare: 0.15,
-  splitAlwaysFromSongs: 200,
-  partFromSongs: 20,
-  partFromShare: 0.1,
-  partStaysFromSongs: 10,
+  partFromSongs: 3,
+  partFromShare: 0.03,
+  partStaysFromSongs: 2,
+  partStaysFromShare: 0.02,
   partSwapTimes: 3,
   splitMostNotYetShare: 0.1,
 );
@@ -23,7 +21,7 @@ List<MapKind> _choose(
   Map<MapKind, int> songs, {
   Iterable<MapKind> saved = const [],
   int notYet = 0,
-  int limit = 12,
+  int limit = 16,
 }) => chooseMapParts(songCounts: songs, notYetCount: notYet, saved: saved, tuning: _limit(limit));
 
 /// The songs per neighbourhood when only [shown] show.
@@ -77,7 +75,7 @@ const _danceLibrary = {
 
 const _smallLibrary = {MapKind.loudRock: 5, MapKind.heavyMetal: 25};
 
-/// 5,000 songs; 18 parts are big enough.
+/// 5,000 songs; 7 parts have 150 of them.
 const _bigLibrary = {
   MapKind.calmPiano: 400,
   MapKind.stringsAndOrchestra: 300,
@@ -108,7 +106,7 @@ const _bigLibrary = {
   MapKind.classicRock: 160,
 };
 
-/// Much piano and many ballads; Bright pop and Dance beats have 60 songs, but not 15% of them.
+/// Much piano and many ballads; Bright pop and Dance beats are small, but have big parts.
 const _balladLibrary = {
   MapKind.calmPiano: 170,
   MapKind.stringsAndOrchestra: 30,
@@ -133,15 +131,14 @@ Map<MapKind, int> _randomLibrary(Random random) => {
 };
 
 void main() {
-  group('what a library splits into:', () {
+  group('what shows of a library:', () {
     test('500 rock songs of 640', () {
       expect(_choose(_rockLibrary, limit: 9), isEmpty);
-      final at12 = _choose(_rockLibrary);
+      final at12 = _choose(_rockLibrary, limit: 12);
       expect(at12, [MapKind.heavyMetal, MapKind.indieRock, MapKind.classicRock]);
-      final town = _town(_rockLibrary, at12);
-      expect(town, hasLength(12));
-      expect(town[MapKind.loudRock], 170);
-      final at16 = _choose(_rockLibrary, limit: 16);
+      expect(_town(_rockLibrary, at12), hasLength(12));
+      expect(_town(_rockLibrary, at12)[MapKind.loudRock], 170);
+      final at16 = _choose(_rockLibrary);
       expect(at16, [
         MapKind.heavyMetal,
         MapKind.punk,
@@ -153,30 +150,34 @@ void main() {
       expect(_town(_rockLibrary, at16)[MapKind.loudRock], 60);
     });
 
-    test('450 dance songs of 600: parts under a tenth of the kind wait', () {
-      const four = [MapKind.house, MapKind.techno, MapKind.trance, MapKind.hipHop];
+    test('450 dance songs of 600', () {
       expect(_choose(_danceLibrary, limit: 9), [MapKind.house, MapKind.trance, MapKind.hipHop]);
-      for (final limit in [12, 16]) {
-        expect(_choose(_danceLibrary, limit: limit), four);
-      }
-      expect(_town(_danceLibrary, four), hasLength(10));
-      expect(_town(_danceLibrary, four)[MapKind.danceBeats], 130);
+      final parts = _choose(_danceLibrary);
+      expect(parts, [
+        MapKind.house,
+        MapKind.techno,
+        MapKind.trance,
+        MapKind.drumAndBass,
+        MapKind.trap,
+        MapKind.hipHop,
+      ]);
+      expect(_town(_danceLibrary, parts), hasLength(12));
+      expect(_town(_danceLibrary, parts)[MapKind.danceBeats], 65);
     });
 
-    test('30 songs do not split', () {
-      for (final limit in [9, 12, 16]) {
-        expect(_choose(_smallLibrary, limit: limit), isEmpty);
-      }
+    test('30 songs', () {
+      expect(_choose(_smallLibrary), [MapKind.heavyMetal]);
     });
 
     test('5,000 songs of all kinds: the biggest parts of all kinds first', () {
       expect(_bigLibrary.values.reduce((a, b) => a + b), 5000);
       expect(_choose(_bigLibrary, limit: 9), isEmpty);
-      final at12 = _choose(_bigLibrary);
-      expect(at12, [MapKind.soulAndRnb, MapKind.hipHop, MapKind.heavyMetal]);
-      expect(_town(_bigLibrary, at12)[MapKind.softBallads], 700);
-      expect(_town(_bigLibrary, at12)[MapKind.brightPop], 690);
-      expect(_choose(_bigLibrary, limit: 16), [
+      expect(_choose(_bigLibrary, limit: 12), [
+        MapKind.soulAndRnb,
+        MapKind.hipHop,
+        MapKind.heavyMetal,
+      ]);
+      const seven = [
         MapKind.rockBallads,
         MapKind.soulAndRnb,
         MapKind.house,
@@ -184,47 +185,100 @@ void main() {
         MapKind.heavyMetal,
         MapKind.indieRock,
         MapKind.classicRock,
-      ]);
-      // Nine kinds and all that are big enough.
-      expect(_choose(_bigLibrary, limit: 59), hasLength(18));
+      ];
+      expect(_choose(_bigLibrary), seven);
+      expect(_town(_bigLibrary, seven), hasLength(16));
+      expect(_choose(_bigLibrary, limit: 59), seven);
     });
 
-    test('many ballads: only the kind with 15% of the songs splits', () {
+    test('many ballads: small kinds have parts too', () {
       expect(_choose(_balladLibrary, limit: 9), isEmpty);
-      for (final limit in [12, 16]) {
-        final parts = _choose(_balladLibrary, limit: limit);
-        expect(parts, [MapKind.kpopBallads, MapKind.jpopBallads]);
-        expect(_town(_balladLibrary, parts), hasLength(11));
-        expect(_town(_balladLibrary, parts)[MapKind.softBallads], 102);
-      }
+      final parts = _choose(_balladLibrary);
+      expect(parts, [
+        MapKind.kpopBallads,
+        MapKind.jpopBallads,
+        MapKind.jpop,
+        MapKind.kpop,
+        MapKind.trance,
+      ]);
+      expect(_town(_balladLibrary, parts), hasLength(14));
+      expect(_town(_balladLibrary, parts)[MapKind.brightPop], 5);
     });
   });
 
   group('the limits, just reached and just missed:', () {
-    // [rest] more songs elsewhere, so that Loud rock has the share that is meant.
-    List<MapKind> metal(int metal, {required int rock, int rest = 0}) => _choose({
-      MapKind.heavyMetal: metal,
-      MapKind.loudRock: rock - metal,
-      MapKind.calmPiano: rest,
+    /// [metal] songs of Heavy metal among [all] songs on the map.
+    List<MapKind> choose(int metal, {required int all, Iterable<MapKind> saved = const []}) =>
+        _choose({MapKind.heavyMetal: metal, MapKind.calmPiano: all - metal}, saved: saved);
+    const metal = [MapKind.heavyMetal];
+
+    test('a part shows with 3% of the songs on the map, and 3 songs', () {
+      for (final (shows, waits, all) in [
+        (3, 2, 50),
+        (3, 2, 100),
+        (20, 19, 640),
+        (150, 149, 5000),
+      ]) {
+        expect(choose(shows, all: all), metal, reason: '$shows of $all');
+        expect(choose(waits, all: all), isEmpty, reason: '$waits of $all');
+      }
+      expect(choose(2, all: 4), isEmpty);
     });
 
-    test('a kind of 60 songs', () {
-      expect(metal(30, rock: 60), [MapKind.heavyMetal]);
-      expect(metal(30, rock: 59), isEmpty);
+    test('a part stays with 2% of them, and 2 songs', () {
+      for (final (stays, goes, all) in [(2, 1, 50), (2, 1, 100), (13, 12, 640), (100, 99, 5000)]) {
+        expect(
+          choose(stays, all: all, saved: metal),
+          metal,
+          reason: '$stays of $all',
+        );
+        expect(
+          choose(goes, all: all, saved: metal),
+          isEmpty,
+          reason: '$goes of $all',
+        );
+      }
+      expect(choose(1, all: 4, saved: metal), isEmpty);
     });
 
-    test('15% of the songs, or 200', () {
-      expect(metal(30, rock: 150, rest: 850), [MapKind.heavyMetal]);
-      expect(metal(30, rock: 150, rest: 851), isEmpty);
-      expect(metal(30, rock: 200, rest: 9000), [MapKind.heavyMetal]);
-      expect(metal(30, rock: 199, rest: 9000), isEmpty);
+    test('how big its kind is does not matter', () {
+      for (final rock in [0, 1, 400]) {
+        final songs = {
+          MapKind.heavyMetal: 20,
+          MapKind.loudRock: rock,
+          MapKind.calmPiano: 620 - rock,
+        };
+        expect(_choose(songs), metal, reason: '$rock other rock songs');
+        expect(_choose({...songs, MapKind.heavyMetal: 19, MapKind.opera: 1}), isEmpty);
+      }
+    });
+  });
+
+  group('a kind whose songs are all in parts that show', () {
+    test('takes no place', () {
+      const songs = {..._eightSmallKinds, MapKind.heavyMetal: 50, MapKind.punk: 40};
+      const both = [MapKind.heavyMetal, MapKind.punk];
+      expect(_choose(songs, limit: 10), both);
+      expect(_town(songs, both), hasLength(10));
+      // One of them would leave Loud rock with the other: nine places, as many as both need.
+      expect(_choose({...songs, MapKind.punk: 0}, limit: 9), [MapKind.heavyMetal]);
+      // One more rock song needs a place of its own.
+      expect(_choose({...songs, MapKind.loudRock: 1}, limit: 10), [MapKind.heavyMetal]);
     });
 
-    test('a part of 20 songs and a tenth of its kind', () {
-      expect(metal(20, rock: 100), [MapKind.heavyMetal]);
-      expect(metal(19, rock: 100), isEmpty);
-      expect(metal(30, rock: 300), [MapKind.heavyMetal]);
-      expect(metal(30, rock: 301), isEmpty);
+    test('keeps its parts in a full town: without one it would need the place itself', () {
+      const songs = {
+        ..._eightSmallKinds,
+        MapKind.heavyMetal: 10,
+        MapKind.kpopBallads: 20,
+        MapKind.hipHop: 200,
+      };
+      // Heavy metal is the smallest, but K-pop ballads is the one that makes room.
+      expect(_choose(songs, saved: [MapKind.heavyMetal, MapKind.kpopBallads], limit: 10), [
+        MapKind.hipHop,
+        MapKind.heavyMetal,
+      ]);
+      expect(_choose(songs, saved: [MapKind.heavyMetal], limit: 9), [MapKind.heavyMetal]);
     });
   });
 
@@ -238,13 +292,6 @@ void main() {
     expect(_choose({MapKind.loudRock: 0}, saved: saved), saved);
   });
 
-  test('a part stays at 10 songs and goes at 9, however small its kind is', () {
-    const saved = [MapKind.heavyMetal];
-    expect(_choose({MapKind.heavyMetal: 10, MapKind.calmPiano: 900}, saved: saved), saved);
-    expect(_choose({MapKind.heavyMetal: 9, MapKind.calmPiano: 900}, saved: saved), isEmpty);
-    expect(_choose({MapKind.heavyMetal: 10, MapKind.loudRock: 900}, saved: saved), saved);
-  });
-
   test('a full town gives the smallest parts back, of equal ones the later', () {
     const songs = {
       ..._eightSmallKinds,
@@ -256,14 +303,18 @@ void main() {
     };
     const saved = [MapKind.classicRock, MapKind.punk, MapKind.indieRock, MapKind.heavyMetal];
     expect(_choose(songs, saved: saved, limit: 13), hasLength(4));
-    expect(_choose(songs, saved: saved), [MapKind.heavyMetal, MapKind.punk, MapKind.indieRock]);
+    expect(_choose(songs, saved: saved, limit: 12), [
+      MapKind.heavyMetal,
+      MapKind.punk,
+      MapKind.indieRock,
+    ]);
     expect(_choose(songs, saved: saved, limit: 10), [MapKind.heavyMetal]);
     expect(_choose(songs, saved: saved, limit: 9), isEmpty);
   });
 
   test('a saved part keeps its place from a bigger one that waits', () {
     // Punk alone would not be chosen: Heavy metal, Indie rock and Classic rock are bigger.
-    expect(_choose(_rockLibrary, saved: [MapKind.punk]), [
+    expect(_choose(_rockLibrary, saved: [MapKind.punk], limit: 12), [
       MapKind.heavyMetal,
       MapKind.punk,
       MapKind.indieRock,
@@ -281,22 +332,39 @@ void main() {
       MapKind.house: house,
     };
 
+    List<MapKind> choose(Map<MapKind, int> songs, List<MapKind> saved) =>
+        _choose(songs, saved: saved, limit: 12);
+
     test('needs three times the songs of the smallest part', () {
-      expect(_choose(songs(hipHop: 60), saved: small), [
+      expect(choose(songs(hipHop: 60), small), [
         MapKind.kpopBallads,
         MapKind.rockBallads,
         MapKind.hipHop,
       ]);
-      expect(_choose(songs(hipHop: 59), saved: small), small);
+      expect(choose(songs(hipHop: 59), small), small);
     });
 
-    test('happens once per opening', () {
+    test('happens for each part that is big enough for it, all at one opening', () {
       final library = songs(hipHop: 400, house: 300);
-      final first = _choose(library, saved: small);
-      expect(first, [MapKind.kpopBallads, MapKind.rockBallads, MapKind.hipHop]);
-      final second = _choose(library, saved: first);
-      expect(second, [MapKind.kpopBallads, MapKind.house, MapKind.hipHop]);
-      expect(_choose(library, saved: second), second);
+      final parts = choose(library, small);
+      expect(parts, [MapKind.kpopBallads, MapKind.house, MapKind.hipHop]);
+      expect(choose(library, parts), parts);
+    });
+
+    test('that takes all but one part out of a kind brings that one too', () {
+      final library = {
+        ...songs(hipHop: 0),
+        MapKind.loudRock: 0,
+        MapKind.punk: 300,
+        MapKind.indieRock: 60,
+      };
+      // Loud rock's place, in which only Indie rock is left, becomes Indie rock's.
+      expect(choose(library, small), [
+        MapKind.kpopBallads,
+        MapKind.rockBallads,
+        MapKind.punk,
+        MapKind.indieRock,
+      ]);
     });
 
     test('does not happen when there is no place for any part', () {
@@ -309,13 +377,14 @@ void main() {
     expect(_choose({MapKind.punk: 12, MapKind.loudRock: 5}, saved: saved), [MapKind.punk]);
   });
 
-  test('any library: the order of the input does not matter, and the town never gets too full', () {
+  test('any library: any order of the input gives the same town, and so does its own choice', () {
     final random = Random(5);
-    for (var round = 0; round < 200; round++) {
+    for (var round = 0; round < 1000; round++) {
       final songs = _randomLibrary(random);
+      final all = songs.values.fold(0, (sum, count) => sum + count);
       final saved = [
         for (final part in MapKind.values)
-          if (part.isPart && random.nextInt(6) == 0) part,
+          if (part.isPart && random.nextInt(4) == 0) part,
       ];
       final limit = 9 + random.nextInt(8);
       final parts = _choose(songs, saved: saved, limit: limit);
@@ -326,40 +395,26 @@ void main() {
         parts,
         reason: reason,
       );
+      expect(
+        _choose(songs, saved: parts, limit: limit),
+        parts,
+        reason: reason,
+      );
       expect(_town(songs, parts).length, lessThanOrEqualTo(limit), reason: reason);
-      expect(parts.every((part) => part.isPart && songs[part]! >= 10), isTrue, reason: reason);
-    }
-  });
-
-  test(
-    'any library: choosing again changes nothing; an old choice settles, one swap at a time',
-    () {
-      final random = Random(6);
-      for (var round = 0; round < 200; round++) {
-        final songs = _randomLibrary(random);
-        final limit = 9 + random.nextInt(8);
-        final fresh = _choose(songs, limit: limit);
-        expect(
-          _choose(songs, saved: fresh, limit: limit),
-          fresh,
-          reason: 'round $round: $songs',
-        );
-
-        var parts = _choose(
-          songs,
-          saved: MapKind.values.where((kind) => kind.isPart && random.nextBool()),
-          limit: limit,
-        );
-        var openings = 0;
-        while (true) {
-          final next = _choose(songs, saved: parts, limit: limit);
-          if (next.toString() == parts.toString()) break;
-          expect(next.toSet().difference(parts.toSet()), hasLength(1), reason: 'round $round');
-          expect(next, hasLength(parts.length), reason: 'round $round');
-          expect(++openings, lessThan(50), reason: 'round $round never settles');
-          parts = next;
+      if (all == 0) continue;
+      for (final part in MapKind.values.where((kind) => kind.isPart)) {
+        final count = songs[part] ?? 0;
+        if (parts.contains(part)) {
+          expect(count >= 2 && count / all >= 0.02, isTrue, reason: '$part, $reason');
+        } else if (count >= 3 && count / all >= 0.03) {
+          // It waits only because there is no place.
+          expect(
+            _town(songs, [...parts, part]).length,
+            greaterThan(limit),
+            reason: '$part, $reason',
+          );
         }
       }
-    },
-  );
+    }
+  });
 }

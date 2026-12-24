@@ -333,12 +333,10 @@ void main() {
           tuning.quietElectronicBelowEnergy,
           tuning.quietBelowEnergy,
           tuning.mostNeighbourhoods,
-          tuning.splitFromSongs,
-          tuning.splitFromShare,
-          tuning.splitAlwaysFromSongs,
           tuning.partFromSongs,
           tuning.partFromShare,
           tuning.partStaysFromSongs,
+          tuning.partStaysFromShare,
           tuning.partSwapTimes,
           tuning.splitMostNotYetShare,
           tuning.walkSongs,
@@ -357,12 +355,10 @@ void main() {
           d.quietElectronicBelowEnergy,
           d.quietBelowEnergy,
           d.mostNeighbourhoods,
-          d.splitFromSongs,
-          d.splitFromShare,
-          d.splitAlwaysFromSongs,
           d.partFromSongs,
           d.partFromShare,
           d.partStaysFromSongs,
+          d.partStaysFromShare,
           d.partSwapTimes,
           d.splitMostNotYetShare,
           d.walkSongs,
@@ -381,6 +377,7 @@ void main() {
 
     test('a part stays with fewer songs than it needs to appear', () {
       expect(tuning.partStaysFromSongs, lessThan(tuning.partFromSongs));
+      expect(tuning.partStaysFromShare, lessThan(tuning.partFromShare));
     });
 
     test('the most neighbourhoods can be every one there is, not more', () {

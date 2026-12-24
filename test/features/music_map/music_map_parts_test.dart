@@ -40,13 +40,14 @@ class _SlowFacts extends SongFactsRepository {
 }
 
 /// Which parts show: chosen when the map opens, kept while it is open, saved for the next time.
-/// All songs are lively pop: 45 J-pop, and 19 K-pop, one too few for a place of their own.
+/// All songs are lively pop: 45 J-pop, 17 Europop, which is no part, and 2 K-pop, one too few for a
+/// place of their own.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
   late InMemorySettingsStore settings;
   late ProviderContainer container;
-  late List<int> jpopIds, kpopIds;
+  late List<int> jpopIds, otherIds;
   final random = Random(1);
   var songsSeeded = 0;
 
@@ -104,7 +105,7 @@ void main() {
     songsSeeded = 0;
     db = inMemoryDatabase();
     jpopIds = await addSongs(45, style: _jpop);
-    kpopIds = await addSongs(19, style: _kpop);
+    otherIds = [...await addSongs(2, style: _kpop), ...await addSongs(17, style: _rest)];
     settings = InMemorySettingsStore();
     container = containerWith(settings);
   });
@@ -135,7 +136,7 @@ void main() {
     final (map, _) = await open();
     expect(map.songIdsByKind.keys, [MapKind.brightPop, MapKind.jpop]);
     expect(map.songIdsOf(MapKind.jpop), unorderedEquals(jpopIds));
-    expect(map.songIdsOf(MapKind.brightPop), unorderedEquals(kpopIds));
+    expect(map.songIdsOf(MapKind.brightPop), unorderedEquals(otherIds));
     expect(savedParts(), ['jpop']);
   });
 
@@ -151,7 +152,7 @@ void main() {
 
     await close();
     final (next, _) = await open();
-    expect(next.songIdsByKind.keys, [MapKind.jpop, MapKind.kpop]);
+    expect(next.songIdsByKind.keys, [MapKind.brightPop, MapKind.jpop, MapKind.kpop]);
     expect(savedParts(), ['jpop', 'kpop']);
   });
 
@@ -183,7 +184,7 @@ void main() {
     await fixStyle(jpopIds.first, _rest);
     final after = await settledMap();
     expect(after.songIdsOf(MapKind.jpop), unorderedEquals(jpopIds.skip(1)));
-    expect(after.songIdsOf(MapKind.brightPop), unorderedEquals([...kpopIds, jpopIds.first]));
+    expect(after.songIdsOf(MapKind.brightPop), unorderedEquals([...otherIds, jpopIds.first]));
     expect(after.onMapCount, before.onMapCount);
 
     await db.delete(db.labelFixes).go();

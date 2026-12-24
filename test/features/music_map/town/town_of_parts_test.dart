@@ -1,15 +1,22 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations_en.dart';
+import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/theme/map_colors.dart';
+import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/features/music_map/layout/stable_random.dart';
 import 'package:music_player/features/music_map/layout/town_layout.dart';
 import 'package:music_player/features/music_map/layout/town_tuning.dart';
+import 'package:music_player/features/music_map/map_kind_names.dart';
 import 'package:music_player/features/music_map/town/town_painter.dart';
 import 'package:music_player/features/music_map/town/town_scene.dart';
 import 'package:music_player/features/music_map/town/town_signs.dart';
 
+import '../../../core/ui_test_kit.dart';
 import 'town_test_kit.dart';
 
 /// Name, middle, radius and houses of each neighbourhood.
@@ -19,7 +26,37 @@ List<String> _placesOf(TownScene scene) => [
         '${place.radius.toStringAsFixed(1)} ${place.houses.length}',
 ];
 
+/// Songs per neighbourhood of a made-up full town.
+const _fullTown = [168, 78, 55, 52, 49, 49, 45, 41, 31, 28, 25, 15, 10, 15, 15, 15];
+
+/// Full towns: neighbourhoods from everywhere, and the nine with the parts of one or two kinds, whose
+/// homes are close together.
+Iterable<MusicMap> _fullTowns() sync* {
+  final random = Random(16);
+  for (var round = 0; round < 100; round++) {
+    final nine = [...MapKind.nine]..shuffle(random);
+    final kinds = round.isEven
+        ? ([...MapKind.values]..shuffle(random))
+        : [
+            ...nine,
+            for (final kind in nine) ...MapKind.values.where((k) => k.isPart && k.base == kind),
+          ];
+    final counts = [..._fullTown]..shuffle(random);
+    yield MusicMap(
+      songIdsByKind: {
+        for (final (i, count) in counts.indexed)
+          kinds[i]: [for (var n = 0; n < count; n++) 100 * i + n],
+      },
+      notYetSongIds: const [],
+      mixSongIds: const [],
+    );
+  }
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadAppFonts);
+
   group('a town without parts is as it was before there were parts:', () {
     test('two towns, measured then', () {
       expect(_placesOf(TownScene.of(mapWith(madeUpCounts), const Size(411, 520))), [
@@ -117,6 +154,72 @@ void main() {
     ]);
     for (final n in scene.neighbourhoods) {
       expect(scene.kindAt(n.place.centre), n.kind);
+    }
+  });
+
+  test('a full town fits on a narrow phone: no patch or house covers another or leaves', () {
+    expect(_fullTown, hasLength(const MusicMapTuning().mostNeighbourhoods));
+    for (final box in const [Size(320, 280), Size(360, 280), Size(320, 480)]) {
+      for (final map in _fullTowns()) {
+        final layout = TownScene.of(map, box).layout;
+        final reason = '$box: ${map.songIdsByKind.keys}';
+        expect(layout.places, hasLength(_fullTown.length), reason: reason);
+        final outlines = [for (final place in layout.places) place.outline()];
+        final buildings = [
+          for (final place in layout.places) ...[place.square, ...place.houses],
+        ];
+        for (final (i, outline) in outlines.indexed) {
+          expect(outline.every((Offset.zero & box).contains), isTrue, reason: reason);
+          expect(
+            outlines.skip(i + 1).any((o) => outlinesTouch(outline, o)),
+            isFalse,
+            reason: reason,
+          );
+        }
+        for (final (i, building) in buildings.indexed) {
+          expect(buildings.skip(i + 1).any(building.overlaps), isFalse, reason: reason);
+        }
+      }
+    }
+  });
+
+  // In a lower town they can pass its top: rarely at 480, nearly always at 280.
+  test('the signs of a full town keep apart and inside a town 560 high', () {
+    final styles = AppTextStyles.standard();
+    for (final box in const [Size(320, 560), Size(360, 560)]) {
+      for (final map in _fullTowns()) {
+        final signs = layoutTownSigns(
+          scene: TownScene.of(map, box),
+          texts: [
+            for (final kind in biggestFirst(map))
+              (
+                kind: kind,
+                name: mapKindName(AppLocalizationsEn(), kind),
+                songs: AppLocalizationsEn().mapSongs(map.songIdsOf(kind).length),
+              ),
+          ],
+          width: box.width,
+          height: box.height,
+          nameStyle: styles.mapSignName,
+          songsStyle: styles.mapSignSongs,
+          textScaler: TextScaler.noScaling,
+        );
+        final reason = '$box: ${map.songIdsByKind.keys}';
+        expect(signs, hasLength(_fullTown.length), reason: reason);
+        for (final (i, sign) in signs.indexed) {
+          expect(sign.showsSongs, isTrue, reason: reason);
+          expect(
+            (Offset.zero & box).expandToInclude(sign.board),
+            Offset.zero & box,
+            reason: reason,
+          );
+          expect(
+            signs.skip(i + 1).any((other) => sign.board.overlaps(other.board)),
+            isFalse,
+            reason: reason,
+          );
+        }
+      }
     }
   });
 

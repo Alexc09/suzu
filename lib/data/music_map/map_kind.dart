@@ -1,5 +1,6 @@
-/// The neighbourhoods of the music map: the [nine] kinds of music, then the parts a big kind can split
-/// into (map_parts.dart). Code that means the nine kinds uses [nine], not [values].
+/// The neighbourhoods of the music map: the [nine] kinds of music, then the parts of them that can
+/// have a neighbourhood of their own (map_parts.dart). Code that means the nine kinds uses [nine],
+/// not [values].
 ///
 /// The names are saved (the list that is playing, the stops of a walk, the parts that show): never
 /// rename one. New ones go at the end: the order takes part in the town's layout.
