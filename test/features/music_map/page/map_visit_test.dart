@@ -7,6 +7,7 @@ import 'package:music_player/features/music_map/inside/round_button.dart';
 import 'package:music_player/features/music_map/page/map_cards.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
 import 'package:music_player/features/music_map/page/town_view.dart';
+import 'package:music_player/features/music_map/town/town_life_painter.dart';
 import 'package:music_player/features/music_map/town/town_painter.dart';
 import 'package:music_player/features/music_map/town/town_scene.dart';
 import 'package:music_player/features/music_map/town/town_signs.dart';
@@ -41,9 +42,10 @@ void main() {
     WidgetTester tester, {
     List<int> counts = madeUpCounts,
     bool hasCallbacks = true,
+    bool glides = false,
   }) async {
     final page = VisitedMap(tester, madeUpMap(counts));
-    await page.show(hasCallbacks: hasCallbacks);
+    await page.show(hasCallbacks: hasCallbacks, disableAnimations: !glides);
     return page;
   }
 
@@ -186,5 +188,147 @@ void main() {
     expect(tester.getRect(_town), box);
     expect(_scene(tester), same(scene));
     expect(tester.getRect(_inside).bottom, lessThan(tester.getRect(find.byType(MapInsideBar)).top));
+  });
+
+  group('the glide', () {
+    double opacityOf(WidgetTester tester, Finder part) => tester
+        .widget<FadeTransition>(
+          find.ancestor(of: part, matching: find.byType(FadeTransition, skipOffstage: false)).first,
+        )
+        .opacity
+        .value;
+
+    /// Where the middle of [kind]'s patch is on screen.
+    Offset middleOf(WidgetTester tester, MapKind kind) {
+      final drawing = tester.renderObject<RenderBox>(
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is TownPainter,
+          skipOffstage: false,
+        ),
+      );
+      final place = _scene(tester).neighbourhoods.firstWhere((n) => n.kind == kind).place;
+      return drawing.localToGlobal(place.centre);
+    }
+
+    double scaleOf(WidgetTester tester) => tester
+        .widget<Transform>(
+          find.descendant(of: _town, matching: find.byType(Transform, skipOffstage: false)).first,
+        )
+        .transform
+        .getMaxScaleOnAxis();
+
+    const loudRock = MapKind.loudRock;
+
+    testWidgets('brings the patch to the middle, then the songs; and back the same way', (
+      tester,
+    ) async {
+      final page = await shown(tester, glides: true);
+      final home = middleOf(tester, loudRock);
+      final middle = tester.getCenter(_town);
+      expect((home - middle).distance, greaterThan(40));
+      await tester.tapAt(_patch(tester, loudRock));
+      await tester.pump();
+      expect((middleOf(tester, loudRock) - home).distance, lessThan(1), reason: 'starts at home');
+      expect(opacityOf(tester, _town), 1);
+      await tester.pump(const Duration(milliseconds: 190));
+      expect(opacityOf(tester, _town), inExclusiveRange(0.4, 0.7));
+      expect(opacityOf(tester, _inside), 0);
+      expect((middleOf(tester, loudRock) - home).distance, greaterThan(20));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(opacityOf(tester, _inside), inExclusiveRange(0.3, 0.7));
+      await tester.pump(const Duration(milliseconds: 240));
+      expect(opacityOf(tester, _town), 0);
+      expect(opacityOf(tester, _inside), 1);
+      expect((middleOf(tester, loudRock) - middle).distance, lessThan(1));
+      final place = _scene(tester).neighbourhoods.firstWhere((n) => n.kind == loudRock).place;
+      final box = tester.renderObject<RenderBox>(_town).size;
+      expect(
+        scaleOf(tester) * place.radius * 2.1,
+        moreOrLessEquals((box.width - 24) < box.height ? box.width - 24 : box.height, epsilon: 0.5),
+      );
+
+      await page.back();
+      expect(opacityOf(tester, _inside), 1);
+      await tester.pump(const Duration(milliseconds: 340));
+      expect(opacityOf(tester, _inside), inExclusiveRange(0.3, 0.7));
+      expect(find.text(mapL10n.mapTapHint).hitTestable(), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 290));
+      await tester.pump();
+      expectTown();
+      expect(opacityOf(tester, _town), 1);
+      expect((middleOf(tester, loudRock) - home).distance, lessThan(0.01));
+    });
+
+    testWidgets('turned round on the way it goes on from where it is', (tester) async {
+      final page = await shown(tester, glides: true);
+      await tester.tapAt(_patch(tester, loudRock));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final (scale, town, inside) = (
+        scaleOf(tester),
+        opacityOf(tester, _town),
+        opacityOf(tester, _inside),
+      );
+      expect(inside, isPositive);
+      await page.back();
+      expect(scaleOf(tester), moreOrLessEquals(scale, epsilon: 0.001));
+      expect(opacityOf(tester, _town), moreOrLessEquals(town, epsilon: 0.001));
+      expect(opacityOf(tester, _inside), moreOrLessEquals(inside, epsilon: 0.001));
+      await page.settle();
+      expectTown();
+    });
+
+    testWidgets('another neighbourhood tapped while one goes out starts at the whole town', (
+      tester,
+    ) async {
+      final page = await shown(tester, glides: true);
+      await tester.tapAt(_patch(tester, loudRock));
+      await page.settle();
+      await page.back();
+      await tester.pump(const Duration(milliseconds: 560));
+      expect(_inside, findsOneWidget, reason: 'still going out');
+      await tester.tapAt(middleOf(tester, MapKind.softBallads) - const Offset(0, 12));
+      await tester.pump();
+      expect(tester.widget<MapInsideBar>(find.byType(MapInsideBar)).kind, MapKind.softBallads);
+      expect(scaleOf(tester), 1);
+      expect(opacityOf(tester, _inside), 0);
+      await page.settle();
+      expect(opacityOf(tester, _inside), 1);
+    });
+
+    testWidgets("open, the town's clock stands still; closed, nothing of the inside runs on", (
+      tester,
+    ) async {
+      final page = await shown(tester, glides: true);
+      final time = _painter<TownLifePainter>(tester).time;
+      Finder birds() =>
+          find.byWidgetPredicate((w) => w is CustomPaint && w.painter is BirdsPainter);
+      expect(birds(), findsOneWidget);
+      await tester.tapAt(_patch(tester, loudRock));
+      await tester.pump();
+      final stoppedAt = time.value;
+      expect(birds(), findsNothing);
+      await page.settle(const Duration(seconds: 2));
+      expect(time.value, stoppedAt);
+      expect(tester.binding.transientCallbackCount, isPositive, reason: 'the covers float');
+
+      await page.back();
+      await page.settle();
+      expect(time.value, greaterThan(stoppedAt));
+      expect(birds(), findsOneWidget);
+      expect(find.byType(RoundButton, skipOffstage: false), findsNothing);
+      expect(tester.binding.transientCallbackCount, 0);
+    });
+
+    testWidgets('with Remove animations it opens and closes at once', (tester) async {
+      final page = await opened(tester);
+      expect(opacityOf(tester, _inside), 1);
+      expect(opacityOf(tester, _town), 0);
+      await page.settle(const Duration(milliseconds: 100));
+      expect(tester.binding.transientCallbackCount, 0);
+      await page.back();
+      expectTown();
+      expect(opacityOf(tester, _town), 1);
+    });
   });
 }

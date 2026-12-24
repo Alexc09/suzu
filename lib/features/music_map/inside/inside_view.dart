@@ -64,7 +64,7 @@ class InsideView extends StatefulWidget {
   /// Null: "and N more" only says how many there are.
   final VoidCallback? onMoreTap;
 
-  /// A tap beside the covers. Never the end of a drag, nor a second finger during one.
+  /// A tap beside the covers. Never the end of a drag.
   final VoidCallback? onGroundTap;
 
   /// The neighbourhood's name sign, at the top of the ground, and the room kept for it.
@@ -180,10 +180,6 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
     final tapped = _motion.release();
     _syncDragged();
     if (tapped != null) _tap(tapped);
-  }
-
-  void _onGroundTap() {
-    if (!_motion.isHeld) widget.onGroundTap?.call();
   }
 
   void _onCancel() {
@@ -348,7 +344,7 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
-        onTap: _onGroundTap,
+        onTap: widget.onGroundTap,
         child: view,
       );
     },

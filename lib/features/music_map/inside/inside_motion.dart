@@ -82,9 +82,6 @@ class InsideMotion extends ChangeNotifier {
   /// The button that follows the finger, or null (also while the finger may still be tapping).
   int? get dragged => _field.dragged;
 
-  /// A finger is on a cover.
-  bool get isHeld => _held != null;
-
   /// True from the first touch until everything has come to rest: which song is on which spot
   /// must not change now.
   bool get isBusy => _held != null || _lifted != null || _field.isActive;

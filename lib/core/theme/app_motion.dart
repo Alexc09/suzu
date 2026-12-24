@@ -148,6 +148,10 @@ abstract final class AppMotion {
   /// The music map's birds, smoke and windows move one step this often.
   static const Duration mapFrame = Duration(milliseconds: 40);
 
+  /// The music map glides to the neighbourhood that opens, and back out of it.
+  static const Duration mapGlide = Duration(milliseconds: 620);
+  static const Curve mapGlideCurve = Cubic(0.3, 0.8, 0.25, 1);
+
   /// Loading shimmer loop.
   static const Duration shimmer = Duration(milliseconds: 1100);
 

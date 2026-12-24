@@ -11,6 +11,7 @@ import '../town/town_painter.dart';
 import '../town/town_life_painter.dart';
 import 'map_cards.dart';
 import 'map_clock.dart';
+import 'map_glide.dart';
 import 'map_inside.dart';
 import 'map_stage_layout.dart';
 import 'town_view.dart';
@@ -46,7 +47,7 @@ class MapStage extends StatefulWidget {
   State<MapStage> createState() => _MapStageState();
 }
 
-class _MapStageState extends State<MapStage> {
+class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin {
   /// The town is at least this high, or its nine signs end up far from their neighbourhoods; at
   /// the signs' largest text, [_minTownHeightLargestText].
   static const _minTownHeight = 280.0;
@@ -59,8 +60,17 @@ class _MapStageState extends State<MapStage> {
   /// Keeps the note's room when the last song joins, so that the town does not move.
   bool _hasShownNote = false;
 
-  /// The open neighbourhood, and how many songs it has.
+  late final MapGlide _glide = MapGlide(this)..onArrived(_onArrived);
+  final ScrollController _scroll = ScrollController();
+
+  /// How far the town was scrolled when a neighbourhood opened.
+  double _townOffset = 0;
+
+  /// The neighbourhood that is open, or still going out while [_isOpen] is false.
   MapKind? _kind;
+  bool _isOpen = false;
+
+  /// Its songs; the last number while it goes out because it has none left.
   int _songCount = 0;
 
   bool get _isNoteShown => widget.map.notYetSongIds.isNotEmpty;
@@ -75,22 +85,59 @@ class _MapStageState extends State<MapStage> {
   void didUpdateWidget(MapStage oldWidget) {
     super.didUpdateWidget(oldWidget);
     _hasShownNote = _hasShownNote || _isNoteShown;
-    if (_kind case final kind?) {
-      final songCount = widget.map.songIdsOf(kind).length;
-      if (songCount > 0) {
-        _songCount = songCount;
-      } else {
-        _kind = null;
-      }
+    final kind = _kind;
+    if (kind == null) return;
+    final songCount = widget.map.songIdsOf(kind).length;
+    if (songCount > 0) {
+      _songCount = songCount;
+    } else if (_isOpen) {
+      _startClosing();
     }
   }
 
-  void _open(MapKind kind) => setState(() {
-    _kind = kind;
-    _songCount = widget.map.songIdsOf(kind).length;
-  });
+  @override
+  void dispose() {
+    _glide.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
 
-  void _close() => setState(() => _kind = null);
+  void _open(MapKind kind) {
+    if (_isOpen) return;
+    setState(() {
+      if (_kind == null) _townOffset = _scroll.offset;
+      _glide.open(isOther: kind != _kind, jumps: AppMotion.isReduced(context));
+      _kind = kind;
+      _isOpen = true;
+      _songCount = widget.map.songIdsOf(kind).length;
+    });
+    _scrollTo(0);
+  }
+
+  void _close() {
+    if (_isOpen) setState(_startClosing);
+  }
+
+  void _startClosing() {
+    final jumps = AppMotion.isReduced(context);
+    _isOpen = false;
+    _glide.close(jumps: jumps);
+    if (jumps) _kind = null;
+    _scrollTo(_townOffset);
+  }
+
+  void _onArrived() {
+    if (!_isOpen && _kind != null) setState(() => _kind = null);
+  }
+
+  /// After the next layout, which can change how far the page scrolls.
+  void _scrollTo(double wanted) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || !_scroll.hasClients) return;
+    final offset = wanted.clamp(0.0, _scroll.position.maxScrollExtent);
+    if (offset == _scroll.offset) return;
+    if (AppMotion.isReduced(context)) return _scroll.jumpTo(offset);
+    _scroll.animateTo(offset, duration: AppMotion.mapGlide, curve: AppMotion.mapGlideCurve);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -104,13 +151,14 @@ class _MapStageState extends State<MapStage> {
         (_largestSignScale - 1);
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final kind = _kind;
-    final isOpen = kind != null;
+    final isOpen = _isOpen;
     final stage = MapClock(
       isRunning: !isOpen,
       builder: (context, time) {
         final movingTime = AppMotion.isReduced(context) ? null : time;
         return LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
+            controller: _scroll,
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: constraints.maxHeight),
               child: MapStageLayout(
@@ -121,8 +169,9 @@ class _MapStageState extends State<MapStage> {
                 bottomPadding: bottomPadding,
                 grass: RepaintBoundary(child: CustomPaint(painter: GrassPainter(colors))),
                 isOpen: isOpen,
-                town: _keepingItsRoom(
-                  isVisible: !isOpen,
+                town: _fading(
+                  _glide.town,
+                  isInUse: !isOpen,
                   child: TownView(
                     map: map,
                     label: widget.hasListButton
@@ -130,17 +179,23 @@ class _MapStageState extends State<MapStage> {
                         : l10n.mapTownLabel(songs),
                     time: movingTime,
                     onVisit: _open,
+                    visited: kind,
+                    near: _glide.near,
                   ),
                 ),
                 inside: kind == null
                     ? null
-                    : MapInside(
-                        key: ValueKey(kind),
-                        kind: kind,
-                        songCount: _songCount,
-                        onSongTap: _forKind(kind, widget.onPlaySong),
-                        onMoreTap: _callFor(kind, widget.onShowKindList),
-                        onClose: _close,
+                    : _fading(
+                        _glide.inside,
+                        isInUse: isOpen,
+                        child: MapInside(
+                          key: ValueKey(kind),
+                          kind: kind,
+                          songCount: _songCount,
+                          onSongTap: _forKind(kind, widget.onPlaySong),
+                          onMoreTap: _callFor(kind, widget.onShowKindList),
+                          onClose: _close,
+                        ),
                       ),
                 birds: movingTime == null || isOpen
                     ? null
@@ -163,11 +218,14 @@ class _MapStageState extends State<MapStage> {
                 ),
                 insideBar: kind == null
                     ? null
-                    : MapInsideBar(
-                        kind: kind,
-                        songCount: _songCount,
-                        onClose: _close,
-                        onPlay: _callFor(kind, widget.onPlayKind),
+                    : _keepingItsRoom(
+                        isVisible: isOpen,
+                        child: MapInsideBar(
+                          kind: kind,
+                          songCount: _songCount,
+                          onClose: _close,
+                          onPlay: _callFor(kind, widget.onPlayKind),
+                        ),
                       ),
               ),
             ),
@@ -178,7 +236,7 @@ class _MapStageState extends State<MapStage> {
     return PopScope(
       canPop: !isOpen,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && isOpen) _close();
+        if (!didPop) _close();
       },
       child: stage,
     );
@@ -189,6 +247,22 @@ class _MapStageState extends State<MapStage> {
 
   static VoidCallback? _callFor(MapKind kind, ValueChanged<MapKind>? call) =>
       call == null ? null : () => call(kind);
+
+  /// [isInUse] is false for the one that goes out: it can't be touched, focused or read out.
+  static Widget _fading(
+    Animation<double> opacity, {
+    required bool isInUse,
+    required Widget child,
+  }) => IgnorePointer(
+    ignoring: !isInUse,
+    child: ExcludeFocus(
+      excluding: !isInUse,
+      child: ExcludeSemantics(
+        excluding: !isInUse,
+        child: FadeTransition(opacity: opacity, alwaysIncludeSemantics: true, child: child),
+      ),
+    ),
+  );
 
   /// Not visible, [child] can't be touched or read out, but nothing moves into its place.
   static Widget _keepingItsRoom({required bool isVisible, required Widget child}) => Visibility(
