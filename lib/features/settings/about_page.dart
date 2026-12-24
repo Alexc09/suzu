@@ -266,6 +266,7 @@ String licenceName(AppLocalizations l10n, CreditLicence licence) => switch (lice
   CreditLicence.agpl3 => l10n.settingsLicenceAgpl3,
   CreditLicence.bsd2 => l10n.settingsLicenceBsd2,
   CreditLicence.mpl2 => l10n.settingsLicenceMpl2,
+  CreditLicence.lgpl20 => l10n.settingsLicenceLgpl20,
   CreditLicence.lgpl21 => l10n.settingsLicenceLgpl21,
   CreditLicence.isc => l10n.settingsLicenceIsc,
 };

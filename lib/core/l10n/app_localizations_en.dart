@@ -2007,6 +2007,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLicenceMpl2 => 'Mozilla Public License 2.0';
 
   @override
+  String get settingsLicenceLgpl20 => 'GNU Library General Public License 2';
+
+  @override
   String get settingsLicenceLgpl21 => 'GNU Lesser General Public License 2.1';
 
   @override
