@@ -12,40 +12,42 @@ const int _songsPerStep = 250;
 
 /// The AI results in a backup: read for a new one, filled in by a restore.
 extension BackupAnalysisQueries on AppDatabase {
-  /// The results of the songs whose files are on the phone, at most [maxSongs].
-  Future<BackupAnalysis> readBackupAnalysis({required int maxSongs}) async {
-    final found = <BackupSongAnalysis>[];
+  /// The results of the songs whose files are on the phone, at most [maxSongs], a step at a time:
+  /// those of a big library don't fit in memory together. No step is empty.
+  Stream<List<BackupSongAnalysis>> readBackupAnalysis({required int maxSongs}) async* {
     var lastSongId = 0;
-    while (found.length < maxSongs) {
+    var songsRead = 0;
+    while (songsRead < maxSongs) {
       final query = select(songAnalysis).join([
         innerJoin(songs, songs.id.equalsExp(songAnalysis.songId)),
       ])
         ..where(songs.isMissing.equals(false) & songAnalysis.songId.isBiggerThanValue(lastSongId))
         ..orderBy([OrderingTerm(expression: songAnalysis.songId)])
-        ..limit(min(_songsPerStep, maxSongs - found.length));
+        ..limit(min(_songsPerStep, maxSongs - songsRead));
       final rows = await query.get();
       if (rows.isEmpty) break;
-      for (final row in rows) {
-        final song = row.readTable(songs);
-        found.add(
+      final step = [
+        for (final row in rows)
           BackupSongAnalysis(
-            song: BackupSongKey(
-              path: song.path,
-              relativePath: song.relativePath,
-              fileName: song.fileName,
-              title: song.title,
-              artist: song.artist,
-              album: song.album,
-              durationMs: song.durationMs,
-            ),
+            song: _songKeyOf(row.readTable(songs)),
             result: row.readTable(songAnalysis),
           ),
-        );
-      }
-      lastSongId = found.last.result.songId;
+      ];
+      lastSongId = step.last.result.songId;
+      songsRead += step.length;
+      yield step;
     }
-    return BackupAnalysis(found);
   }
+
+  static BackupSongKey _songKeyOf(Song song) => BackupSongKey(
+    path: song.path,
+    relativePath: song.relativePath,
+    fileName: song.fileName,
+    title: song.title,
+    artist: song.artist,
+    album: song.album,
+    durationMs: song.durationMs,
+  );
 
   /// MediaStore ids, by song id, of the songs whose files are on the phone and that have no results.
   Future<Map<int, int>> presentSongsWithoutAnalysis() async {

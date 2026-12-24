@@ -1,10 +1,16 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:drift/drift.dart';
-import 'package:flutter_test/flutter_test.dart' show TestFailure;
+import 'package:flutter_test/flutter_test.dart' show TestFailure, addTearDown;
+import 'package:music_player/data/backup/backup_codec.dart';
+import 'package:music_player/data/backup/backup_document.dart';
 import 'package:music_player/data/backup/backup_folder.dart';
 import 'package:music_player/data/backup/backup_service.dart';
+import 'package:music_player/data/backup/backup_zip.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/embedding_codec.dart';
@@ -45,11 +51,15 @@ class BackupPhone {
     tuning: tuning,
     isPerPhoneSetting: isPerPhoneTestKey,
     sound: sound,
+    temporaryFolder: () async => temporaryFolder,
     appVersion: '1.0.0 (1)',
     runInBackground: runInBackground,
   );
 
   final AppDatabase db = inMemoryDatabase();
+
+  /// Where backup files are put together: this phone's own folder on the disk.
+  final Directory temporaryFolder = Directory.systemTemp.createTempSync('backup-test-');
 
   /// Kotlin's sound settings on this phone.
   final FakeSoundService sound = FakeSoundService();
@@ -68,8 +78,25 @@ class BackupPhone {
     (await backupSettings.read()).copyWith(folder: () => (treeUri: folderUri, label: 'Backups')),
   );
 
-  Future<void> close() => db.close();
+  Future<void> close() async {
+    await db.close();
+    if (temporaryFolder.existsSync()) temporaryFolder.deleteSync(recursive: true);
+  }
 }
+
+/// A folder on the disk where one test puts its backup files together.
+Directory temporaryFolderOfTest() {
+  final folder = Directory.systemTemp.createTempSync('backup-test-');
+  addTearDown(() => folder.deleteSync(recursive: true));
+  return folder;
+}
+
+/// A backup file that holds only [document]: without AI results and chords.
+Uint8List encodeBackupZip(BackupDocument document) => ZipEncoder().encodeBytes(
+  Archive()
+    ..add(ArchiveFile.bytes(backupEntryName, utf8.encode(jsonEncode(backupToJson(document))))),
+  modified: document.createdAt,
+);
 
 /// The file a backup wrote; fails the test when it wrote none.
 extension WrittenBackup on BackupAttempt {
