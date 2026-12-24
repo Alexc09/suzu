@@ -10758,6 +10758,156 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapKindLoudRock => 'Loud rock';
 
   @override
+  String get mapKindMusicals => 'Musicals';
+
+  @override
+  String get mapKindBaroque => 'Baroque';
+
+  @override
+  String get mapKindOpera => 'Opera';
+
+  @override
+  String get mapKindChoir => 'Choir';
+
+  @override
+  String get mapKindNewAge => 'New age';
+
+  @override
+  String get mapKindChillout => 'Chillout';
+
+  @override
+  String get mapKindDarkAmbient => 'Dark ambient';
+
+  @override
+  String get mapKindInstrumentalRock => 'Instrumental rock';
+
+  @override
+  String get mapKindKpopBallads => 'K-pop ballads';
+
+  @override
+  String get mapKindJpopBallads => 'J-pop ballads';
+
+  @override
+  String get mapKindRockBallads => 'Rock ballads';
+
+  @override
+  String get mapKindSlowSoulAndRnb => 'Slow soul and R&B';
+
+  @override
+  String get mapKindLatinBallads => 'Latin ballads';
+
+  @override
+  String get mapKindBlues => 'Blues';
+
+  @override
+  String get mapKindFolk => 'Folk';
+
+  @override
+  String get mapKindCountry => 'Country';
+
+  @override
+  String get mapKindWorldMusic => 'World music';
+
+  @override
+  String get mapKindBossaNova => 'Bossa nova';
+
+  @override
+  String get mapKindSwing => 'Swing';
+
+  @override
+  String get mapKindJazzFusion => 'Jazz fusion';
+
+  @override
+  String get mapKindJpop => 'J-pop';
+
+  @override
+  String get mapKindKpop => 'K-pop';
+
+  @override
+  String get mapKindIndiePop => 'Indie pop';
+
+  @override
+  String get mapKindBollywood => 'Bollywood';
+
+  @override
+  String get mapKindSchlager => 'Schlager';
+
+  @override
+  String get mapKindSoulAndRnb => 'Soul and R&B';
+
+  @override
+  String get mapKindFunkAndDisco => 'Funk and disco';
+
+  @override
+  String get mapKindReggaeton => 'Reggaeton';
+
+  @override
+  String get mapKindBrazilianMusic => 'Brazilian music';
+
+  @override
+  String get mapKindLatin => 'Latin';
+
+  @override
+  String get mapKindReggae => 'Reggae';
+
+  @override
+  String get mapKindChildrensSongs => 'Children\'s songs';
+
+  @override
+  String get mapKindHouse => 'House';
+
+  @override
+  String get mapKindTechno => 'Techno';
+
+  @override
+  String get mapKindTrance => 'Trance';
+
+  @override
+  String get mapKindDrumAndBass => 'Drum and bass';
+
+  @override
+  String get mapKindDubstepAndGarage => 'Dubstep and garage';
+
+  @override
+  String get mapKindHardstyleAndHardcore => 'Hardstyle and hardcore';
+
+  @override
+  String get mapKindEurodance => 'Eurodance';
+
+  @override
+  String get mapKindDisco => 'Disco';
+
+  @override
+  String get mapKindSynthPop => 'Synth-pop';
+
+  @override
+  String get mapKindTrap => 'Trap';
+
+  @override
+  String get mapKindHipHop => 'Hip hop';
+
+  @override
+  String get mapKindHeavyMetal => 'Heavy metal';
+
+  @override
+  String get mapKindPunk => 'Punk';
+
+  @override
+  String get mapKindIndieRock => 'Indie rock';
+
+  @override
+  String get mapKindAlternativeRock => 'Alternative rock';
+
+  @override
+  String get mapKindClassicRock => 'Classic rock';
+
+  @override
+  String get mapKindNewWave => 'New wave';
+
+  @override
+  String get mapKindRockAndRoll => 'Rock and roll';
+
+  @override
   String mapKindPlayingFrom(String kind) {
     return 'Music map · $kind';
   }

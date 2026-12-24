@@ -46,7 +46,8 @@ class MapColors {
     (lighter: 0, chroma: 0.17, hue: 25), // loud rock
   ];
 
-  /// The colours of each kind's neighbourhood, by the kind's index.
+  /// The colours of each kind's neighbourhood, by the index of the kind. A part of a kind has the
+  /// kind's colours.
   late final List<NeighbourhoodColors> neighbourhoods = [
     for (final kind in _kinds)
       NeighbourhoodColors._(

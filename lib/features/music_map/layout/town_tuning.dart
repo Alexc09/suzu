@@ -1,17 +1,47 @@
+import 'dart:math' as math;
+
+import '../../../data/music_map/map_kind.dart';
+
+/// The town of the music map: a home for every [MapKind], in the enum's order. A part lives beside
+/// its kind, on a small circle around the kind's home: two homes at the same point would never be
+/// pushed apart.
+final mapTownTuning = TownTuning(
+  homes: [
+    ..._homesOfTheNine,
+    for (final kind in MapKind.values)
+      if (kind.isPart) _homeOfPart(kind),
+  ],
+);
+
+const _homesOfTheNine = [
+  (x: 0.20, y: 0.66),
+  (x: 0.30, y: 0.88),
+  (x: 0.50, y: 0.70),
+  (x: 0.22, y: 0.40),
+  (x: 0.42, y: 0.18),
+  (x: 0.52, y: 0.44),
+  (x: 0.76, y: 0.22),
+  (x: 0.80, y: 0.52),
+  (x: 0.76, y: 0.84),
+];
+
+/// How far a part's home is from its kind's, as a share of the width and height.
+const _partDistance = 0.05;
+
+/// The golden angle: any number of parts spreads evenly, and a new last one moves no other.
+final _partAngle = math.pi * (3 - math.sqrt(5));
+
+({double x, double y}) _homeOfPart(MapKind part) {
+  final home = _homesOfTheNine[part.base.index];
+  final number = part.index - MapKind.values.indexWhere((k) => k.isPart && k.base == part.base);
+  final angle = number * _partAngle;
+  return (x: home.x + _partDistance * math.cos(angle), y: home.y + _partDistance * math.sin(angle));
+}
+
 /// The numbers of the town's layout. Lengths are in dp; a "share" is a part of the length named.
 class TownTuning {
   const TownTuning({
-    this.homes = const [
-      (x: 0.20, y: 0.66),
-      (x: 0.30, y: 0.88),
-      (x: 0.50, y: 0.70),
-      (x: 0.22, y: 0.40),
-      (x: 0.42, y: 0.18),
-      (x: 0.52, y: 0.44),
-      (x: 0.76, y: 0.22),
-      (x: 0.80, y: 0.52),
-      (x: 0.76, y: 0.84),
-    ],
+    this.homes = _homesOfTheNine,
     this.padding = 14,
     this.fill = 0.44,
     this.sizeStep = 0.1,
@@ -39,7 +69,7 @@ class TownTuning {
   });
 
   /// Where each neighbourhood would like to be, as shares of the width and height, in the order of
-  /// the song counts.
+  /// the song counts. The default has the nine kinds of music only, [mapTownTuning] every one.
   final List<({double x, double y})> homes;
 
   /// Free edge around all patches.

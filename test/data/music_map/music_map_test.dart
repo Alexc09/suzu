@@ -152,6 +152,6 @@ void main() {
       // ignore: avoid_print
       print('${lines.join('\n')}\none build: ${watch.elapsedMilliseconds / 20} ms');
     }
-    expect(map.songIdsByKind.keys, MapKind.values);
+    expect(map.songIdsByKind.keys, MapKind.nine);
   });
 }

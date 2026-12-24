@@ -60,7 +60,7 @@ MusicMap buildMusicMap({
   required Map<int, int> playCounts,
   required MusicMapTuning tuning,
 }) {
-  final byKind = {for (final kind in MapKind.values) kind: <int>[]};
+  final byKind = {for (final kind in MapKind.nine) kind: <int>[]};
   final notYet = <int>[];
   final mixes = <int>[];
   for (final id in songIds) {

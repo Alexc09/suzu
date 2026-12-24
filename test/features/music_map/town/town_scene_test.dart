@@ -36,7 +36,7 @@ void main() {
 
   test('a tap in the middle of a patch finds it, a tap on the corner of the page nothing', () {
     final scene = TownScene.of(mapWith(madeUpCounts), box);
-    expect(scene.neighbourhoods, hasLength(MapKind.values.length));
+    expect(scene.neighbourhoods, hasLength(MapKind.nine.length));
     for (final n in scene.neighbourhoods) {
       expect(scene.kindAt(n.place.centre), n.kind);
     }
