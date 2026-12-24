@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/song_file/song_file_menu.dart';
+import '../../core/song_file/song_file_seam.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/app_menu.dart';
 import 'search_actions.dart';
@@ -17,6 +19,7 @@ List<AppMenuItem> searchSongMenuItems({
   required BuildContext pageContext,
   required SearchActions actions,
   required DeleteSongs deleteSongs,
+  required OpenSongFile? openSongFile,
   required SearchSong song,
 }) {
   final l10n = AppLocalizations.of(pageContext);
@@ -71,6 +74,7 @@ List<AppMenuItem> searchSongMenuItems({
         label: l10n.trimSongMenu,
         onSelected: () => trimSong(pageContext, song.id),
       ),
+    ?songFileMenuItem(pageContext, openSongFile, song.id),
     AppMenuItem(
       icon: AppIcons.delete,
       label: l10n.deleteFromPhone,

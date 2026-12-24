@@ -5,6 +5,7 @@ import '../../data/queries/library_song.dart';
 import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/selection/selectable_song_list.dart';
+import '../../core/song_file/song_file_menu.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -224,6 +225,7 @@ List<AppMenuItem> songMenuEntries(
         label: l10n.trimSongMenu,
         onSelected: () => trimSong(context, song.id),
       ),
+    ?songFileMenuItem(context, ref.read(songFileMenuProvider), song.id),
     if (onRemoveFromPlaylist != null)
       AppMenuItem(
         icon: AppIcons.removeCircleOutline,

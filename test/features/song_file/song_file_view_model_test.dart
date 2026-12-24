@@ -473,7 +473,6 @@ void main() {
       SongFileProblem.noSpace,
       SongFileProblem.songUnreadable,
       SongFileProblem.notSupported,
-      SongFileProblem.tooLarge,
       SongFileProblem.writeFailed,
     ]) {
       test('${problem.name}: Try again saves the same again', () async {
@@ -490,6 +489,17 @@ void main() {
         expect(sheet.phase, isA<SongFileSaved>());
       });
     }
+
+    test('too large: Try again goes to the form, for a folder on another storage', () async {
+      final sheet = await open();
+      sheet.model.typeName('Mine');
+      await sheet.model.save();
+      files.fail(SongFileProblem.tooLarge);
+      await sheet.model.tryAgain();
+      expect(sheet.phase, isA<SongFileForm>());
+      expect(sheet.state.name, 'Mine');
+      expect(files.starts, hasLength(1));
+    });
 
     test('too little room stops before the save; Try again measures it again', () async {
       final enough = files.planNow;

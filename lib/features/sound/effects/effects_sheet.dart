@@ -32,6 +32,7 @@ import 'open_effect_settings.dart';
 import 'own_sounds_view.dart';
 import 'ready_made_chips.dart';
 import 'save_step.dart';
+import 'song_file_row.dart';
 import 'speed_pitch_sliders.dart';
 import 'steady_below_sliver.dart';
 import 'tile_room.dart';
@@ -40,7 +41,10 @@ import 'your_sounds.dart';
 /// Opens "EQ & FX" over the player or Settings. "Equalizer" closes it, so Back from that page
 /// returns to [context]'s page. Whether the song is mono is read once here, so the mono line is
 /// there from the first frame and never appears or goes while the sheet is open.
-Future<void> showEffectsSheet(BuildContext context) async {
+///
+/// [songFileFor] is the song that "Save as a song file" is for, when it was picked in a menu; else it
+/// is the one that plays.
+Future<void> showEffectsSheet(BuildContext context, {int? songFileFor}) async {
   final page = ScaffoldMessenger.of(context);
   final effects = ProviderScope.containerOf(context, listen: false).read(effectsServiceProvider);
   final isMono = await effects.isSongMono.first;
@@ -49,20 +53,23 @@ Future<void> showEffectsSheet(BuildContext context) async {
   await showAppBottomSheet<void>(
     context: context,
     size: SheetSize.large,
-    builder: (_) => EffectsSheet(message: message, isMono: isMono),
+    builder: (_) => EffectsSheet(message: message, isMono: isMono, songFileFor: songFileFor),
   );
   message.moveToPage(page);
 }
 
 /// The equalizer's row, the bar, the ready-made sounds, a tile for each effect, and Speed and pitch.
 class EffectsSheet extends ConsumerStatefulWidget {
-  const EffectsSheet({super.key, required this.message, required this.isMono});
+  const EffectsSheet({super.key, required this.message, required this.isMono, this.songFileFor});
 
   /// "Effects cleared", with Undo, and the messages of Your sounds.
   final SheetMessage message;
 
   /// The song was mono when the sheet opened: one line below the tiles says what that means.
   final bool isMono;
+
+  /// See [showEffectsSheet].
+  final int? songFileFor;
 
   /// Above this, one tile in a row, and Save and Clear under the words of the bar.
   static const double _largeTextFrom = 1.3;
@@ -184,6 +191,7 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
         ? SaveStep(key: _saveStepKey, isLargeText: isLargeText, onClosed: _saveButton.requestFocus)
         : const SizedBox.shrink();
     final sounds = [
+      SongFileRow(songId: widget.songFileFor),
       YourSounds(
         key: const GlobalObjectKey(YourSounds),
         isWrapped: isLandscape,

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/selection/song_selection.dart';
+import 'package:music_player/core/song_file/song_file_menu.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
@@ -391,12 +392,16 @@ void main() {
       openAlbum: (context, album) => calls.add('album $album'),
       openArtist: (context, artist) => calls.add('artist $artist'),
       editTags: (context, ids) => calls.add('edit tags $ids'),
+      trimSong: (context, id) => calls.add('trim $id'),
     );
     await show(
       tester,
       app(
         const LabelPage(labelKey: kpop),
-        overrides: [stylesSongActionsProvider.overrideWithValue(actions)],
+        overrides: [
+          stylesSongActionsProvider.overrideWithValue(actions),
+          songFileMenuProvider.overrideWithValue((_, id) => calls.add('song file $id')),
+        ],
       ),
     );
     await tester.tap(find.byTooltip('More for Paper Lanterns'));
@@ -409,11 +414,20 @@ void main() {
       'Go to album',
       'Go to artist',
       'Edit tags',
+      'Trim song',
+      'Save as a song file…',
       'Delete from phone',
     ]);
     await tester.tapAt(Offset.zero); // Closes the menu.
     await settle(tester);
-    for (final label in ['Add to playlist…', 'Go to album', 'Go to artist', 'Edit tags']) {
+    for (final label in [
+      'Add to playlist…',
+      'Go to album',
+      'Go to artist',
+      'Edit tags',
+      'Trim song',
+      'Save as a song file…',
+    ]) {
       await tester.tap(find.byTooltip('More for Paper Lanterns'));
       await settle(tester);
       await tester.tap(find.text(label));
@@ -424,6 +438,8 @@ void main() {
       'album Album A',
       'artist Made-up Band',
       'edit tags ${[seededIds[0]]}',
+      'trim ${seededIds[0]}',
+      'song file ${seededIds[0]}',
     ]);
   });
 

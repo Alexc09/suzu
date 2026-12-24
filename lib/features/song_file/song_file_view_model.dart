@@ -353,7 +353,7 @@ class SongFileViewModel extends Notifier<SongFileState> {
       phase: SongFileFailed(
         fileName: fileName,
         problem: problem,
-        triesAgainAtOnce: _isSaveKnown && !isFolderGone,
+        triesAgainAtOnce: _isSaveKnown && !isFolderGone && problem != SongFileProblem.tooLarge,
       ),
     );
     if (isFolderGone && state.folder != null) unawaited(_openFolder(null));

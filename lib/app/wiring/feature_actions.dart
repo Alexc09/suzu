@@ -50,6 +50,8 @@ import 'lyrics_wiring.dart';
 import 'player_wiring.dart';
 import 'playing_file_release.dart';
 import 'shuffle_wiring.dart';
+import 'song_file_menu_wiring.dart';
+import 'song_file_wiring.dart';
 import '../../core/shuffle/list_source.dart';
 
 /// Plays [songIds] as a list named by the page's own list name ("Playing from" an album, a
@@ -152,6 +154,8 @@ Future<void> _openTrimSong(BuildContext context, int songId) async {
 /// seams.
 List<Override> featureActionOverrides() => [
   trimSongSeamsOverride(),
+  ...songFileOverrides(),
+  songFileMenuOverride(),
   deleteSongsProvider.overrideWith(
     (ref) =>
         (context, songIds, {place}) =>

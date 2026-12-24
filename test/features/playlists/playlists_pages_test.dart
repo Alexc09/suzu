@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/song_file/song_file_menu.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/app_menu.dart';
 import 'package:music_player/core/widgets/pressable.dart';
@@ -14,6 +15,7 @@ import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/playlists/smart/cover_stack.dart';
 
 import '../../core/ui_test_kit.dart';
+import '../delete_test_kit.dart';
 import 'playlist_test_kit.dart';
 
 void main() {
@@ -248,7 +250,9 @@ void main() {
     await closeDatabase(tester, db);
   });
 
-  testWidgets('a playlist page song ⋮ has Edit tags, as the Library has (R3-B05)', (tester) async {
+  testWidgets('a playlist page song ⋮ has Edit tags and Save as a song file…, as the Library has', (
+    tester,
+  ) async {
     usePhoneWindow(tester);
     final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
     final id = await tester.runAsync(() async {
@@ -258,14 +262,16 @@ void main() {
       return id;
     });
     final edited = <List<int>>[];
+    final songFiles = <int>[];
     await tester.pumpWidget(
       pageApp(
         db,
         PlaylistPage(playlistId: id!),
         overrides: [
           playlistsActionsProvider.overrideWithValue(
-            PlaylistsActions(onEditTags: (context, ids) => edited.add(ids)),
+            PlaylistsActions(onEditTags: (context, ids) => edited.add(ids), onTrimSong: (_, _) {}),
           ),
+          songFileMenuProvider.overrideWithValue((_, songId) => songFiles.add(songId)),
         ],
       ),
     );
@@ -277,6 +283,13 @@ void main() {
     expect(edited, [
       [songIds[0]],
     ]);
+    await tester.tap(find.byTooltip('More for Paper Lanterns'));
+    await tester.pumpAndSettle();
+    final labels = openMenuLabels();
+    expect(labels.indexOf('Save as a song file…'), labels.indexOf('Trim song') + 1);
+    await tester.tap(find.text('Save as a song file…'));
+    await tester.pumpAndSettle();
+    expect(songFiles, [songIds[0]]);
     await closeDatabase(tester, db);
   });
 

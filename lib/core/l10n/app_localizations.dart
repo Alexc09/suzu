@@ -9134,6 +9134,18 @@ abstract class AppLocalizations {
   /// **'Saved as {sound}'**
   String effectsSavedLabel(String sound);
 
+  /// As effectsSave, in the bar when the row songFileTitle is there too.
+  ///
+  /// In en, this message translates to:
+  /// **'Save sound'**
+  String get effectsSaveSound;
+
+  /// As effectsCopy, in the bar when the row songFileTitle is there too.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy sound'**
+  String get effectsCopySound;
+
   /// Button in the bar while a ready-made sound is picked and not changed.
   ///
   /// In en, this message translates to:
@@ -14714,6 +14726,12 @@ abstract class AppLocalizations {
   /// **'Discard'**
   String get ownProgressionDiscard;
 
+  /// Song ⋮ menu item, after Trim song: opens the sheet songFileTitle, or EQ & FX when no effect, speed or pitch is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a song file…'**
+  String get songFileMenu;
+
   /// Sheet Save as a song file: title. It makes a new audio file with the effects, speed and pitch as heard now.
   ///
   /// In en, this message translates to:
@@ -15031,6 +15049,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open EQ & FX'**
   String get songFileOpenEffects;
+
+  /// A file size below 10 MB, with one decimal: “3.1 MB”.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} MB'**
+  String songFileMegabytes(String amount);
+
+  /// Sheet Save as a song file: the folder button on Android 9 and older, before a folder is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder'**
+  String get songFileChooseFolder;
+
+  /// Under songFileChooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone, choose a folder before saving.'**
+  String get songFileChooseFolderNote;
+
+  /// Sheet Save as a song file: why Save can’t be tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Another song is being saved. You can save this one when it’s done.'**
+  String get songFileOtherSave;
+
+  /// Sheet Save as a song file: why Save can’t be tapped. type is the file’s ending in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'This song is a {type} file, so it can’t be saved.'**
+  String songFileKindNotSupported(String type);
+
+  /// Sheet Save as a song file: why Save can’t be tapped, for a song whose type can be saved but whose sound can’t.
+  ///
+  /// In en, this message translates to:
+  /// **'This song can’t be saved as a new file.'**
+  String get songFileSongNotSupported;
+
+  /// Sheet Save as a song file: under the name.
+  ///
+  /// In en, this message translates to:
+  /// **'File names can’t start with a dot.'**
+  String get songFileNameHidden;
+
+  /// Sheet Save as a song file: under a name with few enough characters that take too much space.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is too long for a file. Make it shorter.'**
+  String get songFileNameTooManyBytes;
+
+  /// Under songFileNoRoomTitle, when the phone doesn’t say how much is free.
+  ///
+  /// In en, this message translates to:
+  /// **'There isn’t enough free room for the file. Free some room, then try again.'**
+  String get songFileNoRoomLeft;
+
+  /// Under songFileFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu can’t use that folder any more, so nothing was saved. Tap Try again, then save in {folder} or choose another folder.'**
+  String songFileFolderGone(String folder);
+
+  /// Under songFileFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” can’t be read. Check that its file is still on your phone.'**
+  String songFileSongUnreadable(String title);
+
+  /// Under songFileFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The new file would be too large for this storage. Choose a folder on another storage.'**
+  String get songFileTooLarge;
+
+  /// Under songFileSavedName, when Suzu was closed while saving.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s {size}. You can find it in the folder you chose.'**
+  String songFileSavedFolderUnknown(String size);
+
+  /// EQ & FX: under songFileTitle on the dashed row.
+  ///
+  /// In en, this message translates to:
+  /// **'A new file with this sound. The song stays as it is.'**
+  String get songFileRowNote;
+
+  /// EQ & FX: under songFileTitle while nothing is set; the row is faded.
+  ///
+  /// In en, this message translates to:
+  /// **'Set an effect, a speed or a pitch first.'**
+  String get songFileRowNothingSet;
+
+  /// EQ & FX: under songFileTitle while the effects are switched off; the row is faded.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects are off. Switch them on first.'**
+  String get songFileRowEffectsOff;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

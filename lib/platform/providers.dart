@@ -140,6 +140,10 @@ final songFileServiceProvider = Provider<SongFileService>(
   (ref) => throw UnimplementedError('songFileServiceProvider has no phone service yet'),
 );
 
+/// Whether the phone's side of [songFileServiceProvider] is there. The one switch for "Save as a song
+/// file": while it is false, no way in shows. Set it to true together with the service.
+final isSongFileServiceReadyProvider = Provider<bool>((ref) => false);
+
 final screenAwakeServiceProvider = Provider<ScreenAwakeService>(
   (ref) => const WakelockScreenAwakeService(),
 );
