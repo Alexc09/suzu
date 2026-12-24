@@ -93,8 +93,9 @@ class SkipSilencePlaybackTest {
     /** [bits] 16: the sound goes through the silence step as 16-bit, 24: as float. */
     private fun play(vararg songs: List<Part>, speed: Float = 1f, secondRate: Int = RATE, bits: Int = 16) {
         val files = songs.mapIndexed { i, parts -> wavFile("$i.wav", parts, if (i == 1) secondRate else RATE, bits) }
-        player.setMediaItems(files.map { MediaItem.fromUri(Uri.fromFile(it)) })
+        // First: a player that has ended begins with new songs at once, and what it has worked through keeps the old speed.
         player.playbackParameters = PlaybackParameters(speed)
+        player.setMediaItems(files.map { MediaItem.fromUri(Uri.fromFile(it)) })
         player.prepare()
         player.play()
     }
