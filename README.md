@@ -49,6 +49,13 @@ each named Calm or Energetic, often with a style its songs share. When a tag is 
 
 <img src="docs/images/ai.webp" alt="Song info with a song's style, voice, language, tempo, key, mood and instruments, each with a Wrong? button. Next to it, More like this with five similar songs, and the page with all sound mixes.">
 
+## Your music as a little town.
+
+The music map turns your library into a town. Each neighbourhood is one of your own styles, such as Trance or J-pop, so
+everyone's town looks different. Step into one and its songs float around as covers: tap one to play it, followed by songs
+that sound like it. Or draw a line with your finger from one neighbourhood to another, and Suzu plays you a walk along the
+way. Like the walk? Save it as a playlist.
+
 ## Dresses for the song.
 
 The colours follow the cover of the song that is playing. Or not. Select from multiple themes, including light, dark,
@@ -71,7 +78,8 @@ Want to play a song but don't know its chords? See the chords as the song plays,
 When a song keeps repeating the same few chords, Suzu shows them as numbers that work in any key, with a name when it is a
 well-known one, such as "1-5-6-4 · Axis progression". It shows under the seek bar and in "Song info". Suzu
 knows 27 by name, from pop, jazz, blues, gospel and Japanese pop, and 13 more common pop loops. You can add your own by
-typing its numbers, such as "1-3-7-4", and giving it a name. Filter songs and build smart playlists by any of them,
+typing its numbers, such as "1-3-7-4", and giving it a name. Marks on a line show where in the song a progression plays:
+tap one to jump there. Filter songs and build smart playlists by any of them,
 among the songs whose chords have been worked out.
 
 Suzu tidies the beats so a song that keeps one tempo gets one even tempo, and the chord box and the karaoke lyrics run on
@@ -116,6 +124,9 @@ levelling does to it.
 The "EQ & FX" sheet has eleven effects: Reverb (Small room, Stage or Hall), Delay in time with the beat, Chorus, Flanger, Lower the vocals, Stereo width, Lo-fi, Compressor, 8D, Filter and Phaser. Tap a tile to turn it on and drag it sideways for how much; each effect also has its own settings. Ready-made sounds set several at once: Slowed + reverb, Nightcore, Vaporwave, Lo-fi, Old radio, Dreamy, Cathedral and Sing along. The effects run in the app's own sound engine on your phone, built on [DaisySP](https://github.com/electro-smith/DaisySP) and [CloudSeedCore](https://github.com/GhostNoteAudio/CloudSeedCore)'s reverb (both MIT), with no added delay.
 
 The same sheet sets speed and pitch. Save what you have set as your own sound, then change it, rename it or delete it whenever you like.
+
+Want your slowed version outside Suzu too? "Save as a song file" makes a new file with your effects, speed and pitch in it,
+and your equalizer if you like. It works for MP3, FLAC and WAV songs, and the original song stays as it is.
 
 <img src="docs/images/effects.webp" alt="EQ & FX sheet with effect tiles and a ready-made sound picked, and one effect's settings with their sliders.">
 
@@ -257,6 +268,7 @@ Some parts have their own licence:
 - **The [DaisySP](https://github.com/electro-smith/DaisySP) effects code** in `android/app/src/main/cpp/effects`: MIT.
 - **The [CloudSeedCore](https://github.com/GhostNoteAudio/CloudSeedCore) reverb code** in `android/app/src/main/cpp/effects`: MIT.
 - **The [AutoEq](https://github.com/jaakkopasanen/AutoEq) headphone corrections**: MIT.
+- **The [LAME](https://lame.sourceforge.io) MP3 encoder**: LGPL-2.0-or-later. It makes the MP3 files of "Save as a song file".
 
 Suzu lists all its libraries and their licences under Settings › About and credits.
 
