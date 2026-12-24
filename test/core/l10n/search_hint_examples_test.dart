@@ -14,8 +14,13 @@ void main() {
 
   test('no "like …" example in the English wording is cut to 1 or 2 letters', () {
     final arb = jsonDecode(File('lib/core/l10n/app_en.arb').readAsStringSync()) as Map;
-    // "like a live record" is a whole phrase, not a cut example: the articles are skipped.
-    final cutExample = RegExp(r'like (?!(?:a|an) \p{L})\p{L}{1,2}(?=[}.,!?\s]|$)', unicode: true);
+    // "like a live record" and "sound like it" are whole phrases, not cut examples.
+    final cutExample = RegExp(
+      r'like (?!(?:a|an) \p{L}|it(?!\p{L}))\p{L}{1,2}(?=[}.,!?\s]|$)',
+      unicode: true,
+    );
+    expect(cutExample.hasMatch('Type a style, like K'), isTrue);
+    expect(cutExample.hasMatch('Songs that sound like it'), isFalse);
     final cut = [
       for (final MapEntry(:key, :value) in arb.entries)
         if (!(key as String).startsWith('@') && value is String && cutExample.hasMatch(value))
