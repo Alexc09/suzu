@@ -266,6 +266,7 @@ class _SelectableSongRowState extends ConsumerState<_SelectableSongRow> {
       },
     );
     return Semantics(
+      enabled: selection == null ? null : true,
       checked: selection,
       child: RawGestureDetector(
         gestures: {

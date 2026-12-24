@@ -136,6 +136,7 @@ class _SimilarRow extends ConsumerWidget {
     // Unticked rows fade to 55% (design `.sty-cand[aria-checked="false"]`).
     final fade = isTicked ? 1.0 : _untickedOpacity;
     return Semantics(
+      enabled: true,
       checked: isTicked,
       child: InkWell(
         onTap: onToggle,

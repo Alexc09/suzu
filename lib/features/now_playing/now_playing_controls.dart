@@ -368,6 +368,7 @@ class _ShuffleButton extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      enabled: true,
       toggled: isOn,
       label: l10n.shuffleButtonTooltip(shuffleKindName(l10n, kind)),
       onTapHint: switch (kind) {

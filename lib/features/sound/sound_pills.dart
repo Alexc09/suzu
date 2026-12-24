@@ -98,6 +98,7 @@ class SoundAutoToggle extends StatelessWidget {
     final colors = context.colors;
     final foreground = isOn ? colors.onSecondaryContainer : colors.onSurface;
     return Semantics(
+      enabled: true,
       toggled: isOn,
       button: true,
       child: _ChipFrame(

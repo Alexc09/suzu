@@ -157,6 +157,7 @@ class _PickerRow extends ConsumerWidget {
       if (state.isHidden(key)) l10n.stylesHiddenByYou,
     ];
     return Semantics(
+      enabled: true,
       toggled: isPinned,
       child: OptionRow(
         mark: Icon(

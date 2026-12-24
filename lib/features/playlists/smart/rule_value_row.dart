@@ -32,6 +32,7 @@ class RuleValueRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Semantics(
+      enabled: isRadio ? null : true,
       checked: isRadio ? null : isPicked,
       selected: isRadio ? isPicked : null,
       inMutuallyExclusiveGroup: isRadio ? true : null,
