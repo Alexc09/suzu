@@ -1,4 +1,8 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
@@ -143,6 +147,19 @@ class VisitedMap {
   Future<void> back() async {
     await _page.currentState!.maybePop();
     await tester.pump();
+  }
+
+  Future<void> savePicture(String path) async {
+    final page = tester.renderObject<RenderRepaintBoundary>(
+      find.ancestor(of: find.byType(MaterialApp), matching: find.byType(RepaintBoundary)).first,
+    );
+    await tester.runAsync(() async {
+      final image = await page.toImage(pixelRatio: 3);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File(path)
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync(png!.buffer.asUint8List());
+    });
   }
 
   String name(MapKind kind) => mapKindName(mapL10n, kind);

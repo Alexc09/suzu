@@ -33,6 +33,7 @@ class TownView extends StatefulWidget {
     required this.onVisit,
     this.visited,
     this.near = kAlwaysDismissedAnimation,
+    this.visitedKey,
   });
 
   final MusicMap map;
@@ -48,6 +49,9 @@ class TownView extends StatefulWidget {
   /// middle and fills the box.
   final MapKind? visited;
   final Animation<double> near;
+
+  /// On the button of [visited], to send a screen reader back there.
+  final Key? visitedKey;
 
   @override
   State<TownView> createState() => _TownViewState();
@@ -189,6 +193,7 @@ class _TownViewState extends State<TownView> {
                     Positioned.fromRect(
                       rect: area,
                       child: Semantics(
+                        key: text.kind == widget.visited ? widget.visitedKey : null,
                         container: true,
                         button: true,
                         sortKey: OrdinalSortKey(place.toDouble()),

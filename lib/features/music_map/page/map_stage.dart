@@ -1,6 +1,7 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_motion.dart';
@@ -63,11 +64,18 @@ class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin
   late final MapGlide _glide = MapGlide(this)..onArrived(_onArrived);
   final ScrollController _scroll = ScrollController();
 
+  /// Where a screen reader goes: the open neighbourhood's sign, and its button in the town.
+  final GlobalKey _sign = GlobalKey();
+  final GlobalKey _townButton = GlobalKey();
+
   /// How far the town was scrolled when a neighbourhood opened.
   double _townOffset = 0;
 
   /// The neighbourhood that is open, or still going out while [_isOpen] is false.
   MapKind? _kind;
+
+  /// The one opened last, also after it has gone out.
+  MapKind? _visited;
   bool _isOpen = false;
 
   /// Its songs; the last number while it goes out because it has none left.
@@ -108,10 +116,12 @@ class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin
       if (_kind == null) _townOffset = _scroll.offset;
       _glide.open(isOther: kind != _kind, jumps: AppMotion.isReduced(context));
       _kind = kind;
+      _visited = kind;
       _isOpen = true;
       _songCount = widget.map.songIdsOf(kind).length;
     });
     _scrollTo(0);
+    _afterFrame(() => _readFrom(_sign));
   }
 
   void _close() {
@@ -124,15 +134,28 @@ class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin
     _glide.close(jumps: jumps);
     if (jumps) _kind = null;
     _scrollTo(_townOffset);
+    _afterFrame(() {
+      final words = AppLocalizations.of(context).mapBackInTown;
+      SemanticsService.sendAnnouncement(View.of(context), words, Directionality.of(context));
+      _readFrom(_townButton);
+    });
   }
 
   void _onArrived() {
     if (!_isOpen && _kind != null) setState(() => _kind = null);
   }
 
-  /// After the next layout, which can change how far the page scrolls.
-  void _scrollTo(double wanted) => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!mounted || !_scroll.hasClients) return;
+  /// Once the parts are in their new places.
+  void _afterFrame(VoidCallback call) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) call();
+  });
+
+  /// Sends a screen reader to [part]; nothing when it is gone.
+  void _readFrom(GlobalKey part) =>
+      part.currentContext?.findRenderObject()?.sendSemanticsEvent(const FocusSemanticEvent());
+
+  void _scrollTo(double wanted) => _afterFrame(() {
+    if (!_scroll.hasClients) return;
     final offset = wanted.clamp(0.0, _scroll.position.maxScrollExtent);
     if (offset == _scroll.offset) return;
     if (AppMotion.isReduced(context)) return _scroll.jumpTo(offset);
@@ -179,7 +202,8 @@ class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin
                         : l10n.mapTownLabel(songs),
                     time: movingTime,
                     onVisit: _open,
-                    visited: kind,
+                    visited: _visited,
+                    visitedKey: _townButton,
                     near: _glide.near,
                   ),
                 ),
@@ -190,6 +214,7 @@ class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin
                         isInUse: isOpen,
                         child: MapInside(
                           key: ValueKey(kind),
+                          signKey: _sign,
                           kind: kind,
                           songCount: _songCount,
                           onSongTap: _forKind(kind, widget.onPlaySong),

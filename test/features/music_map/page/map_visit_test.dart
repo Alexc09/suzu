@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
@@ -15,6 +17,9 @@ import 'package:music_player/features/music_map/town/town_signs.dart';
 import '../../../core/ui_test_kit.dart';
 import '../town/town_test_kit.dart';
 import 'map_visit_kit.dart';
+
+/// Give a folder to look at the pictures: `--dart-define=MAP_PICTURES=<folder>`.
+const _pictureFolder = String.fromEnvironment('MAP_PICTURES');
 
 final _inside = find.byType(InsideView);
 final _town = find.byType(TownView, skipOffstage: false);
@@ -331,4 +336,141 @@ void main() {
       expect(opacityOf(tester, _town), 1);
     });
   });
+
+  testWidgets('a neighbourhood that loses its last song closes by itself', (tester) async {
+    final page = VisitedMap(tester, madeUpMap(const [40, 30, 20]));
+    await page.show(disableAnimations: false);
+    await tester.tapAt(_patch(tester, MapKind.filmAndGame));
+    await page.settle();
+    await page.change(madeUpMap(const [40, 30]));
+    expect(_inside, findsOneWidget, reason: 'it glides out');
+    expect(find.byType(RoundButton), findsWidgets, reason: 'with its last songs');
+    expect(find.textContaining(RegExp('^${mapL10n.mapSongs(0)}')), findsNothing);
+    expect(find.text(mapL10n.mapTapHint).hitTestable(), findsOneWidget);
+    await page.settle();
+    expectTown();
+    expect(_scene(tester).neighbourhoods, hasLength(2));
+    expect(tester.takeException(), isNull);
+
+    await page.show();
+    await tester.tapAt(_patch(tester, MapKind.calmPiano));
+    await page.settle();
+    await page.change(madeUpMap(const [0, 30]));
+    expectTown();
+  });
+
+  testWidgets('turning the phone keeps it open, with everything beside each other', (tester) async {
+    final page = await opened(tester);
+    void expectApart(Size size) {
+      final inside = tester.getRect(_inside);
+      final bar = tester.getRect(find.byType(MapInsideBar));
+      expect(inside.overlaps(bar), isFalse);
+      expect((Offset.zero & size).contains(inside.topLeft), isTrue);
+      expect(bar.right, lessThanOrEqualTo(size.width));
+    }
+
+    for (final size in const [Size(800, 360), Size(411, 800)]) {
+      page.turn(size);
+      await page.settle();
+      expect(tester.widget<MapInsideBar>(find.byType(MapInsideBar)).kind, MapKind.calmPiano);
+      expectApart(size);
+      expect(tester.takeException(), isNull);
+    }
+    await page.back();
+    await page.settle();
+    expectTown();
+  });
+
+  for (final (name, size, scale) in [
+    ('360x640 at 200%', const Size(360, 640), 2.0),
+    ('800x360', const Size(800, 360), 1.0),
+    ('800x360 at 200%', const Size(800, 360), 2.0),
+  ]) {
+    testWidgets('$name: it opens at its top, all of it can be reached, and the town comes back '
+        'where it was', (tester) async {
+      final page = VisitedMap(tester, madeUpMap(madeUpCounts, notYet: 423));
+      await page.show(size: size, textScale: scale);
+      ScrollPosition position() => Scrollable.of(tester.element(_town)).position;
+      position().jumpTo(60);
+      await tester.pump();
+      final near = _scene(tester).neighbourhoods.firstWhere((n) {
+        final y = _patch(tester, n.kind).dy;
+        return y > 100 && y < size.height - shellBars;
+      }).kind;
+      await tester.tapAt(_patch(tester, near));
+      await page.settle();
+      expect(_inside, findsOneWidget);
+      // Another neighbourhood's sign may hang over that patch.
+      final kind = tester.widget<MapInsideBar>(find.byType(MapInsideBar)).kind;
+      expect(position().pixels, 0);
+      expect(tester.getRect(_inside).overlaps(tester.getRect(find.byType(MapInsideBar))), isFalse);
+      position().jumpTo(position().maxScrollExtent);
+      await tester.pump();
+      final play = find.text(mapL10n.mapListPlayKind(page.name(kind)));
+      expect(tester.getRect(play).bottom, lessThanOrEqualTo(size.height - shellBars));
+      expect(tester.renderObject<RenderParagraph>(play).didExceedMaxLines, isFalse);
+      await tester.tap(play);
+      expect(page.taps, ['play ${kind.name}']);
+      await page.back();
+      await page.settle();
+      expect(_inside, findsNothing);
+      expect(position().pixels, 60);
+    });
+  }
+
+  testWidgets('a screen reader is sent to the sign, and back to the button in the town', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final sent = <(String, Object?)>[];
+    tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+      SystemChannels.accessibility,
+      (message) async {
+        final event = message! as Map;
+        if (event['type'] == 'focus') sent.add(('focus', event['nodeId']));
+        if (event['type'] == 'announce') sent.add(('announce', (event['data'] as Map)['message']));
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+        SystemChannels.accessibility,
+        null,
+      ),
+    );
+    final page = await shown(tester, glides: true);
+    final songs = mapL10n.mapSongs(madeUpCounts[0]);
+    final name = page.name(MapKind.calmPiano);
+    final sign = find.semantics.byLabel(mapL10n.mapInsideLabel(name, songs));
+    final button = find.semantics.byLabel(mapL10n.mapVisitLabel(name, songs));
+    await tester.tapAt(_patch(tester, MapKind.calmPiano));
+    await tester.pump();
+    expect(sent, [('focus', sign.evaluate().single.id)]);
+    expect(button, findsNothing, reason: 'the town is not read out while it is behind');
+
+    sent.clear();
+    await page.back();
+    expect(sent, [('announce', mapL10n.mapBackInTown), ('focus', button.evaluate().single.id)]);
+    expect(sign, findsNothing, reason: 'nor the inside while it goes out');
+    await page.settle();
+    handle.dispose();
+  });
+
+  for (final (name, size, brightness) in const [
+    ('light', Size(411, 800), Brightness.light),
+    ('dark', Size(411, 800), Brightness.dark),
+    ('800x360', Size(800, 360), Brightness.light),
+  ]) {
+    testWidgets('picture: $name', (tester) async {
+      final page = VisitedMap(tester, madeUpMap(madeUpCounts, notYet: 423));
+      await page.show(size: size, brightness: brightness, disableAnimations: false, playing: 2);
+      await tester.tapAt(_patch(tester, MapKind.calmPiano));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 260));
+      await page.savePicture('$_pictureFolder/visit-$name-on-the-way.png');
+      await page.settle(const Duration(seconds: 3));
+      await page.savePicture('$_pictureFolder/visit-$name.png');
+      expect(_inside, findsOneWidget);
+    }, skip: _pictureFolder.isEmpty);
+  }
 }
