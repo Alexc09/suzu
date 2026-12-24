@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +20,7 @@ import 'package:music_player/platform/fake_backup_folder_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/providers.dart';
 
-import '../data/backup/backup_test_kit.dart' show fullResult, seedPlaylist;
+import '../data/backup/backup_test_kit.dart' show fullResult, seedPlaylist, temporaryFolderOfTest;
 import '../data/test_kit.dart';
 
 const _folderUri = 'content://tree/primary%3AMusic%2FBackups';
@@ -33,6 +35,7 @@ class _Phone {
       });
 
   final AppDatabase db = inMemoryDatabase();
+  final Directory temporaryFolder = temporaryFolderOfTest();
   final InMemorySettingsStore store;
   final FakeBackupFolderService folder = FakeBackupFolderService();
   final core.FixedClock clock = core.FixedClock(DateTime(2026, 12, 6, 9, 30));
@@ -45,6 +48,7 @@ class _Phone {
     soundServiceProvider.overrideWithValue(FakeSoundService()),
     core.clockProvider.overrideWithValue(clock),
     backupBackgroundRunnerProvider.overrideWithValue(<R>(work) async => await work()),
+    backupTemporaryFolderProvider.overrideWithValue(() async => temporaryFolder),
     automaticBackupScheduleProvider.overrideWithValue(({required bool isOn}) async {
       schedules.add(isOn);
     }),

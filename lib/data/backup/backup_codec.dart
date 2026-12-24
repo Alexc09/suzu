@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import '../chords/own_progression.dart';
 import '../logic/song_sort.dart';
 import '../database/enums.dart';
@@ -134,6 +137,9 @@ BackupDocument backupFromJson(Object? json, {BackupAnalysis? analysis, BackupCho
     throw BackupFileException(BackupFileProblem.damaged, e.message);
   }
 }
+
+/// Ends `analysis.json` and `chords.json` after their songs, which are written in steps.
+final Uint8List backupSongListEnd = utf8.encode(']}');
 
 Map<String, Object?> backupSongKeyToJson(BackupSongKey song) => {
   'path': song.path,

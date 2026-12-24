@@ -27,12 +27,8 @@ class BackupFolder {
   Future<String> _treeUri() async =>
       (await chosen())?.treeUri ?? (throw const BackupFolderNotChosenException());
 
-  /// Saves [bytes] as [fileName], replacing a file of that name. Returns the name it was saved
-  /// under.
-  Future<String> writeFile(String fileName, Uint8List bytes) async =>
-      _files.writeFile(await _treeUri(), fileName, bytes);
-
-  /// As [writeFile], with the bytes of the app's own file at [sourcePath].
+  /// Saves the app's own file at [sourcePath] as [fileName], replacing a file of that name. Returns
+  /// the name it was saved under.
   Future<String> writeFileFrom(String fileName, String sourcePath) async =>
       _files.writeFileFrom(await _treeUri(), fileName, sourcePath);
 

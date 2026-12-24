@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
@@ -14,7 +15,6 @@ import 'package:music_player/data/backup/backup_document.dart';
 import 'package:music_player/data/chords/own_progression.dart';
 import 'package:music_player/data/backup/backup_file_exception.dart';
 import 'package:music_player/data/backup/backup_providers.dart';
-import 'package:music_player/data/backup/backup_zip.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/lyrics/lyrics_settings.dart';
@@ -45,7 +45,8 @@ import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 
 import '../../../core/ui_test_kit.dart';
-import '../../../data/backup/backup_test_kit.dart' show fullResult, seedPlaylist;
+import '../../../data/backup/backup_test_kit.dart'
+    show encodeBackupZip, fullResult, seedPlaylist, temporaryFolderOfTest;
 import '../../../data/backup/chords_backup_test.dart' show chordsRow;
 import '../../../data/test_kit.dart';
 import '../../analysis_fakes.dart';
@@ -83,6 +84,10 @@ class _Phone {
   );
   final _FakeBackupFilePicker picker = _FakeBackupFilePicker();
   final FakeSoundService sound = FakeSoundService();
+  final Directory temporaryFolder = temporaryFolderOfTest();
+
+  /// Thrown when a backup asks for [temporaryFolder].
+  FileSystemException? temporaryFolderFailure;
   final FakeAnalysis analysis = FakeAnalysis();
   final core.FixedClock clock = core.FixedClock(DateTime(2026, 12, 6, 9, 30));
 
@@ -96,6 +101,9 @@ class _Phone {
     core.clockProvider.overrideWithValue(clock),
     ...analysis.overrides,
     backupBackgroundRunnerProvider.overrideWithValue(<R>(work) async => await work()),
+    backupTemporaryFolderProvider.overrideWithValue(
+      () async => temporaryFolderFailure == null ? temporaryFolder : throw temporaryFolderFailure!,
+    ),
   ];
 
   static const Map<String, Object?> withFolder = {
@@ -424,6 +432,31 @@ void main() {
       expect(find.text('The last backup failed'), findsOneWidget);
       expect(find.text('Can’t save here'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
+    });
+
+    testWidgets('Back up now on a phone that is full says that the backup failed', (tester) async {
+      await seedPlaylist(phone.db, 'Road trip', []);
+      await show(tester, const BackupPage());
+      // The temporary files of a backup can't be written, as on a full phone.
+      phone.temporaryFolderFailure = const FileSystemException(
+        'writeFrom failed',
+        'backup.json',
+        OSError('No space left on device', 28),
+      );
+      await tester.tap(find.text('Back up now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Couldn’t back up. The app can’t save to Backups.'), findsOneWidget);
+      expect(find.text('The last backup failed'), findsOneWidget);
+      expect(phone.folder.filesByFolder[_folderUri], anyOf(isNull, isEmpty));
+      expect(phone.store.saved[BackupSettingsStore.lastFailedAtKey], isNotNull);
+
+      phone.temporaryFolderFailure = null;
+      ScaffoldMessenger.of(tester.element(find.byType(BackupPage))).clearSnackBars();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Backed up to Backups/backup-2026-12-06-0930.zip'), findsOneWidget);
+      expect(find.text('The last backup failed'), findsNothing);
     });
 
     testWidgets('Backup page: the failed card’s Choose folder button is red, 44 high', (

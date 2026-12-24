@@ -5,8 +5,6 @@ import 'package:archive/archive.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/data/backup/backup_analysis.dart';
-import 'package:music_player/data/backup/backup_chords.dart';
 import 'package:music_player/data/backup/backup_content.dart';
 import 'package:music_player/data/backup/backup_file_names.dart';
 import 'package:music_player/data/backup/backup_codec.dart';
@@ -635,7 +633,7 @@ void main() {
       );
       expect(holdsUserData(empty), isFalse);
       expect(
-        holdsUserData(empty, analysis: const BackupAnalysis([]), chords: const BackupChords([])),
+        holdsUserData(empty, hasAnalysis: false, hasChords: false),
         isFalse,
       );
       final oneOfEach = <String, BackupDocument>{
@@ -704,18 +702,12 @@ void main() {
         expect(holdsUserData(value), isTrue, reason: key);
       }
       expect(
-        holdsUserData(
-          empty,
-          analysis: BackupAnalysis([BackupSongAnalysis(song: song, result: fullResult(1))]),
-        ),
+        holdsUserData(empty, hasAnalysis: true),
         isTrue,
         reason: 'song analysis',
       );
       expect(
-        holdsUserData(
-          empty,
-          chords: BackupChords([BackupSongChords(song: song, results: const [])]),
-        ),
+        holdsUserData(empty, hasChords: true),
         isTrue,
         reason: 'saved chords',
       );

@@ -1,9 +1,12 @@
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:path/path.dart' as p;
 
 import '../clock.dart';
+import '../../platform/backup_folder_service.dart';
 import '../../platform/sound_service.dart';
 import '../config/tuning.dart';
 import '../database/app_database.dart';
@@ -21,6 +24,7 @@ import 'backup_chords.dart';
 import 'backup_content.dart';
 import 'backup_document.dart';
 import 'backup_file_names.dart';
+import 'backup_file_writer.dart';
 import 'backup_folder.dart';
 import 'backup_restore_plan.dart';
 import 'backup_song_matcher.dart';
@@ -110,6 +114,7 @@ class BackupService {
     required this._tuning,
     required this._isPerPhoneSetting,
     required this._sound,
+    required this._temporaryFolder,
     this._appVersion,
     this.runInBackground = Isolate.run,
   });
@@ -125,6 +130,9 @@ class BackupService {
   /// The sound engine's per-output settings live in Kotlin, not in the settings file.
   final SoundService _sound;
   final String? _appVersion;
+
+  /// Where a backup file is put together (Android's cache folder of the app).
+  final Future<Directory> Function() _temporaryFolder;
 
   /// Zipping, unzipping and matching run away from the UI thread; tests may run them in place.
   final BackgroundRunner runInBackground;
@@ -152,23 +160,18 @@ class BackupService {
   /// `BackupFolderException`.
   Future<BackupAttempt> backUpNow() async {
     if (await _folder.chosen() == null) throw const BackupFolderNotChosenException();
-    final document = await snapshot();
-    final encoded = await _encodeUserData(document);
-    if (encoded == null) {
-      await _noteNoFileNeeded();
-      return const BackupSkipped(BackupSkipReason.nothingToBackUp);
+    final attempt = await _saveUserData(await snapshot());
+    switch (attempt) {
+      case BackupWritten(:final saved):
+        final settings = await _store.read();
+        await _store.save(
+          settings.copyWith(lastBackupAt: () => saved.madeAt, lastFailedAt: () => null),
+        );
+      case BackupSkipped(:final reason):
+        // Unchanged: the folder was just listed and holds all of it, so an earlier failure is over.
+        await _noteNoFileNeeded(isFailureOver: reason == BackupSkipReason.unchanged);
     }
-    if (await _isSavedAlready(encoded.fingerprint)) {
-      // The folder was just listed and holds all of it, so an earlier failure is over.
-      await _noteNoFileNeeded(isFailureOver: true);
-      return const BackupSkipped(BackupSkipReason.unchanged);
-    }
-    final saved = await _save(document.createdAt, encoded);
-    final settings = await _store.read();
-    await _store.save(
-      settings.copyWith(lastBackupAt: () => saved.madeAt, lastFailedAt: () => null),
-    );
-    return BackupWritten(saved);
+    return attempt;
   }
 
   Future<void> _noteNoFileNeeded({bool isFailureOver = false}) async {
@@ -189,37 +192,115 @@ class BackupService {
     return (await _folder.listFiles()).any((file) => file.name == last.fileName);
   }
 
-  /// The backup file of [document] with the AI results and saved chords, or null when it would
-  /// hold nothing of the user's.
-  Future<EncodedBackup?> _encodeUserData(BackupDocument document) async {
-    final maxBytes = _tuning.maxAnalysisBytes;
-    final analysis = await _db.readBackupAnalysis(maxSongs: maxBytes ~/ embeddingBytes);
-    final maxChordsBytes = _tuning.maxChordsBytes;
-    final chords = await _db.readBackupChords(maxBytes: maxChordsBytes);
-    if (!holdsUserData(document, analysis: analysis, chords: chords)) return null;
-    return runInBackground(
-      () => encodeBackup(
-        document,
-        analysis: analysis,
-        maxAnalysisBytes: maxBytes,
-        chords: chords,
-        maxChordsBytes: maxChordsBytes,
-      ),
+  /// Saves [document] with the AI results and saved chords in the folder, if a file is needed. The
+  /// file is put together in a temporary folder, which is gone afterwards.
+  Future<BackupAttempt> _saveUserData(
+    BackupDocument document, {
+    bool isBeforeRestore = false,
+  }) async {
+    await deleteLeftovers();
+    final folder = await _orWriteFailed(
+      () async => (await _temporaryFolder()).createTempSync(_ownTemporaryPrefix),
     );
+    try {
+      final writer = BackupFileWriter(folder, runInBackground);
+      if (!await _orWriteFailed(() => _writeUserData(document, writer))) {
+        return const BackupSkipped(BackupSkipReason.nothingToBackUp);
+      }
+      final fingerprint = await _orWriteFailed(writer.fingerprint);
+      if (await _isSavedAlready(fingerprint)) {
+        return const BackupSkipped(BackupSkipReason.unchanged);
+      }
+      final zip = await _orWriteFailed(() => writer.zip(modified: document.createdAt));
+      return BackupWritten(
+        await _save(
+          document.createdAt,
+          zip,
+          fingerprint: fingerprint,
+          isBeforeRestore: isBeforeRestore,
+        ),
+      );
+    } finally {
+      await _deleteFolders([folder.path]);
+    }
   }
+
+  /// False when a backup would hold nothing of the user's.
+  Future<bool> _writeUserData(BackupDocument document, BackupFileWriter writer) async {
+    final maxAnalysisBytes = _tuning.maxAnalysisBytes;
+    final hasAnalysis = await writer.addAnalysis(
+      _db.readBackupAnalysis(maxSongs: maxAnalysisBytes ~/ embeddingBytes),
+      maxBytes: maxAnalysisBytes,
+    );
+    final maxChordsBytes = _tuning.maxChordsBytes;
+    final hasChords = await writer.addChords(
+      _db.readBackupChords(maxBytes: maxChordsBytes),
+      maxBytes: maxChordsBytes,
+    );
+    if (!holdsUserData(document, hasAnalysis: hasAnalysis, hasChords: hasChords)) return false;
+    await writer.addDocument(document);
+    return true;
+  }
+
+  /// A temporary file that can't be written (the phone is full) is a backup that failed, as a file
+  /// in the folder that can't be written.
+  static Future<T> _orWriteFailed<T>(Future<T> Function() work) async {
+    try {
+      return await work();
+    } on FileSystemException catch (error) {
+      throw BackupFolderException(BackupFolderFailure.writeFailed, 'Temporary file: $error');
+    }
+  }
+
+  static const String _temporaryPrefix = 'library-backup-';
+
+  /// Names this process, so that [deleteLeftovers] knows a backup that is still being made, by the
+  /// screen's engine or by the background job's.
+  static final String _ownTemporaryPrefix = '$_temporaryPrefix$pid-';
+
+  /// Deletes the temporary folders of backups that Android ended in the middle.
+  Future<void> deleteLeftovers() async {
+    try {
+      await _deleteFolders([
+        for (final entry in (await _temporaryFolder()).listSync())
+          if (entry is Directory)
+            if (p.basename(entry.path) case final name
+                when name.startsWith(_temporaryPrefix) && !name.startsWith(_ownTemporaryPrefix))
+              entry.path,
+      ]);
+    } on Exception catch (error) {
+      debugPrint('Backup: could not look for old temporary files: $error');
+    }
+  }
+
+  /// What can't be deleted only takes room, and is tried again at the next start.
+  Future<void> _deleteFolders(List<String> paths) async {
+    if (paths.isEmpty) return;
+    try {
+      await _deleteInBackground(runInBackground, paths);
+    } on FileSystemException catch (error) {
+      debugPrint('Backup: could not delete the temporary files: $error');
+    }
+  }
+
+  static Future<void> _deleteInBackground(BackgroundRunner run, List<String> paths) => run(() {
+    for (final path in paths) {
+      Directory(path).deleteSync(recursive: true);
+    }
+  });
 
   Future<SavedBackup> _save(
     DateTime madeAt,
-    EncodedBackup encoded, {
-    bool isBeforeRestore = false,
+    ({String path, int sizeBytes}) zip, {
+    required String fingerprint,
+    required bool isBeforeRestore,
   }) async {
-    final bytes = encoded.bytes;
     final taken = {for (final file in await _folder.listFiles()) file.name};
-    final name = await _folder.writeFile(
+    final name = await _folder.writeFileFrom(
       backupFileName(madeAt.toLocal(), takenNames: taken, isBeforeRestore: isBeforeRestore),
-      bytes,
+      zip.path,
     );
-    await _store.saveLastSaved((fingerprint: encoded.fingerprint, fileName: name));
+    await _store.saveLastSaved((fingerprint: fingerprint, fileName: name));
     // Not for a restore: the oldest backup may be the one being restored. The next backup tidies up.
     if (!isBeforeRestore) {
       final files = await _folder.listFiles();
@@ -227,7 +308,7 @@ class BackupService {
         await _folder.deleteFile(old);
       }
     }
-    return (fileName: name, sizeBytes: bytes.length, madeAt: madeAt);
+    return (fileName: name, sizeBytes: zip.sizeBytes, madeAt: madeAt);
   }
 
   /// Notes that a backup could not be saved (the "backup failed" state).
@@ -363,14 +444,11 @@ class BackupService {
   /// last backup the app saved holds the same and is still in the folder (that file is the copy).
   Future<void> _saveBeforeRestore(BackupDocument before) async {
     if (await _folder.chosen() == null) return;
-    final encoded = await _encodeUserData(before);
-    if (encoded == null) return;
     try {
-      if (await _isSavedAlready(encoded.fingerprint)) return;
-      await _save(before.createdAt, encoded, isBeforeRestore: true);
+      await _saveUserData(before, isBeforeRestore: true);
     } on Exception {
       // The copy in the folder is a second way back. Undo restore works from [before] in
-      // memory, so a folder that can't be written does not stop the restore.
+      // memory, so a full phone or a folder that can't be written does not stop the restore.
     }
   }
 
