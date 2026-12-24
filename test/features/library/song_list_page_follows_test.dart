@@ -52,7 +52,7 @@ void main() {
         playerServiceProvider.overrideWithValue(FakePlayerService()),
         librarySongActionsProvider.overrideWithValue(
           LibrarySongActions(
-            playSongs: (ids, {startIndex = 0, listName, source}) async =>
+            playSongs: (ids, {startIndex = 0, listName, source, listKey}) async =>
                 played.add('$listName $ids'),
           ),
         ),

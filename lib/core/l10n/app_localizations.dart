@@ -7394,6 +7394,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 song} other{{count} songs}} with {name}'**
   String shuffleSnackFromInstrument(int count, String name);
 
+  /// Shuffle snackbar: what a shuffle covers, the songs with a chord progression.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} with the chord progression “{name}”'**
+  String shuffleSnackFromProgression(int count, String name);
+
   /// No description provided for @shuffleSnackFromLibrary.
   ///
   /// In en, this message translates to:
@@ -14401,6 +14407,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The 3 is a minor chord.'**
   String get progressionsPageMinorThree;
+
+  /// Page with the songs of a chord progression, under its name: the numbers, or what tells it from another one, and how many songs.
+  ///
+  /// In en, this message translates to:
+  /// **'{detail} · {songs}'**
+  String progressionSongsLine(String detail, String songs);
+
+  /// Page with the songs of a chord progression, when no song has it any more.
+  ///
+  /// In en, this message translates to:
+  /// **'None of your songs has this chord progression'**
+  String get progressionSongsNone;
+
+  /// Page with the songs of one of the user's own chord progressions, when they deleted it while the page is open.
+  ///
+  /// In en, this message translates to:
+  /// **'You deleted this progression'**
+  String get progressionSongsDeleted;
+
+  /// Page with the songs of a chord progression, while the app has not worked it out for all songs. progressionWorkingOut or progressionFailed is under it.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs yet'**
+  String get progressionSongsNotYet;
 
   /// Title of the page where the user makes a chord progression.
   ///

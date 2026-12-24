@@ -64,6 +64,20 @@ String progressionLine(AppLocalizations l10n, String id, List<KnownProgression> 
   return name == null ? usual.numbers : l10n.chordProgressionLine(usual.numbers, name);
 }
 
+/// [progressionLine] in two parts, for the page of its songs: the name with the numbers under it, or, for a
+/// common loop, the numbers with what tells it from another one, if anything does.
+({String title, String? detail}) progressionHeading(
+  AppLocalizations l10n,
+  String id,
+  List<KnownProgression> all,
+) {
+  final numbers = _progressionOf(id, all)?.numbers;
+  final name = _nameOf(l10n, id, all);
+  return numbers == null || isCommonLoop(id, all)
+      ? (title: numbers ?? name!, detail: numbers == null ? null : name)
+      : (title: name!, detail: numbers);
+}
+
 /// [progressionLine] for the screen reader: "1, flat 7, 4, Mixolydian vamp".
 String spokenProgressionLine(AppLocalizations l10n, String id, List<KnownProgression> known) =>
     spokenProgression(

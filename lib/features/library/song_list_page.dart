@@ -97,6 +97,7 @@ class SongListView extends ConsumerWidget {
     required this.songIds,
     required this.listKey,
     required this.source,
+    this.sourceKey,
     this.kind,
     this.empty,
     this.onRetry,
@@ -115,6 +116,9 @@ class SongListView extends ConsumerWidget {
 
   /// What the shuffle snackbar calls this list.
   final ListSource source;
+
+  /// Which list of [source] it is, when its title can change; null: the title says it.
+  final String? sourceKey;
 
   /// Null: the list is not an album, an artist or a folder.
   final SongListKind? kind;
@@ -222,14 +226,20 @@ class SongListView extends ConsumerWidget {
                   ),
                 ),
               ShuffleSplitButton(
-                onShuffle: () =>
-                    actions.shuffleSongs(context, ids, listName: title, source: source),
+                onShuffle: () => actions.shuffleSongs(
+                  context,
+                  ids,
+                  listName: title,
+                  source: source,
+                  listKey: sourceKey,
+                ),
                 onOptions: () => actions.shuffleSongs(
                   context,
                   ids,
                   listName: title,
                   withOptions: true,
                   source: source,
+                  listKey: sourceKey,
                 ),
               ),
               PillButton(
@@ -237,7 +247,8 @@ class SongListView extends ConsumerWidget {
                 icon: AppIcons.playArrow,
                 isIconFilled: true,
                 isSoft: true,
-                onPressed: () => actions.playSongs(ids, listName: title, source: source),
+                onPressed: () =>
+                    actions.playSongs(ids, listName: title, source: source, listKey: sourceKey),
               ),
             ],
           ),
@@ -255,8 +266,13 @@ class SongListView extends ConsumerWidget {
             return Builder(
               builder: (rowContext) => LibrarySongRow(
                 song: song,
-                onTap: () =>
-                    actions.playSongs(ids, startIndex: index, listName: title, source: source),
+                onTap: () => actions.playSongs(
+                  ids,
+                  startIndex: index,
+                  listName: title,
+                  source: source,
+                  listKey: sourceKey,
+                ),
                 onMore: () => showLibrarySongMenu(rowContext, ref, song, from: kind),
               ),
             );

@@ -38,7 +38,9 @@ final progressionSongIdsProvider = Provider.autoDispose.family<AsyncValue<List<i
   final library = ref.watch(libraryProgressionsProvider);
   // Reading them again keeps the old ones: the list never blinks.
   if ((songsById.value, library.value) case (final byId?, final progressions?)) {
-    return AsyncData(titleOrder([for (final songId in progressions.songIdsWith(id)) ?byId[songId]]));
+    return AsyncData(
+      titleOrder([for (final songId in progressions.songIdsWith(id)) ?byId[songId]]),
+    );
   }
   for (final loaded in [songsById, library]) {
     if (loaded case AsyncError(:final error, :final stackTrace)) {

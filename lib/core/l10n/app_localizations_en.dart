@@ -5503,6 +5503,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String shuffleSnackFromProgression(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 with the chord progression “$name”';
+  }
+
+  @override
   String shuffleSnackFromLibrary(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10526,6 +10537,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get progressionsPageMinorThree => 'The 3 is a minor chord.';
+
+  @override
+  String progressionSongsLine(String detail, String songs) {
+    return '$detail · $songs';
+  }
+
+  @override
+  String get progressionSongsNone => 'None of your songs has this chord progression';
+
+  @override
+  String get progressionSongsDeleted => 'You deleted this progression';
+
+  @override
+  String get progressionSongsNotYet => 'No songs yet';
 
   @override
   String get ownProgressionNew => 'New progression';
