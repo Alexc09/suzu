@@ -252,7 +252,8 @@ The list lives in `lib/features/settings/backup/per_phone_settings.dart`.
   not found are left out and listed in "Backup restored".
 - A file that is not a zip, has no `backup.json`, or has another `format` is "not a backup from
   this app"; a cut-short zip, bad JSON or a broken entry is "damaged". In both cases nothing is
-  changed. A `backup.json` over `backup.maxBackupMegabytes` (64) is refused as damaged.
+  changed. A `backup.json` over `backup.maxBackupMegabytes` (64) is refused as damaged, and so is a
+  backup that holds a symbolic link, which the app never writes.
 
 ## Tag backups
 Before the tag editor changes any song file, it saves the old tags of every song about to
