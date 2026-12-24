@@ -1,5 +1,6 @@
 package dev.musicplayer.music_player.songfile
 
+import android.net.Uri
 import dev.musicplayer.music_player.songfile.MakerKit.Companion.NAME
 import dev.musicplayer.music_player.songfile.SongFileJobsKit.Companion.MADE
 import dev.musicplayer.music_player.songfile.SongFileJobsKit.Companion.SONG_ID
@@ -173,6 +174,53 @@ class SongFileJobsTest {
         assertThrows(IllegalStateException::class.java) { jobs.tryAgain(NAME, null) }
         jobs.closed()
         assertEquals("Once", 1, kit.calls.count { it.startsWith("forget") })
+    }
+
+    @Test
+    fun `an end is noted for the next process until the sheet or the app has told it`() {
+        kit.start()
+        assertNull("nothing while it waits", kit.noted)
+        kit.run()
+        assertTrue(kit.noted is SongFileState.Saved)
+        assertEquals(state, kit.noted)
+
+        val next = SongFileJobsKit(notedEnd = kit.noted)
+        assertEquals("told again after the process ended", state, next.jobs.state.value)
+        next.jobs.closed()
+        assertNull(next.jobs.state.value)
+        assertNull(next.noted)
+    }
+
+    @Test
+    fun `a new save takes the place of a noted end`() {
+        kit.start()
+        kit.run()
+        val next = SongFileJobsKit(notedEnd = kit.noted)
+        next.start()
+        assertNull(next.noted)
+    }
+
+    @Test
+    fun `the note of an end keeps all of it, and only ends that are news`() {
+        val context = RuntimeEnvironment.getApplication()
+        val note = SongFileEndNote(context)
+        kit.start()
+        kit.run()
+        val saved = state as SongFileState.Saved
+        val picked = Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ALive")
+        for (end in listOf(
+            saved,
+            saved.copy(treeUri = picked, withEqualizer = true, file = saved.file.copy(mediaStoreId = null), missingTags = emptySet()),
+            failedState(SongFileProblem.NO_SPACE, onlyCopies = false),
+        )) {
+            note.write(end)
+            assertEquals(end, SongFileEndNote(context).read())
+        }
+        for (old in listOf(null, cancelled, failedState(SongFileProblem.NO_SPACE, onlyCopies = true))) {
+            note.write(saved)
+            note.write(old)
+            assertNull(SongFileEndNote(context).read())
+        }
     }
 
     @Test

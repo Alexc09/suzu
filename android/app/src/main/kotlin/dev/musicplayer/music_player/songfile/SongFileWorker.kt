@@ -87,6 +87,7 @@ object SongFileWork {
 
     private fun create(context: Context): SongFileJobs {
         val maker = SongFileMaker.create(context)
+        val endNote = SongFileEndNote(context)
         return SongFileJobs(
             // Appended: a worker that is just ending would miss a save started now.
             schedule = {
@@ -100,6 +101,8 @@ object SongFileWork {
             saveAgain = { made, order, isCancelled, onProgress -> maker.saveAgain(made, order.fileName, order.treeUri, isCancelled, onProgress) },
             forget = maker::forget,
             cleanUp = { synchronized(cleanupLock) { cleanup(context).cleanUp() } },
+            notedEnd = endNote.read(),
+            noteEnd = endNote::write,
             logFailure = { what, error -> Log.w(TAG, what, error) },
         )
     }

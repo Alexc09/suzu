@@ -537,6 +537,8 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         SavedQueueRestoreLink.inThisProcess.isSwipedAway = true
+        // Without music Android may end the process at once, before onDestroy.
+        if (!isPlaybackOngoing) queueKeeper?.end(isSwipedAway = true)
         pausedControls?.onAppClosed()
         foregroundPromise.keepNow()
         super.onTaskRemoved(rootIntent)

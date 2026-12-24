@@ -7,13 +7,16 @@ import dev.musicplayer.music_player.songfile.MakerKit.Companion.SONG
 import java.io.IOException
 
 /** [SongFileJobs] with a made-up maker: a test says what happens during a save. */
-class SongFileJobsKit {
+class SongFileJobsKit(notedEnd: SongFileState? = null) {
     var scheduled = 0
 
     /** What was called, in order: "clean up", "save Name.mp3", "copy Name.mp3", "forget Name.mp3". */
     val calls = ArrayList<String>()
     var work: (isCancelled: () -> Boolean, onProgress: (Int?) -> Unit) -> SongFileOutcome = { _, _ -> saved() }
     var onCleanUp: () -> Unit = {}
+
+    /** What a later process would read. */
+    var noted: SongFileState? = notedEnd
 
     val jobs = SongFileJobs(
         schedule = { scheduled++ },
@@ -30,6 +33,8 @@ class SongFileJobsKit {
             calls += "clean up"
             onCleanUp()
         },
+        notedEnd = notedEnd,
+        noteEnd = { noted = it },
     )
 
     fun start(songId: Long = SONG_ID, fileName: String = NAME) = jobs.start(order(fileName), songId, TITLE)

@@ -70,6 +70,8 @@ sealed interface SongFileStart {
 /**
  * Saves song files, one at a time in the whole process and without a line: another [start] is refused while one runs.
  * The save lives only in memory. If Android ends the app's process, it is gone, and [cleanUp] deletes what it left.
+ * How a save ended outlives the process: [noteEnd] gets it before anybody hears of it, and null once it is old news;
+ * [notedEnd] is what an earlier process noted.
  *
  * [schedule] makes someone call [runWaiting] on a background thread ([SongFileWorker]); the other functions are those
  * of [SongFileMaker] and [SongFileCleanup]. Thread-safe.
@@ -80,6 +82,8 @@ class SongFileJobs(
     private val saveAgain: (MadeSongFile, SongFileOrder, isCancelled: () -> Boolean, onProgress: (Int?) -> Unit) -> SongFileOutcome,
     private val forget: (MadeSongFile) -> Unit,
     private val cleanUp: () -> Unit,
+    notedEnd: SongFileState? = null,
+    private val noteEnd: (SongFileState?) -> Unit = {},
     private val logFailure: (String, Throwable) -> Unit = { _, _ -> },
 ) {
     /** [made]: the finished file of an earlier try, which only has to be copied. */
@@ -99,9 +103,9 @@ class SongFileJobs(
     /** Finished files that nobody will copy any more. The worker deletes them, as callers may be on the main thread. */
     private val abandoned = ArrayList<MadeSongFile>()
 
-    private val mutableState = MutableStateFlow<SongFileState?>(null)
+    private val mutableState = MutableStateFlow(notedEnd)
 
-    /** Null before the first save and after [closed]. An end stays here until then, also while no app listens. */
+    /** Null before the first save and after [closed]. An end stays here until then, also without a screen. */
     val state: StateFlow<SongFileState?> = mutableState.asStateFlow()
 
     fun start(order: SongFileOrder, songId: Long, title: String): SongFileStart = startUnlessBusy {
@@ -134,6 +138,7 @@ class SongFileJobs(
             waiting = job
             mutableState.value = runningState(job, percent = 0)
         }
+        noteEnd(null)
         schedule()
         return SongFileStart.Started
     }
@@ -162,6 +167,7 @@ class SongFileJobs(
             mutableState.value = null
             failed?.made.also { failed = null }
         }
+        noteEnd(null)
         kept?.let(forget)
     }
 
@@ -181,6 +187,7 @@ class SongFileJobs(
             }
         } ?: return
         val end = run(job, isStopped)
+        noteEnd(stateOf(job, end))
         synchronized(lock) {
             running = null
             if (end is End.Failed) failed = Job(job.order, job.songId, job.title, end.made)
