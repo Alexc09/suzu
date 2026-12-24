@@ -161,15 +161,17 @@ void main() {
     );
   });
 
-  test('an entry that unpacks to more than the zip says is damaged', () {
+  test('an entry that unpacks to more than the zip says is not unpacked any further', () {
+    // Read on, it would be bad JSON, some 200 KB after the size the zip says.
+    final content = utf8.encode('${' ' * 200000}no JSON');
     final made = ZipEncoder().encodeBytes(
-      Archive()..add(ArchiveFile.bytes(backupEntryName, utf8.encode(' ' * 1000000))),
+      Archive()..add(ArchiveFile.bytes(backupEntryName, content)),
     );
     // The size in the list at the end of the zip, which the limits are checked against.
     final data = ByteData.sublistView(made);
     final sizeAt = Iterable<int>.generate(
       made.length - 4,
-    ).lastWhere((at) => data.getUint32(at, Endian.little) == 1000000);
+    ).lastWhere((at) => data.getUint32(at, Endian.little) == content.length);
     data.setUint32(sizeAt, 10, Endian.little);
     expect(
       () => decodeBackupFile(
@@ -179,7 +181,9 @@ void main() {
         maxChordsBytes: 100,
       ),
       throwsA(
-        isA<BackupFileException>().having((e) => e.problem, 'problem', BackupFileProblem.damaged),
+        isA<BackupFileException>()
+            .having((e) => e.problem, 'problem', BackupFileProblem.damaged)
+            .having((e) => e.message, 'message', startsWith('entry:')),
       ),
     );
   });
