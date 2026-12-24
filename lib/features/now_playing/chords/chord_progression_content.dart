@@ -15,6 +15,7 @@ import '../../../data/chords/progression_finder.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
 import '../../../shared/progressions/yours_badge.dart';
 import '../../../shared/song_lists/progression_pages.dart';
+import '../now_playing_view_model.dart';
 import 'chord_name_text.dart';
 import 'chords_view_model.dart';
 import 'progression_marks_line.dart';
@@ -111,6 +112,7 @@ class ChordProgressionContent extends ConsumerWidget {
         _LoopCard(
           songId: songId,
           progression: progression,
+          isOnlyLoop: !hasTwo,
           place: place,
           numbers: _Numbers(
             stepNumbers.numbersOf(progression),
@@ -138,6 +140,7 @@ class ChordProgressionContent extends ConsumerWidget {
         _LoopCard(
           songId: songId,
           progression: loop,
+          isOnlyLoop: outsideKey.length == 1,
           place: place,
           chords: chords.namesOfProgression(loop.steps, key: chords.key),
         ),
@@ -195,12 +198,13 @@ class ChordProgressionContent extends ConsumerWidget {
 }
 
 /// One loop: its numbers and name, when it has them, its chords, and the line with its places in the
-/// song. The one that plays has a ring and "Playing now". The screen reader reads all above the line as
-/// one.
+/// song. The one that plays has a ring and "Playing now", unless it is the only loop and has one place:
+/// "Playing from 0:00" under the line says it all. The screen reader reads all above the line as one.
 class _LoopCard extends ConsumerWidget {
   const _LoopCard({
     required this.songId,
     required this.progression,
+    required this.isOnlyLoop,
     required this.place,
     required this.chords,
     this.numbers,
@@ -209,6 +213,7 @@ class _LoopCard extends ConsumerWidget {
 
   final int songId;
   final FoundProgression progression;
+  final bool isOnlyLoop;
   final ProgressionPlace place;
   final Widget? numbers;
   final Widget? name;
@@ -231,6 +236,9 @@ class _LoopCard extends ConsumerWidget {
         songId,
       ).select((playing) => identical(playing?.progression, progression) ? playing!.index : null),
     );
+    final isPlayingSong = ref.watch(nowPlayingSongIdProvider.select((id) => id == songId));
+    final canSayPlaying = isPlayingSong && !(isOnlyLoop && places.length == 1);
+    final saysPlaying = canSayPlaying && playingIndex != null;
     final chordBoxes = _ChordBoxes(chords);
     return Padding(
       padding: EdgeInsets.fromLTRB(place.loopSide, 0, place.loopSide, AppSpacing.sm),
@@ -238,9 +246,7 @@ class _LoopCard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: colors.surfaceContainerHigh,
           borderRadius: AppRadii.cardRadius,
-          border: playingIndex == null
-              ? null
-              : Border.all(color: colors.primary, width: _ringWidth),
+          border: saysPlaying ? Border.all(color: colors.primary, width: _ringWidth) : null,
         ),
         child: Padding(
           padding: _padding,
@@ -253,8 +259,9 @@ class _LoopCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: AppSpacing.xs,
                   children: [
-                    // Large text on a narrow phone: "Playing now" goes under the numbers. It always
-                    // has its room, so that the marks never move under the finger that taps one.
+                    // Large text on a narrow phone: "Playing now" goes under the numbers. It has its
+                    // room wherever it can come and go while the song plays, so that the marks never
+                    // move under the finger that taps one.
                     Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -262,13 +269,14 @@ class _LoopCard extends ConsumerWidget {
                       runSpacing: AppSpacing.xs,
                       children: [
                         numbers ?? chordBoxes,
-                        Visibility(
-                          visible: playingIndex != null,
-                          maintainState: true,
-                          maintainAnimation: true,
-                          maintainSize: true,
-                          child: const _PlayingNow(),
-                        ),
+                        if (canSayPlaying)
+                          Visibility(
+                            visible: saysPlaying,
+                            maintainState: true,
+                            maintainAnimation: true,
+                            maintainSize: true,
+                            child: const _PlayingNow(),
+                          ),
                       ],
                     ),
                     ?name,
