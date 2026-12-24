@@ -20,8 +20,14 @@ internal class TrackFacts(val mime: String, val durationUs: Long?, val sampleRat
 /** One chunk from the platform decoder: its time and its interleaved samples, which are reused for the next chunk. */
 internal class DecodedChunk(val timeUs: Long, val samples: FloatArray, val frames: Int, val channels: Int, val sampleRate: Int)
 
-/** Reads songs with the platform decoder (MediaExtractor + MediaCodec). Problems are [AudioDecodeException]s. */
-internal class MediaCodecReader(private val context: Context) {
+/**
+ * Reads songs with the platform decoder (MediaExtractor + MediaCodec). Problems are [AudioDecodeException]s.
+ * [setSource] opens the song; another one than the usual reads a file that is open already.
+ */
+internal class MediaCodecReader(
+    private val context: Context,
+    private val setSource: (MediaExtractor, Uri) -> Unit = { extractor, uri -> extractor.setDataSource(context, uri, null) },
+) {
 
     fun facts(uri: Uri): TrackFacts = withTrack(uri) { _, format -> factsOf(format, isMp4(uri)) }
 
@@ -69,7 +75,7 @@ internal class MediaCodecReader(private val context: Context) {
     private fun <T> withTrack(uri: Uri, use: (MediaExtractor, MediaFormat) -> T): T {
         val extractor = MediaExtractor()
         try {
-            extractor.setDataSource(context, uri, null)
+            setSource(extractor, uri)
             val track = (0 until extractor.trackCount).firstOrNull {
                 extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith(AUDIO_MIME_PREFIX) == true
             } ?: throw AudioDecodeException("The file has no audio track")
