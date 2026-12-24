@@ -138,6 +138,8 @@ class SongFileTags(
             stopIfCancelled()
             val written = write(texts, withPictures) ?: return null
             if (!isWhole(work, lengthMs)) return null
+            // Android goes by the header, which says nothing about a lost or empty end.
+            if (!SoundBetweenTags.isSame(song, work)) return null
             val found = writer.read(work) ?: return null
             val changed = texts.filterNot { (key, values) -> isKept(key, values, found) }.keys
             if (SongFileTagRules.TITLE in changed) return null
