@@ -18,6 +18,7 @@ import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.sound.SongLoudnessStore
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -46,6 +47,8 @@ class AnalysisWorker @JvmOverloads constructor(
     private val repository: AnalysisJobRepository = AnalysisJobRepository.get(context),
     private val engines: SongEngineFactory = SongEngineFactory(::ModelSongEngine),
     private val processEnds: ProcessEnds = AndroidProcessEnds(context),
+    /** The user waits for the chords of a song. */
+    private val isChordsWanted: StateFlow<Boolean> = ChordWork.jobs(context).isBusy,
 ) : CoroutineWorker(context, params) {
     private val notification = AnalysisNotification(context)
     private val loudnessStore = SongLoudnessStore.inThisProcess(context)
@@ -68,11 +71,20 @@ class AnalysisWorker @JvmOverloads constructor(
         var isForeground: Boolean? = null
         val thread = Executors.newSingleThreadExecutor { work -> Thread(work, THREAD_NAME) }
         val dispatcher = thread.asCoroutineDispatcher()
-        val engine = engines.create(applicationContext) { priority }
+        var openEngine: SongEngine? = null
+        // On the engine's thread, also when the worker was stopped: a cancelled coroutine would skip this and keep the models.
+        suspend fun freeModels() = withContext(NonCancellable + dispatcher) {
+            openEngine?.close()
+            openEngine = null
+        }
         try {
             while (!isStopped) {
                 // The user waits for a song's chords, so they go first; a song already being analysed is finished.
-                ChordWork.jobs(applicationContext).isBusy.first { !it }
+                if (isChordsWanted.value) {
+                    // Detailed chords take minutes and much memory themselves; loading the models again takes a moment.
+                    freeModels()
+                    isChordsWanted.first { !it }
+                }
                 val state = repository.stateWithNextOrEnd() ?: break
                 val id = AnalysisJobPlan.next(state)!!
                 val parts = AnalysisJobPlan.partsOf(state, id)
@@ -83,6 +95,7 @@ class AnalysisWorker @JvmOverloads constructor(
                     isForeground = promoted
                 }
                 priority = LibraryWorkPriority.now(applicationContext)
+                val engine = openEngine ?: engines.create(applicationContext) { priority }.also { openEngine = it }
                 try {
                     withContext(dispatcher) {
                         Process.setThreadPriority(priority)
@@ -104,8 +117,7 @@ class AnalysisWorker @JvmOverloads constructor(
                 }
             }
         } finally {
-            // Also when the worker was stopped: a cancelled coroutine would skip this and keep the models.
-            withContext(NonCancellable + dispatcher) { engine.close() }
+            freeModels()
             dispatcher.close()
         }
         return Result.success()

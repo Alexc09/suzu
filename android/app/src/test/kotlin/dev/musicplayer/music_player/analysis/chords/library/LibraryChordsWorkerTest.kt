@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.ActivityManager
 import android.app.Application
 import android.app.ApplicationExitInfo
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
@@ -33,6 +34,7 @@ import dev.musicplayer.music_player.analysis.job.AnalysisJobScheduler
 import dev.musicplayer.music_player.analysis.job.AnalysisWorker
 import dev.musicplayer.music_player.analysis.job.PrefsAnalysisJobStorage
 import dev.musicplayer.music_player.analysis.job.WordlessContext
+import dev.musicplayer.music_player.system.LowMemory
 import java.io.File
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CopyOnWriteArrayList
@@ -55,6 +57,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowActivityManager
+import org.robolectric.util.ReflectionHelpers
 
 /** The real worker, scheduler, store and files on WorkManager's own threads; only the chord maths is made up. */
 @RunWith(RobolectricTestRunner::class)
@@ -444,5 +447,62 @@ class LibraryChordsWorkerTest {
         scheduler.apply()
         waitForTheEnd()
         assertEquals(listOf("1"), begun)
+    }
+
+    /** Song 1 of a Detailed run, begun and then set aside with its [setAsideRhythm]. */
+    private fun setSongOneAside(repository: LibraryChordsRepository = this.repository) {
+        repository.start(songs(1, 2), ChordModel.DETAILED, onlyWhileCharging = false)
+        repository.takeNextOrEnd(pid = 1, nowMs = 1)!!.unfinished.rhythm = setAsideRhythm
+        repository.putBack(isStoppedByAndroid = false)
+    }
+
+    private val setAsideRhythm = SongRhythm(doubleArrayOf(0.5), doubleArrayOf(0.5), null, false)
+
+    @Test
+    fun aSongSetAsideKeepsItsWorkWhileTheRunStillWantsIt() {
+        setSongOneAside()
+        repository.follow(songs(1, 2, 3))
+        repository.update { it.copy(onlyWhileCharging = true) }
+        assertSame(setAsideRhythm, repository.giveUnfinished(1, ChordModel.DETAILED)?.rhythm)
+    }
+
+    @Test
+    fun aSongSetAsideIsDroppedWhenTheRunNoLongerWantsIt() {
+        val changes = mapOf<String, () -> Unit>(
+            "stop" to { repository.update(LibraryChordsPlan::stop) },
+            "Fast chords" to { repository.start(songs(1, 2), ChordModel.FAST, onlyWhileCharging = false) },
+            "song deleted" to { repository.follow(songs(2)) },
+            "another length" to { repository.follow(listOf(LibraryChordsSong(1, 90_000))) },
+            "AI off" to { repository.update { it.copy(isAllowed = false) } },
+        )
+        for ((name, change) in changes) {
+            repository.update { it.copy(isAllowed = true) }
+            setSongOneAside()
+            change()
+            assertNull(name, repository.giveUnfinished(1, ChordModel.DETAILED))
+        }
+    }
+
+    @Test
+    fun aSongSetAsideIsDroppedInTheBackgroundAndThenDoneFromItsStart() {
+        fun forgetShared() {
+            ReflectionHelpers.setStaticField(LibraryChordsRepository::class.java, "shared", null)
+            ReflectionHelpers.setStaticField(LowMemory::class.java, "shared", null)
+        }
+        forgetShared()
+        try {
+            val shared = LibraryChordsRepository.get(context)
+            val app = context as Application
+            setSongOneAside(shared)
+            app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
+            assertSame(setAsideRhythm, shared.takeNextOrEnd(pid = 1, nowMs = 2)!!.unfinished.rhythm)
+            shared.putBack(isStoppedByAndroid = false)
+            app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)
+            val again = shared.takeNextOrEnd(pid = 1, nowMs = 3)!!
+            assertEquals(1L, again.song.mediaStoreId)
+            assertNull(again.unfinished.rhythm)
+        } finally {
+            forgetShared()
+        }
     }
 }

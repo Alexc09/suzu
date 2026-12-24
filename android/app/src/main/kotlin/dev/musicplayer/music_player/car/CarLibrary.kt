@@ -107,13 +107,13 @@ class CarLibrary(
 
         /**
          * [json] with the songs from [last] in each smart playlist the app sent without songs, because it does
-         * not know them now. One that is not in [last] is left out. Throws [IllegalArgumentException] for a
-         * snapshot that is not valid.
+         * not know them now, as text to save and as the library it holds: a large snapshot is read only once. One
+         * that is not in [last] is left out. Throws [IllegalArgumentException] for a snapshot that is not valid.
          */
-        fun withLastLists(json: String, last: List<CarPlaylist>): String = try {
+        fun withLastLists(json: String, last: List<CarPlaylist>): Pair<String, CarLibrary> = try {
             val root = JSONObject(json)
             val playlists = root.optJSONArray("smartPlaylists")?.objects().orEmpty()
-            if (playlists.all { it.has("songIds") }) {
+            val completeJson = if (playlists.all { it.has("songIds") }) {
                 json
             } else {
                 val lastSongIds = last.associate { it.id to it.songIds }
@@ -122,6 +122,7 @@ class CarLibrary(
                 }
                 root.put("smartPlaylists", JSONArray(playlists.filter { it.has("songIds") })).toString()
             }
+            completeJson to fromJson(root)
         } catch (e: JSONException) {
             throw IllegalArgumentException("Car library snapshot is not valid: ${e.message}", e)
         }
