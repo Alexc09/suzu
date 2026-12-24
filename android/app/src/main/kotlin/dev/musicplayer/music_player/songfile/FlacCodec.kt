@@ -89,6 +89,26 @@ internal class AndroidFlacCodec private constructor(private val codec: MediaCode
             return AndroidFlacCodec(codec)
         }
 
+        /** Another type of encoder that takes 16-bit samples. [name] is for messages. */
+        fun openEncoder(format: MediaFormat, name: String): FlacCodec {
+            val codec = try {
+                MediaCodec.createEncoderByType(checkNotNull(format.getString(MediaFormat.KEY_MIME)))
+            } catch (e: IOException) {
+                throw SongEncodeException(Reason.NO_ENCODER, "This phone has no $name encoder", e)
+            } catch (e: IllegalArgumentException) {
+                throw SongEncodeException(Reason.NO_ENCODER, "This phone has no $name encoder", e)
+            }
+            try {
+                codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                codec.start()
+            } catch (e: Exception) {
+                codec.release()
+                if (e !is IllegalArgumentException && e !is IllegalStateException) throw e
+                throw SongEncodeException(Reason.FORMAT_NOT_TAKEN, "The $name encoder does not take $format", e)
+            }
+            return AndroidFlacCodec(codec)
+        }
+
         private fun start(codec: MediaCodec, sampleRateHz: Int, channels: Int, bits: SampleBits) {
             val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_FLAC, sampleRateHz, channels)
             val encoding = if (bits == SampleBits.SIXTEEN) AudioFormat.ENCODING_PCM_16BIT else AudioFormat.ENCODING_PCM_FLOAT
