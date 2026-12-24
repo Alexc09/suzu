@@ -17,7 +17,29 @@ class MapWalkStop {
 class MapWalk {
   const MapWalk(this.stops);
 
+  /// The walk over [stops], without those that have no song. Stops next to each other at the same
+  /// place become one. Null when fewer than two remain.
+  static MapWalk? of(Iterable<MapWalkStop> stops) {
+    final kept = <MapWalkStop>[];
+    for (final stop in stops) {
+      if (stop.songIds.isEmpty) continue;
+      if (kept.lastOrNull case final last? when last.kind == stop.kind) {
+        kept.last = MapWalkStop(stop.kind, [...last.songIds, ...stop.songIds]);
+      } else {
+        kept.add(stop);
+      }
+    }
+    return kept.length < 2 ? null : MapWalk(kept);
+  }
+
   final List<MapWalkStop> stops;
+
+  /// The walk with only the songs that [isThere] says yes to: this one itself when that is all.
+  MapWalk? keepOnly(bool Function(int songId) isThere) => songIds.every(isThere)
+      ? this
+      : MapWalk.of([
+          for (final stop in stops) MapWalkStop(stop.kind, stop.songIds.where(isThere).toList()),
+        ]);
 
   static const keySeparator = ',';
 
