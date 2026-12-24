@@ -135,6 +135,11 @@ void main() {
                 tree.centre + Offset.fromDirection(a / 16 * 2 * math.pi, tree.radius),
             ];
             expect(
+              town.places.any((p) => p.sign.overlaps(crown) || p.numbers.overlaps(crown)),
+              isFalse,
+              reason: 'tree on a sign: $why',
+            );
+            expect(
               outlines.any((o) => outlinesTouch(edge, o)),
               isFalse,
               reason: 'tree on patch: $why',

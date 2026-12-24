@@ -157,7 +157,8 @@ List<TownRoad> _roads(List<TownPlace> places, TownTuning tuning) {
   return roads;
 }
 
-/// A few trees on the grass, clear of the patches, the roads, the edge and each other.
+/// A few trees on the grass, clear of the patches, the signs with the numbers over them, the roads,
+/// the edge and each other.
 List<TownTree> _trees(List<TownPlace> places, List<TownRoad> roads, Size box, TownTuning tuning) {
   final random = SeededRandom(_treeSeed);
   final onRoads = [
@@ -185,6 +186,8 @@ List<TownTree> _trees(List<TownPlace> places, List<TownRoad> roads, Size box, To
     }
 
     if (places.any(onPatch)) continue;
+    final crown = Rect.fromCircle(center: centre, radius: room);
+    if (places.any((p) => p.sign.overlaps(crown) || p.numbers.overlaps(crown))) continue;
     if (onRoads.any((p) => (p - centre).distance < room + tuning.roadHalfWidth)) continue;
     if (trees.any((t) => (t.centre - centre).distance < t.radius + room)) continue;
     trees.add((centre: centre, radius: radius));
