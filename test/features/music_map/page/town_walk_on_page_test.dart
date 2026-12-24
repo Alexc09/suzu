@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
+import 'package:music_player/features/music_map/page/town_view.dart';
 import 'package:music_player/features/music_map/town/town_life_painter.dart';
 import 'package:music_player/features/music_map/town/town_painter.dart';
 import 'package:music_player/features/music_map/town/town_signs.dart';
@@ -120,6 +121,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect([for (final part in still) tester.widget<CustomPaint>(part).painter], painters);
     expect(still.map(paintings), before);
+
+    // A town that is built again keeps the walk it measured.
+    TownWalk walk() =>
+        (tester.widget<CustomPaint>(_painted<TownWalkPainter>()).painter! as TownWalkPainter).walk;
+    final measured = walk();
+    tester.element(find.byType(TownView)).markNeedsBuild();
+    await tester.pump();
+    expect(walk(), same(measured));
   });
 
   testWidgets('a screen reader hears the stops of each neighbourhood, and the walk once', (
