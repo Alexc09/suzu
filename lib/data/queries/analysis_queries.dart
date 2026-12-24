@@ -260,9 +260,12 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase> with _$AnalysisQueri
       ..orderBy([OrderingTerm.asc(songAnalysis.songId)]);
   }
 
-  /// Embeddings of all present analysed songs, by song id.
-  Future<List<StoredEmbedding>> presentEmbeddings() async {
-    final rows = await _presentOnly([songAnalysis.songId, songAnalysis.embedding]).get();
+  /// The embeddings of those of [songIds] that are present and analysed, by song id.
+  Future<List<StoredEmbedding>> presentEmbeddingsOf(Iterable<int> songIds) async {
+    final rows = await (_presentOnly([
+      songAnalysis.songId,
+      songAnalysis.embedding,
+    ])..where(songAnalysis.songId.isIn(songIds))).get();
     return [
       for (final row in rows)
         StoredEmbedding(row.read(songAnalysis.songId)!, row.read(songAnalysis.embedding)!),
@@ -351,7 +354,7 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase> with _$AnalysisQueri
     ];
   }
 
-  /// Every present song with an analysis row, by id: the songs of [presentEmbeddings].
+  /// Every present song with an analysis row, by id: the songs of the sound data.
   Future<List<int>> presentAnalysedSongIds() async => [
     for (final row in await _presentOnly([songAnalysis.songId]).get())
       row.read(songAnalysis.songId)!,

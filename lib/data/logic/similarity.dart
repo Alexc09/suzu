@@ -17,17 +17,11 @@ class EmbeddingMatrix {
   /// embedding must have the same length.
   factory EmbeddingMatrix.fromEmbeddings(Map<int, Float32List> bySongId) {
     final songIds = bySongId.keys.toList()..sort();
-    final dimensions = songIds.isEmpty ? 0 : bySongId[songIds.first]!.length;
-    final values = Float32List(songIds.length * dimensions);
-    for (var row = 0; row < songIds.length; row++) {
-      final embedding = bySongId[songIds[row]]!;
-      if (embedding.length != dimensions) {
-        throw ArgumentError('Song ${songIds[row]} has ${embedding.length} '
-            'values; expected $dimensions.');
-      }
-      values.setAll(row * dimensions, normalised(embedding));
+    final builder = EmbeddingMatrixBuilder(songIds.length);
+    for (final songId in songIds) {
+      builder.add(songId, bySongId[songId]!);
     }
-    return EmbeddingMatrix._(List.unmodifiable(songIds), values, dimensions);
+    return builder.build();
   }
 
   final List<int> songIds;
@@ -90,6 +84,43 @@ class EmbeddingMatrix {
       similaritiesTo(row(rowOf(songId)));
 }
 
+/// Builds an [EmbeddingMatrix] song by song, so that the raw embeddings need not all be in memory
+/// at once.
+class EmbeddingMatrixBuilder {
+  /// Makes room for [maxSongCount] songs with the first one.
+  EmbeddingMatrixBuilder(this.maxSongCount);
+
+  final int maxSongCount;
+  final _songIds = <int>[];
+  var _values = Float32List(0);
+  var _dimensions = 0;
+
+  /// Adds a raw (not yet normalised) embedding. Songs come in ascending id order, and every
+  /// embedding must have the same length.
+  void add(int songId, Float32List embedding) {
+    if (_songIds.isEmpty) {
+      _dimensions = embedding.length;
+      _values = Float32List(maxSongCount * _dimensions);
+    }
+    if (embedding.length != _dimensions) {
+      throw ArgumentError('Song $songId has ${embedding.length} '
+          'values; expected $_dimensions.');
+    }
+    writeNormalised(embedding, _values, _songIds.length * _dimensions);
+    _songIds.add(songId);
+  }
+
+  EmbeddingMatrix build() {
+    final length = _songIds.length * _dimensions;
+    return EmbeddingMatrix._(
+      List.unmodifiable(_songIds),
+      // Fewer songs than there was room for: give the rest of the room back.
+      length == _values.length ? _values : _values.sublist(0, length),
+      _dimensions,
+    );
+  }
+}
+
 /// A song and its similarity to a query.
 class SimilarSong {
   const SimilarSong(this.songId, this.similarity);
@@ -121,11 +152,3 @@ List<SimilarSong> mostSimilarSongs(
 Future<List<SimilarSong>> mostSimilarSongsInBackground(
         EmbeddingMatrix matrix, int songId, int limit) =>
     Isolate.run(() => mostSimilarSongs(matrix, songId, limit));
-
-/// Builds the matrix from stored blobs in a background isolate.
-Future<EmbeddingMatrix> buildEmbeddingMatrixInBackground(
-        Map<int, Uint8List> blobsBySongId) =>
-    Isolate.run(() => EmbeddingMatrix.fromEmbeddings({
-          for (final entry in blobsBySongId.entries)
-            entry.key: decodeEmbedding(entry.value),
-        }));
