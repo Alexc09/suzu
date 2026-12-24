@@ -10,6 +10,16 @@ typedef SentExtrasState = ({
   ShuffleKind shuffleAfterTap,
 });
 
+typedef SentWidgetColours = ({
+  ExtrasColourList light,
+  ExtrasColourList dark,
+  String themeMode,
+  int? songId,
+  WidgetSongStyle songStyle,
+  ExtrasColourList ownLight,
+  ExtrasColourList ownDark,
+});
+
 /// In-memory [NowPlayingExtrasService] for tests: records what the app sent, and [tap] stands in
 /// for a tap on the notification or a widget.
 class FakeNowPlayingExtrasService implements NowPlayingExtrasService {
@@ -19,7 +29,7 @@ class FakeNowPlayingExtrasService implements NowPlayingExtrasService {
   final List<SentExtrasState> sentStates = [];
 
   /// Every colour set sent, oldest first.
-  final List<({ExtrasColourList light, ExtrasColourList dark, String themeMode})> sentColours = [];
+  final List<SentWidgetColours> sentColours = [];
 
   void tap(NowPlayingExtrasTap tap) => _taps.add(tap);
 
@@ -44,5 +54,17 @@ class FakeNowPlayingExtrasService implements NowPlayingExtrasService {
     required ExtrasColourList light,
     required ExtrasColourList dark,
     required String themeMode,
-  }) async => sentColours.add((light: light, dark: dark, themeMode: themeMode));
+    required int? songId,
+    required WidgetSongStyle songStyle,
+    required ExtrasColourList ownLight,
+    required ExtrasColourList ownDark,
+  }) async => sentColours.add((
+    light: light,
+    dark: dark,
+    themeMode: themeMode,
+    songId: songId,
+    songStyle: songStyle,
+    ownLight: ownLight,
+    ownDark: ownDark,
+  ));
 }

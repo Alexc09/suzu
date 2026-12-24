@@ -292,7 +292,20 @@ abstract class PlayerHostApi {
   /// (surfaceContainer, onSurface, onSurfaceVariant, primary, onPrimary, secondaryContainer,
   /// onSecondaryContainer, surfaceContainerHigh). [themeMode] is `SYSTEM`, `LIGHT` or `DARK`.
   /// They are kept, so the widgets keep them after the app closes.
-  void setWidgetColours(List<int> light, List<int> dark, String themeMode);
+  ///
+  /// [light] and [dark] are the colours of [songId]'s cover (null: of no song). For another song
+  /// Android makes them itself, from its cover, as [songStyle] says: `NONE` (the colours don't follow
+  /// the song), `TONAL`, `AMOLED` or `PASTEL`. [ownLight] and [ownDark] are the theme's colours
+  /// without a song.
+  void setWidgetColours(
+    List<int> light,
+    List<int> dark,
+    String themeMode,
+    int? songId,
+    String songStyle,
+    List<int> ownLight,
+    List<int> ownDark,
+  );
 
   /// What a tap on a widget's cover or title asked the app to open (`now_playing`), or null. A file
   /// opened from another app asks with `file:<id>` (see [readOpenedFile]).

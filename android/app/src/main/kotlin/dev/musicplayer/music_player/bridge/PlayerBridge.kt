@@ -8,10 +8,12 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import dev.musicplayer.music_player.R
+import dev.musicplayer.music_player.extras.ColoursFromApp
 import dev.musicplayer.music_player.extras.ExtrasColours
 import dev.musicplayer.music_player.extras.ExtrasFromApp
 import dev.musicplayer.music_player.extras.ExtrasTap
 import dev.musicplayer.music_player.extras.ExtrasThemeMode
+import dev.musicplayer.music_player.extras.SongColourStyle
 import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.OpenRequests
 import dev.musicplayer.music_player.extras.QueueReplacement
@@ -269,13 +271,28 @@ class PlayerBridge(
         ExtrasShuffle.SIMILARITY -> ShuffleState.SIMILARITY
     }
 
-    override fun setWidgetColours(light: List<Long>, dark: List<Long>, themeMode: String) {
-        val lightColours = coloursOf(light)
-        val darkColours = coloursOf(dark)
-        val mode = ExtrasThemeMode.entries.firstOrNull { it.name == themeMode }
-            ?: throw IllegalArgumentException("Unknown themeMode $themeMode")
-        colourStore.save(lightColours, darkColours, mode)
-        extras.updateColours(lightColours, darkColours, mode)
+    override fun setWidgetColours(
+        light: List<Long>,
+        dark: List<Long>,
+        themeMode: String,
+        songId: Long?,
+        songStyle: String,
+        ownLight: List<Long>,
+        ownDark: List<Long>,
+    ) {
+        val sent = ColoursFromApp(
+            light = coloursOf(light),
+            dark = coloursOf(dark),
+            themeMode = ExtrasThemeMode.entries.firstOrNull { it.name == themeMode }
+                ?: throw IllegalArgumentException("Unknown themeMode $themeMode"),
+            songId = songId,
+            songStyle = SongColourStyle.entries.firstOrNull { it.name == songStyle }
+                ?: throw IllegalArgumentException("Unknown songStyle $songStyle"),
+            ownLight = coloursOf(ownLight),
+            ownDark = coloursOf(ownDark),
+        )
+        colourStore.save(sent)
+        extras.updateColours(sent)
     }
 
     override fun takeOpenRequest(): String? = openRequests.take()

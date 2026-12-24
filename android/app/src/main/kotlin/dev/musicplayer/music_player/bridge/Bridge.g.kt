@@ -4672,8 +4672,13 @@ interface PlayerHostApi {
    * (surfaceContainer, onSurface, onSurfaceVariant, primary, onPrimary, secondaryContainer,
    * onSecondaryContainer, surfaceContainerHigh). [themeMode] is `SYSTEM`, `LIGHT` or `DARK`.
    * They are kept, so the widgets keep them after the app closes.
+   *
+   * [light] and [dark] are the colours of [songId]'s cover (null: of no song). For another song
+   * Android makes them itself, from its cover, as [songStyle] says: `NONE` (the colours don't follow
+   * the song), `TONAL`, `AMOLED` or `PASTEL`. [ownLight] and [ownDark] are the theme's colours
+   * without a song.
    */
-  fun setWidgetColours(light: List<Long>, dark: List<Long>, themeMode: String)
+  fun setWidgetColours(light: List<Long>, dark: List<Long>, themeMode: String, songId: Long?, songStyle: String, ownLight: List<Long>, ownDark: List<Long>)
   /**
    * What a tap on a widget's cover or title asked the app to open (`now_playing`), or null. A file
    * opened from another app asks with `file:<id>` (see [readOpenedFile]).
@@ -5052,8 +5057,12 @@ interface PlayerHostApi {
             val lightArg = args[0] as List<Long>
             val darkArg = args[1] as List<Long>
             val themeModeArg = args[2] as String
+            val songIdArg = args[3] as Long?
+            val songStyleArg = args[4] as String
+            val ownLightArg = args[5] as List<Long>
+            val ownDarkArg = args[6] as List<Long>
             val wrapped: List<Any?> = try {
-              api.setWidgetColours(lightArg, darkArg, themeModeArg)
+              api.setWidgetColours(lightArg, darkArg, themeModeArg, songIdArg, songStyleArg, ownLightArg, ownDarkArg)
               listOf(null)
             } catch (exception: Throwable) {
               BridgePigeonUtils.wrapError(exception)

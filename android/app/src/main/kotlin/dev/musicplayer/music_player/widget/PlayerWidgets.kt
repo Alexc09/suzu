@@ -18,11 +18,13 @@ import androidx.core.content.ContextCompat
 import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.car.CarLibrary
 import dev.musicplayer.music_player.car.CarLibraryStore
+import dev.musicplayer.music_player.extras.ColoursFromApp
 import dev.musicplayer.music_player.extras.ExtrasColours
 import dev.musicplayer.music_player.extras.ExtrasTap
 import dev.musicplayer.music_player.extras.ExtrasThemeMode
 import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.OpenRequests
+import dev.musicplayer.music_player.extras.SongColourStyle
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.playback.CoverVersions
 import dev.musicplayer.music_player.playback.PlaybackService
@@ -248,14 +250,39 @@ class PlayerWidgetUpdater(
         if (sizes.isEmpty()) return
         val songs = library()
         val state = stateFor(songs)
-        val fromApp = extras.colours
-        val (light, dark) = fromApp ?: colourStore.load()
-        val colours = WidgetColours.of(light, dark, if (fromApp != null) extras.themeMode else colourStore.loadMode())
+        val colours = coloursFor(state)
         val views = PlayerWidgetViews(context, PlayerWidgetIntents(context))
         for ((size, ids) in sizes) {
             val cover = (state as? PlayerWidgetState.Song)?.mediaStoreId?.let { coverOf(it, size) }
             manager.updateAppWidget(ids, views.build(size, state, colours, cover))
         }
+    }
+
+    /**
+     * The app's colours while they are this song's. For another song, which comes while the app is
+     * closed or a moment before the app knows it, the same colours are made here from its cover.
+     * Never the ones of the song before. Blocking.
+     */
+    @VisibleForTesting
+    fun coloursFor(state: PlayerWidgetState): WidgetColours {
+        val sent = extras.colours ?: colourStore.load()
+        val song = state as? PlayerWidgetState.Song
+        val (light, dark) = when {
+            sent.songId == song?.songId -> sent.light to sent.dark
+            song == null || sent.songStyle == SongColourStyle.NONE -> sent.ownLight to sent.ownDark
+            else -> SongColours.at(hueOf(song), sent)
+        }
+        return WidgetColours.of(light, dark, sent.themeMode)
+    }
+
+    /** The hue of the last cover asked for, under its song and address. */
+    private var lastHue: Pair<Pair<Long, Uri?>, Double?>? = null
+
+    private fun hueOf(song: PlayerWidgetState.Song): Double? {
+        val key = song.songId to song.mediaStoreId?.let(SongArtwork::uriOf)
+        lastHue?.let { (lastKey, hue) -> if (lastKey == key) return hue }
+        val cover = song.mediaStoreId?.let { artwork.load(it, SongColours.COVER_PX) }
+        return SongColours.hueOf(song.songId, cover).also { lastHue = key to it }
     }
 
     /** The last cover drawn in each size, under its address, which changes with the cover. */
@@ -322,27 +349,49 @@ private class NightListener(context: Context, private val onChange: () -> Unit) 
  * phone restarts. Before the app has sent any, a neutral fallback.
  */
 class ExtrasColourStore(private val prefs: SharedPreferences) {
-    fun save(light: ExtrasColours, dark: ExtrasColours, mode: ExtrasThemeMode) {
+    fun save(sent: ColoursFromApp) {
         prefs.edit()
-            .putString(KEY_LIGHT, encode(light))
-            .putString(KEY_DARK, encode(dark))
-            .putString(KEY_MODE, mode.name)
+            .putString(KEY_LIGHT, encode(sent.light))
+            .putString(KEY_DARK, encode(sent.dark))
+            .putString(KEY_MODE, sent.themeMode.name)
+            .putString(KEY_SONG, sent.songId?.toString())
+            .putString(KEY_STYLE, sent.songStyle.name)
+            .putString(KEY_OWN_LIGHT, encode(sent.ownLight))
+            .putString(KEY_OWN_DARK, encode(sent.ownDark))
             .apply()
     }
 
-    fun load(): Pair<ExtrasColours, ExtrasColours> =
-        (prefs.getString(KEY_LIGHT, null)?.let(::decode) ?: FALLBACK_LIGHT) to
-            (prefs.getString(KEY_DARK, null)?.let(::decode) ?: FALLBACK_DARK)
+    /**
+     * An app version before 1.4.0 saved only the first three: its colours then stay for every song,
+     * until the app runs once.
+     */
+    fun load(): ColoursFromApp {
+        val light = colours(KEY_LIGHT) ?: FALLBACK_LIGHT
+        val dark = colours(KEY_DARK) ?: FALLBACK_DARK
+        return ColoursFromApp(
+            light = light,
+            dark = dark,
+            themeMode = ExtrasThemeMode.entries.firstOrNull { it.name == prefs.getString(KEY_MODE, null) }
+                ?: ExtrasThemeMode.SYSTEM,
+            songId = prefs.getString(KEY_SONG, null)?.toLongOrNull(),
+            songStyle = SongColourStyle.entries.firstOrNull { it.name == prefs.getString(KEY_STYLE, null) }
+                ?: SongColourStyle.NONE,
+            ownLight = colours(KEY_OWN_LIGHT) ?: light,
+            ownDark = colours(KEY_OWN_DARK) ?: dark,
+        )
+    }
 
-    fun loadMode(): ExtrasThemeMode =
-        prefs.getString(KEY_MODE, null)?.let { runCatching { ExtrasThemeMode.valueOf(it) }.getOrNull() }
-            ?: ExtrasThemeMode.SYSTEM
+    private fun colours(key: String): ExtrasColours? = prefs.getString(key, null)?.let(::decode)
 
     companion object {
         private const val PREFS = "now_playing_extras"
         private const val KEY_LIGHT = "colours_light"
         private const val KEY_DARK = "colours_dark"
         private const val KEY_MODE = "theme_mode"
+        private const val KEY_SONG = "colours_song"
+        private const val KEY_STYLE = "song_style"
+        private const val KEY_OWN_LIGHT = "own_colours_light"
+        private const val KEY_OWN_DARK = "own_colours_dark"
 
         /** Plain greys with a violet accent, shown only before the app first runs. */
         val FALLBACK_LIGHT = ExtrasColours(
