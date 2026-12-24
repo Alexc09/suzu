@@ -12710,6 +12710,12 @@ abstract class AppLocalizations {
   /// **'Trimming isn’t available for {type} files yet.'**
   String trimSongUnsupported(String type);
 
+  /// Instead of trimSongUnsupported for a type that trimSongUnsupportedBody names.
+  ///
+  /// In en, this message translates to:
+  /// **'This {type} file can’t be trimmed.'**
+  String trimSongUnsupportedFile(String type);
+
   /// Under “Trimming isn’t available for WMA files yet.” Most, as a few files of these types can’t be cut safely (several songs in one OGG file, for example).
   ///
   /// In en, this message translates to:

@@ -9091,6 +9091,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String trimSongUnsupportedFile(String type) {
+    return 'This $type file can’t be trimmed.';
+  }
+
+  @override
   String get trimSongUnsupportedBody =>
       'Most MP3, WAV, M4A, FLAC, OGG and Opus songs can be trimmed.';
 

@@ -3391,6 +3391,8 @@
   "@trimSongTryAgain": {"description": "Design wording (tonal-trim.js). Button: reads the song again."},
   "trimSongUnsupported": "Trimming isn’t available for {type} files yet.",
   "@trimSongUnsupported": {"description": "Design wording (tonal-trim.js). Instead of the waveform; type is the file's extension in capitals.", "placeholders": {"type": {"type": "String", "example": "FLAC"}}},
+  "trimSongUnsupportedFile": "This {type} file can’t be trimmed.",
+  "@trimSongUnsupportedFile": {"description": "Instead of trimSongUnsupported for a type that trimSongUnsupportedBody names.", "placeholders": {"type": {"type": "String", "example": "OGG"}}},
   "trimSongUnsupportedBody": "Most MP3, WAV, M4A, FLAC, OGG and Opus songs can be trimmed.",
   "@trimSongUnsupportedBody": {"description": "Under “Trimming isn’t available for WMA files yet.” Most, as a few files of these types can’t be cut safely (several songs in one OGG file, for example)."},
   "trimSongAndroidTooOld": "Trimming songs needs Android 11 or newer.",

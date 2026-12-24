@@ -70,6 +70,9 @@ class _Body extends ConsumerWidget {
   static const int _leftShare = 135;
   static const int _rightShare = 100;
 
+  /// The types that trimSongUnsupportedBody names.
+  static const Set<String> _trimmedTypes = {'mp3', 'wav', 'm4a', 'flac', 'ogg', 'oga', 'opus'};
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = trimSongViewModelProvider(songId);
@@ -147,7 +150,9 @@ class _Body extends ConsumerWidget {
     return switch (view) {
       TrimPageView.unsupported => TrimMessage(
         icon: AppIcons.contentCut,
-        title: l10n.trimSongUnsupported(info!.fileType.toUpperCase()),
+        title: _trimmedTypes.contains(info!.fileType)
+            ? l10n.trimSongUnsupportedFile(info.fileType.toUpperCase())
+            : l10n.trimSongUnsupported(info.fileType.toUpperCase()),
         body: l10n.trimSongUnsupportedBody,
         isProblem: false,
         isLandscape: isLandscape,

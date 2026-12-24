@@ -14,6 +14,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../data/database/app_database.dart';
 import '../../platform/artwork_cache.dart';
+import '../../platform/models.dart';
 import 'queue_view_model.dart';
 
 /// Queue row sizes from the design (`tonal-queue.css` `.qrow-main`, `.qhandle`).
@@ -51,7 +52,8 @@ class QueueRow extends StatefulWidget {
   final VoidCallback onRemove;
   final VoidCallback onPlayNext;
 
-  /// Delete from phone: the song's file, not just this queue entry.
+  /// Delete from phone: the song's file, not just this queue entry. Not offered for a file that
+  /// another app opened: Suzu can't delete that one.
   final VoidCallback onDelete;
 
   @override
@@ -104,11 +106,12 @@ class _QueueRowState extends State<QueueRow> {
                           label: l10n.queueRemove,
                           onSelected: widget.onRemove,
                         ),
-                        AppMenuItem(
-                          icon: AppIcons.delete,
-                          label: l10n.deleteFromPhone,
-                          onSelected: widget.onDelete,
-                        ),
+                        if (!isOpenedFile(song.id))
+                          AppMenuItem(
+                            icon: AppIcons.delete,
+                            label: l10n.deleteFromPhone,
+                            onSelected: widget.onDelete,
+                          ),
                       ]),
                     ),
                   ),

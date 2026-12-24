@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/app/wiring/opened_files.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/widgets/playing_indicator.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/queue/queue_now_playing_card.dart';
 import 'package:music_player/features/queue/queue_page.dart';
 import 'package:music_player/features/queue/queue_row.dart';
+import 'package:music_player/features/queue/queue_view_model.dart';
+import 'package:music_player/platform/models.dart';
 
 import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
@@ -390,6 +393,42 @@ void main() {
     ]);
     expect(h.host.calls, isEmpty, reason: 'the queue itself is not changed here');
   });
+
+  for (final (name, id, delete) in [
+    ('a song offers Delete from phone', 1, findsOneWidget),
+    ('a file that another app opened does not', -1, findsNothing),
+  ]) {
+    testWidgets('⋮ of $name', (tester) async {
+      final song = songOfOpenedFile(OpenedFile(songId: id, title: 'Paper Boats'));
+      await tester.pumpWidget(
+        ProviderScope(
+          child: themedApp(
+            Scaffold(
+              body: ReorderableListView(
+                buildDefaultDragHandles: false,
+                onReorderItem: (_, _) {},
+                children: [
+                  QueueRow(
+                    key: const ValueKey('row'),
+                    index: 0,
+                    entry: QueueEntry(queueIndex: 0, song: song),
+                    onTap: () {},
+                    onRemove: () {},
+                    onPlayNext: () {},
+                    onDelete: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byTooltip('More for Paper Boats'));
+      await tester.pumpAndSettle();
+      expect(find.text('Play next'), findsOneWidget);
+      expect(find.text('Delete from phone'), delete);
+    });
+  }
 }
 
 /// Lets the in-memory database and the fake player's events finish, then settles frames.
