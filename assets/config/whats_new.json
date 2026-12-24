@@ -2,7 +2,7 @@
   "version": 1,
   "releases": [
     {
-      "version": "1.5.0",
+      "version": "1.4.0",
       "changes": [
         {
           "en": "Music map on Home: your music as a little town, where each neighbourhood is one of your styles or genres"
@@ -18,12 +18,7 @@
         },
         {
           "en": "Save as a song file: makes a new file of a song with your effects, speed and pitch. Your original song stays the same."
-        }
-      ]
-    },
-    {
-      "version": "1.4.0",
-      "changes": [
+        },
         {
           "en": "Find songs by their chord progression, in Filter songs and in smart playlists"
         },
