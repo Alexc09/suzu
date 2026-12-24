@@ -285,5 +285,17 @@
     "fineUpToSeconds": 600,
     "coarseStepSeconds": 300,
     "upToSeconds": 3600
+  },
+  "musicMap": {
+    "calmPianoBelowEnergy": 0,
+    "quietRockBelowEnergy": 0,
+    "loudAboveEnergy": 0.6,
+    "quietElectronicBelowEnergy": 0.3,
+    "quietBelowEnergy": 0.35,
+    "ambientStyles": [
+      "Electronic---Ambient", "Electronic---Dark Ambient", "Electronic---Downtempo",
+      "Electronic---New Age"
+    ],
+    "balladStyles": ["Pop---Ballad"]
   }
 }

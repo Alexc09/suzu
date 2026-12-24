@@ -128,6 +128,13 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `smartLength.fineUpToSeconds` | 600 | 60–3600 | …up to this length. |
 | `smartLength.coarseStepSeconds` | 300 | 60–3600 | The slider's step above it. |
 | `smartLength.upToSeconds` | 3600 | 3600–36000 | The highest limit that can be picked. One place further right means no upper limit. |
+| `musicMap.calmPianoBelowEnergy` | 0 | -1–1 | Music map: a piano piece without singing or drums is in "Calm piano" below this energy, whatever its style (Classical piano always is; Jazz and Blues never are). Energy here is −0.33 (calm) to 1, not the Calm–Energetic scale on screen. A new limit moves songs between neighbourhoods. |
+| `musicMap.quietRockBelowEnergy` | 0 | -1–1 | Rock below this energy is not in "Loud rock" but in "Soft ballads" (sung) or "Ambient and drifting" (not sung). |
+| `musicMap.loudAboveEnergy` | 0.6 | -1–1 | A song with the mood Aggressive above this energy is in "Loud rock", also when it is not rock. Not for Electronic, Hip Hop, Classical and Stage & Screen. |
+| `musicMap.quietElectronicBelowEnergy` | 0.3 | -1–1 | Electronic music below this energy is not in "Dance beats" but in "Soft ballads" (sung) or "Ambient and drifting" (not sung). |
+| `musicMap.quietBelowEnergy` | 0.35 | -1–1 | Pop and every style without a rule of its own: below this energy in "Soft ballads" (sung), "Jazz and acoustic" (not sung, mood Acoustic) or "Ambient and drifting" (not sung), else in "Bright pop". |
+| `musicMap.ambientStyles` | 4 Electronic styles | full labels of `assets/labels/discogs400_styles.json` | Electronic styles that are in "Ambient and drifting" at any energy, sung or not. |
+| `musicMap.balladStyles` | Pop---Ballad | full labels of `assets/labels/discogs400_styles.json` | Sung songs of these styles are in "Soft ballads" at any energy, unless a rule for their style group comes first. |
 | `sound.presets` | Flat, Bass boost, Vocal, Treble boost, Classical, Late night (spec §6.16) | each of `flat`, `bass`, `vocal`, `treble`, `classical`, `night` once, in that order; points `[Hz 20–20000, dB −24–24, Q > 0]` | Sound page presets: the peaking points each one sets. Kotlin keeps its own copy of the phone speaker's starting Vocal points. |
 | `sound.gainLimitDb` | 12 | 1–24 | Bass, Treble and each point go from −this to +this dB. |
 | `sound.gainStepDb` | 0.5 | 0.1–2 | …in steps of this size. |

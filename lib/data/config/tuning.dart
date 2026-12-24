@@ -25,6 +25,7 @@ part 'library_chords_tuning.dart';
 part 'effects_tuning.dart';
 part 'library_tuning.dart';
 part 'long_mix_tuning.dart';
+part 'music_map_tuning.dart';
 part 'playback_tuning.dart';
 part 'tag_fix_tuning.dart';
 part 'smart_length_tuning.dart';
@@ -63,6 +64,7 @@ class Tuning {
     this.chordProgressions = const ChordProgressionTuning(),
     this.libraryChords = const LibraryChordsTuning(),
     this.smartLength = const SmartLengthTuning(),
+    this.musicMap = const MusicMapTuning(),
   });
 
   /// The asset path of the editable file.
@@ -96,6 +98,7 @@ class Tuning {
   final ChordProgressionTuning chordProgressions;
   final LibraryChordsTuning libraryChords;
   final SmartLengthTuning smartLength;
+  final MusicMapTuning musicMap;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -141,6 +144,7 @@ class Tuning {
       chordProgressions: ChordProgressionTuning._read(reader.section('chordProgressions')),
       libraryChords: LibraryChordsTuning._read(reader.section('libraryChords')),
       smartLength: SmartLengthTuning._read(reader.section('smartLength')),
+      musicMap: MusicMapTuning._read(reader.section('musicMap')),
     );
     return TuningLoadResult(tuning, problems);
   }
