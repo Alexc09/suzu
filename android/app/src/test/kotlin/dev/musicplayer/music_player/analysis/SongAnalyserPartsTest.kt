@@ -26,8 +26,7 @@ class SongAnalyserPartsTest {
         override fun close() {}
     }
 
-    private class TempoKeys(private val detect: () -> TempoKey?) : TempoKeyDetector {
-        override val version = 1
+    private class TempoKeys(private val detect: () -> TempoKey?) : WholeSongDetector() {
         override fun detect(monoSamples: FloatArray, count: Int, sampleRate: Int): TempoKey? = detect()
     }
 
@@ -119,7 +118,7 @@ class SongAnalyserPartsTest {
     }
 
     /** Remembers the audio each detector was given. */
-    private class Recording : LanguageDetector, TempoKeyDetector {
+    private class Recording : WholeSongDetector(), LanguageDetector {
         var clip: FloatArray? = null
         var window: FloatArray? = null
         override val version = 1

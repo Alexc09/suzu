@@ -26,9 +26,16 @@ class LongSongMemoryTest {
     private class CountingTempoKey : TempoKeyDetector {
         var samplesGiven = -1
         override val version = 1
-        override fun detect(monoSamples: FloatArray, count: Int, sampleRate: Int): TempoKey {
-            samplesGiven = count
-            return TempoKey(120.0, 3.0, "C major", 0.8)
+        override fun openSound(sampleRate: Int, expectedFrames: Long) = object : TempoKeySound {
+            private var pushed = 0
+            override fun push(samples: FloatArray, from: Int, count: Int) {
+                pushed += count
+            }
+            override fun detect(): TempoKey {
+                samplesGiven = pushed
+                return TempoKey(120.0, 3.0, "C major", 0.8)
+            }
+            override fun close() {}
         }
     }
 

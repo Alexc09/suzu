@@ -16,8 +16,8 @@ class UnfinishedSong {
 
 /**
  * Finds one song's chords. Everything streams from the decoder and is done in pieces, so a song's length costs almost no
- * memory: at most one piece of sound for the beats ([SongBeats]) or one piece of results ([DetailedChords]), and under
- * 2 MB for each hour (the beats and chords themselves). LongChordsMemoryTest measures it.
+ * memory: at most one piece of sound for the beats, in native memory ([SongBeats]), or one piece of results
+ * ([DetailedChords]), and under 2 MB for each hour (the beats and chords themselves). LongChordsMemoryTest measures it.
  */
 class ChordAnalyser(
     private val decoder: AudioDecoder,
@@ -174,38 +174,43 @@ class ChordAnalyser(
                 val done = minOf(1.0, decoded.toDouble() / total) * DECODE_SHARE + minOf(1.0, beatsDone / total) * (1 - DECODE_SHARE)
                 onProgress(done * part)
             }
-            decoder.decode(
-                uri,
-                onFormat = { format ->
-                    total = format.expectedFrames ?: 0
-                    beats = SongBeats(beatFinder, format.sampleRate, format.expectedFrames, onSettled = onSettled) { done ->
-                        beatsDone = done
+            try {
+                decoder.decode(
+                    uri,
+                    onFormat = { format ->
+                        total = format.expectedFrames ?: 0
+                        beats = SongBeats(beatFinder, format.sampleRate, format.expectedFrames, onSettled = onSettled) { done ->
+                            beatsDone = done
+                            report()
+                            !isCancelled()
+                        }
+                        sampleRate = format.sampleRate
+                    },
+                    onMono = { samples, count ->
+                        stopIfCancelled()
+                        beats!!.push(samples, count)
+                        resampler!!.push(samples, count)
+                        decoded += count
                         report()
-                        !isCancelled()
-                    }
-                    sampleRate = format.sampleRate
-                },
-                onMono = { samples, count ->
-                    stopIfCancelled()
-                    beats!!.push(samples, count)
-                    resampler!!.push(samples, count)
-                    decoded += count
-                    report()
-                },
-                // Comes before the same sound in mono.
-                onInterleaved = { _, _, channels ->
-                    if (resampler == null) {
-                        val gain = if (channels == 2) STEREO_GAIN else 1.0
-                        resampler = SincResampler(sampleRate, FastChords.SAMPLE_RATE, gain) { samples, count -> onSound(samples, count) }
-                    }
-                },
-            )
-            resampler!!.finish()
-            total = decoded
-            report()
-            val found = beats!!.finish()
-            stopIfCancelled()
-            return found to SoundLength(decoded, sampleRate)
+                    },
+                    // Comes before the same sound in mono.
+                    onInterleaved = { _, _, channels ->
+                        if (resampler == null) {
+                            val gain = if (channels == 2) STEREO_GAIN else 1.0
+                            resampler = SincResampler(sampleRate, FastChords.SAMPLE_RATE, gain) { samples, count -> onSound(samples, count) }
+                        }
+                    },
+                )
+                resampler!!.finish()
+                total = decoded
+                report()
+                val found = beats!!.finish()
+                stopIfCancelled()
+                return found to SoundLength(decoded, sampleRate)
+            } finally {
+                // Stopped or failed halfway: the finder still has the sound.
+                beats?.close()
+            }
         }
     }
 

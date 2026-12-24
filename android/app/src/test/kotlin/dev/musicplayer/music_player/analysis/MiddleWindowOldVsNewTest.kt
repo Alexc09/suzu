@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The fixed BPM/key window (allocated once, handed over with a count) gives the detector exactly the
+ * The BPM/key window (its samples go to the detector block by block) gives the detector exactly the
  * samples the old one did (a growing buffer trimmed by a copy, from commit 5f405d2), bit for bit, for
  * songs that match their declared length, come out a little longer (AAC padding) or shorter, far
  * longer, longer than the window, or declare no length. The decoder, resampler, log-mel, EffNet,
@@ -86,9 +86,8 @@ class MiddleWindowOldVsNewTest {
         }
     }
 
-    private class Recording : TempoKeyDetector {
+    private class Recording : WholeSongDetector() {
         var window: FloatArray? = null
-        override val version = 1
         override fun detect(monoSamples: FloatArray, count: Int, sampleRate: Int): TempoKey {
             window = monoSamples.copyOf(count)
             return TempoKey(120.0, 3.0, "C major", 0.8)

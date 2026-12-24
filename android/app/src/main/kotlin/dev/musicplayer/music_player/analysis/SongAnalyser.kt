@@ -69,7 +69,7 @@ class SongAnalysis(
  *
  * BPM/key starts as soon as its window is ready (right after the decode) on [tempoKeyExecutor], so it
  * runs alongside EffNet and Whisper; without one it runs on the calling thread before them. Either
- * way at most one BPM/key window is in use: [analyse] waits for it before returning.
+ * way at most one BPM/key window is in use: [analyse] waits for it before returning, and frees it on every way out.
  */
 class SongAnalyser(
     private val decoder: AudioDecoder,
@@ -94,6 +94,26 @@ class SongAnalyser(
         if (!wantsTags && !wantsLanguage && !wantsTempoKey && !wantsLoudness) {
             return AnalysedSong(null, SongExtras(), extrasMs = 0)
         }
+        val windows = ArrayList<MiddleWindow>(2)
+        try {
+            return analyse(uri, wantsTags, wantsLanguage, wantsTempoKey, wantsLoudness, windows)
+        } finally {
+            // Most are closed by now: the BPM/key run closes its own as soon as it has the answer.
+            windows.forEach { it.close() }
+        }
+    }
+
+    /** Puts each window it opens into [windows], for the caller to close. No BPM/key run is left when it returns. */
+    private fun analyse(
+        uri: Uri,
+        wantsTags: Boolean,
+        wantsLanguage: Boolean,
+        wantsTempoKey: Boolean,
+        wantsLoudness: Boolean,
+        windows: MutableList<MiddleWindow>,
+    ): AnalysedSong {
+        fun openWindow(sampleRate: Int, frames: Long?): MiddleWindow =
+            MiddleWindow(sampleRate, frames) { tempoKeyDetector.openSound(sampleRate, it) }.also { windows.add(it) }
 
         val clock = Stopwatch()
         var resampler: LinearResampler? = null
@@ -125,7 +145,7 @@ class SongAnalyser(
                     clipKeeper = if (wantsLanguage) LanguageClip.Keeper(expected16k) else null
                     resampler = LinearResampler(format.sampleRate, sink = teeOf(mel, clipKeeper))
                 }
-                if (wantsTempoKey) window = MiddleWindow(format.sampleRate, format.expectedFrames)
+                if (wantsTempoKey) window = openWindow(format.sampleRate, format.expectedFrames)
             },
             onMono = { chunk, count ->
                 val start = System.nanoTime()
@@ -158,7 +178,7 @@ class SongAnalyser(
         val samples16k = resampler?.outputCount ?: 0L
         val patchTagger = tagger
         // A window that is already complete goes to BPM/key now, alongside EffNet and Whisper.
-        var tempoKeyRun = window?.takeIf { it.isComplete }?.let { startTempoKey(it, sampleRate, loudnessLufs) }
+        var tempoKeyRun = window?.takeIf { it.isComplete }?.let { startTempoKey(it, loudnessLufs) }
         try {
             val tags = patchTagger?.let { tagsOf(it, samples16k, sampleRate, decodeMs, resampleNs, clock) }
             clock.lapMs()
@@ -169,12 +189,12 @@ class SongAnalyser(
             val needsWindow = window?.isComplete == false
             val again = if ((needsClip && clipKeeper?.clip() == null) || needsWindow) {
                 // The declared length was missing or wrong: decode again, now knowing it.
-                if (needsWindow) window.release()
-                decodeAgain(uri, samples16k.takeIf { needsClip }, window?.receivedFrames?.takeIf { needsWindow })
+                if (needsWindow) window.close()
+                decodeAgain(uri, samples16k.takeIf { needsClip }, window?.receivedFrames?.takeIf { needsWindow }, ::openWindow)
             } else {
                 null
             }
-            if (tempoKeyRun == null) tempoKeyRun = again?.second?.let { startTempoKey(it, sampleRate, loudnessLufs) }
+            if (tempoKeyRun == null) tempoKeyRun = again?.second?.let { startTempoKey(it, loudnessLufs) }
             val clip = if (needsClip) again?.first?.clip() ?: clipKeeper?.clip() else null
             clock.lapMs()
             val language = if (needsClip) {
@@ -218,14 +238,17 @@ class SongAnalyser(
     /** A detector's answer, why it failed or came out empty (null when it did not), and its own time. */
     private class TimedPart<T : Any>(val value: T?, val failure: String?, val ms: Long)
 
-    /** Runs BPM/key on [tempoKeyExecutor], or now on this thread when there is none. Silence gives an empty answer. */
-    private fun startTempoKey(window: MiddleWindow, sampleRate: Int, loudnessLufs: Double?): Future<TimedPart<TempoKey>> {
+    /**
+     * Runs BPM/key on [tempoKeyExecutor], or now on this thread when there is none, and frees the window. Silence gives
+     * an empty answer.
+     */
+    private fun startTempoKey(window: MiddleWindow, loudnessLufs: Double?): Future<TimedPart<TempoKey>> {
         val task = FutureTask(
             Callable {
                 val start = System.nanoTime()
                 val failed = HashMap<SongPart, String>(1)
                 val value = part(SongPart.TEMPO_KEY, failed) {
-                    tempoKeyDetector.detect(window.samples(), window.keptFrames, sampleRate)?.takeIf { it.isUsable(loudnessLufs) }
+                    window.use { it.detect() }?.takeIf { it.isUsable(loudnessLufs) }
                 }
                 TimedPart(value, failed[SongPart.TEMPO_KEY], (System.nanoTime() - start) / NANOS_PER_MS)
             },
@@ -256,7 +279,12 @@ class SongAnalyser(
      * clip of a song of [samples16k] (when not null) and the BPM/key window of a song of
      * [frames] (when not null), now that the real length is known.
      */
-    private fun decodeAgain(uri: Uri, samples16k: Long?, frames: Long?): Pair<LanguageClip.Keeper?, MiddleWindow?> {
+    private fun decodeAgain(
+        uri: Uri,
+        samples16k: Long?,
+        frames: Long?,
+        openWindow: (sampleRate: Int, frames: Long?) -> MiddleWindow,
+    ): Pair<LanguageClip.Keeper?, MiddleWindow?> {
         val keeper = samples16k?.let { LanguageClip.Keeper(it, marginSeconds = 0) }
         var resampler: LinearResampler? = null
         var window: MiddleWindow? = null
@@ -264,7 +292,7 @@ class SongAnalyser(
             uri,
             onFormat = { format ->
                 if (keeper != null) resampler = LinearResampler(format.sampleRate, sink = keeper)
-                if (frames != null) window = MiddleWindow(format.sampleRate, frames)
+                if (frames != null) window = openWindow(format.sampleRate, frames)
             },
             onMono = { chunk, count ->
                 resampler?.push(chunk, count)

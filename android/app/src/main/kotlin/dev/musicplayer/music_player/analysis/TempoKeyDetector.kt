@@ -1,6 +1,7 @@
 package dev.musicplayer.music_player.analysis
 
 import dev.musicplayer.music_player.sound.SongTempoStore
+import java.io.Closeable
 
 /** A song's tempo and key, as the computer's tagger saves them (Essentia). */
 data class TempoKey(
@@ -22,6 +23,21 @@ data class TempoKey(
 }
 
 /**
+ * A song's sound (mono, at the file's own rate) on its way to a detector, block by block, so that nobody holds it
+ * whole in the Java heap. Whoever opens it closes it; closing it again does nothing.
+ */
+interface SongSound : Closeable {
+    /** Adds [count] of [samples] from [from] on; the array can be used again after the call. */
+    fun push(samples: FloatArray, from: Int, count: Int)
+}
+
+/** A sound whose BPM and key can be found once all of it is pushed. */
+interface TempoKeySound : SongSound {
+    /** Null when it can't tell. */
+    fun detect(): TempoKey?
+}
+
+/**
  * Works out BPM and key. [TempoKeyDetectors.create] gives the detector the job uses; the job saves
  * BPM and key, and fills them in for songs analysed with an older detector version.
  */
@@ -34,12 +50,10 @@ interface TempoKeyDetector {
     val version: Int
 
     /**
-     * The first [count] samples of [monoSamples] are the song (only its middle [MAX_SECONDS] for
-     * longer songs) at the file's own [sampleRate]; the rest of the array is unused (passing the
-     * count avoids trimming a copy of a 10-minute window). The detector resamples to 44.1 kHz
-     * itself. Returns null when it can't tell.
+     * A new sound for a song at the file's own [sampleRate] (only its middle [MAX_SECONDS] for longer
+     * songs), with room for [expectedFrames]. The detector resamples to 44.1 kHz itself.
      */
-    fun detect(monoSamples: FloatArray, count: Int, sampleRate: Int): TempoKey?
+    fun openSound(sampleRate: Int, expectedFrames: Long): TempoKeySound
 
     companion object {
         /** tag.py LONG_S: songs longer than this use their middle 10 minutes. */
@@ -50,7 +64,7 @@ interface TempoKeyDetector {
 /** No BPM/key detector: BPM and key stay empty ("not known"). The default in [SongAnalyser]. */
 object NoTempoKeyDetector : TempoKeyDetector {
     override val version = 0
-    override fun detect(monoSamples: FloatArray, count: Int, sampleRate: Int): TempoKey? = null
+    override fun openSound(sampleRate: Int, expectedFrames: Long): TempoKeySound = NoSound
 }
 
 /** The detector the app uses: Essentia, built from src/main/cpp/tempokey/. */
