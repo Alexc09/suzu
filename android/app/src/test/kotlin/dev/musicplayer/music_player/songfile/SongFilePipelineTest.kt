@@ -6,6 +6,7 @@ import dev.musicplayer.music_player.songfile.SongFileSounds.frequencyHz
 import dev.musicplayer.music_player.songfile.SongFileSounds.songOf
 import dev.musicplayer.music_player.songfile.SongFileSounds.stereoSong
 import dev.musicplayer.music_player.songfile.SongSoundException.Reason
+import dev.musicplayer.music_player.sound.EffectTargets
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -15,7 +16,7 @@ import org.junit.Test
 class SongFilePipelineTest {
     private fun save(source: SongSoundSource, playback: PlaybackParameters = PlaybackParameters.DEFAULT): CollectingSink {
         val sink = CollectingSink()
-        val frames = SongFilePipeline(SongFileSound(playback)).run(source, sink)
+        val frames = SongFilePipeline(SongFileSound(EffectTargets.OFF, playback, bpm = null)).run(source, sink)
         assertEquals("frames told", frames, sink.frames.toLong())
         return sink
     }

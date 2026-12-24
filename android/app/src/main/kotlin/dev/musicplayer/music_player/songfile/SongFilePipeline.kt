@@ -9,11 +9,17 @@ import androidx.media3.common.audio.AudioProcessor.StreamMetadata
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import com.google.common.collect.ImmutableList
+import dev.musicplayer.music_player.sound.EffectsEngine
+import dev.musicplayer.music_player.sound.EffectsStep
 import dev.musicplayer.music_player.sound.EndOnceSonicAudioProcessor
+import dev.musicplayer.music_player.sound.NativeEffects
+import dev.musicplayer.music_player.sound.SongLevelling
 import dev.musicplayer.music_player.sound.SoundAudioProcessor
 import dev.musicplayer.music_player.sound.SoundChainSpec
+import dev.musicplayer.music_player.sound.StreamSong
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.Executors
 
 /** A piece of a song: interleaved [samples] of [frames] frames. Read it before the next one comes: the array may be used again. */
 class SoundPiece(val samples: FloatArray, val frames: Int, val channels: Int, val sampleRateHz: Int)
@@ -44,12 +50,20 @@ class SongSoundException(val reason: Reason, message: String) : Exception(messag
  * it is a way of playing. The steps are new ones, so the player's sound is not touched.
  *
  * The song is never whole in memory: it goes through in blocks of at most [FRAMES_PER_BLOCK] frames.
- * Use it once, on one background thread.
+ * Call [run] once, on one background thread; it also frees what the effects hold.
  */
 @OptIn(UnstableApi::class)
-class SongFilePipeline(private val sound: SongFileSound) {
+class SongFilePipeline(private val sound: SongFileSound, newEffects: () -> EffectsEngine = ::NativeEffects) {
+    private val effectsWorker = Executors.newSingleThreadScheduledExecutor()
     private val sonic = SonicAudioProcessor()
-    private val soundStep = SoundAudioProcessor(SoundChainSpec.UNCHANGED)
+
+    // The effects are given here and never changed: at its start the engine then builds all it needs by itself, the
+    // reverb too. A later change would be built by the worker in real time, and this loop would run past it.
+    private val soundStep = SoundAudioProcessor(
+        SoundChainSpec.UNCHANGED,
+        streamSongOf = { StreamSong(SONG_ID, SongLevelling.loudnessOf(null, null), sound.bpm) },
+        effects = EffectsStep(effectsWorker, sound.targets, newEffects),
+    )
 
     // Two pipelines and not one, so that the song's exact end is known between the two.
     private val speedAndPitch = AudioProcessingPipeline(ImmutableList.of<AudioProcessor>(EndOnceSonicAudioProcessor(sonic)))
@@ -62,7 +76,16 @@ class SongFilePipeline(private val sound: SongFileSound) {
     private var writtenFrames = 0L
 
     /** Writes [source] with the sound into [sink] and returns the frames written. */
-    fun run(source: SongSoundSource, sink: SongSoundSink): Long {
+    fun run(source: SongSoundSource, sink: SongSoundSink): Long =
+        try {
+            writeAll(source, sink)
+        } finally {
+            soundStep.release()
+            // Not shutdownNow: the release runs a moment later on this worker, and must still run.
+            effectsWorker.shutdown()
+        }
+
+    private fun writeAll(source: SongSoundSource, sink: SongSoundSink): Long {
         source.read { piece -> take(piece, sink) }
         if (songFormat == AudioFormat.NOT_SET) throw SongSoundException(SongSoundException.Reason.NO_SOUND, "The song gave no sound")
         speedAndPitch.end { changeSound(it, sink) }
@@ -147,6 +170,9 @@ class SongFilePipeline(private val sound: SongFileSound) {
     companion object {
         /** About 0.1 s: small enough to stop soon, big enough that the calls cost nothing. */
         const val FRAMES_PER_BLOCK = 4096
+
+        /** The sound step only compares ids, and one song goes through. */
+        private const val SONG_ID = 0L
 
         /** The effects and Android's encoders take no more. */
         private const val MOST_CHANNELS = 2
