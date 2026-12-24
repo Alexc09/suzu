@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/undo_snackbar.dart';
-import '../../data/logic/labels.dart' show shortStyleName;
+import '../../data/logic/labels.dart' show shownStyleName;
 import '../../data/music_map/map_kind.dart';
 import '../../data/music_map/map_walk.dart';
 import '../../data/providers.dart';
@@ -65,7 +65,7 @@ String walkPlaylistName(AppLocalizations l10n, MapWalk walk, {int? number}) {
   final full = nameWith((kind) => mapKindName(l10n, kind));
   if (excess(full) <= 0) return numbered(full);
   final short = nameWith(
-    (kind) => kind.isStyle ? shortStyleName(kind.tag) : mapKindName(l10n, kind),
+    (kind) => kind.isStyle ? shownStyleName(kind.tag) : mapKindName(l10n, kind),
   );
   if (excess(short) <= 0) return numbered(short);
   const cut = '…';

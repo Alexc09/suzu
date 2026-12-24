@@ -14726,12 +14726,6 @@ abstract class AppLocalizations {
   /// **'{style} ({genre})'**
   String mapKindStyleOfGenre(String style, String genre);
 
-  /// Music map: name of a neighbourhood whose style has the same name as its genre, which can have a neighbourhood too.
-  ///
-  /// In en, this message translates to:
-  /// **'{style} (style)'**
-  String mapKindStyleNamedAsGenre(String style);
-
   /// Music map: name of the neighbourhood of the genre Brass & Military.
   ///
   /// In en, this message translates to:
@@ -14741,7 +14735,7 @@ abstract class AppLocalizations {
   /// Music map: name of the neighbourhood of the genre Children's.
   ///
   /// In en, this message translates to:
-  /// **'Children\'s music'**
+  /// **'Children’s music'**
   String get mapKindChildren;
 
   /// Music map: name of the neighbourhood of the genre Folk, World, & Country.

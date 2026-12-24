@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../logic/labels.dart' show styleGroupSeparator;
+import '../logic/labels.dart' show shortStyleName, styleGroupSeparator;
 
 /// A neighbourhood of the music map. It is a tag that the song analysis gives: a style
 /// ("Pop---J-pop"), a genre ("Pop"), or [other]. Nothing is chosen beforehand for one kind of
@@ -13,7 +13,8 @@ class MapKind implements Comparable<MapKind> {
   factory MapKind.ofStyle(String? style) {
     if (style == null) return other;
     final kind = MapKind(style);
-    return kind.genre == _nonMusic ? other : kind;
+    if (kind.genre == _nonMusic) return other;
+    return kind.canBePart ? kind : kind.base;
   }
 
   /// Songs without a style, and those of the genre "Non-Music", whose name says little.
@@ -48,6 +49,10 @@ class MapKind implements Comparable<MapKind> {
   String get genre => tag.split(styleGroupSeparator).first;
 
   bool get isStyle => tag.contains(styleGroupSeparator);
+
+  /// Whether it is a style that can have a neighbourhood of its own. One with the same name as its
+  /// genre ("Reggae---Reggae") can't: beside the genre nobody could tell the two apart.
+  bool get canBePart => isStyle && shortStyleName(tag) != genre;
 
   /// False for a saved name that means nothing on any map.
   bool get isKnown => this == other || genres.contains(genre);

@@ -23,11 +23,15 @@ void main() {
     expect(byName.values.where((kinds) => kinds.length > 1), isEmpty);
   });
 
-  test('a genre has a plain name of the map, a style the word of the app', () {
+  test('every apostrophe in a name is a curly one', () {
+    expect(everyKind.map((kind) => mapKindName(l10n, kind)).where((n) => n.contains("'")), isEmpty);
+  });
+
+  test('a genre has a plain name of the map, a style its name in sentence case', () {
     expect(MapKind.genres.map(name), [
       'Blues',
       'Brass and marches',
-      "Children's music",
+      'Children’s music',
       'Classical',
       'Electronic',
       'Folk, world and country',
@@ -42,19 +46,21 @@ void main() {
     ]);
     expect(mapKindName(l10n, MapKind.other), 'Other music');
     expect(name('Pop---J-pop'), 'J-pop');
-    expect(name('Rock---Heavy Metal'), 'Heavy Metal');
+    expect(name('Rock---Heavy Metal'), 'Heavy metal');
   });
 
   test('a word that does not say what music it is comes with its genre', () {
     expect(name('Classical---Contemporary'), 'Contemporary classical');
     expect(name('Classical---Modern'), 'Modern classical');
     expect(name('Classical---Romantic'), 'Romantic classical');
-    expect(name('Electronic---Modern Classical'), 'Modern Classical (Electronic)');
+    expect(name('Electronic---Modern Classical'), 'Modern classical (Electronic)');
     expect(name('Rock---Hardcore'), 'Hardcore (Rock)');
     expect(name('Electronic---Hardcore'), 'Hardcore (Electronic)');
     expect(name('Electronic---Latin'), 'Latin (Electronic)');
     expect(name('Pop---Vocal'), 'Vocal (Pop)');
-    expect(name('Reggae---Reggae'), 'Reggae (style)');
+    expect(name('Electronic---Dub'), 'Dub (Electronic)');
+    expect(name('Rock---Crust'), 'Crust (Rock)');
+    expect(name('Funk / Soul---Rhythm & Blues'), 'Rhythm and blues (Funk and soul)');
     expect(name('Funk / Soul---Disco'), 'Disco (Funk and soul)');
   });
 

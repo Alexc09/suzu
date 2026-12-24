@@ -30,6 +30,7 @@ void main() {
   test('a saved style is itself while it has a place, else its genre', () {
     expect(savedMapKind(_metal.name, split), _metal);
     expect(savedMapKind(_metal.name, whole), _rock);
+    expect(savedMapKind('Reggae---Reggae', whole), const MapKind('Reggae'));
   });
 
   test('a genre and "Other music" stay, also without songs; an unknown name is nothing', () {
@@ -42,12 +43,12 @@ void main() {
     expect(savedMapKind('', split), isNull);
   });
 
-  test('a walk over all 400 styles and all genres reads back as it was saved', () {
+  test('a walk over every place reads back as it was saved', () {
     final stops = {
       for (final style in allStyles) MapKind.ofStyle(style),
       for (final genre in MapKind.genres) MapKind(genre),
     }.toList();
-    expect(stops, hasLength(greaterThan(400)));
+    expect(stops, hasLength(allStyles.length));
     expect(savedWalkStops(_saved(stops), _mapWith(stops)), stops);
   });
 

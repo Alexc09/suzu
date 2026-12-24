@@ -22,13 +22,26 @@ void main() {
     expect(MapKind.genres, isNot(contains(MapKind.other.tag)));
   });
 
-  test('every style is its own neighbourhood; no style and Non-Music are "Other music"', () {
+  test('a style named as its genre is the genre, every other one its own neighbourhood; '
+      'no style and Non-Music are "Other music"', () {
+    const namedAsGenre = {'Classical---Classical', 'Reggae---Reggae'};
     for (final style in allStyles) {
       final kind = MapKind.ofStyle(style);
-      expect(kind, style.startsWith('Non-Music---') ? MapKind.other : MapKind(style));
+      expect(kind, switch (style) {
+        _ when style.startsWith('Non-Music---') => MapKind.other,
+        _ when namedAsGenre.contains(style) => MapKind(style).base,
+        _ => MapKind(style),
+      });
       expect(kind.isKnown, isTrue);
     }
     expect(MapKind.ofStyle(null), MapKind.other);
+  });
+
+  test('only a style with another name than its genre can be a part', () {
+    expect(const MapKind('Electronic---Latin').canBePart, isTrue);
+    expect(const MapKind('Latin---Latin').canBePart, isFalse);
+    expect(const MapKind('Latin').canBePart, isFalse);
+    expect(MapKind.other.canBePart, isFalse);
   });
 
   test('unknown names', () {

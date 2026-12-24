@@ -348,6 +348,27 @@ String shortStyleName(String styleLabel) {
   return at < 0 ? styleLabel : styleLabel.substring(at + styleGroupSeparator.length);
 }
 
+final RegExp _styleWord = RegExp(r'[^\s/-]+');
+
+/// Words that the labels write in a way of their own: "Drum n Bass", "Rock & Roll", "Ragga HipHop".
+const _styleWordsWritten = {'n': 'and', '&': 'and', 'HipHop': 'hip-hop'};
+
+/// The names of places, people and languages that a label has after its first word. The first word
+/// needs none: it always keeps its capital ("Italo-disco", "Goa trance").
+const _namesInStyles = {'Cuban'};
+
+/// [shortStyleName] as the user reads it, in sentence case: "Indie pop" for "Pop---Indie Pop",
+/// "Rock and roll" for "Rock---Rock & Roll". Names and abbreviations keep their capitals
+/// ("Afro-Cuban", "Hi NRG"). Only to show: compare and store the label or [shortStyleName].
+String shownStyleName(String styleLabel) =>
+    shortStyleName(styleLabel).replaceAllMapped(_styleWord, (match) {
+      final word = match[0]!;
+      if (_styleWordsWritten[word] case final written?) return written;
+      final isAbbreviation = word == word.toUpperCase();
+      final keepsCapital = match.start == 0 || isAbbreviation || _namesInStyles.contains(word);
+      return keepsCapital ? word : word.toLowerCase();
+    });
+
 /// What makes two stored style labels one style for the user: the short name. The AI has 16 styles
 /// under two groups ("Electronic---Disco", "Funk / Soul---Disco"); the user sees one "Disco".
 /// Fixes, pins and smart rules store full labels, so compare them with this, [isSameStyle] or
