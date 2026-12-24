@@ -3044,6 +3044,12 @@ abstract class AppLocalizations {
   /// **'Mozilla Public License 2.0'**
   String get settingsLicenceMpl2;
 
+  /// No description provided for @settingsLicenceLgpl20.
+  ///
+  /// In en, this message translates to:
+  /// **'GNU Library General Public License 2'**
+  String get settingsLicenceLgpl20;
+
   /// No description provided for @settingsLicenceLgpl21.
   ///
   /// In en, this message translates to:

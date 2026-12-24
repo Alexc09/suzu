@@ -14,6 +14,10 @@
 # class and method name (Java_dev_musicplayer_music_1player_analysis_NativeMp3_*), so keep both.
 -keep class dev.musicplayer.music_player.analysis.NativeMp3 { *; }
 
+# MP3 writing (src/main/cpp/mp3encoder): libmp3encoder.so's JNI functions are looked up by class and
+# method name (Java_dev_musicplayer_music_1player_songfile_NativeMp3Encoder_*), so keep both.
+-keep class dev.musicplayer.music_player.songfile.NativeMp3Encoder { *; }
+
 # Beats for the chords: libtempokey.so looks up the listener's method by name.
 -keep interface dev.musicplayer.music_player.analysis.chords.BeatProgress { *; }
 -keepclassmembers class * implements dev.musicplayer.music_player.analysis.chords.BeatProgress {

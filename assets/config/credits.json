@@ -17,6 +17,7 @@
     { "name": "Mersenne Twister", "licence": "bsd-3-clause", "nativeLibraries": ["tempokey"], "licenceFile": "assets/licences/mersenne-twister.txt" },
     { "name": "libsamplerate", "licence": "bsd-2-clause", "nativeLibraries": ["tempokey"], "licenceFile": "android/app/src/main/cpp/tempokey/third_party/libsamplerate/COPYING" },
     { "name": "dr_mp3 (with minimp3)", "licence": "public-domain", "nativeLibraries": ["mp3decoder"], "licenceFile": "assets/licences/dr-mp3.txt" },
+    { "name": "LAME", "licence": "lgpl-2.0", "nativeLibraries": ["mp3encoder"], "licenceFile": "assets/licences/lame-lgpl-2.0.txt" },
     { "name": "DaisySP", "licence": "mit", "nativeLibraries": ["effects"], "licenceFile": "assets/licences/daisysp-mit.txt" },
     { "name": "CloudSeedCore", "licence": "mit", "nativeLibraries": ["effects"], "licenceFile": "assets/licences/cloudseed-core-mit.txt" },
     { "name": "Eigen", "licence": "mpl-2.0", "nativeLibraries": ["tempokey"], "licenceFile": "android/app/src/main/cpp/tempokey/third_party/eigen/COPYING.MPL2" },
