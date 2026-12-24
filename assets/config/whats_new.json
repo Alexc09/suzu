@@ -11,10 +11,16 @@
           "en": "A page with all chord progressions Suzu knows, such as Royal road, and your own: type the numbers and give them a name"
         },
         {
+          "en": "Tap a chord progression on that page to see and play your songs that have it"
+        },
+        {
           "en": "Tap the chord progression under the seek bar to see its chords. Song info shows it too."
         },
         {
           "en": "Analyse the chords of all your songs in one go, in Settings"
+        },
+        {
+          "en": "Chords of one song: see how far the work is, and stop it"
         },
         {
           "en": "Chord boxes keep an even beat in more songs"
@@ -51,6 +57,15 @@
         },
         {
           "en": "“Skip silence” no longer skips soft music"
+        },
+        {
+          "en": "Find lyrics online finds lyrics for more songs"
+        },
+        {
+          "en": "A FLAC file with several pictures shows its front cover"
+        },
+        {
+          "en": "Song analysis and backups of big libraries need less memory"
         }
       ]
     },
