@@ -145,6 +145,7 @@ class MapInsideBar extends StatelessWidget {
   const MapInsideBar({
     super.key,
     required this.kind,
+    required this.shade,
     required this.songCount,
     required this.hasStylesApart,
     required this.onClose,
@@ -152,6 +153,9 @@ class MapInsideBar extends StatelessWidget {
   });
 
   final MapKind kind;
+
+  /// As in [mapKindShades].
+  final int shade;
   final int songCount;
 
   /// See [mapKindLine].
@@ -218,7 +222,7 @@ class MapInsideBar extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: MapColors.of(context).ofGenre(kind.genre).base,
+                        color: MapColors.of(context).ofGenre(kind.genre, shade: shade).base,
                       ),
                       child: Icon(
                         mapKindIcon(kind),

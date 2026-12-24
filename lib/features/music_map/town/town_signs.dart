@@ -5,13 +5,13 @@ import 'package:flutter/rendering.dart' show CustomPainter;
 
 import '../../../core/theme/map_colors.dart';
 import '../../../data/music_map/map_kind.dart';
+import 'town_height.dart';
 import 'town_scene.dart';
 
 const _padding = EdgeInsets.fromLTRB(9, 3, 9, 4);
 const _widest = 150.0;
 
 /// Bigger signs would cover each other.
-const _largestTextScale = 1.3;
 
 /// A sign hangs this share of the patch's radius under its middle.
 const _hangsUnderMiddle = 0.56;
@@ -75,7 +75,7 @@ List<TownSign> layoutTownSigns({
   required TextStyle songsStyle,
   required TextScaler textScaler,
 }) {
-  final scaler = textScaler.clamp(maxScaleFactor: _largestTextScale);
+  final scaler = textScaler.clamp(maxScaleFactor: largestSignScale);
   final byKind = {for (final n in scene.neighbourhoods) n.kind: n};
   final page = Rect.fromLTWH(_pageEdge, 0, math.max(0, width - _pageEdge * 2), height);
   ({List<TownSign> signs, bool allFit}) hangAll(TextStyle? songsStyle) {
@@ -108,6 +108,8 @@ TownSign _hang(
     textAlign: TextAlign.center,
     textDirection: TextDirection.ltr,
     textScaler: scaler,
+    // Else a name on two lines takes the whole width.
+    textWidthBasis: TextWidthBasis.longestLine,
   )..layout(maxWidth: math.max(0, widest));
   final name = words(text.name, nameStyle);
   final songs = songsStyle == null ? null : words(text.songs, songsStyle);

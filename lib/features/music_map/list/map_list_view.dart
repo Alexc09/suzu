@@ -14,6 +14,7 @@ import '../../../data/music_map/music_map.dart';
 import '../../../data/queries/library_song.dart';
 import '../../../shared/song_lists/library_song_row.dart';
 import '../../../shared/song_lists/library_songs.dart';
+import '../map_kind_look.dart';
 import 'map_list_parts.dart';
 import 'map_list_place.dart';
 import 'map_list_sections.dart';
@@ -185,6 +186,7 @@ class _MapListViewState extends ConsumerState<MapListView> {
             return MapListHeading(
               place: place,
               songCount: allIds.length,
+              shade: mapKindShades(widget.map.songIdsByKind.keys)[kind] ?? 0,
               hasStylesApart: kind != null && widget.map.hasStylesOf(kind),
               onPlay: kind == null ? null : () => widget.onPlayKind(kind, allIds),
             );

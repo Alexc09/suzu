@@ -31,6 +31,7 @@ class MapInside extends ConsumerStatefulWidget {
   const MapInside({
     super.key,
     required this.kind,
+    required this.shade,
     required this.songCount,
     required this.onSongTap,
     required this.onMoreTap,
@@ -39,6 +40,9 @@ class MapInside extends ConsumerStatefulWidget {
   });
 
   final MapKind kind;
+
+  /// As in [mapKindShades].
+  final int shade;
   final int songCount;
 
   /// The song's id. Null: a cover only says which song it is.
@@ -84,7 +88,7 @@ class _MapInsideState extends ConsumerState<MapInside> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = MapColors.of(context);
-    final own = colors.ofGenre(widget.kind.genre);
+    final own = colors.ofGenre(widget.kind.genre, shade: widget.shade);
     final playing = ref.watch(nowPlayingSongProvider).value;
     final bubbles = ref.watch(tuningProvider.select((tuning) => tuning.musicMap));
     final name = mapKindName(l10n, widget.kind);

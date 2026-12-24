@@ -10,6 +10,7 @@ import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/features/music_map/layout/town_tuning.dart';
 import 'package:music_player/features/music_map/map_kind_names.dart';
+import 'package:music_player/features/music_map/town/town_height.dart';
 import 'package:music_player/features/music_map/town/town_painter.dart';
 import 'package:music_player/features/music_map/town/town_scene.dart';
 import 'package:music_player/features/music_map/town/town_signs.dart';
@@ -187,6 +188,44 @@ void main() {
     }
   });
 
+  test('at its least height a town has room for all signs with their counts', () {
+    final styles = AppTextStyles.standard();
+    for (final places in const [5, 12, 16, 19, 24]) {
+      for (final (width, scale) in const [(320.0, 1.0), (360.0, 1.0), (411.0, 1.0), (360.0, 1.3)]) {
+        final box = Size(
+          width,
+          leastTownHeight(places: places, width: width, growth: signGrowth(scale)),
+        );
+        var crowded = 0;
+        for (final full in _fullTowns()) {
+          final map = MusicMap(
+            songIdsByKind: Map.fromEntries(full.songIdsByKind.entries.take(places)),
+            notYetSongIds: const [],
+            mixSongIds: const [],
+          );
+          final signs = layoutTownSigns(
+            scene: TownScene.of(map, box),
+            texts: [
+              for (final kind in biggestFirst(map))
+                (
+                  kind: kind,
+                  name: mapKindName(AppLocalizationsEn(), kind),
+                  songs: AppLocalizationsEn().mapSongs(map.songIdsOf(kind).length),
+                ),
+            ],
+            width: box.width,
+            height: box.height,
+            nameStyle: styles.mapSignName,
+            songsStyle: styles.mapSignSongs,
+            textScaler: TextScaler.linear(scale),
+          );
+          if (signs.any((sign) => !sign.showsSongs)) crowded++;
+        }
+        expect(crowded, lessThanOrEqualTo(1), reason: '$places places in $box');
+      }
+    }
+  });
+
   test('in a town that is too low for all signs, none leaves it', () {
     const box = Size(360, 280);
     final styles = AppTextStyles.standard();
@@ -207,6 +246,31 @@ void main() {
         expect((Offset.zero & box).expandToInclude(sign.board), Offset.zero & box);
       }
     }
+  });
+
+  test('a name on two lines makes its sign only as wide as the longer line', () {
+    final styles = AppTextStyles.standard();
+    const box = Size(360, 400);
+    const kind = MapKind('Folk, World, & Country');
+    double widthOf(String name) => layoutTownSigns(
+      scene: TownScene.of(
+        MusicMap(
+          songIdsByKind: {
+            kind: const [1, 2, 3],
+          },
+          notYetSongIds: const [],
+          mixSongIds: const [],
+        ),
+        box,
+      ),
+      texts: [(kind: kind, name: name, songs: '9 songs')],
+      width: box.width,
+      height: box.height,
+      nameStyle: styles.mapSignName,
+      songsStyle: styles.mapSignSongs,
+      textScaler: TextScaler.noScaling,
+    ).single.board.width;
+    expect(widthOf('Folk, world and country'), widthOf('Folk, world and'));
   });
 
   test('the words on a sign are at least 12 px', () {
