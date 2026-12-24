@@ -367,7 +367,11 @@ void main() {
         await h.controller.playSongs(h.songIds, listName: 'Late night');
       });
       unawaited(flow().changeShuffle(context));
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      // The isolate that loads the sound data reads the test's own database, a frame a query.
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 15)));
+        await tester.pump(const Duration(milliseconds: 1));
+      }
       await tester.pumpAndSettle();
       expect(find.text('Needs AI features. They are off in Settings.'), findsOneWidget);
     });

@@ -41,15 +41,21 @@ Float32List decodeEmbedding(Uint8List bytes) {
 
 /// Returns a copy of [values] scaled to length 1 (all zeros stay zeros).
 Float32List normalised(Float32List values) {
+  final result = Float32List(values.length);
+  writeNormalised(values, result, 0);
+  return result;
+}
+
+/// Writes [values] scaled to length 1 into [target] from [offset] on. [target] holds zeros there,
+/// and keeps them when all of [values] are zero.
+void writeNormalised(Float32List values, Float32List target, int offset) {
   var sumOfSquares = 0.0;
   for (final v in values) {
     sumOfSquares += v * v;
   }
-  final result = Float32List(values.length);
-  if (sumOfSquares == 0) return result;
+  if (sumOfSquares == 0) return;
   final scale = 1 / math.sqrt(sumOfSquares);
   for (var i = 0; i < values.length; i++) {
-    result[i] = values[i] * scale;
+    target[offset + i] = values[i] * scale;
   }
-  return result;
 }
