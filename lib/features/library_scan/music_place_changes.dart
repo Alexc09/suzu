@@ -78,7 +78,7 @@ class MusicPlaceChanges {
     final folders = await _foldersOfPlaces();
     final addedPlaces = await _places.added();
     final removedDefaults = await _places.removedDefaults();
-    _ref.invalidate(looksInMusicAndDownloadProvider);
+    _ref.invalidate(looksOnlyInMusicAndDownloadProvider);
     final isChosen = await _ref.read(musicFolderChoicesProvider).tickedPaths(folders) != null;
     if (_ref.read(musicFolderPickerProvider.exists)) {
       _ref

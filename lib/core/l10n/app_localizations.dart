@@ -1718,7 +1718,7 @@ abstract class AppLocalizations {
   /// **'The app doesn’t look in Music now, so its songs are out. They are not deleted.'**
   String get musicPlacesMusicOff;
 
-  /// Home and Settings › Music folders with no songs, after Music or Download was removed from the places.
+  /// Home and Settings › Music folders with no songs, after a folder was added to the places, or Music or Download removed.
   ///
   /// In en, this message translates to:
   /// **'The app found no songs in the places where it looks. Add the folder where your music is.'**

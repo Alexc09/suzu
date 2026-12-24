@@ -218,6 +218,25 @@ void main() {
     });
   });
 
+  test(
+    'only Music and Download: no longer once a folder is added or one of them removed',
+    () async {
+      final container = ProviderContainer(overrides: overrides());
+      addTearDown(container.dispose);
+      final changes = container.read(musicPlaceChangesProvider);
+      container.listen(looksOnlyInMusicAndDownloadProvider, (_, _) {});
+      Future<bool> onlyThose() => container.read(looksOnlyInMusicAndDownloadProvider.future);
+
+      expect(await onlyThose(), isTrue);
+      await changes.add('Podcasts/');
+      expect(await onlyThose(), isFalse);
+      await changes.remove('Podcasts/');
+      expect(await onlyThose(), isTrue);
+      await changes.remove('Download/');
+      expect(await onlyThose(), isFalse);
+    },
+  );
+
   test('a place changed while a scan runs is scanned after it', () async {
     final container = ProviderContainer(overrides: overrides());
     addTearDown(container.dispose);

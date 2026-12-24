@@ -151,7 +151,7 @@ void main() {
     bool looksInMusicAndDownload = true,
   }) => ProviderScope(
     overrides: [
-      looksInMusicAndDownloadProvider.overrideWith((ref) async => looksInMusicAndDownload),
+      looksOnlyInMusicAndDownloadProvider.overrideWith((ref) async => looksInMusicAndDownload),
       homeViewModelProvider.overrideWith(() => _FixedHomeViewModel(state, failures ?? [0])),
       homeHostProvider.overrideWithValue(host),
       noMusicActionsProvider.overrideWithValue(

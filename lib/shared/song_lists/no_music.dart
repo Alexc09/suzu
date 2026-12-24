@@ -40,12 +40,12 @@ class NoMusicState extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(isMusicStillLoadingProvider)) return const ListSkeleton();
     final l10n = AppLocalizations.of(context);
-    final looksInBoth = ref.watch(looksInMusicAndDownloadProvider).value ?? true;
+    final looksInDefaults = ref.watch(looksOnlyInMusicAndDownloadProvider).value ?? true;
     return EmptyState(
       padding: _padding,
       icon: AppIcons.libraryMusic,
       title: l10n.homeNoMusicTitle,
-      message: looksInBoth ? l10n.homeNoMusicMessage : l10n.musicPlacesNoSongs,
+      message: looksInDefaults ? l10n.homeNoMusicMessage : l10n.musicPlacesNoSongs,
       actions: [
         PillButton(
           label: l10n.homeChooseFolder,
