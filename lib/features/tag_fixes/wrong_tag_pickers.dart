@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/genre_name.dart';
 import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
@@ -178,14 +179,14 @@ class _SearchPickerState extends State<_SearchPicker> {
   }
 
   Options<Widget> _styleRows(AppLocalizations l10n, TagChoice? current) {
-    final options = styleOptions(widget.data, _query.text);
+    final options = styleOptions(widget.data, _query.text, l10n);
     return (
       shown: [
         for (final option in options.shown)
           ChoiceRow(
             title: shortStyleName(option.label),
             subtitle: [
-              ?styleGroupOf(option.label),
+              if (styleGroupName(option.label) case final group?) genreName(l10n, group),
               if (option.aiScore != null) l10n.tagFixAiGuessPercent(percentOf(option.aiScore!)),
               if (option.songCount > 0) l10n.songCount(option.songCount),
             ].join(_dot(l10n)),
@@ -219,15 +220,6 @@ class _SearchPickerState extends State<_SearchPicker> {
 
 /// The " · " between parts of a row's muted line.
 String _dot(AppLocalizations l10n) => l10n.libraryJoined('', '');
-
-/// "Pop" for "Pop---K-pop"; null for styles without a group.
-String? styleGroupOf(String styleLabel) {
-  final at = styleLabel.lastIndexOf(_styleGroupSeparator);
-  return at <= 0 ? null : styleLabel.substring(0, at);
-}
-
-/// Between group and style in the AI's style labels (as in `shortStyleName`).
-const String _styleGroupSeparator = '---';
 
 class _VoicePicker extends StatelessWidget {
   const _VoicePicker({required this.data, required this.onChoose});

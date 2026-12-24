@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/logic/mix_guesses.dart';
@@ -283,7 +284,7 @@ void main() {
     listening.close();
     for (final query in ['', 'disco']) {
       final options = [
-        for (final option in styleOptions(data, query).shown)
+        for (final option in styleOptions(data, query, AppLocalizationsEn()).shown)
           if (shortStyleName(option.label) == 'Disco') option,
       ];
       expect(options, hasLength(1), reason: 'typed "$query"');

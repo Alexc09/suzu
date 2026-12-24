@@ -126,7 +126,7 @@ int? liveMatchCount(SmartRuleDraft draft, List<SmartRule> others, SmartLibrary l
 }
 
 /// The rows a list field shows (design `listRows`): the values that match [query] (best match
-/// first, then most songs, then by name). Picking a value never moves it (the user, 2026-12-14:
+/// first, those found only by one of their `otherNamesOf` last, then most songs, then by name). Picking a value never moves it (the user, 2026-12-14:
 /// "the list items should remain in place"); a picked value is always shown, at the end while a
 /// search leaves it out. At most [maxShown] values that are not picked; [hiddenCount] says how
 /// many more there are.
@@ -146,15 +146,20 @@ SmartListRows smartListRows({
   required List<String> picked,
   required String query,
   required String Function(String value) labelOf,
+  List<String> Function(String value)? otherNamesOf,
   int maxShown = smartListMaxShown,
 }) {
   final folded = foldForMatching(query).text;
+  const otherNameMatch = 2;
   // A picked value the search leaves out ranks after every match, so it can still be unpicked.
-  const pickedOutsideSearch = 2;
+  const pickedOutsideSearch = 3;
   final ranked = <(int, SmartValueCount, String)>[];
   for (final value in values) {
     final label = labelOf(value.value);
-    final rank = folded.isEmpty ? 0 : _matchRank(label, folded);
+    var rank = folded.isEmpty ? 0 : _matchRank(label, folded);
+    if (rank < 0 && matchesOtherName(otherNamesOf?.call(value.value) ?? const [], query)) {
+      rank = otherNameMatch;
+    }
     if (rank >= 0) {
       ranked.add((rank, value, label));
     } else if (picked.contains(value.value)) {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/core/glass/glass.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/genre_name.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
@@ -281,6 +282,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
       picked: _draft.rule.values,
       query: _query,
       labelOf: labelOf,
+      otherNamesOf: (value) => wording.otherNames(_field, value),
     );
     return [
       _SearchBox(
@@ -311,7 +313,10 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
                 sub: switch (_field == SmartField.style
                     ? SmartWording.styleGroup(value.value)
                     : null) {
-                  final group? => l10n.smartValueGroupSongs(group, value.songCount),
+                  final group? => l10n.smartValueGroupSongs(
+                    genreName(l10n, group),
+                    value.songCount,
+                  ),
                   null => l10n.smartValueSongs(value.songCount),
                 },
                 isPicked: _draft.isPicked(value.value),

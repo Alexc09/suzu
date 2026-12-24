@@ -141,6 +141,18 @@ void main() {
     );
   }
 
+  testWidgets('typing a genre shows its styles, by the plain name and by the old one', (
+    tester,
+  ) async {
+    await openSheet(tester);
+    for (final typed in ['film, games', 'Stage & Screen']) {
+      await tester.enterText(find.byType(TextField).first, typed);
+      await settle(tester);
+      expect(chip('Soundtrack  1'), findsOneWidget, reason: typed);
+      expect(chip('House  3'), findsNothing, reason: typed);
+    }
+  });
+
   testWidgets('picking a chip leaves every chip where it was (R1-B06)', (tester) async {
     await openSheet(tester);
     // Biggest first, ties by name: Ambient, House, K-pop, Techno, Trance, then the 2-song ones.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/genre_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -121,7 +122,7 @@ class _MoreStylesSectionState extends ConsumerState<MoreStylesSection> {
         SliverList.builder(
           itemCount: items.length,
           itemBuilder: (context, index) => switch (items[index]) {
-            final String group => _GroupHeading(group),
+            final String group => _GroupHeading(genreName(l10n, group)),
             final LabelWithCount style => _StyleRow(
               label: style,
               isAnalysing: widget.isAnalysing,
@@ -356,7 +357,7 @@ class _StyleRow extends StatelessWidget {
                       ),
                       if (group != null)
                         Text(
-                          group,
+                          genreName(l10n, group),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),

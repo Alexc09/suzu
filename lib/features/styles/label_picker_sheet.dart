@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/genre_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -24,7 +25,8 @@ Future<void> showLabelPickerSheet(BuildContext context) =>
 
 /// The labels the picker lists for [query]: one search over styles and
 /// languages with the app's one search rule (spec §0, §6.7): word-start
-/// matches first, then matches inside a word, then most songs.
+/// matches first, then matches inside a word, then the styles of a genre with
+/// that name; most songs first in each.
 List<LabelWithCount> searchLabels(StylesState state, String query, AppLocalizations l10n) {
   final index = SearchIndex([
     for (final MapEntry(key: key, value: count) in state.countByLabel.entries)
@@ -32,6 +34,7 @@ List<LabelWithCount> searchLabels(StylesState state, String query, AppLocalizati
         kind: SearchKind.label,
         key: '${key.kind.name}:${key.label}',
         text: labelName(l10n, key),
+        otherNames: genreSearchNames(l10n, key.styleGroup),
         count: count,
       ),
   ]);
@@ -137,7 +140,7 @@ class _PickerRow extends ConsumerWidget {
     final key = label.key;
     final isPinned = state.isPinned(key);
     final details = [
-      ?key.styleGroup,
+      if (key.styleGroup case final group?) genreName(l10n, group),
       if (isPinned) l10n.stylesPinned,
       if (state.isHidden(key)) l10n.stylesHiddenByYou,
     ];

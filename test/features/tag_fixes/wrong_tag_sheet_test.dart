@@ -95,7 +95,12 @@ void main() {
         ),
       // A short made-up style list instead of the bundled file.
       styleCatalogueProvider.overrideWith(
-        (ref) => const ['Pop---K-pop', 'Electronic---Synth-pop', 'Rock---Punk'],
+        (ref) => const [
+          'Pop---K-pop',
+          'Electronic---Synth-pop',
+          'Rock---Punk',
+          'Stage & Screen---Score',
+        ],
       ),
     ],
     child: themedApp(
@@ -203,6 +208,16 @@ void main() {
     expect(await fixesOf(tester, ids[0]), isEmpty);
     expect(find.text('Undo'), findsNothing);
     expect(find.text('Back to the AI’s guess'), findsOneWidget);
+  });
+
+  testWidgets('style search: a genre is found by its old name and shows its plain one', (
+    tester,
+  ) async {
+    await open(tester, app(field: LabelField.style));
+    await tester.enterText(find.byType(TextField).first, 'Stage & Screen');
+    await settle(tester);
+    expect(find.text('Film, games and stage'), findsWidgets);
+    expect(find.text('Score'), findsOneWidget);
   });
 
   testWidgets('style search: no match says the AI only knows a fixed list', (tester) async {
