@@ -31,6 +31,7 @@ class SongFileTagRulesTest {
             "R128_TRACK_GAIN", "r128_album_gain", "iTunNORM", "ITUNSMPB", "COMMENT:ITUNNORM", "Comment:iTunSMPB",
             "ENCODER", "encoder", "EncoderSettings", "ENCODER SETTINGS", "ENCODING", "LENGTH",
             "ACOUSTID_ID", "Acoustid Id", "ACOUSTID FINGERPRINT", "MUSICBRAINZ_TRACKID", "MusicBrainz Track Id",
+            "MUSICBRAINZ_RELEASETRACKID", "TITLESORT",
             "isrc", "----:com.apple.iTunes:iTunNORM", "----:com.apple.iTunes:replaygain_track_gain",
         )
         assertEquals(emptySet<String>(), keysKept(keys))
@@ -38,7 +39,7 @@ class SongFileTagRulesTest {
 
     @Test
     fun keepsKeysThatOnlyLookLikeThose() {
-        val keys = listOf("ENCODEDBY", "MUSICBRAINZ_ALBUMID", "COMMENT", "COMMENT:MOOD", "TITLESORT", "KEYWORDS")
+        val keys = listOf("ENCODEDBY", "MUSICBRAINZ_ALBUMID", "COMMENT", "COMMENT:MOOD", "ARTISTSORT", "KEYWORDS")
         assertEquals(keys.toSet(), keysKept(keys, SoundChange(1.25, isPitchChanged = true)))
     }
 

@@ -18,12 +18,13 @@ object SongFileTagRules {
 
     /**
      * About the old file or the old recording, so wrong for the new one. ENCODING is TagLib's name
-     * for the encoder's name in an MP3 (TSSE) and an M4A (©too).
+     * for the encoder's name in an MP3 (TSSE) and an M4A (©too). TITLESORT would sort the new song
+     * under its old title.
      */
     private val NEVER_COPIED = setOf(
         "R128TRACKGAIN", "R128ALBUMGAIN", "ITUNNORM", "ITUNSMPB",
         "ENCODER", "ENCODERSETTINGS", "ENCODING", "LENGTH",
-        "MUSICBRAINZTRACKID", "ISRC",
+        "MUSICBRAINZTRACKID", "MUSICBRAINZRELEASETRACKID", "ISRC", "TITLESORT",
     )
     private val NEVER_COPIED_BEGINNINGS = listOf("REPLAYGAIN", "ACOUSTID")
     private val TEMPO_KEYS = setOf("BPM", "TBPM")

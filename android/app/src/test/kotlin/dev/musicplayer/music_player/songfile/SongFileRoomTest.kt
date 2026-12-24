@@ -44,15 +44,22 @@ class SongFileRoomTest {
     }
 
     @Test
-    fun aCardAndThePhoneEachNeedItOnce() {
-        val needed = 14 * MB + SongFileRoom.SPARE_BYTES
-        cardFree = needed
-        assertEquals(SongFileRoomCheck(needed, needed, null), check(14 * MB, card))
-        cardFree = needed - 1
-        assertEquals(SongFileProblem.NO_SPACE, check(14 * MB, card).problem)
+    fun aCardNeedsItOnceAndThePhoneStillTwice() {
+        val onCard = 14 * MB + SongFileRoom.SPARE_BYTES
+        val onPhone = 2 * 14 * MB + SongFileRoom.SPARE_BYTES
+        cardFree = onCard
+        assertEquals(SongFileRoomCheck(onCard, onCard, null), check(14 * MB, card))
+        cardFree = onCard - 1
+        assertEquals(SongFileRoomCheck(onCard, onCard - 1, SongFileProblem.NO_SPACE), check(14 * MB, card))
         cardFree = 1000 * MB
-        phoneFree = needed - 1
-        assertEquals(SongFileProblem.NO_SPACE, check(14 * MB, card).problem)
+        phoneFree = onPhone - 1
+        assertEquals(SongFileRoomCheck(onPhone, onPhone - 1, SongFileProblem.NO_SPACE), check(14 * MB, card))
+    }
+
+    @Test
+    fun aCloudFolderNeedsTheRoomOnThePhone() {
+        phoneFree = 2 * 14 * MB + SongFileRoom.SPARE_BYTES - 1
+        assertEquals(SongFileProblem.NO_SPACE, check(14 * MB, tree("cloud", "some.cloud")).problem)
     }
 
     @Test
