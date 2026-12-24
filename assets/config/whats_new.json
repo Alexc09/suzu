@@ -2,6 +2,26 @@
   "version": 1,
   "releases": [
     {
+      "version": "1.5.0",
+      "changes": [
+        {
+          "en": "Music map on Home: your music as a little town, where each neighbourhood is one of your styles or genres"
+        },
+        {
+          "en": "Visit a neighbourhood on the map and tap a cover: that song plays, then songs that sound like it"
+        },
+        {
+          "en": "Draw a walk across the map and hear your music change along the way. You can save the walk as a playlist."
+        },
+        {
+          "en": "Chord progressions of a song show where they play. Tap a mark to play the song from there."
+        },
+        {
+          "en": "Save as a song file: makes a new file of a song with your effects, speed and pitch. Your original song stays the same."
+        }
+      ]
+    },
+    {
       "version": "1.4.0",
       "changes": [
         {
