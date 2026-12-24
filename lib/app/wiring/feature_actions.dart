@@ -43,6 +43,7 @@ import '../../shared/progressions/open_progressions.dart';
 import '../rescue/song_rescue_flow.dart';
 import '../trim/song_trim_steps.dart';
 import '../delete/delete_flow.dart';
+import '../shell/list_over_shell.dart';
 import '../shell/main_tab.dart';
 import 'app_navigation.dart';
 import 'lyrics_wiring.dart';
@@ -175,8 +176,12 @@ List<Override> featureActionOverrides() => [
   ),
   // Over the page "Chord progressions", which Back returns to.
   openProgressionSongsProvider.overrideWithValue(
-    (context, id) =>
-        unawaited(Navigator.of(context, rootNavigator: true).push(progressionSongsRoute(id))),
+    (context, id) => unawaited(
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).push(ListOverShellRoute(progressionSongsRoute(id))),
+    ),
   ),
   tagEditorSeamsProvider.overrideWith(
     (ref) => TagEditorSeams(

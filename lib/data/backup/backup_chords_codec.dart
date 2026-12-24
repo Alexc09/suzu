@@ -17,28 +17,35 @@ const int backupChordsVersion = 1;
 /// No song is longer. A time after this is a damaged value.
 const int _longestTimeMs = Duration.millisecondsPerDay;
 
-/// Damaged results are left out, and so are the songs after [maxBytes] is reached, because a
-/// restore would refuse the file. Null when no song is left.
-Uint8List? encodeBackupChords(BackupChords chords, {required int maxBytes}) {
-  // Written song by song, as the AI results are: never the whole file twice in memory.
-  final json = BytesBuilder(copy: false)
-    ..add(utf8.encode('{"version":$backupChordsVersion,"songs":['));
-  final end = utf8.encode(']}');
-  var isFirst = true;
-  for (final song in chords.songs) {
+/// What `chords.json` starts with. The songs follow, and then [backupSongListEnd].
+final Uint8List backupChordsJsonStart = utf8.encode('{"version":$backupChordsVersion,"songs":[');
+
+/// The bytes a step of songs adds to `chords.json`. [isFull]: no later song may be added.
+typedef EncodedChordsStep = ({Uint8List json, bool isFull});
+
+/// The next [songs] of the file, which holds [jsonLength] bytes by now (at first
+/// [backupChordsJsonStart]). Damaged results are left out, and so are the songs after [maxBytes] is
+/// reached, because a restore would refuse the file.
+EncodedChordsStep encodeChordsStep(
+  List<BackupSongChords> songs, {
+  required int jsonLength,
+  required int maxBytes,
+}) {
+  final json = BytesBuilder(copy: false);
+  for (final song in songs) {
     final results = [for (final row in song.results) ?_resultToJsonText(row)];
     if (results.isEmpty) continue;
+    final isFirst = jsonLength + json.length == backupChordsJsonStart.length;
     final entry = utf8.encode(
       '${isFirst ? '' : ','}{"song":${jsonEncode(backupSongKeyToJson(song.song))},'
       '"results":[${results.join(',')}]}',
     );
-    if (json.length + entry.length + end.length > maxBytes) break;
+    if (jsonLength + json.length + entry.length + backupSongListEnd.length > maxBytes) {
+      return (json: json.takeBytes(), isFull: true);
+    }
     json.add(entry);
-    isFirst = false;
   }
-  if (isFirst) return null;
-  json.add(end);
-  return json.takeBytes();
+  return (json: json.takeBytes(), isFull: false);
 }
 
 /// Null when the saved chords are damaged: their text goes into the file as it is.
@@ -53,11 +60,10 @@ String? _resultToJsonText(SongChordsRow row) {
   return '${about.substring(0, about.length - 1)},"chords":${row.chordsJson}}';
 }
 
-/// Reads `chords.json`. A broken result is skipped, and so is one of another version of its model.
+/// Reads what `chords.json` holds. A broken result is skipped, and so is one of another version of its model.
 /// Null for a newer version of the file, and when no song is left. Throws [FormatException] for a
 /// file that is damaged as a whole.
-BackupChords? decodeBackupChords(Uint8List json) {
-  final decoded = utf8.decoder.fuse(const JsonDecoder()).convert(json);
+BackupChords? backupChordsFromJson(Object? decoded) {
   if (decoded is! Map<String, Object?>) throw const FormatException('chords.json: not an object');
   final version = decoded['version'];
   if (version is! int) throw const FormatException('chords.json: no version');

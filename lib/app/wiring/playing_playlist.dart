@@ -151,17 +151,22 @@ final playingListPageProvider = Provider<PlayingListPage?>((ref) {
 });
 
 /// Closes Now playing ([context]'s page) and shows the page of the list it plays from, as if
-/// opened in that page's tab. If the page under the player is that one already, only closes.
+/// opened in that page's tab. If that page is open already, on top of a tab or over the shell, it
+/// shows that one.
 void openPlayingListPage(Ref ref, BuildContext context) {
   final page = ref.read(playingListPageProvider);
   // Gone, or the player is closing already.
   if (page == null || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
-  _showInTabs(ref, page);
+  var isOverShell = false;
   Navigator.of(context)
     ..pop()
     // Pages the player was opened over (from its notification) would hide the list's page. One
     // that asks before it closes, like the tag editor with changes, stays.
-    ..popUntil((route) => route.isFirst || asksBeforeClosing(route));
+    ..popUntil((route) {
+      isOverShell = !route.isFirst && route.settings.arguments == page.place;
+      return isOverShell || route.isFirst || asksBeforeClosing(route);
+    });
+  if (!isOverShell) _showInTabs(ref, page);
 }
 
 void _showInTabs(Ref ref, PlayingListPage page) {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/settings/settings_providers.dart';
 import '../../features/settings/backup/backup_view_model.dart';
+import '../../features/settings/backup/backup_wiring.dart';
 import '../../features/settings/settings_ports.dart';
 
 /// Automatic backup: when the app starts and each time it comes to the front, a backup is made
@@ -29,6 +30,8 @@ final autoBackupRunnerProvider = Provider<void>((ref) {
       return null;
     }),
   );
+  // Also when no backup is due: a backup ended in the middle leaves up to twice its size.
+  unawaited(ref.read(backupServiceProvider).deleteLeftovers());
   backUpIfDue();
   unawaited(_scheduleBackgroundBackup(ref));
   final lifecycle = AppLifecycleListener(onResume: backUpIfDue);

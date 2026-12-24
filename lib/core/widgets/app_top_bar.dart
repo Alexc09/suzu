@@ -14,27 +14,37 @@ import 'overhang.dart';
 import 'suzu_wordmark.dart';
 import 'top_bar_done.dart';
 
-/// What the shell does for the top bars of the pages inside it.
+/// Puts a list page in the frame it needs over the whole shell.
+typedef FrameOverShell = Route<void> Function(MaterialPageRoute<void> page);
+
+/// What the shell, or the frame of a list over it, does for the top bars of the pages inside it.
 class AppTopBarHost extends InheritedWidget {
   const AppTopBarHost({
     super.key,
-    required this.onRescan,
+    this.onRescan,
     this.isCovered = false,
+    this.frameOverShell,
     required super.child,
   });
 
   /// ⋮ › Rescan library.
-  final ValueChanged<BuildContext> onRescan;
+  final ValueChanged<BuildContext>? onRescan;
 
   /// The selection bar, which is see-through, takes the top bar's place.
   final bool isCovered;
+
+  /// Set over the whole shell, for the lists that a page there opens. That navigator has no Search,
+  /// Stats or Settings, so the top bars have no buttons for them.
+  final FrameOverShell? frameOverShell;
 
   static AppTopBarHost? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppTopBarHost>();
 
   @override
   bool updateShouldNotify(AppTopBarHost oldWidget) =>
-      isCovered != oldWidget.isCovered || onRescan != oldWidget.onRescan;
+      isCovered != oldWidget.isCovered ||
+      onRescan != oldWidget.onRescan ||
+      frameOverShell != oldWidget.frameOverShell;
 }
 
 /// A bar that floats over the top of a page, on a veil that fades out
@@ -274,13 +284,15 @@ class AppTopBar extends StatelessWidget {
   List<TopButton> _endButtons(BuildContext context) {
     if (buttons == TopBarButtons.none) return const [];
     final l10n = AppLocalizations.of(context);
+    final isOverShell = _isOverShell(context);
     return [
-      TopButton(
-        icon: AppIcons.search,
-        tooltip: l10n.navSearch,
-        onPressed: (_) => Navigator.of(context).pushNamed(ShellRoutes.search),
-      ),
-      if (buttons == TopBarButtons.main || menuEntries.isNotEmpty)
+      if (!isOverShell)
+        TopButton(
+          icon: AppIcons.search,
+          tooltip: l10n.navSearch,
+          onPressed: (_) => Navigator.of(context).pushNamed(ShellRoutes.search),
+        ),
+      if ((buttons == TopBarButtons.main && !isOverShell) || menuEntries.isNotEmpty)
         TopButton(
           icon: AppIcons.moreVert,
           tooltip: l10n.topBarMore,
@@ -289,18 +301,21 @@ class AppTopBar extends StatelessWidget {
     ];
   }
 
+  static bool _isOverShell(BuildContext context) =>
+      AppTopBarHost.maybeOf(context)?.frameOverShell != null;
+
   List<AppMenuEntry> _menu(BuildContext context) {
-    if (buttons != TopBarButtons.main) return menuEntries;
+    if (buttons != TopBarButtons.main || _isOverShell(context)) return menuEntries;
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
-    final host = AppTopBarHost.maybeOf(context);
+    final onRescan = AppTopBarHost.maybeOf(context)?.onRescan;
     return [
       if (menuEntries.isNotEmpty) ...[...menuEntries, const AppMenuDivider()],
-      if (host != null)
+      if (onRescan != null)
         AppMenuItem(
           icon: AppIcons.sync,
           label: l10n.libraryScanRescan,
-          onSelected: () => host.onRescan(navigator.context),
+          onSelected: () => onRescan(navigator.context),
         ),
       AppMenuItem(
         icon: AppIcons.barChart,

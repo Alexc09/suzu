@@ -14,13 +14,12 @@ const int _songsPerStep = 250;
 /// The saved chords in a backup: read for a new one, filled in by a restore.
 extension BackupChordsQueries on AppDatabase {
   /// The chords the app would show, of the songs whose files are on the phone. Stops after
-  /// [maxBytes] of them.
-  Future<BackupChords> readBackupChords({required int maxBytes}) async {
+  /// [maxBytes] of them. A step at a time, as the AI results; no step is empty.
+  Stream<List<BackupSongChords>> readBackupChords({required int maxBytes}) async* {
     final idQuery = selectOnly(songChordResults, distinct: true)
       ..addColumns([songChordResults.songId])
       ..orderBy([OrderingTerm(expression: songChordResults.songId)]);
     final songIds = [for (final row in await idQuery.get()) row.read(songChordResults.songId)!];
-    final found = <BackupSongChords>[];
     var bytes = 0;
     for (var start = 0; start < songIds.length && bytes < maxBytes; start += _songsPerStep) {
       final step = songIds.sublist(start, min(start + _songsPerStep, songIds.length));
@@ -34,6 +33,7 @@ extension BackupChordsQueries on AppDatabase {
       for (final row in resultRows) {
         resultsBySongId.putIfAbsent(row.songId, () => []).add(row);
       }
+      final found = <BackupSongChords>[];
       for (final song in songRows) {
         final results = [
           for (final row in resultsBySongId[song.id] ?? const <SongChordsRow>[])
@@ -62,8 +62,8 @@ extension BackupChordsQueries on AppDatabase {
           ),
         );
       }
+      if (found.isNotEmpty) yield found;
     }
-    return BackupChords(found);
   }
 
   /// The songs whose files are on the phone and that have chords saved, of either model ("What a

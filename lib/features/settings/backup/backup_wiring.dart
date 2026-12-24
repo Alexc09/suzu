@@ -19,6 +19,7 @@ final backupServiceProvider = Provider<BackupService>(
     tuning: ref.watch(tuningProvider).backup,
     isPerPhoneSetting: isPerPhoneSetting,
     sound: ref.watch(soundServiceProvider),
+    temporaryFolder: ref.watch(backupTemporaryFolderProvider),
     appVersion: ref.watch(appVersionProvider),
     runInBackground: ref.watch(backupBackgroundRunnerProvider),
   ),
