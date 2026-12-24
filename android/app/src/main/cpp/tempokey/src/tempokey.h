@@ -5,7 +5,11 @@
  * keeps only the middle 600 s of audio longer than 600 s, then runs
  * RhythmExtractor2013(method="multifeature") and KeyExtractor(profileType="edma").
  *
+ * Samples that are not numbers, or beyond 1,000,000 times full scale (damaged files), count as silence.
+ *
  * Thread-safe: every call builds its own algorithm instances. No file I/O.
+ * One thing is shared by the whole process: Essentia's beat tracker (TempoTapDegara) adds a tiny noise from rand(). For
+ * a sound with an unclear beat, BPM and beats can therefore differ a little with what was analysed before or meanwhile.
  * Licence: AGPL-3.0 (it links Essentia).
  */
 #ifndef TEMPOKEY_H
@@ -44,10 +48,11 @@ TEMPOKEY_API int tempokey_beats(const float* samples, long n_samples, int sample
 TEMPOKEY_API void tempokey_free_beats(float* beats);
 
 /* The same two answers for a sound that comes in blocks, so that the caller never holds the whole song: only one copy
- * at 44.1 kHz is kept, here. The answers are bit for bit those of the functions above for the same samples in one piece.
+ * at 44.1 kHz is kept, here. After the same calls of rand(), the answers are bit for bit those
+ * of the functions above for the same samples in one piece.
  *   new -> push, push, ... -> detect and/or beats (any number of times) -> free
  * The sound starts at the first pushed sample and keeps everything: cut a long song to its middle before pushing.
- * One thread at a time may use a sound, not always the same one; two sounds share nothing. */
+ * One thread at a time may use a sound, not always the same one; two sounds may run at once. */
 typedef struct tempokey_sound tempokey_sound;
 
 /* expected_samples: how many samples at sample_rate will come (the memory for them is asked for here, at once). More or

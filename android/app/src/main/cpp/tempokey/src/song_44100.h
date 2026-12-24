@@ -2,6 +2,7 @@
 // libsamplerate src_process, quality 1 = SINC_MEDIUM). Holds only the wanted part of the song, once.
 #pragma once
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <memory>
 #include <vector>
@@ -15,6 +16,16 @@ namespace tempokey {
 using essentia::Real;
 
 const int kTargetRate = 44100;
+
+// A sample beyond this (full scale is 1) or that is no number at all comes from a damaged file and counts as silence:
+// it would become NaN in the spectrum, and Essentia's PeakDetection never ends with a NaN.
+const Real kLoudestSample = 1e6f;
+
+inline void append(std::vector<Real>* to, const Real* x, long long n) {
+  const size_t before = to->size();
+  to->insert(to->end(), x, x + n);
+  std::replace_if(to->begin() + before, to->end(), [](Real v) { return !(std::fabs(v) <= kLoudestSample); }, Real(0));
+}
 
 // What to keep of the song, in samples at 44.1 kHz: [from, to).
 struct Part {
@@ -67,7 +78,7 @@ class PartKeeper {
   PartKeeper(std::vector<Real>* kept, Part part) : _kept(kept), _part(part) {}
   void take(const Real* x, long long n) {
     const long long from = std::max(_part.from - _seen, 0LL), to = std::min(_part.to - _seen, n);
-    if (from < to) _kept->insert(_kept->end(), x + from, x + to);
+    if (from < to) append(_kept, x + from, to - from);
     _seen += n;
   }
 
@@ -127,7 +138,7 @@ class Song44100 {
     while (n > 0) {
       if (_held.size() == BlockSource::kBlock) send(false);
       const long long some = std::min(n, (long long)(BlockSource::kBlock - _held.size()));
-      _held.insert(_held.end(), x, x + some);
+      append(&_held, x, some);
       x += some;
       n -= some;
     }

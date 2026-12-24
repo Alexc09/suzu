@@ -1,11 +1,15 @@
 // Two calls at once on two threads, a stopped call and a failed call each followed by a normal one.
-// Every normal answer must be bit for bit the one of a call on its own. Prints "all checks passed" and returns 0.
+// Samples that are not numbers. Every normal answer must be bit for bit the one of a call on its own. Prints "all checks passed" and returns 0.
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <new>
 #include <string>
+#include <sys/time.h>
 #include <thread>
+#include <unistd.h>
 #include "sounds.h"
 #include "tempokey.h"
 
@@ -19,6 +23,8 @@ void* operator new(size_t n) {
 }
 void operator delete(void* p) noexcept { free(p); }
 void operator delete(void* p, size_t) noexcept { free(p); }
+
+static const int kTimeLimitS = 60;  // the checks inside take about 3 s
 
 static int failures = 0;
 static void check(bool ok, const char* what) {
@@ -76,6 +82,26 @@ static std::string beats(tempokey_sound* sound, tempokey_progress progress = nul
 }
 #endif
 
+// Ends the program when the work until the next call takes more than this many seconds of processor time; 0: no limit.
+static void limitTime(int seconds) {
+  signal(SIGPROF, [](int) {
+    static const char text[] = "FAILED  the time is up: a call does not come back\n";
+    (void)!write(1, text, sizeof text - 1);
+    _exit(1);
+  });
+  itimerval t{};
+  t.it_value.tv_sec = seconds;
+  setitimer(ITIMER_PROF, &t, nullptr);
+}
+
+// The sound with a few single samples, a stretch and the last sample replaced.
+static std::vector<float> with(std::vector<float> x, float value) {
+  for (size_t i = 1000; i < x.size(); i += 300007) x[i] = value;
+  std::fill(x.begin() + x.size() / 2, x.begin() + x.size() / 2 + 9000, value);
+  x.back() = value;
+  return x;
+}
+
 static int stopHalfway(void*, float done) { return done < 0.5f; }
 static int stopAtEnd(void*, float done) { return done < 1; }
 
@@ -129,6 +155,31 @@ int main() {
   printf("        %d big blocks\n", failed);
   check(failed > 2 && clean, "no memory: the call fails with a code, and normal calls after it");
   check(detect(a, one.rate) == detectA && beats(b, two.rate) == beatsB, "normal calls after all of them");
+
+  // Such samples count as silence. (They once made the key detection loop for ever.)
+  const float inf = std::numeric_limits<float>::infinity(), nan = std::numeric_limits<float>::quiet_NaN();
+  const float most = std::numeric_limits<float>::max();
+  const std::vector<float> quietA = with(a, 0), quietB = with(b, 0);
+  const std::string detectQuietA = detect(quietA, one.rate), beatsQuietA = beats(quietA, one.rate);
+  const std::string detectQuietB = detect(quietB, two.rate), beatsQuietB = beats(quietB, two.rate);
+  for (float bad : {nan, inf, -inf, most, -most}) {
+    limitTime(kTimeLimitS);
+    const std::vector<float> badA = with(a, bad), badB = with(b, bad);
+    printf("        %g:\n", bad);
+    check(detect(badA, one.rate) == detectQuietA && beats(badA, one.rate) == beatsQuietA, "broken samples at 44.1 kHz are silence");
+    check(detect(badB, two.rate) == detectQuietB && beats(badB, two.rate) == beatsQuietB, "broken samples at 48 kHz are silence");
+#ifdef STREAM
+    tempokey_sound* s = fill(badB, two.rate, 1152);
+    check(detect(s) == detectQuietB && beats(s) == beatsQuietB, "in blocks: broken samples are silence");
+    tempokey_sound_free(s);
+#endif
+  }
+  limitTime(kTimeLimitS);
+  const std::vector<float> loud = with(b, 9e5f);  // just not broken yet
+  int loudRc;
+  memcpy(&loudRc, detect(loud, two.rate).data(), sizeof loudRc);
+  check(loudRc == 0 && !beats(loud, two.rate).empty(), "the loudest samples that are kept: the calls come back");
+  limitTime(0);
 
 #ifdef STREAM
   for (int round = 0; round < 2; round++) {

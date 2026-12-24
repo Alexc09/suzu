@@ -1,6 +1,7 @@
 // probe values [long]        : every number of every made-up sound as raw bits, for a diff between two builds
 // probe values-stream [long] : the same through the block-by-block interface (new code only)
 // probe file <samples.f32> <rate>, probe file-stream ... : the same for one file of raw mono 32-bit floats
+// ONLY=<number> does one of the made-up sounds, so that several can run side by side
 // MIDDLE=1 cuts a longer song to its middle 10 minutes first, as the app does (the block-by-block modes always do)
 // probe peak detect|beats|detect-stream|beats-stream <rate> <seconds> : highest number of bytes in use (operator new; the network's big buffers, not plain malloc)
 //   and the time; the samples that the caller holds are counted apart
@@ -115,8 +116,12 @@ int main(int argc, char** argv) {
   if (isStream) { fprintf(stderr, "this build has no block-by-block interface\n"); return 2; }
 #endif
   if (mode.rfind("values", 0) == 0) {
+    const int only = getenv("ONLY") ? atoi(getenv("ONLY")) : 0;
     int number = 0;
-    for (const Sound& s : sounds(argc > 2)) printValues(isStream, std::to_string(++number) + " " + s.name, make(s), s.rate);
+    for (const Sound& s : sounds(argc > 2)) {
+      number++;
+      if (!only || only == number) printValues(isStream, std::to_string(number) + " " + s.name, make(s), s.rate);
+    }
     return 0;
   }
   if (mode.rfind("file", 0) == 0 && argc > 3) {

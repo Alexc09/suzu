@@ -19,7 +19,7 @@ Licences: `LICENCES.md` (Essentia is AGPL-3.0; the upstream licence files are ke
 | `src/tempokey.h`, `src/tempokey.cpp` | C API: `tempokey_detect(samples, n, sampleRate, &result)`; `tempokey_detect_window(..., maxSeconds, ...)` (0 = whole input); `tempokey_beats` (beats and key); `tempokey_sound_*`: the same for a sound that comes in blocks |
 | `src/song_44100.h` | the one copy of the song at 44.1 kHz that all of them work on, resampled block by block |
 | `src/cli.cpp` | `tempokey_cli file.f32 sampleRate [repeat] [maxSeconds]`: raw mono float32 LE in, one TSV line out (not built in the app) |
-| `test/` | compares BPM, key and beats of two versions bit for bit on made-up sounds, and measures their memory; also checks two calls at once and calls after a stopped or failed one (`test/build.sh`) |
+| `test/` | compares BPM, key and beats of two versions bit for bit on made-up sounds, and measures their memory; also checks two calls at once, calls after a stopped or failed one, and samples that are not numbers (`test/build.sh`) |
 | `android/tempokey_jni.cpp`, `android/exports.map` | JNI glue for the app's `EssentiaTempoKeyDetector`; export list for the .so |
 | `android/proguard-rules.pro` | keep rule for the JNI class (copied into `android/app/proguard-rules.pro`) |
 | `gen/` | Essentia's algorithm registration file, `version.h` and the list of algorithm sources |
