@@ -16,9 +16,10 @@ typedef ArtworkRequest = ({int mediaStoreId, int sizePx});
 /// playing, the mini player…), so a cover loaded on one screen is not loaded again on the next.
 ///
 /// Keeps the most recently used covers, by song and size: at most [maxEntries], and at most
-/// [maxBytes] of them together (the newest one always stays). "No cover" is cached too. Two requests for the same cover while it loads share one load. Without the audio
-/// permission a request gives null (the default cover shows) and nothing is cached, so the real
-/// cover loads once the permission is granted.
+/// [maxBytes] of them together (the newest one always stays). "No cover" is cached too. Two
+/// requests for the same cover while it loads share one load. Without the audio permission a
+/// request gives null (the default cover shows) and nothing is cached, so the real cover loads
+/// once the permission is granted.
 class ArtworkCache {
   ArtworkCache(
     this._library, {
