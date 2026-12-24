@@ -10,7 +10,6 @@ import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/app/wiring/feature_actions.dart';
 import 'package:music_player/app/wiring/now_playing_front.dart';
 import 'package:music_player/app/wiring/player_wiring.dart' as wiring;
-import 'package:music_player/app/wiring/playing_playlist.dart';
 import 'package:music_player/app/app.dart';
 import 'package:music_player/core/cover_flight/cover_place.dart';
 import 'package:music_player/core/glass/glass.dart';
@@ -147,17 +146,6 @@ Future<void> _start(
         knownProgressionsProvider.overrideWithValue(realKnownProgressions),
         chordsSettingsProvider.overrideWith(_FastSetting.new),
         songTrashServiceProvider.overrideWithValue(trash),
-        // As "Playing from" has it for a progression.
-        playingListPageProvider.overrideWith((ref) {
-          final session = ref.watch(playerControllerProvider);
-          return session.source == ListSource.progression
-              ? (
-                  tab: MainTab.library,
-                  place: ListPlace(ListSource.progression, session.listKey!),
-                  route: () => progressionSongsRoute(session.listKey!),
-                )
-              : null;
-        }),
       ],
     );
     for (final id in harness.songIds.take(6)) {
