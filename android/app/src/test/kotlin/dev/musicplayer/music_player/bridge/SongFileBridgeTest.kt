@@ -191,6 +191,43 @@ class SongFileBridgeTest {
         assertEquals(emptyList<SongFileStatusData>(), late)
     }
 
+    /** The user left with Back, and the save ended without the app's screen. */
+    @Test
+    fun `an end that no screen has heard of is told once, when Flutter asks`() {
+        start()
+        idle()
+        bridge.close()
+        kit.run()
+        idle()
+        assertEquals(0, told.count { !it.isRunning })
+
+        var isListening = false
+        val next = ArrayList<SongFileStatusData>()
+        val second = SongFileBridge(kit.jobs, phone) { if (isListening) next += it else throw BridgeError("channel-error", "nobody") }
+        idle()
+        isListening = true
+        assertNull(ask { second.getStatus() })
+        assertEquals(listOf(false to 100L), next.map { it.isRunning to it.percent })
+        ask { second.getStatus() }
+        assertEquals(1, next.size)
+        second.close()
+
+        val late = ArrayList<SongFileStatusData>()
+        ask { open(late).getStatus() }
+        assertEquals(emptyList<SongFileStatusData>(), late)
+    }
+
+    @Test
+    fun `a save cancelled in the notification without a screen is no news`() {
+        start()
+        idle()
+        bridge.close()
+        kit.jobs.cancel()
+        val next = ArrayList<SongFileStatusData>()
+        ask { open(next).getStatus() }
+        assertEquals(emptyList<SongFileStatusData>(), next)
+    }
+
     @Test
     fun `the same request after a failed save only copies the finished file`() {
         kit.work = { _, _ -> SongFileJobsKit.failed(MADE) }

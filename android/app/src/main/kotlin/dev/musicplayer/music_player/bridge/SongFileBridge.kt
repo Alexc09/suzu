@@ -69,8 +69,12 @@ class SongFileBridge(
 
     private val telling = Mutex()
 
-    /** An end from before this screen was opened is no news. */
-    private var told: SongFileState? = jobs.state.value.takeUnless { it is SongFileState.Running }
+    /**
+     * An end from before this screen was opened is news only if no screen has heard of it. Cancelled is none: the user
+     * did that in the notification.
+     */
+    private var told: SongFileState? =
+        jobs.state.value.takeIf { it === jobs.toldEnd || it is SongFileState.Cancelled }
 
     /** The last picked folder, as its name takes a question to its provider. */
     @Volatile private var described: PickedFolder? = null
@@ -133,7 +137,11 @@ class SongFileBridge(
         tellNow()
     }
 
-    override suspend fun getStatus(): SongFileStatusData? = (jobs.state.value as? SongFileState.Running)?.let { statusOf(it) }
+    override suspend fun getStatus(): SongFileStatusData? {
+        // The end that came while no screen was open: Flutter did not listen yet when this bridge was made.
+        tellNow()
+        return (jobs.state.value as? SongFileState.Running)?.let { statusOf(it) }
+    }
 
     override suspend fun closed() = oneAtATime.withLock { withContext(Dispatchers.IO) { jobs.closed() } }
 
@@ -152,8 +160,10 @@ class SongFileBridge(
         told = state
         try {
             tell(statusOf(state))
+            if (state !is SongFileState.Running) jobs.toldEnd = state
         } catch (e: BridgeError) {
             // Flutter does not listen (yet); it asks for the status when it does.
+            told = null
             Log.w(TAG, "Status not delivered: ${e.message}")
         }
     }

@@ -42,6 +42,9 @@ class FakeSongFileService implements SongFileService {
   /// What the next [start] throws.
   Object? startError;
 
+  /// A save that ended while the app was closed; [status] sends it, once.
+  SongFileStatus? endedWhileClosed;
+
   /// What [takeInterrupted] returns, once.
   String? interrupted;
 
@@ -131,6 +134,10 @@ class FakeSongFileService implements SongFileService {
 
   @override
   Future<SongFileStatus?> status() async {
+    if (endedWhileClosed case final end?) {
+      endedWhileClosed = null;
+      _send(end);
+    }
     final now = running;
     await holdStatus?.future;
     return now;

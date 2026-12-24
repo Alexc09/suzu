@@ -104,6 +104,9 @@ class SongFileJobs(
     /** Null before the first save and after [closed]. An end stays here until then, also while no app listens. */
     val state: StateFlow<SongFileState?> = mutableState.asStateFlow()
 
+    /** The end that the app was told last. Kept here, as a save can end while the app's screen is closed. */
+    @Volatile var toldEnd: SongFileState? = null
+
     fun start(order: SongFileOrder, songId: Long, title: String): SongFileStart = startUnlessBusy {
         failed?.made?.let(abandoned::add)
         Job(order, songId, title, made = null)

@@ -163,6 +163,25 @@ void main() {
     return app;
   }
 
+  testWidgets('a save that ended while the app was closed is told at the next opening', (
+    tester,
+  ) async {
+    final app = _App(tester);
+    app.files.endedWhileClosed = const SongFileStatus(
+      songId: 1,
+      fileName: _file,
+      percent: 100,
+      isRunning: false,
+      savedMediaStoreId: 900,
+      savedBytes: 9000000,
+    );
+    await app.start();
+    await app.settle();
+    expect(find.text(_savedMessage), findsOneWidget);
+    await app.tap('Play');
+    expect(app.played.single.mediaStoreId, 900);
+  });
+
   group('exactly one says how it ended:', () {
     testWidgets('the open sheet', (tester) async {
       final app = await startApp(tester);

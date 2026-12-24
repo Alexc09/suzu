@@ -147,7 +147,8 @@ abstract interface class SongFileService {
   /// Stops the save that is running. Completes after its last status was sent.
   Future<void> cancel();
 
-  /// The save that is running, also one from before the app was opened again; else null.
+  /// The save that is running, also one from before the app was opened again; else null. One that
+  /// ended while the app was closed is sent to [statuses] first, once.
   Future<SongFileStatus?> status();
 
   /// Every step of a save, and how it ended.

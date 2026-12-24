@@ -22,8 +22,9 @@ import 'song_file_wiring.dart';
 final songFileEndMessagesProvider = Provider<void>((ref) {
   if (!ref.watch(isSongFileServiceReadyProvider)) return;
   final ends = ref.watch(songFileEndsProvider);
+  final files = ref.watch(songFileServiceProvider);
   final messages = _SongFileEndMessages(ref);
-  final statuses = ref.watch(songFileServiceProvider).statuses.listen(
+  final statuses = files.statuses.listen(
     (status) {
       if (status.isRunning || ends.isShownInSheet(status.songId)) return;
       unawaited(messages.tell(SongFileEnd(status)));
@@ -35,8 +36,18 @@ final songFileEndMessagesProvider = Provider<void>((ref) {
   final lifecycle = AppLifecycleListener(onResume: messages.showWaiting);
   ref.onDispose(statuses.cancel);
   ref.onDispose(handedOver.cancel);
+  // A save that ended while the app was closed is told once this asks.
+  unawaited(_ask(files));
   ref.onDispose(lifecycle.dispose);
 });
+
+Future<void> _ask(SongFileService files) async {
+  try {
+    await files.status();
+  } catch (error, stack) {
+    debugPrint('Song file status could not be read: $error\n$stack');
+  }
+}
 
 class _SongFileEndMessages {
   _SongFileEndMessages(this._ref);
