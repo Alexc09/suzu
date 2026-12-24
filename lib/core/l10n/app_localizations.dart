@@ -2192,6 +2192,18 @@ abstract class AppLocalizations {
   /// **'Home groups your library into mixes of songs that sound alike.'**
   String get featureSoundMixesLine;
 
+  /// No description provided for @featureMusicMapName.
+  ///
+  /// In en, this message translates to:
+  /// **'Music map'**
+  String get featureMusicMapName;
+
+  /// No description provided for @featureMusicMapLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your music as a little town, with a neighbourhood for each kind of music.'**
+  String get featureMusicMapLine;
+
   /// No description provided for @featureMoreLikeThisName.
   ///
   /// In en, this message translates to:

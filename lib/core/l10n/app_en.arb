@@ -500,6 +500,8 @@
   "featureSmartPlaylistsLine": "Set rules once; songs that fit join by themselves.",
   "featureSoundMixesName": "Sound mixes",
   "featureSoundMixesLine": "Home groups your library into mixes of songs that sound alike.",
+  "featureMusicMapName": "Music map",
+  "featureMusicMapLine": "Your music as a little town, with a neighbourhood for each kind of music.",
   "featureMoreLikeThisName": "More like this",
   "featureMoreLikeThisLine": "Songs in your library that sound close to the one playing.",
   "featureShuffleSimilarityName": "Shuffle by similarity",

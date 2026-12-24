@@ -1496,6 +1496,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Home groups your library into mixes of songs that sound alike.';
 
   @override
+  String get featureMusicMapName => 'Music map';
+
+  @override
+  String get featureMusicMapLine =>
+      'Your music as a little town, with a neighbourhood for each kind of music.';
+
+  @override
   String get featureMoreLikeThisName => 'More like this';
 
   @override

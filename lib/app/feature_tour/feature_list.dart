@@ -28,6 +28,11 @@ List<FeatureGroup> featureGroups(AppLocalizations l10n) => [
         line: l10n.featureSoundMixesLine,
       ),
       (
+        icon: AppIcons.holidayVillage,
+        name: l10n.featureMusicMapName,
+        line: l10n.featureMusicMapLine,
+      ),
+      (
         icon: AppIcons.joinInner,
         name: l10n.featureMoreLikeThisName,
         line: l10n.featureMoreLikeThisLine,
