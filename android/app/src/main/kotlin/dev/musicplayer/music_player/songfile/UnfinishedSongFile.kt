@@ -42,6 +42,12 @@ class UnfinishedSongFiles(
     /** Holds the whole file until it is copied into the folder. */
     val privateFolder = File(context.noBackupFilesDir, "song-file")
 
+    /**
+     * Holds a second copy while it gets its tags. Next to [privateFolder], so that a checked copy is moved there in one
+     * step.
+     */
+    val tagFolder = File(context.noBackupFilesDir, "song-file-tags")
+
     /** Notes a new save. Throws [IOException] when the note does not get to the disk. */
     fun begin(fileName: String, treeUri: Uri?): UnfinishedSongFile {
         val note = UnfinishedSongFile(
@@ -87,6 +93,9 @@ class UnfinishedSongFiles(
     /** What earlier runs of the app left, oldest first. A save of this run may still be going on. */
     fun fromEarlierRuns(): List<UnfinishedSongFile> =
         preferences.all.keys.mapNotNull(::read).filter { it.appRun != appRun }.sortedBy { it.startedAtMs }
+
+    /** Whether a save of this run is going on, or waits for another try. */
+    fun hasAnyOfThisRun(): Boolean = preferences.all.keys.mapNotNull(::read).any { it.appRun == appRun }
 
     private fun read(id: String): UnfinishedSongFile? =
         try {
@@ -147,6 +156,8 @@ class SongFileCleanup(
 ) {
     /** For the app's start and before each save. A save of this run of the app is left alone. */
     fun cleanUp() {
+        // An app that was closed while it wrote the tags leaves a file as large as the song there.
+        if (!unfinished.hasAnyOfThisRun()) unfinished.tagFolder.deleteRecursively()
         val outOfReach = unfinished.fromEarlierRuns().filter { !it.isInterrupted }.filterNot(::isCleared)
         // A folder that never comes back must not keep notes for ever.
         outOfReach.dropLast(MAX_NOTES_OUT_OF_REACH).forEach(unfinished::forget)

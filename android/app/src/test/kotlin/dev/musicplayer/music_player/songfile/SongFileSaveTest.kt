@@ -18,6 +18,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.CancellationException
 
@@ -231,6 +232,32 @@ class SongFileSaveTest(private val isPickedFolder: Boolean) {
     fun aCleanUpLeavesTheSaveThatIsRunningAlone() {
         save { nextStart(run = "first run").cleanUp() }
         assertArrayEquals(song, folder.filesOnStorage()[NAME])
+    }
+
+    @Test
+    fun theCopyThatAClosedAppWasTaggingIsDeleted() {
+        wholeSong()
+        val copy = copyBeingTagged()
+        nextStart().cleanUp()
+        assertFalse(copy.exists())
+        assertFalse(unfinished.tagFolder.exists())
+    }
+
+    @Test
+    fun aCleanUpLeavesTheCopyThatIsBeingTaggedAlone() {
+        val note = wholeSong()
+        val copy = copyBeingTagged()
+        nextStart(run = "first run").cleanUp()
+        assertTrue(copy.exists())
+        // Nobody saves any more, so the next clean-up may delete it.
+        unfinished.forget(note)
+        nextStart(run = "first run").cleanUp()
+        assertFalse(copy.exists())
+    }
+
+    private fun copyBeingTagged(): File {
+        unfinished.tagFolder.mkdirs()
+        return File(unfinished.tagFolder, "work.mp3").apply { writeBytes(song) }
     }
 
     @Test

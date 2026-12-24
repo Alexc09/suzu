@@ -281,8 +281,7 @@ class SongFileMaker(
             return SongFileMaker(
                 songs = AndroidSongs(context),
                 unfinished = unfinished,
-                // Next to the private folder: a checked copy with tags is moved there in one step.
-                tags = SongFileTags(TagLibTagWriter(), MediaExtractorAudioReader(), File(context.noBackupFilesDir, "song-file-tags")),
+                tags = SongFileTags(TagLibTagWriter(), MediaExtractorAudioReader(), unfinished.tagFolder),
                 publisher = SongFilePublisher(
                     context.contentResolver,
                     unfinished,
