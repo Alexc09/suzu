@@ -13442,6 +13442,18 @@ abstract class AppLocalizations {
   /// **'Detailed chords take about as long as the song. They are saved for this song, so you don’t have to do it again. You can keep listening.'**
   String get chordsAnalysingDetailedText;
 
+  /// No description provided for @chordsPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String chordsPercent(int percent);
+
+  /// No description provided for @chordsPercentAndTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% · {timeLeft}'**
+  String chordsPercentAndTime(int percent, String timeLeft);
+
   /// Button while a song's chords are worked out: ends the work.
   ///
   /// In en, this message translates to:
@@ -13514,17 +13526,17 @@ abstract class AppLocalizations {
   /// **'Detailed chords are waiting for another song…'**
   String get chordsDetailedWaiting;
 
-  /// The line under the chords, before a small progress bar.
+  /// The line under the chords, beside Stop.
   ///
   /// In en, this message translates to:
-  /// **'Working out Detailed chords… {percent}%'**
-  String chordsDetailedWorking(int percent);
+  /// **'Detailed chords… {progress}'**
+  String chordsDetailedWorking(String progress);
 
-  /// As chordsDetailedWorking, for a song that has only detailed chords.
+  /// The line under the chords, beside Stop.
   ///
   /// In en, this message translates to:
-  /// **'Working out Fast chords… {percent}%'**
-  String chordsFastWorking(int percent);
+  /// **'Fast chords… {progress}'**
+  String chordsFastWorking(String progress);
 
   /// Message when the detailed chords are done while the fast ones are on screen.
   ///
@@ -13793,8 +13805,8 @@ abstract class AppLocalizations {
   /// Sheet 'Chords of this song': under the model that is at work.
   ///
   /// In en, this message translates to:
-  /// **'Working on this song… {percent}%'**
-  String chordsWorkingOnSong(int percent);
+  /// **'Working on this song… {progress}'**
+  String chordsWorkingOnSong(String progress);
 
   /// Sheet 'Chords of this song': under the model that waits.
   ///

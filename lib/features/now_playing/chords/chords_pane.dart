@@ -6,7 +6,6 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/analysis_indicator.dart';
 import '../../../core/widgets/chords_icon.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/undo_snackbar.dart';
@@ -16,6 +15,7 @@ import '../../../platform/models.dart' show ChordModel;
 import 'big_chord_view.dart';
 import 'chord_cards_view.dart';
 import 'chord_colors.dart';
+import 'chord_progress_text.dart';
 import 'chord_table_view.dart';
 import 'chords_frame.dart';
 import 'chords_view_model.dart';
@@ -95,11 +95,12 @@ class ChordsPane extends ConsumerWidget {
                   ? l10n.chordsAnalysingDetailed
                   : l10n.chordsAnalysingFast,
               progress: progress,
-              timeLeft: isWaiting
+              progressText: isWaiting
                   ? null
-                  : chordTimeLeft(
+                  : chordProgress(
                       l10n,
                       model,
+                      (progress * 100 + 0.001).floor(),
                       ref.watch(chordTimeLeftProvider((songId: songId, model: model))),
                     ),
               text: model == ChordModel.detailed
@@ -144,15 +145,6 @@ class ChordsPane extends ConsumerWidget {
   }
 }
 
-/// "About 12 min left". Null for Fast chords that are there in a moment.
-String? chordTimeLeft(AppLocalizations l10n, ChordModel model, Duration? left) {
-  final minutes = left?.inMinutes;
-  if (model == ChordModel.fast && (minutes ?? 0) == 0) return null;
-  // Over an hour in steps of 5 minutes: it is an estimate.
-  final shown = minutes == null || minutes < 60 ? minutes : (minutes / 5).round() * 5;
-  return analysisTimeLeft(l10n, shown);
-}
-
 /// The one place that decides which widget shows the chords. Every style gets the same two things:
 /// what to show ([ShownChords]) and where the song is ([SongFollower]).
 class _Style extends StatelessWidget {
@@ -187,7 +179,7 @@ class _Message extends StatelessWidget {
     required this.icon,
     required this.title,
     this.progress,
-    this.timeLeft,
+    this.progressText,
     this.text,
     this.buttons = const [],
   });
@@ -199,7 +191,7 @@ class _Message extends StatelessWidget {
   final double? progress;
 
   /// Under the bar.
-  final String? timeLeft;
+  final String? progressText;
   final String? text;
   final List<Widget> buttons;
 
@@ -256,9 +248,9 @@ class _Message extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs + 2),
-                  if (timeLeft case final timeLeft?)
+                  if (progressText case final progressText?)
                     Text(
-                      timeLeft,
+                      progressText,
                       textAlign: TextAlign.center,
                       style: AppLyricsText.note.copyWith(color: colors.onSurfaceVariant),
                     ),

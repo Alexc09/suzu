@@ -8,7 +8,7 @@ import '../../../core/widgets/settings_group.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../platform/models.dart' show ChordModel;
 import '../now_playing_host.dart';
-import 'chords_pane.dart' show chordTimeLeft;
+import 'chord_progress_text.dart';
 import 'chords_view_model.dart';
 import 'song_chord_choice.dart';
 
@@ -101,10 +101,9 @@ class ChordModelSheet extends ConsumerWidget {
     ChordWork work,
     Duration? timeLeft,
   ) => switch (work.stage) {
-    ChordWorkStage.running => [
-      l10n.chordsWorkingOnSong(chordPercent(work)),
-      ?chordTimeLeft(l10n, model, timeLeft),
-    ].join('\n'),
+    ChordWorkStage.running => l10n.chordsWorkingOnSong(
+      chordProgress(l10n, model, chordPercent(work), timeLeft),
+    ),
     ChordWorkStage.waiting => l10n.chordsWaitingForSong,
     ChordWorkStage.failed => l10n.chordsModelFailed,
     ChordWorkStage.ready || ChordWorkStage.stopped || ChordWorkStage.missing => model.text(l10n),

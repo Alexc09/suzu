@@ -9,6 +9,8 @@ import '../../../core/theme/app_typography.dart';
 import '../../../platform/models.dart' show ChordModel;
 import '../now_playing_view_model.dart';
 import 'chord_colors.dart';
+import 'chord_progress_text.dart';
+import 'chords_frame.dart';
 import 'chords_view_model.dart';
 import 'song_chord_choice.dart';
 
@@ -39,6 +41,15 @@ class ChordsNote extends ConsumerWidget {
     final fast = choice?.shownWorkOf(ChordModel.fast);
     final detailed = choice?.shownWorkOf(ChordModel.detailed);
     void getDetailed() => ref.read(songChordActionsProvider).pick(songId!, ChordModel.detailed);
+    // Sideways there is no room for the time: the sheet says it.
+    String progressOf(ChordModel model, ChordWork work) => ChordsRoom.isLandscape(context)
+        ? l10n.chordsPercent(chordPercent(work))
+        : chordProgress(
+            l10n,
+            model,
+            chordPercent(work),
+            ref.watch(chordTimeLeftProvider((songId: songId!, model: model))),
+          );
     Widget stop() => _NoteButton(
       label: l10n.chordsStop,
       onTap: () => ref.read(songChordActionsProvider).stop(songId!),
@@ -56,13 +67,11 @@ class ChordsNote extends ConsumerWidget {
             spacing: _gap,
             children: switch ((fast?.stage, detailed?.stage)) {
               (ChordWorkStage.running, _) => [
-                Text(l10n.chordsFastWorking(chordPercent(fast!))),
-                _WorkBar(fast.progress),
+                Text(l10n.chordsFastWorking(progressOf(ChordModel.fast, fast!))),
                 stop(),
               ],
               (_, ChordWorkStage.running) => [
-                Text(l10n.chordsDetailedWorking(chordPercent(detailed!))),
-                _WorkBar(detailed.progress),
+                Text(l10n.chordsDetailedWorking(progressOf(ChordModel.detailed, detailed!))),
                 stop(),
               ],
               (_, ChordWorkStage.waiting) => [Text(l10n.chordsDetailedWaiting), stop()],
@@ -76,38 +85,6 @@ class ChordsNote extends ConsumerWidget {
               ],
               _ => [Text(l10n.chordsAiNote)],
             },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WorkBar extends StatelessWidget {
-  const _WorkBar(this.progress);
-
-  final double progress;
-
-  static const double _width = 80;
-  static const double _largeTextWidth = 200;
-  static const double _height = 3;
-  static const double _largeTextMargin = 4;
-
-  @override
-  Widget build(BuildContext context) {
-    final isLargeText = ChordsNote.isLargeText(context);
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: isLargeText ? _largeTextMargin : 0),
-      child: SizedBox(
-        width: isLargeText ? _largeTextWidth : _width,
-        // The words beside it say the same.
-        child: ExcludeSemantics(
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: _height,
-            borderRadius: AppRadii.pillRadius,
-            backgroundColor: ChordColors.of(context).progressTrack,
-            color: context.colors.primary,
           ),
         ),
       ),

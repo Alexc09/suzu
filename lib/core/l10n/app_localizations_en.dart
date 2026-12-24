@@ -9684,6 +9684,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Detailed chords take about as long as the song. They are saved for this song, so you don’t have to do it again. You can keep listening.';
 
   @override
+  String chordsPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String chordsPercentAndTime(int percent, String timeLeft) {
+    return '$percent% · $timeLeft';
+  }
+
+  @override
   String get chordsStop => 'Stop';
 
   @override
@@ -9720,13 +9730,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chordsDetailedWaiting => 'Detailed chords are waiting for another song…';
 
   @override
-  String chordsDetailedWorking(int percent) {
-    return 'Working out Detailed chords… $percent%';
+  String chordsDetailedWorking(String progress) {
+    return 'Detailed chords… $progress';
   }
 
   @override
-  String chordsFastWorking(int percent) {
-    return 'Working out Fast chords… $percent%';
+  String chordsFastWorking(String progress) {
+    return 'Fast chords… $progress';
   }
 
   @override
@@ -9962,8 +9972,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get progressionUnknown => 'Unknown progression';
 
   @override
-  String chordsWorkingOnSong(int percent) {
-    return 'Working on this song… $percent%';
+  String chordsWorkingOnSong(String progress) {
+    return 'Working on this song… $progress';
   }
 
   @override

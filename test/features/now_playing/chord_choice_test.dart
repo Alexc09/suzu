@@ -47,7 +47,7 @@ void main() {
     await kit.settle();
     kit.service.sendProgress(kit.ids[0], 0.42, model: ChordModel.detailed);
     await kit.settle();
-    expect(find.text('Working out Detailed chords… 42%'), findsOneWidget);
+    expect(find.text('Detailed chords… 42%'), findsOneWidget);
     expect(find.text('Fast'), findsOneWidget);
 
     // Looking ahead while paused stays through the swap.
@@ -79,32 +79,37 @@ void main() {
     await kit.close();
   });
 
-  testWidgets('Stop is under the chords, on one line with the progress', (tester) async {
-    usePhoneWindow(tester, size: const Size(360, 800));
-    final kit = ChordsKit(tester);
-    await kit.open(chords: usualChords, positionMs: 2500);
-    await tester.tap(find.text('Get detailed ones'));
-    await kit.settle();
-    kit.service.sendProgress(kit.ids[0], 0.42, model: ChordModel.detailed);
-    await kit.settle();
-    expect(
-      tester.getCenter(find.text('Stop')).dy,
-      closeTo(tester.getCenter(find.text('Working out Detailed chords… 42%')).dy, 1),
-      reason: 'one line, so nothing jumps',
-    );
-    await tester.tap(find.text('Stop'));
-    await kit.settle();
-    expect(kit.service.cancelled, [kit.ids[0]]);
-    expect(find.text('Stop'), findsNothing);
-    expect(find.text('Get detailed ones'), findsOneWidget);
-    expect(find.text('Fast'), findsOneWidget);
-    await kit.close();
-  });
+  for (final (size, line) in const [
+    (Size(360, 800), 'Detailed chords… 42% · Working out the time left'),
+    (Size(800, 360), 'Detailed chords… 42%'),
+  ]) {
+    testWidgets('Stop is under the chords, on one line with the progress, $size', (tester) async {
+      usePhoneWindow(tester, size: size);
+      final kit = ChordsKit(tester);
+      await kit.open(chords: usualChords, positionMs: 2500);
+      await tester.tap(find.text('Get detailed ones'));
+      await kit.settle();
+      kit.service.sendProgress(kit.ids[0], 0.42, model: ChordModel.detailed);
+      await kit.settle();
+      expect(
+        tester.getCenter(find.text('Stop')).dy,
+        closeTo(tester.getCenter(find.text(line)).dy, 1),
+        reason: 'one line, so nothing jumps',
+      );
+      await tester.tap(find.text('Stop'));
+      await kit.settle();
+      expect(kit.service.cancelled, [kit.ids[0]]);
+      expect(find.text('Stop'), findsNothing);
+      expect(find.text('Get detailed ones'), findsOneWidget);
+      expect(find.text('Fast'), findsOneWidget);
+      await kit.close();
+    });
+  }
 
   testWidgets('Stop on a song that waits for its first chords', (tester) async {
     final kit = ChordsKit(tester);
     await kit.open(saved: _detailedSetting);
-    expect(find.text('Working out the time left'), findsOneWidget);
+    expect(find.text('0% · Working out the time left'), findsOneWidget);
     await tester.tap(find.text('Stop'));
     await kit.settle();
     expect(kit.service.cancelled, [kit.ids[0]]);
@@ -143,7 +148,7 @@ void main() {
     kit.service.sendProgress(kit.ids[0], 0.42, model: ChordModel.detailed);
     await kit.settle();
     expect(kit.service.cancelled, isEmpty);
-    expect(find.text('Working out Detailed chords… 42%'), findsOneWidget);
+    expect(find.text('Detailed chords… 42%'), findsOneWidget);
     expect(find.text('Fast'), findsOneWidget);
 
     kit.service.finish(kit.ids[0], _detailed);
@@ -217,7 +222,7 @@ void main() {
     await kit.settle();
     kit.service.sendProgress(kit.ids[0], 0.42, model: ChordModel.detailed);
     await kit.settle();
-    expect(find.text('Working on this song… 42%\nWorking out the time left'), findsOneWidget);
+    expect(find.text('Working on this song… 42% · Working out the time left'), findsOneWidget);
     expect(tester.getTopLeft(find.text('For every song')), everySong);
     expect(kit.settings.model, ChordModel.fast, reason: 'the setting stays');
     await tester.tap(find.text('For every song'));
@@ -263,7 +268,7 @@ void main() {
         // With large text the line is below the part in sight.
         final isInSight = textScale == 1 || size.width > size.height;
         expect(
-          find.text('Working out Detailed chords… 42%'),
+          find.textContaining('Detailed chords… 42%'),
           isInSight ? findsOneWidget : findsNothing,
         );
         expect(tester.takeException(), isNull);
