@@ -38,6 +38,10 @@ class FilePicture {
   final String pictureType;
   final String description;
 
+  /// This picture with its bytes in memory: one from [TagEditorService.withPictures] may read
+  /// them from a file that goes away.
+  FilePicture inMemory() => this;
+
   @override
   bool operator ==(Object other) =>
       other is FilePicture &&
@@ -51,6 +55,16 @@ class FilePicture {
 
   @override
   String toString() => 'FilePicture($mimeType, $pictureType, ${bytes.length} bytes)';
+}
+
+/// The pictures in a song's file can't be read. Never the same as a song without pictures.
+class PicturesUnreadableException implements Exception {
+  const PicturesUnreadableException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'PicturesUnreadableException: $message';
 }
 
 /// Why a song's file can't be read or changed. Each file is fully saved or left as it was.
@@ -154,8 +168,11 @@ abstract interface class TagEditorService {
   /// Whether covers can be read, picked and written (the editor shows its Cover section).
   bool get canEditCovers;
 
-  /// Every picture in one song's file, in file order, read in place. Empty when it has none.
-  Future<List<FilePicture>> readPictures(int mediaStoreId);
+  /// Gives [use] every picture in one song's file, in file order; none when it has none. Their
+  /// bytes are read one picture at a time, each time they are asked for, and only until [use]
+  /// ends: keep a picture with [FilePicture.inMemory]. Throws [PicturesUnreadableException] when
+  /// they can't be read, here or while [use] reads them.
+  Future<T> withPictures<T>(int mediaStoreId, Future<T> Function(List<FilePicture> pictures) use);
 
   /// Shows Android's photo picker. The picked image as a front cover (JPEG or PNG, scaled down
   /// when large), or null when the user picked nothing.

@@ -12,6 +12,7 @@ import dev.musicplayer.music_player.songwrite.SongWriteNotes
 import dev.musicplayer.music_player.tageditor.CoverPicture
 import dev.musicplayer.music_player.tageditor.FileTagSnapshot
 import dev.musicplayer.music_player.tageditor.MediaRescan
+import dev.musicplayer.music_player.tageditor.PictureFiles
 import dev.musicplayer.music_player.tageditor.SafeTagWrite
 import dev.musicplayer.music_player.tageditor.SongFileInfo
 import dev.musicplayer.music_player.tageditor.SongFileStore
@@ -68,6 +69,7 @@ class TagSaveAnswerTest {
         val safeWrite = SafeTagWrite(files, writer, { 1000 }, songWrite, temp.newFolder()) { Long.MAX_VALUE }
         val bridge = TagEditorBridge(
             activity.contentResolver, files, TagLibTagWriter(), safeWrite, TagWriteAccess(activity), MediaRescan(activity),
+            PictureFiles(temp.newFolder()),
         )
         return runBlocking { bridge.writeTags(SongTagEdit(song.mediaStoreId, mapOf("TITLE" to listOf("New")))) }
     }

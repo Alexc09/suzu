@@ -1240,6 +1240,34 @@ class SongFileTags {
   int pictureCount;
 }
 
+/// One picture of a song's file, its bytes in a file of the app's cache folder.
+class PictureFile {
+  PictureFile({
+    required this.path,
+    required this.sizeBytes,
+    required this.mimeType,
+    required this.pictureType,
+    required this.description,
+  });
+
+  String path;
+  int sizeBytes;
+
+  /// These three as in [FilePicture].
+  String mimeType;
+  String pictureType;
+  String description;
+}
+
+/// The pictures of one song's file, in file order, in a folder of their own that Flutter deletes
+/// after use. No folder when the song has none.
+class SongPictureFiles {
+  SongPictureFiles({this.folder, required this.pictures});
+
+  String? folder;
+  List<PictureFile> pictures;
+}
+
 /// The new values for one song's file. Only the keys given change; an empty list removes the
 /// tag. Every other tag in the file (covers, lyrics, anything else) stays.
 class SongTagEdit {
@@ -1284,10 +1312,10 @@ abstract class TagEditorHostApi {
   @async
   SongTagWriteResult writeTags(SongTagEdit edit);
 
-  /// Every picture in the song's file (for Undo and the cover preview). Throws when the file
-  /// can't be read.
+  /// Every picture in the song's file (for the tag backup and Undo), copied to files: together
+  /// they can be too big for one answer. Throws when the song's file can't be read.
   @async
-  List<FilePicture> readPictures(int mediaStoreId);
+  SongPictureFiles readPictures(int mediaStoreId);
 
   /// Android's photo picker: the picked image as a front cover, or null when none was picked.
   /// Throws `picker-busy` when another system screen is open.

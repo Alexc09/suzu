@@ -1,6 +1,10 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'bridge/bridge.g.dart' as pg;
+import 'picture_on_disk.dart';
 import 'pigeon_system_service.dart';
 import 'tag_editor_service.dart';
 
@@ -62,9 +66,40 @@ class PigeonTagEditorService implements TagEditorService {
   bool get canEditCovers => true;
 
   @override
-  Future<List<FilePicture>> readPictures(int mediaStoreId) async => [
-    for (final picture in await _hostApi.readPictures(mediaStoreId)) _pictureFromBridge(picture),
-  ];
+  Future<T> withPictures<T>(
+    int mediaStoreId,
+    Future<T> Function(List<FilePicture> pictures) use,
+  ) async {
+    final pg.SongPictureFiles files;
+    try {
+      files = await _hostApi.readPictures(mediaStoreId);
+    } on PlatformException catch (error) {
+      throw PicturesUnreadableException('$error');
+    }
+    try {
+      return await use([
+        for (final picture in files.pictures)
+          PictureOnDisk(
+            path: picture.path,
+            sizeBytes: picture.sizeBytes,
+            mimeType: picture.mimeType,
+            pictureType: picture.pictureType,
+            description: picture.description,
+          ),
+      ]);
+    } finally {
+      if (files.folder case final folder?) await _deleteFolder(folder);
+    }
+  }
+
+  /// What stays behind is deleted at the app's next start.
+  static Future<void> _deleteFolder(String path) async {
+    try {
+      await Directory(path).delete(recursive: true);
+    } on FileSystemException catch (error) {
+      debugPrint('Could not delete the pictures that were read: $error');
+    }
+  }
 
   @override
   Future<FilePicture?> pickCoverImage() async {

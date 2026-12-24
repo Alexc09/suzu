@@ -113,12 +113,15 @@ class FakeTagEditorService implements TagEditorService {
   bool canEditCovers = true;
 
   @override
-  Future<List<FilePicture>> readPictures(int mediaStoreId) async {
+  Future<T> withPictures<T>(
+    int mediaStoreId,
+    Future<T> Function(List<FilePicture> pictures) use,
+  ) async {
     calls.add('read pictures $mediaStoreId');
     if (!files.containsKey(mediaStoreId) || unreadablePictures.contains(mediaStoreId)) {
-      throw PlatformException(code: 'read-failed', message: 'no pictures for $mediaStoreId');
+      throw PicturesUnreadableException('no pictures for $mediaStoreId');
     }
-    return [...?pictures[mediaStoreId]];
+    return use([...?pictures[mediaStoreId]]);
   }
 
   @override
