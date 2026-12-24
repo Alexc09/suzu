@@ -300,7 +300,7 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
                   Positioned.fill(
                     child: RepaintBoundary(
                       child: CustomPaint(
-                        painter: WalkDrawingPainter(drawing: _drawn, colors: colors),
+                        painter: WalkDrawingPainter(drawing: _drawn, signs: signs, colors: colors),
                       ),
                     ),
                   ),

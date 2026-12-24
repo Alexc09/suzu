@@ -11,33 +11,14 @@ import 'package:music_player/features/music_map/walk/map_walk_card.dart';
 
 import '../../../core/ui_test_kit.dart';
 import '../town/town_test_kit.dart';
+import 'map_draw_kit.dart';
 import 'map_visit_kit.dart';
 
 const _jazz = MapKind('Jazz');
 const _pop = MapKind('Pop');
 
-T _painter<T extends CustomPainter>(WidgetTester tester) => tester
-    .widgetList<CustomPaint>(find.byType(CustomPaint))
-    .map((paint) => paint.painter)
-    .whereType<T>()
-    .single;
-
-/// Where the middle of [kind] is on the screen.
-Offset _middleOf(WidgetTester tester, MapKind kind) =>
-    tester.getTopLeft(find.byType(TownView)) +
-    _painter<TownPainter>(
-      tester,
-    ).scene.neighbourhoods.firstWhere((n) => n.kind == kind).place.centre;
-
 bool _hasNumbers(WidgetTester tester) =>
-    _painter<TownSignsPainter>(tester).signs.any((sign) => sign.isOnWalk);
-
-Future<void> _startDrawing(VisitedMap page) async {
-  await page.tester.ensureVisible(find.text(mapL10n.mapWalkButton));
-  await page.settle();
-  await page.tester.tap(find.text(mapL10n.mapWalkButton));
-  await page.settle();
-}
+    painterOf<TownSignsPainter>(tester).signs.any((sign) => sign.isOnWalk);
 
 void main() {
   setUpAll(loadAppFonts);
@@ -50,14 +31,14 @@ void main() {
     final page = VisitedMap(tester, map);
     await page.show(disableAnimations: false);
     final town = tester.getRect(find.byType(TownView));
-    await _startDrawing(page);
+    await startDrawing(page);
     expect(tester.getRect(find.byType(TownView)), town);
-    final finger = await tester.startGesture(_middleOf(tester, _jazz));
-    await finger.moveTo(_middleOf(tester, _pop));
+    final finger = await tester.startGesture(middleOf(tester, _jazz));
+    await finger.moveTo(middleOf(tester, _pop));
     await tester.pump();
     expect(_hasNumbers(tester), isTrue);
-    final scene = _painter<TownPainter>(tester).scene;
-    final stops = _painter<WalkDrawingPainter>(tester).drawing.stopsIn(scene);
+    final scene = painterOf<TownPainter>(tester).scene;
+    final stops = painterOf<WalkDrawingPainter>(tester).drawing.stopsIn(scene);
     expect((stops.first, stops.last), (_jazz, _pop));
     await finger.up();
     await page.settle();
@@ -71,19 +52,19 @@ void main() {
   ) async {
     final page = VisitedMap(tester, map);
     await page.show();
-    await _startDrawing(page);
-    await tester.tapAt(_middleOf(tester, _jazz));
+    await startDrawing(page);
+    await tester.tapAt(middleOf(tester, _jazz));
     await page.settle();
     expect(warning, findsOneWidget);
     expect(_hasNumbers(tester), isFalse);
 
-    final finger = await tester.startGesture(_middleOf(tester, _jazz));
-    await finger.moveTo(_middleOf(tester, _pop));
+    final finger = await tester.startGesture(middleOf(tester, _jazz));
+    await finger.moveTo(middleOf(tester, _pop));
     await finger.cancel();
     await page.settle();
     expect(warning, findsNothing);
     expect(_hasNumbers(tester), isFalse);
-    expect(_painter<WalkDrawingPainter>(tester).drawing.line, isNull);
+    expect(painterOf<WalkDrawingPainter>(tester).drawing.line, isNull);
     expect(bar, findsOneWidget);
     expect(find.byType(MapWalkCard), findsNothing);
   });
@@ -91,9 +72,9 @@ void main() {
   testWidgets('a turned phone throws the line away', (tester) async {
     final page = VisitedMap(tester, map);
     await page.show();
-    await _startDrawing(page);
-    final finger = await tester.startGesture(_middleOf(tester, _jazz));
-    await finger.moveTo(_middleOf(tester, _pop));
+    await startDrawing(page);
+    final finger = await tester.startGesture(middleOf(tester, _jazz));
+    await finger.moveTo(middleOf(tester, _pop));
     await tester.pump();
     page.turn(const Size(800, 411));
     await page.settle();
@@ -107,15 +88,15 @@ void main() {
   testWidgets('Back, Cancel and "Choose from a list" leave drawing', (tester) async {
     final page = VisitedMap(tester, map);
     await page.show();
-    await _startDrawing(page);
-    final finger = await tester.startGesture(_middleOf(tester, _jazz));
+    await startDrawing(page);
+    final finger = await tester.startGesture(middleOf(tester, _jazz));
     await page.back();
     await finger.up();
     await page.settle();
     expect(find.byType(MusicMapPage), findsOneWidget);
     expect(bar, findsNothing);
     for (final button in [mapL10n.mapWalkCancel, mapL10n.mapDrawChooseFromList]) {
-      await _startDrawing(page);
+      await startDrawing(page);
       await tester.tap(find.text(button));
       await page.settle();
       expect(bar, findsNothing);
@@ -128,7 +109,7 @@ void main() {
   ) async {
     final page = VisitedMap(tester, fullTowns().first);
     await page.show(size: const Size(360, 760));
-    await _startDrawing(page);
+    await startDrawing(page);
     final view = find.byType(Scrollable).first;
     final scroll = tester.state<ScrollableState>(view).position;
     final end = scroll.maxScrollExtent;
@@ -144,7 +125,7 @@ void main() {
     await finger.moveTo(edge);
     await page.settle(const Duration(seconds: 6));
     expect(scroll.pixels, 0);
-    final newest = _painter<WalkDrawingPainter>(tester).drawing.line!.points.last;
+    final newest = painterOf<WalkDrawingPainter>(tester).drawing.line!.points.last;
     expect((tester.getTopLeft(find.byType(TownView)) + newest - edge).distance, lessThan(4));
     expect(tester.getRect(find.byType(WalkDrawBar)), barPlace);
     expect(find.text(mapL10n.mapWalkCancel).hitTestable(), findsOneWidget);

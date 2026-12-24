@@ -72,7 +72,7 @@ class WalkDrawBar extends StatelessWidget {
             )
           else ...[
             first,
-            ?last,
+            if (last != null) ...[const SizedBox(height: AppSpacing.sm), last],
           ],
         ],
       ),

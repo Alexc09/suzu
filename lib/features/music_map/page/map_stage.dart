@@ -247,6 +247,8 @@ class _MapStageState extends ConsumerState<MapStage>
       _isDrawing = true;
       _hasTooFewStops = false;
     });
+    // Beside the town the bar scrolls with it: its first line says how to draw.
+    if (_isSideways(context.size!.width)) _showFoot();
     _afterFrame(() => _readFrom(_drawButton));
   }
 
