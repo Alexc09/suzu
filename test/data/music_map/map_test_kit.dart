@@ -27,9 +27,11 @@ SongFacts mapFacts({
   bool isSung = false,
   double energy = 0.5,
   Set<InstrumentTag> instruments = const {},
+  double pianoScore = 0.9,
   Set<SongMood> moods = const {},
   Set<String>? styles,
   Set<LabelField> fixedFields = const {},
+  Set<TagFamily> fixedFamilies = const {},
   bool isMix = false,
 }) => SongFacts(
   songId: songId,
@@ -46,6 +48,8 @@ SongFacts mapFacts({
   aiLanguageProbability: null,
   fixedFields: fixedFields,
   instruments: instruments,
+  pianoScore: instruments.contains(InstrumentTag.piano) ? pianoScore : 0,
+  fixedFamilies: fixedFamilies,
   isMix: isMix,
 );
 

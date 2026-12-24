@@ -30,8 +30,7 @@ const double songEnergyHighest = 1;
 /// whole range over the scale, so calm songs (energy below 0) do not all sit
 /// at the left end (design change 24, 2026-12-05).
 double songEnergyScalePosition(double energy) =>
-    ((energy - songEnergyLowest) / (songEnergyHighest - songEnergyLowest))
-        .clamp(0.0, 1.0);
+    ((energy - songEnergyLowest) / (songEnergyHighest - songEnergyLowest)).clamp(0.0, 1.0);
 
 /// Every AI tag of one present analysed song that the facts need (no
 /// embedding).
@@ -79,6 +78,7 @@ class SongFacts {
     required this.aiLanguageProbability,
     required this.fixedFields,
     this.instruments = const {},
+    this.pianoScore = 0,
     this.fixedFamilies = const {},
     this.musicalKey,
     this.isMix = false,
@@ -119,6 +119,10 @@ class SongFacts {
 
   /// Instrument tags (up to 3 from the AI, more if the user adds them).
   final Set<InstrumentTag> instruments;
+
+  /// How sure the AI is of a piano, 0–1, before fixes: the Piano tag alone also stands on songs
+  /// where the piano is one instrument of many.
+  final double pianoScore;
 
   /// Mood / Instrument families with at least one fix for this song.
   final Set<TagFamily> fixedFamilies;
@@ -231,6 +235,7 @@ SongFacts _factsFor(
     aiLanguageProbability: song.labels.languageProbability,
     fixedFields: {for (final fix in fixes) fix.field},
     instruments: labels.families.instrumentsBySongId[song.songId] ?? const {},
+    pianoScore: instrumentTagScores(scores.instrumentScores())[InstrumentTag.piano]!,
     fixedFamilies: fixedFamilies,
     musicalKey: musicalKey,
     isMix: isMix,
@@ -251,8 +256,7 @@ SongTempo tempoOf(num bpm, SongTagTuning tuning) => bpm < tuning.tempoMediumFrom
 
 /// "Calm" below `energyCalmBelow`, "Energetic" above `energyEnergeticAbove`,
 /// "Steady" in between.
-SongEnergy energyWordOf(double energy, SongTagTuning tuning) =>
-    energy < tuning.energyCalmBelow
+SongEnergy energyWordOf(double energy, SongTagTuning tuning) => energy < tuning.energyCalmBelow
     ? SongEnergy.calm
     : energy > tuning.energyEnergeticAbove
     ? SongEnergy.energetic

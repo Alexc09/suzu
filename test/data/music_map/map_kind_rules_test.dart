@@ -35,7 +35,8 @@ void main() {
       mapFacts(style: 'Stage & Screen---Score', energy: 0.9, moods: _aggressive),
       mapFacts(style: 'Stage & Screen---Musical', isSung: true, energy: 0.1),
     ]);
-    row('Classical with a piano is calm piano', MapKind.calmPiano, [
+    row('Classical with a clear piano is calm piano', MapKind.calmPiano, [
+      mapFacts(style: 'Classical---Impressionist', instruments: _piano, pianoScore: 0.5),
       mapFacts(style: 'Classical---Romantic', energy: -0.3, instruments: _piano),
       mapFacts(style: 'Classical---Baroque', energy: 0.9, instruments: _pianoAndDrums),
       mapFacts(style: 'Classical---Modern', isSung: true, instruments: _piano),
@@ -44,6 +45,24 @@ void main() {
       mapFacts(style: 'Classical---Baroque', instruments: {InstrumentTag.violin}),
       mapFacts(style: 'Classical---Opera', isSung: true, energy: -0.2),
       mapFacts(style: 'Classical---Romantic', energy: 0.9, moods: _aggressive),
+    ]);
+    row(
+      'Classical with a piano among others is strings and orchestra',
+      MapKind.stringsAndOrchestra,
+      [
+        mapFacts(style: 'Classical---Romantic', instruments: _piano, pianoScore: 0.5 - _bit),
+        mapFacts(style: 'Classical---Romantic', energy: -0.3, instruments: _piano, pianoScore: 0.1),
+        mapFacts(style: 'Classical---Modern', isSung: true, instruments: _piano, pianoScore: 0.3),
+      ],
+    );
+    row('instrument tags the user has fixed count as they are', MapKind.calmPiano, [
+      for (final score in [0.0, 0.3, 0.49])
+        mapFacts(
+          style: 'Classical---Romantic',
+          instruments: _piano,
+          pianoScore: score,
+          fixedFamilies: {TagFamily.instrument},
+        ),
     ]);
     row('a quiet piano piece of another style is calm piano', MapKind.calmPiano, [
       mapFacts(style: 'Pop---J-pop', energy: -_bit, instruments: _piano),
@@ -64,13 +83,14 @@ void main() {
       mapFacts(style: 'Rock---Indie Rock', isSung: true, energy: -0.1, instruments: _piano),
     ]);
     row('quiet rock without singing drifts', MapKind.ambientAndDrifting, [
-      mapFacts(style: 'Rock---Post Rock', energy: -_bit),
+      mapFacts(style: 'Rock---Post Rock', energy: 0.3 - _bit),
+      mapFacts(style: 'Rock---Shoegaze', energy: 0),
       mapFacts(style: 'Rock---Post Rock', energy: -0.3),
       mapFacts(style: 'Rock---Shoegaze', energy: -0.1, instruments: _pianoAndDrums),
     ]);
     row('other rock is loud rock', MapKind.loudRock, [
       mapFacts(style: 'Rock---Soft Rock', isSung: true, energy: 0),
-      mapFacts(style: 'Rock---Post Rock', energy: _bit),
+      mapFacts(style: 'Rock---Post Rock', energy: 0.3),
       mapFacts(style: 'Rock---Punk', isSung: true, energy: 0.9),
     ]);
     row('an aggressive song above the limit is loud rock', MapKind.loudRock, [
@@ -112,6 +132,17 @@ void main() {
       mapFacts(style: 'Folk, World, & Country---Folk', isSung: true, energy: 0.9),
       mapFacts(style: 'Brass & Military---Marches', energy: 0.5),
       mapFacts(style: 'Jazz---Fusion', energy: 0.6, moods: _aggressive),
+    ]);
+    row('calm sung folk is a soft ballad', MapKind.softBallads, [
+      mapFacts(style: 'Folk, World, & Country---Folk', isSung: true, energy: -_bit),
+      mapFacts(style: 'Folk, World, & Country---Fado', isSung: true, energy: -0.3),
+      mapFacts(style: 'Folk, World, & Country---Country', isSung: true, energy: -0.1),
+    ]);
+    row('other folk stays jazz and acoustic', MapKind.jazzAndAcoustic, [
+      mapFacts(style: 'Folk, World, & Country---Folk', isSung: true, energy: 0),
+      mapFacts(style: 'Folk, World, & Country---Celtic', energy: -0.3),
+      mapFacts(style: 'Jazz---Vocal', isSung: true, energy: -0.3),
+      mapFacts(style: 'Blues---Delta Blues', isSung: true, energy: -0.3),
     ]);
     row('other sung songs: ballads and quiet ones are soft ballads', MapKind.softBallads, [
       mapFacts(style: 'Pop---Ballad', isSung: true, energy: 0.9),

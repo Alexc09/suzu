@@ -12,7 +12,8 @@ const _electronic = 'Electronic';
 const _hipHop = 'Hip Hop';
 const _jazz = 'Jazz';
 const _blues = 'Blues';
-const _jazzAndAcousticGroups = {_jazz, _blues, 'Folk, World, & Country', 'Brass & Military'};
+const _folk = 'Folk, World, & Country';
+const _jazzAndAcousticGroups = {_jazz, _blues, _folk, 'Brass & Military'};
 
 /// The neighbourhood of one song. The first rule that fits wins, and the last ones fit every song,
 /// so each song has one. It looks at the song's own facts only: no other song, and no label hidden
@@ -25,7 +26,13 @@ MapKind mapKindOf(SongFacts song, MusicMapTuning tuning) {
   final hasPiano = song.instruments.contains(InstrumentTag.piano);
 
   if (group == _stageAndScreen) return MapKind.filmAndGame;
-  if (group == _classical) return hasPiano ? MapKind.calmPiano : MapKind.stringsAndOrchestra;
+  if (group == _classical) {
+    // An orchestra piece often has the tag too. Tags the user has set count as they are.
+    final isPianoClear =
+        song.fixedFamilies.contains(TagFamily.instrument) ||
+        song.pianoScore >= tuning.classicalPianoFromScore;
+    return hasPiano && isPianoClear ? MapKind.calmPiano : MapKind.stringsAndOrchestra;
+  }
 
   // Piano covers tagged as Pop, Rock or Electronic.
   final isPianoPiece =
@@ -37,7 +44,10 @@ MapKind mapKindOf(SongFacts song, MusicMapTuning tuning) {
   if (isPianoPiece && energy < tuning.calmPianoBelowEnergy) return MapKind.calmPiano;
 
   if (group == _rock) {
-    return energy < tuning.quietRockBelowEnergy ? _quiet(isSung: isSung) : MapKind.loudRock;
+    final quietBelow = isSung
+        ? tuning.quietRockBelowEnergy
+        : tuning.quietInstrumentalRockBelowEnergy;
+    return energy < quietBelow ? _quiet(isSung: isSung) : MapKind.loudRock;
   }
   if (group == _electronic) {
     if (tuning.ambientStyles.contains(style)) return MapKind.ambientAndDrifting;
@@ -47,6 +57,7 @@ MapKind mapKindOf(SongFacts song, MusicMapTuning tuning) {
 
   final isLoud = song.moods.contains(SongMood.aggressive) && energy > tuning.loudAboveEnergy;
   if (isLoud) return MapKind.loudRock;
+  if (group == _folk && isSung && energy < tuning.quietFolkBelowEnergy) return MapKind.softBallads;
   if (_jazzAndAcousticGroups.contains(group)) return MapKind.jazzAndAcoustic;
 
   // Pop, Funk / Soul, Latin, Reggae, Children's, Non-Music, and songs without a style.

@@ -5,8 +5,11 @@ part of 'tuning.dart';
 /// Energy is the song's own number, from -1/3 (calm) to 1, not its place on the Calm–Energetic scale.
 class MusicMapTuning {
   const MusicMapTuning({
+    this.classicalPianoFromScore = 0.5,
     this.calmPianoBelowEnergy = 0,
     this.quietRockBelowEnergy = 0,
+    this.quietInstrumentalRockBelowEnergy = 0.3,
+    this.quietFolkBelowEnergy = 0,
     this.loudAboveEnergy = 0.6,
     this.quietElectronicBelowEnergy = 0.3,
     this.quietBelowEnergy = 0.35,
@@ -22,8 +25,19 @@ class MusicMapTuning {
     const d = MusicMapTuning();
     double energy(String key, double fallback) => r.number(key, fallback, min: -1, max: 1);
     return MusicMapTuning(
+      classicalPianoFromScore: r.number(
+        'classicalPianoFromScore',
+        d.classicalPianoFromScore,
+        min: 0,
+        max: 1,
+      ),
       calmPianoBelowEnergy: energy('calmPianoBelowEnergy', d.calmPianoBelowEnergy),
       quietRockBelowEnergy: energy('quietRockBelowEnergy', d.quietRockBelowEnergy),
+      quietInstrumentalRockBelowEnergy: energy(
+        'quietInstrumentalRockBelowEnergy',
+        d.quietInstrumentalRockBelowEnergy,
+      ),
+      quietFolkBelowEnergy: energy('quietFolkBelowEnergy', d.quietFolkBelowEnergy),
       loudAboveEnergy: energy('loudAboveEnergy', d.loudAboveEnergy),
       quietElectronicBelowEnergy: energy(
         'quietElectronicBelowEnergy',
@@ -44,12 +58,22 @@ class MusicMapTuning {
     );
   }
 
+  /// Classical music is Calm piano only when the AI is this sure of the piano (0–1), else Strings
+  /// and orchestra.
+  final double classicalPianoFromScore;
+
   /// A piano piece without singing or drums is Calm piano below this, whatever its style (Classical
-  /// always is; Jazz and Blues never are).
+  /// has its own rule; Jazz and Blues never are).
   final double calmPianoBelowEnergy;
 
-  /// Rock below this is not Loud rock but Soft ballads (sung) or Ambient and drifting.
+  /// Sung rock below this is not Loud rock but Soft ballads.
   final double quietRockBelowEnergy;
+
+  /// Rock without singing below this is not Loud rock but Ambient and drifting.
+  final double quietInstrumentalRockBelowEnergy;
+
+  /// Sung folk below this is not Jazz and acoustic but Soft ballads.
+  final double quietFolkBelowEnergy;
 
   /// An Aggressive song above this is Loud rock, whatever its style (Electronic and Hip Hop stay
   /// Dance beats).
