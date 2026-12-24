@@ -101,7 +101,7 @@ class SongFileMakerFailureTest {
 
     @Test
     fun `a song that changes its format is refused, at its own rate and at a new one`() {
-        for (rates in listOf(44_100 to 48_000, 22_050 to 24_000)) {
+        for (rates in listOf(44_100 to 48_000, 22_050 to 24_000, 44_100 to 22_050, 22_050 to 44_100)) {
             val kit = MakerKit()
             kit.open = {
                 object : OpenSong by kit.song {

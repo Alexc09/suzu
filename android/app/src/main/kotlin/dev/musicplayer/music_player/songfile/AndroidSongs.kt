@@ -97,7 +97,9 @@ private class AndroidSong(private val context: Context, private val address: Uri
             }
             onLength(if (declaredFrames >= 0) DeclaredLength(declaredFrames, isExact = false) else null)
             while (frames > 0) {
-                onPiece(SoundPiece(samples, frames, channels.toInt(), sampleRateHz.toInt()))
+                // A piece at another rate ends the save: the decoder itself would go on at the first one.
+                val otherRateHz = NativeMp3.otherSampleRate(handle)
+                onPiece(SoundPiece(samples, frames, channels.toInt(), if (otherRateHz == 0) sampleRateHz.toInt() else otherRateHz))
                 frames = NativeMp3.read(handle, samples, FRAMES_PER_PIECE)
             }
             if (frames < 0) throw AudioDecodeException("The MP3 decoder failed (read error or a change of channel count)")

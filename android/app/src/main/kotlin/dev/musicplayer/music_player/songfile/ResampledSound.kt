@@ -10,19 +10,23 @@ import dev.musicplayer.music_player.analysis.chords.SincResampler
 class ResampledSound(private val source: SongSoundSource, private val rateFor: (Int) -> Int) : SongSoundSource {
     override fun read(onPiece: (SoundPiece) -> Unit) {
         var resampling: Resampling? = null
+        var songFormat: Pair<Int, Int>? = null
         var formatChange: SongSoundException? = null
         try {
             source.read { piece ->
+                val format = piece.sampleRateHz to piece.channels
+                // Here, not by the new rates: a song may change from 44.1 to 22.05 kHz, and both become 44.1.
+                if (format != (songFormat ?: format)) {
+                    val change = SongSoundException(SongSoundException.Reason.FORMAT_CHANGED, "The song changed its format")
+                    formatChange = change
+                    throw change
+                }
+                songFormat = format
                 val rateHz = rateFor(piece.sampleRateHz)
-                val running = resampling
-                when {
-                    running != null && !running.fits(piece) -> {
-                        val change = SongSoundException(SongSoundException.Reason.FORMAT_CHANGED, "The song changed its format")
-                        formatChange = change
-                        throw change
-                    }
-                    running == null && rateHz == piece.sampleRateHz -> onPiece(piece)
-                    else -> (running ?: Resampling(piece, rateHz, onPiece).also { resampling = it }).add(piece)
+                if (rateHz == piece.sampleRateHz) {
+                    onPiece(piece)
+                } else {
+                    (resampling ?: Resampling(piece, rateHz, onPiece).also { resampling = it }).add(piece)
                 }
             }
         } catch (e: Exception) {
@@ -33,12 +37,9 @@ class ResampledSound(private val source: SongSoundSource, private val rateFor: (
     }
 
     private class Resampling(first: SoundPiece, private val rateHz: Int, private val onPiece: (SoundPiece) -> Unit) {
-        private val songRateHz = first.sampleRateHz
-        private val channels = List(first.channels) { Channel(songRateHz, rateHz) }
+        private val channels = List(first.channels) { Channel(first.sampleRateHz, rateHz) }
         private val one = FloatArray(FRAMES_AT_ONCE)
         private var together = FloatArray(0)
-
-        fun fits(piece: SoundPiece) = piece.sampleRateHz == songRateHz && piece.channels == channels.size
 
         fun add(piece: SoundPiece) {
             var frame = 0

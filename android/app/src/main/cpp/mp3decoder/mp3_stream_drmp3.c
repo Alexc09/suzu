@@ -26,6 +26,7 @@ typedef struct dr_stream {
     int64_t size;
     int read_failed;
     int64_t declared_frames;
+    uint32_t other_rate;
 } dr_stream;
 
 static size_t on_read(void* user, void* out, size_t bytes) {
@@ -122,10 +123,13 @@ int64_t dr_stream_read(void* handle, float* out, int64_t max_frames) {
         // Rare (a broken file or a joined stream).
         if (s->mp3.mp3FrameChannels != s->mp3.channels) return -1;
         if (got == 0) break;
+        if (s->other_rate == 0 && s->mp3.mp3FrameSampleRate != s->mp3.sampleRate) s->other_rate = s->mp3.mp3FrameSampleRate;
         done += (int64_t)got;
     }
     return done;
 }
+
+uint32_t dr_stream_other_rate(const void* handle) { return ((const dr_stream*)handle)->other_rate; }
 
 void dr_stream_close(void* handle) {
     dr_stream* s = (dr_stream*)handle;

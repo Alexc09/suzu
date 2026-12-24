@@ -37,6 +37,13 @@ int64_t mp3_stream_declared_frames(const mp3_stream* s);
  */
 int64_t mp3_stream_read(mp3_stream* s, float* out, int64_t max_frames);
 
+/*
+ * The first sample rate other than mp3_stream_sample_rate among the frames read so far (a joined file);
+ * 0 while there is none. mp3_stream_read goes on after such a change, so the samples from there on play
+ * too slowly or too fast at the first rate.
+ */
+uint32_t mp3_stream_other_rate(const mp3_stream* s);
+
 void mp3_stream_close(mp3_stream* s);
 
 #ifdef __cplusplus
