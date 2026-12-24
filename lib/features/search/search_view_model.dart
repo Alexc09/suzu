@@ -290,9 +290,9 @@ class SearchViewModel extends Notifier<SearchState> {
     }
   }
 
-  /// Loads what is stale: with the AI features on the labels and each label's songs after the user's fixes, and the lists
-  /// other features make (sound mixes with them on, smart playlists always). A list that fails to load is left out.
-  /// Once [isSuperseded], the newer rebuild loads what is still stale.
+  /// Loads what is stale: the smart playlists and, with the AI features on, the labels, each
+  /// label's songs after the user's fixes and the sound mixes. A list that fails to load is left
+  /// out. Once [isSuperseded], the newer rebuild loads what is still stale.
   Future<void> _loadParts(bool Function() isSuperseded) async {
     final actions = ref.read(searchActionsProvider);
     Future<List<SearchListEntry>> load(Future<List<SearchListEntry>> Function()? loader) async {
