@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/widgets/glass_top_buttons.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
@@ -191,8 +192,14 @@ void main() {
         expect(find.text(_l10n.mapNoSongsTitle), findsOneWidget);
         expect(find.text(_l10n.mapNoSongsText), findsOneWidget);
         expect(find.text(_l10n.mapEmptyTitle), findsNothing);
-        await tester.tap(find.text(_l10n.mapShowAsList));
+        await tester.tap(
+          find.descendant(
+            of: find.byType(GlassTopButtons),
+            matching: find.byTooltip(_l10n.mapShowAsList),
+          ),
+        );
         expect(isListShown, isTrue);
+        expect(find.text(_l10n.mapShowAsList), findsNothing, reason: 'only in the top bar');
       }
       // One song that waits: the map does start once it is analysed.
       await tester.pumpWidget(const SizedBox());

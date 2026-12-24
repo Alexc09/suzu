@@ -28,7 +28,7 @@ class MapPageFrame extends ConsumerWidget {
   /// The whole body of the page: it keeps clear of the bars itself.
   final Widget Function(MusicMap map) body;
 
-  /// At the end of the title bar while there is a map.
+  /// At the end of the title bar while there is a map, also one on which no song will have a place.
   final TopButton? button;
 
   /// Whether [body] also shows a map on which no song has a place, instead of "nothing yet".
@@ -40,15 +40,14 @@ class MapPageFrame extends ConsumerWidget {
     // Asked before the map: after the AI features go on, the map is still null while it loads.
     if (!ref.watch(aiEnabledProvider)) return _page(l10n, const _AiOff());
     return switch (ref.watch(musicMapProvider)) {
-      AsyncValue(value: final map?) when map.onMapCount == 0 && !showsMapWithoutSongs => _page(
-        l10n,
-        _hasNoneToCome(map) ? _NoSongsForMap(listButton: button) : const _NothingYet(),
-      ),
+      AsyncValue(value: final map?) when map.onMapCount == 0 && !showsMapWithoutSongs =>
+        _hasNoneToCome(map)
+            // Its words point to "Show as a list".
+            ? _page(l10n, const _NoSongsForMap(), button: button)
+            : _page(l10n, const _NothingYet()),
       AsyncValue(value: final map?) => PageScaffold(
         title: l10n.mapTitle,
-        actions: [
-          if (button case final button?) GlassTopButtons(buttons: [button]),
-        ],
+        actions: _actions(button),
         body: body(map),
       ),
       // While it loads again, the old error would look as if "Try again" did nothing.
@@ -61,8 +60,13 @@ class MapPageFrame extends ConsumerWidget {
   static bool _hasNoneToCome(MusicMap map) =>
       map.notYetSongIds.isEmpty && (map.mixSongIds.isNotEmpty || map.failedSongIds.isNotEmpty);
 
-  static Widget _page(AppLocalizations l10n, Widget body) => PageScaffold(
+  static List<Widget> _actions(TopButton? button) => [
+    if (button != null) GlassTopButtons(buttons: [button]),
+  ];
+
+  static Widget _page(AppLocalizations l10n, Widget body, {TopButton? button}) => PageScaffold(
     title: l10n.mapTitle,
+    actions: _actions(button),
     body: PageStillContent(child: body),
   );
 }
@@ -130,10 +134,7 @@ class _LoadError extends ConsumerWidget {
 }
 
 class _NoSongsForMap extends StatelessWidget {
-  const _NoSongsForMap({required this.listButton});
-
-  /// "Show as a list", as in the title bar while there is a map.
-  final TopButton? listButton;
+  const _NoSongsForMap();
 
   @override
   Widget build(BuildContext context) {
@@ -143,15 +144,6 @@ class _NoSongsForMap extends StatelessWidget {
         icon: AppIcons.bubbleChart,
         title: l10n.mapNoSongsTitle,
         message: l10n.mapNoSongsText,
-        actions: [
-          if (listButton case final button?)
-            PillButton(
-              label: button.tooltip,
-              icon: button.icon,
-              style: PillButtonStyle.tonal,
-              onPressed: () => button.onPressed(context),
-            ),
-        ],
       ),
     );
   }
