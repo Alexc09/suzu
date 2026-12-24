@@ -130,16 +130,15 @@ class _App {
     await settle();
   }
 
-  /// To another app, through the states Android reports in order.
-  void leave() => _passThrough(const [
+  /// To another app, through the states Android reports in order. [isStillSeen]: Suzu stays on the
+  /// screen, under the notifications or beside the other app, and goes on drawing.
+  void leave({bool isStillSeen = false}) => _passThrough([
     AppLifecycleState.inactive,
-    AppLifecycleState.hidden,
-    AppLifecycleState.paused,
+    if (!isStillSeen) ...[AppLifecycleState.hidden, AppLifecycleState.paused],
   ]);
 
-  void comeBack() => _passThrough(const [
-    AppLifecycleState.hidden,
-    AppLifecycleState.inactive,
+  void comeBack({bool isStillSeen = false}) => _passThrough([
+    if (!isStillSeen) ...[AppLifecycleState.hidden, AppLifecycleState.inactive],
     AppLifecycleState.resumed,
   ]);
 
@@ -319,92 +318,84 @@ void main() {
     });
   });
 
-  group('ends while Suzu is not in front:', () {
-    /// Longer than a message shows.
-    Future<void> beAway(WidgetTester tester) async {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      await tester.pump(const Duration(seconds: 10));
-    }
+  for (final isStillSeen in [false, true]) {
+    group('ends while Suzu is ${isStillSeen ? 'seen but not in front' : 'in the background'}:', () {
+      /// Longer than a message shows.
+      Future<void> beAway(_App app) async {
+        await app.settle();
+        expect(find.byType(SnackBar), findsNothing);
+        for (var i = 0; i < 10; i++) {
+          await app.tester.pump(const Duration(seconds: 1));
+        }
+      }
 
-    testWidgets('saved: told once back in front, with Play', (tester) async {
-      final app = await startApp(tester);
-      await app.saveAndClose();
-      app.leave();
-      app.files.finish();
-      await beAway(tester);
-      // The library does not wait.
-      expect(app.events, ['search']);
-      app.comeBack();
-      await app.settle();
-      expect(find.text(_savedMessage), findsOneWidget);
-      await app.tap('Play');
-      expect(app.played.single.mediaStoreId, 900);
-      await tester.pumpAndSettle(const Duration(seconds: 5));
-      app
-        ..leave()
-        ..comeBack();
-      await app.settle();
-      expect(find.text(_savedMessage), findsNothing);
-    });
+      Future<_App> leaveDuringSave(WidgetTester tester) async {
+        final app = await startApp(tester);
+        await app.saveAndClose();
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+        app.leave(isStillSeen: isStillSeen);
+        return app;
+      }
 
-    testWidgets('failed: keeps the finished file for Try again', (tester) async {
-      final app = await startApp(tester);
-      await app.saveAndClose();
-      app.leave();
-      app.files.fail(SongFileProblem.noSpace);
-      await beAway(tester);
-      expect(app.files.closedCount, 0);
-      app.comeBack();
-      await app.settle();
-      expect(find.text(_failedMessage), findsOneWidget);
-      await app.tap('Try again');
-      expect(find.byType(SongFileSheet), findsOneWidget);
-      expect(app.files.closedCount, 0);
-    });
+      testWidgets('saved: told once back in front, with Play', (tester) async {
+        final app = await leaveDuringSave(tester);
+        app.files.finish();
+        await beAway(app);
+        // The library does not wait.
+        expect(app.events, ['search']);
+        app.comeBack(isStillSeen: isStillSeen);
+        await app.settle();
+        expect(find.text(_savedMessage), findsOneWidget);
+        await app.tap('Play');
+        expect(app.played.single.mediaStoreId, 900);
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+        app
+          ..leave(isStillSeen: isStillSeen)
+          ..comeBack(isStillSeen: isStillSeen);
+        await app.settle();
+        expect(find.text(_savedMessage), findsNothing);
+      });
 
-    testWidgets('failed, without Try again: let go only after it was seen', (tester) async {
-      final app = await startApp(tester);
-      await app.saveAndClose();
-      app.leave();
-      app.files.fail(SongFileProblem.noSpace);
-      await beAway(tester);
-      app.comeBack();
-      await app.settle();
-      expect(app.files.closedCount, 0);
-      await tester.pumpAndSettle(const Duration(seconds: 5));
-      expect(app.files.closedCount, 1);
-    });
+      testWidgets('failed: keeps the finished file for Try again', (tester) async {
+        final app = await leaveDuringSave(tester);
+        app.files.fail(SongFileProblem.noSpace);
+        await beAway(app);
+        expect(app.files.closedCount, 0);
+        app.comeBack(isStillSeen: isStillSeen);
+        await app.settle();
+        expect(find.text(_failedMessage), findsOneWidget);
+        await app.tap('Try again');
+        expect(find.byType(SongFileSheet), findsOneWidget);
+        expect(app.files.closedCount, 0);
+      });
 
-    testWidgets('only the newest of several is told', (tester) async {
-      final app = await startApp(tester);
-      await app.saveAndClose();
-      final save = app.files.running!;
-      app.leave();
-      app.files.fail(SongFileProblem.noSpace);
-      app.files.running = save;
-      await app.files.cancel();
-      await beAway(tester);
-      app.comeBack();
-      await app.settle();
-      expect(find.text(_stoppedMessage), findsOneWidget);
-      await tester.pumpAndSettle(const Duration(seconds: 5));
-      expect(find.byType(SnackBar), findsNothing);
-      expect(app.files.closedCount, 0);
-    });
+      testWidgets('failed, without Try again: let go only after it was seen', (tester) async {
+        final app = await leaveDuringSave(tester);
+        app.files.fail(SongFileProblem.noSpace);
+        await beAway(app);
+        app.comeBack(isStillSeen: isStillSeen);
+        await app.settle();
+        expect(app.files.closedCount, 0);
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+        expect(app.files.closedCount, 1);
+      });
 
-    testWidgets('waits under the notifications too', (tester) async {
-      final app = await startApp(tester);
-      await app.saveAndClose();
-      await tester.pumpAndSettle(const Duration(seconds: 5));
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      await app.files.cancel();
-      await app.settle();
-      expect(find.text(_stoppedMessage), findsNothing);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await app.settle();
-      expect(find.text(_stoppedMessage), findsOneWidget);
+      testWidgets('only the newest of several is told', (tester) async {
+        final app = await leaveDuringSave(tester);
+        final save = app.files.running!;
+        app.files.fail(SongFileProblem.noSpace);
+        app.files.running = save;
+        await app.files.cancel();
+        await beAway(app);
+        app.comeBack(isStillSeen: isStillSeen);
+        await app.settle();
+        expect(find.text(_stoppedMessage), findsOneWidget);
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+        expect(find.byType(SnackBar), findsNothing);
+        expect(app.files.closedCount, 0);
+      });
     });
-  });
+  }
 
   testWidgets('cancelled in the notification', (tester) async {
     final app = await startApp(tester);
