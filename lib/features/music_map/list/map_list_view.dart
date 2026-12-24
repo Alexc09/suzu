@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/delete/in_list_undo.dart';
 import '../../../core/selection/selectable_song_list.dart';
 import '../../../core/theme/app_dimensions.dart';
+import '../../../core/widgets/app_top_bar.dart';
 import '../../../core/widgets/list_skeleton.dart';
 import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/music_map.dart';
@@ -97,12 +98,13 @@ class _MapListViewState extends ConsumerState<MapListView> {
     setState(() => _isFindingPlace = false);
   }
 
-  /// How far to scroll to have the heading of [place] right under the bar; null when it is not laid
+  /// How far to scroll to have the heading of [place] right under the bar's veil; null when it is not laid
   /// out.
   double? _startOf(MapListPlace place) {
     final sliver = _sliverKeys[place]?.currentContext?.findRenderObject();
     if (sliver is! RenderSliver) return null;
-    final start = sliver.constraints.precedingScrollExtent - MediaQuery.paddingOf(context).top;
+    final barEnd = MediaQuery.paddingOf(context).top + AppTopBar.veilOverhang;
+    final start = sliver.constraints.precedingScrollExtent - barEnd;
     return math.max(0, start);
   }
 

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/selection/song_selection.dart';
+import 'package:music_player/core/widgets/app_top_bar.dart';
 import 'package:music_player/core/widgets/page_bar.dart';
 import 'package:music_player/core/widgets/song_row.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
@@ -219,7 +220,7 @@ void main() {
     expect(heading, findsNothing);
     await tester.tap(find.text('Show fewer'));
     await tester.pump();
-    final bar = tester.getBottomLeft(find.byType(PageBar)).dy;
+    final bar = tester.getBottomLeft(find.byType(PageBar)).dy + AppTopBar.veilOverhang;
     expect(tester.getTopLeft(heading).dy, moreOrLessEquals(bar, epsilon: 1));
     expect(find.text(_titleOf(204)), findsNothing);
     expect(find.text('Show all 30 songs'), findsOneWidget);
@@ -250,7 +251,7 @@ void main() {
         testWidgets('$name, all its songs shown, text $textScale', (tester) async {
           await pumpList(tester, _big, openAt: place, textScale: textScale);
           final heading = find.byWidgetPredicate((w) => w is MapListHeading && w.place == place);
-          final bar = tester.getBottomLeft(find.byType(PageBar)).dy;
+          final bar = tester.getBottomLeft(find.byType(PageBar)).dy + AppTopBar.veilOverhang;
           final top = tester.getTopLeft(heading).dy;
           expect(top, moreOrLessEquals(bar, epsilon: 1));
           expect(tester.widget<Opacity>(find.byType(Opacity).first).opacity, 1);
@@ -428,7 +429,7 @@ void main() {
             openAt: openAt,
             textScale: variant.textScale,
             brightness: variant.brightness,
-            nowPlaying: _big.songIdsOf(MapKind.softBallads)[1],
+            nowPlaying: openAt == null ? _big.songIdsOf(MapKind.softBallads)[1] : null,
           );
           // The bar's veil fades in after the jump.
           await tester.pump(const Duration(seconds: 1));
