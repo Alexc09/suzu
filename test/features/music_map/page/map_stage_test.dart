@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
@@ -48,7 +49,9 @@ void main() {
   }) => tester.pumpWidget(
     themedApp(
       RepaintBoundary(
-        child: MapStage(map: map, onWalk: onWalk, hasListButton: hasListButton),
+        child: ProviderScope(
+          child: MapStage(map: map, onWalk: onWalk, hasListButton: hasListButton),
+        ),
       ),
       textScale: textScale,
       disableAnimations: disableAnimations,

@@ -17,6 +17,7 @@ import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/music_map/inside/round_button.dart';
 import 'package:music_player/features/music_map/page/map_stage.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
+import 'package:music_player/features/music_map/page/music_map_route.dart';
 import 'package:music_player/features/music_map/page/town_view.dart';
 import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';

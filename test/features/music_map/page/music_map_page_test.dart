@@ -42,6 +42,9 @@ class _FakeHost implements MusicMapHost {
 
   @override
   Future<void> turnOnAnalysis() async => turnOns++;
+
+  @override
+  void noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// The mini player and the tabs under a page of the shell.

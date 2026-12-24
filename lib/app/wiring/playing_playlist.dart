@@ -8,11 +8,14 @@ import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../data/chords/known_progressions.dart';
 import '../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
+import '../../data/music_map/map_kind.dart';
 import '../../data/smart_playlist_providers.dart';
 import '../../features/library/library_providers.dart';
 import '../../features/library/progression_songs_page.dart';
 import '../../features/library/song_list_page.dart';
 import '../../features/mixes/sound_mix_page.dart';
+import '../../features/music_map/map_visit_request.dart';
+import '../../features/music_map/page/music_map_route.dart';
 import '../../features/player_bar/player_bar.dart';
 import '../../features/playlists/playlist_name_sheet.dart' show playlistNamesProvider;
 import '../../features/playlists/playlist_routes.dart';
@@ -95,8 +98,9 @@ typedef PlayingListPage = ({MainTab tab, Object place, Route<void> Function() ro
 
 /// The page of the list the player plays from: a playlist, smart playlist or Favourites (in
 /// Playlists), an album, artist, folder, chord progression, style, language, mood or instrument (in
-/// Library), or a sound mix (on Home). Null for a list with no page of its own (Library, Search, Most played, a
-/// file opened from another app) and for one that is gone. Labels and mixes need the AI features.
+/// Library), or a sound mix or a neighbourhood of the music map (on Home). Null for a list with no page of its own (Library, Search, Most played, a
+/// file opened from another app) and for one that is gone. Labels, mixes and the map need the AI
+/// features. Whether a neighbourhood has songs now is not asked: that would load the map for a name.
 final playingListPageProvider = Provider<PlayingListPage?>((ref) {
   final playlist = ref.watch(playingPlaylistProvider);
   if (playlist != null) {
@@ -147,6 +151,9 @@ final playingListPageProvider = Provider<PlayingListPage?>((ref) {
       route: () => soundMixRoute(listId),
     );
   }
+  if (source == ListSource.mapKind && MapKind.values.asNameMap().containsKey(listKey)) {
+    return (tab: MainTab.home, place: musicMapPlace, route: () => musicMapRoute(openAt: listKey));
+  }
   return null;
 });
 
@@ -172,13 +179,17 @@ void openPlayingListPage(Ref ref, BuildContext context) {
 void _showInTabs(Ref ref, PlayingListPage page) {
   final navigators = ref.read(tabNavigatorKeysProvider);
   bool isOnTop(MainTab tab) => _topPlaceOf(navigators[tab]!.currentState!) == page.place;
-  if (isOnTop(ref.read(currentTabProvider))) return;
-  if (!isOnTop(page.tab)) {
+  final openTab = [ref.read(currentTabProvider), page.tab].where(isOnTop).firstOrNull;
+  if (openTab == null) {
     navigators[page.tab]!.currentState!
       ..popUntil((route) => route.isFirst)
       ..push(page.route());
+  } else if (page.place == musicMapPlace) {
+    // The open map may be at another neighbourhood than the one that is playing.
+    final kindName = ref.read(playerControllerProvider).listKey;
+    if (kindName != null) ref.read(mapVisitRequestProvider.notifier).request(kindName);
   }
-  ref.read(currentTabProvider.notifier).select(page.tab);
+  ref.read(currentTabProvider.notifier).select(openTab ?? page.tab);
 }
 
 /// What the top page of [navigator] shows ([PlaylistPlace] or [ListPlace]), or null.

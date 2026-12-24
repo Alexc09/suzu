@@ -206,7 +206,7 @@ class MapInsideBar extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: MapColors.of(context).neighbourhoods[kind.index].base,
+                        color: MapColors.of(context).neighbourhoods[kind.base.index].base,
                       ),
                       child: Icon(look.icon, size: _badgeIconSize, color: colors.surface, fill: 1),
                     ),

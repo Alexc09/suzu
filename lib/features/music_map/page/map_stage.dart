@@ -2,28 +2,33 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/map_colors.dart';
 import '../../../data/music_map/map_kind.dart';
+import '../../../data/music_map/map_saved_keys.dart';
 import '../../../data/music_map/music_map.dart';
+import '../map_visit_request.dart';
 import '../town/town_painter.dart';
 import '../town/town_life_painter.dart';
 import 'map_cards.dart';
 import 'map_clock.dart';
 import 'map_glide.dart';
 import 'map_inside.dart';
+import 'map_song_card.dart';
 import 'map_stage_layout.dart';
 import 'town_view.dart';
 
 /// Everything under the title bar while there are songs on the map: grass, town, birds, the note
 /// about songs that are missing and the bar. A tap on a neighbourhood opens it in the town's place;
 /// Back closes it before it leaves the page. The stage scrolls only when the town would get too low.
-class MapStage extends StatefulWidget {
+class MapStage extends ConsumerStatefulWidget {
   const MapStage({
     super.key,
     required this.map,
+    this.openAt,
     this.onPlaySong,
     this.onPlayKind,
     this.onShowKindList,
@@ -32,6 +37,9 @@ class MapStage extends StatefulWidget {
   });
 
   final MusicMap map;
+
+  /// As on `MusicMapPage`. Read once, when the stage appears.
+  final String? openAt;
 
   /// The open neighbourhood's taps, as on `MusicMapPage`.
   final void Function(MapKind kind, int songId)? onPlaySong;
@@ -45,10 +53,10 @@ class MapStage extends StatefulWidget {
   final bool hasListButton;
 
   @override
-  State<MapStage> createState() => _MapStageState();
+  ConsumerState<MapStage> createState() => _MapStageState();
 }
 
-class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin {
+class _MapStageState extends ConsumerState<MapStage> with SingleTickerProviderStateMixin {
   /// The town is at least this high, or its nine signs end up far from their neighbourhoods; at
   /// the signs' largest text, [_minTownHeightLargestText].
   static const _minTownHeight = 280.0;
@@ -81,12 +89,16 @@ class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin
   /// Its songs; the last number while it goes out because it has none left.
   int _songCount = 0;
 
+  /// The song of the open neighbourhood that was tapped last, while its card shows.
+  int? _tappedSongId;
+
   bool get _isNoteShown => widget.map.notYetSongIds.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
     _hasShownNote = _isNoteShown;
+    if (_savedKind(widget.openAt) case final kind?) _startOpening(kind, jumps: true);
   }
 
   @override
@@ -112,16 +124,32 @@ class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin
 
   void _open(MapKind kind) {
     if (_isOpen) return;
-    setState(() {
-      if (_kind == null) _townOffset = _scroll.offset;
-      _glide.open(isOther: kind != _kind, jumps: AppMotion.isReduced(context));
-      _kind = kind;
-      _visited = kind;
-      _isOpen = true;
-      _songCount = widget.map.songIdsOf(kind).length;
-    });
+    if (_kind == null) _townOffset = _scroll.offset;
+    setState(() => _startOpening(kind, jumps: AppMotion.isReduced(context)));
+  }
+
+  void _startOpening(MapKind kind, {required bool jumps}) {
+    _glide.open(isOther: kind != _kind, jumps: jumps);
+    _kind = kind;
+    _visited = kind;
+    _isOpen = true;
+    _songCount = widget.map.songIdsOf(kind).length;
+    _tappedSongId = null;
     _scrollTo(0);
     _afterFrame(() => _readFrom(_sign));
+  }
+
+  /// "Playing from" while the map is open: straight there, also out of another neighbourhood.
+  void _goTo(String? name) {
+    final kind = _savedKind(name);
+    if (kind == null || (_isOpen && kind == _kind)) return;
+    setState(() => _startOpening(kind, jumps: true));
+  }
+
+  /// The neighbourhood saved as [name], or null when it has no songs now.
+  MapKind? _savedKind(String? name) {
+    final kind = name == null ? null : savedMapKind(name, widget.map);
+    return kind == null || widget.map.songIdsOf(kind).isEmpty ? null : kind;
   }
 
   void _close() {
@@ -131,6 +159,7 @@ class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin
   void _startClosing() {
     final jumps = AppMotion.isReduced(context);
     _isOpen = false;
+    _tappedSongId = null;
     _glide.close(jumps: jumps);
     if (jumps) _kind = null;
     _scrollTo(_townOffset);
@@ -164,6 +193,7 @@ class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(mapVisitRequestProvider, (_, name) => _goTo(name));
     final l10n = AppLocalizations.of(context);
     final map = widget.map;
     final colors = MapColors.of(context);
@@ -180,84 +210,100 @@ class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin
       builder: (context, time) {
         final movingTime = AppMotion.isReduced(context) ? null : time;
         return LayoutBuilder(
-          builder: (context, constraints) => ClipRect(
-            // Close up, the town is bigger than the page: it must not come over the title bar.
-            child: SingleChildScrollView(
-              controller: _scroll,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: MapStageLayout(
-                  isSideways:
-                      constraints.maxWidth >= _minSidewaysWidth &&
-                      MediaQuery.orientationOf(context) == Orientation.landscape,
-                  minTownHeight: lerpDouble(_minTownHeight, _minTownHeightLargestText, signGrowth)!,
-                  bottomPadding: bottomPadding,
-                  grass: RepaintBoundary(child: CustomPaint(painter: GrassPainter(colors))),
-                  isOpen: isOpen,
-                  town: _fading(
-                    _glide.town,
-                    isInUse: !isOpen,
-                    child: TownView(
-                      map: map,
-                      label: widget.hasListButton
-                          ? l10n.mapTownLabelWithList(songs)
-                          : l10n.mapTownLabel(songs),
-                      time: movingTime,
-                      onVisit: _open,
-                      visited: _visited,
-                      visitedKey: _townButton,
-                      near: _glide.near,
+          builder: (context, constraints) {
+            final isSideways =
+                constraints.maxWidth >= _minSidewaysWidth &&
+                MediaQuery.orientationOf(context) == Orientation.landscape;
+            return ClipRect(
+              // Close up, the town is bigger than the page: it must not come over the title bar.
+              child: SingleChildScrollView(
+                controller: _scroll,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: MapStageLayout(
+                    isSideways: isSideways,
+                    minTownHeight: lerpDouble(
+                      _minTownHeight,
+                      _minTownHeightLargestText,
+                      signGrowth,
+                    )!,
+                    bottomPadding: bottomPadding,
+                    grass: RepaintBoundary(child: CustomPaint(painter: GrassPainter(colors))),
+                    isOpen: isOpen,
+                    town: _fading(
+                      _glide.town,
+                      isInUse: !isOpen,
+                      child: TownView(
+                        map: map,
+                        label: widget.hasListButton
+                            ? l10n.mapTownLabelWithList(songs)
+                            : l10n.mapTownLabel(songs),
+                        time: movingTime,
+                        onVisit: _open,
+                        visited: _visited,
+                        visitedKey: _townButton,
+                        near: _glide.near,
+                      ),
                     ),
-                  ),
-                  inside: kind == null
-                      ? null
-                      : _fading(
-                          _glide.inside,
-                          isInUse: isOpen,
-                          child: MapInside(
-                            key: ValueKey(kind),
-                            signKey: _sign,
-                            kind: kind,
-                            songCount: _songCount,
-                            onSongTap: _forKind(kind, widget.onPlaySong),
-                            onMoreTap: _callFor(kind, widget.onShowKindList),
-                            onClose: _close,
-                          ),
-                        ),
-                  birds: movingTime == null || isOpen
-                      ? null
-                      : IgnorePointer(
-                          child: RepaintBoundary(
-                            child: CustomPaint(
-                              painter: BirdsPainter(colors: colors, time: movingTime),
+                    inside: kind == null
+                        ? null
+                        : _fading(
+                            _glide.inside,
+                            isInUse: isOpen,
+                            child: MapInside(
+                              key: ValueKey(kind),
+                              signKey: _sign,
+                              kind: kind,
+                              songCount: _songCount,
+                              onSongTap: widget.onPlaySong == null
+                                  ? null
+                                  : (songId) => _playSong(kind, songId),
+                              onMoreTap: _callFor(kind, widget.onShowKindList),
+                              onClose: _close,
                             ),
                           ),
-                        ),
-                  note: _hasShownNote
-                      ? _keepingItsRoom(
-                          isVisible: _isNoteShown,
-                          child: MapNote(onMap: map.onMapCount, total: map.mappableCount),
-                        )
-                      : null,
-                  bar: _keepingItsRoom(
-                    isVisible: !isOpen,
-                    child: MapTownBar(onWalk: hasWalk ? widget.onWalk : null),
-                  ),
-                  insideBar: kind == null
-                      ? null
-                      : _keepingItsRoom(
-                          isVisible: isOpen,
-                          child: MapInsideBar(
-                            kind: kind,
-                            songCount: _songCount,
-                            onClose: _close,
-                            onPlay: _callFor(kind, widget.onPlayKind),
+                    birds: movingTime == null || isOpen
+                        ? null
+                        : IgnorePointer(
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                painter: BirdsPainter(colors: colors, time: movingTime),
+                              ),
+                            ),
                           ),
-                        ),
+                    note: _hasShownNote
+                        ? _keepingItsRoom(
+                            isVisible: _isNoteShown,
+                            child: MapNote(onMap: map.onMapCount, total: map.mappableCount),
+                          )
+                        : null,
+                    bar: _keepingItsRoom(
+                      isVisible: !isOpen,
+                      child: MapTownBar(onWalk: hasWalk ? widget.onWalk : null),
+                    ),
+                    insideBar: kind == null
+                        ? null
+                        : _keepingItsRoom(
+                            isVisible: isOpen,
+                            child: MapInsideFoot(
+                              kind: kind,
+                              tappedSongId: _tappedSongId,
+                              isSideways: isSideways,
+                              onPlaySong: (songId) => _playSong(kind, songId),
+                              onCloseCard: () => setState(() => _tappedSongId = null),
+                              bar: MapInsideBar(
+                                kind: kind,
+                                songCount: _songCount,
+                                onClose: _close,
+                                onPlay: _callFor(kind, widget.onPlayKind),
+                              ),
+                            ),
+                          ),
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
@@ -270,8 +316,10 @@ class _MapStageState extends State<MapStage> with SingleTickerProviderStateMixin
     );
   }
 
-  static ValueChanged<int>? _forKind(MapKind kind, void Function(MapKind, int)? onPlaySong) =>
-      onPlaySong == null ? null : (songId) => onPlaySong(kind, songId);
+  void _playSong(MapKind kind, int songId) {
+    setState(() => _tappedSongId = songId);
+    widget.onPlaySong?.call(kind, songId);
+  }
 
   static VoidCallback? _callFor(MapKind kind, ValueChanged<MapKind>? call) =>
       call == null ? null : () => call(kind);

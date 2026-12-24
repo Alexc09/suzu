@@ -11052,6 +11052,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapShowAsList => 'Show as a list';
 
   @override
+  String get mapShowAsMap => 'Show as a map';
+
+  @override
+  String mapSongCardMeta(String artist, String kind) {
+    return '$artist · $kind';
+  }
+
+  @override
   String mapSoFar(int onMap, int total) {
     final intl.NumberFormat onMapNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String onMapString = onMapNumberFormat.format(onMap);

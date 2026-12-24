@@ -57,7 +57,7 @@ class MapListHeading extends StatelessWidget {
     final name = mapListPlaceName(l10n, place);
     final (dotColor, line) = switch (place) {
       MapListKind(:final kind) => (
-        MapColors.of(context).neighbourhoods[kind.index].base,
+        MapColors.of(context).neighbourhoods[kind.base.index].base,
         mapKindLook(l10n, kind).line,
       ),
       MapListNotYet() => (colors.outline, l10n.mapListNotYetLine),

@@ -87,6 +87,31 @@ void main() {
     expect(_inside, findsOneWidget, reason: 'a tap on a cover closes nothing');
   });
 
+  for (final (size, textScale, brightness) in [
+    (const Size(360, 640), 2.0, Brightness.light),
+    (const Size(411, 800), 1.0, Brightness.dark),
+    (const Size(800, 360), 1.0, Brightness.light),
+  ]) {
+    testWidgets('the card of a tapped song at $size, text x$textScale, ${brightness.name}', (
+      tester,
+    ) async {
+      final page = VisitedMap(tester, madeUpMap(madeUpCounts));
+      await page.show(size: size, textScale: textScale, brightness: brightness);
+      await tester.tapAt(_patch(tester, MapKind.calmPiano));
+      await page.settle();
+      final insideBefore = tester.getRect(_inside);
+      final bar = tester.getRect(find.byType(MapInsideBar));
+      await tester.tap(find.byType(RoundButton).first);
+      await page.settle();
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(_inside), insideBefore);
+      final close = find.byTooltip(mapL10n.close);
+      expect(close, findsOneWidget);
+      expect(bar.contains(tester.getCenter(close)), isTrue, reason: 'in the room of the bar');
+      expect(find.byTooltip(mapL10n.play), findsOneWidget);
+    });
+  }
+
   testWidgets('a tap on a sign and a screen reader open it too', (tester) async {
     final handle = tester.ensureSemantics();
     final page = await shown(tester);
