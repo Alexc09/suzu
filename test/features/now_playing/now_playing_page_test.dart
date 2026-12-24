@@ -883,6 +883,32 @@ void main() {
     });
   }
 
+  for (final view in [null, 'Lyrics']) {
+    testWidgets('the length bar’s handle can be dragged from its outer edge (${view ?? 'cover'})', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      await start(tester);
+      await tester.pumpWidget(app());
+      await settle(tester);
+      if (view != null) {
+        await tester.tap(find.text(view));
+        await settle(tester);
+      }
+      final bar = tester.getRect(
+        find.descendant(of: find.byType(NowPlayingSeekBar), matching: find.byType(GlassSlider)),
+      );
+      // The handle stands out over the page's padding, where its parents end.
+      expect(bar.left, lessThan(tester.getRect(find.byType(NowPlayingSeekBar)).left));
+      for (final (from, to) in [(bar.left + 1, 200.0), (200.0, bar.left + 1)]) {
+        await tester.dragFrom(Offset(from, bar.center.dy), Offset(to - from, 0));
+        await settle(tester);
+        expect(player.state.positionMs, to == 200 ? greaterThan(0) : 0);
+      }
+      await finish(tester);
+    });
+  }
+
   testWidgets('the next song starts while the length bar is dragged: it does not jump', (
     tester,
   ) async {

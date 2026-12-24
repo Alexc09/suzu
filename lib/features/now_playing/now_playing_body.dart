@@ -230,13 +230,15 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
         return SingleChildScrollView(
           // Always scrollable so a drag down at the top reaches the page's close gesture.
           physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: isLandscape ? AppSpacing.xl : NowPlayingGaps.pageSide,
+          child: MinTouchTargetArea(
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: isLandscape ? AppSpacing.xl : NowPlayingGaps.pageSide,
+              ),
+              child: isLandscape
+                  ? _landscape(constraints, quickActions, tagChip, pills)
+                  : _portrait(constraints, quickActions, tagChip, pills),
             ),
-            child: isLandscape
-                ? _landscape(constraints, quickActions, tagChip, pills)
-                : _portrait(constraints, quickActions, tagChip, pills),
           ),
         );
       },

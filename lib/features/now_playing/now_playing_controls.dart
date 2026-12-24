@@ -11,6 +11,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/focus_only_overlay.dart';
+import '../../core/widgets/min_touch_target.dart';
 import '../../core/widgets/pressable.dart';
 import '../../platform/models.dart';
 import 'now_playing_host.dart';
@@ -87,7 +88,7 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final isDragging = dragMs != null;
-    return Stack(
+    final bar = Stack(
       clipBehavior: Clip.none,
       children: [
         Positioned(
@@ -145,6 +146,7 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
         ),
       ],
     );
+    return SideTouchReach(reach: -_sliderSide, child: bar);
   }
 }
 
