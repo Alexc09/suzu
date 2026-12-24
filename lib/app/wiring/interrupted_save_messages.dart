@@ -9,7 +9,8 @@ import '../../platform/providers.dart';
 import 'app_navigation.dart';
 
 /// A .zip export or a new song file that the app's end cut off: Kotlin deletes the half file, and the
-/// user is told once. Read once by the main shell.
+/// user is told once. The second message waits until the first is gone, and is only then taken from
+/// Kotlin, so closing the app in between does not lose it. Read once by the main shell.
 final interruptedSaveMessagesProvider = Provider<void>((ref) {
   Future<void> tell(
     Future<String?> Function() takeInterrupted,
@@ -26,19 +27,20 @@ final interruptedSaveMessagesProvider = Provider<void>((ref) {
     if (name == null || !ref.mounted) return;
     final context = ref.read(rootNavigatorKeyProvider).currentContext;
     if (context == null || !context.mounted) return;
-    showAppSnackBar(context, message: messageOf(AppLocalizations.of(context), name));
+    await showAppSnackBar(context, message: messageOf(AppLocalizations.of(context), name)).closed;
   }
 
-  unawaited(
-    tell(
+  Future<void> tellBoth() async {
+    await tell(
       () => ref.read(songZipServiceProvider).takeInterrupted(),
       (l10n, name) => l10n.exportZipInterrupted(name),
-    ),
-  );
-  unawaited(
-    tell(
+    );
+    if (!ref.mounted) return;
+    await tell(
       () => ref.read(songFileServiceProvider).takeInterrupted(),
       (l10n, name) => l10n.songFileInterrupted(name),
-    ),
-  );
+    );
+  }
+
+  unawaited(tellBoth());
 });
