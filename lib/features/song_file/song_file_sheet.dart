@@ -51,22 +51,12 @@ class SongFileSheet extends ConsumerStatefulWidget {
 class _SongFileSheetState extends ConsumerState<SongFileSheet> {
   final _message = SheetMessage();
 
-  /// Cancel was tapped while this file was being saved.
-  String? _cancelledFile;
-
   SongFileViewModel get _model => ref.read(songFileViewModelProvider(widget.source).notifier);
 
   void _onPhase(SongFilePhase? before, SongFilePhase now) {
-    if (now is SongFileSaving) return;
-    final stopped = _cancelledFile;
-    _cancelledFile = null;
-    if (stopped == null || before is! SongFileSaving || now is! SongFileForm) return;
-    _message.show(context, message: AppLocalizations.of(context).songFileStopped(stopped));
-  }
-
-  void _cancelSave(String fileName) {
-    _cancelledFile = fileName;
-    _model.cancel();
+    if (now case SongFileForm(stoppedFile: final stopped?)) {
+      _message.show(context, message: AppLocalizations.of(context).songFileStopped(stopped));
+    }
   }
 
   void _close() => Navigator.of(context).pop();
@@ -105,7 +95,7 @@ class _SongFileSheetState extends ConsumerState<SongFileSheet> {
         ),
         final SongFileSaving saving => SongFileSavingView(
           saving: saving,
-          onCancel: () => _cancelSave(saving.fileName),
+          onCancel: _model.cancel,
           onClose: _close,
         ),
         final SongFileSaved saved => SongFileSavedView(

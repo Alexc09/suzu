@@ -309,7 +309,7 @@ class SongFileViewModel extends Notifier<SongFileState> {
       if (!ref.mounted || state.phase is! SongFileSaving) return;
       if (_isCancelled) {
         if (_isLeftSaving) _handOver(fileName: state.fileName);
-        return _backToForm();
+        return _backToForm(stoppedFile: state.fileName);
       }
       await _checkAndStart();
     } finally {
@@ -371,7 +371,7 @@ class SongFileViewModel extends Notifier<SongFileState> {
       );
       if (!isStarted) {
         if (_isLeftSaving) _handOver(fileName: fileName, problem: SongFileProblem.writeFailed);
-        return await _showOtherSave();
+        return await _showOtherSave(refusedFile: fileName);
       }
       if (_isCancelled) await _stop(files);
     } catch (error, stack) {
@@ -383,9 +383,9 @@ class SongFileViewModel extends Notifier<SongFileState> {
   }
 
   /// Another save was started that this sheet did not know of.
-  Future<void> _showOtherSave() async {
+  Future<void> _showOtherSave({required String refusedFile}) async {
     if (!ref.mounted) return;
-    _backToForm();
+    _backToForm(stoppedFile: _isCancelled ? refusedFile : null);
     _heardStatus = false;
     final running = await _runningSave();
     if (ref.mounted && running != null && !_heardStatus) _onStatus(running);
@@ -409,10 +409,13 @@ class SongFileViewModel extends Notifier<SongFileState> {
     }
     // Too late: the file is whole, and the sheet says so once the library has looked for it.
     if (_pendingEnd != null) return;
-    if (ref.mounted && state.phase is SongFileSaving) _backToForm();
+    if (!ref.mounted) return;
+    if (state.phase case SongFileSaving(:final fileName)) _backToForm(stoppedFile: fileName);
   }
 
-  void _backToForm() => state = state.copyWith(phase: const SongFileForm());
+  /// [stoppedFile]: the save was cancelled. After the sheet has closed, the app says that.
+  void _backToForm({String? stoppedFile}) =>
+      state = state.copyWith(phase: SongFileForm(stoppedFile: _isClosed ? null : stoppedFile));
 
   void _onStatus(SongFileStatus status) {
     if (!ref.mounted || _isClosed) return;
@@ -456,7 +459,7 @@ class SongFileViewModel extends Notifier<SongFileState> {
     } else if (status.problem case final problem?) {
       _fail(problem, fileName: status.fileName);
     } else {
-      _backToForm();
+      _backToForm(stoppedFile: status.fileName);
     }
   }
 

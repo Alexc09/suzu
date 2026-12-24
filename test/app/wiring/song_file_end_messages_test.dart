@@ -222,6 +222,19 @@ void main() {
       expect(find.text(_stoppedMessage), findsNothing);
     });
 
+    testWidgets('the open sheet, when the save is cancelled in the notification', (tester) async {
+      final app = await startApp(tester);
+      await app.open();
+      await app.tap('Save');
+      await app.files.cancel();
+      await app.settle();
+      expect(find.text(_stoppedMessage), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      await app.tap('Add your equalizer too');
+      expect(find.text(_stoppedMessage), findsNothing);
+    });
+
     testWidgets('the app, when the sheet closed before the end', (tester) async {
       final app = await startApp(tester);
       await app.saveAndClose();

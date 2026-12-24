@@ -63,7 +63,10 @@ sealed class SongFilePhase {
 
 /// The form: name, equalizer, folder and size.
 class SongFileForm extends SongFilePhase {
-  const SongFileForm();
+  const SongFileForm({this.stoppedFile});
+
+  /// The file whose save was cancelled just now, here or in the notification; the sheet says so.
+  final String? stoppedFile;
 }
 
 class SongFileSaving extends SongFilePhase {
