@@ -14,7 +14,7 @@ import 'package:music_player/core/widgets/song_row.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/data/queries/library_song.dart';
-import 'package:music_player/features/music_map/list/map_kind_line.dart';
+import 'package:music_player/features/music_map/map_kind_look.dart';
 import 'package:music_player/features/music_map/list/map_list_parts.dart';
 import 'package:music_player/features/music_map/list/map_list_place.dart';
 import 'package:music_player/features/music_map/list/map_list_view.dart';
@@ -405,13 +405,21 @@ void main() {
     handle.dispose();
   });
 
-  test('every kind has its own line, and no line names a country\'s pop', () {
-    final lines = {for (final kind in MapKind.values) kind: mapKindLine(_l10n, kind)};
+  test('every kind has its own line, and no line of the nine names a country\'s pop', () {
+    final lines = {for (final kind in MapKind.values) kind: mapKindLook(_l10n, kind).line};
     expect(lines.values.toSet(), hasLength(MapKind.values.length));
     expect(lines[MapKind.brightPop], 'Lively, cheerful songs');
     expect(lines[MapKind.danceBeats], contains('hip hop'));
-    for (final MapEntry(key: kind, value: line) in lines.entries) {
-      expect(line, isNot(contains('-pop')), reason: mapKindName(_l10n, kind));
+    for (final kind in MapKind.nine) {
+      expect(lines[kind], isNot(contains('-pop')), reason: mapKindName(_l10n, kind));
+    }
+  });
+
+  test('a part has the icon of its kind, and its line names its style', () {
+    for (final part in MapKind.values.where((kind) => kind.isPart)) {
+      final look = mapKindLook(_l10n, part);
+      expect(look.icon, mapKindLook(_l10n, part.base).icon, reason: part.name);
+      expect(look.line, 'Songs with the style ${mapKindName(_l10n, part)}');
     }
   });
 

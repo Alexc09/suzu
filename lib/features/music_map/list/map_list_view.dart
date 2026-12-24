@@ -57,8 +57,8 @@ class MapListView extends ConsumerStatefulWidget {
 class _MapListViewState extends ConsumerState<MapListView> {
   static const _sectionGap = 18.0;
 
-  /// While the list looks for its first place it builds everything above that place: at most nine
-  /// short sections, which this many dp hold also with very large text.
+  /// While the list looks for its first place it builds everything above that place: about a
+  /// dozen short sections, which this many dp hold also with very large text.
   static const _searchExtent = ScrollCacheExtent.pixels(20000);
 
   /// The rows of an open section meanwhile: enough to fill the tallest screen under its heading.

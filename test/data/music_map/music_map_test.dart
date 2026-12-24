@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/logic/song_facts.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
+import 'package:music_player/data/music_map/map_kind_rules.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 
 import 'map_test_kit.dart';
@@ -14,12 +15,14 @@ void main() {
     Map<int, SongFacts> facts = const {},
     Set<int> longMixIds = const {},
     Map<int, int> playCounts = const {},
+    Iterable<MapKind> shownParts = const [],
   }) => buildMusicMap(
     songIds: songIds,
     facts: facts,
     longMixIds: longMixIds,
     playCounts: playCounts,
     tuning: shippedMapTuning,
+    shownParts: shownParts,
   );
 
   Map<int, SongFacts> pop(Iterable<int> ids) => {
@@ -72,6 +75,47 @@ void main() {
       expect(map.songIdsByKind.values, everyElement(isNotEmpty));
     });
   }
+
+  test('without shown parts every song is in one of the nine; every part shown splits those', () {
+    final (:map, :ids, :facts, :mixes) = library(5000);
+    expect(map.songIdsByKind.keys, everyElement(isIn(MapKind.nine)));
+    for (final MapEntry(key: kind, value: songIds) in map.songIdsByKind.entries) {
+      expect(songIds.map((id) => mapKindOf(facts[id]!, shippedMapTuning)), everyElement(kind));
+    }
+
+    final split = build(ids, facts: facts, longMixIds: mixes, shownParts: MapKind.values);
+    expect(split.songIdsByKind.keys.where((kind) => kind.isPart), hasLength(greaterThan(40)));
+    for (final kind in MapKind.nine) {
+      final inPlaces = [
+        for (final MapEntry(key: place, value: songIds) in split.songIdsByKind.entries)
+          if (place.base == kind) ...songIds,
+      ];
+      expect(inPlaces, unorderedEquals(map.songIdsOf(kind)), reason: kind.name);
+    }
+    expect(split.notYetSongIds, map.notYetSongIds);
+    expect(split.mixSongIds, map.mixSongIds);
+  });
+
+  test('songs of a part that does not show are in its kind; the nine come first', () {
+    final facts = {
+      ...pop([1, 2, 3]),
+      4: mapFacts(songId: 4, style: 'Pop---K-pop', isSung: true),
+      5: mapFacts(songId: 5, style: 'Pop---Europop', isSung: true),
+      6: mapFacts(songId: 6, style: 'Rock---Punk', isSung: true),
+    };
+    final map = build(
+      facts.keys,
+      facts: facts,
+      playCounts: {3: 9},
+      shownParts: [MapKind.jpop, MapKind.reggae],
+    );
+    expect(map.songIdsByKind.keys.last, MapKind.jpop);
+    expect(map.songIdsByKind.keys, isNot(contains(MapKind.reggae)));
+    expect(map.songIdsOf(MapKind.jpop), unorderedEquals([1, 2, 3]));
+    expect(map.songIdsOf(MapKind.jpop).first, 3);
+    expect(map.songIdsOf(MapKind.jpop.base), containsAll([4, 5]));
+    expect(map.onMapCount, 6);
+  });
 
   test('a library of one style is one neighbourhood', () {
     final ids = [for (var id = 1; id <= 50; id++) id];
@@ -152,6 +196,6 @@ void main() {
       // ignore: avoid_print
       print('${lines.join('\n')}\none build: ${watch.elapsedMilliseconds / 20} ms');
     }
-    expect(map.songIdsByKind.keys, MapKind.values);
+    expect(map.songIdsByKind.keys, MapKind.nine);
   });
 }

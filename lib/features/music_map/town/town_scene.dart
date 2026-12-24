@@ -5,6 +5,7 @@ import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/music_map.dart';
 import '../layout/stable_random.dart';
 import '../layout/town_layout.dart';
+import '../layout/town_tuning.dart';
 
 /// Smoke rises in the biggest neighbourhoods only, from the biggest house if it can be seen there.
 const _smokingNeighbourhoods = 3;
@@ -65,6 +66,7 @@ class TownScene {
       songCounts: [for (final kind in MapKind.values) map.songIdsOf(kind).length],
       seeds: [for (final kind in MapKind.values) stableHash(kind.name)],
       box: box,
+      tuning: mapTownTuning,
     );
     final smoking = biggestFirst(map).take(_smokingNeighbourhoods).toSet();
     Neighbourhood neighbourhood(MapKind kind, TownPlace place) => Neighbourhood(

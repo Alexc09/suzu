@@ -14804,6 +14804,12 @@ abstract class AppLocalizations {
   /// **'Guitars, drums and strong voices'**
   String get mapKindLineLoudRock;
 
+  /// Music map: what a neighbourhood holds that is a part of one of the nine kinds, after its number of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs with the style {name}'**
+  String mapKindLinePart(String name);
+
   /// Music map as a list: the text above the kinds.
   ///
   /// In en, this message translates to:
@@ -14863,6 +14869,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Long mixes aren’t on the map ({count}): the songs in one file sound too different to place.'**
   String mapListMixes(int count);
+
+  /// Music map: name of a neighbourhood, a part of Film and game music.
+  ///
+  /// In en, this message translates to:
+  /// **'Musicals'**
+  String get mapKindMusicals;
+
+  /// Music map: name of a neighbourhood, a part of Strings and orchestra.
+  ///
+  /// In en, this message translates to:
+  /// **'Baroque'**
+  String get mapKindBaroque;
+
+  /// Music map: name of a neighbourhood, a part of Strings and orchestra.
+  ///
+  /// In en, this message translates to:
+  /// **'Opera'**
+  String get mapKindOpera;
+
+  /// Music map: name of a neighbourhood, a part of Strings and orchestra.
+  ///
+  /// In en, this message translates to:
+  /// **'Choir'**
+  String get mapKindChoir;
+
+  /// Music map: name of a neighbourhood, a part of Ambient and drifting.
+  ///
+  /// In en, this message translates to:
+  /// **'New age'**
+  String get mapKindNewAge;
+
+  /// Music map: name of a neighbourhood, a part of Ambient and drifting.
+  ///
+  /// In en, this message translates to:
+  /// **'Chillout'**
+  String get mapKindChillout;
+
+  /// Music map: name of a neighbourhood, a part of Ambient and drifting.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark ambient'**
+  String get mapKindDarkAmbient;
+
+  /// Music map: name of a neighbourhood, a part of Ambient and drifting.
+  ///
+  /// In en, this message translates to:
+  /// **'Instrumental rock'**
+  String get mapKindInstrumentalRock;
+
+  /// Music map: name of a neighbourhood, a part of Soft ballads.
+  ///
+  /// In en, this message translates to:
+  /// **'K-pop ballads'**
+  String get mapKindKpopBallads;
+
+  /// Music map: name of a neighbourhood, a part of Soft ballads.
+  ///
+  /// In en, this message translates to:
+  /// **'J-pop ballads'**
+  String get mapKindJpopBallads;
+
+  /// Music map: name of a neighbourhood, a part of Soft ballads.
+  ///
+  /// In en, this message translates to:
+  /// **'Rock ballads'**
+  String get mapKindRockBallads;
+
+  /// Music map: name of a neighbourhood, a part of Soft ballads.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow soul and R&B'**
+  String get mapKindSlowSoulAndRnb;
+
+  /// Music map: name of a neighbourhood, a part of Soft ballads.
+  ///
+  /// In en, this message translates to:
+  /// **'Latin ballads'**
+  String get mapKindLatinBallads;
+
+  /// Music map: name of a neighbourhood, a part of Jazz and acoustic.
+  ///
+  /// In en, this message translates to:
+  /// **'Blues'**
+  String get mapKindBlues;
+
+  /// Music map: name of a neighbourhood, a part of Jazz and acoustic.
+  ///
+  /// In en, this message translates to:
+  /// **'Folk'**
+  String get mapKindFolk;
+
+  /// Music map: name of a neighbourhood, a part of Jazz and acoustic.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get mapKindCountry;
+
+  /// Music map: name of a neighbourhood, a part of Jazz and acoustic.
+  ///
+  /// In en, this message translates to:
+  /// **'World music'**
+  String get mapKindWorldMusic;
+
+  /// Music map: name of a neighbourhood, a part of Jazz and acoustic.
+  ///
+  /// In en, this message translates to:
+  /// **'Bossa nova'**
+  String get mapKindBossaNova;
+
+  /// Music map: name of a neighbourhood, a part of Jazz and acoustic.
+  ///
+  /// In en, this message translates to:
+  /// **'Swing'**
+  String get mapKindSwing;
+
+  /// Music map: name of a neighbourhood, a part of Jazz and acoustic.
+  ///
+  /// In en, this message translates to:
+  /// **'Jazz fusion'**
+  String get mapKindJazzFusion;
+
+  /// Music map: name of a neighbourhood, a part of Bright pop.
+  ///
+  /// In en, this message translates to:
+  /// **'J-pop'**
+  String get mapKindJpop;
+
+  /// Music map: name of a neighbourhood, a part of Bright pop.
+  ///
+  /// In en, this message translates to:
+  /// **'K-pop'**
+  String get mapKindKpop;
+
+  /// Music map: name of a neighbourhood, a part of Bright pop.
+  ///
+  /// In en, this message translates to:
+  /// **'Indie pop'**
+  String get mapKindIndiePop;
+
+  /// Music map: name of a neighbourhood, a part of Bright pop.
+  ///
+  /// In en, this message translates to:
+  /// **'Bollywood'**
+  String get mapKindBollywood;
+
+  /// Music map: name of a neighbourhood, a part of Bright pop.
+  ///
+  /// In en, this message translates to:
+  /// **'Schlager'**
+  String get mapKindSchlager;
+
+  /// Music map: name of a neighbourhood, a part of Bright pop.
+  ///
+  /// In en, this message translates to:
+  /// **'Soul and R&B'**
+  String get mapKindSoulAndRnb;
+
+  /// Music map: name of a neighbourhood, a part of Bright pop.
+  ///
+  /// In en, this message translates to:
+  /// **'Funk and disco'**
+  String get mapKindFunkAndDisco;
+
+  /// Music map: name of a neighbourhood, a part of Bright pop.
+  ///
+  /// In en, this message translates to:
+  /// **'Reggaeton'**
+  String get mapKindReggaeton;
+
+  /// Music map: name of a neighbourhood, a part of Bright pop.
+  ///
+  /// In en, this message translates to:
+  /// **'Brazilian music'**
+  String get mapKindBrazilianMusic;
+
+  /// Music map: name of a neighbourhood, a part of Bright pop.
+  ///
+  /// In en, this message translates to:
+  /// **'Latin'**
+  String get mapKindLatin;
+
+  /// Music map: name of a neighbourhood, a part of Bright pop.
+  ///
+  /// In en, this message translates to:
+  /// **'Reggae'**
+  String get mapKindReggae;
+
+  /// Music map: name of a neighbourhood, a part of Bright pop.
+  ///
+  /// In en, this message translates to:
+  /// **'Children\'s songs'**
+  String get mapKindChildrensSongs;
+
+  /// Music map: name of a neighbourhood, a part of Dance beats.
+  ///
+  /// In en, this message translates to:
+  /// **'House'**
+  String get mapKindHouse;
+
+  /// Music map: name of a neighbourhood, a part of Dance beats.
+  ///
+  /// In en, this message translates to:
+  /// **'Techno'**
+  String get mapKindTechno;
+
+  /// Music map: name of a neighbourhood, a part of Dance beats.
+  ///
+  /// In en, this message translates to:
+  /// **'Trance'**
+  String get mapKindTrance;
+
+  /// Music map: name of a neighbourhood, a part of Dance beats.
+  ///
+  /// In en, this message translates to:
+  /// **'Drum and bass'**
+  String get mapKindDrumAndBass;
+
+  /// Music map: name of a neighbourhood, a part of Dance beats.
+  ///
+  /// In en, this message translates to:
+  /// **'Dubstep and garage'**
+  String get mapKindDubstepAndGarage;
+
+  /// Music map: name of a neighbourhood, a part of Dance beats.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardstyle and hardcore'**
+  String get mapKindHardstyleAndHardcore;
+
+  /// Music map: name of a neighbourhood, a part of Dance beats.
+  ///
+  /// In en, this message translates to:
+  /// **'Eurodance'**
+  String get mapKindEurodance;
+
+  /// Music map: name of a neighbourhood, a part of Dance beats.
+  ///
+  /// In en, this message translates to:
+  /// **'Disco'**
+  String get mapKindDisco;
+
+  /// Music map: name of a neighbourhood, a part of Dance beats.
+  ///
+  /// In en, this message translates to:
+  /// **'Synth-pop'**
+  String get mapKindSynthPop;
+
+  /// Music map: name of a neighbourhood, a part of Dance beats.
+  ///
+  /// In en, this message translates to:
+  /// **'Trap'**
+  String get mapKindTrap;
+
+  /// Music map: name of a neighbourhood, a part of Dance beats.
+  ///
+  /// In en, this message translates to:
+  /// **'Hip hop'**
+  String get mapKindHipHop;
+
+  /// Music map: name of a neighbourhood, a part of Loud rock.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy metal'**
+  String get mapKindHeavyMetal;
+
+  /// Music map: name of a neighbourhood, a part of Loud rock.
+  ///
+  /// In en, this message translates to:
+  /// **'Punk'**
+  String get mapKindPunk;
+
+  /// Music map: name of a neighbourhood, a part of Loud rock.
+  ///
+  /// In en, this message translates to:
+  /// **'Indie rock'**
+  String get mapKindIndieRock;
+
+  /// Music map: name of a neighbourhood, a part of Loud rock.
+  ///
+  /// In en, this message translates to:
+  /// **'Alternative rock'**
+  String get mapKindAlternativeRock;
+
+  /// Music map: name of a neighbourhood, a part of Loud rock.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic rock'**
+  String get mapKindClassicRock;
+
+  /// Music map: name of a neighbourhood, a part of Loud rock.
+  ///
+  /// In en, this message translates to:
+  /// **'New wave'**
+  String get mapKindNewWave;
+
+  /// Music map: name of a neighbourhood, a part of Loud rock.
+  ///
+  /// In en, this message translates to:
+  /// **'Rock and roll'**
+  String get mapKindRockAndRoll;
 
   /// Now playing, Playing from: a neighbourhood of the music map.
   ///

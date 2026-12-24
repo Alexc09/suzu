@@ -4,6 +4,7 @@ import '../config/tuning.dart';
 import '../logic/song_facts.dart';
 import 'map_kind.dart';
 import 'map_kind_rules.dart';
+import 'map_parts.dart';
 
 /// Which songs live where on the music map. Every present song is in exactly one of three places:
 /// a neighbourhood, [notYetSongIds] or [mixSongIds].
@@ -15,7 +16,7 @@ class MusicMap {
     required this.mixSongIds,
   });
 
-  /// Only kinds with songs, in the order of [MapKind]; most played song first.
+  /// Only kinds and parts with songs, in the order of [MapKind]; most played song first.
   final Map<MapKind, List<int>> songIdsByKind;
 
   /// Songs that are not analysed (yet), by id.
@@ -53,14 +54,21 @@ class MusicMap {
 /// Builds the map of the present songs [songIds]. [facts] and [longMixIds] may be from a moment
 /// earlier or later: a song they know but [songIds] does not is left out, so the three counts always
 /// add up. For an analysed song its facts say whether it is a mix.
+///
+/// A song of one of the [shownParts] is there, every other song is in its kind.
 MusicMap buildMusicMap({
   required Iterable<int> songIds,
   required Map<int, SongFacts> facts,
   required Set<int> longMixIds,
   required Map<int, int> playCounts,
   required MusicMapTuning tuning,
+  Iterable<MapKind> shownParts = const [],
 }) {
-  final byKind = {for (final kind in MapKind.values) kind: <int>[]};
+  final shown = shownParts.toSet();
+  final byKind = {
+    for (final kind in MapKind.values)
+      if (!kind.isPart || shown.contains(kind)) kind: <int>[],
+  };
   final notYet = <int>[];
   final mixes = <int>[];
   for (final id in songIds) {
@@ -70,7 +78,9 @@ MusicMap buildMusicMap({
     } else if (song == null) {
       notYet.add(id);
     } else {
-      byKind[mapKindOf(song, tuning)]!.add(id);
+      final kind = mapKindOf(song, tuning);
+      final part = mapPartOf(kind, mapStyleOf(song));
+      (byKind[part] ?? byKind[kind]!).add(id);
     }
   }
   return MusicMap(

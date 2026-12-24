@@ -92,11 +92,9 @@ void main() {
     final random = Random(7);
     for (var round = 0; round < 500; round++) {
       final counts = {
-        for (final kind in MapKind.values) kind: random.nextInt(1 << random.nextInt(8)),
+        for (final kind in MapKind.nine) kind: random.nextInt(1 << random.nextInt(8)),
       };
-      final stops = [
-        for (var i = random.nextInt(30); i >= 0; i--) MapKind.values[random.nextInt(9)],
-      ];
+      final stops = [for (var i = random.nextInt(30); i >= 0; i--) MapKind.nine[random.nextInt(9)]];
       final walk = _walk(stops, counts);
       if (walk == null) continue;
       final reason = 'round $round: $stops, $counts';

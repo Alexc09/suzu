@@ -86,8 +86,8 @@ void main() {
       );
       final line = [for (final place in town.places) place.centre];
       final stops = stopsAlongLine(line, town, mostStops: 100);
-      expect(stops.toSet(), MapKind.values.toSet());
-      expect(stops.first, MapKind.values[town.places.first.index]);
+      expect(stops.toSet(), MapKind.nine.toSet());
+      expect(stops.first, MapKind.nine[town.places.first.index]);
     });
   });
 

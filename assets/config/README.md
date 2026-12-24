@@ -138,6 +138,15 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `musicMap.quietBelowEnergy` | 0.35 | -1–1 | Pop and every style without a rule of its own: below this energy in "Soft ballads" (sung), "Jazz and acoustic" (not sung, mood Acoustic) or "Ambient and drifting" (not sung), else in "Bright pop". |
 | `musicMap.ambientStyles` | 4 Electronic styles | full labels of `assets/labels/discogs400_styles.json` | Electronic styles that are in "Ambient and drifting" at any energy, sung or not. |
 | `musicMap.balladStyles` | Pop---Ballad | full labels of `assets/labels/discogs400_styles.json` | Sung songs of these styles are in "Soft ballads" at any energy, unless a rule for their style group comes first. |
+| `musicMap.mostNeighbourhoods` | 12 | 9–59 | The town has at most this many neighbourhoods. Every kind of music that has songs gets one; the places left go to parts of big kinds ("Heavy metal" out of "Loud rock"), the part with the most songs first. |
+| `musicMap.splitFromSongs` | 60 | 1–10000 | A kind can split into parts when it has at least this many songs, and also `splitFromShare` of the songs on the map or `splitAlwaysFromSongs` songs. |
+| `musicMap.splitFromShare` | 0.15 | 0–1 | The share of the songs on the map that makes a kind big enough to split. |
+| `musicMap.splitAlwaysFromSongs` | 200 | 1–100000 | With this many songs a kind can split whatever its share. |
+| `musicMap.partFromSongs` | 20 | 1–10000 | A part gets a place of its own when it has at least this many songs, and also `partFromShare` of its kind. Until then its songs stay in the kind. |
+| `musicMap.partFromShare` | 0.1 | 0–1 | The share of its kind a part needs for a place of its own. |
+| `musicMap.partStaysFromSongs` | 10 | 1–10000 | A part that shows goes back into its kind when it has fewer songs than this. Keep it below `partFromSongs`, or parts come and go with a few songs. |
+| `musicMap.partSwapTimes` | 3 | 1–100 | When the town is full, a waiting part with at least this many times the songs of the smallest part that shows takes its place, one each time the map opens. Near 1 the town changes often. |
+| `musicMap.splitMostNotYetShare` | 0.1 | 0–1 | While more than this share of the songs is not analysed yet, no part appears or goes. |
 | `musicMap.walkSongs` | 60 | 20–500 | A walk over the music map has at most this many songs, shared out over its stops. |
 | `musicMap.walkLeastSongsPerStop` | 3 | 1–10 | Each stop of a walk gets at least this many songs, if its neighbourhood has them. So a walk has at most `walkSongs` ÷ this many stops (20); later ones are ignored. |
 | `musicMap.walkLineGap` | 3 | 1–20 | Drawing a walk: a point of the line counts when it is this many dp from the last one. |

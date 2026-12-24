@@ -1,10 +1,16 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/settings/ai_enabled.dart';
 import '../../data/music_map/map_kind.dart';
+import '../../data/music_map/map_parts_choice.dart';
 import '../../data/music_map/music_map.dart';
 import '../../data/providers.dart';
 import '../../data/queries/library_song.dart';
+import '../../data/settings/map_parts_store.dart';
+import '../../data/settings/settings_providers.dart';
 import '../../shared/song_lists/library_songs.dart';
 import '../../shared/song_lists/library_tags.dart';
 
@@ -13,15 +19,61 @@ final _mapPlayCountsProvider = FutureProvider.autoDispose<Map<int, int>>(
   (ref) => ref.watch(playHistoryRepositoryProvider).allTimePlayCounts(),
 );
 
+/// The parts with a neighbourhood of their own, chosen once when the map opens: while it is open,
+/// songs move between the places but the places stay. So everything here is read, never watched.
+final _shownMapPartsProvider = FutureProvider.autoDispose<List<MapKind>>((ref) async {
+  // All before the first await: after it the map may be closed, and then `ref` can't be used.
+  final store = ref.read(mapPartsStoreProvider);
+  final tuning = ref.read(tuningProvider).musicMap;
+  final factsRepository = ref.read(songFactsRepositoryProvider);
+  final songsLoad = ref.read(librarySongsProvider.future);
+  final tagsLoad = ref.read(libraryTagsProvider.future);
+  final tags = await tagsLoad;
+  final songs = await songsLoad;
+  final longMixIds = await factsRepository.mixSongIds();
+  final saved = await store.read();
+
+  final withEveryPart = buildMusicMap(
+    songIds: songs.map((song) => song.id),
+    facts: tags.filterTags,
+    longMixIds: longMixIds,
+    playCounts: const {},
+    tuning: tuning,
+    shownParts: MapKind.values,
+  );
+  final parts = chooseMapParts(
+    songCounts: {
+      for (final MapEntry(key: kind, value: songIds) in withEveryPart.songIdsByKind.entries)
+        kind: songIds.length,
+    },
+    notYetCount: withEveryPart.notYetSongIds.length,
+    saved: saved,
+    tuning: tuning,
+  );
+  if (!listEquals(parts, saved)) unawaited(_save(parts, store));
+  return parts;
+});
+
+/// The map shows also when its parts can't be saved; the next opening chooses again.
+Future<void> _save(List<MapKind> parts, MapPartsStore store) async {
+  try {
+    await store.save(parts);
+  } on Object catch (error) {
+    debugPrint('Music map: could not save its parts: $error');
+  }
+}
+
 /// The music map, live: it follows scans, deletes and their Undo, new analyses and the user's tag
 /// fixes. Null while the AI features are off, and then nothing is loaded for it. It never needs the
-/// sound data.
+/// sound data. Whoever watches this opens the map: the parts that show are chosen and saved.
 final musicMapProvider = FutureProvider.autoDispose<MusicMap?>((ref) async {
   if (!ref.watch(aiEnabledProvider)) return null;
   final factsRepository = ref.watch(songFactsRepositoryProvider);
   final tuning = ref.watch(tuningProvider).musicMap;
   final songsLoad = ref.watch(librarySongsProvider.future);
   final playCountsLoad = ref.watch(_mapPlayCountsProvider.future);
+  // Watched before the first await, so nothing can drop the choice while the map loads again.
+  final shownPartsLoad = ref.watch(_shownMapPartsProvider.future);
   // Also loads again after a "Mix or one piece?" answer, so the mixes below are read again too.
   final tags = await ref.watch(libraryTagsProvider.future);
   final songs = await songsLoad;
@@ -31,6 +83,7 @@ final musicMapProvider = FutureProvider.autoDispose<MusicMap?>((ref) async {
     longMixIds: await factsRepository.mixSongIds(),
     playCounts: await playCountsLoad,
     tuning: tuning,
+    shownParts: await shownPartsLoad,
   );
 });
 
@@ -54,5 +107,7 @@ void reloadMusicMap(WidgetRef ref) {
   ref.invalidate(librarySongsProvider);
   ref.invalidate(libraryTagsProvider);
   ref.invalidate(_mapPlayCountsProvider);
+  // Only a choice that failed: one that was made holds while the map is open.
+  if (ref.read(_shownMapPartsProvider).hasError) ref.invalidate(_shownMapPartsProvider);
   ref.invalidate(musicMapProvider);
 }

@@ -304,7 +304,7 @@ void main() {
             .whereType<TownSignsPainter>()
             .single
             .signs;
-        expect(signs, hasLength(MapKind.values.length));
+        expect(signs, hasLength(MapKind.nine.length));
         for (final sign in signs) {
           expect(sign.showsSongs, isTrue);
           expect(sign.board.top, greaterThanOrEqualTo(0));

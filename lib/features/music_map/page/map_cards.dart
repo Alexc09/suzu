@@ -8,8 +8,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/map_colors.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../data/music_map/map_kind.dart';
+import '../map_kind_look.dart';
 import '../map_kind_names.dart';
-import 'map_kind_look.dart';
 
 /// "208 of 631 songs are on the map so far. …", over the town while songs are missing on it.
 class MapNote extends StatelessWidget {

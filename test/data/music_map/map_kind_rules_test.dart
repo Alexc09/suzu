@@ -205,7 +205,7 @@ void main() {
       }
     }
     // Calm piano needs a Piano tag.
-    expect(kinds, MapKind.values.toSet()..remove(MapKind.calmPiano));
+    expect(kinds, MapKind.nine.toSet()..remove(MapKind.calmPiano));
   });
 
   group('after a style fix', () {
@@ -260,7 +260,7 @@ void main() {
     }
 
     final all = kindsOf(guesses);
-    expect(all.values.toSet(), MapKind.values.toSet(), reason: 'the made-up songs use every kind');
+    expect(all.values.toSet(), MapKind.nine.toSet(), reason: 'the made-up songs use every kind');
 
     // Alone, and with half of the others: as in the whole library.
     for (final song in guesses.take(100)) {
@@ -332,6 +332,15 @@ void main() {
           tuning.loudAboveEnergy,
           tuning.quietElectronicBelowEnergy,
           tuning.quietBelowEnergy,
+          tuning.mostNeighbourhoods,
+          tuning.splitFromSongs,
+          tuning.splitFromShare,
+          tuning.splitAlwaysFromSongs,
+          tuning.partFromSongs,
+          tuning.partFromShare,
+          tuning.partStaysFromSongs,
+          tuning.partSwapTimes,
+          tuning.splitMostNotYetShare,
           tuning.walkSongs,
           tuning.walkLeastSongsPerStop,
           tuning.walkLineGap,
@@ -347,6 +356,15 @@ void main() {
           d.loudAboveEnergy,
           d.quietElectronicBelowEnergy,
           d.quietBelowEnergy,
+          d.mostNeighbourhoods,
+          d.splitFromSongs,
+          d.splitFromShare,
+          d.splitAlwaysFromSongs,
+          d.partFromSongs,
+          d.partFromShare,
+          d.partStaysFromSongs,
+          d.partSwapTimes,
+          d.splitMostNotYetShare,
           d.walkSongs,
           d.walkLeastSongsPerStop,
           d.walkLineGap,
@@ -359,6 +377,20 @@ void main() {
       );
       expect(tuning.ambientStyles, d.ambientStyles);
       expect(tuning.balladStyles, d.balladStyles);
+    });
+
+    test('a part stays with fewer songs than it needs to appear', () {
+      expect(tuning.partStaysFromSongs, lessThan(tuning.partFromSongs));
+    });
+
+    test('the most neighbourhoods can be every one there is, not more', () {
+      int most(int number) => Tuning.parse(
+        '{"version": 1, "musicMap": {"mostNeighbourhoods": $number}}',
+      ).tuning.musicMap.mostNeighbourhoods;
+      expect(most(MapKind.nine.length), MapKind.nine.length);
+      expect(most(MapKind.values.length), MapKind.values.length);
+      expect(most(MapKind.nine.length - 1), tuning.mostNeighbourhoods);
+      expect(most(MapKind.values.length + 1), tuning.mostNeighbourhoods);
     });
 
     test('names only styles that exist', () {

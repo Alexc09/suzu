@@ -154,7 +154,7 @@ class TownSignsPainter extends CustomPainter {
         ..drawRRect(
           board.deflate(_edgeWidth / 2),
           Paint()
-            ..color = colors.neighbourhoods[sign.kind.index].signEdge
+            ..color = colors.neighbourhoods[sign.kind.base.index].signEdge
             ..style = PaintingStyle.stroke
             ..strokeWidth = _edgeWidth,
         );

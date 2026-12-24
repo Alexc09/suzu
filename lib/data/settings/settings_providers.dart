@@ -7,6 +7,7 @@ import 'export_folder_store.dart';
 import 'home_rows_store.dart';
 import 'key_value_settings.dart';
 import 'library_sort_store.dart';
+import 'map_parts_store.dart';
 import 'playback_session_store.dart';
 import 'recent_searches_store.dart';
 import 'settings_store.dart';
@@ -43,6 +44,9 @@ final defaultPinsSeederProvider = Provider<DefaultPinsSeeder>((ref) =>
 
 final backupSettingsStoreProvider = Provider<BackupSettingsStore>(
     (ref) => BackupSettingsStore(ref.watch(keyValueSettingsProvider)));
+
+final mapPartsStoreProvider = Provider<MapPartsStore>(
+    (ref) => MapPartsStore(ref.watch(keyValueSettingsProvider)));
 
 final playbackSessionStoreProvider = Provider<PlaybackSessionStore>(
     (ref) => PlaybackSessionStore(ref.watch(keyValueSettingsProvider)));

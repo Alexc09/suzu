@@ -6,8 +6,8 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/map_colors.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../map_kind_look.dart';
 import '../map_kind_names.dart';
-import 'map_kind_line.dart';
 import 'map_list_place.dart';
 
 /// The name of a section on screen.
@@ -58,7 +58,7 @@ class MapListHeading extends StatelessWidget {
     final (dotColor, line) = switch (place) {
       MapListKind(:final kind) => (
         MapColors.of(context).neighbourhoods[kind.index].base,
-        mapKindLine(l10n, kind),
+        mapKindLook(l10n, kind).line,
       ),
       MapListNotYet() => (colors.outline, l10n.mapListNotYetLine),
     };

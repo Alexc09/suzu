@@ -38,8 +38,8 @@ void main() {
   test('every kind of music has its own colour', () {
     for (final brightness in Brightness.values) {
       final colors = _colorsOf(AppThemeChoice.system, brightness);
-      expect(colors.neighbourhoods, hasLength(MapKind.values.length));
-      expect({for (final n in colors.neighbourhoods) n.ground}, hasLength(MapKind.values.length));
+      expect(colors.neighbourhoods, hasLength(MapKind.nine.length));
+      expect({for (final n in colors.neighbourhoods) n.ground}, hasLength(MapKind.nine.length));
     }
   });
 
