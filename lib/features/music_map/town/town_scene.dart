@@ -5,6 +5,7 @@ import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/music_map.dart';
 import '../layout/stable_random.dart';
 import '../layout/town_layout.dart';
+import '../map_kind_look.dart';
 
 /// Smoke rises in the biggest neighbourhoods only, from the biggest house if it can be seen there.
 const _smokingNeighbourhoods = 3;
@@ -39,9 +40,12 @@ class TownHouse {
 }
 
 class Neighbourhood {
-  const Neighbourhood({required this.place, required this.houses});
+  const Neighbourhood({required this.place, required this.houses, required this.shade});
 
   final TownPlace place;
+
+  /// As in [mapKindShades].
+  final int shade;
 
   /// The far ones first, so that a near house covers the one behind it.
   final List<TownHouse> houses;
@@ -70,9 +74,11 @@ class TownScene {
       box: box,
     );
     final smoking = biggestFirst(map).take(_smokingNeighbourhoods).toSet();
+    final shades = mapKindShades(map.songIdsByKind.keys);
     Neighbourhood neighbourhood(TownPlace place) => Neighbourhood(
       place: place,
       houses: _houses(place, map.songIdsOf(place.kind), canSmoke: smoking.contains(place.kind)),
+      shade: shades[place.kind]!,
     );
     return TownScene._([for (final place in layout.places) neighbourhood(place)], layout);
   }

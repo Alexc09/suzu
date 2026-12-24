@@ -165,6 +165,26 @@ void main() {
     }
   });
 
+  test('one or two neighbourhoods are as big as with three, in the middle of open land', () {
+    for (final box in _boxes) {
+      final three = _town([200, 200, 200, 0, 0, 0, 0, 0, 0], box);
+      final biggest = three.places.map((p) => p.radius).reduce(math.max);
+      for (final songs in [
+        [200, 0, 0, 0, 0, 0, 0, 0, 0],
+        [200, 200, 0, 0, 0, 0, 0, 0, 0],
+      ]) {
+        final places = _town(songs, box).places;
+        for (final place in places) {
+          expect(place.radius, closeTo(biggest, biggest * 0.25), reason: '$box');
+        }
+        final around = places
+            .map((p) => Rect.fromCircle(center: p.centre, radius: p.radius))
+            .reduce((a, b) => a.expandToInclude(b));
+        expect((around.center - box.center(Offset.zero)).distance, lessThan(0.01));
+      }
+    }
+  });
+
   test('a library without songs, or a box without room, gives an empty town', () {
     expect(_town(List.filled(9, 0), _boxes.first).places, isEmpty);
     expect(_town(_songs, const Size(20, 400)).places, isEmpty);

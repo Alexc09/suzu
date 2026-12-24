@@ -1,5 +1,3 @@
-import 'dart:ui' show lerpDouble;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,8 +10,10 @@ import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/map_saved_keys.dart';
 import '../../../data/music_map/music_map.dart';
 import '../../../data/music_map/map_walk.dart';
+import '../map_kind_look.dart';
 import '../map_visit_request.dart';
 import '../music_map_host.dart';
+import '../town/town_height.dart';
 import '../town/town_painter.dart';
 import '../town/town_life_painter.dart';
 import '../walk/map_walk_card.dart';
@@ -27,7 +27,8 @@ import 'map_stage_layout.dart';
 import 'town_view.dart';
 
 /// Everything under the title bar while there are songs on the map: grass, town, birds, the note
-/// about songs that are missing and the bar, or the card of the walk in its place. A tap on a neighbourhood opens it in the town's place;
+/// about songs that are missing and the bar, or the card of the walk in its place. A tap on a
+/// neighbourhood opens it in the town's place;
 /// Back closes it before it leaves the page. The stage scrolls only when the town would get too low.
 class MapStage extends ConsumerStatefulWidget {
   const MapStage({
@@ -67,12 +68,6 @@ class MapStage extends ConsumerStatefulWidget {
 
 class _MapStageState extends ConsumerState<MapStage>
     with SingleTickerProviderStateMixin, OneActionAtATime {
-  /// The town is at least this high, or its signs end up far from their neighbourhoods; at
-  /// the signs' largest text, [_minTownHeightLargestText].
-  static const _minTownHeight = 280.0;
-  static const _minTownHeightLargestText = 400.0;
-  static const _largestSignScale = 1.3;
-
   /// Narrower than this, a page on its side has no room for a column beside the town.
   static const _minSidewaysWidth = 600.0;
 
@@ -248,9 +243,7 @@ class _MapStageState extends ConsumerState<MapStage>
     final colors = MapColors.of(context);
     final songs = l10n.mapSongs(map.onMapCount);
     final hasWalk = map.songIdsByKind.length > 1;
-    final signGrowth =
-        (MediaQuery.textScalerOf(context).scale(1).clamp(1, _largestSignScale) - 1) /
-        (_largestSignScale - 1);
+    final shades = mapKindShades(map.songIdsByKind.keys);
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final kind = _kind;
     final isOpen = _isOpen;
@@ -269,11 +262,8 @@ class _MapStageState extends ConsumerState<MapStage>
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: MapStageLayout(
                     isSideways: isSideways,
-                    minTownHeight: lerpDouble(
-                      _minTownHeight,
-                      _minTownHeightLargestText,
-                      signGrowth,
-                    )!,
+                    townPlaces: map.songIdsByKind.length,
+                    signGrowth: signGrowth(MediaQuery.textScalerOf(context).scale(1)),
                     bottomPadding: bottomPadding,
                     grass: RepaintBoundary(child: CustomPaint(painter: GrassPainter(colors))),
                     isOpen: isOpen,
@@ -301,6 +291,7 @@ class _MapStageState extends ConsumerState<MapStage>
                               key: ValueKey(kind),
                               signKey: _sign,
                               kind: kind,
+                              shade: shades[kind] ?? 0,
                               songCount: _songCount,
                               onSongTap: widget.onPlaySong == null
                                   ? null
@@ -348,6 +339,7 @@ class _MapStageState extends ConsumerState<MapStage>
                               onCloseCard: () => setState(() => _tappedSongId = null),
                               bar: MapInsideBar(
                                 kind: kind,
+                                shade: shades[kind] ?? 0,
                                 songCount: _songCount,
                                 hasStylesApart: map.hasStylesOf(kind),
                                 onClose: _close,

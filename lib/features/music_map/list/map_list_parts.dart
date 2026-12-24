@@ -41,12 +41,16 @@ class MapListHeading extends StatelessWidget {
     super.key,
     required this.place,
     required this.songCount,
+    this.shade = 0,
     this.hasStylesApart = false,
     this.onPlay,
   });
 
   final MapListPlace place;
   final int songCount;
+
+  /// As in [mapKindShades].
+  final int shade;
 
   /// See [mapKindLine].
   final bool hasStylesApart;
@@ -68,7 +72,7 @@ class MapListHeading extends StatelessWidget {
     String withCount(String line) => l10n.mapListKindMeta(l10n.mapSongs(songCount), line);
     final (dotColor, title, line) = switch (place) {
       MapListKind(:final kind) => (
-        MapColors.of(context).ofGenre(kind.genre).base,
+        MapColors.of(context).ofGenre(kind.genre, shade: shade).base,
         name,
         withCount(mapKindLine(l10n, kind, hasStylesApart: hasStylesApart)),
       ),

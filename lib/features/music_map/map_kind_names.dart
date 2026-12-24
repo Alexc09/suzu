@@ -76,18 +76,31 @@ const _unclearStyles = {
   'Vocal',
 };
 
-/// The neighbourhood's name on screen: the style or genre in the words of the rest of the app. No two
-/// neighbourhoods have the same one.
+/// The name of a neighbourhood on the map: a style in the words of the rest of the app, a genre in the
+/// map's own plain words. No two neighbourhoods have the same one.
 String mapKindName(AppLocalizations l10n, MapKind kind) {
-  if (kind == MapKind.other) return l10n.mapKindOther;
-  if (!kind.isStyle) return kind.tag;
+  if (!kind.isStyle) return _genreName(l10n, kind);
   final style = shortStyleName(kind.tag);
   return switch (kind.tag) {
     'Classical---Contemporary' => l10n.mapKindContemporaryClassical,
     'Classical---Modern' => l10n.mapKindModernClassical,
     'Classical---Romantic' => l10n.mapKindRomanticClassical,
     _ when style == kind.genre => l10n.mapKindStyleNamedAsGenre(style),
-    _ when _unclearStyles.contains(style) => l10n.mapKindStyleOfGenre(style, kind.genre),
+    _ when _unclearStyles.contains(style) => l10n.mapKindStyleOfGenre(
+      style,
+      _genreName(l10n, kind.base),
+    ),
     _ => style,
   };
 }
+
+String _genreName(AppLocalizations l10n, MapKind genre) => switch (genre.tag) {
+  'Brass & Military' => l10n.mapKindBrass,
+  "Children's" => l10n.mapKindChildren,
+  'Folk, World, & Country' => l10n.mapKindFolk,
+  'Funk / Soul' => l10n.mapKindFunk,
+  'Hip Hop' => l10n.mapKindHipHop,
+  'Stage & Screen' => l10n.mapKindStage,
+  _ when genre == MapKind.other => l10n.mapKindOther,
+  _ => genre.tag,
+};

@@ -10,6 +10,7 @@ import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/features/music_map/layout/town_tuning.dart';
 import 'package:music_player/features/music_map/map_kind_names.dart';
+import 'package:music_player/features/music_map/town/town_height.dart';
 import 'package:music_player/features/music_map/town/town_painter.dart';
 import 'package:music_player/features/music_map/town/town_scene.dart';
 import 'package:music_player/features/music_map/town/town_signs.dart';
@@ -34,7 +35,7 @@ final _everyKind = [
 
 /// Full towns: neighbourhoods from everywhere, and all genres with the styles of one, whose homes are
 /// close together.
-Iterable<MusicMap> _fullTowns({List<int> songs = _fullTown}) sync* {
+Iterable<MusicMap> _fullTowns() sync* {
   final random = Random(16);
   for (var round = 0; round < 100; round++) {
     final mixed = [..._everyKind]..shuffle(random);
@@ -45,7 +46,7 @@ Iterable<MusicMap> _fullTowns({List<int> songs = _fullTown}) sync* {
             ..._everyKind.where((kind) => !kind.isStyle),
             ...mixed.where((kind) => kind.isStyle && kind.base == genre),
           ];
-    final counts = [...songs]..shuffle(random);
+    final counts = [..._fullTown]..shuffle(random);
     yield MusicMap(
       songIdsByKind: {
         for (final (i, count) in counts.indexed)
@@ -143,14 +144,13 @@ void main() {
     }
   });
 
-  // In a lower town they can pass its top: rarely at 480, nearly always at 280.
-  test('the signs of a town with 16 places keep apart and inside a town 560 high', () {
-    final songs = _fullTown.sublist(0, 16);
+  test('the signs of a full town keep apart and inside, also at the top', () {
     final styles = AppTextStyles.standard();
-    for (final box in const [Size(320, 560), Size(360, 560)]) {
-      for (final map in _fullTowns(songs: songs)) {
+    for (final box in const [Size(320, 800), Size(360, 720)]) {
+      for (final map in _fullTowns()) {
+        final scene = TownScene.of(map, box);
         final signs = layoutTownSigns(
-          scene: TownScene.of(map, box),
+          scene: scene,
           texts: [
             for (final kind in biggestFirst(map))
               (
@@ -166,7 +166,7 @@ void main() {
           textScaler: TextScaler.noScaling,
         );
         final reason = '$box: ${map.songIdsByKind.keys}';
-        expect(signs, hasLength(songs.length), reason: reason);
+        expect(signs, hasLength(_fullTown.length), reason: reason);
         for (final (i, sign) in signs.indexed) {
           expect(sign.showsSongs, isTrue, reason: reason);
           expect(
@@ -179,9 +179,104 @@ void main() {
             isFalse,
             reason: reason,
           );
+          final houses = scene.neighbourhoods.firstWhere((n) => n.kind == sign.kind).houses;
+          if (houses.length <= 2) {
+            expect(houses.any((house) => house.box.overlaps(sign.board)), isFalse, reason: reason);
+          }
         }
       }
     }
+  });
+
+  test('at its least height a town has room for all signs with their counts', () {
+    final styles = AppTextStyles.standard();
+    for (final places in const [5, 12, 16, 19, 24]) {
+      for (final (width, scale) in const [(320.0, 1.0), (360.0, 1.0), (411.0, 1.0), (360.0, 1.3)]) {
+        final box = Size(
+          width,
+          leastTownHeight(places: places, width: width, growth: signGrowth(scale)),
+        );
+        var crowded = 0;
+        for (final full in _fullTowns()) {
+          final map = MusicMap(
+            songIdsByKind: Map.fromEntries(full.songIdsByKind.entries.take(places)),
+            notYetSongIds: const [],
+            mixSongIds: const [],
+          );
+          final signs = layoutTownSigns(
+            scene: TownScene.of(map, box),
+            texts: [
+              for (final kind in biggestFirst(map))
+                (
+                  kind: kind,
+                  name: mapKindName(AppLocalizationsEn(), kind),
+                  songs: AppLocalizationsEn().mapSongs(map.songIdsOf(kind).length),
+                ),
+            ],
+            width: box.width,
+            height: box.height,
+            nameStyle: styles.mapSignName,
+            songsStyle: styles.mapSignSongs,
+            textScaler: TextScaler.linear(scale),
+          );
+          if (signs.any((sign) => !sign.showsSongs)) crowded++;
+        }
+        expect(crowded, lessThanOrEqualTo(1), reason: '$places places in $box');
+      }
+    }
+  });
+
+  test('in a town that is too low for all signs, none leaves it', () {
+    const box = Size(360, 280);
+    final styles = AppTextStyles.standard();
+    for (final map in _fullTowns()) {
+      final signs = layoutTownSigns(
+        scene: TownScene.of(map, box),
+        texts: [
+          for (final kind in biggestFirst(map))
+            (kind: kind, name: mapKindName(AppLocalizationsEn(), kind), songs: '15 songs'),
+        ],
+        width: box.width,
+        height: box.height,
+        nameStyle: styles.mapSignName,
+        songsStyle: styles.mapSignSongs,
+        textScaler: TextScaler.noScaling,
+      );
+      for (final sign in signs) {
+        expect((Offset.zero & box).expandToInclude(sign.board), Offset.zero & box);
+      }
+    }
+  });
+
+  test('a name on two lines makes its sign only as wide as the longer line', () {
+    final styles = AppTextStyles.standard();
+    const box = Size(360, 400);
+    const kind = MapKind('Folk, World, & Country');
+    double widthOf(String name) => layoutTownSigns(
+      scene: TownScene.of(
+        MusicMap(
+          songIdsByKind: {
+            kind: const [1, 2, 3],
+          },
+          notYetSongIds: const [],
+          mixSongIds: const [],
+        ),
+        box,
+      ),
+      texts: [(kind: kind, name: name, songs: '9 songs')],
+      width: box.width,
+      height: box.height,
+      nameStyle: styles.mapSignName,
+      songsStyle: styles.mapSignSongs,
+      textScaler: TextScaler.noScaling,
+    ).single.board.width;
+    expect(widthOf('Folk, world and country'), widthOf('Folk, world and'));
+  });
+
+  test('the words on a sign are at least 12 px', () {
+    final styles = AppTextStyles.standard();
+    expect(styles.mapSignName.fontSize, greaterThanOrEqualTo(12));
+    expect(styles.mapSignSongs.fontSize, greaterThanOrEqualTo(12));
   });
 
   test('a part and its sign are painted in the colours of its kind', () {
@@ -192,7 +287,7 @@ void main() {
       MapKind('Rock---Heavy Metal'),
       MapKind('Rock---Rock & Roll'),
     ]) {
-      final own = colors.ofGenre(part.genre);
+      final own = colors.ofGenre(part.genre, shade: 1);
       final scene = TownScene.of(
         MusicMap(
           songIdsByKind: {

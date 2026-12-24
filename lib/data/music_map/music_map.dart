@@ -29,8 +29,8 @@ class MusicMap {
 
   int get onMapCount => songIdsByKind.values.fold(0, (sum, songIds) => sum + songIds.length);
 
-  /// The "636" of "208 of 636 songs are on the map so far": every song but the long
-  /// mixes and those that could not be analysed.
+  /// The "636" of "208 of 636 songs are on the map so far": every song but the
+  /// long mixes and those that could not be analysed.
   int get mappableCount => onMapCount + notYetSongIds.length;
 
   List<int> songIdsOf(MapKind kind) => songIdsByKind[kind] ?? const [];
@@ -62,8 +62,8 @@ class MusicMap {
 
 /// Builds the map of the present songs [songIds]. [facts] and [longMixIds] may be from a moment
 /// earlier or later: a song they know but [songIds] does not is left out, so the four counts always
-/// add up. For an analysed song its facts say whether it is a mix, and it did
-/// not fail, whatever [failedSongIds] say.
+/// add up. For an analysed song its facts say whether it is a mix, and it did not fail, whatever
+/// [failedSongIds] say.
 ///
 /// Each song is in the neighbourhood of its best style when that is one of the [shownParts], else in
 /// the one of its genre. Null [shownParts] are all styles.

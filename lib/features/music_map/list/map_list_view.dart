@@ -14,13 +14,15 @@ import '../../../data/music_map/music_map.dart';
 import '../../../data/queries/library_song.dart';
 import '../../../shared/song_lists/library_song_row.dart';
 import '../../../shared/song_lists/library_songs.dart';
+import '../map_kind_look.dart';
 import 'map_list_parts.dart';
 import 'map_list_place.dart';
 import 'map_list_sections.dart';
 
 /// The music map as a list: a section per neighbourhood, biggest first, then the songs that are not
-/// on the map yet, then those that could not be analysed, then a line about the long mixes. It is the whole body of a page: it scrolls by
-/// itself and keeps clear of the bars given by `MediaQuery`'s padding.
+/// on the map yet, then those that could not be analysed, then a line about the long mixes. It is the
+/// whole body of a page: it scrolls by itself and keeps clear of the bars given by `MediaQuery`'s
+/// padding.
 class MapListView extends ConsumerStatefulWidget {
   const MapListView({
     super.key,
@@ -185,6 +187,7 @@ class _MapListViewState extends ConsumerState<MapListView> {
             return MapListHeading(
               place: place,
               songCount: allIds.length,
+              shade: mapKindShades(widget.map.songIdsByKind.keys)[kind] ?? 0,
               hasStylesApart: kind != null && widget.map.hasStylesOf(kind),
               onPlay: kind == null ? null : () => widget.onPlayKind(kind, allIds),
             );

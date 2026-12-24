@@ -76,7 +76,7 @@ void main() {
     expect(find.descendant(of: _inside, matching: find.text(name)), findsOneWidget);
     expect(find.descendant(of: find.byType(MapInsideBar), matching: find.text(name)), findsOne);
     expect(
-      find.text('${mapL10n.mapSongs(madeUpCounts[0])} · All your Classical songs'),
+      find.text('${mapL10n.mapSongs(madeUpCounts[0])} · All your songs of this kind'),
       findsOneWidget,
     );
     expect(find.text(mapL10n.mapTapHint).hitTestable(), findsNothing);

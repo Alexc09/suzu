@@ -198,8 +198,8 @@ void main() {
       const MapListNotYet(), 400, 401, 402, 403, 'button',
       'mixes',
     ]);
-    expect(find.text('30 songs · All your Latin songs'), findsOneWidget);
-    expect(find.text('2 songs · All your Classical songs'), findsOneWidget);
+    expect(find.text('30 songs · All your songs of this kind'), findsOneWidget);
+    expect(find.text('2 songs · All your songs of this kind'), findsOneWidget);
     expect(find.text('Show all 30 songs'), findsOneWidget);
     expect(find.text('Show all 7 songs'), findsOneWidget);
     expect(find.textContaining('(3)'), findsOneWidget);
@@ -208,6 +208,16 @@ void main() {
   testWidgets('everything analysed, no mixes: only neighbourhoods', (tester) async {
     await pumpList(tester, _map({MapKind('Rock'): _ids(1, 4)}));
     expect(await readAll(tester), [const MapListKind(MapKind('Rock')), 1, 2, 3, 4]);
+  });
+
+  testWidgets('the dots of two styles of a genre have two shades', (tester) async {
+    const styles = [MapKind('Pop---J-pop'), MapKind('Pop---K-pop')];
+    await pumpList(tester, _map({styles.first: _ids(1, 4), styles.last: _ids(5, 9)}));
+    final headings = tester.widgetList<MapListHeading>(find.byType(MapListHeading));
+    expect(
+      {for (final h in headings) h.place: h.shade},
+      {MapListKind(styles.first): 1, MapListKind(styles.last): 2},
+    );
   });
 
   testWidgets('"Show all" opens in place, "Show fewer" goes back to the heading', (tester) async {
@@ -411,7 +421,7 @@ void main() {
     await pumpList(tester, _small);
     expect(
       tester.getSemantics(find.text('Latin')),
-      isSemantics(isHeader: true, label: 'Latin\n30 songs · All your Latin songs'),
+      isSemantics(isHeader: true, label: 'Latin\n30 songs · All your songs of this kind'),
     );
     expect(find.bySemanticsLabel('Show all 30 songs, Latin'), findsOneWidget);
     expect(find.bySemanticsLabel('Show all 30 songs'), findsNothing);

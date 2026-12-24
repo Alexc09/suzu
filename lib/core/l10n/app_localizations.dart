@@ -14732,28 +14732,64 @@ abstract class AppLocalizations {
   /// **'{style} (style)'**
   String mapKindStyleNamedAsGenre(String style);
 
-  /// Music map: what the neighbourhood of a style holds, after its number of songs.
+  /// Music map: name of the neighbourhood of the genre Brass & Military.
   ///
   /// In en, this message translates to:
-  /// **'Songs with the style {style}'**
-  String mapKindLineStyle(String style);
+  /// **'Brass and marches'**
+  String get mapKindBrass;
+
+  /// Music map: name of the neighbourhood of the genre Children's.
+  ///
+  /// In en, this message translates to:
+  /// **'Children\'s music'**
+  String get mapKindChildren;
+
+  /// Music map: name of the neighbourhood of the genre Folk, World, & Country.
+  ///
+  /// In en, this message translates to:
+  /// **'Folk, world and country'**
+  String get mapKindFolk;
+
+  /// Music map: name of the neighbourhood of the genre Funk / Soul.
+  ///
+  /// In en, this message translates to:
+  /// **'Funk and soul'**
+  String get mapKindFunk;
+
+  /// Music map: name of the neighbourhood of the genre Hip Hop.
+  ///
+  /// In en, this message translates to:
+  /// **'Hip hop'**
+  String get mapKindHipHop;
+
+  /// Music map: name of the neighbourhood of the genre Stage & Screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Film, games and stage'**
+  String get mapKindStage;
+
+  /// Music map: under the name of a style's neighbourhood, after its number of songs: the genre of the style.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of {genre}'**
+  String mapKindLineStyle(String genre);
 
   /// Music map: what the neighbourhood of a genre holds, after its number of songs.
   ///
   /// In en, this message translates to:
-  /// **'All your {genre} songs'**
-  String mapKindLineGenre(String genre);
+  /// **'All your songs of this kind'**
+  String get mapKindLineGenre;
 
   /// Like mapKindLineGenre, when some styles of the genre have a neighbourhood of their own.
   ///
   /// In en, this message translates to:
-  /// **'Your other {genre} songs'**
-  String mapKindLineGenreRest(String genre);
+  /// **'Your other songs of this kind'**
+  String get mapKindLineGenreRest;
 
   /// Music map: what mapKindOther holds, after its number of songs.
   ///
   /// In en, this message translates to:
-  /// **'Songs without a style'**
+  /// **'Songs and sounds without a style'**
   String get mapKindLineOther;
 
   /// Music map as a list: the text above the kinds.

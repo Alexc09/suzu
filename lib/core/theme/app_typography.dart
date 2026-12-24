@@ -146,7 +146,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     searchField: _body(16, 20, FontWeight.w400),
     tempoNumber: _display(32, 32, FontWeight.w700),
     mapSignName: _display(12.5, 15, AppFontWeights.semiBoldPlus),
-    mapSignSongs: _body(11, 13.75, FontWeight.w500),
+    mapSignSongs: _body(12, 15, FontWeight.w500),
     mapInsideSign: _display(13, 16.25, AppFontWeights.semiBoldPlus),
     mapKindTitle: _display(17, 21.25, AppFontWeights.semiBoldPlus),
     mapHint: _display(15, 19.5, FontWeight.w600),
@@ -227,7 +227,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   final TextStyle tempoNumber;
 
   /// A sign in the music map's town ("J-pop" over "127 songs"): Figtree 650, 12.5 / 15 and
-  /// Roboto Flex 500, 11 / 13.75.
+  /// Roboto Flex 500, 12 / 15.
   final TextStyle mapSignName;
   final TextStyle mapSignSongs;
 

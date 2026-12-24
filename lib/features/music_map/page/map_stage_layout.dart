@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import '../town/town_height.dart';
+
 /// The bar's and the note's distance from the sides.
 const _side = 12.0;
 const _noteTop = 10.0;
@@ -20,8 +22,8 @@ const _columnWidth = 320.0;
 enum MapStagePart { grass, town, inside, birds, note, bar, insideBar }
 
 /// Places the parts of the map's page. The town gets the room between the note at the top and the
-/// bar at the bottom, whose heights follow the text size, but at least [minTownHeight]: with less
-/// room the stage grows higher than its own minimum height, and its scroll view scrolls.
+/// bar at the bottom, whose heights follow the text size, but at least [leastTownHeight]: with
+/// less room the stage grows higher than its own minimum height, and its scroll view scrolls.
 ///
 /// An open neighbourhood has a box of its own, with room for its own bar. The town keeps its box
 /// meanwhile, so that it does not change behind it; the stage is as high as [isOpen] needs.
@@ -29,7 +31,8 @@ class MapStageLayout extends SlottedMultiChildRenderObjectWidget<MapStagePart, R
   const MapStageLayout({
     super.key,
     required this.isSideways,
-    required this.minTownHeight,
+    required this.townPlaces,
+    required this.signGrowth,
     required this.bottomPadding,
     required this.isOpen,
     required this.grass,
@@ -42,7 +45,10 @@ class MapStageLayout extends SlottedMultiChildRenderObjectWidget<MapStagePart, R
   });
 
   final bool isSideways;
-  final double minTownHeight;
+
+  /// The neighbourhoods of the town, and how far their signs' text has grown ([leastTownHeight]).
+  final int townPlaces;
+  final double signGrowth;
 
   /// The mini player and the tabs, which lie over the stage.
   final double bottomPadding;
@@ -78,31 +84,46 @@ class MapStageLayout extends SlottedMultiChildRenderObjectWidget<MapStagePart, R
   @override
   SlottedContainerRenderObjectMixin<MapStagePart, RenderBox> createRenderObject(
     BuildContext context,
-  ) => RenderMapStage(isSideways, minTownHeight, bottomPadding, isOpen);
+  ) => RenderMapStage(isSideways, townPlaces, signGrowth, bottomPadding, isOpen);
 
   @override
   void updateRenderObject(BuildContext context, RenderMapStage renderObject) =>
-      renderObject.update(isSideways, minTownHeight, bottomPadding, isOpen);
+      renderObject.update(isSideways, townPlaces, signGrowth, bottomPadding, isOpen);
 }
 
 class RenderMapStage extends RenderBox
     with SlottedContainerRenderObjectMixin<MapStagePart, RenderBox> {
-  RenderMapStage(this._isSideways, this._minTownHeight, this._bottomPadding, this._isOpen);
+  RenderMapStage(
+    this._isSideways,
+    this._townPlaces,
+    this._signGrowth,
+    this._bottomPadding,
+    this._isOpen,
+  );
 
   bool _isSideways;
-  double _minTownHeight;
+  int _townPlaces;
+  double _signGrowth;
   double _bottomPadding;
   bool _isOpen;
 
-  void update(bool isSideways, double minTownHeight, double bottomPadding, bool isOpen) {
+  void update(
+    bool isSideways,
+    int townPlaces,
+    double signGrowth,
+    double bottomPadding,
+    bool isOpen,
+  ) {
     if (isSideways == _isSideways &&
-        minTownHeight == _minTownHeight &&
+        townPlaces == _townPlaces &&
+        signGrowth == _signGrowth &&
         bottomPadding == _bottomPadding &&
         isOpen == _isOpen) {
       return;
     }
     _isSideways = isSideways;
-    _minTownHeight = minTownHeight;
+    _townPlaces = townPlaces;
+    _signGrowth = signGrowth;
     _bottomPadding = bottomPadding;
     _isOpen = isOpen;
     markNeedsLayout();
@@ -125,8 +146,11 @@ class RenderMapStage extends RenderBox
     final noteBottom = note == null ? null : _noteTop + note.size.height;
     if (note != null) _place(note, Offset(cardLeft, _noteTop));
 
-    /// Places [bar] and gives the box beside or over it, and the height the stage needs for both.
-    ({Rect box, double height}) placeOver(RenderBox bar) {
+    final townWidth = _isSideways ? cardLeft - _side : width;
+
+    /// Places [bar] and gives the box beside or over it, at least [leastHeight] high, and the height
+    /// the stage needs for both.
+    ({Rect box, double height}) placeOver(RenderBox bar, double leastHeight) {
       bar.layout(card, parentUsesSize: true);
       if (_isSideways) {
         final barTop = noteBottom == null ? _noteTop : noteBottom + _townUnderNote;
@@ -134,18 +158,15 @@ class RenderMapStage extends RenderBox
         final underTown = _bottomPadding + _townAboveBar;
         final height = [
           constraints.minHeight,
-          _townTop + _minTownHeight + underTown,
+          _townTop + leastHeight + underTown,
           barTop + bar.size.height + _barBottom + _bottomPadding,
         ].reduce(math.max);
-        return (
-          box: Rect.fromLTRB(0, _townTop, cardLeft - _side, height - underTown),
-          height: height,
-        );
+        return (box: Rect.fromLTRB(0, _townTop, townWidth, height - underTown), height: height);
       }
       final top = noteBottom == null ? _townTop : noteBottom + _townUnderNote;
       final barRoom = bar.size.height + _barBottom + _bottomPadding;
       final underTown = math.max(barRoom, _smallestBarRoom) + _townAboveBar;
-      final height = math.max(constraints.minHeight, top + _minTownHeight + underTown);
+      final height = math.max(constraints.minHeight, top + leastHeight + underTown);
       _place(bar, Offset(cardLeft, height - barRoom));
       return (box: Rect.fromLTRB(0, top, width, height - underTown), height: height);
     }
@@ -155,11 +176,14 @@ class RenderMapStage extends RenderBox
       _place(part, box.topLeft);
     }
 
-    final town = placeOver(childForSlot(MapStagePart.bar)!);
+    final town = placeOver(
+      childForSlot(MapStagePart.bar)!,
+      leastTownHeight(places: _townPlaces, width: townWidth, growth: _signGrowth),
+    );
     fill(childForSlot(MapStagePart.town)!, town.box);
     var height = town.height;
     if (childForSlot(MapStagePart.insideBar) case final insideBar?) {
-      final inside = placeOver(insideBar);
+      final inside = placeOver(insideBar, leastStageHeight(_signGrowth));
       fill(childForSlot(MapStagePart.inside)!, inside.box);
       if (_isOpen) height = inside.height;
     }
