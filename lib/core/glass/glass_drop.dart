@@ -24,7 +24,9 @@ Rect glassDropOnItsWay(Rect from, Rect to, double share) {
       .sqrt(calmWidth / width)
       .clamp(GlassDropMotion.minHeightShare, GlassDropMotion.maxHeightShare);
   final height = to.height * heightShare;
-  return Rect.fromLTWH(left, to.center.dy - height / 2, width, height);
+  // Between words that stand one under the other it goes down or up instead.
+  final middle = from.center.dy + (to.center.dy - from.center.dy) * front;
+  return Rect.fromLTWH(left, middle - height / 2, width, height);
 }
 
 /// Which drop: they differ in colour only.

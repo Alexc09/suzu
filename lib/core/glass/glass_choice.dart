@@ -29,7 +29,7 @@ abstract final class GlassChoiceWell {
   }
 }
 
-/// The row of 2 to 4 words where one is picked ("Off · Short · Long"). The drop slides under the
+/// The 2 to 4 words in a row, or stacked, where one is picked ("Off · Short · Long"). The drop slides under the
 /// words, so it never needs a lens.
 class GlassChoice<T> extends StatefulWidget {
   const GlassChoice({
@@ -38,6 +38,7 @@ class GlassChoice<T> extends StatefulWidget {
     required this.picked,
     required this.onPicked,
     this.fillsWidth = true,
+    this.isStacked = false,
     this.semanticLabel,
     this.detailOf,
     this.spokenOf,
@@ -55,6 +56,10 @@ class GlassChoice<T> extends StatefulWidget {
 
   /// True: equal parts of the full width (sheets). False: only as wide as the words (settings rows).
   final bool fillsWidth;
+
+  /// The words stand one under the other, each as wide as the whole choice (large text). Only with
+  /// [fillsWidth].
+  final bool isStacked;
 
   /// What the whole row is about, for the screen reader ("Open the app on").
   final String? semanticLabel;
@@ -95,20 +100,29 @@ class _GlassChoiceState<T> extends State<GlassChoice<T>> {
       curve: AppMotion.bouncy.curve,
       builder: (context, growth, words) =>
           GlassDropField(kind: GlassDropKind.choice, growth: growth, child: words!),
-      child: IntrinsicHeight(
-        child: Row(
-          mainAxisSize: widget.fillsWidth ? MainAxisSize.max : MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (value, word) in widget.options)
-              Flexible(
-                flex: widget.fillsWidth ? 1 : _looseShare(word),
-                fit: widget.fillsWidth ? FlexFit.tight : FlexFit.loose,
-                child: _word(controls, value, word, touchMargin),
+      child: widget.isStacked
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (value, word) in widget.options)
+                  _word(controls, value, word, touchMargin),
+              ],
+            )
+          : IntrinsicHeight(
+              child: Row(
+                mainAxisSize: widget.fillsWidth ? MainAxisSize.max : MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (value, word) in widget.options)
+                    Flexible(
+                      flex: widget.fillsWidth ? 1 : _looseShare(word),
+                      fit: widget.fillsWidth ? FlexFit.tight : FlexFit.loose,
+                      child: _word(controls, value, word, touchMargin),
+                    ),
+                ],
               ),
-          ],
-        ),
-      ),
+            ),
     );
     return Semantics(
       container: widget.semanticLabel != null,

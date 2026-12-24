@@ -13,6 +13,7 @@ import 'package:music_player/features/sound/effects/effects_sheet.dart';
 import 'package:music_player/features/sound/effects/quiet_button.dart';
 import 'package:music_player/platform/fake_effects_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
+import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -101,6 +102,66 @@ void main() {
           reason: heading,
         );
       }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 6));
+    });
+  }
+
+  for (final (scale, isStacked) in [(1.29, false), (1.3, true), (2.0, true)]) {
+    testWidgets('Reverb’s kinds at text x$scale on a 320 dp phone: '
+        '${isStacked ? 'one under the other, no word broken' : 'side by side'}', (tester) async {
+      final service = FakeEffectsService();
+      final sound = FakeSoundService();
+      final container = ProviderContainer(
+        overrides: [
+          sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore()),
+          effectsServiceProvider.overrideWithValue(service),
+          soundServiceProvider.overrideWithValue(sound),
+        ],
+      );
+      addTearDown(() {
+        container.dispose();
+        service.dispose();
+        sound.dispose();
+      });
+      usePhoneWindow(tester, size: const Size(320, 700));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: themedApp(
+            Builder(
+              builder: (context) =>
+                  TextButton(onPressed: () => showEffectsSheet(context), child: const Text('open')),
+            ),
+            textScale: scale,
+            disableAnimations: true,
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      Finder touchArea(String kind) =>
+          find.ancestor(of: find.text(kind), matching: find.byType(InkWell)).first;
+      await tester.ensureVisible(find.text('Hall', skipOffstage: false));
+      await tester.pumpAndSettle();
+      final areas = [
+        for (final kind in ['Small room', 'Stage', 'Hall']) tester.getRect(touchArea(kind)),
+      ];
+      for (final (i, area) in areas.indexed) {
+        expect(area.height, greaterThanOrEqualTo(48));
+        if (i == 0) continue;
+        expect(area.top, isStacked ? areas[i - 1].bottom : areas[i - 1].top);
+      }
+      if (isStacked) {
+        final words = tester.renderObject<RenderParagraph>(find.text('Small room'));
+        expect(words.size.width, greaterThanOrEqualTo(words.getMaxIntrinsicWidth(double.infinity)));
+      }
+      await tester.tap(touchArea('Hall'));
+      await tester.pumpAndSettle();
+      expect(container.read(effectsProvider).effects.room, ReverbRoom.hall);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 6));
     });

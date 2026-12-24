@@ -229,9 +229,14 @@ class _ReverbRooms extends ConsumerWidget {
   static const EdgeInsets _margin = EdgeInsets.fromLTRB(8, 0, 8, 6);
   static const double _offOpacity = 0.7;
 
+  /// From this text size in percent the rooms stand one under the other, so that no word breaks.
+  static const int _stackedFromPercent = 130;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Rounded: the phone's 1.3 arrives as 1.2999999.
+    final textPercent = (MediaQuery.textScalerOf(context).scale(1) * 100).round();
     return Padding(
       padding: _margin,
       child: Opacity(
@@ -251,6 +256,7 @@ class _ReverbRooms extends ConsumerWidget {
             ),
             GlassChoice<ReverbRoom>(
               semanticLabel: l10n.effectsRoomLabel,
+              isStacked: textPercent >= _stackedFromPercent,
               options: [
                 (ReverbRoom.smallRoom, l10n.effectsSmallRoom),
                 (ReverbRoom.stage, l10n.effectsStage),
