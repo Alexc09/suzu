@@ -170,15 +170,15 @@ void main() {
     );
   });
 
-  test('the app shows no way in until the service is there', () {
+  test('the way in is there, but not where the service is missing', () {
     final now = ProviderContainer(overrides: songFileOverrides());
     addTearDown(now.dispose);
-    expect(now.read(openSongFileProvider), isNull);
-    final later = ProviderContainer(
-      overrides: [...songFileOverrides(), isSongFileServiceReadyProvider.overrideWithValue(true)],
+    expect(now.read(openSongFileProvider), isNotNull);
+    final without = ProviderContainer(
+      overrides: [...songFileOverrides(), isSongFileServiceReadyProvider.overrideWithValue(false)],
     );
-    addTearDown(later.dispose);
-    expect(later.read(openSongFileProvider), isNotNull);
+    addTearDown(without.dispose);
+    expect(without.read(openSongFileProvider), isNull);
   });
 
   for (final (name, size, brightness, scale) in [

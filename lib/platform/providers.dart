@@ -139,8 +139,8 @@ final songZipServiceProvider = Provider<SongZipService>((ref) => PigeonSongZipSe
 final songFileServiceProvider = Provider<SongFileService>((ref) => PigeonSongFileService());
 
 /// Whether the phone's side of [songFileServiceProvider] is there. The one switch for "Save as a song
-/// file": while it is false, no way in shows. Set it to true together with the service.
-final isSongFileServiceReadyProvider = Provider<bool>((ref) => false);
+/// file": where it is false, no way in shows.
+final isSongFileServiceReadyProvider = Provider<bool>((ref) => true);
 
 final screenAwakeServiceProvider = Provider<ScreenAwakeService>(
   (ref) => const WakelockScreenAwakeService(),
