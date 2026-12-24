@@ -148,14 +148,16 @@ abstract interface class SongFileService {
   Future<void> cancel();
 
   /// The save that is running, also one from before the app was opened again; else null. One that
-  /// ended while the app was closed is sent to [statuses] first, once.
+  /// has ended is sent to [statuses] first: once after each opening of the app, until [closed]. Not
+  /// a cancelled one.
   Future<SongFileStatus?> status();
 
   /// Every step of a save, and how it ended.
   Stream<SongFileStatus> get statuses;
 
-  /// The user has seen how a save ended and is done with it: forgets the finished file that is kept
-  /// for another try. Does nothing while a save runs.
+  /// The user has seen how the last save ended and is done with it: it is not told again at the next
+  /// opening, and the finished file that is kept for another try is forgotten. Does nothing while a
+  /// save runs.
   Future<void> closed();
 
   /// The name of a file that the app's end cut off, once. Its half file is deleted.

@@ -26,17 +26,21 @@ final songFileEndMessagesProvider = Provider<void>((ref) {
   final messages = _SongFileEndMessages(ref);
   final statuses = files.statuses.listen(
     (status) {
+      messages.newest = status.isRunning ? null : status;
       if (status.isRunning || ends.isShownInSheet(status.songId)) return;
       unawaited(messages.tell(SongFileEnd(status)));
     },
     onError: (Object error, StackTrace stack) =>
         debugPrint('Song file status failed: $error\n$stack'),
   );
-  final handedOver = ends.handedOver.listen((end) => unawaited(messages.tell(end)));
+  final handedOver = ends.handedOver.listen((end) {
+    messages.newest = end.status;
+    unawaited(messages.tell(end));
+  });
   final lifecycle = AppLifecycleListener(onResume: messages.showWaiting);
   ref.onDispose(statuses.cancel);
   ref.onDispose(handedOver.cancel);
-  // A save that ended while the app was closed is told once this asks.
+  // An end that nobody has seen, from before the app was opened, is told once this asks.
   unawaited(_ask(files));
   ref.onDispose(lifecycle.dispose);
 });
@@ -55,6 +59,10 @@ class _SongFileEndMessages {
   final Ref _ref;
   SheetMessage? _overSheet;
 
+  /// The newest end, also one that a sheet says; null while a save runs. The phone's side keeps only
+  /// that one, so the message of an older one must not let go of it.
+  SongFileStatus? newest;
+
   /// Shows the message that came while Suzu was not in front; the newest one, if several did.
   VoidCallback? _waiting;
 
@@ -64,13 +72,12 @@ class _SongFileEndMessages {
     final status = end.status;
     if (status.isSaved) return _tellSaved(end);
     final l10n = _l10n;
-    if (status.problem == null) {
-      if (l10n != null) _show(l10n.songFileStopped(status.fileName));
-      return;
-    }
-    if (l10n == null) return _letGo();
+    // Not said, so not let go: told again at the next opening.
+    if (l10n == null) return;
+    if (status.problem == null) return _show(status, l10n.songFileStopped(status.fileName));
     var isTriedAgain = false;
     _show(
+      status,
       l10n.songFileFailedMessage(status.fileName),
       action: (
         label: l10n.songFileTryAgain,
@@ -81,7 +88,7 @@ class _SongFileEndMessages {
       ),
       // Try again needs the finished file; the sheet lets go of it then.
       onClosed: () {
-        if (!isTriedAgain) unawaited(_letGo());
+        if (!isTriedAgain) _letGo(status);
       },
     );
   }
@@ -94,10 +101,12 @@ class _SongFileEndMessages {
     if (l10n == null) return;
     if (!isInLibrary) {
       return _show(
+        status,
         l10n.songFileSavedOutsideMessage(status.fileName, songFileFolderLabel(status.folder)),
       );
     }
     _show(
+      status,
       l10n.songFileSavedMessage(status.fileName),
       // As in the sheet: only a file that Android knows can be played.
       action: status.savedMediaStoreId == null
@@ -152,7 +161,12 @@ class _SongFileEndMessages {
     );
   }
 
-  Future<void> _letGo() async {
+  /// The user has seen how the save ended.
+  void _letGo(SongFileStatus end) {
+    if (_ref.mounted && identical(end, newest)) unawaited(_tellClosed());
+  }
+
+  Future<void> _tellClosed() async {
     try {
       await _ref.read(songFileServiceProvider).closed();
     } catch (error, stack) {
@@ -165,18 +179,21 @@ class _SongFileEndMessages {
     final context => AppLocalizations.of(context),
   };
 
-  /// Now, or when Suzu is in front again. A message that a newer one replaces before it was seen
-  /// never calls its [onClosed]: the finished file that is kept belongs to the newer save.
+  /// Now, or when Suzu is in front again. [end] is let go once the message shows, or by [onClosed].
   void _show(
+    SongFileStatus end,
     String message, {
     ({String label, VoidCallback onPressed})? action,
     VoidCallback? onClosed,
   }) {
-    void show() => _showNow(message, action: action, onClosed: onClosed);
-    // Null until the phone has said anything: the app has just been opened.
-    final state = WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
-    if (state == AppLifecycleState.resumed) return show();
-    _waiting = show;
+    void show() {
+      _showNow(message, action: action, onClosed: onClosed);
+      if (onClosed == null) _letGo(end);
+    }
+
+    if (isAppInFront) return show();
+    // One whose file the library looked for longer than the next save took is not the newest.
+    if (_waiting == null || identical(end, newest)) _waiting = show;
   }
 
   void showWaiting() {

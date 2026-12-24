@@ -157,6 +157,16 @@ class _App {
   void _passThrough(List<AppLifecycleState> states) =>
       states.forEach(tester.binding.handleAppLifecycleStateChanged);
 
+  /// Suzu was swiped away and is opened again, while the music kept its process alive.
+  Future<void> openAgain() async {
+    files.openAgain();
+    container
+      ..invalidate(songFileEndMessagesProvider)
+      ..read(songFileEndMessagesProvider);
+    comeBack();
+    await settle();
+  }
+
   /// Saves from the sheet, then closes it.
   Future<void> saveAndClose() async {
     await open();
@@ -179,13 +189,15 @@ void main() {
     tester,
   ) async {
     final app = _App(tester);
-    app.files.endedWhileClosed = const SongFileStatus(
-      songId: 1,
-      fileName: _file,
-      percent: 100,
-      isRunning: false,
-      savedMediaStoreId: 900,
-      savedBytes: 9000000,
+    app.files.endWhileClosed(
+      const SongFileStatus(
+        songId: 1,
+        fileName: _file,
+        percent: 100,
+        isRunning: false,
+        savedMediaStoreId: 900,
+        savedBytes: 9000000,
+      ),
     );
     await app.start();
     await app.settle();
@@ -260,10 +272,12 @@ void main() {
       await app.settle();
       await app.tap('Close');
       expect(find.byType(SnackBar), findsNothing);
+      expect(app.files.closedCount, 0);
       app.holdSearch!.complete();
       await app.settle();
       expect(find.text(_savedMessage), findsOneWidget);
       expect(app.events, ['search']);
+      expect(app.files.closedCount, 1);
     });
 
     testWidgets('the app, when it ends while the sheet slides away', (tester) async {
@@ -403,6 +417,7 @@ void main() {
         await beAway(app);
         // The library does not wait.
         expect(app.events, ['search']);
+        expect(app.files.closedCount, 0);
         app.comeBack(isStillSeen: isStillSeen);
         await app.settle();
         expect(find.text(_savedMessage), findsOneWidget);
@@ -452,10 +467,69 @@ void main() {
         expect(find.text(_stoppedMessage), findsOneWidget);
         await tester.pumpAndSettle(const Duration(seconds: 5));
         expect(find.byType(SnackBar), findsNothing);
-        expect(app.files.closedCount, 0);
+        expect(app.files.closedCount, 1);
       });
     });
   }
+
+  group('swiped away before the end was seen:', () {
+    testWidgets('saved: told at the next opening, and then no more', (tester) async {
+      final app = await startApp(tester);
+      await app.saveAndClose();
+      app.leave();
+      app.files.finish();
+      await app.settle();
+      await app.openAgain();
+      expect(find.text(_savedMessage), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      app.leave();
+      await app.openAgain();
+      expect(find.text(_savedMessage), findsNothing);
+    });
+
+    testWidgets('failed: told at the next opening, with the finished file', (tester) async {
+      final app = await startApp(tester);
+      await app.saveAndClose();
+      app.leave();
+      app.files.fail(SongFileProblem.writeFailed);
+      await app.settle();
+      await app.openAgain();
+      expect(find.text(_failedMessage), findsOneWidget);
+      expect(app.files.keptEnd, isNotNull);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      expect(app.files.keptEnd, isNull);
+    });
+
+    testWidgets('saved in the open sheet: seen only once Suzu is in front', (tester) async {
+      final app = await startApp(tester);
+      await app.open();
+      await app.tap('Save');
+      app.leave();
+      app.files.finish();
+      await app.settle();
+      expect(app.files.keptEnd, isNotNull);
+      app.comeBack();
+      await app.settle();
+      expect(find.text(_savedInSheet), findsOneWidget);
+      expect(app.files.keptEnd, isNull);
+    });
+  });
+
+  testWidgets('an older failure message does not let go of a newer finished file', (tester) async {
+    final app = await startApp(tester);
+    await app.saveAndClose();
+    await app.open(1);
+    app.files.fail(SongFileProblem.writeFailed);
+    await app.settle();
+    expect(find.text(_failedMessage), findsOneWidget);
+    await app.tap('Save');
+    expect(find.text(_failedMessage), findsOneWidget);
+    app.files.fail(SongFileProblem.noSpace);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    expect(find.text(_failedMessage), findsNothing);
+    expect(app.files.keptEnd?.songId, app.songIds[1]);
+    expect(app.files.closedCount, 0);
+  });
 
   testWidgets('cancelled in the notification', (tester) async {
     final app = await startApp(tester);

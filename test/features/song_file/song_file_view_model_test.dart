@@ -483,6 +483,22 @@ void main() {
       expect(files.closedCount, 1);
     });
 
+    test('leaves the end of another song’s save alone', () async {
+      final sheet = await open();
+      files.endWhileClosed(
+        const SongFileStatus(
+          songId: 2,
+          fileName: 'Other.mp3',
+          percent: null,
+          isRunning: false,
+          problem: SongFileProblem.writeFailed,
+        ),
+      );
+      await files.status();
+      await sheet.close();
+      expect(files.closedCount, 0);
+    });
+
     test(
       'after cancelling such a save the form works, also when its folder was not read',
       () async {

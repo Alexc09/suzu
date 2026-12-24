@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/sheet_message.dart';
+import 'song_file_ends.dart';
 import 'song_file_form.dart';
 import 'song_file_saving.dart';
 import 'song_file_state.dart';
@@ -51,12 +52,30 @@ class SongFileSheet extends ConsumerStatefulWidget {
 class _SongFileSheetState extends ConsumerState<SongFileSheet> {
   final _message = SheetMessage();
 
+  /// A save that ended while the user was in another app is seen when they come back.
+  late final AppLifecycleListener _lifecycle;
+
   SongFileViewModel get _model => ref.read(songFileViewModelProvider(widget.source).notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _tellSeen);
+  }
 
   void _onPhase(SongFilePhase? before, SongFilePhase now) {
     if (now case SongFileForm(stoppedFile: final stopped?)) {
       _message.show(context, message: AppLocalizations.of(context).songFileStopped(stopped));
     }
+    if (isAppInFront) _tellSeen();
+  }
+
+  void _tellSeen() {
+    final isEndShown = switch (ref.read(songFileViewModelProvider(widget.source)).phase) {
+      SongFileSaved() || SongFileForm(stoppedFile: _?) => true,
+      _ => false,
+    };
+    if (isEndShown) _model.endSeen();
   }
 
   void _close() => Navigator.of(context).pop();
@@ -68,6 +87,7 @@ class _SongFileSheetState extends ConsumerState<SongFileSheet> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _message.hide();
     super.dispose();
   }

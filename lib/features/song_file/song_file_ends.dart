@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../platform/song_file_service.dart';
@@ -16,9 +16,16 @@ class SongFileEnd {
   final Future<void>? search;
 }
 
+/// Whether the user can see a message now. The phone has said nothing yet when the app has just been
+/// opened.
+bool get isAppInFront =>
+    (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) ==
+    AppLifecycleState.resumed;
+
 /// Decides who says how a save ended, so that exactly one does: the sheet that is open for that
 /// song, else the app (`lib/app/wiring/song_file_end_messages.dart`). A sheet that closes before it
-/// could say it hands the end over.
+/// could say it hands the end over. Whoever has said it calls [SongFileService.closed]; until then
+/// the phone's side tells the end again when the app is opened again.
 class SongFileEnds {
   /// The song of each open sheet.
   final Map<Object, int> _sheets = {};

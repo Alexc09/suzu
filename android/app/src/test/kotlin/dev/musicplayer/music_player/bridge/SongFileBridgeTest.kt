@@ -172,7 +172,7 @@ class SongFileBridgeTest {
     }
 
     @Test
-    fun `a screen opened again gets the running save, but no old end`() {
+    fun `a screen opened again gets the running save, and its end until that was seen`() {
         start()
         idle()
         bridge.close()
@@ -185,15 +185,22 @@ class SongFileBridgeTest {
         assertNull(ask { second.getStatus() })
         second.close()
 
-        val late = ArrayList<SongFileStatusData>()
-        open(late)
+        // That screen may have gone before the user saw its message.
+        val third = ArrayList<SongFileStatusData>()
+        val thirdBridge = open(third)
         idle()
+        assertEquals(listOf(false to 100L), third.map { it.isRunning to it.percent })
+        ask { thirdBridge.closed() }
+        thirdBridge.close()
+
+        val late = ArrayList<SongFileStatusData>()
+        ask { open(late).getStatus() }
         assertEquals(emptyList<SongFileStatusData>(), late)
     }
 
     /** The user left with Back, and the save ended without the app's screen. */
     @Test
-    fun `an end that no screen has heard of is told once, when Flutter asks`() {
+    fun `an end that came without a screen is told once, when Flutter asks`() {
         start()
         idle()
         bridge.close()
@@ -210,11 +217,25 @@ class SongFileBridgeTest {
         assertEquals(listOf(false to 100L), next.map { it.isRunning to it.percent })
         ask { second.getStatus() }
         assertEquals(1, next.size)
-        second.close()
+    }
 
-        val late = ArrayList<SongFileStatusData>()
-        ask { open(late).getStatus() }
-        assertEquals(emptyList<SongFileStatusData>(), late)
+    /** Suzu was swiped away before the message showed; the finished copy still waits for Try again. */
+    @Test
+    fun `a failure that was told but not seen is told again, and its finished file is kept`() {
+        kit.work = { _, _ -> SongFileJobsKit.failed(MADE) }
+        start()
+        kit.run()
+        idle()
+        assertEquals(SongFileProblemData.NO_SPACE, told.last().problem)
+        bridge.close()
+
+        val next = ArrayList<SongFileStatusData>()
+        val second = open(next)
+        ask { second.getStatus() }
+        assertEquals(listOf(SongFileProblemData.NO_SPACE), next.map { it.problem })
+        ask { second.start(request("Other")) }
+        kit.run()
+        assertEquals("copy Other.mp3", saves.last())
     }
 
     @Test
