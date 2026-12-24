@@ -13,6 +13,7 @@ import '../../../data/music_map/map_walk.dart';
 import '../map_kind_look.dart';
 import '../map_visit_request.dart';
 import '../music_map_host.dart';
+import '../news/map_news_card.dart';
 import '../town/town_height.dart';
 import '../town/town_painter.dart';
 import '../town/town_life_painter.dart';
@@ -324,7 +325,12 @@ class _MapStageState extends ConsumerState<MapStage>
                       child: MapWalkFoot(
                         card: walkCard,
                         isSideways: isSideways,
-                        bar: MapTownBar(onWalk: hasWalk ? widget.onWalk : null),
+                        bar: MapNewsFoot(
+                          newParts: map.newParts,
+                          isInTown: !isOpen,
+                          isSideways: isSideways,
+                          bar: MapTownBar(onWalk: hasWalk ? widget.onWalk : null),
+                        ),
                       ),
                     ),
                     insideBar: kind == null

@@ -11004,6 +11004,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapWalkCleared => 'Walk cleared';
 
   @override
+  String mapNewsTitle(String names) {
+    return 'New in your town: $names';
+  }
+
+  @override
+  String mapNewsTwo(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String mapNewsThree(String first, String second, String third) {
+    return '$first, $second and $third';
+  }
+
+  @override
+  String mapNewsMore(String first, String second, int count) {
+    return '$first, $second and $count more';
+  }
+
+  @override
+  String mapNewsLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You have enough songs of these styles for neighbourhoods of their own.',
+      one: 'You have enough songs of this style for a neighbourhood of its own.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapNewsOk => 'OK';
+
+  @override
   String get mapShowAsList => 'Show as a list';
 
   @override

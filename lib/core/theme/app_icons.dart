@@ -129,6 +129,10 @@ abstract final class AppIcons {
   static const IconData help = IconData(0xe8fd, fontFamily: fontFamily); // help
   static const IconData hideImage = IconData(0xf022, fontFamily: fontFamily); // hide_image
   static const IconData history = IconData(0xe8b3, fontFamily: fontFamily); // history
+  static const IconData holidayVillage = IconData(
+    0xe58a,
+    fontFamily: fontFamily,
+  ); // holiday_village
   static const IconData home = IconData(0xe9b2, fontFamily: fontFamily); // home
   static const IconData hourglassTop = IconData(0xea5b, fontFamily: fontFamily); // hourglass_top
   static const IconData image = IconData(0xe3f4, fontFamily: fontFamily); // image

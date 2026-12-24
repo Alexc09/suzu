@@ -9,7 +9,10 @@ import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/data/queries/library_song.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/music_map/map_kind_names.dart';
+import 'package:music_player/features/music_map/music_map_host.dart';
 import 'package:music_player/features/music_map/music_map_provider.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
 import 'package:music_player/platform/artwork_cache.dart';
@@ -64,6 +67,7 @@ class VisitedMap {
   final taps = <String>[];
   final _page = GlobalKey<NavigatorState>();
 
+  /// [route] takes the place of a page without a host.
   Future<void> show({
     Size size = const Size(411, 800),
     double textScale = 1,
@@ -71,13 +75,19 @@ class VisitedMap {
     Brightness brightness = Brightness.light,
     bool hasCallbacks = true,
     int? playing,
+    bool isAiOn = true,
+    SettingsStore? settings,
+    MusicMapHost host = const UnwiredMusicMapHost(),
+    Route<void>? route,
   }) async {
     turn(size);
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
         overrides: [
-          aiEnabledProvider.overrideWithValue(true),
+          aiEnabledProvider.overrideWithValue(isAiOn),
+          sharedSettingsStoreProvider.overrideWithValue(settings ?? InMemorySettingsStore()),
+          musicMapHostProvider.overrideWithValue(host),
           musicMapProvider.overrideWith((ref) => ref.watch(_map)),
           mapSongsOfKindProvider.overrideWith(
             (ref, kind) => [
@@ -102,17 +112,18 @@ class VisitedMap {
               key: _page,
               onGenerateInitialRoutes: (_, _) => [
                 MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('before'))),
-                MaterialPageRoute<void>(
-                  builder: (_) => hasCallbacks
-                      ? MusicMapPage(
-                          onPlaySong: (kind, id) => taps.add('song ${kind.name} $id'),
-                          onPlayKind: (kind) => taps.add('play ${kind.name}'),
-                          onShowKindList: (kind) => taps.add('list ${kind.name}'),
-                          onWalk: () => taps.add('walk'),
-                          onShowList: () => taps.add('list'),
-                        )
-                      : const MusicMapPage(),
-                ),
+                route ??
+                    MaterialPageRoute<void>(
+                      builder: (_) => hasCallbacks
+                          ? MusicMapPage(
+                              onPlaySong: (kind, id) => taps.add('song ${kind.name} $id'),
+                              onPlayKind: (kind) => taps.add('play ${kind.name}'),
+                              onShowKindList: (kind) => taps.add('list ${kind.name}'),
+                              onWalk: () => taps.add('walk'),
+                              onShowList: () => taps.add('list'),
+                            )
+                          : const MusicMapPage(),
+                    ),
               ],
             ),
             textScale: textScale,

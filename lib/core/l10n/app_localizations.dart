@@ -15056,6 +15056,42 @@ abstract class AppLocalizations {
   /// **'Walk cleared'**
   String get mapWalkCleared;
 
+  /// Card under the town, once, when styles first get a neighbourhood of their own. {names} is one name, mapNewsTwo, mapNewsThree or mapNewsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'New in your town: {names}'**
+  String mapNewsTitle(String names);
+
+  /// Names in mapNewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String mapNewsTwo(String first, String second);
+
+  /// Names in mapNewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, {second} and {third}'**
+  String mapNewsThree(String first, String second, String third);
+
+  /// Names in mapNewsTitle when there are more than three; {count} is 2 or more.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, {second} and {count} more'**
+  String mapNewsMore(String first, String second, int count);
+
+  /// The same card, second line. {count} is how many styles are new.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You have enough songs of this style for a neighbourhood of its own.} other{You have enough songs of these styles for neighbourhoods of their own.}}'**
+  String mapNewsLine(int count);
+
+  /// The same card: closes it.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get mapNewsOk;
+
   /// No description provided for @mapShowAsList.
   ///
   /// In en, this message translates to:
