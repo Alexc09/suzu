@@ -17,7 +17,8 @@ import 'song_file_play.dart';
 import 'song_file_wiring.dart';
 
 /// Says how a save of "Save as a song file" ended when its sheet is not open; an open sheet says it
-/// itself ([SongFileEnds]). Read once by the main shell.
+/// itself ([SongFileEnds]). A save often ends while the user is in another app: the message waits
+/// until Suzu is in front again. Read once by the main shell.
 final songFileEndMessagesProvider = Provider<void>((ref) {
   if (!ref.watch(isSongFileServiceReadyProvider)) return;
   final ends = ref.watch(songFileEndsProvider);
@@ -31,8 +32,10 @@ final songFileEndMessagesProvider = Provider<void>((ref) {
         debugPrint('Song file status failed: $error\n$stack'),
   );
   final handedOver = ends.handedOver.listen((end) => unawaited(messages.tell(end)));
+  final lifecycle = AppLifecycleListener(onResume: messages.showWaiting);
   ref.onDispose(statuses.cancel);
   ref.onDispose(handedOver.cancel);
+  ref.onDispose(lifecycle.dispose);
 });
 
 class _SongFileEndMessages {
@@ -40,6 +43,9 @@ class _SongFileEndMessages {
 
   final Ref _ref;
   SheetMessage? _overSheet;
+
+  /// Shows the message that came while Suzu was not in front; the newest one, if several did.
+  VoidCallback? _waiting;
 
   GlobalKey<NavigatorState> get _key => _ref.read(rootNavigatorKeyProvider);
 
@@ -148,8 +154,28 @@ class _SongFileEndMessages {
     final context => AppLocalizations.of(context),
   };
 
-  /// On the page, or over the sheet that is open: the page's messages lie under it.
+  /// Now, or when Suzu is in front again. A message that a newer one replaces before it was seen
+  /// never calls its [onClosed]: the finished file that is kept belongs to the newer save.
   void _show(
+    String message, {
+    ({String label, VoidCallback onPressed})? action,
+    VoidCallback? onClosed,
+  }) {
+    void show() => _showNow(message, action: action, onClosed: onClosed);
+    // Null until the phone has said anything: the app has just been opened.
+    final state = WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
+    if (state == AppLifecycleState.resumed) return show();
+    _waiting = show;
+  }
+
+  void showWaiting() {
+    final show = _waiting;
+    _waiting = null;
+    show?.call();
+  }
+
+  /// On the page, or over the sheet that is open: the page's messages lie under it.
+  void _showNow(
     String message, {
     ({String label, VoidCallback onPressed})? action,
     VoidCallback? onClosed,
