@@ -9,6 +9,7 @@ import 'map_kind.dart';
 ///
 /// [songCounts] are the songs on the map as if every style had its place. [notYetCount] are the songs
 /// still to analyse.
+/// A style that can't have a place ([MapKind.canBePart]) never gets one, also when it is [saved].
 /// The same input in any order gives the same answer, and that answer as [saved] gives it again.
 List<MapKind> chooseMapParts({
   required Map<MapKind, int> songCounts,
@@ -17,7 +18,7 @@ List<MapKind> chooseMapParts({
   required MusicMapTuning tuning,
 }) {
   final onMap = songCounts.values.fold(0, (sum, songs) => sum + songs);
-  final before = saved.where((kind) => kind.isStyle).toSet();
+  final before = saved.where((kind) => kind.canBePart).toSet();
   if (!canChooseMapParts(onMapCount: onMap, notYetCount: notYetCount, tuning: tuning)) {
     return _inOrder(before);
   }
@@ -37,7 +38,8 @@ List<MapKind> chooseMapParts({
   );
   final bigEnough = biggestFirst(
     songCounts.keys.where(
-      (kind) => kind.isStyle && has(kind, songs: tuning.partFromSongs, share: tuning.partFromShare),
+      (kind) =>
+          kind.canBePart && has(kind, songs: tuning.partFromSongs, share: tuning.partFromShare),
     ),
   );
 

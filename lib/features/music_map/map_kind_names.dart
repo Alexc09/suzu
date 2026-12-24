@@ -1,5 +1,5 @@
 import '../../core/l10n/app_localizations.dart';
-import '../../data/logic/labels.dart' show shortStyleName;
+import '../../data/logic/labels.dart' show shortStyleName, shownStyleName;
 import '../../data/music_map/map_kind.dart';
 
 /// Styles whose word alone does not say what music it is, also because another genre has the same
@@ -76,17 +76,16 @@ const _unclearStyles = {
   'Vocal',
 };
 
-/// The name of a neighbourhood on the map: a style in the words of the rest of the app, a genre in the
-/// map's own plain words. No two neighbourhoods have the same one.
+/// The name of a neighbourhood on the map: a style in sentence case, a genre in the map's own plain
+/// words. No two neighbourhoods have the same one.
 String mapKindName(AppLocalizations l10n, MapKind kind) {
   if (!kind.isStyle) return _genreName(l10n, kind);
-  final style = shortStyleName(kind.tag);
+  final style = shownStyleName(kind.tag);
   return switch (kind.tag) {
     'Classical---Contemporary' => l10n.mapKindContemporaryClassical,
     'Classical---Modern' => l10n.mapKindModernClassical,
     'Classical---Romantic' => l10n.mapKindRomanticClassical,
-    _ when style == kind.genre => l10n.mapKindStyleNamedAsGenre(style),
-    _ when _unclearStyles.contains(style) => l10n.mapKindStyleOfGenre(
+    _ when _unclearStyles.contains(shortStyleName(kind.tag)) => l10n.mapKindStyleOfGenre(
       style,
       _genreName(l10n, kind.base),
     ),

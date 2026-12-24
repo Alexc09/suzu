@@ -10748,15 +10748,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String mapKindStyleNamedAsGenre(String style) {
-    return '$style (style)';
-  }
-
-  @override
   String get mapKindBrass => 'Brass and marches';
 
   @override
-  String get mapKindChildren => 'Children\'s music';
+  String get mapKindChildren => 'Children’s music';
 
   @override
   String get mapKindFolk => 'Folk, world and country';

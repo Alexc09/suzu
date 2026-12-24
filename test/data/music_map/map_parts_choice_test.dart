@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/map_parts_choice.dart';
+import 'package:music_player/data/music_map/music_map.dart';
 
 import 'map_test_kit.dart';
 
@@ -278,6 +279,61 @@ void main() {
           isEmpty,
         );
       }
+    });
+  });
+
+  group('a style named as its genre has no place, its songs are with the genre:', () {
+    const classical = MapKind('Classical');
+    const sameName = MapKind('Classical---Classical');
+    const baroque = MapKind('Classical---Baroque');
+    const songsPerStyle = {
+      'Classical---Classical': 200,
+      'Classical---Baroque': 100,
+      'Classical---Opera': 10,
+      'Rock---Punk': 390,
+      'Pop---J-pop': 300,
+    };
+
+    MusicMap town({required Iterable<MapKind>? shownParts}) {
+      final songs = [
+        for (final MapEntry(key: style, value: count) in songsPerStyle.entries)
+          for (var i = 0; i < count; i++) style,
+      ];
+      return buildMusicMap(
+        songIds: [for (var id = 1; id <= songs.length; id++) id],
+        facts: {
+          for (final (i, style) in songs.indexed) i + 1: mapFacts(songId: i + 1, style: style),
+        },
+        longMixIds: const {},
+        playCounts: const {},
+        shownParts: shownParts,
+      );
+    }
+
+    for (final (moment, saved) in [
+      ('at the first opening', const <MapKind>[]),
+      ('when it was saved earlier', const [baroque, sameName]),
+    ]) {
+      test('20% of 1000 songs, $moment', () {
+        final counts = town(
+          shownParts: null,
+        ).songIdsByKind.map((kind, ids) => MapEntry(kind, ids.length));
+        final parts = _choose(counts, saved: saved);
+        expect(parts, const [baroque, MapKind('Pop---J-pop'), MapKind('Rock---Punk')]);
+        final map = town(shownParts: parts);
+        expect(map.onMapCount, 1000);
+        expect(map.songIdsByKind.keys, [classical, ...parts]);
+        expect(map.songIdsOf(classical), hasLength(210));
+      });
+    }
+
+    test('also when it was saved and nothing can be chosen yet', () {
+      expect(_choose({classical: 10}, notYet: 90, saved: const [baroque, sameName]), [baroque]);
+      expect(town(shownParts: const [sameName]).songIdsByKind.keys, isNot(contains(sameName)));
+    });
+
+    test('whatever counts it is given', () {
+      expect(_choose({sameName: 20, classical: 80}), isEmpty);
     });
   });
 

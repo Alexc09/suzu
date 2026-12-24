@@ -27,8 +27,8 @@ void main() {
 
   test('a name too long for the field loses the genres behind its styles', () {
     const stops = ['Folk, World, & Country---Nordic', 'Electronic---Modern Classical'];
-    expect(_name(stops), 'Walk from Nordic to Modern Classical');
-    expect(_name(stops, number: 12), 'Walk from Nordic to Modern Classical 12');
+    expect(_name(stops), 'Walk from Nordic to Modern classical');
+    expect(_name(stops, number: 12), 'Walk from Nordic to Modern classical 12');
   });
 
   test('no name is longer than the field, and a number is never cut off', () {

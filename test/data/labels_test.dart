@@ -126,6 +126,44 @@ void main() {
     expect(labelDisplayName(LabelKind.language, 'xx'), 'xx');
   });
 
+  test('a style is shown in sentence case', () {
+    for (final (label, shown) in [
+      ('Classical---Neo-Classical', 'Neo-classical'),
+      ('Pop---Indie Pop', 'Indie pop'),
+      ('Latin---Cha-Cha', 'Cha-cha'),
+      ('Rock---Yé-Yé', 'Yé-yé'),
+      ('Electronic---Musique Concrète', 'Musique concrète'),
+      ('Hip Hop---RnB/Swing', 'R&B/swing'),
+      ('Latin---Nueva Cancion', 'Nueva canción'),
+      ('Electronic---Drum n Bass', 'Drum and bass'),
+      ('Rock---Rock & Roll', 'Rock and roll'),
+      ('Hip Hop---Ragga HipHop', 'Ragga hip-hop'),
+    ]) {
+      expect(shownStyleName(label), shown);
+    }
+  });
+
+  test('names and abbreviations in a shown style keep their capitals', () {
+    for (final (label, shown) in [
+      ('Pop---J-pop', 'J-pop'),
+      ('Pop---K-pop', 'K-pop'),
+      ('Hip Hop---G-Funk', 'G-funk'),
+      ('Hip Hop---DJ Battle Tool', 'DJ battle tool'),
+      ('Hip Hop---Cut-up/DJ', 'Cut-up/DJ'),
+      ('Funk / Soul---Contemporary R&B', 'Contemporary R&B'),
+      ('Funk / Soul---P.Funk', 'P.Funk'),
+      ('Funk / Soul---UK Street Soul', 'UK street soul'),
+      ('Electronic---Hi NRG', 'Hi NRG'),
+      ('Electronic---IDM', 'IDM'),
+      ('Electronic---Goa Trance', 'Goa trance'),
+      ('Electronic---Italo-Disco', 'Italo-disco'),
+      ('Jazz---Afro-Cuban Jazz', 'Afro-Cuban jazz'),
+      ('Latin---Afro-Cuban', 'Afro-Cuban'),
+    ]) {
+      expect(shownStyleName(label), shown);
+    }
+  });
+
   group('repository', () {
     late AppDatabase db;
     late LabelsRepository repo;

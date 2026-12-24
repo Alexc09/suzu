@@ -49,7 +49,7 @@ final everyKind = [
   MapKind.other,
   for (final genre in MapKind.genres) MapKind(genre),
   for (final style in allStyles)
-    if (MapKind.ofStyle(style) != MapKind.other) MapKind(style),
+    if (MapKind(style) case final kind when MapKind.ofStyle(style) == kind) kind,
 ];
 
 /// Full towns: neighbourhoods from everywhere, and all genres with the styles of one, whose homes are
