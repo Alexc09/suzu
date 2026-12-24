@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/glass/glass.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/selection/song_selection.dart';
-import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/widgets/app_bottom_nav.dart';
 import '../../core/widgets/app_nav_rail.dart';
@@ -15,10 +14,10 @@ import '../../core/widgets/undo_snackbar.dart';
 import '../../features/library_scan/library_scan_view_model.dart';
 import '../routes.dart';
 import '../selection/leave_selection_observer.dart';
-import '../selection/selection_action_bar.dart';
 import '../selection/selection_slide.dart';
 import '../selection/selection_top_bar.dart';
 import '../wiring/app_navigation.dart';
+import 'bottom_bars.dart';
 import 'main_tab.dart';
 
 /// Builds a tab navigator's pages ([buildTabRoute] in the app).
@@ -236,7 +235,19 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     final scaffold = Scaffold(
       extendBody: true,
       body: tabs,
-      bottomNavigationBar: _bottomBars(isSelecting: isSelecting, hasRail: hasRail),
+      bottomNavigationBar: BottomBars(
+        isSelecting: isSelecting,
+        miniPlayer: widget.miniPlayer,
+        // In landscape the rail is beside the Scaffold.
+        navigationBar: hasRail
+            ? null
+            : AppBottomNav(
+                labels: [for (final tab in MainTab.values) tab.label(l10n)],
+                selectedIndex: _currentTab.index,
+                onSelected: _onTabSelected,
+              ),
+        ownerContext: context,
+      ),
     );
     return PopScope(
       canPop: !isSelecting,
@@ -269,56 +280,6 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
           ),
         ),
       ),
-    );
-  }
-
-  /// The mini player and the nav bar; while selecting, the action bar slides up over them and
-  /// they hide. Floating snackbars sit above whichever shows.
-  /// With the landscape rail ([hasRail]) only the mini player shows here (the Scaffold is
-  /// beside the rail).
-  Widget _bottomBars({required bool isSelecting, required bool hasRail}) {
-    final l10n = AppLocalizations.of(context);
-    final miniPlayer = widget.miniPlayer;
-    return Stack(
-      fit: StackFit.passthrough,
-      alignment: Alignment.bottomCenter,
-      children: [
-        Offstage(
-          offstage: isSelecting,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (miniPlayer != null)
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSizes.miniPlayerSideMargin,
-                    0,
-                    AppSizes.miniPlayerSideMargin,
-                    AppSizes.miniPlayerGapAboveNav,
-                  ),
-                  child: miniPlayer,
-                ),
-              if (hasRail)
-                // In a builder of its own: the shell itself does not follow the bottom padding,
-                // which changes on each frame of the keyboard's slide (rebuilding every tab).
-                Builder(
-                  builder: (context) => SizedBox(height: MediaQuery.viewPaddingOf(context).bottom),
-                )
-              else
-                AppBottomNav(
-                  labels: [for (final tab in MainTab.values) tab.label(l10n)],
-                  selectedIndex: _currentTab.index,
-                  onSelected: _onTabSelected,
-                ),
-            ],
-          ),
-        ),
-        SelectionSlide(
-          isShown: isSelecting,
-          hiddenOffset: const Offset(0, 1),
-          child: SelectionActionBar(shellContext: context),
-        ),
-      ],
     );
   }
 }
