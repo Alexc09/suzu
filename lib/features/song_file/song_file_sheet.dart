@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/sheet_message.dart';
+import 'song_file_ends.dart';
 import 'song_file_form.dart';
 import 'song_file_saving.dart';
 import 'song_file_state.dart';
@@ -18,7 +19,7 @@ class SongFileSheet extends ConsumerStatefulWidget {
     required this.source,
     required this.artist,
     required this.heard,
-    required this.musicPlaces,
+    required this.isInLibrary,
     required this.areEffectsOn,
     required this.onPlay,
     required this.onClosedWhileSaving,
@@ -32,8 +33,8 @@ class SongFileSheet extends ConsumerStatefulWidget {
   /// What goes into the file: "Slowed + reverb · speed 0.85× · pitch −2.8 st".
   final String heard;
 
-  /// The folders Suzu looks for songs in, from Settings.
-  final List<String> musicPlaces;
+  /// From the places and the ticked folders in Settings.
+  final SongFileFolderCheck isInLibrary;
 
   /// Play then switches them off, and the sheet says so.
   final bool areEffectsOn;
@@ -51,22 +52,30 @@ class SongFileSheet extends ConsumerStatefulWidget {
 class _SongFileSheetState extends ConsumerState<SongFileSheet> {
   final _message = SheetMessage();
 
-  /// Cancel was tapped while this file was being saved.
-  String? _cancelledFile;
+  /// A save that ended while the user was in another app is seen when they come back.
+  late final AppLifecycleListener _lifecycle;
 
   SongFileViewModel get _model => ref.read(songFileViewModelProvider(widget.source).notifier);
 
-  void _onPhase(SongFilePhase? before, SongFilePhase now) {
-    if (now is SongFileSaving) return;
-    final stopped = _cancelledFile;
-    _cancelledFile = null;
-    if (stopped == null || before is! SongFileSaving || now is! SongFileForm) return;
-    _message.show(context, message: AppLocalizations.of(context).songFileStopped(stopped));
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _tellSeen);
   }
 
-  void _cancelSave(String fileName) {
-    _cancelledFile = fileName;
-    _model.cancel();
+  void _onPhase(SongFilePhase? before, SongFilePhase now) {
+    if (now case SongFileForm(stoppedFile: final stopped?)) {
+      _message.show(context, message: AppLocalizations.of(context).songFileStopped(stopped));
+    }
+    if (isAppInFront) _tellSeen();
+  }
+
+  void _tellSeen() {
+    final isEndShown = switch (ref.read(songFileViewModelProvider(widget.source)).phase) {
+      SongFileSaved() || SongFileForm(stoppedFile: _?) => true,
+      _ => false,
+    };
+    if (isEndShown) _model.endSeen();
   }
 
   void _close() => Navigator.of(context).pop();
@@ -78,6 +87,7 @@ class _SongFileSheetState extends ConsumerState<SongFileSheet> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _message.hide();
     super.dispose();
   }
@@ -100,18 +110,18 @@ class _SongFileSheetState extends ConsumerState<SongFileSheet> {
             context,
           ).songFileSubtitle(widget.source.title, widget.artist),
           heard: widget.heard,
-          musicPlaces: widget.musicPlaces,
+          isInLibrary: widget.isInLibrary,
           onCancel: _close,
         ),
         final SongFileSaving saving => SongFileSavingView(
           saving: saving,
-          onCancel: () => _cancelSave(saving.fileName),
+          onCancel: _model.cancel,
           onClose: _close,
         ),
         final SongFileSaved saved => SongFileSavedView(
           saved: saved,
           folder: state.folderLabel,
-          isInLibrary: state.isInLibrary(widget.musicPlaces),
+          isInLibrary: widget.isInLibrary(state.folder),
           areEffectsOn: widget.areEffectsOn,
           onDone: _close,
           onPlay: () {

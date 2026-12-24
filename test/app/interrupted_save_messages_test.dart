@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/app/wiring/interrupted_save_messages.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/platform/fake_song_file_service.dart';
@@ -62,6 +63,26 @@ void main() {
       find.text('The app closed before “Blue Static (Edited).mp3” was saved. Save it again.'),
       findsOneWidget,
     );
+    await tester.pumpAndSettle(const Duration(seconds: 10));
+  });
+
+  testWidgets('with both cut off, the second is told when the first is gone', (tester) async {
+    final files = FakeSongFileService()..interrupted = 'Blue Static (Edited).mp3';
+    await startApp(
+      tester,
+      zips: FakeSongZipService()..interrupted = 'Long drive.zip',
+      files: files,
+    );
+    final zipMessage = find.textContaining('Long drive.zip');
+    final fileMessage = find.textContaining('Blue Static (Edited).mp3');
+    expect(zipMessage, findsOneWidget);
+    expect(fileMessage, findsNothing);
+    expect(files.interrupted, isNotNull, reason: 'the next start still knows it');
+
+    await tester.pump(AppMotion.snackbarVisible);
+    await tester.pumpAndSettle();
+    expect(zipMessage, findsNothing);
+    expect(fileMessage, findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 10));
   });
 

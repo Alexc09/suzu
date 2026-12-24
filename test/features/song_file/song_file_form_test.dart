@@ -17,7 +17,7 @@ Widget form(SongFileSource source) => Consumer(
     model: ref.read(songFileViewModelProvider(source).notifier),
     subtitle: 'Paper Lanterns · The Kites',
     heard: heardNow,
-    musicPlaces: places,
+    isInLibrary: isInMusic,
     onCancel: () => Navigator.of(context).pop(),
   ),
 );

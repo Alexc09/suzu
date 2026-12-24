@@ -23,7 +23,7 @@ class SongFileFormView extends StatelessWidget {
     required this.model,
     required this.subtitle,
     required this.heard,
-    required this.musicPlaces,
+    required this.isInLibrary,
     required this.onCancel,
   });
 
@@ -31,7 +31,7 @@ class SongFileFormView extends StatelessWidget {
   final SongFileViewModel model;
   final String subtitle;
   final String heard;
-  final List<String> musicPlaces;
+  final SongFileFolderCheck isInLibrary;
   final VoidCallback onCancel;
 
   @override
@@ -108,9 +108,7 @@ class SongFileFormView extends StatelessWidget {
         : (
             state.folderLabel,
             l10n.songFileFolderLabel(state.folderLabel),
-            state.isInLibrary(musicPlaces)
-                ? l10n.songFileFolderInLibrary
-                : l10n.songFileFolderOutside,
+            isInLibrary(state.folder) ? l10n.songFileFolderInLibrary : l10n.songFileFolderOutside,
           );
     return MergeSemantics(
       child: Semantics(

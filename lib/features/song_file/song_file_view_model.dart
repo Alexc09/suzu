@@ -60,6 +60,10 @@ class SongFileViewModel extends Notifier<SongFileState> {
   /// Closed during a save: the app says how that ends, and lets go of the finished file.
   bool _isLeftSaving = false;
 
+  /// How the last save ended is this sheet's to let go of: it shows that end, or got it for Try
+  /// again. Never the end of another song's save, which the app may still have to tell.
+  bool _hasEnd = false;
+
   /// Until it is known whether a save of this song runs.
   bool _isLookingForSave = true;
 
@@ -82,9 +86,10 @@ class SongFileViewModel extends Notifier<SongFileState> {
     ref.onDispose(() {
       ends.sheetClosed(this);
       if (_isLeftSaving) return;
-      if (_pendingEnd case final end?) ends.handOver(end);
-      unawaited(_tellClosed(files));
+      if (_pendingEnd case final end?) return ends.handOver(end);
+      if (_hasEnd) unawaited(_tellClosed(files));
     });
+    _hasEnd = source.failedSave != null;
     final start = SongFileState(source: source, name: '');
     _folderOpened = _begin();
     return start.copyWith(name: start.nameRules.startName(source.title));
@@ -103,6 +108,13 @@ class SongFileViewModel extends Notifier<SongFileState> {
       return false;
     }
     return !_isCancelled;
+  }
+
+  /// The user has seen "Saved" or "Stopped". A failure is kept for Try again until the sheet closes.
+  void endSeen() {
+    if (!_hasEnd) return;
+    _hasEnd = false;
+    unawaited(_tellClosed(_files));
   }
 
   /// A save that did not get as far as the service, whose sheet is closed. No [problem]: cancelled.
@@ -153,7 +165,7 @@ class SongFileViewModel extends Notifier<SongFileState> {
     }
   }
 
-  /// The sheet is gone, so nobody tries a failed save again. A save that runs goes on.
+  /// The end was seen, and nobody tries a failed save again. A save that runs goes on.
   static Future<void> _tellClosed(SongFileService files) async {
     try {
       await files.closed();
@@ -309,7 +321,7 @@ class SongFileViewModel extends Notifier<SongFileState> {
       if (!ref.mounted || state.phase is! SongFileSaving) return;
       if (_isCancelled) {
         if (_isLeftSaving) _handOver(fileName: state.fileName);
-        return _backToForm();
+        return _backToForm(stoppedFile: state.fileName);
       }
       await _checkAndStart();
     } finally {
@@ -371,7 +383,7 @@ class SongFileViewModel extends Notifier<SongFileState> {
       );
       if (!isStarted) {
         if (_isLeftSaving) _handOver(fileName: fileName, problem: SongFileProblem.writeFailed);
-        return await _showOtherSave();
+        return await _showOtherSave(refusedFile: fileName);
       }
       if (_isCancelled) await _stop(files);
     } catch (error, stack) {
@@ -383,9 +395,9 @@ class SongFileViewModel extends Notifier<SongFileState> {
   }
 
   /// Another save was started that this sheet did not know of.
-  Future<void> _showOtherSave() async {
+  Future<void> _showOtherSave({required String refusedFile}) async {
     if (!ref.mounted) return;
-    _backToForm();
+    _backToForm(stoppedFile: _isCancelled ? refusedFile : null);
     _heardStatus = false;
     final running = await _runningSave();
     if (ref.mounted && running != null && !_heardStatus) _onStatus(running);
@@ -407,14 +419,21 @@ class SongFileViewModel extends Notifier<SongFileState> {
       _isCancelled = false;
       return;
     }
-    if (ref.mounted && state.phase is SongFileSaving) _backToForm();
+    // Too late: the file is whole, and the sheet says so once the library has looked for it.
+    if (_pendingEnd != null) return;
+    if (!ref.mounted) return;
+    if (state.phase case SongFileSaving(:final fileName)) _backToForm(stoppedFile: fileName);
   }
 
-  void _backToForm() => state = state.copyWith(phase: const SongFileForm());
+  /// [stoppedFile]: the save was cancelled. After the sheet has closed, the app says that.
+  void _backToForm({String? stoppedFile}) =>
+      state = state.copyWith(phase: SongFileForm(stoppedFile: _isClosed ? null : stoppedFile));
 
   void _onStatus(SongFileStatus status) {
     if (!ref.mounted || _isClosed) return;
     _heardStatus = true;
+    // The phone's side keeps only the newest end.
+    _hasEnd = false;
     if (status.songId != source.songId) {
       state = state.copyWith(otherSave: () => status.isRunning ? status : null);
       return;
@@ -442,6 +461,7 @@ class SongFileViewModel extends Notifier<SongFileState> {
         if (!ref.mounted || _isClosed) return;
         _pendingEnd = null;
       }
+      _hasEnd = true;
       state = state.copyWith(
         phase: SongFileSaved(
           fileName: status.fileName,
@@ -452,9 +472,11 @@ class SongFileViewModel extends Notifier<SongFileState> {
         ),
       );
     } else if (status.problem case final problem?) {
+      _hasEnd = true;
       _fail(problem, fileName: status.fileName);
     } else {
-      _backToForm();
+      _hasEnd = true;
+      _backToForm(stoppedFile: status.fileName);
     }
   }
 

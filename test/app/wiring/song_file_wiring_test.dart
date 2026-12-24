@@ -8,6 +8,7 @@ import 'package:music_player/data/sound/effects_controller.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/data/settings/unticked_folders_store.dart';
 import 'package:music_player/features/song_file/song_file_sheet.dart';
 import 'package:music_player/platform/fake_song_file_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
@@ -76,7 +77,9 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore()),
+          sharedSettingsStoreProvider.overrideWithValue(
+            InMemorySettingsStore({UntickedFoldersStore.untickedKey: <String>[]}),
+          ),
           soundServiceProvider.overrideWithValue(FakeSoundService()),
           songFileServiceProvider.overrideWithValue(files),
         ],

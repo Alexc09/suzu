@@ -42,8 +42,9 @@ class FakeSongFileService implements SongFileService {
   /// What the next [start] throws.
   Object? startError;
 
-  /// A save that ended while the app was closed; [status] sends it, once.
-  SongFileStatus? endedWhileClosed;
+  /// How the last save ended, until [closed] or the next save.
+  SongFileStatus? keptEnd;
+  bool _isEndTold = true;
 
   /// What [takeInterrupted] returns, once.
   String? interrupted;
@@ -67,7 +68,22 @@ class FakeSongFileService implements SongFileService {
 
   void _send(SongFileStatus status) {
     running = status.isRunning ? status : null;
+    keptEnd = status.isRunning ? null : status;
+    _isEndTold = true;
     _statuses.add(status);
+  }
+
+  /// A save ends while the app is closed.
+  void endWhileClosed(SongFileStatus end) {
+    running = null;
+    keptEnd = end;
+    openAgain();
+  }
+
+  /// The app's screen was closed and is opened again: [status] tells an end that nobody has [closed].
+  void openAgain() {
+    final end = keptEnd;
+    _isEndTold = end == null || (!end.isSaved && end.problem == null);
   }
 
   static SongFileStatus _statusOf(
@@ -112,6 +128,7 @@ class FakeSongFileService implements SongFileService {
     }
     if (running != null) return false;
     starts.add(request);
+    keptEnd = null;
     running = SongFileStatus(
       songId: request.songId,
       fileName: '${request.nameWithoutExtension}.${_planOf(request.treeUri).extension}',
@@ -134,10 +151,7 @@ class FakeSongFileService implements SongFileService {
 
   @override
   Future<SongFileStatus?> status() async {
-    if (endedWhileClosed case final end?) {
-      endedWhileClosed = null;
-      _send(end);
-    }
+    if (keptEnd case final end? when !_isEndTold) _send(end);
     final now = running;
     await holdStatus?.future;
     return now;
@@ -147,7 +161,10 @@ class FakeSongFileService implements SongFileService {
   Stream<SongFileStatus> get statuses => _statuses.stream;
 
   @override
-  Future<void> closed() async => closedCount++;
+  Future<void> closed() async {
+    closedCount++;
+    if (running == null) keptEnd = null;
+  }
 
   @override
   Future<String?> takeInterrupted() async {

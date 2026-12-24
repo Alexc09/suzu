@@ -23,7 +23,7 @@ void main() {
     source: paperLanterns(),
     artist: 'The Kites',
     heard: heardNow,
-    musicPlaces: places,
+    isInLibrary: isInMusic,
     areEffectsOn: areEffectsOn,
     onPlay: played.add,
     onClosedWhileSaving: () => closedWhileSaving++,

@@ -41,6 +41,15 @@ class MusicFolderChoices {
     return listedPaths.difference(unticked);
   }
 
+  /// The unticked folders' paths, also of those not listed now, or null when the user never chose
+  /// (first start). Empty for a choice of an older version that [tickedPaths] has not read yet; the
+  /// scan at the app's start reads it.
+  Future<Set<String>?> untickedPaths() async {
+    final unticked = await _unticked.read();
+    if (unticked != null) return unticked;
+    return (await _repository.pickedFolders()).isEmpty ? null : const {};
+  }
+
   /// Saves the checklist: [tickedPaths] of the [listed] folders are ticked, the rest unticked.
   /// Unticked folders that are not listed now (an SD card taken out) stay unticked.
   Future<void> save(List<MusicFolder> listed, Set<String> tickedPaths) async {

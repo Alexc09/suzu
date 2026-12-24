@@ -14,7 +14,7 @@ import '../../data/playback/speed_pitch_controller.dart';
 import '../../data/providers.dart';
 import '../../data/sound/effects_controller.dart';
 import '../../features/library_scan/library_scan_view_model.dart';
-import '../../features/library_scan/music_places.dart';
+import '../../features/library_scan/library_folder_check.dart';
 import '../../features/now_playing/now_playing_view_model.dart' show nowPlayingPlayerStateProvider;
 import '../../features/song_file/song_file_sheet.dart';
 import '../../features/song_file/song_file_state.dart';
@@ -27,6 +27,21 @@ import 'song_file_play.dart';
 
 /// More effects than this read "4 effects".
 const int _mostEffectNames = 3;
+
+/// Reads where the library looks now, for the sheet and for the app's message.
+final songFileFolderCheckProvider = Provider<Future<SongFileFolderCheck> Function()>(
+  (ref) => () async {
+    final isShown = await ref.read(libraryFolderCheckProvider).read();
+    return (folder) => isShown(folder ?? _startFolder);
+  },
+);
+
+const ExportFolder _startFolder = ExportFolder(
+  treeUri: '',
+  storageRoot: phoneStorageRoot,
+  relativePath: songFileStartFolder,
+  label: songFileStartFolder,
+);
 
 /// The ways in, shown only while the phone's side is there.
 List<Override> songFileOverrides() => [
@@ -66,7 +81,7 @@ Future<void> openSongFileSheet(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final songs = await container.read(libraryRepositoryProvider).presentSongsByIds([songId]);
-  final musicPlaces = await container.read(musicPlacesProvider).all();
+  final isInLibrary = await container.read(songFileFolderCheckProvider)();
   final sound = await container.read(soundServiceProvider).read();
   final song = songs.firstOrNull;
   if (song == null || !context.mounted) return;
@@ -88,7 +103,7 @@ Future<void> openSongFileSheet(
           source: source,
           artist: shownArtist(song.artist, l10n.unknownArtist),
           heard: heardWords(l10n, effects, ref.watch(speedPitchProvider)),
-          musicPlaces: musicPlaces,
+          isInLibrary: isInLibrary,
           areEffectsOn: effects.isPlaying,
           onPlay: onPlay,
           onClosedWhileSaving: () {

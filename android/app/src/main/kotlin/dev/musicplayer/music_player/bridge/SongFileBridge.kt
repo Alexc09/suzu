@@ -70,11 +70,10 @@ class SongFileBridge(
     private val telling = Mutex()
 
     /**
-     * An end from before this screen was opened is news only if no screen has heard of it. Cancelled is none: the user
-     * did that in the notification.
+     * The state that was sent last. An end from before this screen was opened is news until [closed], also if an earlier
+     * screen was told: it may have gone before the user saw it. Cancelled is none: the user did that.
      */
-    private var told: SongFileState? =
-        jobs.state.value.takeIf { it === jobs.toldEnd || it is SongFileState.Cancelled }
+    private var told: SongFileState? = jobs.state.value.takeIf { it is SongFileState.Cancelled }
 
     /** The last picked folder, as its name takes a question to its provider. */
     @Volatile private var described: PickedFolder? = null
@@ -160,7 +159,6 @@ class SongFileBridge(
         told = state
         try {
             tell(statusOf(state))
-            if (state !is SongFileState.Running) jobs.toldEnd = state
         } catch (e: BridgeError) {
             // Flutter does not listen (yet); it asks for the status when it does.
             told = null
