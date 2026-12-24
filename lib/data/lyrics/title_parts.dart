@@ -36,6 +36,7 @@ class TitleParts {
   const TitleParts({
     required this.parts,
     required this.bracketed,
+    this.quoted = const {},
     required this.whole,
     required this.languageVersions,
     required this.languageWords,
@@ -46,6 +47,10 @@ class TitleParts {
 
   /// Names in round or square brackets: another spelling ("IU (아이유)"), a film, a covered artist.
   final List<TitlePart> bracketed;
+
+  /// What stands in Japanese quotes, folded ([nameKey]): in a sentence that is the song
+  /// ("New by Artist! 『Song』 live").
+  final Set<String> quoted;
 
   /// The title folded ([nameKey]) as one name, for songs with a separator in their name.
   final String whole;
@@ -80,6 +85,12 @@ class TitleParts {
           part,
     ];
     return inOtherScript.length == 1 ? inOtherScript.single : null;
+  }
+
+  /// The only one of [names] in Japanese quotes, or null.
+  TitlePart? get quotedName {
+    final inQuotes = names.where((part) => quoted.contains(nameKey(part.text))).toList();
+    return inQuotes.length == 1 ? inQuotes.single : null;
   }
 
   Iterable<TitlePart> get contexts =>
@@ -124,6 +135,9 @@ TitleParts splitTitle(
       return _cut;
     });
   }
+  final quoted = {
+    for (final match in _japaneseQuotes.allMatches(text)) nameKey(_inside(match)),
+  };
   text = text.replaceAllMapped(
     _quoted,
     (match) => isNoise(match[0]!, config) ? _cut : '$_cut${_inside(match)}$_cut',
@@ -169,6 +183,7 @@ TitleParts splitTitle(
         ? _withFolderAsContext(parts, folder, config)
         : [?_namedPart(title, config)],
     bracketed: bracketed,
+    quoted: quoted,
     whole: wholeKey,
     languageVersions: languageMarks.keys.toSet(),
     languageWords: [for (final mark in languageMarks.values) mark.split(' ').first],
@@ -365,6 +380,8 @@ final _asianLetter = RegExp(_asian);
 /// Round, square and curly brackets. A long title is often cut off before the last one closes.
 final _brackets = RegExp(r'\([^()]*(?:\)|$)|\[[^\[\]]*(?:\]|$)|\{[^{}]*(?:\}|$)');
 final _closingSign = RegExp('[\\)\\]}」』】》〉”"\'’]\$');
+
+final _japaneseQuotes = RegExp('「[^」]*」|『[^』]*』');
 
 /// Names in quotes. Straight and single quotes only around whole words ("don't" has none).
 final _quoted = RegExp(

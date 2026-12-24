@@ -53,7 +53,8 @@ class RecordsHttp implements LyricsHttp {
     final query = uri.queryParameters;
     bool holds(Json record, List<String> fields, String? words) {
       final text = fields.map((field) => foldForMatching('${record[field]}').text).join(' ');
-      return words == null || foldForMatching(words).text.split(' ').every(text.contains);
+      final held = text.split(' ');
+      return words == null || foldForMatching(words).text.split(' ').every(held.contains);
     }
 
     return LyricsHttpResponse(
@@ -216,6 +217,15 @@ void main() {
       final part = record('Lantern', 'Candlelight');
       expect(await lookUp('Lantern by Candlelight', [part, whole]), findsNothing);
     });
+  });
+
+  test('a song in Japanese quotes inside a sentence is asked for by its name', () async {
+    final song = record('紙の船の歌', 'Velvet Comet feat. 町内楽団');
+    const title = '町内楽団の新しい歌が登場！『紙の船の歌』 Harbour Liveもう見た？';
+    expect(await lookUp(title, [song]), finds(song));
+    expect(http.requests, hasLength(2));
+    expect(await lookUp(title, [record('紙の船の歌', '別の楽団')]), findsNothing);
+    expect(await lookUp(title, [record('紙の船', '町内楽団')]), findsNothing);
   });
 
   test('a nearly equal name is another song', () async {
