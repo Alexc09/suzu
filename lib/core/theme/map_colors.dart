@@ -76,6 +76,12 @@ class MapColors {
   late final Color litWindow = oklch(0.87, 0.13, 82);
   late final Color darkWindow = mixOklab(onSurface, surface, isDark ? 0.10 : 0.22);
 
+  /// The bars of the playing mark, on [litWindow].
+  static final Color onLitWindow = oklch(0.3, 0.06, 60);
+
+  /// The light round the song playing.
+  static final Color playingGlow = oklch(0.85, 0.15, 75);
+
   /// A window that is lit in the evening only.
   Color get eveningWindow => isDark ? litWindow : darkWindow;
 
@@ -109,7 +115,8 @@ class NeighbourhoodColors {
       eave = mixOklab(base, map.onSurface, map.isDark ? 0.44 : 0.68),
       chimney = mixOklab(base, map.onSurface, 0.40),
       door = mixOklab(base, map.onSurface, 0.55),
-      signEdge = base.withValues(alpha: 0.65);
+      signEdge = base.withValues(alpha: 0.65),
+      coverRing = mixOklab(base, map.surface, 0.80);
 
   final Color base;
   final Color ground;
@@ -123,4 +130,7 @@ class NeighbourhoodColors {
   final Color chimney;
   final Color door;
   final Color signEdge;
+
+  /// Round each song's cover when the neighbourhood is open.
+  final Color coverRing;
 }

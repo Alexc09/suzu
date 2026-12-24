@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/settings/ai_enabled.dart';
+import '../../data/music_map/map_kind.dart';
 import '../../data/music_map/music_map.dart';
 import '../../data/providers.dart';
+import '../../data/queries/library_song.dart';
 import '../../shared/song_lists/library_songs.dart';
 import '../../shared/song_lists/library_tags.dart';
 
@@ -30,6 +32,20 @@ final musicMapProvider = FutureProvider.autoDispose<MusicMap?>((ref) async {
     playCounts: await playCountsLoad,
     tuning: tuning,
   );
+});
+
+typedef MapSong = ({LibrarySong song, int plays});
+
+/// The songs of one neighbourhood in the map's order, the most played first. A song that has just
+/// left the library is left out, also while the map still has it.
+final mapSongsOfKindProvider = Provider.autoDispose.family<List<MapSong>, MapKind>((ref, kind) {
+  final ids = ref.watch(musicMapProvider).value?.songIdsOf(kind) ?? const [];
+  final songs = ref.watch(librarySongsByIdProvider).value ?? const {};
+  final plays = ref.watch(_mapPlayCountsProvider).value ?? const {};
+  return [
+    for (final id in ids)
+      if (songs[id] case final song?) (song: song, plays: plays[id] ?? 0),
+  ];
 });
 
 /// Loads the map again after an error, with everything it reads: the map alone would only give the

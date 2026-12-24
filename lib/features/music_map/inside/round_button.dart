@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_icons.dart';
@@ -19,7 +20,7 @@ const _draggedShadow = 1.8;
 const _draggedShadowDarker = 0.15;
 
 /// Covers of many songs show at once, so none is decoded bigger than this.
-const _mostDecodedPixels = 256;
+const insideArtworkPx = 256;
 
 /// A round button of the open neighbourhood, for keyboards and screen readers. The finger is
 /// handled for all buttons together, by the widget round them.
@@ -35,7 +36,9 @@ class RoundButton extends StatefulWidget {
   /// Screen readers go through the buttons in this order.
   final int order;
   final String label;
-  final VoidCallback onTap;
+
+  /// Null: only words, no button.
+  final VoidCallback? onTap;
   final Widget child;
 
   @override
@@ -47,10 +50,13 @@ class _RoundButtonState extends State<RoundButton> {
 
   @override
   Widget build(BuildContext context) => FocusableActionDetector(
+    enabled: widget.onTap != null,
     onShowFocusHighlight: (value) => setState(() => _isFocused = value),
-    actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => widget.onTap())},
+    actions: {
+      ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => widget.onTap?.call()),
+    },
     child: Semantics(
-      button: true,
+      button: widget.onTap != null,
       label: widget.label,
       onTap: widget.onTap,
       sortKey: OrdinalSortKey(widget.order.toDouble()),
@@ -113,12 +119,7 @@ class RingedCover extends StatelessWidget {
           ring: isCurrent ? colors.lit : colors.ring,
           ringWidth: isCurrent ? _litRingWidth : _ringWidth,
           isDragged: isDragged,
-          child: SongCover(
-            art: song.cover,
-            size: diameter,
-            radius: diameter / 2,
-            mostDecodedPixels: _mostDecodedPixels,
-          ),
+          child: _Picture(song: song, diameter: diameter),
         ),
         if (isCurrent)
           Positioned(
@@ -140,6 +141,32 @@ class RingedCover extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Waits for the song's picture by itself, and lets go of it with its button.
+class _Picture extends StatelessWidget {
+  const _Picture({required this.song, required this.diameter});
+
+  final InsideSong song;
+  final double diameter;
+
+  @override
+  Widget build(BuildContext context) {
+    final artwork = song.artwork;
+    if (artwork == null) return _cover(song.cover);
+    return Consumer(
+      builder: (context, ref, _) => _cover(
+        CoverArt(
+          seedKey: song.cover.seedKey,
+          title: song.cover.title,
+          artworkBytes: ref.watch(artwork).value,
+        ),
+      ),
+    );
+  }
+
+  Widget _cover(CoverArt art) =>
+      SongCover(art: art, size: diameter, radius: diameter / 2, mostDecodedPixels: insideArtworkPx);
 }
 
 /// "And N more": a round button with its words under it.

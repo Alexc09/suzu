@@ -10,6 +10,9 @@ import '../../core/ui_test_kit.dart';
 
 const testColors = InsideColors(
   ground: Color(0xFFCFE3C4),
+  groundEdge: Color(0x665E8F4C),
+  tree: Color(0xFF7DAA6A),
+  shade: Color(0x1F000000),
   ring: Color(0xFF5E8F4C),
   lit: Color(0xFFFFC861),
   onLit: Color(0xFF4A3000),

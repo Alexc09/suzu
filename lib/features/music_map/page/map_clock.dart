@@ -7,9 +7,11 @@ import 'package:flutter/scheduler.dart';
 import '../../../core/theme/app_motion.dart';
 
 /// The one clock of the town's small movements. It stands still while another page covers this one,
-/// while the app is in the back and under "Remove animations".
+/// while the app is in the back, while [isRunning] is false and under "Remove animations".
 class MapClock extends StatefulWidget {
-  const MapClock({super.key, required this.builder});
+  const MapClock({super.key, this.isRunning = true, required this.builder});
+
+  final bool isRunning;
 
   final Widget Function(BuildContext context, ValueListenable<Duration> time) builder;
 
@@ -36,8 +38,15 @@ class _MapClockState extends State<MapClock> {
     _startOrStop();
   }
 
+  @override
+  void didUpdateWidget(MapClock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _startOrStop();
+  }
+
   void _startOrStop() {
     final shouldRun =
+        widget.isRunning &&
         !AppMotion.isReduced(context) &&
         TickerMode.valuesOf(context).enabled &&
         SchedulerBinding.instance.framesEnabled;
