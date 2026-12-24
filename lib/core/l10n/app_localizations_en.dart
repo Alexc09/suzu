@@ -10775,4 +10775,25 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0 from your walk on the map';
   }
+
+  @override
+  String mapPlaySong(String title, String artist) {
+    return 'Play $title, $artist';
+  }
+
+  @override
+  String mapMoreSongs(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'and $countString more';
+  }
+
+  @override
+  String mapMoreSongsLabel(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'And $countString more: show all songs as a list';
+  }
 }

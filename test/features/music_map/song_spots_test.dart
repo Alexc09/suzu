@@ -150,4 +150,47 @@ void main() {
     expect(arrangeSongs(_songs.sublist(0, 3)).toSet(), {1000, 1007, 1014});
     expect(_spots(0, _boxes.first).songs, isEmpty);
   });
+
+  group('a small box shows fewer songs', () {
+    for (final box in _boxes) {
+      test('at ${box.width} × ${box.height} every button is at least 48 dp', () {
+        for (var seed = 0; seed < 5; seed++) {
+          for (final count in [2, 9, 24, 25, 103]) {
+            final fit = fitSpots(songCount: count, box: box, seed: seed, moreLabel: (_) => _label);
+            final all = [...fit.spots.songs, ?fit.spots.more];
+            expect(all.every((s) => s.diameter >= _tuning.leastDiameter), isTrue);
+            expect(fit.spots.songs.length + fit.hidden, count);
+            expect(fit.spots.more != null, fit.hidden > 0);
+          }
+        }
+      });
+    }
+
+    test('and a big one all 24', () {
+      final fit = fitSpots(
+        songCount: 103,
+        box: const Size(411, 800),
+        seed: 1,
+        moreLabel: (_) => _label,
+      );
+      expect(fit.spots.songs, hasLength(24));
+      expect(fit.hidden, 79);
+    });
+  });
+
+  test('an open neighbourhood fills only the spots of songs that are gone', () {
+    final spots = arrangeSongs(_songs, count: 10);
+    final gone = spots[3];
+    final left = [
+      for (final s in _songs)
+        if (s.id != gone) (id: s.id, plays: s.id == spots[8] ? 999 : s.plays),
+    ];
+    final now = keepSpots(spots, left);
+    expect(now, hasLength(10));
+    expect(now.toSet(), hasLength(10));
+    for (var i = 0; i < 10; i++) {
+      expect(now[i], i == 3 ? isNot(gone) : spots[i]);
+    }
+    expect(keepSpots(spots, left, playing: _songs.last.id).last, _songs.last.id);
+  });
 }

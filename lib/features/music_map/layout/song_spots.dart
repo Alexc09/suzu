@@ -43,6 +43,45 @@ HoodSpots layoutSpots({
   required int seed,
   Size? moreLabel,
   SpotTuning tuning = const SpotTuning(),
+}) => _layout(songCount, box, seed, moreLabel, tuning, leastDiameter: 0)!;
+
+/// The spots for a neighbourhood of [songCount] songs, with as many of them on show as fit while
+/// every button is big enough for a finger ([SpotTuning.leastDiameter]). The [hidden] ones are
+/// behind "and N more"; [moreLabel] gives the size of its words. In a box too small for even
+/// that, one song shows, smaller.
+({HoodSpots spots, int hidden}) fitSpots({
+  required int songCount,
+  required Size box,
+  required int seed,
+  required Size Function(int hidden) moreLabel,
+  SpotTuning tuning = const SpotTuning(),
+}) {
+  for (var shown = math.min(songCount, tuning.mostSongs); shown > 1; shown--) {
+    final hidden = songCount - shown;
+    final label = hidden == 0 ? null : moreLabel(hidden);
+    final least = tuning.leastDiameter;
+    final spots = _layout(shown, box, seed, label, tuning, leastDiameter: least);
+    if (spots != null) return (spots: spots, hidden: hidden);
+  }
+  final hidden = math.max(0, songCount - 1);
+  final spots = layoutSpots(
+    songCount: songCount - hidden,
+    box: box,
+    seed: seed,
+    moreLabel: hidden == 0 ? null : moreLabel(hidden),
+    tuning: tuning,
+  );
+  return (spots: spots, hidden: hidden);
+}
+
+/// Null when a button would be smaller than [leastDiameter].
+HoodSpots? _layout(
+  int songCount,
+  Size box,
+  int seed,
+  Size? moreLabel,
+  SpotTuning tuning, {
+  required double leastDiameter,
 }) {
   final count = songCount + (moreLabel == null ? 0 : 1);
   final shares = [
@@ -57,12 +96,14 @@ HoodSpots layoutSpots({
   );
   if (count == 0) return HoodSpots(songs: const [], more: null, oval: whole);
 
+  final smallestShare = shares.reduce(math.min);
   final area = shares.fold(0.0, (sum, s) => sum + s * s) * _circleShare;
   var base = math
       .sqrt(tuning.fill * box.width * box.height / area)
       .clamp(tuning.smallestBase, tuning.largestBase);
   late List<Disc> discs;
   for (var tries = 0; tries < _mostShrinks; tries++, base *= _shrink) {
+    if (smallestShare * base < leastDiameter) return null;
     discs = _scatter([for (final s in shares) s * base], box, whole, seed, moreLabel, tuning);
     if (_allClear(discs, tuning.leastGap)) break;
   }
@@ -165,10 +206,12 @@ typedef PlayedSong = ({int id, int plays});
 /// The most played songs show, ties by a fixed hash of the id (by id alone, one album would take
 /// them all). They are put into groups by plays, and inside a group a song's spot comes from its
 /// id. So one more play moves songs only when a song changes its group. [playing] always gets a
-/// spot when it is one of [songs]: the last one if it is not among the most played.
+/// spot when it is one of [songs]: the last one if it is not among the most played. [count] is the
+/// number of spots, when there are fewer than usual.
 List<int> arrangeSongs(
   List<PlayedSong> songs, {
   int? playing,
+  int? count,
   SpotTuning tuning = const SpotTuning(),
 }) {
   final hashes = {for (final s in songs) s.id: stableHash('${s.id}')};
@@ -179,7 +222,7 @@ List<int> arrangeSongs(
 
   final ranked = [...songs]
     ..sort((a, b) => a.plays != b.plays ? b.plays.compareTo(a.plays) : byHash(a.id, b.id));
-  final shown = [for (final s in ranked.take(tuning.mostSongs)) s.id];
+  final shown = [for (final s in ranked.take(count ?? tuning.mostSongs)) s.id];
   final spots = <int>[];
   for (var start = 0; start < shown.length; start += tuning.sizeGroup) {
     final group = shown.sublist(start, math.min(start + tuning.sizeGroup, shown.length))..sort();
@@ -197,4 +240,28 @@ List<int> arrangeSongs(
     spots.last = playing;
   }
   return spots;
+}
+
+/// The same for a neighbourhood that is open: every song in [spots] that still exists stays where
+/// it is, whatever its plays. Only the spots of songs that are gone get new ones.
+List<int> keepSpots(
+  List<int> spots,
+  List<PlayedSong> songs, {
+  int? playing,
+  SpotTuning tuning = const SpotTuning(),
+}) {
+  final present = {for (final s in songs) s.id};
+  final newOnes = arrangeSongs(
+    songs,
+    count: spots.length,
+    tuning: tuning,
+  ).where((id) => !spots.contains(id)).iterator;
+  final kept = [
+    for (final id in spots)
+      if (present.contains(id)) id else if (newOnes.moveNext()) newOnes.current,
+  ];
+  if (playing != null && present.contains(playing) && !kept.contains(playing)) {
+    kept.last = playing;
+  }
+  return kept;
 }

@@ -4072,5 +4072,11 @@
   "mapWalkPlayingFrom": "Your walk on the map",
   "@mapWalkPlayingFrom": {"description": "Now playing, Playing from: a walk the user made over the music map."},
   "shuffleSnackFromMapWalk": "{count, plural, =1{1 song} other{{count} songs}} from your walk on the map",
-  "@shuffleSnackFromMapWalk": {"description": "Shuffle snackbar: what a shuffle covers, a walk over the music map.", "placeholders": {"count": {"type": "int"}}}
+  "@shuffleSnackFromMapWalk": {"description": "Shuffle snackbar: what a shuffle covers, a walk over the music map.", "placeholders": {"count": {"type": "int"}}},
+  "mapPlaySong": "Play {title}, {artist}",
+  "@mapPlaySong": {"description": "Music map, inside a neighbourhood: screen reader name of a round song button.", "placeholders": {"title": {"type": "String", "example": "Paper Lanterns"}, "artist": {"type": "String", "example": "Night Bus"}}},
+  "mapMoreSongs": "and {count} more",
+  "@mapMoreSongs": {"description": "Music map, inside a neighbourhood: under the last round button, how many songs have no button of their own.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "mapMoreSongsLabel": "And {count} more: show all songs as a list",
+  "@mapMoreSongsLabel": {"description": "Screen reader name of the button “and N more”.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}}
 }

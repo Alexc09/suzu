@@ -109,6 +109,7 @@ class SpotTuning {
     this.lastSizeShare = 0.7,
     this.sizeCurve = 0.7,
     this.moreSizeShare = 0.74,
+    this.leastDiameter = 48,
     this.wantedGap = 14,
     this.leastGap = 8,
     this.labelEdge = 12,
@@ -130,6 +131,10 @@ class SpotTuning {
 
   /// "And N more" as a share of the first button.
   final double moreSizeShare;
+
+  /// The smallest button a finger can hit well (Android's minimum). Where the songs do not fit
+  /// at this size, fewer of them show.
+  final double leastDiameter;
 
   /// The gap the buttons are pushed to, and the smallest that is accepted. The least gap is also
   /// what two floating covers may move towards each other.

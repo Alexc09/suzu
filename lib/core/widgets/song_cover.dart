@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -61,17 +62,27 @@ String coverInitial(String title) {
 
 /// A square cover of [size] with rounded corners: the artwork, or the default cover.
 class SongCover extends StatelessWidget {
-  const SongCover({super.key, required this.art, required this.size, required this.radius});
+  const SongCover({
+    super.key,
+    required this.art,
+    required this.size,
+    required this.radius,
+    this.mostDecodedPixels,
+  });
 
   final CoverArt art;
   final double size;
   final double radius;
 
+  /// Where many covers show at once: decode the picture no bigger than this, to save memory.
+  final int? mostDecodedPixels;
+
   @override
   Widget build(BuildContext context) {
     final bytes = art.artworkBytes;
     final pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
-    final decodeSize = (size * pixelRatio).round();
+    final wanted = (size * pixelRatio).round();
+    final decodeSize = math.min(wanted, mostDecodedPixels ?? wanted);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: SizedBox.square(
@@ -147,9 +158,7 @@ class DefaultCover extends StatelessWidget {
         builder: (context, constraints) {
           final side = constraints.biggest.shortestSide;
           return DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: coverColors.backgroundGradient,
-            ),
+            decoration: BoxDecoration(gradient: coverColors.backgroundGradient),
             child: Padding(
               padding: EdgeInsets.all(side * discInset),
               child: DecoratedBox(

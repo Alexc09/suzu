@@ -1,0 +1,324 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+
+import '../../../core/l10n/app_localizations.dart';
+import '../../../core/theme/app_motion.dart';
+import '../layout/song_spots.dart';
+import '../layout/town_tuning.dart';
+import 'ground_painter.dart';
+import 'inside_motion.dart';
+import 'inside_song.dart';
+import 'round_button.dart';
+
+/// Room round the oval the covers stay in. The ground is drawn a little bigger than that oval.
+const _sideRoom = 14.0;
+const _bottomRoom = 26.0;
+const _groundPastSides = 16.0;
+const _groundPastEnds = 14.0;
+const _groundLift = 6.0;
+const _signDrop = 4.0;
+
+/// After a pause (page covered, app in the back) the covers go on from where they were.
+const _longestFrame = Duration(milliseconds: 50);
+
+/// Inside a neighbourhood of the music map: its most played songs as round covers that float on a
+/// patch of ground, and "and N more" for the rest. It fills the room it gets. It plays nothing
+/// itself: it only calls [onSongTap] and [onMoreTap].
+class InsideView extends StatefulWidget {
+  const InsideView({
+    super.key,
+    required this.songs,
+    required this.seed,
+    required this.colors,
+    required this.onSongTap,
+    required this.onMoreTap,
+    this.currentSongId,
+    this.isPlaying = true,
+    this.sign,
+    this.signHeight = 46,
+  });
+
+  /// All songs of the neighbourhood. Pass a new list when something changed.
+  final List<InsideSong> songs;
+
+  /// The song playing, also when it is not in this neighbourhood; false [isPlaying] = paused.
+  final int? currentSongId;
+  final bool isPlaying;
+
+  /// Fixed for each neighbourhood, so that it always looks the same (`stableHash` of its name).
+  final int seed;
+  final InsideColors colors;
+  final ValueChanged<InsideSong> onSongTap;
+  final VoidCallback onMoreTap;
+
+  /// The neighbourhood's name sign, at the top of the ground, and the room kept for it.
+  final Widget? sign;
+  final double signHeight;
+
+  @override
+  State<InsideView> createState() => _InsideViewState();
+}
+
+/// Everything the usual layout depends on, apart from the songs.
+typedef _LayoutKey = ({Size size, int seed, double signHeight, TextScaler textScaler});
+
+class _InsideViewState extends State<InsideView> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker = createTicker(_onTick);
+  late final AppLifecycleListener _lifecycle;
+  Duration _lastTick = Duration.zero;
+  final GlobalKey _covers = GlobalKey();
+
+  _LayoutKey? _key;
+  late InsideMotion _motion;
+  late Rect _ground;
+  late HoodSpots _spots;
+  int _hidden = 0;
+
+  /// What the spots were given out for.
+  List<InsideSong>? _arranged;
+  int? _arrangedCurrent;
+
+  /// The song on each spot. A song that is gone keeps its last cover until its spot is given away.
+  List<InsideSong> _shown = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onStateChange: (_) => _syncTicker());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_key != null) _motion.reduceMotion = AppMotion.isReduced(context);
+    _syncTicker();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _ticker.dispose();
+    if (_key != null) _motion.dispose();
+    super.dispose();
+  }
+
+  void _syncTicker() {
+    final shouldRun =
+        !AppMotion.isReduced(context) &&
+        TickerMode.valuesOf(context).enabled &&
+        SchedulerBinding.instance.framesEnabled;
+    if (shouldRun == _ticker.isActive) return;
+    if (!shouldRun) return _ticker.stop();
+    _lastTick = Duration.zero;
+    _ticker.start();
+  }
+
+  void _onTick(Duration elapsed) {
+    final passed = elapsed - _lastTick;
+    _lastTick = elapsed;
+    _motion.advance(passed > _longestFrame ? _longestFrame : passed);
+  }
+
+  /// Painting alone moves no button for screen readers.
+  void _onSettled() => _covers.currentContext?.findRenderObject()?.markNeedsSemanticsUpdate();
+
+  /// Brings spots and covers up to date with the widget and its size.
+  void _prepare(BuildContext context, Size size) {
+    final key = (
+      size: size,
+      seed: widget.seed,
+      signHeight: widget.signHeight,
+      textScaler: MediaQuery.textScalerOf(context),
+    );
+    if (key != _key) {
+      _layOut(context, key);
+    } else if (!identical(widget.songs, _arranged) || widget.currentSongId != _arrangedCurrent) {
+      final fit = _fit(context, key);
+      final sameSpots =
+          fit.spots.songs.length == _spots.songs.length &&
+          (fit.spots.more == null) == (_spots.more == null);
+      if (sameSpots) {
+        _hidden = fit.hidden;
+        _arrange(keep: true);
+      } else {
+        _layOut(context, key);
+      }
+    }
+    final now = {for (final song in widget.songs) song.id: song};
+    _shown = [for (final song in _shown) now[song.id] ?? song];
+  }
+
+  Size _boxOf(_LayoutKey key) => Size(
+    (key.size.width - 2 * _sideRoom).clamp(1, double.infinity),
+    (key.size.height - key.signHeight - _bottomRoom).clamp(1, double.infinity),
+  );
+
+  ({HoodSpots spots, int hidden}) _fit(BuildContext context, _LayoutKey key) => fitSpots(
+    songCount: widget.songs.length,
+    box: _boxOf(key),
+    seed: key.seed,
+    moreLabel: (hidden) => _labelSize(context, hidden),
+    tuning: _spotTuning,
+  );
+
+  static const _spotTuning = SpotTuning();
+
+  Size _labelSize(BuildContext context, int hidden) =>
+      MoreButton.labelSize(context, AppLocalizations.of(context).mapMoreSongs(hidden));
+
+  /// The usual layout, from the start.
+  void _layOut(BuildContext context, _LayoutKey key) {
+    final isFirst = _key == null;
+    if (!isFirst) _motion.dispose();
+    _key = key;
+    final fit = _fit(context, key);
+    _spots = fit.spots;
+    _hidden = fit.hidden;
+    final box = _boxOf(key);
+    final centre = Offset(key.size.width / 2, key.signHeight + box.height / 2);
+    _motion = InsideMotion(
+      spots: _spots,
+      centre: centre,
+      moreLabel: _hidden == 0 ? Size.zero : _labelSize(context, _hidden),
+      seed: key.seed,
+      reduceMotion: AppMotion.isReduced(context),
+      enters: isFirst,
+      onSettled: _onSettled,
+    );
+    _ground = Rect.fromCenter(
+      center: centre - Offset(0, key.signHeight / 2 - _groundLift),
+      width: 2 * (_spots.oval.halfWidth + _groundPastSides),
+      height: 2 * (_spots.oval.halfHeight + key.signHeight / 2 + _groundPastEnds),
+    );
+    _arrange(keep: false);
+  }
+
+  void _arrange({required bool keep}) {
+    final played = [for (final s in widget.songs) (id: s.id, plays: s.plays)];
+    final current = widget.currentSongId;
+    final ids = keep
+        ? keepSpots([for (final s in _shown) s.id], played, playing: current, tuning: _spotTuning)
+        : arrangeSongs(played, playing: current, count: _spots.songs.length, tuning: _spotTuning);
+    final byId = {for (final song in widget.songs) song.id: song};
+    _shown = [for (final id in ids) byId[id]!];
+    _arranged = widget.songs;
+    _arrangedCurrent = current;
+  }
+
+  void _tap(int index) =>
+      index < _shown.length ? widget.onSongTap(_shown[index]) : widget.onMoreTap();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      _prepare(context, constraints.biggest);
+      return Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.expand,
+        children: [
+          RepaintBoundary(
+            child: CustomPaint(
+              painter: GroundPainter(
+                patch: _ground,
+                seed: widget.seed,
+                color: widget.colors.ground,
+              ),
+            ),
+          ),
+          if (widget.sign != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: _motion.centre.dy - _spots.oval.halfHeight - widget.signHeight + _signDrop,
+              height: widget.signHeight,
+              child: Center(child: widget.sign),
+            ),
+          GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            excludeFromSemantics: true,
+            onTapUp: (details) {
+              final index = _motion.buttonAt(details.localPosition);
+              if (index != null) _tap(index);
+            },
+            child: Flow(
+              key: _covers,
+              delegate: _CoversDelegate(_motion, currentIndex: _currentIndex),
+              clipBehavior: Clip.none,
+              children: _buttons(context),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+
+  int? get _currentIndex {
+    final index = _shown.indexWhere((song) => song.id == widget.currentSongId);
+    return index < 0 ? null : index;
+  }
+
+  List<Widget> _buttons(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return [
+      for (final (i, song) in _shown.indexed)
+        RoundButton(
+          key: ValueKey(song.id),
+          order: i,
+          label: l10n.mapPlaySong(song.title, song.artist),
+          onTap: () => _tap(i),
+          child: RingedCover(
+            song: song,
+            diameter: _motion.diameterOf(i),
+            colors: widget.colors,
+            motion: _motion,
+            isCurrent: song.id == widget.currentSongId,
+            isPlaying: widget.isPlaying && !AppMotion.isReduced(context),
+          ),
+        ),
+      if (_spots.more != null)
+        RoundButton(
+          key: const ValueKey('more'),
+          order: _shown.length,
+          label: l10n.mapMoreSongsLabel(_hidden),
+          onTap: () => _tap(_shown.length),
+          child: MoreButton(
+            words: l10n.mapMoreSongs(_hidden),
+            colors: widget.colors,
+            diameter: _motion.diameterOf(_shown.length),
+          ),
+        ),
+    ];
+  }
+}
+
+/// Paints every button where [motion] says, without building or laying out anything.
+class _CoversDelegate extends FlowDelegate {
+  _CoversDelegate(this.motion, {required this.currentIndex}) : super(repaint: motion);
+
+  final InsideMotion motion;
+
+  /// The song playing is drawn above its neighbours, for its light.
+  final int? currentIndex;
+
+  @override
+  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>
+      BoxConstraints.tight(Size.square(motion.diameterOf(i)));
+
+  @override
+  void paintChildren(FlowPaintingContext context) {
+    for (var i = 0; i < context.childCount; i++) {
+      if (i != currentIndex) _paint(context, i);
+    }
+    if (currentIndex != null) _paint(context, currentIndex!);
+  }
+
+  void _paint(FlowPaintingContext context, int i) =>
+      context.paintChild(i, transform: motion.transformOf(i), opacity: motion.opacityOf(i));
+
+  @override
+  bool shouldRelayout(_CoversDelegate old) => old.motion != motion;
+
+  @override
+  bool shouldRepaint(_CoversDelegate old) =>
+      old.motion != motion || old.currentIndex != currentIndex;
+}
