@@ -139,6 +139,10 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `musicMap.walkLeastSongsPerStop` | 3 | 1–10 | Each stop of a walk gets at least this many songs, if its neighbourhood has them. So a walk has at most `walkSongs` ÷ this many stops (20); later ones are ignored. |
 | `musicMap.walkLineGap` | 3 | 1–20 | Drawing a walk: a point of the line counts when it is this many dp from the last one. |
 | `musicMap.walkLinePoints` | 2000 | 100–10000 | At this many points every second point of the line is dropped, so a long scribble can't grow without limit. |
+| `musicMap.bubbleFriction` | 0.9 | 0–0.98 | Inside a neighbourhood: a cover that slides after a flick or a push keeps this share of its speed every 1/60 s. Higher slides further; 0 does not slide at all. |
+| `musicMap.bubblePush` | 0.35 | 0–1 | A cover that is pushed aside takes this share of the push as speed and slides on. 0 only makes room. |
+| `musicMap.bubbleBounce` | 0.6 | 0–1 | A cover that slides into the edge of the ground comes back with this share of its speed. 0 stops there. |
+| `musicMap.bubbleGap` | 8 | 0–24 | The smallest gap between two covers, in dp, also before anything is dragged. The coloured rings are 4 dp wide, so below 8 they overlap. A big gap can mean that fewer covers show. |
 | `sound.presets` | Flat, Bass boost, Vocal, Treble boost, Classical, Late night (spec §6.16) | each of `flat`, `bass`, `vocal`, `treble`, `classical`, `night` once, in that order; points `[Hz 20–20000, dB −24–24, Q > 0]` | Sound page presets: the peaking points each one sets. Kotlin keeps its own copy of the phone speaker's starting Vocal points. |
 | `sound.gainLimitDb` | 12 | 1–24 | Bass, Treble and each point go from −this to +this dB. |
 | `sound.gainStepDb` | 0.5 | 0.1–2 | …in steps of this size. |

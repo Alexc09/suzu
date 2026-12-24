@@ -13,6 +13,11 @@ const _ringWidth = 4.0;
 const _litRingWidth = 5.0;
 const _focusRingWidth = 8.0;
 
+/// The shadow of the dragged cover: this many times as big as the usual one, and this much more
+/// opaque.
+const _draggedShadow = 1.8;
+const _draggedShadowDarker = 0.15;
+
 /// Covers of many songs show at once, so none is decoded bigger than this.
 const _mostDecodedPixels = 256;
 
@@ -73,6 +78,7 @@ class RingedCover extends StatelessWidget {
     required this.motion,
     required this.isCurrent,
     required this.isPlaying,
+    this.isDragged = false,
   });
 
   final InsideSong song;
@@ -83,6 +89,7 @@ class RingedCover extends StatelessWidget {
   /// This is the song playing; [isPlaying] is false while it is paused.
   final bool isCurrent;
   final bool isPlaying;
+  final bool isDragged;
 
   @override
   Widget build(BuildContext context) {
@@ -94,12 +101,18 @@ class RingedCover extends StatelessWidget {
         if (isCurrent)
           RepaintBoundary(
             child: CustomPaint(
-              painter: GlowPainter(motion: motion, color: colors.glow, isMoving: isPlaying),
+              painter: GlowPainter(
+                motion: motion,
+                color: colors.glow,
+                isMoving: isPlaying,
+                isDragged: isDragged,
+              ),
             ),
           ),
         _Ringed(
           ring: isCurrent ? colors.lit : colors.ring,
           ringWidth: isCurrent ? _litRingWidth : _ringWidth,
+          isDragged: isDragged,
           child: SongCover(
             art: song.cover,
             size: diameter,
@@ -131,11 +144,18 @@ class RingedCover extends StatelessWidget {
 
 /// "And N more": a round button with its words under it.
 class MoreButton extends StatelessWidget {
-  const MoreButton({super.key, required this.words, required this.colors, required this.diameter});
+  const MoreButton({
+    super.key,
+    required this.words,
+    required this.colors,
+    required this.diameter,
+    this.isDragged = false,
+  });
 
   final String words;
   final InsideColors colors;
   final double diameter;
+  final bool isDragged;
 
   static const _above = 7.0;
   static const _padding = EdgeInsets.symmetric(horizontal: 8, vertical: 2);
@@ -169,6 +189,7 @@ class MoreButton extends StatelessWidget {
         _Ringed(
           ring: colors.ring,
           ringWidth: _ringWidth,
+          isDragged: isDragged,
           child: DecoratedBox(
             decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.surface),
             child: Icon(AppIcons.moreHoriz, size: _iconSize, color: scheme.onSurface),
@@ -202,10 +223,16 @@ class MoreButton extends StatelessWidget {
 }
 
 class _Ringed extends StatelessWidget {
-  const _Ringed({required this.ring, required this.ringWidth, required this.child});
+  const _Ringed({
+    required this.ring,
+    required this.ringWidth,
+    required this.isDragged,
+    required this.child,
+  });
 
   final Color ring;
   final double ringWidth;
+  final bool isDragged;
   final Widget child;
 
   @override
@@ -213,11 +240,17 @@ class _Ringed extends StatelessWidget {
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       boxShadow: [
-        ...context.appColors.shadows,
+        for (final shadow in context.appColors.shadows) isDragged ? _deeper(shadow) : shadow,
         BoxShadow(color: ring, spreadRadius: ringWidth),
         BoxShadow(color: context.colors.surface, spreadRadius: _gapWidth),
       ],
     ),
     child: child,
   );
+
+  static BoxShadow _deeper(BoxShadow shadow) => shadow
+      .scale(_draggedShadow)
+      .copyWith(
+        color: shadow.color.withValues(alpha: (shadow.color.a + _draggedShadowDarker).clamp(0, 1)),
+      );
 }

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
+import 'package:music_player/features/music_map/bubbles/bubble_tuning.dart';
 import 'package:music_player/features/music_map/inside/inside_song.dart';
 import 'package:music_player/features/music_map/inside/inside_view.dart';
+import 'package:music_player/features/music_map/inside/round_button.dart';
 
 import '../../core/ui_test_kit.dart';
 
@@ -51,6 +54,8 @@ Widget insideApp({
   Brightness brightness = Brightness.light,
   double textScale = 1,
   Widget? sign,
+  BubbleTuning bubbles = const BubbleTuning(),
+  Widget Function(Widget view)? around,
 }) {
   final view = InsideView(
     songs: songs,
@@ -59,11 +64,14 @@ Widget insideApp({
     seed: 5,
     colors: colors,
     sign: sign,
+    bubbles: bubbles,
     onSongTap: (song) => taps.songs.add(song.id),
     onMoreTap: () => taps.more++,
   );
   return themedApp(
-    size == null
+    around != null
+        ? around(view)
+        : size == null
         ? view
         : Center(
             child: SizedBox.fromSize(size: size, child: view),
@@ -72,4 +80,23 @@ Widget insideApp({
     brightness: brightness,
     textScale: textScale,
   );
+}
+
+/// After this all covers have come in.
+const allIn = Duration(seconds: 2);
+
+/// The covers on show: song id (or "more") → where it is drawn.
+Map<Object, Rect> shownCovers(WidgetTester tester) => {
+  for (final element in find.byType(RoundButton).evaluate())
+    (element.widget.key! as ValueKey).value as Object: tester.getRect(
+      find.byElementPredicate((e) => e == element),
+    ),
+};
+
+/// Frames with real steps: the covers never stop floating, so pumpAndSettle would not return.
+Future<void> pumpFrames(WidgetTester tester, Duration time) async {
+  const frame = Duration(milliseconds: 16);
+  for (var passed = Duration.zero; passed < time; passed += frame) {
+    await tester.pump(frame);
+  }
 }

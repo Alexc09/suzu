@@ -1,3 +1,5 @@
+import '../../../data/config/tuning.dart';
+
 /// How the song bubbles move, to be set by feel. Lengths are in dp, speeds in dp per step of
 /// 1/60 s.
 class BubbleTuning {
@@ -13,6 +15,14 @@ class BubbleTuning {
     this.calmAfterSteps = 90,
     this.restAfterSteps = 180,
   });
+
+  /// The numbers of assets/config/tuning.json; the others are fixed.
+  factory BubbleTuning.from(MusicMapTuning tuning) => BubbleTuning(
+    friction: tuning.bubbleFriction,
+    pushToSpeed: tuning.bubblePush,
+    bounce: tuning.bubbleBounce,
+    gap: tuning.bubbleGap,
+  );
 
   /// The part of its speed a bubble keeps each step.
   final double friction;
@@ -42,4 +52,24 @@ class BubbleTuning {
   /// [restAfterSteps] they stay as they are.
   final int calmAfterSteps;
   final int restAfterSteps;
+
+  /// The same numbers are the same tuning, so a new one with them starts no new layout.
+  @override
+  bool operator ==(Object other) => other is BubbleTuning && other._numbers == _numbers;
+
+  @override
+  int get hashCode => _numbers.hashCode;
+
+  Object get _numbers => (
+    friction,
+    pushToSpeed,
+    bounce,
+    gap,
+    fastestFlick,
+    heldStill,
+    dragStart,
+    mostStepsPerFrame,
+    calmAfterSteps,
+    restAfterSteps,
+  );
 }

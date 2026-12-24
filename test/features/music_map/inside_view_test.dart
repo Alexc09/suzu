@@ -9,23 +9,6 @@ import '../../core/ui_test_kit.dart';
 import 'inside_kit.dart';
 
 const _sizes = [Size(320, 480), Size(360, 640), Size(411, 800), Size(800, 360)];
-const _allIn = Duration(seconds: 2);
-
-/// The covers on show: song id (or "more") → where it is drawn.
-Map<Object, Rect> shownCovers(WidgetTester tester) => {
-  for (final element in find.byType(RoundButton).evaluate())
-    (element.widget.key! as ValueKey).value as Object: tester.getRect(
-      find.byElementPredicate((e) => e == element),
-    ),
-};
-
-/// Frames with real steps: the covers never stop floating, so pumpAndSettle would not return.
-Future<void> pumpFrames(WidgetTester tester, Duration time) async {
-  const frame = Duration(milliseconds: 16);
-  for (var passed = Duration.zero; passed < time; passed += frame) {
-    await tester.pump(frame);
-  }
-}
 
 void main() {
   for (final size in _sizes) {
@@ -57,9 +40,9 @@ void main() {
     await tester.pumpWidget(insideApp(songs: madeUpSongs(30), taps: Taps()));
     await tester.pump(const Duration(milliseconds: 16));
     expect(find.byType(RoundButton), findsWidgets);
-    await pumpFrames(tester, _allIn);
+    await pumpFrames(tester, allIn);
     final before = shownCovers(tester);
-    await pumpFrames(tester, _allIn);
+    await pumpFrames(tester, allIn);
     final after = shownCovers(tester);
     final moves = [for (final key in before.keys) (after[key]!.center - before[key]!.center)];
     expect(moves.where((m) => m.distance > 0.2), isNotEmpty);
@@ -77,7 +60,7 @@ void main() {
     usePhoneWindow(tester);
     final taps = Taps();
     await tester.pumpWidget(insideApp(songs: madeUpSongs(40), taps: taps));
-    await pumpFrames(tester, _allIn);
+    await pumpFrames(tester, allIn);
     await tester.tap(find.byKey(const ValueKey(107)));
     expect(taps.songs, [107]);
     await tester.tap(find.byKey(const ValueKey('more')));
@@ -95,7 +78,7 @@ void main() {
     );
     expect(tester.binding.transientCallbackCount, 0);
     final before = shownCovers(tester);
-    await tester.pump(_allIn);
+    await tester.pump(allIn);
     expect(shownCovers(tester), before);
     expect(tester.hasRunningAnimations, isFalse);
   });
@@ -104,7 +87,7 @@ void main() {
     usePhoneWindow(tester);
     addTearDown(() => tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
     await tester.pumpWidget(insideApp(songs: madeUpSongs(9), taps: Taps()));
-    await pumpFrames(tester, _allIn);
+    await pumpFrames(tester, allIn);
     expect(tester.binding.transientCallbackCount, 1, reason: 'one ticker for all covers');
 
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
@@ -202,7 +185,7 @@ void main() {
     final handle = tester.ensureSemantics();
     final taps = Taps();
     await tester.pumpWidget(insideApp(songs: madeUpSongs(1240), taps: taps));
-    await pumpFrames(tester, _allIn);
+    await pumpFrames(tester, allIn);
     final song = find.semantics.byLabel('Play Night Bus 1, The Examples');
     expect(song, findsOne);
     expect(song.evaluate().single.getSemanticsData().flagsCollection.isButton, isTrue);

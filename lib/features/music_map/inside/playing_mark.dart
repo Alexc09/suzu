@@ -6,14 +6,20 @@ import '../../../core/theme/app_motion.dart';
 import 'inside_motion.dart';
 import 'inside_song.dart';
 
-/// The warm light behind the song playing. It swells and fades slowly.
+/// The warm light behind the song playing. It swells and fades slowly; while dragged it stands
+/// still, half swollen.
 class GlowPainter extends CustomPainter {
-  GlowPainter({required this.motion, required this.color, required this.isMoving})
-    : super(repaint: isMoving ? motion : null);
+  GlowPainter({
+    required this.motion,
+    required this.color,
+    required this.isMoving,
+    required this.isDragged,
+  }) : super(repaint: isMoving && !isDragged ? motion : null);
 
   final InsideMotion motion;
   final Color color;
   final bool isMoving;
+  final bool isDragged;
 
   static const _seconds = 2.8;
   static const _reach = 6.0;
@@ -25,7 +31,11 @@ class GlowPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final swell = isMoving ? (1 - math.cos(motion.seconds / _seconds * 2 * math.pi)) / 2 : 0.0;
+    final swell = switch ((isDragged, isMoving)) {
+      (true, _) => 0.5,
+      (_, true) => (1 - math.cos(motion.seconds / _seconds * 2 * math.pi)) / 2,
+      _ => 0.0,
+    };
     canvas.drawCircle(
       size.center(Offset.zero),
       size.width / 2 + _reach + _moreReach * swell,
@@ -37,7 +47,10 @@ class GlowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(GlowPainter old) =>
-      old.motion != motion || old.color != color || old.isMoving != isMoving;
+      old.motion != motion ||
+      old.color != color ||
+      old.isMoving != isMoving ||
+      old.isDragged != isDragged;
 }
 
 /// The small mark at the lower right of the song playing: three bars on a round badge.

@@ -305,6 +305,10 @@ void main() {
           tuning.walkLeastSongsPerStop,
           tuning.walkLineGap,
           tuning.walkLinePoints,
+          tuning.bubbleFriction,
+          tuning.bubblePush,
+          tuning.bubbleBounce,
+          tuning.bubbleGap,
         ],
         [
           d.calmPianoBelowEnergy,
@@ -316,6 +320,10 @@ void main() {
           d.walkLeastSongsPerStop,
           d.walkLineGap,
           d.walkLinePoints,
+          d.bubbleFriction,
+          d.bubblePush,
+          d.bubbleBounce,
+          d.bubbleGap,
         ],
       );
       expect(tuning.ambientStyles, d.ambientStyles);

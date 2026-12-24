@@ -1,10 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_motion.dart';
+import '../bubbles/bubble_tuning.dart';
 import '../layout/song_spots.dart';
 import '../layout/town_tuning.dart';
+import 'covers_touch.dart';
 import 'ground_painter.dart';
 import 'inside_motion.dart';
 import 'inside_song.dart';
@@ -22,8 +26,9 @@ const _signDrop = 4.0;
 const _longestFrame = Duration(milliseconds: 50);
 
 /// Inside a neighbourhood of the music map: its most played songs as round covers that float on a
-/// patch of ground, and "and N more" for the rest. It fills the room it gets. It plays nothing
-/// itself: it only calls [onSongTap] and [onMoreTap].
+/// patch of ground, and "and N more" for the rest. A cover can be dragged, and the others make
+/// room; a drag never counts as a tap. It fills the room it gets. It plays nothing itself: it only
+/// calls [onSongTap] and [onMoreTap].
 class InsideView extends StatefulWidget {
   const InsideView({
     super.key,
@@ -36,6 +41,7 @@ class InsideView extends StatefulWidget {
     this.isPlaying = true,
     this.sign,
     this.signHeight = 46,
+    this.bubbles = const BubbleTuning(),
   });
 
   /// All songs of the neighbourhood. Pass a new list when something changed.
@@ -55,12 +61,21 @@ class InsideView extends StatefulWidget {
   final Widget? sign;
   final double signHeight;
 
+  /// How dragged covers move. Its gap is also kept by the usual layout.
+  final BubbleTuning bubbles;
+
   @override
   State<InsideView> createState() => _InsideViewState();
 }
 
 /// Everything the usual layout depends on, apart from the songs.
-typedef _LayoutKey = ({Size size, int seed, double signHeight, TextScaler textScaler});
+typedef _LayoutKey = ({
+  Size size,
+  int seed,
+  double signHeight,
+  TextScaler textScaler,
+  BubbleTuning bubbles,
+});
 
 class _InsideViewState extends State<InsideView> with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker(_onTick);
@@ -81,6 +96,9 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
   /// The song on each spot. A song that is gone keeps its last cover until its spot is given away.
   List<InsideSong> _shown = const [];
 
+  /// The button built as the dragged one.
+  int? _dragged;
+
   @override
   void initState() {
     super.initState();
@@ -90,7 +108,10 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_key != null) _motion.reduceMotion = AppMotion.isReduced(context);
+    if (_key != null) {
+      _motion.reduceMotion = AppMotion.isReduced(context);
+      _markPlacesChanged();
+    }
     _syncTicker();
   }
 
@@ -120,7 +141,40 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
   }
 
   /// Painting alone moves no button for screen readers.
-  void _onSettled() => _covers.currentContext?.findRenderObject()?.markNeedsSemanticsUpdate();
+  void _markPlacesChanged() =>
+      _covers.currentContext?.findRenderObject()?.markNeedsSemanticsUpdate();
+
+  void _onSettled() {
+    _markPlacesChanged();
+    if (_hasNewSongs) setState(() {});
+  }
+
+  bool get _hasNewSongs =>
+      !identical(widget.songs, _arranged) || widget.currentSongId != _arrangedCurrent;
+
+  /// Only the look of the dragged cover needs a new build; its place does not.
+  void _syncDragged() {
+    if (_motion.dragged != _dragged) setState(() {});
+  }
+
+  bool _onDown(Offset place) => _motion.grab(place, current: _currentIndex);
+
+  bool _onMove(Offset place) {
+    _motion.dragTo(place);
+    _syncDragged();
+    return _motion.dragged != null;
+  }
+
+  void _onUp() {
+    final tapped = _motion.release();
+    _syncDragged();
+    if (tapped != null) _tap(tapped);
+  }
+
+  void _onCancel() {
+    _motion.release(cancelled: true);
+    _syncDragged();
+  }
 
   /// Brings spots and covers up to date with the widget and its size.
   void _prepare(BuildContext context, Size size) {
@@ -129,10 +183,12 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
       seed: widget.seed,
       signHeight: widget.signHeight,
       textScaler: MediaQuery.textScalerOf(context),
+      bubbles: widget.bubbles,
     );
     if (key != _key) {
       _layOut(context, key);
-    } else if (!identical(widget.songs, _arranged) || widget.currentSongId != _arrangedCurrent) {
+    } else if (_hasNewSongs && !_motion.isBusy) {
+      // During a drag this waits for [_onSettled], so that nothing jumps.
       final fit = _fit(context, key);
       final sameSpots =
           fit.spots.songs.length == _spots.songs.length &&
@@ -146,6 +202,7 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
     }
     final now = {for (final song in widget.songs) song.id: song};
     _shown = [for (final song in _shown) now[song.id] ?? song];
+    _dragged = _motion.dragged;
   }
 
   Size _boxOf(_LayoutKey key) => Size(
@@ -161,7 +218,11 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
     tuning: _spotTuning,
   );
 
-  static const _spotTuning = SpotTuning();
+  /// The usual layout keeps the gap of the bubbles, or the first touch would push every cover.
+  SpotTuning get _spotTuning {
+    final gap = widget.bubbles.gap;
+    return SpotTuning(leastGap: gap, wantedGap: math.max(const SpotTuning().wantedGap, gap));
+  }
 
   Size _labelSize(BuildContext context, int hidden) =>
       MoreButton.labelSize(context, AppLocalizations.of(context).mapMoreSongs(hidden));
@@ -183,6 +244,7 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
       seed: key.seed,
       reduceMotion: AppMotion.isReduced(context),
       enters: isFirst,
+      tuning: key.bubbles,
       onSettled: _onSettled,
     );
     _ground = Rect.fromCenter(
@@ -233,12 +295,18 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
               height: widget.signHeight,
               child: Center(child: widget.sign),
             ),
-          GestureDetector(
+          RawGestureDetector(
             behavior: HitTestBehavior.translucent,
             excludeFromSemantics: true,
-            onTapUp: (details) {
-              final index = _motion.buttonAt(details.localPosition);
-              if (index != null) _tap(index);
+            gestures: {
+              CoversTouchRecognizer: GestureRecognizerFactoryWithHandlers<CoversTouchRecognizer>(
+                () => CoversTouchRecognizer(debugOwner: this),
+                (touch) => touch
+                  ..onDown = _onDown
+                  ..onMove = _onMove
+                  ..onUp = _onUp
+                  ..onCancel = _onCancel,
+              ),
             },
             child: Flow(
               key: _covers,
@@ -273,6 +341,7 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
             motion: _motion,
             isCurrent: song.id == widget.currentSongId,
             isPlaying: widget.isPlaying && !AppMotion.isReduced(context),
+            isDragged: i == _dragged,
           ),
         ),
       if (_spots.more != null)
@@ -285,6 +354,7 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
             words: l10n.mapMoreSongs(_hidden),
             colors: widget.colors,
             diameter: _motion.diameterOf(_shown.length),
+            isDragged: _shown.length == _dragged,
           ),
         ),
     ];
@@ -297,7 +367,6 @@ class _CoversDelegate extends FlowDelegate {
 
   final InsideMotion motion;
 
-  /// The song playing is drawn above its neighbours, for its light.
   final int? currentIndex;
 
   @override
@@ -306,14 +375,10 @@ class _CoversDelegate extends FlowDelegate {
 
   @override
   void paintChildren(FlowPaintingContext context) {
-    for (var i = 0; i < context.childCount; i++) {
-      if (i != currentIndex) _paint(context, i);
-    }
-    if (currentIndex != null) _paint(context, currentIndex!);
-  }
-
-  void _paint(FlowPaintingContext context, int i) =>
+    for (final i in motion.stack(current: currentIndex)) {
       context.paintChild(i, transform: motion.transformOf(i), opacity: motion.opacityOf(i));
+    }
+  }
 
   @override
   bool shouldRelayout(_CoversDelegate old) => old.motion != motion;
