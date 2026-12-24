@@ -37,6 +37,12 @@ class FakeAnalysis implements AnalysisProgressSource, AnalysisControls {
     yield* _changes.stream;
   }
 
+  /// MediaStore ids that [watchFailedSongs] gives.
+  Set<int> failedSongs = const {};
+
+  @override
+  Stream<Set<int>> watchFailedSongs() => Stream.value(failedSongs);
+
   @override
   Future<void> startWithoutCharging() async => calls.add('startWithoutCharging');
 
@@ -88,19 +94,13 @@ AnalysisProgress waitingProgress(int done, int total) => AnalysisProgress(
   songCount: total,
 );
 
-AnalysisProgress notRunningProgress(
-  int done,
-  int total, {
-  bool isPausedByUser = false,
-}) => AnalysisProgress(
-  activity: AnalysisActivity.notRunning,
-  analysedCount: done,
-  songCount: total,
-  isPausedByUser: isPausedByUser,
-);
+AnalysisProgress notRunningProgress(int done, int total, {bool isPausedByUser = false}) =>
+    AnalysisProgress(
+      activity: AnalysisActivity.notRunning,
+      analysedCount: done,
+      songCount: total,
+      isPausedByUser: isPausedByUser,
+    );
 
-AnalysisProgress doneProgress(int total) => AnalysisProgress(
-  activity: AnalysisActivity.done,
-  analysedCount: total,
-  songCount: total,
-);
+AnalysisProgress doneProgress(int total) =>
+    AnalysisProgress(activity: AnalysisActivity.done, analysedCount: total, songCount: total);

@@ -14798,7 +14798,7 @@ abstract class AppLocalizations {
   /// **'Show fewer, {kind}'**
   String mapListShowFewerLabel(String kind);
 
-  /// Heading of the songs that are not analysed.
+  /// Heading of the songs that are still to analyse.
   ///
   /// In en, this message translates to:
   /// **'Not on the map yet'**
@@ -14809,6 +14809,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'They join as soon as they are analysed'**
   String get mapListNotYetLine;
+
+  /// Music map as a list: the songs whose analysis failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t be analysed'**
+  String get mapListFailed;
+
+  /// Heading of these songs. {name} is mapListFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {count}'**
+  String mapListFailedTitle(String name, int count);
+
+  /// Under mapListFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu couldn’t read how these songs sound, so they can’t go on the map. They still play everywhere else.'**
+  String get mapListFailedLine;
 
   /// The last line of the list.
   ///

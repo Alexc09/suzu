@@ -47,12 +47,17 @@ LibrarySong _song(int id) => LibrarySong(
   dateAddedSec: id,
 );
 
-MusicMap _map(Map<MapKind, List<int>> kinds, {List<int> notYet = const [], int mixes = 0}) =>
-    MusicMap(
-      songIdsByKind: kinds,
-      notYetSongIds: notYet,
-      mixSongIds: [for (var i = 0; i < mixes; i++) 900000 + i],
-    );
+MusicMap _map(
+  Map<MapKind, List<int>> kinds, {
+  List<int> notYet = const [],
+  List<int> failed = const [],
+  int mixes = 0,
+}) => MusicMap(
+  songIdsByKind: kinds,
+  notYetSongIds: notYet,
+  failedSongIds: failed,
+  mixSongIds: [for (var i = 0; i < mixes; i++) 900000 + i],
+);
 
 List<int> _ids(int first, int count) => [for (var i = 0; i < count; i++) first + i];
 
@@ -70,6 +75,7 @@ final _small = _map(
 final _big = MusicMap(
   songIdsByKind: mapWith(madeUpCounts).songIdsByKind,
   notYetSongIds: _ids(10000, 423),
+  failedSongIds: _ids(15000, 3),
   mixSongIds: _ids(20000, 15),
 );
 
@@ -81,7 +87,7 @@ void main() {
 
   late ValueNotifier<MusicMap> map;
   late List<(MapKind, List<int>)> playedKinds;
-  late List<(MapKind?, List<int>, int)> playedSongs;
+  late List<(MapListPlace, List<int>, int)> playedSongs;
   late List<int> menus;
 
   Future<void> pumpList(
@@ -105,7 +111,7 @@ void main() {
     playedSongs = [];
     menus = [];
     final songs = [
-      for (final ids in [...shown.songIdsByKind.values, shown.notYetSongIds])
+      for (final ids in [...shown.songIdsByKind.values, shown.notYetSongIds, shown.failedSongIds])
         for (final id in ids) _song(id),
     ];
     await tester.pumpWidget(
@@ -127,7 +133,7 @@ void main() {
                   map: map,
                   openAt: openAt,
                   onPlayKind: (kind, songIds) => playedKinds.add((kind, songIds)),
-                  onPlaySong: (kind, songIds, index) => playedSongs.add((kind, songIds, index)),
+                  onPlaySong: (place, songIds, index) => playedSongs.add((place, songIds, index)),
                   onSongMenu: (rowContext, song) => menus.add(song.id),
                 ),
               ),
@@ -282,10 +288,26 @@ void main() {
     await scrollTo(tester, find.text(_titleOf(51)));
     await tester.tap(find.text(_titleOf(51)));
     expect(
-      [for (final (kind, _, index) in playedSongs) (kind, index)],
-      [(MapKind('Pop'), 2), (null, 1)],
+      [for (final (place, _, index) in playedSongs) (place, index)],
+      [(const MapListKind(MapKind('Pop')), 2), (const MapListNotYet(), 1)],
     );
     expect([for (final (_, songIds, _) in playedSongs) songIds], [backwards, _ids(50, 6)]);
+  });
+
+  testWidgets('songs that could not be analysed have their own heading, last', (tester) async {
+    await pumpList(
+      tester,
+      _map({MapKind('Pop'): _ids(1, 2)}, notYet: _ids(50, 2), failed: _ids(70, 3)),
+    );
+    final notYet = tester.getRect(find.text(_l10n.mapListNotYet));
+    final failed = tester.getRect(find.text('Couldn’t be analysed · 3'));
+    expect(failed.top, greaterThan(notYet.top));
+    expect(find.text(_l10n.mapListFailedLine), findsOneWidget);
+    expect(tester.getRect(find.text(_titleOf(51))).bottom, lessThan(failed.top));
+    await scrollTo(tester, find.text(_titleOf(71)));
+    await tester.tap(find.text(_titleOf(71)));
+    expect(playedSongs.single.$1, const MapListFailed());
+    expect(playedSongs.single.$2, _ids(70, 3));
   });
 
   testWidgets('selection and the menu work over section borders', (tester) async {
@@ -408,6 +430,7 @@ void main() {
       for (final (name, openAt) in [
         ('top', null),
         ('at-not-yet', const MapListNotYet()),
+        ('at-failed', const MapListFailed()),
         ('at-jazz', const MapListKind(MapKind('Jazz'))),
       ]) {
         testWidgets('$name ${variant.name}', (tester) async {

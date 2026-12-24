@@ -10815,6 +10815,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapListNotYetLine => 'They join as soon as they are analysed';
 
   @override
+  String get mapListFailed => 'Couldn’t be analysed';
+
+  @override
+  String mapListFailedTitle(String name, int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$name · $countString';
+  }
+
+  @override
+  String get mapListFailedLine =>
+      'Suzu couldn’t read how these songs sound, so they can’t go on the map. They still play everywhere else.';
+
+  @override
   String mapListMixes(int count) {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);

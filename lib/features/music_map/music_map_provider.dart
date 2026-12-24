@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/settings/ai_enabled.dart';
+import '../../data/analysis/analysis_running.dart';
 import '../../data/music_map/map_kind.dart';
 import '../../data/music_map/map_parts_choice.dart';
 import '../../data/music_map/music_map.dart';
@@ -28,6 +29,7 @@ final _shownMapPartsProvider = FutureProvider.autoDispose<List<MapKind>>((ref) a
   final factsRepository = ref.read(songFactsRepositoryProvider);
   final songsLoad = ref.read(librarySongsProvider.future);
   final tagsLoad = ref.read(libraryTagsProvider.future);
+  final failedLoad = ref.read(failedAnalysisProvider.future);
   final tags = await tagsLoad;
   final songs = await songsLoad;
   final longMixIds = await factsRepository.mixSongIds();
@@ -37,6 +39,7 @@ final _shownMapPartsProvider = FutureProvider.autoDispose<List<MapKind>>((ref) a
     songIds: songs.map((song) => song.id),
     facts: tags.filterTags,
     longMixIds: longMixIds,
+    failedSongIds: _failedAmong(songs, await failedLoad),
     playCounts: const {},
     shownParts: null,
   );
@@ -52,6 +55,12 @@ final _shownMapPartsProvider = FutureProvider.autoDispose<List<MapKind>>((ref) a
   if (!listEquals(parts, saved)) unawaited(_save(parts, store));
   return parts;
 });
+
+/// The library's ids of the songs with these [mediaStoreIds].
+Set<int> _failedAmong(List<LibrarySong> songs, Set<int> mediaStoreIds) => {
+  for (final song in songs)
+    if (mediaStoreIds.contains(song.mediaStoreId)) song.id,
+};
 
 /// The map shows also when its parts can't be saved; the next opening chooses again.
 Future<void> _save(List<MapKind> parts, MapPartsStore store) async {
@@ -70,6 +79,7 @@ final musicMapProvider = FutureProvider.autoDispose<MusicMap?>((ref) async {
   final factsRepository = ref.watch(songFactsRepositoryProvider);
   final songsLoad = ref.watch(librarySongsProvider.future);
   final playCountsLoad = ref.watch(_mapPlayCountsProvider.future);
+  final failedLoad = ref.watch(failedAnalysisProvider.future);
   // Watched before the first await, so nothing can drop the choice while the map loads again.
   final shownPartsLoad = ref.watch(_shownMapPartsProvider.future);
   // Also loads again after a "Mix or one piece?" answer, so the mixes below are read again too.
@@ -79,6 +89,7 @@ final musicMapProvider = FutureProvider.autoDispose<MusicMap?>((ref) async {
     songIds: songs.map((song) => song.id),
     facts: tags.filterTags,
     longMixIds: await factsRepository.mixSongIds(),
+    failedSongIds: _failedAmong(songs, await failedLoad),
     playCounts: await playCountsLoad,
     shownParts: await shownPartsLoad,
   );

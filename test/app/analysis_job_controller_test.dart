@@ -270,12 +270,19 @@ void main() {
   test('the last part batch is saved when the run ends; a failed song counts as done', () async {
     job.results.remove(108);
     final c = controller();
+    final failed = <Set<int>>[];
+    final listening = c.watchFailedSongs().listen(failed.add);
     await c.start();
     await c.apply(AnalysisWish.now);
     while (job.finishNext() != null) {}
     await settle();
     expect(await phoneRows(), 7);
     expect(job.failed, {108});
+    expect(failed, [
+      <int>{},
+      {108},
+    ]);
+    await listening.cancel();
     expect(
       c.current,
       const AnalysisProgress(activity: AnalysisActivity.done, analysedCount: 8, songCount: 8),

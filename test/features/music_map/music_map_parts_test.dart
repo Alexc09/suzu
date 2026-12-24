@@ -18,6 +18,7 @@ import 'package:music_player/shared/song_lists/library_songs.dart';
 
 import '../../data/music_map/map_test_kit.dart';
 import '../../data/test_kit.dart';
+import '../analysis_fakes.dart';
 
 const _jpop = 'Pop---J-pop';
 const _kpop = 'Pop---K-pop';
@@ -89,7 +90,7 @@ void main() {
     }
   }
 
-  ProviderContainer containerWith(InMemorySettingsStore store) {
+  ProviderContainer containerWith(InMemorySettingsStore store, {Set<int> failed = const {}}) {
     final made = ProviderContainer(
       // A second try would hide what the first one did.
       retry: (_, _) => null,
@@ -98,6 +99,7 @@ void main() {
           _SlowFacts(db, const LabelTuning(), const SongTagTuning()),
         ),
         databaseProvider.overrideWithValue(db),
+        ...(FakeAnalysis()..failedSongs = failed).overrides,
         sharedSettingsStoreProvider.overrideWithValue(store),
         tuningProvider.overrideWithValue(Tuning(musicMap: shippedMapTuning)),
       ],
@@ -223,6 +225,16 @@ void main() {
     expect(map.songIdsByKind.keys, [MapKind('Pop'), MapKind('Pop---K-pop')]);
     expect(savedParts(), ['Pop---K-pop', 'polkaTown']);
     expect(settings.writeCount, 0);
+  });
+
+  test('songs that could not be analysed hold up no choice', () async {
+    final failedIds = (await addSongs(8)).toSet();
+    final failed = {
+      for (final song in await db.select(db.songs).get())
+        if (failedIds.contains(song.id)) song.mediaStoreId,
+    };
+    final other = containerWith(settings, failed: failed)..listen(musicMapProvider, (_, _) {});
+    expect((await settledMap(other)).songIdsByKind.keys, contains(MapKind('Pop---J-pop')));
   });
 
   test('parts that cannot be saved still show', () async {

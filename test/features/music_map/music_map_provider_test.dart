@@ -13,6 +13,7 @@ import 'package:music_player/features/music_map/music_map_provider.dart';
 import 'package:music_player/shared/song_lists/library_tags.dart';
 
 import '../../data/test_kit.dart';
+import '../analysis_fakes.dart';
 
 /// Songs 0–2: bright pop, 3: loud rock, 4: not analysed, 5: a long mix that is not analysed.
 void main() {
@@ -21,6 +22,7 @@ void main() {
   late ProviderContainer container;
   late List<int> ids;
   late bool isSoundDataAsked;
+  late FakeAnalysis analysis;
   final random = Random(1);
 
   Future<void> analyse(int id, String style) => seedAnalysis(
@@ -44,8 +46,10 @@ void main() {
     }
     await analyse(ids[3], 'Rock---Punk');
     isSoundDataAsked = false;
+    analysis = FakeAnalysis();
     container = ProviderContainer(
       overrides: [
+        ...analysis.overrides,
         databaseProvider.overrideWithValue(db),
         soundRepositoryProvider.overrideWith((ref) {
           isSoundDataAsked = true;
@@ -86,6 +90,19 @@ void main() {
     expect(map.notYetSongIds, [ids[4]]);
     expect(map.mixSongIds, [ids[5]]);
     expect((map.onMapCount, map.mappableCount), (4, 5));
+  });
+
+  test('a song that could not be analysed is not one that is still to come', () async {
+    await db.customStatement('UPDATE songs SET media_store_id = media_store_id + 1000');
+    analysis.failedSongs = {
+      for (final song in await db.select(db.songs).get())
+        if (song.id == ids[4] || song.id == ids[0]) song.mediaStoreId,
+    };
+    container.listen(musicMapProvider, (_, _) {});
+    final map = await settledMap();
+    expect(map.failedSongIds, [ids[4]], reason: 'the other one has tags');
+    expect(map.notYetSongIds, isEmpty);
+    expect(map.mappableCount, 4);
   });
 
   test('delete and Undo, change after change', () async {

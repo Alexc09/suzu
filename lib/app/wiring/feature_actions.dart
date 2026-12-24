@@ -420,14 +420,14 @@ class _AppMusicMapHost implements MusicMapHost {
   }
 
   @override
-  void playNotOnMap(List<int> songIds, {required int startIndex}) {
+  void playNotOnMap(List<int> songIds, {required int startIndex, required bool hasFailed}) {
     final l10n = appL10nOf(_ref.read(rootNavigatorKeyProvider));
     unawaited(
       _ref
           .read(playerControllerProvider.notifier)
           .playSongs(
             songIds,
-            listName: l10n.mapKindPlayingFrom(l10n.mapListNotYet),
+            listName: l10n.mapKindPlayingFrom(hasFailed ? l10n.mapListFailed : l10n.mapListNotYet),
             startIndex: startIndex,
           ),
     );

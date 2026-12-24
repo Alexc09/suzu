@@ -63,8 +63,7 @@ class AnalysisProgress {
 
   /// Home's indicator and the Styles card show only while analysing or waiting for charging.
   bool get isActive =>
-      activity == AnalysisActivity.running ||
-      activity == AnalysisActivity.waitingForCharging;
+      activity == AnalysisActivity.running || activity == AnalysisActivity.waitingForCharging;
 
   @override
   bool operator ==(Object other) =>
@@ -76,8 +75,7 @@ class AnalysisProgress {
       other.minutesLeft == minutesLeft;
 
   @override
-  int get hashCode =>
-      Object.hash(activity, analysedCount, songCount, isPausedByUser, minutesLeft);
+  int get hashCode => Object.hash(activity, analysedCount, songCount, isPausedByUser, minutesLeft);
 
   @override
   String toString() =>
@@ -90,6 +88,10 @@ class AnalysisProgress {
 abstract interface class AnalysisProgressSource {
   /// The current value first, then every change.
   Stream<AnalysisProgress> watchProgress();
+
+  /// The MediaStore ids of the present songs without tags whose analysis failed: the current ones
+  /// first, then every change.
+  Stream<Set<int>> watchFailedSongs();
 }
 
 /// What screens may ask of the analysis job. lib/app fills it in; the default does nothing.
@@ -137,8 +139,10 @@ class _NoAnalysis implements AnalysisProgressSource, AnalysisControls {
   const _NoAnalysis();
 
   @override
-  Stream<AnalysisProgress> watchProgress() =>
-      Stream.value(AnalysisProgress.done);
+  Stream<AnalysisProgress> watchProgress() => Stream.value(AnalysisProgress.done);
+
+  @override
+  Stream<Set<int>> watchFailedSongs() => Stream.value(const {});
 
   @override
   Future<void> startWithoutCharging() async {}
@@ -177,14 +181,17 @@ final analysisProgressSourceProvider = Provider<AnalysisProgressSource>(
 );
 
 /// Overridden by lib/app with the real analysis job.
-final analysisControlsProvider = Provider<AnalysisControls>(
-  (ref) => const _NoAnalysis(),
-);
+final analysisControlsProvider = Provider<AnalysisControls>((ref) => const _NoAnalysis());
 
 /// The analysis progress, following every change. [AnalysisProgress.done] until the job says
 /// otherwise.
 final analysisProgressProvider = StreamProvider<AnalysisProgress>(
   (ref) => ref.watch(analysisProgressSourceProvider).watchProgress(),
+);
+
+/// The songs that could not be analysed, by MediaStore id, following every change.
+final failedAnalysisProvider = StreamProvider<Set<int>>(
+  (ref) => ref.watch(analysisProgressSourceProvider).watchFailedSongs(),
 );
 
 /// Whether the phone analyses songs right now ("84 songs so far" on the Styles screens).
@@ -196,10 +203,9 @@ final isAnalysisRunningProvider = Provider<bool>(
 /// Your stats, Search, the car) loads again: after each batch of new on-phone tags, after an import
 /// or a restore (the sound repository is invalidated before those ticks), and after each tag fix of
 /// the user and its Undo.
-final analysisResultsRevisionProvider =
-    NotifierProvider<AnalysisResultsRevision, int>(
-      AnalysisResultsRevision.new,
-    );
+final analysisResultsRevisionProvider = NotifierProvider<AnalysisResultsRevision, int>(
+  AnalysisResultsRevision.new,
+);
 
 class AnalysisResultsRevision extends Notifier<int> {
   @override

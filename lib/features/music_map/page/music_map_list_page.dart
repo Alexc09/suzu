@@ -31,9 +31,11 @@ class MusicMapListPage extends ConsumerWidget {
         map: map,
         openAt: openAt,
         onPlayKind: host.playKind,
-        onPlaySong: (kind, songIds, index) => kind == null
-            ? host.playNotOnMap(songIds, startIndex: index)
-            : host.playKind(kind, songIds, startIndex: index),
+        onPlaySong: (place, songIds, index) => switch (place) {
+          MapListKind(:final kind) => host.playKind(kind, songIds, startIndex: index),
+          MapListNotYet() => host.playNotOnMap(songIds, startIndex: index, hasFailed: false),
+          MapListFailed() => host.playNotOnMap(songIds, startIndex: index, hasFailed: true),
+        },
         onSongMenu: (rowContext, song) => host.showSongMenu(rowContext, ref, song),
       ),
     );

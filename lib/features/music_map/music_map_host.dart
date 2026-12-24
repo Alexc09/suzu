@@ -28,8 +28,8 @@ abstract interface class MusicMapHost {
   /// Asks for a name and saves the songs of [walk] as a playlist, with Undo. [context] is the map's.
   Future<void> saveWalkAsPlaylist(BuildContext context, MapWalk walk);
 
-  /// Plays the songs under "Not on the map yet".
-  void playNotOnMap(List<int> songIds, {required int startIndex});
+  /// Plays the songs under "Not on the map yet", or with [hasFailed] under "Couldn't be analysed".
+  void playNotOnMap(List<int> songIds, {required int startIndex, required bool hasFailed});
 
   /// Pauses the song that is playing, or plays it on.
   void togglePlaying();
@@ -61,7 +61,8 @@ class UnwiredMusicMapHost implements MusicMapHost {
   Future<void> saveWalkAsPlaylist(BuildContext context, MapWalk walk) async => _fail();
 
   @override
-  void playNotOnMap(List<int> songIds, {required int startIndex}) => _fail();
+  void playNotOnMap(List<int> songIds, {required int startIndex, required bool hasFailed}) =>
+      _fail();
 
   @override
   void togglePlaying() => _fail();

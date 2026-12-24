@@ -53,6 +53,7 @@ class AnalysisJobController implements AnalysisProgressSource {
   bool _mayTakeResults = false;
 
   final _progress = StreamController<AnalysisProgress>.broadcast();
+  final _failedChanges = StreamController<Set<int>>.broadcast();
   StreamSubscription<AnalysisJobStatus>? _statusSubscription;
   AnalysisJobStatus _status = AnalysisJobStatus.idle;
   AnalysisWish _wish = AnalysisWish.notNow;
@@ -63,6 +64,9 @@ class AnalysisJobController implements AnalysisProgressSource {
   /// MediaStore ids of the present songs without tags.
   Set<int> _untaggedIds = const {};
   AnalysisProgress _current = AnalysisProgress.done;
+
+  /// The [_untaggedIds] whose analysis failed.
+  Set<int> _failedIds = const {};
   bool _isDraining = false;
   bool _isDrainWanted = false;
 
@@ -83,6 +87,12 @@ class AnalysisJobController implements AnalysisProgressSource {
   Stream<AnalysisProgress> watchProgress() async* {
     yield _current;
     yield* _progress.stream;
+  }
+
+  @override
+  Stream<Set<int>> watchFailedSongs() async* {
+    yield _failedIds;
+    yield* _failedChanges.stream;
   }
 
   /// Listens to the job, and saves the results that waited while the app was closed once the start
@@ -238,6 +248,7 @@ class AnalysisJobController implements AnalysisProgressSource {
     _isDisposed = true;
     await _statusSubscription?.cancel();
     await _progress.close();
+    await _failedChanges.close();
   }
 
   void _onStatus(AnalysisJobStatus status) {
@@ -346,12 +357,17 @@ class AnalysisJobController implements AnalysisProgressSource {
 
   void _publish() {
     if (_isDisposed) return;
+    final failedIds = _status.failedIds.intersection(_untaggedIds);
+    if (!setEquals(failedIds, _failedIds)) {
+      _failedIds = failedIds;
+      _failedChanges.add(failedIds);
+    }
     final next = progressOf(
       status: _status,
       wish: _wish,
       songCount: _songCount,
       savedCount: _savedCount,
-      failedCount: _status.failedIds.where(_untaggedIds.contains).length,
+      failedCount: failedIds.length,
     );
     if (next == _current) return;
     _current = next;

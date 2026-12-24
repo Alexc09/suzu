@@ -14,6 +14,7 @@ import 'map_list_place.dart';
 String mapListPlaceName(AppLocalizations l10n, MapListPlace place) => switch (place) {
   MapListKind(:final kind) => mapKindName(l10n, kind),
   MapListNotYet() => l10n.mapListNotYet,
+  MapListFailed() => l10n.mapListFailed,
 };
 
 /// The text above the first section (design tonal-map.css `.mp-intro`).
@@ -64,12 +65,19 @@ class MapListHeading extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final name = mapListPlaceName(l10n, place);
-    final (dotColor, line) = switch (place) {
+    String withCount(String line) => l10n.mapListKindMeta(l10n.mapSongs(songCount), line);
+    final (dotColor, title, line) = switch (place) {
       MapListKind(:final kind) => (
         MapColors.of(context).ofGenre(kind.genre).base,
-        mapKindLine(l10n, kind, hasStylesApart: hasStylesApart),
+        name,
+        withCount(mapKindLine(l10n, kind, hasStylesApart: hasStylesApart)),
       ),
-      MapListNotYet() => (colors.outline, l10n.mapListNotYetLine),
+      MapListNotYet() => (colors.outline, name, withCount(l10n.mapListNotYetLine)),
+      MapListFailed() => (
+        colors.outline,
+        l10n.mapListFailedTitle(name, songCount),
+        l10n.mapListFailedLine,
+      ),
     };
     return Padding(
       padding: _padding,
@@ -88,12 +96,12 @@ class MapListHeading extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      name,
+                      title,
                       style: context.appText.groupHeading.copyWith(color: colors.onSurface),
                     ),
                     const SizedBox(height: _lineGap),
                     Text(
-                      l10n.mapListKindMeta(l10n.mapSongs(songCount), line),
+                      line,
                       style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
                     ),
                   ],
