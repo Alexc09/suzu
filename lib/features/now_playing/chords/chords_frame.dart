@@ -31,7 +31,7 @@ enum ChordsRoom {
 
 /// The page of Cards and Table: [band] (now and next), [area] with all the chords, the note. The area
 /// takes the room that is left; what does not fit can be reached by scrolling. In landscape the band
-/// stands at the left.
+/// stands at the left; with large text too, the note stays in sight below everything.
 class ChordsFrame extends StatelessWidget {
   const ChordsFrame({
     super.key,
@@ -57,8 +57,21 @@ class ChordsFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLandscape = room == ChordsRoom.landscape;
     final gap = SizedBox(height: isLandscape || room == ChordsRoom.low ? _tightGap : _gap);
+    const note = ChordsNote();
+    if (!isLandscape || !ChordsNote.isLargeText(context)) return _page(gap, note);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: _page(gap, null)),
+        gap,
+        note,
+      ],
+    );
+  }
+
+  Widget _page(Widget gap, Widget? note) {
     final band = this.band;
-    if (isLandscape && band != null) {
+    if (room == ChordsRoom.landscape && band != null) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -68,8 +81,7 @@ class ChordsFrame extends StatelessWidget {
             child: ScrollIfNeeded(
               children: [
                 Expanded(child: band),
-                gap,
-                const ChordsNote(),
+                if (note != null) ...[gap, note],
               ],
             ),
           ),
@@ -90,8 +102,7 @@ class ChordsFrame extends StatelessWidget {
         Expanded(
           child: IntrinsicFloor(minHeight: minAreaHeight, child: area),
         ),
-        gap,
-        const ChordsNote(),
+        if (note != null) ...[gap, note],
       ],
     );
   }

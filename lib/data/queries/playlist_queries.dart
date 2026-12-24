@@ -4,6 +4,7 @@ import '../database/app_database.dart';
 import '../database/tables.dart';
 import '../logic/song_sort.dart';
 import 'library_song.dart';
+import 'raw_column.dart';
 
 part 'playlist_queries.g.dart';
 
@@ -177,20 +178,30 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase> with _$PlaylistQueri
   /// no entries, so they are not in the list.
   Future<List<PlaylistEntryWithName>> allEntriesWithPlaylistNames() async {
     final query =
-        select(
-          playlistSongs,
-        ).join([innerJoin(playlists, playlists.id.equalsExp(playlistSongs.playlistId))])..orderBy([
-          OrderingTerm.asc(playlists.name.collate(Collate.noCase)),
-          OrderingTerm.asc(playlists.id),
-          OrderingTerm.asc(playlistSongs.position),
-        ]);
+        selectOnly(playlistSongs).join([
+            innerJoin(
+              playlists,
+              playlists.id.equalsExp(playlistSongs.playlistId),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([playlists.id, playlists.name, playlistSongs.songId, playlistSongs.position])
+          ..orderBy([
+            OrderingTerm.asc(playlists.name.collate(Collate.noCase)),
+            OrderingTerm.asc(playlists.id),
+            OrderingTerm.asc(playlistSongs.position),
+          ]);
+    final playlistId = rawReader(playlists.id);
+    final playlistName = rawReader(playlists.name);
+    final songId = rawReader(playlistSongs.songId);
+    final position = rawReader(playlistSongs.position);
     return [
       for (final row in await query.get())
         PlaylistEntryWithName(
-          playlistId: row.readTable(playlists).id,
-          playlistName: row.readTable(playlists).name,
-          songId: row.readTable(playlistSongs).songId,
-          position: row.readTable(playlistSongs).position,
+          playlistId: playlistId(row)!,
+          playlistName: playlistName(row)!,
+          songId: songId(row)!,
+          position: position(row)!,
         ),
     ];
   }
@@ -235,12 +246,14 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase> with _$PlaylistQueri
       ..orderBy([OrderingTerm.asc(playlistSongs.position)]);
   }
 
+  late final _entryIdOf = rawReader(playlistSongs.id);
+  late final _entrySongIdOf = rawReader(playlistSongs.songId);
+  late final _isMissingOf = rawReader(attachedDatabase.songs.isMissing);
+
   PlaylistEntrySong _entrySong(TypedResult row) => PlaylistEntrySong(
-    row.read(playlistSongs.id)!,
-    row.read(playlistSongs.songId)!,
-    row.read(attachedDatabase.songs.isMissing) == false
-        ? attachedDatabase.songQueries.librarySongOf(row)
-        : null,
+    _entryIdOf(row)!,
+    _entrySongIdOf(row)!,
+    _isMissingOf(row) == false ? attachedDatabase.songQueries.librarySongOf(row) : null,
   );
 
   Future<void> insertEntries(List<PlaylistSongsCompanion> rows) =>

@@ -84,7 +84,8 @@ class SearchViewModel extends Notifier<SearchState> {
   _Answer? _lyrics;
   Timer? _lyricsTimer;
 
-  SearchBackend get _backend => ref.read(searchBackendProvider);
+  /// Lives as long as this page: [build] watches it.
+  late SearchBackend _backend;
   SearchTuning get _tuning => ref.read(tuningProvider).search;
 
   late SavedRecentSearches _recentStore;
@@ -99,6 +100,7 @@ class SearchViewModel extends Notifier<SearchState> {
   @override
   SearchState build() {
     final isAiEnabled = ref.watch(aiEnabledProvider);
+    _backend = ref.watch(searchBackendProvider);
     _loaded.clear();
     _isIndexReady = false;
     _rebuildGeneration++; // A load from before this build must not land in the new state.
