@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -206,7 +207,8 @@ class _StripWithGap extends StatelessWidget {
   );
 }
 
-/// "Your library": the heading and the Shuffle all, Favourites and Folders tiles.
+/// "Your library": the heading, the Shuffle all, Favourites and Folders tiles, and with the AI
+/// features on the card of the music map.
 class _YourLibrary extends ConsumerWidget {
   const _YourLibrary({required this.state});
 
@@ -226,6 +228,10 @@ class _YourLibrary extends ConsumerWidget {
           onOpenFavourites: () => ref.read(homeLibraryLinksProvider).openFavourites(context),
           onOpenFolders: () => ref.read(homeLibraryLinksProvider).openFolders(context),
         ),
+        if (ref.watch(aiEnabledProvider))
+          ref
+              .read(homeLibraryLinksProvider)
+              .musicMapCard(hasAnalysedSongs: state.analysedSongCount > 0),
       ],
     );
   }

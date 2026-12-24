@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
@@ -10,6 +11,7 @@ import 'package:music_player/features/home/home_library_links.dart';
 import 'package:music_player/features/home/home_page.dart';
 import 'package:music_player/features/home/home_state.dart';
 import 'package:music_player/features/home/home_view_model.dart';
+import 'package:music_player/features/music_map/home_card/music_map_home_card.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -105,6 +107,17 @@ const _noHistory = HomeState(
   hasMusicAccess: true,
   songCount: 40,
   analysedSongCount: 40,
+  recentlyPlayed: [],
+  favourites: [],
+  favouriteCount: 0,
+  mostPlayed: [],
+  hasHistory: false,
+);
+
+const _notAnalysed = HomeState(
+  hasMusicAccess: true,
+  songCount: 40,
+  analysedSongCount: 0,
   recentlyPlayed: [],
   favourites: [],
   favouriteCount: 0,
@@ -331,6 +344,9 @@ void main() {
   testWidgets('tapping a strip item plays its row from that song', (tester) async {
     await show(tester, _full);
     await scrollTo(tester, find.text('Quiet Engine'));
+    // Out from under the top bar.
+    await tester.drag(pageScroll.first, const Offset(0, 150));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Quiet Engine'));
     expect(host.playCalls, hasLength(1));
     expect(host.playCalls.single.songIds, [4, 5]);
@@ -562,11 +578,54 @@ void main() {
       expect(links.openFoldersCount, 1);
     });
 
-    testWidgets('the tiles stay when the AI features are off', (tester) async {
+    testWidgets('with the AI features off the tiles stay and the map has no card', (tester) async {
       await show(tester, withFolders, isAiOn: false);
       await scrollTo(tester, find.text('Shuffle all'));
       expect(find.text('Your library'), findsOneWidget);
+      expect(find.byType(MusicMapHomeCard, skipOffstage: false), findsNothing);
     });
+
+    testWidgets('an empty library has no card of the map', (tester) async {
+      await show(tester, _noSongs);
+      expect(find.byType(MusicMapHomeCard, skipOffstage: false), findsNothing);
+    });
+
+    testWidgets('the card of the map says what it waits for', (tester) async {
+      await show(tester, _notAnalysed);
+      await scrollTo(tester, find.text('Map of your music'));
+      expect(find.text('Starts once songs are analysed'), findsOneWidget);
+      expect(find.textContaining('little town'), findsNothing);
+    });
+
+    for (final variant in themeVariants) {
+      testWidgets('the card of the map is one button, words whole: ${variant.name}', (
+        tester,
+      ) async {
+        usePhoneWindow(tester, size: const Size(320, 640));
+        await tester.pumpWidget(
+          app(withFolders, brightness: variant.brightness, textScale: variant.textScale),
+        );
+        await tester.pumpAndSettle();
+        await scrollTo(tester, find.byType(MusicMapHomeCard));
+        await tester.drag(pageScroll.first, const Offset(0, -2000));
+        await tester.pumpAndSettle();
+        const title = 'Map of your music';
+        const line = 'Your music as a little town. Tap a neighbourhood to hear it.';
+        expect(tester.takeException(), isNull);
+        final handle = tester.ensureSemantics();
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('$title, $line')),
+          isSemantics(isButton: true, hasTapAction: true, label: '$title, $line'),
+        );
+        expect(find.bySemanticsLabel(title), findsNothing);
+        expect(find.bySemanticsLabel(line), findsNothing);
+        handle.dispose();
+        // The longest word has room, so it does not break.
+        final words = tester.renderObject<RenderParagraph>(find.text(line));
+        expect(words.getMinIntrinsicWidth(double.infinity), lessThanOrEqualTo(words.size.width));
+        await expectAccessibleTapTargets(tester);
+      });
+    }
   });
 
   testWidgets('the mix reason names the style most of the last songs share', (tester) async {

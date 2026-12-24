@@ -10866,6 +10866,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get homeMapTitle => 'Map of your music';
+
+  @override
+  String get homeMapLine => 'Your music as a little town. Tap a neighbourhood to hear it.';
+
+  @override
+  String get homeMapNotYetLine => 'Starts once songs are analysed';
+
+  @override
   String get mapTitle => 'Music map';
 
   @override

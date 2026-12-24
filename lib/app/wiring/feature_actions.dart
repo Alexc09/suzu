@@ -24,6 +24,7 @@ import '../../features/library_scan/library_scan_view_model.dart';
 import '../../features/mixes/mix_wording.dart';
 import '../../features/mixes/mixes_view_model.dart';
 import '../../features/mixes/sound_mix_page.dart';
+import '../../features/music_map/home_card/music_map_home_card.dart';
 import '../../features/music_map/map_kind_names.dart';
 import '../../features/music_map/music_map_host.dart';
 import '../../features/now_playing/now_playing_menu_seams.dart';
@@ -318,7 +319,8 @@ List<Override> featureActionOverrides() => [
   ),
 ];
 
-/// Home's "Your library" tiles: Favourites opens its page; Folders shows Library › Folders.
+/// Home's "Your library": Favourites opens its page, Folders shows Library › Folders, and the card
+/// under them opens the music map.
 class _AppHomeLibraryLinks implements HomeLibraryLinks {
   const _AppHomeLibraryLinks(this._ref);
 
@@ -332,6 +334,10 @@ class _AppHomeLibraryLinks implements HomeLibraryLinks {
     _ref.read(libraryTabRequestProvider.notifier).request(LibraryTab.folders);
     _ref.read(currentTabProvider.notifier).select(MainTab.library);
   }
+
+  @override
+  Widget musicMapCard({required bool hasAnalysedSongs}) =>
+      MusicMapHomeCard(hasAnalysedSongs: hasAnalysedSongs);
 }
 
 class _AppMusicMapHost implements MusicMapHost {

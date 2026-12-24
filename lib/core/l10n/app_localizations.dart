@@ -14882,6 +14882,24 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 song} other{{count} songs}} from your walk on the map'**
   String shuffleSnackFromMapWalk(int count);
 
+  /// Home, under the tiles of Your library: the card that opens the music map.
+  ///
+  /// In en, this message translates to:
+  /// **'Map of your music'**
+  String get homeMapTitle;
+
+  /// Home: under homeMapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your music as a little town. Tap a neighbourhood to hear it.'**
+  String get homeMapLine;
+
+  /// Home: under homeMapTitle while no song is analysed yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts once songs are analysed'**
+  String get homeMapNotYetLine;
+
   /// Title of the page with the library drawn as a little town: each neighbourhood is one kind of music.
   ///
   /// In en, this message translates to:

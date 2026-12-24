@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/features/home/home_host.dart';
 import 'package:music_player/features/home/home_library_links.dart';
+import 'package:music_player/features/music_map/home_card/music_map_home_card.dart';
 
 /// One `playSongs` call as the fake host saw it.
 typedef HomePlayCall = ({List<int> songIds, String listName, int startIndex, ListSource source});
@@ -61,4 +62,8 @@ class FakeHomeLibraryLinks implements HomeLibraryLinks {
 
   @override
   void openFolders(BuildContext context) => openFoldersCount++;
+
+  @override
+  Widget musicMapCard({required bool hasAnalysedSongs}) =>
+      MusicMapHomeCard(hasAnalysedSongs: hasAnalysedSongs);
 }
