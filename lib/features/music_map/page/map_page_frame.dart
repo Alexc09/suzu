@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,6 +14,7 @@ import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../data/analysis/analysis_running.dart';
 import '../../../data/music_map/music_map.dart';
+import '../../../shared/analysis_start.dart';
 import '../music_map_host.dart';
 import '../music_map_provider.dart';
 
@@ -158,13 +161,25 @@ class _NothingYet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final status = _status(l10n, ref.watch(analysisProgressProvider).value);
+    final progress = ref.watch(analysisProgressProvider).value;
+    final status = _status(l10n, progress);
     return _StillPart(
       child: EmptyState(
         icon: AppIcons.bubbleChart,
         padding: _padding,
         title: l10n.mapEmptyTitle,
         message: status == null ? l10n.mapEmptyText : l10n.mapEmptyTextWithStatus(status),
+        actions: [
+          // "Not now" at setup, or paused in Settings: nothing would ever come by itself.
+          if (progress?.activity == AnalysisActivity.notRunning)
+            PillButton(
+              label: l10n.analysisStartNow,
+              style: PillButtonStyle.tonal,
+              onPressed: () => unawaited(
+                startAnalysisNow(context, ref, isPaused: progress?.isPausedByUser ?? false),
+              ),
+            ),
+        ],
       ),
     );
   }

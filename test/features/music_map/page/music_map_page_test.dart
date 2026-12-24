@@ -24,9 +24,12 @@ import 'package:music_player/features/music_map/page/map_stage.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
 import 'package:music_player/features/music_map/page/town_view.dart';
 import 'package:music_player/features/music_map/town/town_signs.dart';
+import 'package:music_player/platform/fake_library_service.dart';
+import 'package:music_player/platform/providers.dart';
 
 import '../../../data/music_map/map_test_kit.dart';
 import '../../../core/ui_test_kit.dart';
+import '../../analysis_fakes.dart';
 import '../town/town_test_kit.dart';
 
 /// Give a folder to look at the pictures: `--dart-define=MAP_PICTURES=<folder>`.
@@ -176,7 +179,40 @@ void main() {
         );
         expect(find.byType(MapStage), findsNothing);
         expect(find.byTooltip(_l10n.mapShowAsList), findsNothing);
+        expect(
+          find.text(_l10n.analysisStartNow),
+          activity == AnalysisActivity.notRunning ? findsOneWidget : findsNothing,
+        );
         if (activity == AnalysisActivity.running) await savePicture(tester, 'page-nothing-yet');
+      });
+    }
+
+    for (final (name, isPaused, call) in [
+      ('"Not now" at setup', false, 'startWithoutCharging'),
+      ('paused in Settings', true, 'resume'),
+    ]) {
+      testWidgets('nothing analysed, $name: the page starts it', (tester) async {
+        final analysis = FakeAnalysis(notRunningProgress(0, 646, isPausedByUser: isPaused));
+        await pumpPage(
+          tester,
+          load: () => _map(const [], notYet: 646),
+          overrides: [
+            analysisProgressSourceProvider.overrideWithValue(analysis),
+            analysisControlsProvider.overrideWithValue(analysis),
+            libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
+          ],
+        );
+        await tester.pump();
+        await savePicture(tester, 'page-start-now');
+        await tester.tap(find.text(_l10n.analysisStartNow));
+        await tester.pump(const Duration(seconds: 1));
+        expect(analysis.calls, [call]);
+        expect(find.text(_l10n.settingsAnalysisStarted), isPaused ? findsNothing : findsOneWidget);
+
+        analysis.progress = runningProgress(0, 646);
+        await tester.pump();
+        await tester.pump();
+        expect(find.text(_l10n.analysisStartNow), findsNothing);
       });
     }
 
