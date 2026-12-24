@@ -78,7 +78,6 @@ class SongFacts {
     required this.aiLanguageProbability,
     required this.fixedFields,
     this.instruments = const {},
-    this.pianoScore = 0,
     this.fixedFamilies = const {},
     this.musicalKey,
     this.isMix = false,
@@ -119,10 +118,6 @@ class SongFacts {
 
   /// Instrument tags (up to 3 from the AI, more if the user adds them).
   final Set<InstrumentTag> instruments;
-
-  /// How sure the AI is of a piano, 0–1, before fixes: the Piano tag alone also stands on songs
-  /// where the piano is one instrument of many.
-  final double pianoScore;
 
   /// Mood / Instrument families with at least one fix for this song.
   final Set<TagFamily> fixedFamilies;
@@ -235,7 +230,6 @@ SongFacts _factsFor(
     aiLanguageProbability: song.labels.languageProbability,
     fixedFields: {for (final fix in fixes) fix.field},
     instruments: labels.families.instrumentsBySongId[song.songId] ?? const {},
-    pianoScore: instrumentTagScores(scores.instrumentScores())[InstrumentTag.piano]!,
     fixedFamilies: fixedFamilies,
     musicalKey: musicalKey,
     isMix: isMix,

@@ -287,20 +287,7 @@
     "upToSeconds": 3600
   },
   "musicMap": {
-    "classicalPianoFromScore": 0.5,
-    "calmPianoBelowEnergy": 0,
-    "quietRockBelowEnergy": 0,
-    "quietInstrumentalRockBelowEnergy": 0.3,
-    "quietFolkBelowEnergy": 0,
-    "loudAboveEnergy": 0.6,
-    "quietElectronicBelowEnergy": 0.3,
-    "quietBelowEnergy": 0.35,
-    "ambientStyles": [
-      "Electronic---Ambient", "Electronic---Dark Ambient", "Electronic---Downtempo",
-      "Electronic---New Age"
-    ],
-    "balladStyles": ["Pop---Ballad"],
-    "mostNeighbourhoods": 16,
+    "mostNeighbourhoods": 24,
     "partFromSongs": 3,
     "partFromShare": 0.03,
     "partStaysFromSongs": 2,

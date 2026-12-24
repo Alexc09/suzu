@@ -42,7 +42,7 @@ String shuffleMessage(
           // Library › Songs with a filter on.
           ListSource.library => l10n.shuffleSnackFromLibrary(count),
           ListSource.mapWalk => l10n.shuffleSnackFromMapWalk(count),
-          // "6 songs from “Music map · Calm piano”".
+          // "6 songs from “Music map · J-pop”".
           ListSource.mapKind || ListSource.other => l10n.shuffleSnackFromOther(count, name),
         };
   return kind == ShuffleKind.similarity

@@ -37,7 +37,7 @@ class MapListOrder {
     final newKinds = map.songIdsByKind.keys.where((kind) => !_kinds.contains(kind)).toList()
       ..sort((a, b) {
         final bySize = map.songIdsOf(b).length.compareTo(map.songIdsOf(a).length);
-        return bySize != 0 ? bySize : a.index.compareTo(b.index);
+        return bySize != 0 ? bySize : a.compareTo(b);
       });
     _kinds.addAll(newKinds);
     if (before != null) _rememberSongsThatLeft(before, map);

@@ -19,7 +19,7 @@ final _mapPlayCountsProvider = FutureProvider.autoDispose<Map<int, int>>(
   (ref) => ref.watch(playHistoryRepositoryProvider).allTimePlayCounts(),
 );
 
-/// The parts with a neighbourhood of their own, chosen once when the map opens: while it is open,
+/// The styles with a neighbourhood of their own, chosen once when the map opens: while it is open,
 /// songs move between the places but the places stay. So everything here is read, never watched.
 final _shownMapPartsProvider = FutureProvider.autoDispose<List<MapKind>>((ref) async {
   // All before the first await: after it the map may be closed, and then `ref` can't be used.
@@ -38,8 +38,7 @@ final _shownMapPartsProvider = FutureProvider.autoDispose<List<MapKind>>((ref) a
     facts: tags.filterTags,
     longMixIds: longMixIds,
     playCounts: const {},
-    tuning: tuning,
-    shownParts: MapKind.values,
+    shownParts: null,
   );
   final parts = chooseMapParts(
     songCounts: {
@@ -69,7 +68,6 @@ Future<void> _save(List<MapKind> parts, MapPartsStore store) async {
 final musicMapProvider = FutureProvider.autoDispose<MusicMap?>((ref) async {
   if (!ref.watch(aiEnabledProvider)) return null;
   final factsRepository = ref.watch(songFactsRepositoryProvider);
-  final tuning = ref.watch(tuningProvider).musicMap;
   final songsLoad = ref.watch(librarySongsProvider.future);
   final playCountsLoad = ref.watch(_mapPlayCountsProvider.future);
   // Watched before the first await, so nothing can drop the choice while the map loads again.
@@ -82,7 +80,6 @@ final musicMapProvider = FutureProvider.autoDispose<MusicMap?>((ref) async {
     facts: tags.filterTags,
     longMixIds: await factsRepository.mixSongIds(),
     playCounts: await playCountsLoad,
-    tuning: tuning,
     shownParts: await shownPartsLoad,
   );
 });

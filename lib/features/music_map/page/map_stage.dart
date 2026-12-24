@@ -57,7 +57,7 @@ class MapStage extends ConsumerStatefulWidget {
 }
 
 class _MapStageState extends ConsumerState<MapStage> with SingleTickerProviderStateMixin {
-  /// The town is at least this high, or its nine signs end up far from their neighbourhoods; at
+  /// The town is at least this high, or its signs end up far from their neighbourhoods; at
   /// the signs' largest text, [_minTownHeightLargestText].
   static const _minTownHeight = 280.0;
   static const _minTownHeightLargestText = 400.0;
@@ -294,6 +294,7 @@ class _MapStageState extends ConsumerState<MapStage> with SingleTickerProviderSt
                               bar: MapInsideBar(
                                 kind: kind,
                                 songCount: _songCount,
+                                hasStylesApart: map.hasStylesOf(kind),
                                 onClose: _close,
                                 onPlay: _callFor(kind, widget.onPlayKind),
                               ),

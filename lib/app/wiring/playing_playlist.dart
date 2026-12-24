@@ -151,7 +151,7 @@ final playingListPageProvider = Provider<PlayingListPage?>((ref) {
       route: () => soundMixRoute(listId),
     );
   }
-  if (source == ListSource.mapKind && MapKind.values.asNameMap().containsKey(listKey)) {
+  if (source == ListSource.mapKind && listKey != null && MapKind(listKey).isKnown) {
     return (tab: MainTab.home, place: musicMapPlace, route: () => musicMapRoute(openAt: listKey));
   }
   return null;

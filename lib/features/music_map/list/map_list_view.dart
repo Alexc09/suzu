@@ -185,6 +185,7 @@ class _MapListViewState extends ConsumerState<MapListView> {
             return MapListHeading(
               place: place,
               songCount: allIds.length,
+              hasStylesApart: kind != null && widget.map.hasStylesOf(kind),
               onPlay: kind == null ? null : () => widget.onPlayKind(kind, allIds),
             );
           }

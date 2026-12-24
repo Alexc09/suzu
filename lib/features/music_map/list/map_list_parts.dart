@@ -34,12 +34,21 @@ class MapListIntro extends StatelessWidget {
   );
 }
 
-/// The kind's colour, its name, "127 songs · Slow songs with singing" and Play (design `.mp-area-h`).
+/// The kind's colour, its name, "127 songs · All your Rock songs" and Play (design `.mp-area-h`).
 class MapListHeading extends StatelessWidget {
-  const MapListHeading({super.key, required this.place, required this.songCount, this.onPlay});
+  const MapListHeading({
+    super.key,
+    required this.place,
+    required this.songCount,
+    this.hasStylesApart = false,
+    this.onPlay,
+  });
 
   final MapListPlace place;
   final int songCount;
+
+  /// See [mapKindLine].
+  final bool hasStylesApart;
 
   /// Null shows no Play button.
   final VoidCallback? onPlay;
@@ -57,8 +66,8 @@ class MapListHeading extends StatelessWidget {
     final name = mapListPlaceName(l10n, place);
     final (dotColor, line) = switch (place) {
       MapListKind(:final kind) => (
-        MapColors.of(context).neighbourhoods[kind.base.index].base,
-        mapKindLook(l10n, kind).line,
+        MapColors.of(context).ofGenre(kind.genre).base,
+        mapKindLine(l10n, kind, hasStylesApart: hasStylesApart),
       ),
       MapListNotYet() => (colors.outline, l10n.mapListNotYetLine),
     };

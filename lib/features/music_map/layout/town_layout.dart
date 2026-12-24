@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show Offset, Rect, Size;
 
+import '../../../data/music_map/map_kind.dart';
 import 'patch_shape.dart';
 import 'stable_random.dart';
 import 'town_block.dart';
@@ -22,7 +23,7 @@ const _roadSamples = 24;
 /// One neighbourhood: its patch of ground, its square and its houses.
 class TownPlace {
   const TownPlace({
-    required this.index,
+    required this.kind,
     required this.centre,
     required this.radius,
     required this.radiusY,
@@ -31,8 +32,7 @@ class TownPlace {
     required this.houses,
   });
 
-  /// Its place in the list of song counts.
-  final int index;
+  final MapKind kind;
   final Offset centre;
 
   /// Half the width and half the height of the patch; [shape] is stretched to them.
@@ -71,38 +71,35 @@ class TownLayout {
   final List<TownTree> trees;
 }
 
-/// The whole town for a box of [box]. [songCounts] and [seeds] have one entry per neighbourhood, in
-/// a fixed order (never sorted by count: the order takes part in the pushing). A neighbourhood
+/// The whole town for a box of [box], from the songs per neighbourhood in any order. A neighbourhood
 /// without songs is left out. The same input always gives the same town.
 TownLayout layoutTown({
-  required List<int> songCounts,
-  required List<int> seeds,
+  required Map<MapKind, int> songCounts,
   required Size box,
   TownTuning tuning = const TownTuning(),
 }) {
-  assert(songCounts.length == seeds.length && songCounts.length <= tuning.homes.length);
   final inner = Rect.fromLTRB(
     tuning.padding,
     tuning.padding,
     box.width - tuning.padding,
     box.height - tuning.padding,
   );
-  final most = songCounts.fold(0, math.max);
+  final most = songCounts.values.fold(0, math.max);
   if (most <= 0 || inner.width <= 0 || inner.height <= 0) {
     return const TownLayout(places: [], roads: [], trees: []);
   }
   final places = [
     for (final circle in _placeCircles(songCounts, most, inner, tuning))
-      _place(circle, songCounts[circle.index], seeds[circle.index], tuning),
+      _place(circle, songCounts[circle.kind]!, tuning),
   ];
   final roads = _roads(places, tuning);
   return TownLayout(places: places, roads: roads, trees: _trees(places, roads, box, tuning));
 }
 
 class _Circle {
-  _Circle(this.index, this.share, this.radius, this.centre);
+  _Circle(this.kind, this.share, this.radius, this.centre);
 
-  final int index;
+  final MapKind kind;
   final double share;
   double radius;
   Offset centre;
@@ -110,25 +107,26 @@ class _Circle {
 
 /// The patches as circles near their homes, pushed apart until none touch, then grown as one group
 /// to fill [inner].
-List<_Circle> _placeCircles(List<int> counts, int most, Rect inner, TownTuning tuning) {
+List<_Circle> _placeCircles(Map<MapKind, int> counts, int most, Rect inner, TownTuning tuning) {
   final shares = {
-    for (final (i, count) in counts.indexed)
-      if (count > 0) i: _sizeShare(count / most, tuning.sizeStep),
+    // Never sorted by count: the order takes part in the pushing.
+    for (final kind in counts.keys.toList()..sort())
+      if (counts[kind]! > 0) kind: _sizeShare(counts[kind]! / most, tuning.sizeStep),
   };
   final area = shares.values.fold(0.0, (sum, s) => sum + math.pow(math.max(_leastAreaShare, s), 2));
   var scale = math.sqrt(tuning.fill * inner.width * inner.height / (math.pi * area));
   late List<_Circle> circles;
   for (var tries = 0; tries < _mostShrinks; tries++, scale *= _shrink) {
     circles = [
-      for (final MapEntry(key: i, value: share) in shares.entries)
+      for (final MapEntry(key: kind, value: share) in shares.entries)
         _Circle(
-          i,
+          kind,
           share,
           scale * math.max(tuning.smallestShare, share),
           inner.topLeft +
               Offset(
-                (0.1 + tuning.homes[i].x * 0.8) * inner.width,
-                (0.08 + tuning.homes[i].y * 0.84) * inner.height,
+                (0.1 + homeOf(kind).x * 0.8) * inner.width,
+                (0.08 + homeOf(kind).y * 0.84) * inner.height,
               ),
         ),
     ];
@@ -188,7 +186,8 @@ bool _pushApart(List<_Circle> circles, Rect inner, double gap) {
   );
 }
 
-TownPlace _place(_Circle circle, int songs, int seed, TownTuning tuning) {
+TownPlace _place(_Circle circle, int songs, TownTuning tuning) {
+  final seed = stableHash(circle.kind.tag);
   final r = circle.radius;
   final wanted = (r * r / tuning.areaPerHouse).round().clamp(
     tuning.fewestHouses,
@@ -204,7 +203,7 @@ TownPlace _place(_Circle circle, int songs, int seed, TownTuning tuning) {
   );
   final middle = circle.centre - Offset(0, r * tuning.blockLiftShare);
   return TownPlace(
-    index: circle.index,
+    kind: circle.kind,
     centre: circle.centre,
     radius: r,
     radiusY: r * tuning.patchHeight,

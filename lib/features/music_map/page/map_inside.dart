@@ -84,7 +84,7 @@ class _MapInsideState extends ConsumerState<MapInside> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = MapColors.of(context);
-    final own = colors.neighbourhoods[widget.kind.base.index];
+    final own = colors.ofGenre(widget.kind.genre);
     final playing = ref.watch(nowPlayingSongProvider).value;
     final bubbles = ref.watch(tuningProvider.select((tuning) => tuning.musicMap));
     final name = mapKindName(l10n, widget.kind);

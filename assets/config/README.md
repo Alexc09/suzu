@@ -128,23 +128,13 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `smartLength.fineUpToSeconds` | 600 | 60–3600 | …up to this length. |
 | `smartLength.coarseStepSeconds` | 300 | 60–3600 | The slider's step above it. |
 | `smartLength.upToSeconds` | 3600 | 3600–36000 | The highest limit that can be picked. One place further right means no upper limit. |
-| `musicMap.classicalPianoFromScore` | 0.5 | 0–1 | Music map: a Classical song with the tag Piano is in "Calm piano" only when the AI is this sure of the piano, else in "Strings and orchestra". Instrument tags the user has fixed count as they are. |
-| `musicMap.calmPianoBelowEnergy` | 0 | -1–1 | Music map: a piano piece without singing or drums is in "Calm piano" below this energy, whatever its style (Classical has its own rule; Jazz and Blues never are). Energy here is −0.33 (calm) to 1, not the Calm–Energetic scale on screen. A new limit moves songs between neighbourhoods. |
-| `musicMap.quietRockBelowEnergy` | 0 | -1–1 | Sung rock below this energy is not in "Loud rock" but in "Soft ballads". |
-| `musicMap.quietInstrumentalRockBelowEnergy` | 0.3 | -1–1 | Rock without singing below this energy is not in "Loud rock" but in "Ambient and drifting". |
-| `musicMap.quietFolkBelowEnergy` | 0 | -1–1 | Sung folk below this energy is not in "Jazz and acoustic" but in "Soft ballads". |
-| `musicMap.loudAboveEnergy` | 0.6 | -1–1 | A song with the mood Aggressive above this energy is in "Loud rock", also when it is not rock. Not for Electronic, Hip Hop, Classical and Stage & Screen. |
-| `musicMap.quietElectronicBelowEnergy` | 0.3 | -1–1 | Electronic music below this energy is not in "Dance beats" but in "Soft ballads" (sung) or "Ambient and drifting" (not sung). |
-| `musicMap.quietBelowEnergy` | 0.35 | -1–1 | Pop and every style without a rule of its own: below this energy in "Soft ballads" (sung), "Jazz and acoustic" (not sung, mood Acoustic) or "Ambient and drifting" (not sung), else in "Bright pop". |
-| `musicMap.ambientStyles` | 4 Electronic styles | full labels of `assets/labels/discogs400_styles.json` | Electronic styles that are in "Ambient and drifting" at any energy, sung or not. |
-| `musicMap.balladStyles` | Pop---Ballad | full labels of `assets/labels/discogs400_styles.json` | Sung songs of these styles are in "Soft ballads" at any energy, unless a rule for their style group comes first. |
-| `musicMap.mostNeighbourhoods` | 16 | 9–59 | The town has at most this many neighbourhoods. Every kind of music with songs that are in no shown part gets one; the places left go to parts ("Heavy metal" out of "Loud rock"), the part with the most songs first. |
-| `musicMap.partFromSongs` | 3 | 1–10000 | A part gets a place of its own when it has at least this many songs, and also `partFromShare` of the songs on the map. How big its kind is does not matter. Until then its songs stay in the kind. |
-| `musicMap.partFromShare` | 0.03 | 0–1 | The share of the songs on the map a part needs for a place of its own: 3 of 50 songs, 20 of 640, 150 of 5,000. |
-| `musicMap.partStaysFromSongs` | 2 | 1–10000 | A part that shows goes back into its kind when it has fewer songs than this. Keep it below `partFromSongs`, or parts come and go with a few songs. |
-| `musicMap.partStaysFromShare` | 0.02 | 0–1 | A part that shows also goes back when it has less than this share of the songs on the map. Keep it below `partFromShare`, for the same reason. |
-| `musicMap.partSwapTimes` | 3 | 1.1–100 | When the town is full, a waiting part with at least this many times the songs of the smallest part that shows takes its place. A part whose kind has no other songs keeps its place, because without it the kind would need one. Near 1 the town changes often. |
-| `musicMap.splitMostNotYetShare` | 0.1 | 0–1 | While more than this share of the songs is not analysed yet, no part appears or goes. |
+| `musicMap.mostNeighbourhoods` | 24 | 15–59 | Music map: the town has at most this many neighbourhoods. Every genre with songs that are in no neighbourhood of a style gets one ("Rock"), and so do the songs without a style ("Other music"); the places left go to single styles ("J-pop"), the one with the most songs first. |
+| `musicMap.partFromSongs` | 3 | 1–10000 | A style gets a neighbourhood of its own when it has at least this many songs, and also `partFromShare` of the songs on the map. How big its genre is does not matter. Until then its songs are in the neighbourhood of the genre. |
+| `musicMap.partFromShare` | 0.03 | 0–1 | The share of the songs on the map a style needs for a neighbourhood of its own: 3 of 50 songs, 20 of 640, 150 of 5,000. |
+| `musicMap.partStaysFromSongs` | 2 | 1–10000 | A style that has a neighbourhood goes back into its genre when it has fewer songs than this. Keep it below `partFromSongs`, or neighbourhoods come and go with a few songs. |
+| `musicMap.partStaysFromShare` | 0.02 | 0–1 | It also goes back when it has less than this share of the songs on the map. Keep it below `partFromShare`, for the same reason. |
+| `musicMap.partSwapTimes` | 3 | 1.1–100 | When the town is full, a waiting style with at least this many times the songs of the smallest style that shows takes its place. A style whose genre has no other songs keeps its place, because without it the genre would need one. Near 1 the town changes often. |
+| `musicMap.splitMostNotYetShare` | 0.1 | 0–1 | While more than this share of the songs is not analysed yet, no style gets or loses its neighbourhood. |
 | `musicMap.walkSongs` | 60 | 20–500 | A walk over the music map has at most this many songs, shared out over its stops. |
 | `musicMap.walkLeastSongsPerStop` | 3 | 1–10 | Each stop of a walk gets at least this many songs, if its neighbourhood has them. So a walk has at most `walkSongs` ÷ this many stops (20); later ones are ignored. |
 | `musicMap.walkLineGap` | 3 | 1–20 | Drawing a walk: a point of the line counts when it is this many dp from the last one. |

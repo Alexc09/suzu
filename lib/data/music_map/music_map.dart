@@ -1,10 +1,8 @@
 import 'package:flutter/foundation.dart';
 
-import '../config/tuning.dart';
+import '../database/enums.dart';
 import '../logic/song_facts.dart';
 import 'map_kind.dart';
-import 'map_kind_rules.dart';
-import 'map_parts.dart';
 
 /// Which songs live where on the music map. Every present song is in exactly one of three places:
 /// a neighbourhood, [notYetSongIds] or [mixSongIds].
@@ -16,7 +14,7 @@ class MusicMap {
     required this.mixSongIds,
   });
 
-  /// Only kinds and parts with songs, in the order of [MapKind]; most played song first.
+  /// Only neighbourhoods with songs, by tag; most played song first.
   final Map<MapKind, List<int>> songIdsByKind;
 
   /// Songs that are not analysed (yet), by id.
@@ -31,6 +29,10 @@ class MusicMap {
   int get mappableCount => onMapCount + notYetSongIds.length;
 
   List<int> songIdsOf(MapKind kind) => songIdsByKind[kind] ?? const [];
+
+  /// Whether a style of the genre [kind] has a neighbourhood of its own.
+  bool hasStylesOf(MapKind kind) =>
+      songIdsByKind.keys.any((other) => other.isStyle && other.base == kind);
 
   @override
   bool operator ==(Object other) =>
@@ -55,20 +57,17 @@ class MusicMap {
 /// earlier or later: a song they know but [songIds] does not is left out, so the three counts always
 /// add up. For an analysed song its facts say whether it is a mix.
 ///
-/// A song of one of the [shownParts] is there, every other song is in its kind.
+/// Each song is in the neighbourhood of its best style when that is one of the [shownParts], else in
+/// the one of its genre. Null [shownParts] are all styles.
 MusicMap buildMusicMap({
   required Iterable<int> songIds,
   required Map<int, SongFacts> facts,
   required Set<int> longMixIds,
   required Map<int, int> playCounts,
-  required MusicMapTuning tuning,
-  Iterable<MapKind> shownParts = const [],
+  required Iterable<MapKind>? shownParts,
 }) {
-  final shown = shownParts.toSet();
-  final byKind = {
-    for (final kind in MapKind.values)
-      if (!kind.isPart || shown.contains(kind)) kind: <int>[],
-  };
+  final shown = shownParts?.toSet();
+  final byKind = <MapKind, List<int>>{};
   final notYet = <int>[];
   final mixes = <int>[];
   for (final id in songIds) {
@@ -78,19 +77,28 @@ MusicMap buildMusicMap({
     } else if (song == null) {
       notYet.add(id);
     } else {
-      final kind = mapKindOf(song, tuning);
-      final part = mapPartOf(kind, mapStyleOf(song));
-      (byKind[part] ?? byKind[kind]!).add(id);
+      final style = MapKind.ofStyle(mapStyleOf(song));
+      final kind = shown == null || shown.contains(style) ? style : style.base;
+      (byKind[kind] ??= []).add(id);
     }
   }
   return MusicMap(
     songIdsByKind: {
-      for (final MapEntry(key: kind, value: ids) in byKind.entries)
-        if (ids.isNotEmpty) kind: _mostPlayedFirst(ids, playCounts),
+      for (final kind in byKind.keys.toList()..sort())
+        kind: _mostPlayedFirst(byKind[kind]!, playCounts),
     },
     notYetSongIds: notYet..sort(),
     mixSongIds: mixes..sort(),
   );
+}
+
+/// The one style that places a song: the AI's best guess. After a style fix by the user it is that
+/// guess only while the song still has it, else the first of the song's styles by name, because
+/// they have no best-first order. Null when it has none.
+String? mapStyleOf(SongFacts song) {
+  final best = song.aiTopStyle;
+  if (!song.fixedFields.contains(LabelField.style) || song.styles.contains(best)) return best;
+  return song.styles.isEmpty ? null : song.styles.reduce((a, b) => a.compareTo(b) <= 0 ? a : b);
 }
 
 /// Songs with the same number of plays go by a fixed hash: in id order the songs of one album would

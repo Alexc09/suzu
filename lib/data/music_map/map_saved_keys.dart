@@ -2,12 +2,13 @@ import 'map_kind.dart';
 import 'map_walk.dart';
 import 'music_map.dart';
 
-/// The neighbourhood that a list saved as [name] (a [MapKind] name) means on [map]: the part's kind
-/// when the part has no neighbourhood there now. Null for a name the app does not know. The saved
-/// name itself stays: the part may come back.
+/// The neighbourhood that a list saved as [name] ([MapKind.name]) means on [map]: the style's genre
+/// when the style has no place there now. Null for a name without a known genre. The saved name
+/// itself stays: the style may get its place back.
 MapKind? savedMapKind(String name, MusicMap map) {
-  final kind = MapKind.values.asNameMap()[name];
-  return kind == null || map.songIdsByKind.containsKey(kind) ? kind : kind.base;
+  final kind = MapKind(name);
+  if (map.songIdsByKind.containsKey(kind)) return kind;
+  return kind.isKnown ? kind.base : null;
 }
 
 /// The stops of the walk saved as [listKey] ([MapWalk.listKey]), each as in [savedMapKind]. Unknown

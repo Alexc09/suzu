@@ -1,47 +1,47 @@
 import 'dart:math' as math;
 
 import '../../../data/music_map/map_kind.dart';
+import 'stable_random.dart';
 
-/// The town of the music map: a home for every [MapKind], in the enum's order. A part lives beside
-/// its kind, on a small circle around the kind's home: two homes at the same point would never be
-/// pushed apart.
-final mapTownTuning = TownTuning(
-  homes: [
-    ..._homesOfTheNine,
-    for (final kind in MapKind.values)
-      if (kind.isPart) _homeOfPart(kind),
-  ],
-);
+/// Where the neighbourhood of each genre would like to be, as shares of the width and height. Two that
+/// are close together have colours far apart (MapColors).
+const _homesOfGenres = {
+  'Latin': (x: 0.14, y: 0.12),
+  'Pop': (x: 0.40, y: 0.12),
+  'Stage & Screen': (x: 0.64, y: 0.12),
+  'Brass & Military': (x: 0.88, y: 0.12),
+  'Folk, World, & Country': (x: 0.10, y: 0.36),
+  'Blues': (x: 0.34, y: 0.36),
+  'Funk / Soul': (x: 0.60, y: 0.36),
+  'Hip Hop': (x: 0.86, y: 0.36),
+  'Classical': (x: 0.16, y: 0.62),
+  'Jazz': (x: 0.40, y: 0.62),
+  'Reggae': (x: 0.66, y: 0.62),
+  'Electronic': (x: 0.90, y: 0.62),
+  "Children's": (x: 0.22, y: 0.88),
+  'Rock': (x: 0.78, y: 0.88),
+};
+const _homeOfOther = (x: 0.50, y: 0.88);
 
-const _homesOfTheNine = [
-  (x: 0.20, y: 0.66),
-  (x: 0.30, y: 0.88),
-  (x: 0.50, y: 0.70),
-  (x: 0.22, y: 0.40),
-  (x: 0.42, y: 0.18),
-  (x: 0.52, y: 0.44),
-  (x: 0.76, y: 0.22),
-  (x: 0.80, y: 0.52),
-  (x: 0.76, y: 0.84),
-];
+/// How far a style's home is from its genre's, as a share of the width and height.
+const _styleDistance = 0.05;
 
-/// How far a part's home is from its kind's, as a share of the width and height.
-const _partDistance = 0.05;
-
-/// The golden angle: any number of parts spreads evenly, and a new last one moves no other.
-final _partAngle = math.pi * (3 - math.sqrt(5));
-
-({double x, double y}) _homeOfPart(MapKind part) {
-  final home = _homesOfTheNine[part.base.index];
-  final number = part.index - MapKind.values.indexWhere((k) => k.isPart && k.base == part.base);
-  final angle = number * _partAngle;
-  return (x: home.x + _partDistance * math.cos(angle), y: home.y + _partDistance * math.sin(angle));
+/// Where [kind] would like to be. A style lives beside its genre, in a direction that comes from its
+/// name alone, so a new style moves no other; two homes at the same point would never be pushed
+/// apart.
+({double x, double y}) homeOf(MapKind kind) {
+  final home = _homesOfGenres[kind.genre] ?? _homeOfOther;
+  if (!kind.isStyle) return home;
+  final angle = SeededRandom(stableHash(kind.tag)).next() * 2 * math.pi;
+  return (
+    x: home.x + _styleDistance * math.cos(angle),
+    y: home.y + _styleDistance * math.sin(angle),
+  );
 }
 
 /// The numbers of the town's layout. Lengths are in dp; a "share" is a part of the length named.
 class TownTuning {
   const TownTuning({
-    this.homes = _homesOfTheNine,
     this.padding = 14,
     this.fill = 0.44,
     this.sizeStep = 0.1,
@@ -67,10 +67,6 @@ class TownTuning {
     this.treeGap = 6,
     this.roadHalfWidth = 5.5,
   });
-
-  /// Where each neighbourhood would like to be, as shares of the width and height, in the order of
-  /// the song counts. The default has the nine kinds of music only, [mapTownTuning] every one.
-  final List<({double x, double y})> homes;
 
   /// Free edge around all patches.
   final double padding;

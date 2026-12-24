@@ -10,8 +10,7 @@ import 'town_layout.dart';
 /// Whole pieces of line are tested, not only their ends: a fast finger jumps over a small oval.
 ///
 /// [before] are the stops of the line so far, when [points] go on from its last point. Stops after
-/// the first [mostStops] are ignored. The town must be laid out with one song count per [MapKind],
-/// in the enum's order.
+/// the first [mostStops] are ignored.
 List<MapKind> stopsAlongLine(
   List<Offset> points,
   TownLayout town, {
@@ -27,8 +26,7 @@ List<MapKind> stopsAlongLine(
         if (_entry(from, points[i], place) case final at?) (at: at, place: place),
     ]..sort((a, b) => a.at.compareTo(b.at));
     for (final (at: _, :place) in entered) {
-      final kind = MapKind.values[place.index];
-      if (stops.lastOrNull != kind && stops.length < mostStops) stops.add(kind);
+      if (stops.lastOrNull != place.kind && stops.length < mostStops) stops.add(place.kind);
     }
   }
   return stops;

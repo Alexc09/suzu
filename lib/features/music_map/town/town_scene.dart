@@ -5,7 +5,6 @@ import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/music_map.dart';
 import '../layout/stable_random.dart';
 import '../layout/town_layout.dart';
-import '../layout/town_tuning.dart';
 
 /// Smoke rises in the biggest neighbourhoods only, from the biggest house if it can be seen there.
 const _smokingNeighbourhoods = 3;
@@ -40,13 +39,14 @@ class TownHouse {
 }
 
 class Neighbourhood {
-  const Neighbourhood({required this.kind, required this.place, required this.houses});
+  const Neighbourhood({required this.place, required this.houses});
 
-  final MapKind kind;
   final TownPlace place;
 
   /// The far ones first, so that a near house covers the one behind it.
   final List<TownHouse> houses;
+
+  MapKind get kind => place.kind;
 
   /// The patch, but never smaller than a finger can hit.
   Rect get tapArea => Rect.fromCenter(
@@ -63,20 +63,18 @@ class TownScene {
 
   factory TownScene.of(MusicMap map, Size box) {
     final layout = layoutTown(
-      songCounts: [for (final kind in MapKind.values) map.songIdsOf(kind).length],
-      seeds: [for (final kind in MapKind.values) stableHash(kind.name)],
+      songCounts: {
+        for (final MapEntry(key: kind, value: songIds) in map.songIdsByKind.entries)
+          kind: songIds.length,
+      },
       box: box,
-      tuning: mapTownTuning,
     );
     final smoking = biggestFirst(map).take(_smokingNeighbourhoods).toSet();
-    Neighbourhood neighbourhood(MapKind kind, TownPlace place) => Neighbourhood(
-      kind: kind,
+    Neighbourhood neighbourhood(TownPlace place) => Neighbourhood(
       place: place,
-      houses: _houses(place, map.songIdsOf(kind), canSmoke: smoking.contains(kind)),
+      houses: _houses(place, map.songIdsOf(place.kind), canSmoke: smoking.contains(place.kind)),
     );
-    return TownScene._([
-      for (final place in layout.places) neighbourhood(MapKind.values[place.index], place),
-    ], layout);
+    return TownScene._([for (final place in layout.places) neighbourhood(place)], layout);
   }
 
   final List<Neighbourhood> neighbourhoods;
@@ -98,11 +96,11 @@ class TownScene {
   }
 }
 
-/// The kinds on [map], the one with the most songs first.
+/// The neighbourhoods on [map], the one with the most songs first.
 List<MapKind> biggestFirst(MusicMap map) => map.songIdsByKind.keys.toList()
   ..sort((a, b) {
     final bySongs = map.songIdsOf(b).length.compareTo(map.songIdsOf(a).length);
-    return bySongs != 0 ? bySongs : a.index.compareTo(b.index);
+    return bySongs != 0 ? bySongs : a.compareTo(b);
   });
 
 List<TownHouse> _houses(TownPlace place, List<int> songIds, {required bool canSmoke}) {

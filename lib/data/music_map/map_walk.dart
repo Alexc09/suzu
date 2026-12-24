@@ -19,12 +19,13 @@ class MapWalk {
 
   final List<MapWalkStop> stops;
 
-  static const keySeparator = ',';
+  /// In no tag of the analysis; a comma is in "Folk, World, & Country".
+  static const keySeparator = '|';
 
   /// All songs in the order they play. No song is in it twice.
   List<int> get songIds => [for (final stop in stops) ...stop.songIds];
 
-  /// How the walk is saved with the list that is playing: "calmPiano,jazzAndAcoustic".
+  /// How the walk is saved with the list that is playing: "Pop---J-pop|Jazz".
   /// `savedWalkStops` reads it.
   String get listKey => stops.map((stop) => stop.kind.name).join(keySeparator);
 }

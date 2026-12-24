@@ -1,22 +1,11 @@
 part of 'tuning.dart';
 
-/// Which songs of the music map live in which neighbourhood (lib/data/music_map/map_kind_rules.dart),
-/// which parts have a neighbourhood of their own (map_parts_choice.dart), the walks over the map
-/// (map_walk.dart), and how the covers inside a neighbourhood move when one is dragged.
-/// Energy is the song's own number, from -1/3 (calm) to 1, not its place on the Calm–Energetic scale.
+/// Which styles have a neighbourhood of their own on the music map
+/// (lib/data/music_map/map_parts_choice.dart), the walks over the map (map_walk.dart), and how the
+/// covers inside a neighbourhood move when one is dragged.
 class MusicMapTuning {
   const MusicMapTuning({
-    this.classicalPianoFromScore = 0.5,
-    this.calmPianoBelowEnergy = 0,
-    this.quietRockBelowEnergy = 0,
-    this.quietInstrumentalRockBelowEnergy = 0.3,
-    this.quietFolkBelowEnergy = 0,
-    this.loudAboveEnergy = 0.6,
-    this.quietElectronicBelowEnergy = 0.3,
-    this.quietBelowEnergy = 0.35,
-    this.ambientStyles = defaultAmbientStyles,
-    this.balladStyles = defaultBalladStyles,
-    this.mostNeighbourhoods = 16,
+    this.mostNeighbourhoods = 24,
     this.partFromSongs = 3,
     this.partFromShare = 0.03,
     this.partStaysFromSongs = 2,
@@ -35,30 +24,8 @@ class MusicMapTuning {
 
   factory MusicMapTuning._read(_Reader r) {
     const d = MusicMapTuning();
-    double energy(String key, double fallback) => r.number(key, fallback, min: -1, max: 1);
     return MusicMapTuning(
-      classicalPianoFromScore: r.number(
-        'classicalPianoFromScore',
-        d.classicalPianoFromScore,
-        min: 0,
-        max: 1,
-      ),
-      calmPianoBelowEnergy: energy('calmPianoBelowEnergy', d.calmPianoBelowEnergy),
-      quietRockBelowEnergy: energy('quietRockBelowEnergy', d.quietRockBelowEnergy),
-      quietInstrumentalRockBelowEnergy: energy(
-        'quietInstrumentalRockBelowEnergy',
-        d.quietInstrumentalRockBelowEnergy,
-      ),
-      quietFolkBelowEnergy: energy('quietFolkBelowEnergy', d.quietFolkBelowEnergy),
-      loudAboveEnergy: energy('loudAboveEnergy', d.loudAboveEnergy),
-      quietElectronicBelowEnergy: energy(
-        'quietElectronicBelowEnergy',
-        d.quietElectronicBelowEnergy,
-      ),
-      quietBelowEnergy: energy('quietBelowEnergy', d.quietBelowEnergy),
-      ambientStyles: r.words('ambientStyles', d.ambientStyles),
-      balladStyles: r.words('balladStyles', d.balladStyles),
-      mostNeighbourhoods: r.integer('mostNeighbourhoods', d.mostNeighbourhoods, min: 9, max: 59),
+      mostNeighbourhoods: r.integer('mostNeighbourhoods', d.mostNeighbourhoods, min: 15, max: 59),
       partFromSongs: r.integer('partFromSongs', d.partFromSongs, min: 1, max: 10000),
       partFromShare: r.number('partFromShare', d.partFromShare, min: 0, max: 1),
       partStaysFromSongs: r.integer('partStaysFromSongs', d.partStaysFromSongs, min: 1, max: 10000),
@@ -86,42 +53,9 @@ class MusicMapTuning {
     );
   }
 
-  /// Classical music is Calm piano only when the AI is this sure of the piano (0–1), else Strings
-  /// and orchestra.
-  final double classicalPianoFromScore;
-
-  /// A piano piece without singing or drums is Calm piano below this, whatever its style (Classical
-  /// has its own rule; Jazz and Blues never are).
-  final double calmPianoBelowEnergy;
-
-  /// Sung rock below this is not Loud rock but Soft ballads.
-  final double quietRockBelowEnergy;
-
-  /// Rock without singing below this is not Loud rock but Ambient and drifting.
-  final double quietInstrumentalRockBelowEnergy;
-
-  /// Sung folk below this is not Jazz and acoustic but Soft ballads.
-  final double quietFolkBelowEnergy;
-
-  /// An Aggressive song above this is Loud rock, whatever its style (Electronic and Hip Hop stay
-  /// Dance beats).
-  final double loudAboveEnergy;
-
-  /// Electronic music below this is not Dance beats but Soft ballads (sung) or Ambient and drifting.
-  final double quietElectronicBelowEnergy;
-
-  /// Pop and every style without a rule of its own is quiet below this, else Bright pop.
-  final double quietBelowEnergy;
-
-  /// Electronic styles that are Ambient and drifting at any energy, sung or not. Full labels, as in
-  /// assets/labels/discogs400_styles.json.
-  final List<String> ambientStyles;
-
-  /// Styles whose sung songs are Soft ballads at any energy. Full labels too.
-  final List<String> balladStyles;
-
-  /// The town has at most this many neighbourhoods. The kinds with songs outside the parts that show
-  /// always have one, parts get the places that are left (map_parts_choice.dart).
+  /// The town has at most this many neighbourhoods. Every genre with songs outside the parts that
+  /// show has one, parts (single styles) get the places that are left. At least 15: 14 genres and
+  /// "Other music".
   final int mostNeighbourhoods;
 
   /// A part can show from this many songs on, if they are also [partFromShare] of the songs on the
@@ -129,7 +63,7 @@ class MusicMapTuning {
   final int partFromSongs;
   final double partFromShare;
 
-  /// A part that shows goes back into its kind below this many songs, or below [partStaysFromShare]
+  /// A part that shows goes back into its genre below this many songs, or below [partStaysFromShare]
   /// of the songs on the map.
   final int partStaysFromSongs;
   final double partStaysFromShare;
@@ -168,12 +102,4 @@ class MusicMapTuning {
 
   /// The smallest gap between two covers, in dp.
   final double bubbleGap;
-
-  static const List<String> defaultAmbientStyles = [
-    'Electronic---Ambient',
-    'Electronic---Dark Ambient',
-    'Electronic---Downtempo',
-    'Electronic---New Age',
-  ];
-  static const List<String> defaultBalladStyles = ['Pop---Ballad'];
 }

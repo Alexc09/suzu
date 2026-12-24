@@ -24,7 +24,7 @@ const _shadowDown = Offset(0, 2);
 const _shadowBlur = 3.0;
 const _shadowSpread = -2.0;
 
-/// The words of one sign, such as "Calm piano" and "127 songs".
+/// The words of one sign, such as "J-pop" and "127 songs".
 typedef SignText = ({MapKind kind, String name, String songs});
 
 /// One sign: where it hangs and its words.
@@ -154,7 +154,7 @@ class TownSignsPainter extends CustomPainter {
         ..drawRRect(
           board.deflate(_edgeWidth / 2),
           Paint()
-            ..color = colors.neighbourhoods[sign.kind.base.index].signEdge
+            ..color = colors.ofGenre(sign.kind.genre).signEdge
             ..style = PaintingStyle.stroke
             ..strokeWidth = _edgeWidth,
         );

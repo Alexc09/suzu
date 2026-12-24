@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'oklch.dart';
 
+typedef _GenreColor = ({double lighter, double chroma, double hue});
+
 /// The colours of the music map's town, made from the theme's own colours: a sunny day in a light
 /// theme, an evening with lit windows in a dark one.
 @immutable
@@ -32,29 +34,40 @@ class MapColors {
   final Color onSurface;
   final Color onSurfaceVariant;
 
-  /// How far each kind's lightness lies above the theme colour's, its chroma and its hue, in the
-  /// order of the kinds of music.
-  static const _kinds = <({double lighter, double chroma, double hue})>[
-    (lighter: 0, chroma: 0.14, hue: 260), // calm piano
-    (lighter: 0.06, chroma: 0.14, hue: 305), // strings and orchestra
-    (lighter: 0, chroma: 0.14, hue: 195), // film and game music
-    (lighter: 0.06, chroma: 0.14, hue: 150), // ambient and drifting
-    (lighter: 0.04, chroma: 0.14, hue: 345), // soft ballads
-    (lighter: 0.08, chroma: 0.14, hue: 70), // jazz and acoustic
-    (lighter: 0.10, chroma: 0.14, hue: 105), // bright pop
-    (lighter: -0.04, chroma: 0.11, hue: 228), // dance beats
-    (lighter: 0, chroma: 0.17, hue: 25), // loud rock
-  ];
+  /// How far each genre's lightness lies above the theme colour's, its chroma and its hue, by the
+  /// genre's name in `assets/labels/discogs400_styles.json`.
+  static const _genres = <String, _GenreColor>{
+    'Rock': (lighter: 0, chroma: 0.17, hue: 25),
+    'Pop': (lighter: 0.10, chroma: 0.14, hue: 105),
+    'Electronic': (lighter: -0.04, chroma: 0.11, hue: 228),
+    'Jazz': (lighter: 0.08, chroma: 0.14, hue: 70),
+    'Classical': (lighter: 0.06, chroma: 0.14, hue: 305),
+    'Stage & Screen': (lighter: 0, chroma: 0.14, hue: 195),
+    'Blues': (lighter: 0, chroma: 0.14, hue: 260),
+    'Funk / Soul': (lighter: 0.04, chroma: 0.14, hue: 345),
+    'Folk, World, & Country': (lighter: 0.06, chroma: 0.14, hue: 150),
+    'Hip Hop': (lighter: 0.02, chroma: 0.14, hue: 283),
+    'Latin': (lighter: 0.04, chroma: 0.14, hue: 48),
+    'Reggae': (lighter: 0.08, chroma: 0.14, hue: 128),
+    'Brass & Military': (lighter: 0.08, chroma: 0.14, hue: 88),
+    "Children's": (lighter: 0.06, chroma: 0.14, hue: 5),
+  };
 
-  /// The colours of each kind's neighbourhood, by the index of the kind. A part of a kind has the
-  /// kind's colours.
-  late final List<NeighbourhoodColors> neighbourhoods = [
-    for (final kind in _kinds)
-      NeighbourhoodColors._(
-        oklch(oklchLightnessOf(primary) + kind.lighter, kind.chroma, kind.hue),
-        this,
-      ),
-  ];
+  /// Songs without a genre: nearly grey.
+  static const _GenreColor _noGenre = (lighter: 0, chroma: 0.02, hue: 260);
+
+  late final Map<String, NeighbourhoodColors> _byGenre = _genres.map(
+    (genre, color) => MapEntry(genre, _neighbourhood(color)),
+  );
+  late final NeighbourhoodColors _other = _neighbourhood(_noGenre);
+
+  NeighbourhoodColors _neighbourhood(_GenreColor color) => NeighbourhoodColors._(
+    oklch(oklchLightnessOf(primary) + color.lighter, color.chroma, color.hue),
+    this,
+  );
+
+  /// The colours of the neighbourhoods of [genre]: its own and those of its styles.
+  NeighbourhoodColors ofGenre(String genre) => _byGenre[genre] ?? _other;
 
   late final Color grass = isDark
       ? mixOklab(oklch(0.36, 0.05, 165), surface, 0.45)
@@ -103,7 +116,7 @@ class MapColors {
   int get hashCode => Object.hash(isDark, primary, surface, onSurface, onSurfaceVariant);
 }
 
-/// One neighbourhood: every part of it is the kind's [base] colour mixed with the page's.
+/// One neighbourhood: every part of it is the genre's [base] colour mixed with the page's.
 class NeighbourhoodColors {
   NeighbourhoodColors._(this.base, MapColors map)
     : ground = mixOklab(base, map.surface, map.isDark ? 0.20 : 0.24),

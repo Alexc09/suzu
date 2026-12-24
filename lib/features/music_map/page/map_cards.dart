@@ -140,15 +140,19 @@ class MapInsideBar extends StatelessWidget {
     super.key,
     required this.kind,
     required this.songCount,
+    required this.hasStylesApart,
     required this.onClose,
     required this.onPlay,
   });
 
   final MapKind kind;
   final int songCount;
+
+  /// See [mapKindLine].
+  final bool hasStylesApart;
   final VoidCallback onClose;
 
-  /// Null hides "Play Calm piano".
+  /// Null hides "Play J-pop".
   final VoidCallback? onPlay;
 
   static const _padding = EdgeInsetsDirectional.fromSTEB(8, 10, 12, 12);
@@ -162,7 +166,6 @@ class MapInsideBar extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final name = mapKindName(l10n, kind);
-    final look = mapKindLook(l10n, kind);
     return GlassPane(
       kind: GlassKind.undoCard,
       radius: _barRadius,
@@ -194,7 +197,10 @@ class MapInsideBar extends StatelessWidget {
                         ),
                         const SizedBox(height: _nameGap),
                         Text(
-                          l10n.mapListKindMeta(l10n.mapSongs(songCount), look.line),
+                          l10n.mapListKindMeta(
+                            l10n.mapSongs(songCount),
+                            mapKindLine(l10n, kind, hasStylesApart: hasStylesApart),
+                          ),
                           style: context.appText.mapNote.copyWith(color: colors.onSurfaceVariant),
                         ),
                       ],
@@ -206,9 +212,14 @@ class MapInsideBar extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: MapColors.of(context).neighbourhoods[kind.base.index].base,
+                        color: MapColors.of(context).ofGenre(kind.genre).base,
                       ),
-                      child: Icon(look.icon, size: _badgeIconSize, color: colors.surface, fill: 1),
+                      child: Icon(
+                        mapKindIcon(kind),
+                        size: _badgeIconSize,
+                        color: colors.surface,
+                        fill: 1,
+                      ),
                     ),
                   ),
                 ],
