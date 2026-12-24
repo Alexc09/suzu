@@ -34,7 +34,7 @@ final _everyKind = [
 
 /// Full towns: neighbourhoods from everywhere, and all genres with the styles of one, whose homes are
 /// close together.
-Iterable<MusicMap> _fullTowns({List<int> songs = _fullTown}) sync* {
+Iterable<MusicMap> _fullTowns() sync* {
   final random = Random(16);
   for (var round = 0; round < 100; round++) {
     final mixed = [..._everyKind]..shuffle(random);
@@ -45,7 +45,7 @@ Iterable<MusicMap> _fullTowns({List<int> songs = _fullTown}) sync* {
             ..._everyKind.where((kind) => !kind.isStyle),
             ...mixed.where((kind) => kind.isStyle && kind.base == genre),
           ];
-    final counts = [...songs]..shuffle(random);
+    final counts = [..._fullTown]..shuffle(random);
     yield MusicMap(
       songIdsByKind: {
         for (final (i, count) in counts.indexed)
@@ -143,14 +143,13 @@ void main() {
     }
   });
 
-  // In a lower town they can pass its top: rarely at 480, nearly always at 280.
-  test('the signs of a town with 16 places keep apart and inside a town 560 high', () {
-    final songs = _fullTown.sublist(0, 16);
+  test('the signs of a full town keep apart and inside, also at the top', () {
     final styles = AppTextStyles.standard();
-    for (final box in const [Size(320, 560), Size(360, 560)]) {
-      for (final map in _fullTowns(songs: songs)) {
+    for (final box in const [Size(320, 800), Size(360, 720)]) {
+      for (final map in _fullTowns()) {
+        final scene = TownScene.of(map, box);
         final signs = layoutTownSigns(
-          scene: TownScene.of(map, box),
+          scene: scene,
           texts: [
             for (final kind in biggestFirst(map))
               (
@@ -166,7 +165,7 @@ void main() {
           textScaler: TextScaler.noScaling,
         );
         final reason = '$box: ${map.songIdsByKind.keys}';
-        expect(signs, hasLength(songs.length), reason: reason);
+        expect(signs, hasLength(_fullTown.length), reason: reason);
         for (final (i, sign) in signs.indexed) {
           expect(sign.showsSongs, isTrue, reason: reason);
           expect(
@@ -179,9 +178,19 @@ void main() {
             isFalse,
             reason: reason,
           );
+          final houses = scene.neighbourhoods.firstWhere((n) => n.kind == sign.kind).houses;
+          if (houses.length <= 2) {
+            expect(houses.any((house) => house.box.overlaps(sign.board)), isFalse, reason: reason);
+          }
         }
       }
     }
+  });
+
+  test('the words on a sign are at least 12 px', () {
+    final styles = AppTextStyles.standard();
+    expect(styles.mapSignName.fontSize, greaterThanOrEqualTo(12));
+    expect(styles.mapSignSongs.fontSize, greaterThanOrEqualTo(12));
   });
 
   test('a part and its sign are painted in the colours of its kind', () {
@@ -192,7 +201,7 @@ void main() {
       MapKind('Rock---Heavy Metal'),
       MapKind('Rock---Rock & Roll'),
     ]) {
-      final own = colors.ofGenre(part.genre);
+      final own = colors.ofGenre(part.genre, shade: 1);
       final scene = TownScene.of(
         MusicMap(
           songIdsByKind: {
