@@ -12,10 +12,12 @@ class SavedQueueRestoreLink {
     private var target: (() -> ListenableFuture<Boolean>)? = null
 
     /**
-     * The app's screen was closed with Back. A service that only ran for the screen ends with it, but
-     * the user did not close the app as with a swipe: its queue stays saved. On the main thread.
+     * The user closed the app with a swipe in the list of recent apps, and has not opened it since: the
+     * queue is forgotten when the service ends. It ends in other ways too, and the queue stays saved
+     * then: after Back, or when Android stops the service of music that has been paused for a while and
+     * the app's screen is gone. On the main thread.
      */
-    var isLeftWithBack = false
+    var isSwipedAway = false
 
     /** On the main thread, like [unlink]. */
     fun link(target: () -> ListenableFuture<Boolean>) {

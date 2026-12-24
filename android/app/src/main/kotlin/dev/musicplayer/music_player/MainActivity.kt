@@ -166,18 +166,13 @@ class MainActivity : FlutterActivity() {
 
     override fun onStart() {
         super.onStart()
+        SavedQueueRestoreLink.inThisProcess.isSwipedAway = false
         AppOnScreen.inThisProcess.onActivityStarted()
     }
 
     override fun onStop() {
         AppOnScreen.inThisProcess.onActivityStopped()
         super.onStop()
-    }
-
-    /** Back on a main page. A swipe in the list of recent apps does not come here. */
-    override fun finish() {
-        SavedQueueRestoreLink.inThisProcess.isLeftWithBack = true
-        super.finish()
     }
 
     override fun onNewIntent(intent: Intent) {
