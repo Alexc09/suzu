@@ -99,12 +99,13 @@ const String madeUpLrc = '''
 
 /// Now playing with a made-up song that can have chords.
 class ChordsKit {
-  ChordsKit(this.tester);
+  /// [player]: one whose time moves by itself while it plays, instead of the idle one.
+  ChordsKit(this.tester, {FakePlayerService? player}) : player = player ?? idlePlayer();
 
   final WidgetTester tester;
   late final AppDatabase db;
   late final List<int> ids;
-  final FakePlayerService player = idlePlayer();
+  final FakePlayerService player;
   final FakeChordService service = FakeChordService();
   final FakeSoundService sound = FakeSoundService();
   final FakeScreenAwakeService screen = FakeScreenAwakeService();

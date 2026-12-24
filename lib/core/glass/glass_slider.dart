@@ -10,6 +10,7 @@ import 'glass_lens.dart';
 import 'glass_paint.dart';
 import 'glass_scope.dart';
 import 'glass_values.dart';
+import 'slider_as_one_part.dart';
 
 /// The app's slider: a 6 high line with a drop that turns into clear glass while it is dragged.
 /// Built on Flutter's [Slider], so dragging, tapping, keys and the screen reader work as usual.
@@ -35,6 +36,7 @@ class GlassSlider extends StatefulWidget {
   /// where the drop's centre does, and the dragged drop is 2 dp lower.
   const GlassSlider.songLength({
     super.key,
+    required this.label,
     required this.value,
     this.min = 0,
     this.max = 1,
@@ -42,15 +44,14 @@ class GlassSlider extends StatefulWidget {
     required this.onChanged,
     this.onChangeStart,
     this.onChangeEnd,
-    this.semanticFormatterCallback,
+    required this.semanticFormatterCallback,
   }) : isSongLength = true,
-       label = null,
        divisions = null,
        fillFrom = null,
        ink = null;
 
   /// The screen reader's name for the slider ("Bass"). Given here, not around the slider, it stays
-  /// next to the slider in the screen reader's tree.
+  /// next to the slider in the screen reader's tree. The bar of a song's length is one part with it.
   final String? label;
   final double value;
   final double min;
@@ -77,12 +78,41 @@ class GlassSlider extends StatefulWidget {
 
 class _GlassSliderState extends State<GlassSlider> with SingleTickerProviderStateMixin {
   late final _Swell _swell = _Swell(this);
+  final FocusNode _focusNode = FocusNode();
 
   @override
   void dispose() {
+    _focusNode.dispose();
     _swell.dispose();
     super.dispose();
   }
+
+  void _onChangeStart(double value) {
+    _swell.to(1, context);
+    widget.onChangeStart?.call(value);
+  }
+
+  void _onChangeEnd(double value) {
+    _swell.to(0, context);
+    widget.onChangeEnd?.call(value);
+  }
+
+  Widget _asOnePart(Widget slider) => SliderAsOnePart(
+    label: widget.label!,
+    value: widget.value,
+    min: widget.min,
+    max: widget.max,
+    valueText: widget.semanticFormatterCallback!,
+    focusNode: _focusNode,
+    onMove: widget.onChanged == null
+        ? null
+        : (value) {
+            _onChangeStart(widget.value);
+            widget.onChanged!(value);
+            _onChangeEnd(value);
+          },
+    child: slider,
+  );
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -109,30 +139,27 @@ class _GlassSliderState extends State<GlassSlider> with SingleTickerProviderStat
           tickMarkShape: SliderTickMarkShape.noTickMark,
           showValueIndicator: ShowValueIndicator.never,
         ),
-        child: _OwnOverlay(
-          child: Semantics(
-            label: widget.label,
-            child: Slider(
-              value: widget.value,
-              min: widget.min,
-              max: widget.max,
-              divisions: widget.divisions,
-              padding: EdgeInsets.zero,
-              semanticFormatterCallback: widget.semanticFormatterCallback,
-              onChanged: widget.onChanged,
-              onChangeStart: (value) {
-                _swell.to(1, context);
-                widget.onChangeStart?.call(value);
-              },
-              onChangeEnd: (value) {
-                _swell.to(0, context);
-                widget.onChangeEnd?.call(value);
-              },
-            ),
-          ),
-        ),
+        child: widget.isSongLength ? _asOnePart(_slider()) : _slider(),
       );
     },
+  );
+
+  Widget _slider() => _OwnOverlay(
+    child: Semantics(
+      label: widget.isSongLength ? null : widget.label,
+      child: Slider(
+        focusNode: _focusNode,
+        value: widget.value,
+        min: widget.min,
+        max: widget.max,
+        divisions: widget.divisions,
+        padding: EdgeInsets.zero,
+        semanticFormatterCallback: widget.semanticFormatterCallback,
+        onChanged: widget.onChanged,
+        onChangeStart: _onChangeStart,
+        onChangeEnd: _onChangeEnd,
+      ),
+    ),
   );
 }
 

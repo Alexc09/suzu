@@ -96,28 +96,23 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
           top: widget.gapAbove + (_areaHeight - AppSizes.minTouchTarget) / 2,
           left: _sliderSide,
           right: _sliderSide,
-          // One node: the name from here, the value and the moves from the slider.
-          child: MergeSemantics(
-            child: Semantics(
-              label: l10n.nowPlayingSeek,
-              child: GlassSlider.songLength(
-                semanticFormatterCallback: (ms) => hasLength
-                    ? l10n.nowPlayingSeekValue(
-                        formatSongDuration(Duration(milliseconds: ms.round())),
-                        duration,
-                      )
-                    : position,
-                value: shownMs,
-                max: maxMs,
-                onChangeStart: (_) => _dragSongId = songId,
-                onChanged: hasLength ? (value) => setState(() => _dragMs = value) : null,
-                onChangeEnd: (value) {
-                  setState(() => _dragMs = null);
-                  if (ref.read(nowPlayingSongIdProvider) != _dragSongId) return;
-                  ref.read(nowPlayingActionsProvider).seekTo(Duration(milliseconds: value.round()));
-                },
-              ),
-            ),
+          child: GlassSlider.songLength(
+            label: l10n.nowPlayingSeek,
+            semanticFormatterCallback: (ms) => hasLength
+                ? l10n.nowPlayingSeekValue(
+                    formatSongDuration(Duration(milliseconds: ms.round())),
+                    duration,
+                  )
+                : position,
+            value: shownMs,
+            max: maxMs,
+            onChangeStart: (_) => _dragSongId = songId,
+            onChanged: hasLength ? (value) => setState(() => _dragMs = value) : null,
+            onChangeEnd: (value) {
+              setState(() => _dragMs = null);
+              if (ref.read(nowPlayingSongIdProvider) != _dragSongId) return;
+              ref.read(nowPlayingActionsProvider).seekTo(Duration(milliseconds: value.round()));
+            },
           ),
         ),
         // Over the slider, whose touch area reaches into the line between the times.

@@ -1,17 +1,18 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/glass/glass.dart';
 
+import '../iphone_reader_books.dart';
 import '../ui_test_kit.dart';
 
 /// The iPhone forgets every part of the screen reader's tree that can't be reached from the top.
 /// If a later update names such a part without sending it again, Flutter 3.44.1 empties the whole
-/// tree there until the app restarts (flutter/flutter#194541). These tests keep the same books.
+/// tree there until the app restarts (flutter/flutter#194541). [IPhoneTree] keeps the same books.
 void main() {
-  final binding = _RecordingBinding();
+  final binding = IPhoneReaderBinding();
 
   Future<void> fadeIn(WidgetTester tester, Widget slider) async {
     final semantics = tester.ensureSemantics();
@@ -61,76 +62,55 @@ void main() {
   ) async {
     await fadeIn(tester, GlassRangeSlider(values: const RangeValues(0.2, 0.8), onChanged: (_) {}));
   });
-}
 
-class _RecordingBinding extends AutomatedTestWidgetsFlutterBinding {
-  final _IPhoneTree tree = _IPhoneTree();
-
-  @override
-  ui.SemanticsUpdateBuilder createSemanticsUpdateBuilder() => _RecordingBuilder(tree);
-}
-
-/// Which parts the iPhone still has, each with its children in reading order.
-class _IPhoneTree {
-  static const int _rootId = 0;
-
-  final Map<int, List<int>> _parts = {};
-  final List<String> lostParts = [];
-  int updates = 0;
-
-  void clear() {
-    _parts.clear();
-    lostParts.clear();
-    updates = 0;
-  }
-
-  void update(Map<int, ({List<int> reading, List<int> touch})> sent) {
-    updates++;
-    sent.forEach((id, children) {
-      for (final child in {...children.reading, ...children.touch}) {
-        if (!sent.containsKey(child) && !_parts.containsKey(child)) {
-          lostParts.add('update $updates: part $id names $child');
-        }
-      }
-    });
-    sent.forEach((id, children) => _parts[id] = children.reading);
-    final reached = <int>{};
-    void visit(int id) {
-      if (reached.add(id)) _parts[id]?.forEach(visit);
-    }
-
-    visit(_rootId);
-    _parts.removeWhere((id, _) => !reached.contains(id));
-  }
-}
-
-/// Passes everything on to the real builder and notes the children of each part.
-class _RecordingBuilder implements ui.SemanticsUpdateBuilder {
-  _RecordingBuilder(this._tree);
-
-  final _IPhoneTree _tree;
-  final ui.SemanticsUpdateBuilder _real = ui.SemanticsUpdateBuilder();
-  final Map<int, ({List<int> reading, List<int> touch})> _sent = {};
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    final values = invocation.namedArguments;
-    if (invocation.memberName == #updateNode) {
-      _sent[values[#id] as int] = (
-        reading: values[#childrenInTraversalOrder] as Int32List,
-        touch: values[#childrenInHitTestOrder] as Int32List,
+  testWidgets(
+    'the bar of a song\'s length is one part: name, value, moves, whole width',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      binding.tree.clear();
+      var value = 50.0;
+      final moves = <String>[];
+      await tester.pumpWidget(
+        themedApp(
+          StatefulBuilder(
+            builder: (context, setState) => GlassSlider.songLength(
+              label: 'Position in song',
+              value: value,
+              max: 200,
+              semanticFormatterCallback: (value) => '${value.round()} s',
+              onChangeStart: (value) => moves.add('start ${value.round()}'),
+              onChanged: (moved) => setState(() => value = moved),
+              onChangeEnd: (value) => moves.add('end ${value.round()}'),
+            ),
+          ),
+        ),
       );
-      return Function.apply(_real.updateNode, const [], values);
-    }
-    if (invocation.memberName == #updateCustomAction) {
-      return Function.apply(_real.updateCustomAction, const [], values);
-    }
-    return super.noSuchMethod(invocation);
-  }
-
-  @override
-  ui.SemanticsUpdate build() {
-    _tree.update(_sent);
-    return _real.build();
-  }
+      final bar = find.semantics.byLabel('Position in song');
+      // A move is 10% on iPhone and 5% on Android, as with Flutter's own slider.
+      final step = defaultTargetPlatform == TargetPlatform.iOS ? 20 : 10;
+      final part = bar.evaluate().single;
+      expect(
+        part,
+        isSemantics(
+          value: '50 s',
+          increasedValue: '${50 + step} s',
+          decreasedValue: '${50 - step} s',
+          isSlider: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasIncreaseAction: true,
+          hasDecreaseAction: true,
+        ),
+      );
+      expect(part.childrenCount, 0);
+      expect(part.rect.size, tester.getSize(find.byType(Slider)));
+      tester.semantics.increase(bar);
+      await tester.pumpAndSettle();
+      expect(value, 50 + step);
+      expect(moves, ['start 50', 'end ${50 + step}']);
+      expect(binding.tree.lostParts, isEmpty);
+      semantics.dispose();
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}),
+  );
 }
