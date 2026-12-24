@@ -50,7 +50,13 @@ class BigChordView extends StatelessWidget {
       final height = constraints.maxHeight;
       final isLow = height < (isPiano ? _lowPianoBelow : _lowBelow);
       final sizes = isLandscape
-          ? (isLetters ? _Sizes.landscapeLetters : _Sizes.landscape)
+          ? (height < _lowestLandscapeBelow && !isLargeText
+                ? _Sizes.lowestLandscape
+                : height < ChordsRoom.lowLandscapeBelow && !isLargeText
+                ? (isLetters ? _Sizes.lowLandscapeLetters : _Sizes.lowLandscape)
+                : isLetters
+                ? _Sizes.landscapeLetters
+                : _Sizes.landscape)
           : isLargeText
           ? (isLetters ? _Sizes.largeTextLetters : _Sizes.largeText)
           : isLetters
@@ -76,7 +82,14 @@ class BigChordView extends StatelessWidget {
               if (isLetters) ...[
                 Expanded(child: _side(Center(child: _NowName(parts)))),
                 gap,
-                _side(_LettersNextTile(parts, isLow: isLow)),
+                _side(
+                  _LettersNextTile(
+                    parts,
+                    minHeight: isLow
+                        ? _LettersNextTile.lowMinHeight
+                        : _LettersNextTile.usualMinHeight,
+                  ),
+                ),
               ] else if (isPiano) ...[
                 _side(
                   IntrinsicHeight(
@@ -205,6 +218,10 @@ class BigChordView extends StatelessWidget {
   static const double _landscapeGap = 16;
   static const double _soundsBottom = 4;
 
+  /// Lower than this the next chord stands on one line, without its shape: else the note under it
+  /// would be out of sight.
+  static const double _lowestLandscapeBelow = 216;
+
   /// Now and next across the width, the strip below. With large text the note gets the whole width under
   /// it: beside the chord it would be out of sight, and Stop with it.
   Widget _landscape(_Parts parts, Widget strip, {required bool isLargeText}) {
@@ -248,7 +265,11 @@ class BigChordView extends StatelessWidget {
                   flex: flex(1),
                   child: ScrollIfNeeded(
                     children: [
-                      Expanded(child: _LandscapeNextTile(parts)),
+                      Expanded(
+                        child: parts.sizes == _Sizes.lowestLandscape
+                            ? _LettersNextTile(parts, minHeight: 0)
+                            : _LandscapeNextTile(parts),
+                      ),
                       if (!isLargeText) ...[gap, _note],
                     ],
                   ),
@@ -275,7 +296,10 @@ enum _Sizes {
   lowLetters(now: 104, nowHeight: 113, next: 64, nextHeight: 70),
   largeTextLetters(now: 120, nowHeight: 130, next: 56, nextHeight: 60),
   landscape(now: 96, nowHeight: 104, next: 56, nextHeight: 60),
-  landscapeLetters(now: 144, nowHeight: 156, next: 56, nextHeight: 60);
+  lowLandscape(now: 96, nowHeight: 104, next: 44, nextHeight: 48, isNextTight: true),
+  lowestLandscape(now: 80, nowHeight: 84, next: 44, nextHeight: 48),
+  landscapeLetters(now: 144, nowHeight: 156, next: 56, nextHeight: 60),
+  lowLandscapeLetters(now: 144, nowHeight: 156, next: 44, nextHeight: 48, isNextTight: true);
 
   const _Sizes({
     required this.now,
@@ -493,24 +517,25 @@ class _WideNextTile extends StatelessWidget {
   }
 }
 
-/// Big letters: the next chord across the width, in large letters too.
+/// Big letters: the next chord across the width, in large letters too. Also in landscape on a very low
+/// phone.
 class _LettersNextTile extends StatelessWidget {
-  const _LettersNextTile(this.parts, {required this.isLow});
+  const _LettersNextTile(this.parts, {required this.minHeight});
 
   final _Parts parts;
-  final bool isLow;
+  final double minHeight;
 
-  static const double _minHeight = 88;
-  static const double _lowMinHeight = 64;
+  static const double usualMinHeight = 88;
+  static const double lowMinHeight = 64;
   static const double _gap = 12;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(minHeight: isLow ? _lowMinHeight : _minHeight),
+    constraints: BoxConstraints(minHeight: minHeight),
     child: NextChordFrame(
       moment: parts,
       padding: EdgeInsets.symmetric(
-        vertical: isLow ? AppSpacing.xs : AppSpacing.sm,
+        vertical: minHeight < usualMinHeight ? AppSpacing.xs : AppSpacing.sm,
         horizontal: AppSpacing.lg,
       ),
       child: parts.next == null
@@ -544,7 +569,10 @@ class _LandscapeNextTile extends StatelessWidget {
     final next = parts.next;
     return NextChordFrame(
       moment: parts,
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm, horizontal: AppSpacing.lg),
+      padding: EdgeInsets.symmetric(
+        vertical: parts.sizes.isNextTight ? AppSpacing.xs : AppSpacing.sm,
+        horizontal: AppSpacing.lg,
+      ),
       child: next == null
           ? const SizedBox.shrink()
           : Row(

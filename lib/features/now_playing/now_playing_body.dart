@@ -110,7 +110,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
           child: ChordsLandscapeLayout(
             songId: songId,
             swap: _swap,
-            tools: tools,
+            tools: ChordsToolChips(songId: songId, isOneLine: true),
             pane: pane,
             menuButton: _menuButton,
             titleRow: _part(

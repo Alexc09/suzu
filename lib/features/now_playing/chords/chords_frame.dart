@@ -16,6 +16,9 @@ enum ChordsRoom {
   /// The height of the chords view below which a phone is low.
   static const double _lowBelow = 350;
 
+  /// The same in landscape, where every phone is low; nearly all of them are lower than this.
+  static const double lowLandscapeBelow = 240;
+
   static bool isLandscape(BuildContext context) =>
       MediaQuery.orientationOf(context) == Orientation.landscape;
 
@@ -31,7 +34,7 @@ enum ChordsRoom {
 
 /// The page of Cards and Table: [band] (now and next), [area] with all the chords, the note. The area
 /// takes the room that is left; what does not fit can be reached by scrolling. In landscape the band
-/// stands at the left; with large text too, the note stays in sight below everything.
+/// stands at the left; with large text or little height, the note stays in sight below everything.
 class ChordsFrame extends StatelessWidget {
   const ChordsFrame({
     super.key,
@@ -58,14 +61,19 @@ class ChordsFrame extends StatelessWidget {
     final isLandscape = room == ChordsRoom.landscape;
     final gap = SizedBox(height: isLandscape || room == ChordsRoom.low ? _tightGap : _gap);
     const note = ChordsNote();
-    if (!isLandscape || !ChordsNote.isLargeText(context)) return _page(gap, note);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: _page(gap, null)),
-        gap,
-        note,
-      ],
+    if (!isLandscape) return _page(gap, note);
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          ChordsNote.isLargeText(context) || constraints.maxHeight < ChordsRoom.lowLandscapeBelow
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _page(gap, null)),
+                gap,
+                note,
+              ],
+            )
+          : _page(gap, note),
     );
   }
 
