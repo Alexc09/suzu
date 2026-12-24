@@ -53,28 +53,23 @@ EncodedAnalysisStep encodeAnalysisStep(
   return encoded(isFull: false);
 }
 
-/// Reads `analysis.json`; [readEmbeddings] gives `embeddings.bin`, if it has the given size. A
+/// Reads what `analysis.json` holds; [readEmbeddings] gives the embeddings in `embeddings.bin`, if it
+/// has as many as asked for. A
 /// broken song is skipped. Null for results of another model or a newer version, and when no song
 /// is left. Throws [FormatException] for files that are damaged as a whole.
-BackupAnalysis? decodeBackupAnalysis(
-  Uint8List json, {
-  required Uint8List Function(int expectedBytes) readEmbeddings,
+BackupAnalysis? backupAnalysisFromJson(
+  Object? decoded, {
+  required List<Uint8List> Function(int songCount) readEmbeddings,
 }) {
-  final decoded = jsonDecode(utf8.decode(json));
   if (decoded is! Map<String, Object?>) throw const FormatException('analysis.json: not an object');
   final version = decoded['version'];
   if (version is! int) throw const FormatException('analysis.json: no version');
   if (version > backupAnalysisVersion || decoded['model'] != embeddingModel) return null;
   final entries = decoded['songs'];
   if (entries is! List) throw const FormatException('analysis.json: no songs');
-  final embeddings = readEmbeddings(entries.length * embeddingBytes);
+  final embeddings = readEmbeddings(entries.length);
   final songs = [
-    for (final (place, entry) in entries.indexed)
-      // A copy of its own, so one song's result does not keep the whole file in memory.
-      ?_songFromJson(
-        entry,
-        embeddings.sublist(place * embeddingBytes, (place + 1) * embeddingBytes),
-      ),
+    for (final (place, entry) in entries.indexed) ?_songFromJson(entry, embeddings[place]),
   ];
   return songs.isEmpty ? null : BackupAnalysis(songs);
 }

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
@@ -276,7 +277,10 @@ void main() {
           );
           final json = files[backupChordsEntryName];
           expect(
-            (json == null ? 0 : decodeBackupChords(json)!.songs.length, json?.length ?? 0),
+            (
+              json == null ? 0 : backupChordsFromJson(jsonDecode(utf8.decode(json)))!.songs.length,
+              json?.length ?? 0,
+            ),
             (songs, jsonBytes),
             reason: 'chords, at most $maxBytes bytes',
           );

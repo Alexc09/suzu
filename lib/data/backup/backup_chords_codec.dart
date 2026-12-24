@@ -60,11 +60,10 @@ String? _resultToJsonText(SongChordsRow row) {
   return '${about.substring(0, about.length - 1)},"chords":${row.chordsJson}}';
 }
 
-/// Reads `chords.json`. A broken result is skipped, and so is one of another version of its model.
+/// Reads what `chords.json` holds. A broken result is skipped, and so is one of another version of its model.
 /// Null for a newer version of the file, and when no song is left. Throws [FormatException] for a
 /// file that is damaged as a whole.
-BackupChords? decodeBackupChords(Uint8List json) {
-  final decoded = utf8.decoder.fuse(const JsonDecoder()).convert(json);
+BackupChords? backupChordsFromJson(Object? decoded) {
   if (decoded is! Map<String, Object?>) throw const FormatException('chords.json: not an object');
   final version = decoded['version'];
   if (version is! int) throw const FormatException('chords.json: no version');

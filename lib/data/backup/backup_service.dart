@@ -335,6 +335,22 @@ class BackupService {
     );
   }
 
+  /// As [read], for the file at [path], which is never all in memory. Also throws
+  /// [FileSystemException] when it can't be read.
+  Future<BackupDocument> readFile(String path) {
+    final maxJsonBytes = _tuning.maxBackupJsonBytes;
+    final maxAnalysisBytes = _tuning.maxAnalysisBytes;
+    final maxChordsBytes = _tuning.maxChordsBytes;
+    return runInBackground(
+      () => decodeBackupFile(
+        path,
+        maxJsonBytes: maxJsonBytes,
+        maxAnalysisBytes: maxAnalysisBytes,
+        maxChordsBytes: maxChordsBytes,
+      ),
+    );
+  }
+
   /// Replaces playlists, favourites, ratings, tag fixes, pins, settings and sound settings with
   /// [backup]'s, adds its plays to the history, and gives songs without AI results or chords the
   /// backup's.
