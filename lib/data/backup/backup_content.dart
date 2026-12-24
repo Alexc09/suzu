@@ -1,15 +1,11 @@
 import '../settings/effects_store.dart';
 import 'backup_document.dart';
 
-/// Whether a backup of [document] (with AI results or saved chords next to it) would hold anything of the
-/// user's: playlists, favourites, ratings, plays, tag fixes, pinned labels, chord picks, own
+/// Whether a backup of [document] (with AI results or saved chords next to it) would hold anything
+/// of the user's: playlists, favourites, ratings, plays, tag fixes, pinned labels, chord picks, own
 /// chord progressions, own sounds, song analysis or saved chords. Settings and sound settings alone
 /// don't count: a new app has them too, so a backup of them only would hold nothing the user made.
-bool holdsUserData(
-  BackupDocument document, {
-  bool hasAnalysis = false,
-  bool hasChords = false,
-}) =>
+bool holdsUserData(BackupDocument document, {bool hasAnalysis = false, bool hasChords = false}) =>
     hasAnalysis ||
     hasChords ||
     [

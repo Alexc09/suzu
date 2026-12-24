@@ -61,10 +61,7 @@ class BackupFileWriter {
 
   /// Adds the AI results' two files, at most [maxBytes] together, or nothing when no song of
   /// [steps] can be saved. Returns whether [steps] had any song.
-  Future<bool> addAnalysis(
-    Stream<List<BackupSongAnalysis>> steps, {
-    required int maxBytes,
-  }) async {
+  Future<bool> addAnalysis(Stream<List<BackupSongAnalysis>> steps, {required int maxBytes}) async {
     final jsonPath = _pathOf(backupAnalysisEntryName);
     final embeddingsPath = _pathOf(backupEmbeddingsEntryName);
     var written = (json: 0, embeddings: 0, isFull: false);
@@ -251,8 +248,7 @@ void _checkLength(String path, int length, int expected) {
 int _writeJson(String path, Object? value) {
   final file = File(path).openSync(mode: FileMode.writeOnly);
   try {
-    JsonUtf8Encoder(null, null, _pieceBytes)
-        .startChunkedConversion(_FileSink(file))
+    JsonUtf8Encoder(null, null, _pieceBytes).startChunkedConversion(_FileSink(file))
       ..add(value)
       ..close();
     return file.lengthSync();

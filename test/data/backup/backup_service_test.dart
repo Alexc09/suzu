@@ -632,10 +632,7 @@ void main() {
         soundSettings: const {'version': 1},
       );
       expect(holdsUserData(empty), isFalse);
-      expect(
-        holdsUserData(empty, hasAnalysis: false, hasChords: false),
-        isFalse,
-      );
+      expect(holdsUserData(empty, hasAnalysis: false, hasChords: false), isFalse);
       final oneOfEach = <String, BackupDocument>{
         'playlist': BackupDocument(
           createdAt: at,
@@ -701,16 +698,8 @@ void main() {
       for (final MapEntry(:key, :value) in oneOfEach.entries) {
         expect(holdsUserData(value), isTrue, reason: key);
       }
-      expect(
-        holdsUserData(empty, hasAnalysis: true),
-        isTrue,
-        reason: 'song analysis',
-      );
-      expect(
-        holdsUserData(empty, hasChords: true),
-        isTrue,
-        reason: 'saved chords',
-      );
+      expect(holdsUserData(empty, hasAnalysis: true), isTrue, reason: 'song analysis');
+      expect(holdsUserData(empty, hasChords: true), isTrue, reason: 'saved chords');
     });
 
     test('nothing changed since the last backup: no new file, and no failure', () async {
