@@ -1,7 +1,11 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/features/now_playing/chords/chord_progression_content.dart';
 import 'package:music_player/features/now_playing/chords/chord_progression_sheet.dart';
 import 'package:music_player/features/now_playing/chords/progression_marks_line.dart';
+import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
 import 'package:music_player/features/now_playing/song_info_sheet.dart';
 import 'package:music_player/features/now_playing/song_progression_card.dart';
@@ -9,6 +13,12 @@ import 'package:music_player/platform/models.dart';
 
 import '../../core/ui_test_kit.dart';
 import 'chords_test_kit.dart';
+import 'now_playing_test_kit.dart';
+
+const _playingNow = 'Playing now';
+
+/// The length of every made-up song.
+const _songSeconds = 200;
 
 /// [count] places of a loop, one every 16 s from the start, with nothing between them. In F major: F, Dm,
 /// Gm, C for 8 s, or with [isOutsideKey] five chords that do not fit it for 10 s.
@@ -42,6 +52,31 @@ Future<void> _open(WidgetTester tester, ChordsKit kit, _Place place) async {
 
 /// The line of card [card], from the top.
 Finder _line([int card = 0]) => find.byType(ProgressionMarksLine).at(card);
+
+/// The spot on the line of [card] where the song is at [seconds].
+Offset _spotAt(WidgetTester tester, double seconds, {int card = 0, bool isRtl = false}) {
+  final line = tester.getRect(_line(card));
+  final x = line.width * seconds / _songSeconds;
+  return Offset(isRtl ? line.right - x : line.left + x, line.top + 24);
+}
+
+Future<void> _tapAt(
+  WidgetTester tester,
+  ChordsKit kit,
+  double seconds, {
+  int card = 0,
+  bool isRtl = false,
+}) async {
+  await tester.ensureVisible(_line(card));
+  await kit.settle(rounds: 2);
+  await tester.tapAt(_spotAt(tester, seconds, card: card, isRtl: isRtl));
+  await kit.settle();
+}
+
+bool _isPlayingNowShown(WidgetTester tester) => tester.any(find.text(_playingNow).hitTestable());
+
+RecordingNowPlayingHost _hostOf(ChordsKit kit) =>
+    kit.container.read(nowPlayingHostProvider) as RecordingNowPlayingHost;
 
 void main() {
   setUpAll(loadAppFonts);
@@ -81,5 +116,237 @@ void main() {
         reason: 'between the places the marks stay where they are',
       );
     });
+  });
+
+  for (final place in _Place.values) {
+    group(place.name, () {
+      testWidgets('a tap on a mark plays from there, also when paused', (tester) async {
+        usePhoneWindow(tester);
+        final kit = ChordsKit(tester);
+        await kit.open(chords: verseAndChorus(), positionMs: 140000, opensChords: false);
+        await _open(tester, kit, place);
+        expect(find.text('2 places · tap one to play'), findsNWidgets(2));
+        expect(_isPlayingNowShown(tester), isFalse);
+
+        // The second place of the verse is 1:40 to 2:12.
+        await _tapAt(tester, kit, 125);
+        expect(kit.player.state.positionMs, 100000);
+        expect(kit.player.state.isPlaying, isTrue);
+        expect(kit.player.state.currentSongId, kit.ids.first);
+        expect(find.text('Playing from 1:40'), findsOneWidget);
+        expect(find.text('2 places · tap one to play'), findsOneWidget);
+        expect(_isPlayingNowShown(tester), isTrue);
+
+        // The first place of the chorus is 0:32 to 1:04, on the other card.
+        await _tapAt(tester, kit, 40, card: 1);
+        expect(kit.player.state.positionMs, 32000);
+        expect(find.text('Playing from 0:32'), findsOneWidget);
+        expect(find.text('Playing from 1:40'), findsNothing);
+        expect(_hostOf(kit).playSongFromCalls, isEmpty);
+        await kit.close();
+      });
+
+      testWidgets('a tap near a mark or between two plays the nearest one', (tester) async {
+        usePhoneWindow(tester);
+        final kit = ChordsKit(tester);
+        // 0:00 to 0:08, 0:16 to 0:24, 0:32 to 0:40.
+        await kit.open(chords: _placesOf(3), positionMs: 190000, opensChords: false);
+        await _open(tester, kit, place);
+        for (final (tapped, playsFrom) in [
+          (10.0, 0),
+          (14.0, 16),
+          (26.0, 16),
+          (30.0, 32),
+          (45.0, 32),
+          (195.0, 32),
+        ]) {
+          await _tapAt(tester, kit, tapped);
+          expect(kit.player.state.positionMs, playsFrom * 1000, reason: 'a tap at $tapped s');
+        }
+        expect(_isPlayingNowShown(tester), isTrue, reason: 'one loop, but not all the time');
+        await kit.close();
+      });
+
+      testWidgets('one place: a tap anywhere plays it, and only the line says that it plays', (
+        tester,
+      ) async {
+        usePhoneWindow(tester);
+        final kit = ChordsKit(tester);
+        await kit.open(chords: _placesOf(1), positionMs: 150000, opensChords: false);
+        await _open(tester, kit, place);
+        expect(find.text('1 place · tap one to play'), findsOneWidget);
+        await _tapAt(tester, kit, 180);
+        expect(kit.player.state.positionMs, 0);
+        expect(find.text('Playing from 0:00'), findsOneWidget);
+        expect(find.text(_playingNow), findsNothing);
+        await kit.close();
+      });
+
+      testWidgets('twelve places: each mark plays its own, on a narrow phone', (tester) async {
+        usePhoneWindow(tester, size: const Size(360, 800));
+        final kit = ChordsKit(tester);
+        await kit.open(chords: _placesOf(12), opensChords: false);
+        await _open(tester, kit, place);
+        for (var index = 11; index >= 0; index--) {
+          await _tapAt(tester, kit, index * 16 + 4);
+          expect(kit.player.state.positionMs, index * 16000);
+        }
+        expect(tester.takeException(), isNull);
+        await kit.close();
+      });
+
+      for (final isInQueue in [true, false]) {
+        testWidgets('a song that is not playing, ${isInQueue ? '' : 'not '}in the queue: a tap '
+            'starts it there', (tester) async {
+          usePhoneWindow(tester);
+          final kit = ChordsKit(tester);
+          await kit.open(chords: verseAndChorus(), opensChords: false);
+          await _open(tester, kit, place);
+          if (isInQueue) {
+            await kit.player.skipToNext();
+          } else {
+            await kit.player.setQueue([queueItem(kit.ids[1])], playWhenReady: false);
+          }
+          await kit.player.seekTo(110000);
+          await kit.settle();
+          expect(find.text('2 places · tap one to play this song'), findsNWidgets(2));
+          expect(
+            find.descendant(
+              of: find.byType(ChordProgressionContent),
+              matching: find.textContaining('Playing from'),
+            ),
+            findsNothing,
+          );
+          expect(find.text(_playingNow), findsNothing);
+
+          await _tapAt(tester, kit, 125);
+          expect(_hostOf(kit).playSongFromCalls, [(kit.ids.first, positionMs: 100000)]);
+          expect(kit.player.state.positionMs, 110000, reason: 'the other song is not moved');
+          expect(find.text('Playing ‘Paper Lanterns’ from 1:40').hitTestable(), findsOneWidget);
+          await kit.close();
+        });
+      }
+
+      testWidgets('each mark is a button for the screen reader', (tester) async {
+        usePhoneWindow(tester);
+        final kit = ChordsKit(tester);
+        await kit.open(chords: _placesOf(3), positionMs: 17000, opensChords: false);
+        await _open(tester, kit, place);
+        expect(find.bySemanticsLabel('Where it plays in the song, 3 places'), findsOneWidget);
+        for (final (label, isSelected) in [
+          ('Play from 0:00', false),
+          ('Play from 0:16', true),
+          ('Play from 0:32', false),
+        ]) {
+          final flags = tester.getSemantics(find.bySemanticsLabel(label)).flagsCollection;
+          expect(flags.isButton, isTrue, reason: label);
+          expect(flags.isSelected == Tristate.isTrue, isSelected, reason: label);
+        }
+        tester.semantics.tap(find.semantics.byLabel('Play from 0:32'));
+        await kit.settle();
+        expect(kit.player.state.positionMs, 32000);
+        await kit.player.skipToNext();
+        await kit.settle();
+        expect(find.bySemanticsLabel('Play this song from 0:32'), findsOneWidget);
+        await kit.close();
+      });
+
+      testWidgets('from right to left the line starts at the right', (tester) async {
+        usePhoneWindow(tester);
+        final kit = ChordsKit(tester);
+        await kit.open(
+          chords: verseAndChorus(),
+          positionMs: 50000,
+          textDirection: TextDirection.rtl,
+          opensChords: false,
+        );
+        await _open(tester, kit, place);
+        await _tapAt(tester, kit, 125, isRtl: true);
+        expect(kit.player.state.positionMs, 100000);
+        final line = tester.getRect(_line());
+        expect(
+          tester.getRect(find.bySemanticsLabel('Play from 0:00').first).right,
+          closeTo(line.right, 0.5),
+        );
+        expect(
+          tester.getCenter(find.text('0:00').hitTestable().first).dx,
+          greaterThan(tester.getCenter(find.text('3:20').hitTestable().first).dx),
+        );
+        // The mark that plays is drawn where the tap was, and the head at its start.
+        final layers = find.descendant(of: _line(), matching: find.byType(CustomPaint));
+        final x = line.width * (1 - 100 / _songSeconds);
+        expect(tester.renderObject(layers.last), paints.._headAt(x));
+        await kit.close();
+      });
+
+      testWidgets('text at 200% fits on a narrow phone, and the marks still work', (tester) async {
+        usePhoneWindow(tester, size: const Size(360, 800));
+        for (final (chords, lastPlace) in [
+          (_placesOf(1), 0),
+          (_placesOf(12), 176),
+          (_placesOf(3, isOutsideKey: true), 32),
+        ]) {
+          final kit = ChordsKit(tester);
+          await kit.open(
+            chords: chords,
+            positionMs: 199000,
+            textScale: largeTextScale,
+            opensChords: false,
+          );
+          await _open(tester, kit, place);
+          await _tapAt(tester, kit, 199);
+          expect(kit.player.state.positionMs, lastPlace * 1000);
+          expect(tester.takeException(), isNull);
+          final words = find.descendant(of: _line(), matching: find.textContaining('Playing from'));
+          final wordsPlace = tester.getRect(words);
+          final line = tester.getRect(_line());
+          expect(wordsPlace.top, greaterThanOrEqualTo(line.top + 40), reason: 'under the marks');
+          expect(wordsPlace.bottom, lessThanOrEqualTo(line.bottom));
+          await kit.close();
+        }
+      });
+
+      testWidgets('a new position builds nothing in the cards', (tester) async {
+        usePhoneWindow(tester);
+        final kit = ChordsKit(tester);
+        await kit.open(chords: verseAndChorus(), positionMs: 1000, opensChords: false);
+        await _open(tester, kit, place);
+        final cards = tester.element(find.byType(ChordProgressionContent));
+        final built = <String>[];
+        debugOnRebuildDirtyWidget = (element, _) {
+          var isInCards = identical(element, cards);
+          element.visitAncestorElements((ancestor) {
+            isInCards = isInCards || identical(ancestor, cards);
+            return !isInCards;
+          });
+          if (isInCards) built.add('${element.widget.runtimeType}');
+        };
+        addTearDown(() => debugOnRebuildDirtyWidget = null);
+        final head = find.descendant(of: _line(), matching: find.byType(CustomPaint)).last;
+        final width = tester.getSize(_line()).width;
+        for (var ms = 1000; ms < 31000; ms += 500) {
+          await kit.player.seekTo(ms);
+          await tester.pump(const Duration(milliseconds: 16));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(built, isEmpty);
+        expect(tester.renderObject(head), paints.._headAt(width * 30.5 / _songSeconds));
+        // The next place is on the other card: both change, once.
+        await kit.player.seekTo(33000);
+        await kit.settle(rounds: 2);
+        debugOnRebuildDirtyWidget = null;
+        expect(built.where((name) => name == '_LoopCard'), hasLength(2));
+        await kit.close();
+      });
+    });
+  }
+}
+
+/// The moving head of a line, [x] from its left side. It is drawn over a slightly bigger edge.
+extension on PaintPattern {
+  void _headAt(double x) => something((method, arguments) {
+    if (method != #drawRRect) return false;
+    final center = (arguments.first as RRect).center;
+    return (center.dx - x).abs() < 0.5;
   });
 }

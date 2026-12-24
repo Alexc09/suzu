@@ -119,6 +119,34 @@ void main() {
     );
   });
 
+  group('playSongFrom', () {
+    test('a song in the queue: its nearest copy plays from there, and the queue stays', () async {
+      final [a, b, c, d, e, ...] = ids;
+      final list = [b, a, c, d, a, e, b];
+      for (final (current, copy) in [(0, 1), (3, 4), (6, 4), (1, 1)]) {
+        await h.controller.playSongs(list, listName: 'Road trip', startIndex: current);
+        await h.player.pause();
+        await h.controller.playSongFrom(a, positionMs: 53000, listName: 'Chord progression');
+        expect(h.player.state.currentIndex, copy, reason: 'from song $current');
+        expect(h.player.state.positionMs, 53000);
+        expect(h.player.state.isPlaying, isTrue);
+        expect(h.queue, list);
+        expect(h.session.listName, 'Road trip');
+      }
+    });
+
+    test('a song that is not in the queue plays alone from there', () async {
+      final [a, b, c, ...] = ids;
+      await h.controller.playSongs([a, b], listName: 'Road trip');
+      await h.player.pause();
+      await h.controller.playSongFrom(c, positionMs: 53000, listName: 'Chord progression');
+      expect(h.queue, [c]);
+      expect(h.player.state.positionMs, 53000);
+      expect(h.player.state.isPlaying, isTrue);
+      expect(h.session.listName, 'Chord progression');
+    });
+  });
+
   group('shuffle around the playing song', () {
     // Plays song 3 of 8 with song 7 moved up as "Added by you", 1 s into song 3.
     Future<void> playWithAddedSong() async {
