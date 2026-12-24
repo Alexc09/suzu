@@ -53,7 +53,8 @@ class RecordsHttp implements LyricsHttp {
     final query = uri.queryParameters;
     bool holds(Json record, List<String> fields, String? words) {
       final text = fields.map((field) => foldForMatching('${record[field]}').text).join(' ');
-      return words == null || foldForMatching(words).text.split(' ').every(text.contains);
+      final held = text.split(' ');
+      return words == null || foldForMatching(words).text.split(' ').every(held.contains);
     }
 
     return LyricsHttpResponse(
@@ -216,6 +217,50 @@ void main() {
       final part = record('Lantern', 'Candlelight');
       expect(await lookUp('Lantern by Candlelight', [part, whole]), findsNothing);
     });
+  });
+
+  test('a song in Japanese quotes inside a sentence is asked for by its name', () async {
+    final song = record('紙の船の歌', 'Velvet Comet feat. 町内楽団');
+    const title = '町内楽団の新しい歌が登場！『紙の船の歌』 Harbour Live公開中！';
+    expect(await lookUp(title, [song]), finds(song));
+    expect(http.requests, hasLength(2));
+    expect(await lookUp(title, [record('紙の船の歌', '別の楽団')]), findsNothing);
+    expect(await lookUp(title, [record('紙の船', '町内楽団')]), findsNothing);
+  });
+
+  test('a track number in the middle stands between the album and the song', () async {
+    final song = record('Lantern', 'Velvet Comet', album: 'Quiet Streets');
+    const title = 'Velvet Comet / 벨벳 - 2집 Quiet Streets 04. Lantern (Official Music)';
+    expect(await lookUp(title, [song]), finds(song));
+    expect(await lookUp('Velvet Comet - Quiet Streets 12. Lantern', [song]), finds(song));
+    for (final other in [
+      record('Lantern', 'Other Band'),
+      record('Lantern Nights', 'Velvet Comet', album: 'Quiet Streets'),
+      record('Quiet Streets', 'Velvet Comet'),
+    ]) {
+      expect(await lookUp(title, [other]), findsNothing, reason: '${other['trackName']}');
+    }
+    final whole = record('Route 66. Lantern', 'Velvet Comet');
+    expect(await lookUp('Velvet Comet - Route 66. Lantern', [song, whole]), finds(whole));
+    for (final uncut in ['Symphony No 5. Lantern', 'Harbour 3.0 Lantern']) {
+      expect(await lookUp('Velvet Comet - $uncut', [song]), findsNothing, reason: uncut);
+    }
+  });
+
+  test('the subtitle of an OVA finds its songs, however the series is spelled', () async {
+    const title = 'NightHarbour OVA Paper Moon SoundTrack - Lantern';
+    final song = record('Lantern', 'Velvet Comet', album: 'Night:Harbour - Paper Moon');
+    expect(await lookUp(title, [song]), finds(song));
+    await lookUp(title, []);
+    expect(http.requests.map((uri) => uri.queryParameters['q']), contains('Lantern paper moon'));
+    for (final other in [
+      record('Lantern', 'Velvet Comet', album: 'Night:Harbour'),
+      record('Lantern', 'Velvet Comet', album: 'Paper Boats'),
+      record('Lantern Nights', 'Velvet Comet', album: 'Night:Harbour - Paper Moon'),
+    ]) {
+      expect(await lookUp(title, [other]), findsNothing, reason: '$other');
+    }
+    expect(await lookUp(title, [song], artist: 'Garage Neighbours'), findsNothing);
   });
 
   test('a nearly equal name is another song', () async {

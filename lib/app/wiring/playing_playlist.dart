@@ -6,8 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/navigation/list_place.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/list_source.dart';
+import '../../data/chords/known_progressions.dart';
+import '../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
 import '../../data/smart_playlist_providers.dart';
 import '../../features/library/library_providers.dart';
+import '../../features/library/progression_songs_page.dart';
 import '../../features/library/song_list_page.dart';
 import '../../features/mixes/sound_mix_page.dart';
 import '../../features/player_bar/player_bar.dart';
@@ -49,8 +52,19 @@ final playingPlaylistProvider = Provider<({PlaylistPlace place, String name})?>(
   return playing == null ? null : (place: (source: source, id: playing.id), name: playing.name);
 });
 
-/// Keeps "Playing from" in step with a playlist that is renamed while it plays. Read once by the
-/// main shell.
+/// The chord progression that the player plays from. Null for any other list, for one that the user
+/// deleted, and for an id that this version of the app does not know.
+final playingProgressionProvider = Provider<KnownProgression?>((ref) {
+  final (source, id) = ref.watch(playerControllerProvider.select((s) => (s.source, s.listKey)));
+  if (source != ListSource.progression) return null;
+  return ref
+      .watch(allProgressionsProvider)
+      .where((progression) => progression.name == id)
+      .firstOrNull;
+});
+
+/// Keeps "Playing from" in step with a playlist, or a chord progression of the user, that is renamed
+/// while it plays. Read once by the main shell.
 final playingPlaylistNameSyncProvider = Provider<void>((ref) {
   ref.listen(playingPlaylistProvider, (_, playing) {
     final id = playing?.place.id;
@@ -63,6 +77,16 @@ final playingPlaylistNameSyncProvider = Provider<void>((ref) {
           .followPlaylist(playing.place.source, listId: id, listName: playing.name);
     });
   });
+  ref.listen(playingProgressionProvider, (_, playing) {
+    final ownName = playing?.ownName;
+    if (playing == null || ownName == null) return;
+    scheduleMicrotask(() {
+      if (!ref.mounted) return;
+      ref
+          .read(playerControllerProvider.notifier)
+          .followProgression(playing.name, listName: ownName);
+    });
+  });
 });
 
 /// The page "Playing from" opens: the tab it opens in, the place its route carries
@@ -70,8 +94,8 @@ final playingPlaylistNameSyncProvider = Provider<void>((ref) {
 typedef PlayingListPage = ({MainTab tab, Object place, Route<void> Function() route});
 
 /// The page of the list the player plays from: a playlist, smart playlist or Favourites (in
-/// Playlists), an album, artist, folder, style, language, mood or instrument (in Library), or a
-/// sound mix (on Home). Null for a list with no page of its own (Library, Search, Most played, a
+/// Playlists), an album, artist, folder, chord progression, style, language, mood or instrument (in
+/// Library), or a sound mix (on Home). Null for a list with no page of its own (Library, Search, Most played, a
 /// file opened from another app) and for one that is gone. Labels and mixes need the AI features.
 final playingListPageProvider = Provider<PlayingListPage?>((ref) {
   final playlist = ref.watch(playingPlaylistProvider);
@@ -96,6 +120,15 @@ final playingListPageProvider = Provider<PlayingListPage?>((ref) {
       tab: MainTab.library,
       place: ListPlace(source, group.name),
       route: () => songListRoute(kind: songListKind, title: group.name, group: group),
+    );
+  }
+  if (source == ListSource.progression) {
+    final id = ref.watch(playingProgressionProvider)?.name;
+    if (id == null) return null;
+    return (
+      tab: MainTab.library,
+      place: ListPlace(source, id),
+      route: () => progressionSongsRoute(id),
     );
   }
   if (!ref.watch(aiEnabledProvider)) return null;

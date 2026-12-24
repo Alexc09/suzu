@@ -14,12 +14,15 @@ import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
+import 'package:music_player/data/chords/own_progression.dart';
+import 'package:music_player/data/chords/own_progressions_repository.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/key_value_settings.dart';
 import 'package:music_player/data/settings/playback_session_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/library/library_providers.dart';
+import 'package:music_player/features/library/progression_songs_page.dart';
 import 'package:music_player/features/library/song_list_page.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/opening/now_playing_route.dart';
@@ -29,12 +32,16 @@ import 'package:music_player/features/playlists/playlist_page.dart';
 import 'package:music_player/features/playlists/playlist_routes.dart';
 import 'package:music_player/features/playlists/smart/smart_playlist_page.dart';
 import 'package:music_player/features/queue/queue_host.dart';
+import 'package:music_player/shared/progressions/open_progressions.dart';
 
 import '../core/ui_test_kit.dart';
+import '../data/chords/library_progressions_kit.dart' show realKnownProgressions;
 import '../features/player_bar/player_test_kit.dart';
 
+const _eveningSteps = [OwnStep(1), OwnStep(2), OwnStep(3), OwnStep(4)];
+
 /// "Playing from" in Now playing opens the list's page: a playlist (user, 2026-12-19), and also an
-/// album, artist, folder, label or mix (user, 2026-12-21).
+/// album, artist, folder, label or mix (user, 2026-12-21), and a chord progression.
 void main() {
   setUpAll(loadAppFonts);
 
@@ -49,6 +56,7 @@ void main() {
         ...featureActionOverrides(),
         aiEnabledProvider.overrideWithValue(isAiOn),
         sharedSettingsStoreProvider.overrideWithValue(settings),
+        knownProgressionsProvider.overrideWithValue(realKnownProgressions),
       ],
     );
   }
@@ -58,6 +66,9 @@ void main() {
 
   Future<void> play(String name, ListSource source, {int? id, String? key}) => h.controller
       .playSongs(h.songIds.sublist(0, 3), listName: name, source: source, listId: id, listKey: key);
+
+  Future<OwnProgression> newProgression(String name) =>
+      h.container.read(ownProgressionsRepositoryProvider).add(name, _eveningSteps);
 
   group('which playlist plays', () {
     /// Keeps the providers alive, as the main shell and an open Now playing do.
@@ -219,6 +230,78 @@ void main() {
       },
     );
 
+    test('a chord progression opens in Library, also while the AI features are off', () async {
+      for (final isAiOn in [true, false]) {
+        await follow(isAiOn: isAiOn);
+        await play('Axis progression', ListSource.progression, key: 'axis');
+        await pumpEventQueue();
+        expect(shown().canOpenList, isTrue, reason: 'AI on: $isAiOn');
+        expect(shown().listName, 'Axis progression');
+        const place = ListPlace(ListSource.progression, 'axis');
+        expect(page()!.tab, MainTab.library);
+        expect(page()!.place, place);
+        expect(page()!.route().settings.arguments, place);
+      }
+    });
+
+    test('a chord progression that this version does not know does not open', () async {
+      await follow();
+      for (final id in ['fromALaterVersion', null]) {
+        await play('Axis progression', ListSource.progression, key: id);
+        await pumpEventQueue();
+        expect(shown().canOpenList, isFalse, reason: '$id');
+        expect(shown().listName, 'Axis progression');
+      }
+    });
+
+    test('a renamed chord progression still opens, and its new name shows', () async {
+      await follow();
+      final evening = await newProgression('Slow evening');
+      await play('Slow evening', ListSource.progression, key: evening.id);
+      await pumpEventQueue();
+
+      await h.container
+          .read(ownProgressionsRepositoryProvider)
+          .change(evening, 'Late evening', _eveningSteps);
+      await pumpEventQueue();
+
+      expect(shown().listName, 'Late evening');
+      expect(h.container.read(queueSessionProvider).listName, 'Late evening');
+      expect(shown().canOpenList, isTrue);
+      expect(page()!.place, ListPlace(ListSource.progression, evening.id));
+    });
+
+    test('a new name of a chord progression is not for the list that plays by now', () async {
+      await follow();
+      final evening = await newProgression('Slow evening');
+      for (final (source, key) in [
+        (ListSource.progression, 'axis'),
+        (ListSource.mood, evening.id),
+      ]) {
+        await play('Another list', source, key: key);
+        h.controller.followProgression(evening.id, listName: 'Late evening');
+        expect(h.container.read(playerControllerProvider).listName, 'Another list');
+      }
+    });
+
+    test('a deleted chord progression does not open; after Undo it does again', () async {
+      await follow();
+      final own = h.container.read(ownProgressionsRepositoryProvider);
+      final evening = await newProgression('Slow evening');
+      await play('Slow evening', ListSource.progression, key: evening.id);
+      await pumpEventQueue();
+      expect(shown().canOpenList, isTrue);
+
+      await own.delete(evening);
+      await pumpEventQueue();
+      expect(shown().canOpenList, isFalse);
+      expect(shown().listName, 'Slow evening');
+
+      await own.putBack(evening);
+      await pumpEventQueue();
+      expect(shown().canOpenList, isTrue);
+    });
+
     /// The session a fresh app puts back from the settings file.
     Future<ProviderContainer> restart() async {
       final restarted = ProviderContainer(
@@ -227,6 +310,7 @@ void main() {
           ...wiring.playerOverrides(),
           aiEnabledProvider.overrideWithValue(true),
           sharedSettingsStoreProvider.overrideWithValue(settings),
+          knownProgressionsProvider.overrideWithValue(realKnownProgressions),
         ],
       );
       addTearDown(restarted.dispose);
@@ -258,6 +342,23 @@ void main() {
       final restarted = await restart();
       expect(restarted.read(playerControllerProvider).listKey, 'happy');
       expect(restarted.read(nowPlayingSessionProvider).canOpenList, isTrue);
+    });
+
+    test('a chord progression is known after a restart, also when it was renamed', () async {
+      await startHarness();
+      addTearDown(h.dispose);
+      final evening = await newProgression('Slow evening');
+      await play('Slow evening', ListSource.progression, key: evening.id);
+      await h.container
+          .read(ownProgressionsRepositoryProvider)
+          .change(evening, 'Late evening', _eveningSteps);
+      await pumpEventQueue();
+
+      final restarted = await restart();
+      expect(restarted.read(playerControllerProvider).listKey, evening.id);
+      final session = restarted.read(nowPlayingSessionProvider);
+      expect(session.canOpenList, isTrue);
+      expect(session.listName, 'Late evening');
     });
 
     test('a session saved before ids were kept finds its playlist by name', () async {
@@ -365,6 +466,24 @@ void main() {
       expect(find.text('root of library').hitTestable(), findsOneWidget);
     });
 
+    testWidgets('opens a chord progression in the Library tab; Back goes to Library', (
+      tester,
+    ) async {
+      await openApp(tester);
+      await tester.runAsync(() => play('Axis progression', ListSource.progression, key: 'axis'));
+      await openPlayerAndTap(tester);
+
+      final page = find.byType(ProgressionSongsPage);
+      expect(page.hitTestable(), findsOneWidget);
+      expect(tester.widget<ProgressionSongsPage>(page).id, 'axis');
+      expect(Navigator.of(tester.element(page)), tab(MainTab.library));
+      expect(h.container.read(currentTabProvider), MainTab.library);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(page, findsNothing);
+      expect(find.text('root of library').hitTestable(), findsOneWidget);
+    });
+
     testWidgets('only closes the player when that page is already under it', (tester) async {
       await openApp(tester);
       final id = (await tester.runAsync(() => newPlaylist('Road trip')))!;
@@ -416,6 +535,21 @@ void main() {
         expect(find.text('an editor'), hasChanges ? findsOneWidget : findsNothing);
         expect(find.byType(SmartPlaylistPage, skipOffstage: false), findsOneWidget);
       }
+    });
+
+    testWidgets('a card of a chord progression opens its songs over the tabs', (tester) async {
+      await openApp(tester);
+      final home = tester.element(find.text('root of home'));
+      h.container.read(openProgressionSongsProvider)!(home, 'axis');
+      await settle(tester);
+
+      final page = find.byType(ProgressionSongsPage);
+      expect(tester.widget<ProgressionSongsPage>(page).id, 'axis');
+      expect(Navigator.of(tester.element(page)), root());
+      expect(
+        ModalRoute.of(tester.element(page))!.settings.arguments,
+        const ListPlace(ListSource.progression, 'axis'),
+      );
     });
   });
 }
