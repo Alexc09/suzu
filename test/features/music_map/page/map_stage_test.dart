@@ -17,6 +17,7 @@ import 'package:music_player/features/music_map/town/town_life_painter.dart';
 import 'package:music_player/features/music_map/town/town_painter.dart';
 import 'package:music_player/features/music_map/town/town_signs.dart';
 
+import '../../../data/music_map/map_test_kit.dart';
 import '../../../core/ui_test_kit.dart';
 import '../town/town_test_kit.dart';
 
@@ -80,7 +81,7 @@ void main() {
     final townAt = tester.getTopLeft(find.byType(TownView));
     final scene = _painter<TownPainter>(tester).scene;
     final signs = _painter<TownSignsPainter>(tester).signs;
-    expect(signs, hasLength(MapKind.nine.length));
+    expect(signs, hasLength(nineGenres.length));
     for (final n in scene.neighbourhoods) {
       visited.clear();
       // The upper half of the patch, clear of the signs.

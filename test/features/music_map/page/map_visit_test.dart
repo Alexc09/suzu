@@ -14,6 +14,7 @@ import 'package:music_player/features/music_map/town/town_painter.dart';
 import 'package:music_player/features/music_map/town/town_scene.dart';
 import 'package:music_player/features/music_map/town/town_signs.dart';
 
+import '../../../data/music_map/map_test_kit.dart';
 import '../../../core/ui_test_kit.dart';
 import '../town/town_test_kit.dart';
 import 'map_visit_kit.dart';
@@ -56,7 +57,7 @@ void main() {
 
   Future<VisitedMap> opened(WidgetTester tester, {bool hasCallbacks = true}) async {
     final page = await shown(tester, hasCallbacks: hasCallbacks);
-    await tester.tapAt(_patch(tester, MapKind.calmPiano));
+    await tester.tapAt(_patch(tester, MapKind('Classical')));
     await tester.pump();
     expect(_inside, findsOneWidget);
     return page;
@@ -70,11 +71,11 @@ void main() {
 
   testWidgets('a tap on a patch opens it, with its name, its line and its songs', (tester) async {
     final page = await opened(tester);
-    final name = page.name(MapKind.calmPiano);
+    final name = page.name(MapKind('Classical'));
     expect(find.descendant(of: _inside, matching: find.text(name)), findsOneWidget);
     expect(find.descendant(of: find.byType(MapInsideBar), matching: find.text(name)), findsOne);
     expect(
-      find.text('${mapL10n.mapSongs(madeUpCounts[0])} · Slow, quiet pieces, mostly piano'),
+      find.text('${mapL10n.mapSongs(madeUpCounts[0])} · All your Classical songs'),
       findsOneWidget,
     );
     expect(find.text(mapL10n.mapTapHint).hitTestable(), findsNothing);
@@ -83,7 +84,7 @@ void main() {
     await tester.tap(find.byType(RoundButton).first);
     await tester.tap(find.byKey(const ValueKey('more')));
     await tester.tap(find.text(mapL10n.mapListPlayKind(name)));
-    expect(page.taps, ['song calmPiano ${first.value}', 'list calmPiano', 'play calmPiano']);
+    expect(page.taps, ['song Classical ${first.value}', 'list Classical', 'play Classical']);
     expect(_inside, findsOneWidget, reason: 'a tap on a cover closes nothing');
   });
 
@@ -97,7 +98,7 @@ void main() {
     ) async {
       final page = VisitedMap(tester, madeUpMap(madeUpCounts));
       await page.show(size: size, textScale: textScale, brightness: brightness);
-      await tester.tapAt(_patch(tester, MapKind.calmPiano));
+      await tester.tapAt(_patch(tester, MapKind('Classical')));
       await page.settle();
       final insideBefore = tester.getRect(_inside);
       final bar = tester.getRect(find.byType(MapInsideBar));
@@ -123,13 +124,13 @@ void main() {
     tester.semantics.tap(
       find.semantics.byLabel(
         mapL10n.mapVisitLabel(
-          page.name(MapKind.brightPop),
-          mapL10n.mapSongs(madeUpCounts[MapKind.brightPop.index]),
+          page.name(MapKind('Pop')),
+          mapL10n.mapSongs(madeUpCounts[nineGenres.indexOf(const MapKind('Pop'))]),
         ),
       ),
     );
     await tester.pump();
-    expect(tester.widget<MapInsideBar>(find.byType(MapInsideBar)).kind, MapKind.brightPop);
+    expect(tester.widget<MapInsideBar>(find.byType(MapInsideBar)).kind, MapKind('Pop'));
     handle.dispose();
   });
 
@@ -143,7 +144,7 @@ void main() {
       page.back,
     ];
     for (final close in ways) {
-      if (_inside.evaluate().isEmpty) await tester.tapAt(_patch(tester, MapKind.calmPiano));
+      if (_inside.evaluate().isEmpty) await tester.tapAt(_patch(tester, MapKind('Classical')));
       await tester.pump();
       expect(_inside, findsOneWidget);
       await close();
@@ -213,7 +214,7 @@ void main() {
     final page = await shown(tester);
     final box = tester.getRect(_town);
     final scene = _scene(tester);
-    await tester.tapAt(_patch(tester, MapKind.calmPiano));
+    await tester.tapAt(_patch(tester, MapKind('Classical')));
     await page.settle();
     expect(tester.getRect(_town), box);
     expect(_scene(tester), same(scene));
@@ -247,7 +248,7 @@ void main() {
         .transform
         .getMaxScaleOnAxis();
 
-    const loudRock = MapKind.loudRock;
+    const loudRock = MapKind('Rock');
 
     testWidgets('brings the patch to the middle, then the songs; and back the same way', (
       tester,
@@ -317,9 +318,9 @@ void main() {
       await page.back();
       await tester.pump(const Duration(milliseconds: 560));
       expect(_inside, findsOneWidget, reason: 'still going out');
-      await tester.tapAt(middleOf(tester, MapKind.softBallads) - const Offset(0, 12));
+      await tester.tapAt(middleOf(tester, MapKind('Latin')) - const Offset(0, 12));
       await tester.pump();
-      expect(tester.widget<MapInsideBar>(find.byType(MapInsideBar)).kind, MapKind.softBallads);
+      expect(tester.widget<MapInsideBar>(find.byType(MapInsideBar)).kind, MapKind('Latin'));
       expect(scaleOf(tester), 1);
       expect(opacityOf(tester, _inside), 0);
       await page.settle();
@@ -365,7 +366,7 @@ void main() {
   testWidgets('a neighbourhood that loses its last song closes by itself', (tester) async {
     final page = VisitedMap(tester, madeUpMap(const [40, 30, 20]));
     await page.show(disableAnimations: false);
-    await tester.tapAt(_patch(tester, MapKind.filmAndGame));
+    await tester.tapAt(_patch(tester, MapKind('Stage & Screen')));
     await page.settle();
     await page.change(madeUpMap(const [40, 30]));
     expect(_inside, findsOneWidget, reason: 'it glides out');
@@ -378,7 +379,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await page.show();
-    await tester.tapAt(_patch(tester, MapKind.calmPiano));
+    await tester.tapAt(_patch(tester, MapKind('Classical')));
     await page.settle();
     await page.change(madeUpMap(const [0, 30]));
     expectTown();
@@ -397,7 +398,7 @@ void main() {
     for (final size in const [Size(800, 360), Size(411, 800)]) {
       page.turn(size);
       await page.settle();
-      expect(tester.widget<MapInsideBar>(find.byType(MapInsideBar)).kind, MapKind.calmPiano);
+      expect(tester.widget<MapInsideBar>(find.byType(MapInsideBar)).kind, MapKind('Classical'));
       expectApart(size);
       expect(tester.takeException(), isNull);
     }
@@ -434,6 +435,9 @@ void main() {
       final play = find.text(mapL10n.mapListPlayKind(page.name(kind)));
       expect(tester.getRect(play).bottom, lessThanOrEqualTo(size.height - shellBars));
       expect(tester.renderObject<RenderParagraph>(play).didExceedMaxLines, isFalse);
+      // At the very end a short bar can be half under the page's title bar.
+      await Scrollable.ensureVisible(tester.element(play), alignment: 0.5);
+      await tester.pump();
       await tester.tap(play);
       expect(page.taps, ['play ${kind.name}']);
       await page.back();
@@ -465,10 +469,10 @@ void main() {
     );
     final page = await shown(tester, glides: true);
     final songs = mapL10n.mapSongs(madeUpCounts[0]);
-    final name = page.name(MapKind.calmPiano);
+    final name = page.name(MapKind('Classical'));
     final sign = find.semantics.byLabel(mapL10n.mapInsideLabel(name, songs));
     final button = find.semantics.byLabel(mapL10n.mapVisitLabel(name, songs));
-    await tester.tapAt(_patch(tester, MapKind.calmPiano));
+    await tester.tapAt(_patch(tester, MapKind('Classical')));
     await tester.pump();
     expect(sent, [('focus', sign.evaluate().single.id)]);
     expect(button, findsNothing, reason: 'the town is not read out while it is behind');
@@ -489,7 +493,7 @@ void main() {
     testWidgets('picture: $name', (tester) async {
       final page = VisitedMap(tester, madeUpMap(madeUpCounts, notYet: 423));
       await page.show(size: size, brightness: brightness, disableAnimations: false, playing: 2);
-      await tester.tapAt(_patch(tester, MapKind.calmPiano));
+      await tester.tapAt(_patch(tester, MapKind('Classical')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 260));
       await page.savePicture('$_pictureFolder/visit-$name-on-the-way.png');

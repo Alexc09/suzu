@@ -102,8 +102,8 @@ void main() {
 
   test('a place on the music map comes back after a restart', () async {
     for (final (source, name, key) in [
-      (ListSource.mapKind, 'Music map · Calm piano', 'calmPiano'),
-      (ListSource.mapWalk, 'Your walk on the map', 'calmPiano,jazzAndAcoustic,calmPiano'),
+      (ListSource.mapKind, 'Music map · Classical', 'Classical'),
+      (ListSource.mapWalk, 'Your walk on the map', 'Classical,Jazz,Classical'),
     ]) {
       final songs = h.songIds.sublist(0, 4);
       await h.controller.playSongs(songs, listName: name, source: source, listKey: key);

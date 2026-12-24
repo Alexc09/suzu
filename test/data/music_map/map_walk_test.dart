@@ -6,15 +6,15 @@ import 'package:music_player/data/music_map/map_walk.dart';
 
 import 'map_test_kit.dart';
 
-const _piano = MapKind.calmPiano;
-const _jazz = MapKind.jazzAndAcoustic;
-const _pop = MapKind.brightPop;
-const _rock = MapKind.loudRock;
+const _piano = MapKind('Classical');
+const _jazz = MapKind('Jazz');
+const _pop = MapKind('Pop');
+const _rock = MapKind('Rock');
 
-/// Made-up songs: the ids of a kind start at 1000 × its place in the enum, most played first.
+/// Made-up songs: the ids of a kind start at 1000 × its place in [nineGenres], most played first.
 Map<MapKind, List<int>> _library(Map<MapKind, int> counts) => {
   for (final MapEntry(key: kind, value: count) in counts.entries)
-    kind: [for (var i = 0; i < count; i++) kind.index * 1000 + i],
+    kind: [for (var i = 0; i < count; i++) nineGenres.indexOf(kind) * 1000 + i],
 };
 
 MapWalk? _walk(List<MapKind> stops, Map<MapKind, int> counts) =>
@@ -85,16 +85,14 @@ void main() {
 
   test('the key it is saved with holds the stops by name', () {
     final walk = _walk([_piano, _jazz, _piano], {_piano: 9, _jazz: 9});
-    expect(walk!.listKey, 'calmPiano,jazzAndAcoustic,calmPiano');
+    expect(walk!.listKey, 'Classical|Jazz|Classical');
   });
 
   test('any walk: no song twice, at most 60, as many as there are, no equal neighbours', () {
     final random = Random(7);
     for (var round = 0; round < 500; round++) {
-      final counts = {
-        for (final kind in MapKind.nine) kind: random.nextInt(1 << random.nextInt(8)),
-      };
-      final stops = [for (var i = random.nextInt(30); i >= 0; i--) MapKind.nine[random.nextInt(9)]];
+      final counts = {for (final kind in nineGenres) kind: random.nextInt(1 << random.nextInt(8))};
+      final stops = [for (var i = random.nextInt(30); i >= 0; i--) nineGenres[random.nextInt(9)]];
       final walk = _walk(stops, counts);
       if (walk == null) continue;
       final reason = 'round $round: $stops, $counts';
@@ -107,7 +105,11 @@ void main() {
         expect(kinds[i], isNot(kinds[i - 1]), reason: reason);
       }
       for (final stop in walk.stops) {
-        expect(stop.songIds.map((id) => id ~/ 1000), everyElement(stop.kind.index), reason: reason);
+        expect(
+          stop.songIds.map((id) => id ~/ 1000),
+          everyElement(nineGenres.indexOf(stop.kind)),
+          reason: reason,
+        );
       }
     }
   });

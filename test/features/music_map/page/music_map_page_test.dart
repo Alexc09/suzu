@@ -23,6 +23,7 @@ import 'package:music_player/features/music_map/page/music_map_page.dart';
 import 'package:music_player/features/music_map/page/town_view.dart';
 import 'package:music_player/features/music_map/town/town_signs.dart';
 
+import '../../../data/music_map/map_test_kit.dart';
 import '../../../core/ui_test_kit.dart';
 import '../town/town_test_kit.dart';
 
@@ -235,15 +236,15 @@ void main() {
       await pumpPage(tester, load: () => map);
 
       const kinds = [
-        MapKind.softBallads,
-        MapKind.calmPiano,
-        MapKind.brightPop,
-        MapKind.danceBeats,
-        MapKind.filmAndGame,
-        MapKind.jazzAndAcoustic,
-        MapKind.ambientAndDrifting,
-        MapKind.loudRock,
-        MapKind.stringsAndOrchestra,
+        MapKind('Latin'),
+        MapKind('Classical'),
+        MapKind('Pop'),
+        MapKind('Electronic'),
+        MapKind('Stage & Screen'),
+        MapKind('Jazz'),
+        MapKind('Folk, World, & Country'),
+        MapKind('Rock'),
+        MapKind('Blues'),
       ];
       String button(MapKind kind) =>
           _l10n.mapVisitLabel(mapKindName(_l10n, kind), _l10n.mapSongs(map.songIdsOf(kind).length));
@@ -307,7 +308,7 @@ void main() {
             .whereType<TownSignsPainter>()
             .single
             .signs;
-        expect(signs, hasLength(MapKind.nine.length));
+        expect(signs, hasLength(nineGenres.length));
         for (final sign in signs) {
           expect(sign.showsSongs, isTrue);
           expect(sign.board.top, greaterThanOrEqualTo(0));

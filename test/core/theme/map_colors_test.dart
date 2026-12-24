@@ -35,13 +35,20 @@ void main() {
     }
   }
 
-  test('every kind of music has its own colour', () {
+  for (final theme in AppThemeChoice.values) {
     for (final brightness in Brightness.values) {
-      final colors = _colorsOf(AppThemeChoice.system, brightness);
-      expect(colors.neighbourhoods, hasLength(MapKind.nine.length));
-      expect({for (final n in colors.neighbourhoods) n.ground}, hasLength(MapKind.nine.length));
+      test('${theme.name}, ${brightness.name}: every genre and "Other music" has its colours', () {
+        final colors = _colorsOf(theme, brightness);
+        final own = [
+          for (final genre in MapKind.genres) colors.ofGenre(genre),
+          colors.ofGenre(MapKind.other.genre),
+        ];
+        for (final part in <Color Function(NeighbourhoodColors)>[(c) => c.base, (c) => c.ground]) {
+          expect(own.map(part).toSet(), hasLength(MapKind.genres.length + 1));
+        }
+      });
     }
-  });
+  }
 
   test('evening windows are lit in a dark theme only', () {
     final day = _colorsOf(AppThemeChoice.system, Brightness.light);

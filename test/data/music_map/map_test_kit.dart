@@ -7,6 +7,7 @@ import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/labels/style_catalogue_parse.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/logic/song_facts.dart';
+import 'package:music_player/data/music_map/map_kind.dart';
 
 /// The map's numbers and styles as the app ships them.
 final MusicMapTuning shippedMapTuning = Tuning.parse(
@@ -20,6 +21,19 @@ final List<String> allStyles = [
       as List<Object?>,
 ].cast<String>();
 
+/// Nine genres for made-up maps.
+const nineGenres = [
+  MapKind('Classical'),
+  MapKind('Blues'),
+  MapKind('Stage & Screen'),
+  MapKind('Folk, World, & Country'),
+  MapKind('Latin'),
+  MapKind('Jazz'),
+  MapKind('Pop'),
+  MapKind('Electronic'),
+  MapKind('Rock'),
+];
+
 /// One made-up song's facts.
 SongFacts mapFacts({
   int songId = 1,
@@ -27,7 +41,6 @@ SongFacts mapFacts({
   bool isSung = false,
   double energy = 0.5,
   Set<InstrumentTag> instruments = const {},
-  double pianoScore = 0.9,
   Set<SongMood> moods = const {},
   Set<String>? styles,
   Set<LabelField> fixedFields = const {},
@@ -48,7 +61,6 @@ SongFacts mapFacts({
   aiLanguageProbability: null,
   fixedFields: fixedFields,
   instruments: instruments,
-  pianoScore: instruments.contains(InstrumentTag.piano) ? pianoScore : 0,
   fixedFamilies: fixedFamilies,
   isMix: isMix,
 );

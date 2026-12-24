@@ -258,7 +258,7 @@ void main() {
     test('a neighbourhood of the music map opens the map on Home, with the AI features', () async {
       for (final isAiOn in [true, false]) {
         await follow(isAiOn: isAiOn);
-        await play('Music map · Heavy metal', ListSource.mapKind, key: 'heavyMetal');
+        await play('Music map · Heavy metal', ListSource.mapKind, key: 'Rock---Heavy Metal');
         await pumpEventQueue();
         expect(shown().listName, 'Music map · Heavy metal');
         expect(shown().canOpenList, isAiOn);
@@ -272,7 +272,7 @@ void main() {
       for (final (name, source, key) in [
         ('Music map · Polka', ListSource.mapKind, 'polkaTown'),
         ('Music map', ListSource.mapKind, null),
-        ('Your walk on the map', ListSource.mapWalk, 'calmPiano,brightPop'),
+        ('Your walk on the map', ListSource.mapWalk, 'Classical,Pop'),
       ]) {
         await play(name, source, key: key);
         await pumpEventQueue();

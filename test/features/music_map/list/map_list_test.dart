@@ -14,11 +14,9 @@ import 'package:music_player/core/widgets/song_row.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/data/queries/library_song.dart';
-import 'package:music_player/features/music_map/map_kind_look.dart';
 import 'package:music_player/features/music_map/list/map_list_parts.dart';
 import 'package:music_player/features/music_map/list/map_list_place.dart';
 import 'package:music_player/features/music_map/list/map_list_view.dart';
-import 'package:music_player/features/music_map/map_kind_names.dart';
 import 'package:music_player/platform/artwork_cache.dart';
 import 'package:music_player/platform/now_playing_song.dart';
 import 'package:music_player/shared/song_lists/library_songs.dart';
@@ -61,9 +59,9 @@ List<int> _ids(int first, int count) => [for (var i = 0; i < count; i++) first +
 /// Jazz 6 songs (100…), ballads 30 (200…), piano 2 (300…), 7 songs not analysed (400…), 3 mixes.
 final _small = _map(
   {
-    MapKind.calmPiano: _ids(300, 2),
-    MapKind.softBallads: _ids(200, 30),
-    MapKind.jazzAndAcoustic: _ids(100, 6),
+    MapKind('Classical'): _ids(300, 2),
+    MapKind('Latin'): _ids(200, 30),
+    MapKind('Jazz'): _ids(100, 6),
   },
   notYet: _ids(400, 7),
   mixes: 3,
@@ -188,28 +186,28 @@ void main() {
   ) async {
     await pumpList(tester, _small);
     expect(await readAll(tester), [
-      const MapListKind(MapKind.softBallads), 200, 201, 202, 203, 'button', //
-      const MapListKind(MapKind.jazzAndAcoustic), 100, 101, 102, 103, 'button',
-      const MapListKind(MapKind.calmPiano), 300, 301,
+      const MapListKind(MapKind('Latin')), 200, 201, 202, 203, 'button', //
+      const MapListKind(MapKind('Jazz')), 100, 101, 102, 103, 'button',
+      const MapListKind(MapKind('Classical')), 300, 301,
       const MapListNotYet(), 400, 401, 402, 403, 'button',
       'mixes',
     ]);
-    expect(find.text('30 songs · Slow songs with singing'), findsOneWidget);
-    expect(find.text('2 songs · Slow, quiet pieces, mostly piano'), findsOneWidget);
+    expect(find.text('30 songs · All your Latin songs'), findsOneWidget);
+    expect(find.text('2 songs · All your Classical songs'), findsOneWidget);
     expect(find.text('Show all 30 songs'), findsOneWidget);
     expect(find.text('Show all 7 songs'), findsOneWidget);
     expect(find.textContaining('(3)'), findsOneWidget);
   });
 
   testWidgets('everything analysed, no mixes: only neighbourhoods', (tester) async {
-    await pumpList(tester, _map({MapKind.loudRock: _ids(1, 4)}));
-    expect(await readAll(tester), [const MapListKind(MapKind.loudRock), 1, 2, 3, 4]);
+    await pumpList(tester, _map({MapKind('Rock'): _ids(1, 4)}));
+    expect(await readAll(tester), [const MapListKind(MapKind('Rock')), 1, 2, 3, 4]);
   });
 
   testWidgets('"Show all" opens in place, "Show fewer" goes back to the heading', (tester) async {
     await pumpList(tester, _small);
     final heading = find.byWidgetPredicate(
-      (w) => w is MapListHeading && w.place == const MapListKind(MapKind.softBallads),
+      (w) => w is MapListHeading && w.place == const MapListKind(MapKind('Latin')),
     );
     final headingTop = tester.getTopLeft(heading).dy;
     await tester.tap(find.text('Show all 30 songs'));
@@ -242,9 +240,9 @@ void main() {
 
   group('opens at', () {
     for (final (name, place, last) in [
-      ('the first neighbourhood', const MapListKind(MapKind.softBallads), 140),
-      ('one in the middle', const MapListKind(MapKind.danceBeats), 64),
-      ('the smallest', const MapListKind(MapKind.stringsAndOrchestra), 24),
+      ('the first neighbourhood', const MapListKind(MapKind('Latin')), 140),
+      ('one in the middle', const MapListKind(MapKind('Electronic')), 64),
+      ('the smallest', const MapListKind(MapKind('Blues')), 24),
       ('"Not on the map yet"', const MapListNotYet(), 423),
     ]) {
       for (final textScale in [1.0, 2.0]) {
@@ -264,7 +262,7 @@ void main() {
     }
 
     testWidgets('a neighbourhood that is empty by now: the top', (tester) async {
-      await pumpList(tester, _small, openAt: const MapListKind(MapKind.loudRock));
+      await pumpList(tester, _small, openAt: const MapListKind(MapKind('Rock')));
       expect(find.text(_l10n.mapListIntro).hitTestable(), findsOneWidget);
     });
   });
@@ -273,10 +271,10 @@ void main() {
     tester,
   ) async {
     final backwards = _ids(1, 9).reversed.toList();
-    await pumpList(tester, _map({MapKind.brightPop: backwards}, notYet: _ids(50, 6)));
-    await tester.tap(find.byTooltip('Play Bright pop'));
+    await pumpList(tester, _map({MapKind('Pop'): backwards}, notYet: _ids(50, 6)));
+    await tester.tap(find.byTooltip('Play Pop'));
     final (playedKind, playedIds) = playedKinds.single;
-    expect(playedKind, MapKind.brightPop);
+    expect(playedKind, MapKind('Pop'));
     expect(playedIds, backwards);
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text(_titleOf(backwards[2])));
@@ -285,7 +283,7 @@ void main() {
     await tester.tap(find.text(_titleOf(51)));
     expect(
       [for (final (kind, _, index) in playedSongs) (kind, index)],
-      [(MapKind.brightPop, 2), (null, 1)],
+      [(MapKind('Pop'), 2), (null, 1)],
     );
     expect([for (final (_, songIds, _) in playedSongs) songIds], [backwards, _ids(50, 6)]);
   });
@@ -324,26 +322,26 @@ void main() {
     await tester.pump();
     // Song 200 moves to jazz, which gets bigger than the ballads; loud rock is new.
     map.value = _map({
-      MapKind.softBallads: _ids(201, 3),
-      MapKind.jazzAndAcoustic: [200, ..._ids(100, 6)],
-      MapKind.loudRock: _ids(204, 26),
+      MapKind('Latin'): _ids(201, 3),
+      MapKind('Jazz'): [200, ..._ids(100, 6)],
+      MapKind('Rock'): _ids(204, 26),
     });
     await tester.pump();
     expect(await readAll(tester), [
-      const MapListKind(MapKind.softBallads), 201, 202, 203, //
-      const MapListKind(MapKind.jazzAndAcoustic), 200, 100, 101, 102, 'button',
-      const MapListKind(MapKind.loudRock), 204, 205, 206, 207, 'button',
+      const MapListKind(MapKind('Latin')), 201, 202, 203, //
+      const MapListKind(MapKind('Jazz')), 200, 100, 101, 102, 'button',
+      const MapListKind(MapKind('Rock')), 204, 205, 206, 207, 'button',
     ]);
     // The ballads come back: still first, and still open.
     map.value = _small;
     await tester.pump();
     final all = await readAll(tester);
-    expect(all.take(31), [const MapListKind(MapKind.softBallads), ..._ids(200, 30)]);
+    expect(all.take(31), [const MapListKind(MapKind('Latin')), ..._ids(200, 30)]);
   });
 
   testWidgets('5,000 songs shown build only the rows on screen', (tester) async {
-    final big = _map({MapKind.softBallads: _ids(1, 4000), MapKind.loudRock: _ids(5001, 1000)});
-    await pumpList(tester, big, openAt: const MapListKind(MapKind.loudRock));
+    final big = _map({MapKind('Latin'): _ids(1, 4000), MapKind('Rock'): _ids(5001, 1000)});
+    await pumpList(tester, big, openAt: const MapListKind(MapKind('Rock')));
     expect(find.byType(SongRow, skipOffstage: false).evaluate().length, lessThan(30));
     position(tester).jumpTo(0);
     await tester.pump();
@@ -390,37 +388,19 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpList(tester, _small);
     expect(
-      tester.getSemantics(find.text('Soft ballads')),
-      isSemantics(isHeader: true, label: 'Soft ballads\n30 songs · Slow songs with singing'),
+      tester.getSemantics(find.text('Latin')),
+      isSemantics(isHeader: true, label: 'Latin\n30 songs · All your Latin songs'),
     );
-    expect(find.bySemanticsLabel('Show all 30 songs, Soft ballads'), findsOneWidget);
+    expect(find.bySemanticsLabel('Show all 30 songs, Latin'), findsOneWidget);
     expect(find.bySemanticsLabel('Show all 30 songs'), findsNothing);
     expect(
-      tester.getSemantics(find.byTooltip('Play Soft ballads')),
-      isSemantics(isButton: true, tooltip: 'Play Soft ballads', hasTapAction: true),
+      tester.getSemantics(find.byTooltip('Play Latin')),
+      isSemantics(isButton: true, tooltip: 'Play Latin', hasTapAction: true),
     );
-    tester.semantics.tap(find.semantics.byLabel('Show all 30 songs, Soft ballads'));
+    tester.semantics.tap(find.semantics.byLabel('Show all 30 songs, Latin'));
     await tester.pump();
     expect(find.text(_titleOf(204)), findsOneWidget);
     handle.dispose();
-  });
-
-  test('every kind has its own line, and no line of the nine names a country\'s pop', () {
-    final lines = {for (final kind in MapKind.values) kind: mapKindLook(_l10n, kind).line};
-    expect(lines.values.toSet(), hasLength(MapKind.values.length));
-    expect(lines[MapKind.brightPop], 'Lively, cheerful songs');
-    expect(lines[MapKind.danceBeats], contains('hip hop'));
-    for (final kind in MapKind.nine) {
-      expect(lines[kind], isNot(contains('-pop')), reason: mapKindName(_l10n, kind));
-    }
-  });
-
-  test('a part has the icon of its kind, and its line names its style', () {
-    for (final part in MapKind.values.where((kind) => kind.isPart)) {
-      final look = mapKindLook(_l10n, part);
-      expect(look.icon, mapKindLook(_l10n, part.base).icon, reason: part.name);
-      expect(look.line, 'Songs with the style ${mapKindName(_l10n, part)}');
-    }
   });
 
   group('pictures', () {
@@ -428,7 +408,7 @@ void main() {
       for (final (name, openAt) in [
         ('top', null),
         ('at-not-yet', const MapListNotYet()),
-        ('at-jazz', const MapListKind(MapKind.jazzAndAcoustic)),
+        ('at-jazz', const MapListKind(MapKind('Jazz'))),
       ]) {
         testWidgets('$name ${variant.name}', (tester) async {
           await pumpList(
@@ -437,7 +417,7 @@ void main() {
             openAt: openAt,
             textScale: variant.textScale,
             brightness: variant.brightness,
-            nowPlaying: openAt == null ? _big.songIdsOf(MapKind.softBallads)[1] : null,
+            nowPlaying: openAt == null ? _big.songIdsOf(MapKind('Latin'))[1] : null,
           );
           // The bar's veil fades in after the jump.
           await tester.pump(const Duration(seconds: 1));

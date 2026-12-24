@@ -4,7 +4,9 @@ import 'package:music_player/data/music_map/map_saved_keys.dart';
 import 'package:music_player/data/music_map/map_walk.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 
-MusicMap _mapWith(List<MapKind> places) => MusicMap(
+import 'map_test_kit.dart';
+
+MusicMap _mapWith(Iterable<MapKind> places) => MusicMap(
   songIdsByKind: {
     for (final (i, place) in places.indexed) place: [i + 1],
   },
@@ -12,42 +14,51 @@ MusicMap _mapWith(List<MapKind> places) => MusicMap(
   mixSongIds: const [],
 );
 
-void main() {
-  final split = _mapWith([MapKind.calmPiano, MapKind.loudRock, MapKind.punk, MapKind.heavyMetal]);
-  final whole = _mapWith([MapKind.calmPiano, MapKind.loudRock]);
+const _folk = MapKind('Folk, World, & Country');
+const _rock = MapKind('Rock');
+const _punk = MapKind('Rock---Punk');
+const _metal = MapKind('Rock---Heavy Metal');
 
-  test('a saved part is itself while it shows, else its kind', () {
-    expect(savedMapKind('heavyMetal', split), MapKind.heavyMetal);
-    expect(savedMapKind('heavyMetal', whole), MapKind.loudRock);
+String _saved(List<MapKind> stops) => MapWalk([
+  for (final kind in stops) MapWalkStop(kind, const [1]),
+]).listKey;
+
+void main() {
+  final split = _mapWith([_folk, _rock, _punk, _metal, MapKind.other]);
+  final whole = _mapWith([_folk, _rock]);
+
+  test('a saved style is itself while it has a place, else its genre', () {
+    expect(savedMapKind(_metal.name, split), _metal);
+    expect(savedMapKind(_metal.name, whole), _rock);
   });
 
-  test('one of the nine stays itself, also without songs; an unknown name is nothing', () {
-    expect(savedMapKind('loudRock', split), MapKind.loudRock);
-    expect(savedMapKind('danceBeats', split), MapKind.danceBeats);
+  test('a genre and "Other music" stay, also without songs; an unknown name is nothing', () {
+    for (final kind in [_rock, const MapKind('Electronic'), MapKind.other]) {
+      expect(savedMapKind(kind.name, split), kind);
+      expect(savedMapKind(kind.name, whole), kind);
+    }
     expect(savedMapKind('polkaTown', split), isNull);
+    expect(savedMapKind('polkaTown---Polka', split), isNull);
     expect(savedMapKind('', split), isNull);
   });
 
-  test('a walk reads back as it was saved while its places show', () {
-    const stops = [MapKind.heavyMetal, MapKind.calmPiano, MapKind.punk, MapKind.loudRock];
-    final saved = MapWalk([
-      for (final kind in stops) MapWalkStop(kind, const [1]),
-    ]).listKey;
-    expect(savedWalkStops(saved, split), stops);
-    expect(savedWalkStops('calmPiano,jazzAndAcoustic', split), [
-      MapKind.calmPiano,
-      MapKind.jazzAndAcoustic,
-    ]);
+  test('a walk over all 400 styles and all genres reads back as it was saved', () {
+    final stops = {
+      for (final style in allStyles) MapKind.ofStyle(style),
+      for (final genre in MapKind.genres) MapKind(genre),
+    }.toList();
+    expect(stops, hasLength(greaterThan(400)));
+    expect(savedWalkStops(_saved(stops), _mapWith(stops)), stops);
   });
 
   test('stops that are one place now join; unknown ones are left out', () {
-    expect(savedWalkStops('heavyMetal,punk,calmPiano,loudRock,heavyMetal', whole), [
-      MapKind.loudRock,
-      MapKind.calmPiano,
-      MapKind.loudRock,
+    expect(savedWalkStops(_saved([_metal, _punk, _folk, _rock, _metal]), whole), [
+      _rock,
+      _folk,
+      _rock,
     ]);
-    expect(savedWalkStops('heavyMetal,punk', whole), [MapKind.loudRock]);
-    expect(savedWalkStops('calmPiano,polkaTown,calmPiano', whole), [MapKind.calmPiano]);
+    expect(savedWalkStops(_saved([_metal, _punk]), whole), [_rock]);
+    expect(savedWalkStops('${_rock.name}|polkaTown|${_rock.name}', whole), [_rock]);
     expect(savedWalkStops('', whole), isEmpty);
   });
 }

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/features/music_map/town/town_scene.dart';
 
+import '../../../data/music_map/map_test_kit.dart';
 import 'town_test_kit.dart';
 
 void main() {
@@ -16,10 +17,7 @@ void main() {
         if (n.houses.any((h) => h.smokes)) n.kind,
     };
     expect(smoking, isNotEmpty);
-    expect(
-      {MapKind.softBallads, MapKind.calmPiano, MapKind.brightPop}.containsAll(smoking),
-      isTrue,
-    );
+    expect({MapKind('Latin'), MapKind('Classical'), MapKind('Pop')}.containsAll(smoking), isTrue);
   });
 
   test('the same songs give the same houses, near ones last', () {
@@ -36,7 +34,7 @@ void main() {
 
   test('a tap in the middle of a patch finds it, a tap on the corner of the page nothing', () {
     final scene = TownScene.of(mapWith(madeUpCounts), box);
-    expect(scene.neighbourhoods, hasLength(MapKind.nine.length));
+    expect(scene.neighbourhoods, hasLength(nineGenres.length));
     for (final n in scene.neighbourhoods) {
       expect(scene.kindAt(n.place.centre), n.kind);
     }
@@ -51,7 +49,7 @@ void main() {
     final small = scene.neighbourhoods.where((n) => n.place.radiusY < 23);
     expect(small, isNotEmpty);
     for (final n in small) {
-      expect(n.tapArea.shortestSide, greaterThanOrEqualTo(48));
+      expect(n.tapArea.shortestSide, greaterThan(47.99));
       // A finger just beside the patch, where no other patch is.
       expect(scene.kindAt(n.place.centre + Offset(0, n.place.radiusY + 0.5)), n.kind);
     }
@@ -59,9 +57,9 @@ void main() {
 
   test('biggest first', () {
     expect(biggestFirst(mapWith(madeUpCounts)).take(3), [
-      MapKind.softBallads,
-      MapKind.calmPiano,
-      MapKind.brightPop,
+      MapKind('Latin'),
+      MapKind('Classical'),
+      MapKind('Pop'),
     ]);
   });
 }

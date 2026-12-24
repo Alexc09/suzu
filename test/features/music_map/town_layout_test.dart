@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/features/music_map/layout/stable_random.dart';
 import 'package:music_player/features/music_map/layout/town_layout.dart';
 
+import '../../data/music_map/map_test_kit.dart';
 import 'town/town_test_kit.dart';
 
 const _boxes = [
@@ -18,10 +19,11 @@ const _boxes = [
   Size(800, 240),
 ];
 const _songs = [120, 45, 300, 80, 610, 95, 1400, 260, 730];
-final _seeds = [for (var i = 0; i < 9; i++) stableHash('kind-$i')];
 
-TownLayout _town(List<int> songs, Size box) =>
-    layoutTown(songCounts: songs, seeds: _seeds.sublist(0, songs.length), box: box);
+TownLayout _town(List<int> songs, Size box) => layoutTown(
+  songCounts: {for (final (i, count) in songs.indexed) nineGenres[i]: count},
+  box: box,
+);
 
 /// Made-up libraries with [kinds] neighbourhoods: uneven, all the same, and one big one.
 Iterable<List<int>> _libraries(int kinds) sync* {
@@ -88,7 +90,10 @@ void main() {
           final outlines = [for (final p in town.places) p.outline()];
           for (final (i, p) in town.places.indexed) {
             leastRadius = math.min(leastRadius, p.radiusY);
-            expect(p.houses.length, inInclusiveRange(1, math.min(12, songs[p.index])));
+            expect(
+              p.houses.length,
+              inInclusiveRange(1, math.min(12, songs[nineGenres.indexOf(p.kind)])),
+            );
             expect(outlines[i].every(screen.contains), isTrue, reason: 'patch leaves: $why');
             final buildings = [p.square, ...p.houses];
             for (final (b, building) in buildings.indexed) {

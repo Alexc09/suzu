@@ -21,7 +21,12 @@ import '../../data/test_kit.dart';
 
 const _jpop = 'Pop---J-pop';
 const _kpop = 'Pop---K-pop';
-const _rest = 'Pop---Europop';
+
+/// The other pop styles. Two songs of one at most, too few for a place.
+final _rest = [
+  for (final style in allStyles)
+    if (style.startsWith('Pop---') && style != _jpop && style != _kpop) style,
+];
 
 class _FullDisk extends InMemorySettingsStore {
   @override
@@ -40,8 +45,8 @@ class _SlowFacts extends SongFactsRepository {
 }
 
 /// Which parts show: chosen when the map opens, kept while it is open, saved for the next time.
-/// All songs are lively pop: 45 J-pop, 17 Europop, which is no part, and 2 K-pop, one too few for a
-/// place of their own.
+/// All songs are pop: 45 J-pop, 2 K-pop, one too few for a place of their own, and 17 songs of
+/// other styles, two of each at most.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
@@ -105,7 +110,10 @@ void main() {
     songsSeeded = 0;
     db = inMemoryDatabase();
     jpopIds = await addSongs(45, style: _jpop);
-    otherIds = [...await addSongs(2, style: _kpop), ...await addSongs(17, style: _rest)];
+    otherIds = [
+      ...await addSongs(2, style: _kpop),
+      for (var i = 0; i < 17; i++) ...await addSongs(1, style: _rest[i % _rest.length]),
+    ];
     settings = InMemorySettingsStore();
     container = containerWith(settings);
   });
@@ -134,10 +142,10 @@ void main() {
 
   test('a big part has its own place at the first opening, and is saved', () async {
     final (map, _) = await open();
-    expect(map.songIdsByKind.keys, [MapKind.brightPop, MapKind.jpop]);
-    expect(map.songIdsOf(MapKind.jpop), unorderedEquals(jpopIds));
-    expect(map.songIdsOf(MapKind.brightPop), unorderedEquals(otherIds));
-    expect(savedParts(), ['jpop']);
+    expect(map.songIdsByKind.keys, [MapKind('Pop'), MapKind('Pop---J-pop')]);
+    expect(map.songIdsOf(MapKind('Pop---J-pop')), unorderedEquals(jpopIds));
+    expect(map.songIdsOf(MapKind('Pop')), unorderedEquals(otherIds));
+    expect(savedParts(), ['Pop---J-pop']);
   });
 
   test('songs that arrive while it is open change no place; the next opening adds one', () async {
@@ -145,15 +153,19 @@ void main() {
     final [newKpop] = await addSongs(1, style: _kpop);
     final [newJpop] = await addSongs(1, style: _jpop);
     final map = await settledMap();
-    expect(map.songIdsByKind.keys, [MapKind.brightPop, MapKind.jpop]);
-    expect(map.songIdsOf(MapKind.brightPop), contains(newKpop));
-    expect(map.songIdsOf(MapKind.jpop), contains(newJpop));
-    expect(savedParts(), ['jpop']);
+    expect(map.songIdsByKind.keys, [MapKind('Pop'), MapKind('Pop---J-pop')]);
+    expect(map.songIdsOf(MapKind('Pop')), contains(newKpop));
+    expect(map.songIdsOf(MapKind('Pop---J-pop')), contains(newJpop));
+    expect(savedParts(), ['Pop---J-pop']);
 
     await close();
     final (next, _) = await open();
-    expect(next.songIdsByKind.keys, [MapKind.brightPop, MapKind.jpop, MapKind.kpop]);
-    expect(savedParts(), ['jpop', 'kpop']);
+    expect(next.songIdsByKind.keys, [
+      MapKind('Pop'),
+      MapKind('Pop---J-pop'),
+      MapKind('Pop---K-pop'),
+    ]);
+    expect(savedParts(), ['Pop---J-pop', 'Pop---K-pop']);
   });
 
   test('songs that arrive while the parts are being chosen do not start a second choice', () async {
@@ -175,16 +187,16 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 6));
     }
     final map = await settledMap();
-    expect(map.songIdsByKind.keys, [MapKind.brightPop, MapKind.jpop]);
-    expect(savedParts(), ['jpop']);
+    expect(map.songIdsByKind.keys, [MapKind('Pop'), MapKind('Pop---J-pop')]);
+    expect(savedParts(), ['Pop---J-pop']);
   });
 
   test('a style fix moves one song between a part and the rest, and changes no place', () async {
     final (before, _) = await open();
-    await fixStyle(jpopIds.first, _rest);
+    await fixStyle(jpopIds.first, _rest.first);
     final after = await settledMap();
-    expect(after.songIdsOf(MapKind.jpop), unorderedEquals(jpopIds.skip(1)));
-    expect(after.songIdsOf(MapKind.brightPop), unorderedEquals([...otherIds, jpopIds.first]));
+    expect(after.songIdsOf(MapKind('Pop---J-pop')), unorderedEquals(jpopIds.skip(1)));
+    expect(after.songIdsOf(MapKind('Pop')), unorderedEquals([...otherIds, jpopIds.first]));
     expect(after.onMapCount, before.onMapCount);
 
     await db.delete(db.labelFixes).go();
@@ -205,18 +217,18 @@ void main() {
   });
 
   test('while many songs are not analysed the saved parts stay as they are', () async {
-    settings.saved[MapPartsStore.partsKey] = ['kpop', 'polkaTown'];
+    settings.saved[MapPartsStore.partsKey] = ['Pop---K-pop', 'polkaTown'];
     await addSongs(8);
     final (map, _) = await open();
-    expect(map.songIdsByKind.keys, [MapKind.brightPop, MapKind.kpop]);
-    expect(savedParts(), ['kpop', 'polkaTown']);
+    expect(map.songIdsByKind.keys, [MapKind('Pop'), MapKind('Pop---K-pop')]);
+    expect(savedParts(), ['Pop---K-pop', 'polkaTown']);
     expect(settings.writeCount, 0);
   });
 
   test('parts that cannot be saved still show', () async {
     final full = containerWith(_FullDisk());
     full.listen(musicMapProvider, (_, _) {});
-    expect((await settledMap(full)).songIdsByKind.keys, contains(MapKind.jpop));
+    expect((await settledMap(full)).songIdsByKind.keys, contains(MapKind('Pop---J-pop')));
   });
 
   testWidgets('"Try again" after a failed choice chooses; after a good one the places stay', (
@@ -260,12 +272,18 @@ void main() {
       isBroken = false;
       reloadMusicMap(ref);
       await settle();
-      expect(ref.read(musicMapProvider).value!.songIdsByKind.keys, contains(MapKind.jpop));
+      expect(
+        ref.read(musicMapProvider).value!.songIdsByKind.keys,
+        contains(MapKind('Pop---J-pop')),
+      );
 
       await addSongs(1, style: _kpop);
       reloadMusicMap(ref);
       await settle();
-      expect(ref.read(musicMapProvider).value!.songIdsByKind.keys, isNot(contains(MapKind.kpop)));
+      expect(
+        ref.read(musicMapProvider).value!.songIdsByKind.keys,
+        isNot(contains(MapKind('Pop---K-pop'))),
+      );
     });
   });
 }

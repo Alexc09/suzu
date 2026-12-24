@@ -170,10 +170,13 @@ bool _pushApart(List<_Circle> circles, Rect inner, double gap) {
     for (final c in circles) {
       // Not clamp(): a patch bigger than the box would make its limits cross.
       double within(double v, double low, double high) => math.max(low, math.min(high, v));
-      c.centre = Offset(
+      final inside = Offset(
         within(c.centre.dx, inner.left + c.radius, inner.right - c.radius),
         within(c.centre.dy, inner.top + c.radius, inner.bottom - c.radius),
       );
+      // Homes near the edge may touch only once their patches are inside.
+      if (inside != c.centre) moved = true;
+      c.centre = inside;
     }
     if (!moved) return true;
   }
@@ -188,7 +191,8 @@ bool _pushApart(List<_Circle> circles, Rect inner, double gap) {
 
 TownPlace _place(_Circle circle, int songs, TownTuning tuning) {
   final seed = stableHash(circle.kind.tag);
-  final r = circle.radius;
+  // The edge goes out by the wobble: it must stay in the circle, or big patches could touch.
+  final r = circle.radius / (1 + tuning.patchWobble);
   final wanted = (r * r / tuning.areaPerHouse).round().clamp(
     tuning.fewestHouses,
     tuning.mostHouses,

@@ -7,12 +7,14 @@ import 'package:music_player/features/music_map/layout/patch_shape.dart';
 import 'package:music_player/features/music_map/layout/town_layout.dart';
 import 'package:music_player/features/music_map/layout/walk_line.dart';
 
-const _piano = MapKind.calmPiano;
-const _jazz = MapKind.jazzAndAcoustic;
-const _pop = MapKind.brightPop;
+import '../../data/music_map/map_test_kit.dart';
+
+const _piano = MapKind('Classical');
+const _jazz = MapKind('Jazz');
+const _pop = MapKind('Pop');
 
 TownPlace _oval(MapKind kind, Offset centre, double radius) => TownPlace(
-  index: kind.index,
+  kind: kind,
   centre: centre,
   radius: radius,
   radiusY: radius * 0.84,
@@ -80,14 +82,13 @@ void main() {
 
     test('a real town: a line over its nine squares stops at each', () {
       final town = layoutTown(
-        songCounts: const [120, 45, 300, 80, 610, 95, 1400, 260, 730],
-        seeds: List.generate(9, (i) => i),
+        songCounts: {for (final (i, kind) in nineGenres.indexed) kind: 40 + 90 * i},
         box: const Size(411, 622),
       );
       final line = [for (final place in town.places) place.centre];
       final stops = stopsAlongLine(line, town, mostStops: 100);
-      expect(stops.toSet(), MapKind.nine.toSet());
-      expect(stops.first, MapKind.nine[town.places.first.index]);
+      expect(stops.toSet(), nineGenres.toSet());
+      expect(stops.first, town.places.first.kind);
     });
   });
 

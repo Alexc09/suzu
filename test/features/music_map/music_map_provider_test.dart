@@ -81,8 +81,8 @@ void main() {
   test('kinds, not yet and long mixes', () async {
     container.listen(musicMapProvider, (_, _) {});
     final map = await settledMap();
-    expect(map.songIdsByKind.keys, [MapKind.brightPop, MapKind.loudRock]);
-    expect(map.songIdsOf(MapKind.brightPop), unorderedEquals(ids.take(3)));
+    expect(map.songIdsByKind.keys, [MapKind('Pop'), MapKind('Rock')]);
+    expect(map.songIdsOf(MapKind('Pop')), unorderedEquals(ids.take(3)));
     expect(map.notYetSongIds, [ids[4]]);
     expect(map.mixSongIds, [ids[5]]);
     expect((map.onMapCount, map.mappableCount), (4, 5));
@@ -108,9 +108,9 @@ void main() {
     await fix(ids[0], LabelField.style, LabelFixAction.clear, null);
     await fix(ids[0], LabelField.style, LabelFixAction.set, 'Jazz---Bop');
     final after = await settledMap();
-    expect(after.songIdsOf(MapKind.jazzAndAcoustic), [ids[0]]);
-    expect(after.songIdsOf(MapKind.brightPop), unorderedEquals([ids[1], ids[2]]));
-    expect(after.songIdsOf(MapKind.loudRock), [ids[3]]);
+    expect(after.songIdsOf(MapKind('Jazz')), [ids[0]]);
+    expect(after.songIdsOf(MapKind('Pop')), unorderedEquals([ids[1], ids[2]]));
+    expect(after.songIdsOf(MapKind('Rock')), [ids[3]]);
 
     await db.delete(db.labelFixes).go();
     expect(await settledMap(), before);
@@ -120,7 +120,7 @@ void main() {
     container.listen(musicMapProvider, (_, _) {});
     await settledMap();
     await analyse(ids[4], 'Classical---Baroque');
-    expect((await settledMap()).songIdsOf(MapKind.stringsAndOrchestra), [ids[4]]);
+    expect((await settledMap()).songIdsOf(MapKind('Classical')), [ids[4]]);
 
     await fix(ids[5], LabelField.longFile, LabelFixAction.set, LongFileValue.onePiece);
     final map = await settledMap();
@@ -130,17 +130,17 @@ void main() {
 
   test('a play reorders the map the next time it opens, not while it is open', () async {
     final open = container.listen(musicMapProvider, (_, _) {});
-    final before = (await settledMap()).songIdsOf(MapKind.brightPop);
+    final before = (await settledMap()).songIdsOf(MapKind('Pop'));
     final last = before.last;
     await seedPlay(db, last, DateTime(2026, 5));
     // Something else reloads the map meanwhile.
     await fix(ids[3], LabelField.vocals, LabelFixAction.clear, null);
-    expect((await settledMap()).songIdsOf(MapKind.brightPop), before);
+    expect((await settledMap()).songIdsOf(MapKind('Pop')), before);
 
     open.close();
     await Future<void>.delayed(Duration.zero);
     container.listen(musicMapProvider, (_, _) {});
-    expect((await settledMap()).songIdsOf(MapKind.brightPop), [last, before[0], before[1]]);
+    expect((await settledMap()).songIdsOf(MapKind('Pop')), [last, before[0], before[1]]);
   });
 
   test('with the AI features off there is no map, and no tags are loaded', () async {
@@ -168,9 +168,9 @@ void main() {
   });
 
   test('the songs of one kind, in the order of the map', () async {
-    final listening = container.listen(mapSongsOfKindProvider(MapKind.brightPop), (_, _) {});
+    final listening = container.listen(mapSongsOfKindProvider(MapKind('Pop')), (_, _) {});
     final map = await settledMap();
-    expect([for (final s in listening.read()) s.song.id], map.songIdsOf(MapKind.brightPop));
+    expect([for (final s in listening.read()) s.song.id], map.songIdsOf(MapKind('Pop')));
     expect(listening.read().map((s) => s.plays), everyElement(0));
   });
 }

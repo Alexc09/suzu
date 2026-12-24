@@ -88,7 +88,11 @@ void main() {
       ),
     ))!;
     kinds = h.container.read(_kindsProvider.notifier)
-      ..change({MapKind.calmPiano: piano, MapKind.brightPop: pop, MapKind.heavyMetal: metal});
+      ..change({
+        MapKind('Classical'): piano,
+        MapKind('Pop'): pop,
+        MapKind('Rock---Heavy Metal'): metal,
+      });
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: h.container,
@@ -170,32 +174,32 @@ void main() {
     tester,
   ) async {
     await openApp(tester);
-    await openMap(tester, openAt: 'calmPiano');
+    await openMap(tester, openAt: 'Classical');
     await tapCover(tester, h.songIds[5]);
-    expectPlaying(MapKind.calmPiano, 'Calm piano', ids(piano), start: h.songIds[5]);
+    expectPlaying(MapKind('Classical'), 'Classical', ids(piano), start: h.songIds[5]);
     expect(tester.widget<InsideView>(find.byType(InsideView)).currentSongId, h.songIds[5]);
     expect(tester.widget<InsideView>(find.byType(InsideView)).isPlaying, isTrue);
 
     await tester.tap(find.byTooltip(_l10n.close).hitTestable());
     await settle(tester);
-    await tester.tap(find.text(_l10n.mapListPlayKind('Calm piano')).hitTestable());
+    await tester.tap(find.text(_l10n.mapListPlayKind('Classical')).hitTestable());
     await settle(tester);
-    expectPlaying(MapKind.calmPiano, 'Calm piano', ids(piano), start: h.songIds[6]);
+    expectPlaying(MapKind('Classical'), 'Classical', ids(piano), start: h.songIds[6]);
   });
 
   testWidgets('the song card pauses its song, plays it again later and closes; no cover moves', (
     tester,
   ) async {
     await openApp(tester);
-    await openMap(tester, openAt: 'calmPiano');
+    await openMap(tester, openAt: 'Classical');
     final songId = h.songIds[2];
     final before = tester.getRect(find.byType(InsideView));
     final title = h.container.read(librarySongsByIdProvider).value![songId]!.title;
     expect(find.text(title).hitTestable(), findsNothing);
     await tapCover(tester, songId);
     expect(find.text(title).hitTestable(), findsOneWidget);
-    expect(find.textContaining('· Calm piano').hitTestable(), findsOneWidget);
-    expect(find.text(_l10n.mapListPlayKind('Calm piano')).hitTestable(), findsNothing);
+    expect(find.textContaining('· Classical').hitTestable(), findsOneWidget);
+    expect(find.text(_l10n.mapListPlayKind('Classical')).hitTestable(), findsNothing);
     expect(tester.getRect(find.byType(InsideView)), before);
 
     await tester.tap(find.byTooltip(_l10n.pause).hitTestable());
@@ -209,19 +213,19 @@ void main() {
     await settle(tester);
     await tester.tap(find.byTooltip(_l10n.play).hitTestable());
     await settle(tester);
-    expectPlaying(MapKind.calmPiano, 'Calm piano', ids(piano), start: songId);
+    expectPlaying(MapKind('Classical'), 'Classical', ids(piano), start: songId);
 
     await tester.tap(find.byTooltip(_l10n.close).hitTestable());
     await settle(tester);
     expect(find.text(title).hitTestable(), findsNothing);
-    expect(find.text(_l10n.mapListPlayKind('Calm piano')).hitTestable(), findsOneWidget);
+    expect(find.text(_l10n.mapListPlayKind('Classical')).hitTestable(), findsOneWidget);
   });
 
   testWidgets(
     '"Playing from" opens the map at the neighbourhood; Back leads to the town, then out',
     (tester) async {
       await openApp(tester);
-      await openMap(tester, openAt: 'brightPop');
+      await openMap(tester, openAt: 'Pop');
       await tapCover(tester, h.songIds[1]);
       tab(MainTab.home).popUntil((route) => route.isFirst);
       h.container.read(currentTabProvider.notifier).select(MainTab.library);
@@ -229,7 +233,7 @@ void main() {
 
       await tapPlayingFrom(tester);
       expect(h.container.read(currentTabProvider), MainTab.home);
-      expect(openKind(tester), MapKind.brightPop);
+      expect(openKind(tester), MapKind('Pop'));
       await tester.binding.handlePopRoute();
       await settle(tester);
       expect(openKind(tester), isNull);
@@ -242,7 +246,7 @@ void main() {
 
   testWidgets('"Playing from" leads an open map to the neighbourhood, each time', (tester) async {
     await openApp(tester);
-    await openMap(tester, openAt: 'calmPiano');
+    await openMap(tester, openAt: 'Classical');
     await tapCover(tester, h.songIds[6]);
     final stage = tester.state(find.byType(MapStage));
     for (final isInAnotherTab in [false, true, false]) {
@@ -251,7 +255,7 @@ void main() {
       expect(openKind(tester), isNull);
       if (isInAnotherTab) h.container.read(currentTabProvider.notifier).select(MainTab.library);
       await tapPlayingFrom(tester);
-      expect(openKind(tester), MapKind.calmPiano, reason: 'another tab: $isInAnotherTab');
+      expect(openKind(tester), MapKind('Classical'), reason: 'another tab: $isInAnotherTab');
       expect(tester.state(find.byType(MapStage)), same(stage), reason: 'the same page');
       expect(h.container.read(currentTabProvider), MainTab.home);
     }
@@ -260,28 +264,28 @@ void main() {
     await tester.runAsync(
       () => h.controller.playSongs(
         ids(pop),
-        listName: 'Music map · Bright pop',
+        listName: 'Music map · Pop',
         source: ListSource.mapKind,
-        listKey: 'brightPop',
+        listKey: 'Pop',
       ),
     );
     await tapPlayingFrom(tester);
-    expect(openKind(tester), MapKind.brightPop);
+    expect(openKind(tester), MapKind('Pop'));
   });
 
   testWidgets('"Playing from" a part without a place opens its kind, without songs the town', (
     tester,
   ) async {
     await openApp(tester);
-    await openMap(tester, openAt: 'heavyMetal');
+    await openMap(tester, openAt: 'Rock---Heavy Metal');
     await tapCover(tester, h.songIds[3]);
     tab(MainTab.home).popUntil((route) => route.isFirst);
-    kinds.change({MapKind.calmPiano: piano, MapKind.loudRock: metal});
+    kinds.change({MapKind('Classical'): piano, MapKind('Rock'): metal});
     await tapPlayingFrom(tester);
-    expect(openKind(tester), MapKind.loudRock);
+    expect(openKind(tester), MapKind('Rock'));
 
     tab(MainTab.home).popUntil((route) => route.isFirst);
-    kinds.change({MapKind.calmPiano: piano});
+    kinds.change({MapKind('Classical'): piano});
     await tapPlayingFrom(tester);
     expect(find.byType(MapStage), findsOneWidget);
     expect(openKind(tester), isNull);
@@ -289,10 +293,10 @@ void main() {
 
   testWidgets('a neighbourhood that empties takes the song card along', (tester) async {
     await openApp(tester);
-    await openMap(tester, openAt: 'heavyMetal');
+    await openMap(tester, openAt: 'Rock---Heavy Metal');
     await tapCover(tester, h.songIds[3]);
     expect(card.hitTestable(), findsWidgets);
-    kinds.change({MapKind.calmPiano: piano});
+    kinds.change({MapKind('Classical'): piano});
     await settle(tester);
     expect(find.byType(MapInsideFoot), findsNothing);
     expect(find.text(_l10n.mapTapHint).hitTestable(), findsOneWidget);
@@ -301,18 +305,18 @@ void main() {
 
   testWidgets('the list plays its sections; Back leads to the map as it was', (tester) async {
     await openApp(tester);
-    await openMap(tester, openAt: 'calmPiano');
+    await openMap(tester, openAt: 'Classical');
     await tester.tap(find.byTooltip(_l10n.mapShowAsList));
     await settle(tester);
     expect(find.byType(MapListView), findsOneWidget);
     Finder row(int songId) => find.byWidgetPredicate((w) => w is SongRow && w.songId == songId);
 
-    await tester.tap(find.byTooltip(_l10n.mapListPlayKind('Bright pop')));
+    await tester.tap(find.byTooltip(_l10n.mapListPlayKind('Pop')));
     await settle(tester);
-    expectPlaying(MapKind.brightPop, 'Bright pop', ids(pop), start: h.songIds[7]);
+    expectPlaying(MapKind('Pop'), 'Pop', ids(pop), start: h.songIds[7]);
     await tester.tap(row(h.songIds[5]));
     await settle(tester);
-    expectPlaying(MapKind.calmPiano, 'Calm piano', ids(piano), start: h.songIds[5]);
+    expectPlaying(MapKind('Classical'), 'Classical', ids(piano), start: h.songIds[5]);
 
     await tester.ensureVisible(row(h.songIds[4]));
     await tester.tap(row(h.songIds[4]));
@@ -325,14 +329,14 @@ void main() {
     await tester.tap(find.byTooltip(_l10n.mapShowAsMap));
     await settle(tester);
     expect(find.byType(MapListView), findsNothing);
-    expect(openKind(tester), MapKind.calmPiano);
+    expect(openKind(tester), MapKind('Classical'));
   });
 
   testWidgets('a delete from the list\'s menu shows its Undo there, also for the last song', (
     tester,
   ) async {
     await openApp(tester);
-    kinds.change({MapKind.heavyMetal: metal});
+    kinds.change({MapKind('Rock---Heavy Metal'): metal});
     await openMap(tester);
     await tester.tap(find.byTooltip(_l10n.mapShowAsList));
     await settle(tester);

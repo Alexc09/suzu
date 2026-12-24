@@ -65,9 +65,9 @@ void main() {
                 if (present == null) return const SizedBox();
                 List<int> only(List<int> songIds) => songIds.where(present.containsKey).toList();
                 final kinds = {
-                  MapKind.softBallads: only(ids.sublist(0, 3)),
-                  MapKind.jazzAndAcoustic: only(ids.sublist(3, 5)),
-                  MapKind.calmPiano: only(ids.sublist(5)),
+                  MapKind('Latin'): only(ids.sublist(0, 3)),
+                  MapKind('Jazz'): only(ids.sublist(3, 5)),
+                  MapKind('Classical'): only(ids.sublist(5)),
                 }..removeWhere((_, songIds) => songIds.isEmpty);
                 return MapListView(
                   map: MusicMap(
@@ -108,21 +108,21 @@ void main() {
     await deleteByMenu(tester, first);
     expect(row(first), findsNothing);
     final strip = tester.getRect(find.byType(InListUndoStrip));
-    expect(strip.top, tester.getRect(heading('Jazz and acoustic')).bottom);
+    expect(strip.top, tester.getRect(heading('Jazz')).bottom);
     expect(strip.bottom, tester.getRect(row(h.songIds[4])).top);
-    expect(find.textContaining('1 song · Jazz'), findsOneWidget);
+    expect(find.textContaining('1 song · All your Jazz songs'), findsOneWidget);
 
     h.container.read(inListUndoProvider)!.onUndo();
     await settle(tester);
     expect(find.byType(InListUndoStrip), findsNothing);
-    expect(tester.getRect(row(first)).top, tester.getRect(heading('Jazz and acoustic')).bottom);
+    expect(tester.getRect(row(first)).top, tester.getRect(heading('Jazz')).bottom);
   });
 
   testWidgets('the only song of a section: the heading goes, its Undo stays there', (tester) async {
     await start(tester);
     final only = h.songIds[5];
     await deleteByMenu(tester, only);
-    expect(heading('Calm piano'), findsNothing);
+    expect(heading('Classical'), findsNothing);
     expect(
       tester.getRect(find.byType(InListUndoStrip)).top,
       greaterThan(tester.getRect(row(h.songIds[4])).bottom),
@@ -130,6 +130,6 @@ void main() {
 
     h.container.read(inListUndoProvider)!.onUndo();
     await settle(tester);
-    expect(tester.getRect(row(only)).top, tester.getRect(heading('Calm piano')).bottom);
+    expect(tester.getRect(row(only)).top, tester.getRect(heading('Classical')).bottom);
   });
 }
