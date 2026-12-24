@@ -6718,6 +6718,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get effectsSaveSound => 'Save sound';
+
+  @override
+  String get effectsCopySound => 'Copy sound';
+
+  @override
   String get effectsCopy => 'Copy';
 
   @override
@@ -11026,4 +11032,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String songFileSavedFolderUnknown(String size) {
     return 'It’s $size. You can find it in the folder you chose.';
   }
+
+  @override
+  String get songFileRowNote => 'A new file with this sound. The song stays as it is.';
+
+  @override
+  String get songFileRowNothingSet => 'Set an effect, a speed or a pitch first.';
+
+  @override
+  String get songFileRowEffectsOff => 'Effects are off. Switch them on first.';
 }

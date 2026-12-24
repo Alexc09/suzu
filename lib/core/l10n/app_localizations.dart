@@ -9134,6 +9134,18 @@ abstract class AppLocalizations {
   /// **'Saved as {sound}'**
   String effectsSavedLabel(String sound);
 
+  /// As effectsSave, in the bar when the row songFileTitle is there too.
+  ///
+  /// In en, this message translates to:
+  /// **'Save sound'**
+  String get effectsSaveSound;
+
+  /// As effectsCopy, in the bar when the row songFileTitle is there too.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy sound'**
+  String get effectsCopySound;
+
   /// Button in the bar while a ready-made sound is picked and not changed.
   ///
   /// In en, this message translates to:
@@ -15109,6 +15121,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It’s {size}. You can find it in the folder you chose.'**
   String songFileSavedFolderUnknown(String size);
+
+  /// EQ & FX: under songFileTitle on the dashed row.
+  ///
+  /// In en, this message translates to:
+  /// **'A new file with this sound. The song stays as it is.'**
+  String get songFileRowNote;
+
+  /// EQ & FX: under songFileTitle while nothing is set; the row is faded.
+  ///
+  /// In en, this message translates to:
+  /// **'Set an effect, a speed or a pitch first.'**
+  String get songFileRowNothingSet;
+
+  /// EQ & FX: under songFileTitle while the effects are switched off; the row is faded.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects are off. Switch them on first.'**
+  String get songFileRowEffectsOff;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

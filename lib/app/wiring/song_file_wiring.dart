@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../core/format/artist_name.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/song_file/song_file_seam.dart';
 import '../../core/speed_pitch/speed_pitch_format.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/undo_snackbar.dart';
@@ -10,6 +14,7 @@ import '../../data/playback/speed_pitch_controller.dart';
 import '../../data/providers.dart';
 import '../../data/sound/effects_controller.dart';
 import '../../features/library_scan/music_places.dart';
+import '../../features/now_playing/now_playing_view_model.dart' show nowPlayingPlayerStateProvider;
 import '../../features/song_file/song_file_sheet.dart';
 import '../../features/song_file/song_file_state.dart';
 import '../../platform/models.dart';
@@ -18,6 +23,22 @@ import '../../shared/effects/effects_wording.dart';
 
 /// More effects than this read "4 effects".
 const int _mostEffectNames = 3;
+
+/// The ways in, shown only while the phone's side is there.
+List<Override> songFileOverrides() => [
+  openSongFileProvider.overrideWith(
+    (ref) => ref.watch(isSongFileServiceReadyProvider)
+        // Play on "Saved" does nothing yet. It has to before the switch goes on.
+        ? (context, songId) => unawaited(openSongFileSheet(context, songId, onPlay: (_) {}))
+        : null,
+  ),
+  songFileRowSongProvider.overrideWith((ref) {
+    final songId = ref.watch(
+      nowPlayingPlayerStateProvider.select((state) => state.value?.currentSongId),
+    );
+    return songId == null || isOpenedFile(songId) ? null : songId;
+  }),
+];
 
 /// Opens "Save as a song file" for a song of the library. Does nothing when the song is gone.
 /// [onPlay] is Play after a save; the sheet is closed by then.

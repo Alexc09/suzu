@@ -2212,6 +2212,10 @@
   "@effectsSaveLabel": {"description": "Spoken name of the Save button in the bar."},
   "effectsSavedLabel": "Saved as {sound}",
   "@effectsSavedLabel": {"description": "Spoken name of the greyed Save button: nothing new to save.", "placeholders": {"sound": {"type": "String", "example": "Gym"}}},
+  "effectsSaveSound": "Save sound",
+  "@effectsSaveSound": {"description": "As effectsSave, in the bar when the row songFileTitle is there too."},
+  "effectsCopySound": "Copy sound",
+  "@effectsCopySound": {"description": "As effectsCopy, in the bar when the row songFileTitle is there too."},
   "effectsCopy": "Copy",
   "@effectsCopy": {"description": "Button in the bar while a ready-made sound is picked and not changed."},
   "effectsCopyLabel": "Copy {sound} as your own sound",
@@ -4186,5 +4190,11 @@
   "songFileTooLarge": "The new file would be too large for this storage. Choose a folder on another storage.",
   "@songFileTooLarge": {"description": "Under songFileFailedTitle."},
   "songFileSavedFolderUnknown": "It’s {size}. You can find it in the folder you chose.",
-  "@songFileSavedFolderUnknown": {"description": "Under songFileSavedName, when Suzu was closed while saving.", "placeholders": {"size": {"type": "String"}}}
+  "@songFileSavedFolderUnknown": {"description": "Under songFileSavedName, when Suzu was closed while saving.", "placeholders": {"size": {"type": "String"}}},
+  "songFileRowNote": "A new file with this sound. The song stays as it is.",
+  "@songFileRowNote": {"description": "EQ & FX: under songFileTitle on the dashed row."},
+  "songFileRowNothingSet": "Set an effect, a speed or a pitch first.",
+  "@songFileRowNothingSet": {"description": "EQ & FX: under songFileTitle while nothing is set; the row is faded."},
+  "songFileRowEffectsOff": "Effects are off. Switch them on first.",
+  "@songFileRowEffectsOff": {"description": "EQ & FX: under songFileTitle while the effects are switched off; the row is faded."}
 }

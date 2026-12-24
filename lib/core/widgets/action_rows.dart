@@ -68,7 +68,9 @@ class ActionRowButton extends StatefulWidget {
 
   /// The small line under the name ("Like a folder on an SD card"); null leaves it out.
   final String? subtitle;
-  final VoidCallback onTap;
+
+  /// Null fades the row; [subtitle] then says why.
+  final VoidCallback? onTap;
 
   static const double minHeight = 56;
   static const EdgeInsets _padding = EdgeInsets.symmetric(
@@ -80,6 +82,7 @@ class ActionRowButton extends StatefulWidget {
   static const double _lineWidth = 1.5;
   static const double _lineOpacity = 0.4;
   static const double _hoverOpacity = 0.06;
+  static const double _disabledOpacity = 0.55;
   static const double _focusRingWidth = 2;
   static const double _focusRingGap = 2;
 
@@ -120,47 +123,50 @@ class _ActionRowButtonState extends State<ActionRowButton> {
     final text = context.appText;
     const radius = AppRadii.cardRadius;
     final subtitle = widget.subtitle;
-    final button = DecoratedBox(
-      decoration: ShapeDecoration(
-        shape: DashedRoundedBorder(
-          borderRadius: radius,
-          side: BorderSide(
-            color: colors.onSurface.withValues(alpha: ActionRowButton._lineOpacity),
-            width: ActionRowButton._lineWidth,
+    final button = Opacity(
+      opacity: widget.onTap == null ? ActionRowButton._disabledOpacity : 1,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          shape: DashedRoundedBorder(
+            borderRadius: radius,
+            side: BorderSide(
+              color: colors.onSurface.withValues(alpha: ActionRowButton._lineOpacity),
+              width: ActionRowButton._lineWidth,
+            ),
           ),
         ),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: ActionRowButton.minHeight),
-        child: Padding(
-          padding: ActionRowButton._padding,
-          child: Row(
-            children: [
-              Icon(widget.icon, color: colors.primary),
-              const SizedBox(width: ActionRowButton._iconGap),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.title,
-                      style: text.rowTitle.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: ActionRowButton._subtitleGap),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: ActionRowButton.minHeight),
+          child: Padding(
+            padding: ActionRowButton._padding,
+            child: Row(
+              children: [
+                Icon(widget.icon, color: colors.primary),
+                const SizedBox(width: ActionRowButton._iconGap),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        subtitle,
-                        style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                        widget.title,
+                        style: text.rowTitle.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: ActionRowButton._subtitleGap),
+                        Text(
+                          subtitle,
+                          style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -180,6 +186,8 @@ class _ActionRowButtonState extends State<ActionRowButton> {
     const ringOutset = ActionRowButton._focusRingGap + ActionRowButton._focusRingWidth;
     return Semantics(
       button: true,
+      // Said only for a row that is off.
+      enabled: widget.onTap == null ? false : null,
       child: Stack(
         clipBehavior: Clip.none,
         children: [

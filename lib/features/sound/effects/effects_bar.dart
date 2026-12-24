@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/glass/glass.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/song_file/song_file_seam.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
@@ -196,7 +197,8 @@ class _Bar extends StatelessWidget {
   }
 }
 
-/// "Save", or "Copy" for a ready-made sound as it is. It opens the save step and closes it again.
+/// "Save", or "Copy" for a ready-made sound as it is. "Save sound" and "Copy sound" where "Save as a
+/// song file" is there too. It opens the save step and closes it again.
 class _SaveButton extends ConsumerWidget {
   const _SaveButton({
     required this.mode,
@@ -216,8 +218,14 @@ class _SaveButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final isCopy = mode == SaveMode.copy;
+    final hasSongFiles = ref.watch(openSongFileProvider) != null;
     return QuietButton.inBar(
-      label: isCopy ? l10n.effectsCopy : l10n.effectsSave,
+      label: switch ((isCopy, hasSongFiles)) {
+        (true, true) => l10n.effectsCopySound,
+        (true, false) => l10n.effectsCopy,
+        (false, true) => l10n.effectsSaveSound,
+        (false, false) => l10n.effectsSave,
+      },
       semanticLabel: switch ((mode, soundName)) {
         (SaveMode.copy, final name?) => l10n.effectsCopyLabel(name),
         (SaveMode.nothingNew, final name?) => l10n.effectsSavedLabel(name),

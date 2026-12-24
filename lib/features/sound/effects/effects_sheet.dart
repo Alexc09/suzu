@@ -32,6 +32,7 @@ import 'open_effect_settings.dart';
 import 'own_sounds_view.dart';
 import 'ready_made_chips.dart';
 import 'save_step.dart';
+import 'song_file_row.dart';
 import 'speed_pitch_sliders.dart';
 import 'steady_below_sliver.dart';
 import 'tile_room.dart';
@@ -184,6 +185,7 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
         ? SaveStep(key: _saveStepKey, isLargeText: isLargeText, onClosed: _saveButton.requestFocus)
         : const SizedBox.shrink();
     final sounds = [
+      const SongFileRow(),
       YourSounds(
         key: const GlobalObjectKey(YourSounds),
         isWrapped: isLandscape,
