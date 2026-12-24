@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/cover_flight/cover_place.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/pushed_view_transitions.dart';
 import 'cover_flight.dart';
 import 'flying_cover.dart';
 import 'opening_motion.dart';
@@ -15,7 +16,7 @@ import 'page_drag.dart';
 ///
 /// Not a [Hero]: that measures the size of the place it flies to only once, and Now playing's cover
 /// gets its final size when the song's tags have loaded.
-class NowPlayingRoute extends PageRoute<void> {
+class NowPlayingRoute extends PageRoute<void> implements KeepsOwnSideInsets {
   NowPlayingRoute({required this.builder}) : super(fullscreenDialog: true);
 
   final WidgetBuilder builder;
@@ -124,7 +125,7 @@ class NowPlayingRoute extends PageRoute<void> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    // The theme's part: the side insets, and how a page on top (the Queue) covers this one.
+    // The theme's part: how a page on top (the Queue) covers this one.
     final page = Theme.of(context).pageTransitionsTheme.buildTransitions<void>(
       this,
       context,

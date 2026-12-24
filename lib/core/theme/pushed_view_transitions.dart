@@ -8,7 +8,8 @@ import 'app_motion.dart';
 /// transition, so every `MaterialPageRoute` inside the shell looks the same.
 ///
 /// Every page also gets its [SideInsetsGuard] here, not around the whole navigator, so the dim
-/// layer of sheets and menus still covers the strip at the side in landscape (review R2-F05).
+/// layer of sheets and menus still covers the strip at the side in landscape (review R2-F05). Only a
+/// [KeepsOwnSideInsets] route goes without.
 class PushedViewTransitionsBuilder extends PageTransitionsBuilder {
   const PushedViewTransitionsBuilder();
 
@@ -23,10 +24,14 @@ class PushedViewTransitionsBuilder extends PageTransitionsBuilder {
     return _PushedView(
       animation: animation,
       secondaryAnimation: secondaryAnimation,
-      child: SideInsetsGuard(child: child),
+      child: route is KeepsOwnSideInsets ? child : SideInsetsGuard(child: child),
     );
   }
 }
+
+/// A route whose page has a background for the whole screen, also beside the camera and behind the
+/// navigation bar at the side: it keeps its words and buttons clear of them itself.
+abstract interface class KeepsOwnSideInsets {}
 
 /// Holds the page's curved animations. The builder above runs on every frame of the slide, and a
 /// [CurvedAnimation] listens to the route's animation until it is disposed: made there, hundreds of

@@ -832,6 +832,22 @@ void main() {
       tester.view.padding = bars;
       tester.view.viewPadding = bars;
       await settle(tester);
+
+      final screen = Offset.zero & size / 2.625;
+      expect(
+        tester.getRect(find.byType(NowPlayingBackground)),
+        rectMoreOrLessEquals(screen, epsilon: 0.01),
+        reason: 'its colours also fill the strips beside the camera and the navigation bar',
+      );
+      final clear = Rect.fromLTRB(
+        bars.left / 2.625,
+        bars.top / 2.625,
+        screen.right - bars.right / 2.625,
+        screen.bottom - bars.bottom / 2.625,
+      ).inflate(0.01);
+      final body = tester.getRect(find.byType(NowPlayingBody));
+      expect(clear.contains(body.topLeft) && clear.contains(body.bottomRight), isTrue);
+
       await tester.tap(find.byTooltip('Add to Favourites'));
       await settle(tester);
 
