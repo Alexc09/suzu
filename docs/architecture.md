@@ -49,6 +49,7 @@ Every Pigeon API, with where it is described below. Host APIs are Flutter → Ko
 - Sound: `SoundHostApi`, `SoundEvents` (`onSoundStateChanged`, `onLevellingChanged`; Sound engine); `EffectsHostApi`, `EffectsEvents` (`onSongMonoChanged`; Sound effects).
 - High contrast text: `ContrastHostApi`, `ContrastEvents` (Glass).
 - Time to take action: `TimeToActHostApi` (Glass, Messages).
+- Display rate: while a page or sheet slides, `SlideFrameRateObserver` (`lib/app/wiring/slide_frame_rate.dart`, one per navigator) asks through `FrameRateHostApi` for the display's highest rate (`Surface.setFrameRate`, seamless only, Android 12 and later), and gives it back at the end, in the background, or after 2 seconds at the latest.
 - Backup: `BackupFolderHostApi`, `AutomaticBackupHostApi`, `BackgroundBackupJobHostApi` (`reportFinished`, called by the screenless backup engine) (Backup and restore).
 - Files: `TagEditorHostApi` (Tag editor), `TrimHostApi`, `TrimEvents` (Trim song), `SongRescueHostApi` (Writing a song's file), `SongTrashHostApi` (Delete songs).
 - Car: `CarHostApi` (Android Auto).

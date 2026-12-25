@@ -17,6 +17,7 @@ import 'theme_settings.dart';
 import 'wiring/app_navigation.dart';
 import 'wiring/now_playing_front.dart';
 import 'wiring/shuffle_wiring.dart';
+import 'wiring/slide_frame_rate.dart';
 import 'wiring/undo_stay_wiring.dart';
 
 /// Kept while the app rebuilds, as a navigator's observers are compared one by one.
@@ -42,6 +43,7 @@ class MusicPlayerApp extends ConsumerWidget {
       navigatorObservers: [
         ref.watch(nowPlayingObserverProvider),
         ref.watch(rootDoubleTapObserverProvider),
+        ref.watch(rootSlideFrameRateObserverProvider),
       ],
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
