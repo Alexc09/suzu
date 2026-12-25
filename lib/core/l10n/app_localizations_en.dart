@@ -9467,8 +9467,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'The songs go to the phone’s trash and stay there for 30 days.',
-      one: 'The song goes to the phone’s trash and stays there for 30 days.',
+      other: 'They go to the phone’s trash. You can undo it.',
+      one: 'It goes to the phone’s trash. You can undo it.',
     );
     return '$_temp0';
   }

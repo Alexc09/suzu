@@ -313,6 +313,7 @@ void main() {
 
       await delete(tester, [h.songIds[0]]);
       expect(find.text('Delete “Paper Lanterns”?'), findsOneWidget);
+      expect(find.text('It goes to the phone’s trash. You can undo it.'), findsOneWidget);
       expect(trash.calls, isEmpty);
       await settle(tester, () => tester.tap(find.text('Cancel')));
       expect(trash.calls, isEmpty);
@@ -331,8 +332,12 @@ void main() {
       await startAllowed(tester, isOn: false);
       await delete(tester, h.songIds.sublist(0, 3), place: place());
       expect(find.text('Delete 3 songs?'), findsOneWidget);
+      expect(find.text('They go to the phone’s trash. You can undo it.'), findsOneWidget);
       await settle(tester, () => tester.tap(find.text('Delete')));
       expect(trash.trashed, hasLength(3));
+
+      await settle(tester, () => tester.tap(find.text('Undo')));
+      expect(trash.trashed, isEmpty);
     });
   });
 

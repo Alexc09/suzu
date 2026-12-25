@@ -13166,10 +13166,10 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Delete this song?} other{Delete {count} songs?}}'**
   String deleteConfirmTitleMany(int count);
 
-  /// Text of Suzu's own question before a delete.
+  /// Text of Suzu's own question before a delete. The question only comes on Android 12 or newer (Media management is on), so there is always a trash, and the Undo card follows.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{The song goes to the phone’s trash and stays there for 30 days.} other{The songs go to the phone’s trash and stay there for 30 days.}}'**
+  /// **'{count, plural, =1{It goes to the phone’s trash. You can undo it.} other{They go to the phone’s trash. You can undo it.}}'**
   String deleteConfirmBody(int count);
 
   /// Closes the question; nothing is deleted. The other button is selectionDelete.
