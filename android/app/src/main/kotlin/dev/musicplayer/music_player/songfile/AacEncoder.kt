@@ -29,7 +29,7 @@ internal object AacEncoder {
             it.finish()
         }
         val measured = try {
-            EncoderSilence.framesInFront(aac.decoded(), channels)
+            aac.decoded().let { EncoderSilence.framesInFront(it.samples, it.channels) }
         } catch (e: IOException) {
             Log.w(TAG, "The AAC test sound could not be decoded", e)
             null
