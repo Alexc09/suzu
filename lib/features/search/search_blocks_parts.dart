@@ -7,12 +7,13 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/min_touch_target.dart';
+import '../../core/widgets/whole_words.dart';
 import 'search_block_words.dart';
 import 'search_blocks.dart';
 
 /// The picked blocks under Search's filter buttons (design tonal-search-query.js / .css).
 
-/// Chip sizes (design `.sq-block`, `.sq-op`): 32 high. Their touch areas reach into the space
+/// Chip sizes (design `.sq-block`, `.sq-op`): 32 high, or more for large text. Their touch areas reach into the space
 /// around them ([MinTouchTarget]), so rows sit 12 apart as drawn.
 const double _kindIconSize = 16;
 const double _smallIconSize = 18;
@@ -131,12 +132,14 @@ class _ChipTouch extends StatelessWidget {
           onTap: onTap,
           excludeFromSemantics: true,
           borderRadius: radius,
-          child: Ink(
-            height: AppSizes.chipHeight,
-            decoration: decoration,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minWidth: minWidth),
-              child: child,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.chipHeight),
+            child: Ink(
+              decoration: decoration,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: minWidth),
+                child: child,
+              ),
             ),
           ),
         ),
@@ -203,11 +206,11 @@ class _BlockChip extends StatelessWidget {
               const SizedBox(width: _gap),
             ],
             Flexible(
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.appText.filterChip.copyWith(color: colors.onSecondaryContainer),
+              child: WholeWords(
+                child: Text(
+                  name,
+                  style: context.appText.filterChip.copyWith(color: colors.onSecondaryContainer),
+                ),
               ),
             ),
             const SizedBox(width: _gap),
@@ -256,6 +259,7 @@ class _JoinButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
         child: Center(
           widthFactor: 1,
+          heightFactor: 1,
           child: Text(
             l10n.searchJoin(join.name),
             style: _style(context)?.copyWith(color: colors.primary),
@@ -291,6 +295,7 @@ class SearchClearBlocksButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
         child: Center(
           widthFactor: 1,
+          heightFactor: 1,
           child: Text(
             AppLocalizations.of(context).searchClearBlocks,
             style: _style(context).copyWith(color: colors.onSurfaceVariant),
