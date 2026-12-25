@@ -228,14 +228,17 @@ void main() {
   });
 
   testWidgets('a song that can’t be saved: Save is off and Enter does nothing', (tester) async {
-    for (final (extension, message) in [
-      ('wma', 'WMA songs can’t be saved as a new file.'),
-      ('m4a', 'M4A songs can’t be saved as a new file.'),
-      ('flac', 'This song can’t be saved as a new file.'),
+    const notSupported = SongFileProblem.notSupported;
+    for (final (extension, problem, message) in [
+      ('wma', notSupported, 'WMA songs can’t be saved as a new file.'),
+      ('ogg', notSupported, 'OGG songs can’t be saved as a new file.'),
+      ('m4a', notSupported, 'This song can’t be saved as a new file.'),
+      ('flac', notSupported, 'This song can’t be saved as a new file.'),
+      ('m4a', SongFileProblem.tooLarge, 'This song is too long to save as an M4A.'),
     ]) {
       final stage = SheetStage(
         tester,
-        plan: planOf(extension: extension, problem: SongFileProblem.notSupported),
+        plan: planOf(extension: extension, problem: problem),
       );
       await tester.pumpWidget(const SizedBox());
       await stage.show((_) => form(paperLanterns()));

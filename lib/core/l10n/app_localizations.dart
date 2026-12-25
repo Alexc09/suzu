@@ -15824,6 +15824,12 @@ abstract class AppLocalizations {
   /// **'The new file would be too large for this storage. Choose a folder on another storage.'**
   String get songFileTooLarge;
 
+  /// Sheet Save as a song file: why Save can’t be tapped, for a new file of more than 3 hours. Also under songFileFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This song is too long to save as an M4A.'**
+  String get songFileTooLongForM4a;
+
   /// Under songFileSavedName, when Suzu was closed while saving.
   ///
   /// In en, this message translates to:

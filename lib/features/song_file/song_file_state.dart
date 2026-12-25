@@ -122,6 +122,9 @@ String songFileFolderLabel(ExportFolder? folder) => switch (folder) {
 /// Whether the library shows the songs of a folder; null is [songFileStartFolder].
 typedef SongFileFolderCheck = bool Function(ExportFolder? folder);
 
+/// The ending of an M4A.
+const String songFileM4a = 'm4a';
+
 @immutable
 class SongFileState {
   const SongFileState({
@@ -168,6 +171,13 @@ class SongFileState {
 
   /// Android 9 and older can't save in [songFileStartFolder]; Save opens the folder picker.
   bool get needsFolder => folder == null && plan?.problem == SongFileProblem.folderUnavailable;
+
+  /// A new M4A has a longest length, on every storage. Other types are only too large for some.
+  bool get isTooLongForM4a =>
+      plan?.problem == SongFileProblem.tooLarge && plan?.extension == songFileM4a;
+
+  /// The song itself can't be saved, whatever the name and the folder.
+  bool get isRefused => plan?.problem == SongFileProblem.notSupported || isTooLongForM4a;
 
   SongFileNameRules get nameRules =>
       SongFileNameRules(extension: extension ?? '', taken: taken, editedWord: source.editedWord);

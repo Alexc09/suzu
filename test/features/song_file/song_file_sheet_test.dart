@@ -111,8 +111,12 @@ void main() {
         for (final (problem, hasKeyboard) in [
           (null, true),
           (SongFileProblem.notSupported, false),
+          (SongFileProblem.tooLarge, false),
         ]) {
-          final stage = SheetStage(tester, plan: planOf(problem: problem));
+          final stage = SheetStage(
+            tester,
+            plan: planOf(extension: 'm4a', problem: problem),
+          );
           await tester.pumpWidget(const SizedBox());
           await stage.show((_) => sheet());
           expect(tester.testTextInput.isVisible, hasKeyboard);

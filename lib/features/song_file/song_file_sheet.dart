@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/sheet_message.dart';
-import '../../platform/song_file_service.dart';
 import 'song_file_ends.dart';
 import 'song_file_form.dart';
 import 'song_file_notifications.dart';
@@ -99,10 +98,7 @@ class _SongFileSheetState extends ConsumerState<SongFileSheet> {
     final provider = songFileViewModelProvider(widget.source);
     ref.listen(provider.select((state) => state.phase), _onPhase);
     // There is nothing to type, and the keyboard would hide why.
-    ref.listen(provider.select((state) => state.plan?.problem == SongFileProblem.notSupported), (
-      _,
-      isRefused,
-    ) {
+    ref.listen(provider.select((state) => state.isRefused), (_, isRefused) {
       if (isRefused) FocusManager.instance.primaryFocus?.unfocus();
     });
     final state = ref.watch(provider);
