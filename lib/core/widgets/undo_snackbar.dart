@@ -82,11 +82,9 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _showUndoMessage(
     messenger,
     kind: FloatingMessageKind.undoCard,
     content: UndoCountdown(
-      duration: AppMotion.deleteUndoCard,
       onTimeout: () => close(SnackBarClosedReason.timeout),
       builder: (_, elapsed) => UndoCountdownLook(
         elapsed: elapsed,
-        duration: AppMotion.deleteUndoCard,
         child: _MessageContent(
           message: message,
           button: _UndoButton(

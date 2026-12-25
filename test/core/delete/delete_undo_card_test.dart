@@ -51,6 +51,7 @@ void main() {
     Brightness brightness = Brightness.light,
     double textScale = 1,
     bool disableAnimations = false,
+    Duration undoStay = AppMotion.deleteUndoCard,
   }) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(
@@ -62,6 +63,7 @@ void main() {
         brightness: brightness,
         textScale: textScale,
         disableAnimations: disableAnimations,
+        undoStay: undoStay,
       ),
     );
     await tester.pump(AppMotion.bouncy.settleDuration);
@@ -170,6 +172,31 @@ void main() {
         )
         ..something((method, arguments) => method == #drawRect),
     );
+  });
+
+  testWidgets('a longer time to act: the fill and the card take that long', (tester) async {
+    const stay = Duration(seconds: 30);
+    await show(tester, timer(), undoStay: stay);
+    await tester.pump(stay * (0.5 - usedSoFar(tester)));
+    expect(drawnFill(tester)!.width / tester.getSize(fill()).width, closeTo(0.5, 0.01));
+    await tester.pump(stay * 0.49);
+    expect(timeouts, 0);
+    await tester.pump(stay * 0.02);
+    expect(timeouts, 1);
+  });
+
+  testWidgets('the time to act changes while the card shows: the rest takes the new time', (
+    tester,
+  ) async {
+    await show(tester, timer());
+    await tester.pump(AppMotion.deleteUndoCard * (0.5 - usedSoFar(tester)));
+    const longer = Duration(seconds: 30);
+    await show(tester, timer(), undoStay: longer);
+    expect(usedSoFar(tester), closeTo(0.5, 0.05), reason: 'the fill does not jump');
+    await tester.pump(longer * (0.98 - usedSoFar(tester)));
+    expect(timeouts, 0);
+    await tester.pump(longer * 0.03);
+    expect(timeouts, 1);
   });
 
   testWidgets('the time waits while a finger is on the card, and runs on with at least 1.2 s', (

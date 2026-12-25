@@ -28,6 +28,7 @@ import 'pigeon_song_zip_service.dart';
 import 'pigeon_sound_service.dart';
 import 'pigeon_system_service.dart';
 import 'pigeon_tag_editor_service.dart';
+import 'pigeon_time_to_act_service.dart';
 import 'pigeon_trim_service.dart';
 import 'player_service.dart';
 import 'screen_awake_service.dart';
@@ -39,6 +40,7 @@ import 'song_trash_service.dart';
 import 'song_zip_service.dart';
 import 'system_service.dart';
 import 'tag_editor_service.dart';
+import 'time_to_act_service.dart';
 import 'trim_service.dart';
 
 /// The music library. Tests override it with a `FakeLibraryService`.
@@ -108,6 +110,9 @@ final contrastServiceProvider = Provider<ContrastService>((ref) {
 final highContrastTextProvider = StreamProvider<bool>(
   (ref) => ref.watch(contrastServiceProvider).watchHighContrastText(),
 );
+
+/// Android's "Time to take action". Tests override it with a `FakeTimeToActService`.
+final timeToActServiceProvider = Provider<TimeToActService>((ref) => PigeonTimeToActService());
 
 /// Reads and safely changes the tags inside song files. Tests override it with a
 /// `FakeTagEditorService`.

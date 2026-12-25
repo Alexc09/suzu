@@ -109,7 +109,8 @@ abstract final class AppMotion {
   /// A ticked row's tint fading in or out.
   static const Duration selectionTint = Duration(milliseconds: 150);
 
-  /// Every Undo, floating or in a list: 5 s (design 2026-12-10, old 8 s).
+  /// Every Undo, floating or in a list: 5 s (design 2026-12-10, old 8 s), or longer when the phone
+  /// asks for it (`UndoStay`).
   static const Duration deleteUndoCard = Duration(seconds: 5);
 
   /// After a touch or focus that held an Undo, at least this much is left, so it does not vanish

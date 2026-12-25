@@ -41,6 +41,7 @@ void main() {
     double textScale = 1,
     bool disableAnimations = false,
     Size size = phoneSize,
+    Duration undoStay = stay,
   }) async {
     usePhoneWindow(tester, size: size);
     final before = [for (var id = 0; id < songCount; id++) id];
@@ -62,6 +63,7 @@ void main() {
           ),
           textScale: textScale,
           disableAnimations: disableAnimations,
+          undoStay: undoStay,
         ),
       ),
     );
@@ -118,6 +120,17 @@ void main() {
     await tester.tap(find.byType(UndoPill));
     await tester.pump();
     expect(undoCount, 1);
+    expect(strip, findsNothing);
+  });
+
+  testWidgets('a longer time to act: the fill and the strip take that long', (tester) async {
+    await showList(tester, undoStay: stay * 6);
+    await tester.pump(stay * 3);
+    expect(used(tester), closeTo(0.5, 0.01));
+    await tester.pump(stay * 2.9);
+    expect(strip, findsOneWidget);
+    await tester.pump(stay * 0.2);
+    await tester.pump();
     expect(strip, findsNothing);
   });
 

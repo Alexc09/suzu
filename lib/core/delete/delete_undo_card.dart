@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../widgets/double_tap_guard.dart';
 import '../widgets/song_cover.dart';
@@ -13,8 +12,7 @@ import 'undo_countdown_look.dart';
 
 /// The floating Undo cards after "Delete from phone" (design tonal-select.js `showUndo`,
 /// tonal-select.css `.ut-1`, `.ut-2`). The user's pick: one song whose row is not on screen gets
-/// the [DeleteUndoSlimCard]; several songs get the [DeleteUndoTimerCard]. Both stay
-/// [AppMotion.deleteUndoCard], show the time left with [UndoCountdownLook], wait while touched
+/// the [DeleteUndoSlimCard]; several songs get the [DeleteUndoTimerCard]. Both show the time left with [UndoCountdownLook], wait while touched
 /// or focused ([UndoCountdown]) and then call [onTimeout]. The app shows them on
 /// glass with `showFloatingMessage`, where a sideways swipe closes them.
 
@@ -52,11 +50,9 @@ class DeleteUndoSlimCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final what = _what(l10n, title, count);
     return UndoCountdown(
-      duration: AppMotion.deleteUndoCard,
       onTimeout: onTimeout,
       builder: (context, elapsed) => UndoCountdownLook(
         elapsed: elapsed,
-        duration: AppMotion.deleteUndoCard,
         child: Padding(
           padding: _padding,
           child: Row(
@@ -122,11 +118,9 @@ class DeleteUndoTimerCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final what = _what(l10n, title, count);
     return UndoCountdown(
-      duration: AppMotion.deleteUndoCard,
       onTimeout: onTimeout,
       builder: (context, elapsed) => UndoCountdownLook(
         elapsed: elapsed,
-        duration: AppMotion.deleteUndoCard,
         child: Padding(
           padding: _padding,
           child: Row(

@@ -151,7 +151,6 @@ class InListUndoStrip extends ConsumerWidget {
         child: UndoTimeScope(
           time: undo.time,
           child: UndoCountdown(
-            duration: AppMotion.deleteUndoCard,
             onTimeout: () => ref.read(inListUndoProvider.notifier).hide(only: undo),
             builder: (context, elapsed) => Container(
               margin: _margin,
@@ -161,7 +160,6 @@ class InListUndoStrip extends ConsumerWidget {
               ),
               child: UndoCountdownLook(
                 elapsed: elapsed,
-                duration: AppMotion.deleteUndoCard,
                 cardRadius: _radius,
                 child: Padding(padding: _padding, child: _content(context, ref)),
               ),
