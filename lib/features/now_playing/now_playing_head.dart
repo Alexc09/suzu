@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/focus_only_overlay.dart';
+import '../../core/widgets/whole_words.dart';
 import 'now_playing_menu_seams.dart';
 import 'now_playing_host.dart';
 import 'now_playing_mode.dart';
@@ -148,9 +149,11 @@ class NowPlayingHead extends ConsumerWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      l10n.nowPlayingPlayingFrom,
-                      style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    WholeWords(
+                      child: Text(
+                        l10n.nowPlayingPlayingFrom,
+                        style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                      ),
                     ),
                     Text(
                       listName,
