@@ -12,6 +12,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_theme_choice.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/whole_words.dart';
 import 'app_settings_view_model.dart';
 
 /// Opens the Theme list. A pick changes the app at once and the list stays open.
@@ -73,7 +74,10 @@ class ThemeSheet extends ConsumerWidget {
       subtitle: l10n.settingsThemeSheetSubtitle,
       footer: SheetActions(
         children: [
-          FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.settingsThemeDone)),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.settingsThemeDone),
+          ),
         ],
       ),
       child: Padding(
@@ -140,12 +144,14 @@ class _ThemeOption extends ConsumerWidget {
             children: [
               _picture(context, ref.watch(coverHueProvider)),
               const SizedBox(height: _nameGap),
-              Text(
-                themeChoiceName(l10n, choice),
-                textAlign: TextAlign.center,
-                style: context.appText.note.copyWith(
-                  color: colors.onSurface,
-                  fontWeight: isPicked ? FontWeight.w700 : FontWeight.w500,
+              WholeWords(
+                child: Text(
+                  themeChoiceName(l10n, choice),
+                  textAlign: TextAlign.center,
+                  style: context.appText.note.copyWith(
+                    color: colors.onSurface,
+                    fontWeight: isPicked ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
               ),
               if (_isWide)

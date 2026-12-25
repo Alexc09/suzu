@@ -6,6 +6,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/chords_icon.dart';
+import '../../../core/widgets/whole_words.dart';
 
 /// The counts of a backup ("What a backup holds", "What came back"; design `contentsHTML`): an
 /// info card (`.info.stg-contents`, tonal-settings.css:42-45): margin 0 16 8, `surfaceContainer`
@@ -189,9 +190,11 @@ class BackupCountRow extends StatelessWidget {
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.xs,
                     children: [
-                      Text(
-                        label,
-                        style: rowTitle.copyWith(color: colors.onSurface, height: 21 / 15),
+                      WholeWords(
+                        child: Text(
+                          label,
+                          style: rowTitle.copyWith(color: colors.onSurface, height: 21 / 15),
+                        ),
                       ),
                       Text(
                         value,
@@ -205,9 +208,11 @@ class BackupCountRow extends StatelessWidget {
                     ],
                   ),
                   if (note case final note?)
-                    Text(
-                      note,
-                      style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                    WholeWords(
+                      child: Text(
+                        note,
+                        style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                      ),
                     ),
                 ],
               ),
@@ -239,7 +244,12 @@ class BackupNote extends StatelessWidget {
           Icon(AppIcons.info, size: _iconSize, color: colors.onSurfaceVariant),
           const SizedBox(width: _gap),
           Expanded(
-            child: Text(text, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),
+            child: WholeWords(
+              child: Text(
+                text,
+                style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+              ),
+            ),
           ),
         ],
       ),
@@ -336,9 +346,9 @@ class BackupCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: titleStyle),
+                  WholeWords(child: Text(title, style: titleStyle)),
                   SizedBox(height: isAlert ? AppSpacing.xs : 6),
-                  Text(body, style: bodyStyle),
+                  WholeWords(child: Text(body, style: bodyStyle)),
                   if (actions.isNotEmpty) ...[
                     SizedBox(height: isAlert ? 14 : AppSpacing.md),
                     // Design `.stg-card .pill-btn { background: var(--bg) }`.
