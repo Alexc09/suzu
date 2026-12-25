@@ -45,7 +45,20 @@ class SongListHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final words = Text(
+      label,
+      style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
+    );
+    final buttons = [
+      if (onShuffle != null) ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
+      PillButton(
+        label: buttonLabel,
+        icon: buttonIcon,
+        isIconFilled: true,
+        onPressed: onButton,
+        isSoft: true,
+      ),
+    ];
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppSpacing.textSide,
@@ -53,27 +66,23 @@ class SongListHeader extends StatelessWidget {
         AppSpacing.listSide,
         AppSpacing.sm,
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+      // Large text: the buttons leave too little room for the words beside them.
+      child: MediaQuery.textScalerOf(context).scale(1) > 1
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.sm,
+              children: [
+                words,
+                Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: buttons),
+              ],
+            )
+          : Row(
+              spacing: AppSpacing.sm,
+              children: [
+                Expanded(child: words),
+                ...buttons,
+              ],
             ),
-          ),
-          if (onShuffle != null) ...[
-            ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
-            const SizedBox(width: AppSpacing.sm),
-          ],
-          PillButton(
-            label: buttonLabel,
-            icon: buttonIcon,
-            isIconFilled: true,
-            onPressed: onButton,
-            isSoft: true,
-          ),
-        ],
-      ),
     );
   }
 }

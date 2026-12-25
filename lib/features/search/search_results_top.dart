@@ -7,6 +7,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/min_touch_target.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/whole_words.dart';
+import '../../core/widgets/words_and_button.dart';
 import 'search_block_words.dart';
 import 'search_blocks.dart';
 import 'search_blocks_parts.dart';
@@ -79,20 +81,23 @@ class SearchBlocksSentence extends StatelessWidget {
     final colors = context.colors;
     final body = Theme.of(context).textTheme.bodyMedium!.copyWith(color: colors.onSurface);
     final openPage = onOpenPage;
-    final sentence = Text.rich(
-      TextSpan(
-        style: body,
-        children: [
-          TextSpan(text: l10n.searchBlocksSentence(blocks, typed)),
-          const TextSpan(text: ' '),
-          TextSpan(
-            // Never broken between "·", the number and "songs" (design `.sq-n`).
-            text: l10n.searchSentenceCount(songCount).replaceAll(' ', '\u00A0'),
-            style: TextStyle(color: colors.onSurfaceVariant, fontWeight: FontWeight.w600),
-          ),
-        ],
+    final sentence = WholeWords(
+      child: Text.rich(
+        TextSpan(
+          style: body,
+          children: [
+            TextSpan(text: l10n.searchBlocksSentence(blocks, typed)),
+            const TextSpan(text: ' '),
+            TextSpan(
+              // Never broken between "·", the number and "songs" (design `.sq-n`).
+              text: l10n.searchSentenceCount(songCount).replaceAll(' ', '\u00A0'),
+              style: TextStyle(color: colors.onSurfaceVariant, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
       ),
     );
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1;
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,13 +111,19 @@ class SearchBlocksSentence extends StatelessWidget {
                   top: AppSpacing.sm,
                   end: AppSpacing.lg,
                 ),
-                child: Row(
-                  spacing: AppSpacing.md,
-                  children: [
-                    Expanded(child: sentence),
-                    SearchClearBlocksButton(onTap: onClear),
-                  ],
-                ),
+                child: isLargeText
+                    ? WordsAndButton(
+                        words: sentence,
+                        button: SearchClearBlocksButton(onTap: onClear),
+                        buttonWidth: SearchClearBlocksButton.widthOf(context),
+                      )
+                    : Row(
+                        spacing: AppSpacing.md,
+                        children: [
+                          Expanded(child: sentence),
+                          SearchClearBlocksButton(onTap: onClear),
+                        ],
+                      ),
               ),
             )
           else

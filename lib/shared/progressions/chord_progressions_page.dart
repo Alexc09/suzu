@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/page_bar.dart';
 import '../../core/widgets/settings_group.dart';
+import '../../core/widgets/whole_words.dart';
 import '../../data/chords/known_progressions.dart';
 import '../../data/chords/library_progressions.dart';
 import '../../data/chords/library_progressions_repository.dart';
@@ -158,18 +159,20 @@ class _IntroCard extends StatelessWidget {
         children: [
           Icon(AppIcons.info, size: _iconSize, color: colors.onSecondaryContainer),
           Expanded(
-            child: Text(
-              joinSentences(l10n, [
-                if (songCount == 0)
-                  l10n.progressionsPageNoChords
-                else if (songCount != null)
-                  l10n.progressionSongsWithChords(songCount),
-                l10n.progressionsPageStep,
-                if (detectedCount case final detected? when (songCount ?? 0) > 0)
-                  l10n.progressionsPageDetected(detected),
-                ?progressionsWaitMessage(l10n, waitingCount, hasFailed: hasFailed),
-              ]),
-              style: AppChordsText.progressionChords.copyWith(color: colors.onSecondaryContainer),
+            child: WholeWords(
+              child: Text(
+                joinSentences(l10n, [
+                  if (songCount == 0)
+                    l10n.progressionsPageNoChords
+                  else if (songCount != null)
+                    l10n.progressionSongsWithChords(songCount),
+                  l10n.progressionsPageStep,
+                  if (detectedCount case final detected? when (songCount ?? 0) > 0)
+                    l10n.progressionsPageDetected(detected),
+                  ?progressionsWaitMessage(l10n, waitingCount, hasFailed: hasFailed),
+                ]),
+                style: AppChordsText.progressionChords.copyWith(color: colors.onSecondaryContainer),
+              ),
             ),
           ),
         ],

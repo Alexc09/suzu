@@ -18,7 +18,7 @@ import 'sheet_lock.dart';
 import 'whole_words.dart';
 
 /// The inside of every sheet (spec §2 "Bottom sheet"): a 32 × 4 drag handle in a 36 high area,
-/// a title with a 1–2 line muted subtitle, then [child]. The sheet itself, its glass and its place
+/// a title with a short muted subtitle, then [child]. The sheet itself, its glass and its place
 /// come from [showAppBottomSheet].
 class BottomSheetFrame extends StatelessWidget {
   const BottomSheetFrame({
@@ -30,7 +30,7 @@ class BottomSheetFrame extends StatelessWidget {
     this.pinned,
     this.footer,
     this.keepsEndInView = false,
-    this.subtitleMaxLines = 2,
+    this.subtitleMaxLines,
     this.isSubtitleProminent = false,
     this.isSubtitleBalanced = false,
   });
@@ -41,8 +41,8 @@ class BottomSheetFrame extends StatelessWidget {
   final Widget? titleAction;
   final String? subtitle;
 
-  /// How many lines the subtitle may take before "…" (design `.sheet-head p`: 2).
-  final int subtitleMaxLines;
+  /// How many lines the subtitle may take before "…" at the normal text size. Null: all it needs.
+  final int? subtitleMaxLines;
 
   /// A longer intro in the normal text colour at 14 / 20 instead of the muted 13 / 18 (design
   /// `.sty-simp`, Fix similar songs: 4 lines).
@@ -89,7 +89,7 @@ class SheetHead extends StatelessWidget {
     required this.title,
     this.titleAction,
     this.subtitle,
-    this.subtitleMaxLines = 2,
+    this.subtitleMaxLines,
     this.isSubtitleProminent = false,
     this.isSubtitleBalanced = false,
   });
@@ -101,7 +101,7 @@ class SheetHead extends StatelessWidget {
   final String? subtitle;
 
   /// See [BottomSheetFrame.subtitleMaxLines].
-  final int subtitleMaxLines;
+  final int? subtitleMaxLines;
 
   /// See [BottomSheetFrame.isSubtitleProminent].
   final bool isSubtitleProminent;
@@ -144,6 +144,7 @@ class SheetHead extends StatelessWidget {
     final colors = context.colors;
     // The design counts its lines at the normal text size.
     final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1;
+    final maxLines = isLargeText ? null : subtitleMaxLines;
     final subtitleStyle = isSubtitleProminent
         ? Theme.of(context).textTheme.bodyMedium!.copyWith(color: colors.onSurface)
         : context.appText.note.copyWith(color: colors.onSurfaceVariant);
@@ -178,8 +179,8 @@ class SheetHead extends StatelessWidget {
             else
               Text(
                 subtitle!,
-                maxLines: isLargeText ? null : subtitleMaxLines,
-                overflow: isLargeText ? null : TextOverflow.ellipsis,
+                maxLines: maxLines,
+                overflow: maxLines == null ? null : TextOverflow.ellipsis,
                 style: subtitleStyle,
               ),
           ],

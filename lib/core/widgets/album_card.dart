@@ -5,6 +5,7 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_theme.dart';
 import 'pressable.dart';
 import 'song_cover.dart';
+import 'whole_words.dart';
 
 /// An album in the 2-column grid (spec §2 "Album card"): square cover, title (2 lines), song count.
 class AlbumCard extends StatelessWidget {
@@ -103,13 +104,14 @@ class AlbumCard extends StatelessWidget {
               ),
               Padding(
                 padding: _countPadding,
-                child: Text(
-                  l10n.songCount(songCount),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                child: WholeWords.oneLine(
+                  child: Text(
+                    l10n.songCount(songCount),
+                    maxLines: 1,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                  ),
                 ),
               ),
             ],

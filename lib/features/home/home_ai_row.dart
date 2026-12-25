@@ -7,9 +7,9 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/whole_words.dart';
 import 'home_song_strip.dart';
 import 'home_state.dart';
-import '../../core/widgets/whole_words.dart';
 
 /// An AI row on Home (spec §2 "AI row"): sparkle, title and one muted line, a collapse chevron
 /// and ⋮ (Hide this row), then a strip of songs.
@@ -93,7 +93,7 @@ class HomeAiRow extends StatelessWidget {
               ),
               Text(
                 subtitle,
-                maxLines: 1,
+                maxLines: MediaQuery.textScalerOf(context).scale(1) > 1 ? _titleMaxLines : 1,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
               ),

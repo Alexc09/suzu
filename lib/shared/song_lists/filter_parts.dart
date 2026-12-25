@@ -7,7 +7,10 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/chip_label.dart';
 import '../../core/widgets/min_touch_target.dart';
+import '../../core/widgets/whole_words.dart';
+import '../../core/widgets/words_and_button.dart';
 
 /// Filter sheet sizes from the design (tonal-sort.css `.flt-*` and `.srt-oh`, tonal-app.css
 /// `.chip` and `.why`).
@@ -229,7 +232,7 @@ class SteadyFilterChip extends StatelessWidget {
             ),
             const SizedBox(width: _yoursGap),
           ],
-          Flexible(child: Text(label, semanticsLabel: spokenLabel)),
+          Flexible(child: ChipLabel(label, semanticsLabel: spokenLabel)),
           if (smallText case final smallText?) ...[
             const SizedBox(width: _smallTextGap),
             Stack(
@@ -294,7 +297,7 @@ class FilterLink extends StatelessWidget {
               spacing: _iconGap,
               children: [
                 Icon(icon, size: _iconSize),
-                Flexible(child: Text(label)),
+                Flexible(child: WholeWords(child: Text(label))),
               ],
             ),
     ),
@@ -325,6 +328,14 @@ class FilterSearchBox extends StatelessWidget {
   static const double _textSize = 15;
   static const double _focusRing = 2;
 
+  /// How much of its size the hint keeps, to be whole on one line in a bar [barWidth] wide. The
+  /// [SearchBar] takes words only, no widget that measures them.
+  double _hintShare(BuildContext context, TextStyle style, double barWidth) {
+    // Its padding counts at the bar's edges and again around the words.
+    final room = barWidth - 4 * _sidePadding - _icon;
+    return min(1, room / textWidthIn(context, hint, style).ceil());
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -336,22 +347,29 @@ class FilterSearchBox extends StatelessWidget {
       child: MergeSemantics(
         child: Semantics(
           label: semanticLabel,
-          child: SearchBar(
-            controller: controller,
-            hintText: hint,
-            leading: Icon(AppIcons.search, size: _icon, color: colors.onSurfaceVariant),
-            elevation: const WidgetStatePropertyAll(0),
-            backgroundColor: WidgetStatePropertyAll(colors.surfaceContainerHigh),
-            textStyle: WidgetStatePropertyAll(textStyle.copyWith(color: colors.onSurface)),
-            hintStyle: WidgetStatePropertyAll(textStyle.copyWith(color: colors.onSurfaceVariant)),
-            side: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.focused)
-                  ? BorderSide(color: colors.primary, width: _focusRing)
-                  : BorderSide.none,
+          child: LayoutBuilder(
+            builder: (context, constraints) => SearchBar(
+              controller: controller,
+              hintText: hint,
+              leading: Icon(AppIcons.search, size: _icon, color: colors.onSurfaceVariant),
+              elevation: const WidgetStatePropertyAll(0),
+              backgroundColor: WidgetStatePropertyAll(colors.surfaceContainerHigh),
+              textStyle: WidgetStatePropertyAll(textStyle.copyWith(color: colors.onSurface)),
+              hintStyle: WidgetStatePropertyAll(
+                textStyle.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontSize: _textSize * _hintShare(context, textStyle, constraints.maxWidth),
+                ),
+              ),
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? BorderSide(color: colors.primary, width: _focusRing)
+                    : BorderSide.none,
+              ),
+              padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: _sidePadding)),
+              constraints: const BoxConstraints(minHeight: _height, maxHeight: _height),
+              onChanged: onChanged,
             ),
-            padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: _sidePadding)),
-            constraints: const BoxConstraints(minHeight: _height, maxHeight: _height),
-            onChanged: onChanged,
           ),
         ),
       ),

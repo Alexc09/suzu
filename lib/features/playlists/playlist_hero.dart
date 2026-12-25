@@ -12,6 +12,7 @@ import '../../core/theme/dark_theme_of.dart';
 import '../../core/theme/oklch.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
+import '../../core/widgets/whole_words.dart';
 import '../../data/queries/library_song.dart';
 import '../../platform/artwork_cache.dart';
 import 'playlist_edge_buttons.dart';
@@ -180,17 +181,18 @@ class _Picture extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: _HeroSizes.countGap),
-              Text(
-                count,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodyMedium!.copyWith(
-                  fontSize: _HeroSizes.countSize,
-                  height: _HeroSizes.countLine / _HeroSizes.countSize,
-                  color: Color.lerp(
-                    colors.onSurfaceVariant,
-                    colors.onSurface,
-                    _HeroSizes.countTextShare,
+              WholeWords.oneLine(
+                child: Text(
+                  count,
+                  maxLines: 1,
+                  style: textTheme.bodyMedium!.copyWith(
+                    fontSize: _HeroSizes.countSize,
+                    height: _HeroSizes.countLine / _HeroSizes.countSize,
+                    color: Color.lerp(
+                      colors.onSurfaceVariant,
+                      colors.onSurface,
+                      _HeroSizes.countTextShare,
+                    ),
                   ),
                 ),
               ),
