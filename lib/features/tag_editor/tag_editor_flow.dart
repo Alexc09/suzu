@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/own_route.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import 'tag_editor_providers.dart';
 import 'tag_editor_sheets.dart';
@@ -38,7 +39,8 @@ Future<void> confirmAndSaveTags(BuildContext context, TagEditorRequest request) 
     case TagSaveDone():
       final folderLabel = container.read(tagEditorViewModelProvider(request)).backupFolderLabel;
       // The page closes; the snackbar or result sheet shows on the list below it.
-      final navigator = Navigator.of(context)..pop();
+      final navigator = Navigator.of(context);
+      takeOutOwnRoute<void>(context);
       if (!navigator.mounted) return;
       await _showSaveResult(navigator.context, container, outcome, folderLabel);
   }

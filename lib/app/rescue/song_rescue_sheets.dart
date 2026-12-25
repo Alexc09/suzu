@@ -30,7 +30,7 @@ class _SongRescueSheetState extends State<SongRescueSheet> {
       final result = await widget.onPutBack();
       if (!mounted || result.outcome == SongPutBackOutcome.accessDenied) return;
       // Now playing may have opened above it, from the notification.
-      closeOwnRouteAndAbove(context, result);
+      takeOutOwnRoute(context, result);
     } finally {
       if (mounted) setState(() => _isPuttingBack = false);
     }

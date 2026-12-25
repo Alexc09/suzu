@@ -43,7 +43,7 @@ class TrimConfirmSheet extends ConsumerWidget {
     } finally {
       // Also from under Now playing, which opens from the notification: a sheet left there could cut
       // the song once more.
-      if (context.mounted) closeOwnRouteAndAbove<void>(context);
+      if (context.mounted) takeOutOwnRoute<void>(context);
     }
   }
 

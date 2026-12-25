@@ -154,7 +154,7 @@ class SoundRepository {
     return (mixes: mixes, songIds: matrix.songIds.toSet());
   }
 
-  /// The mixes for Home's rows 2–3 and "See all mixes".
+  /// The mixes for Home's rows 2–3 and "See all mixes"; not those whose songs were all deleted.
   /// [shownYesterdayMixIndexes] and [row1SongId] come from the Home screen. Songs in
   /// [excludingPlayed] (long mixes) don't count as recent listening.
   Future<HomeMixPick> homeMixes({
@@ -163,6 +163,7 @@ class SoundRepository {
     List<String> hiddenMixCodes = const [],
     Set<int> excludingPlayed = const {},
   }) async {
+    final missingIds = await _db.songQueries.missingSongIds();
     final mixes = await soundMixes();
     final matrix = await embeddingMatrix();
     final lastPlayed = await _db.playEventQueries.lastPlayedSongIds(
@@ -170,7 +171,10 @@ class SoundRepository {
       _tuning.mixes.recentSongsForCloseness,
     );
     return pickHomeMixes(
-      mixes: mixes,
+      mixes: [
+        for (final mix in mixes)
+          if (!mix.songIds.every(missingIds.contains)) mix,
+      ],
       matrix: matrix,
       lastPlayedSongIds: [
         for (final id in lastPlayed)
@@ -180,6 +184,7 @@ class SoundRepository {
       shownYesterdayMixIndexes: shownYesterdayMixIndexes,
       row1SongId: row1SongId,
       tuning: _tuning.mixes,
+      // Among all of them: a hidden mix without songs must not hide the one nearest to it.
       hiddenMixIndexes: matchHiddenMixes(mixes, hiddenMixCodes).keys,
     );
   }

@@ -58,6 +58,7 @@ void main() {
     restoring.complete();
     await settle(tester);
     expect(find.byType(RestoreConfirmSheet, skipOffstage: false), findsNothing);
+    expect(find.text('The player'), findsOneWidget, reason: 'the page above stays');
   });
 
   testWidgets('Put the song back: its result still arrives', (tester) async {
@@ -74,6 +75,7 @@ void main() {
     await settle(tester);
     expect(find.byType(SongRescueSheet, skipOffstage: false), findsNothing);
     expect(await closed, result);
+    expect(find.text('The player'), findsOneWidget, reason: 'the page above stays');
   });
 
   testWidgets('a failure nobody expected does not lock the sheet', (tester) async {

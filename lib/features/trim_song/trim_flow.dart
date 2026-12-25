@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/format/duration_format.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/own_route.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../platform/trim_service.dart';
 import 'trim_sheets.dart';
@@ -45,6 +46,7 @@ Future<void> confirmAndTrim(BuildContext context, int songId) async {
     formatSongDuration(Duration(milliseconds: result.outcome.durationMs)),
   );
   // The page closes; the message shows on the list below it.
-  final navigator = Navigator.of(context)..pop();
+  final navigator = Navigator.of(context);
+  takeOutOwnRoute<void>(context);
   if (navigator.mounted) showAppSnackBar(navigator.context, message: message);
 }

@@ -82,7 +82,7 @@ class TagConfirmSheet extends ConsumerWidget {
       await onSave();
     } finally {
       // Also from under Now playing, which opens from the notification.
-      if (context.mounted) closeOwnRouteAndAbove<void>(context);
+      if (context.mounted) takeOutOwnRoute<void>(context);
     }
   }
 

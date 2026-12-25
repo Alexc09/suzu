@@ -129,7 +129,7 @@ class ZipExportSheet extends ConsumerWidget {
     final state = ref.read(provider);
     final wasStopped = state.problem?.failure == SongZipFailure.cancelled;
     if (name == null && !wasStopped) return;
-    closeOwnRouteAndAbove<void>(context);
+    takeOutOwnRoute<void>(context);
     if (!pageContext.mounted) return;
     final l10n = AppLocalizations.of(pageContext);
     showAppSnackBar(

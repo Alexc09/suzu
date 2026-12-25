@@ -58,7 +58,7 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
       await widget.onRestore();
     } finally {
       // Now playing may have opened above it, from the notification.
-      if (mounted) closeOwnRouteAndAbove<void>(context);
+      if (mounted) takeOutOwnRoute<void>(context);
     }
   }
 

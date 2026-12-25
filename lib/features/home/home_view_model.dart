@@ -138,13 +138,16 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       excludingPlayed: mixIds,
     );
     await shownMixes.recordShown([for (final scored in pick.shown) scored.mix.mixIndex]);
-    final stripCandidates = {
-      for (final scored in pick.shown) ...scored.mix.songIds.take(sizes.mixStripSongCount * 2),
-    };
     final library = ref.read(libraryRepositoryProvider);
+    final missingIds = await library.missingSongIds();
+    final stripCandidates = {
+      for (final scored in pick.shown)
+        ...scored.mix.songIds
+            .where((id) => !missingIds.contains(id))
+            .take(sizes.mixStripSongCount * 2),
+    };
     final candidateRows = await library.presentSongsByIds(stripCandidates);
     final lengthById = {for (final row in candidateRows) row.id: row.durationMs};
-    final missingIds = await library.missingSongIds();
     List<int> strip(SoundMix mix) => _mixStrip(mix, lengthById, missingIds, sizes);
     final tuning = ref.read(tuningProvider).mixes;
     final now = ref.read(clockProvider).now();

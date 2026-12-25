@@ -6,6 +6,15 @@ void closeOwnRoute<T>(BuildContext context, [T? result]) {
   if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.of(context).pop(result);
 }
 
+/// As [closeOwnRoute], also from below another page, which stays: for a sheet or page whose work ends
+/// while the player's notification has opened Now playing above it.
+void takeOutOwnRoute<T>(BuildContext context, [T? result]) {
+  final own = ModalRoute.of(context);
+  if (own == null || !own.isActive) return;
+  final navigator = Navigator.of(context);
+  own.isCurrent ? navigator.pop(result) : navigator.removeRoute(own, result);
+}
+
 /// As [closeOwnRoute], but also closes what lies above: for a page whose work is done while its own
 /// question ("Discard your changes?") is open. That question then has nothing left to ask.
 void closeOwnRouteAndAbove<T>(BuildContext context, [T? result]) {
