@@ -8,6 +8,7 @@ import '../../core/l10n/language_name.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/whole_words.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../data/database/enums.dart';
 import '../../platform/artwork_cache.dart';
@@ -50,6 +51,7 @@ class SoundMixHeader extends ConsumerWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final guesses = [...mix.styleGuesses, ...mix.languageGuesses];
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1;
     const textSides = EdgeInsets.symmetric(horizontal: AppSpacing.textSide);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -104,8 +106,9 @@ class SoundMixHeader extends ConsumerWidget {
             header: true,
             child: Text(
               mix.namesTitle(l10n),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              // Whole at large text, as every page's title.
+              maxLines: isLargeText ? null : 2,
+              overflow: isLargeText ? null : TextOverflow.ellipsis,
               style: textTheme.headlineMedium?.copyWith(color: colors.onSurface),
             ),
           ),
@@ -239,11 +242,15 @@ class _Badge extends StatelessWidget {
         children: [
           Icon(icon, size: _iconSize, color: foreground),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: foreground, fontWeight: FontWeight.w600),
+          Flexible(
+            child: WholeWords(
+              child: Text(
+                label,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelMedium?.copyWith(color: foreground, fontWeight: FontWeight.w600),
+              ),
+            ),
           ),
         ],
       ),

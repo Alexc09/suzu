@@ -287,6 +287,12 @@ class AppMenuChoice extends StatelessWidget {
 
   static const double _iconSize = 20;
 
+  /// Keeps two choices apart when both take two lines (large text). One line has more room anyway.
+  static const EdgeInsets _padding = EdgeInsets.symmetric(
+    horizontal: AppSpacing.lg,
+    vertical: AppSpacing.xs,
+  );
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -299,7 +305,7 @@ class AppMenuChoice extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              padding: _padding,
               child: Row(
                 children: [
                   Icon(item.icon, size: _iconSize, color: colors.onSurface),
