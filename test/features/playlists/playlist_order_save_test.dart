@@ -186,6 +186,24 @@ void main() {
     await page.close();
   });
 
+  testWidgets('an order that can not be saved is told', (tester) async {
+    final page = await OrderPage.open(tester);
+    await page.moveFirstDown();
+    await tester.runAsync(
+      () => page.db.customStatement(
+        'CREATE TRIGGER full BEFORE UPDATE ON playlist_songs '
+        "BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END",
+      ),
+    );
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(await page.saved(), [0, 1, 2, 3, 4]);
+    expect(find.textContaining('Couldn’t save'), findsOneWidget);
+    await page.close();
+  });
+
   testWidgets('sorted or filtered: says why, and "Use my order" turns both off', (tester) async {
     final page = await OrderPage.open(tester);
     await tester.tap(find.text('My order'));

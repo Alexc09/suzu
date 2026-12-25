@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,12 +23,16 @@ void main() {
   late int appSettingsOpened;
   int? foundSongCount;
 
+  /// Holds the folder step's save open; null: it takes no time.
+  Completer<void>? savingFolders;
+
   setUpAll(loadAppFonts);
   setUp(() {
     library = FakeLibraryService();
     finished = [];
     appSettingsOpened = 0;
     foundSongCount = 646;
+    savingFolders = null;
   });
 
   /// The folder step is library_scan's; a stand-in with its Continue button is enough here.
@@ -38,7 +44,13 @@ void main() {
   }) => Column(
     children: [
       header,
-      FilledButton(onPressed: onSaved, child: Text(continueLabel)),
+      FilledButton(
+        onPressed: () async {
+          await savingFolders?.future;
+          onSaved();
+        },
+        child: Text(continueLabel),
+      ),
     ],
   );
 
@@ -363,4 +375,25 @@ void main() {
     expect(find.text('Song analysis'), findsNothing);
     semantics.dispose();
   });
+
+  for (final isAiEnabled in [true, false]) {
+    testWidgets('Back while the folders are saved stays on Welcome (AI $isAiEnabled)', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      library.isPermissionGranted = true;
+      savingFolders = Completer();
+      await tester.pumpWidget(app(isAiEnabled: isAiEnabled));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, 'Get started');
+      await tester.tap(find.byType(FilledButton).last);
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      savingFolders!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Get started'), findsOneWidget);
+      expect(finished, isEmpty);
+    });
+  }
 }

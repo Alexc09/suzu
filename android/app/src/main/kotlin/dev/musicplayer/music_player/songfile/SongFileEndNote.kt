@@ -15,13 +15,12 @@ class SongFileEndNote(context: Context) {
     private val preferences = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     /**
-     * Notes [end], or forgets the noted one: null, or an end that needs no note. The user made a cancel, and a failed
-     * save with a kept copy still has its [UnfinishedSongFile].
+     * Notes [end], or forgets the noted one: null, or a cancel, which the user made. A failed save is read back without
+     * its finished copy, because the next start of the app deletes that.
      */
     fun write(end: SongFileState?) {
         val text = when (end) {
-            is SongFileState.Saved -> end.toJson().toString()
-            is SongFileState.Failed -> if (end.onlyCopies) null else end.toJson().toString()
+            is SongFileState.Saved, is SongFileState.Failed -> end.toJson().toString()
             else -> null
         }
         val isOnDisk = preferences.edit().putString(END, text).commit()

@@ -103,12 +103,16 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         ),
         // With the AI features off there is no analysis step: the folders finish onboarding.
         continueLabel: isAiEnabled ? l10n.onboardingContinue : l10n.onboardingDone,
-        onSaved: isAiEnabled
-            ? onboarding.foldersSaved
-            : () {
-                DoubleTapGuard.ignoreSecondTap(context);
-                widget.onFinished(OnboardingAnalysisChoice.notNow);
-              },
+        onSaved: () {
+          // Back was pressed while the folders were saved.
+          if (ref.read(onboardingProvider).step != OnboardingStep.folders) return;
+          if (isAiEnabled) {
+            onboarding.foldersSaved();
+          } else {
+            DoubleTapGuard.ignoreSecondTap(context);
+            widget.onFinished(OnboardingAnalysisChoice.notNow);
+          }
+        },
       ),
       OnboardingStep.analysis => AnalysisStep(
         choice: state.analysisChoice,

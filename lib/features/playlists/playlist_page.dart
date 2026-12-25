@@ -211,7 +211,19 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   Future<void> _finishOrder() async {
     if (!ref.read(_order).isOn) return;
     final hostContext = Navigator.of(context).context;
-    final undo = await ref.read(_order.notifier).finish();
+    final name = ref.read(_provider).name;
+    final VoidCallback? undo;
+    try {
+      undo = await ref.read(_order.notifier).finish();
+    } on Exception catch (error) {
+      debugPrint('Could not save the order of a playlist: $error');
+      if (!hostContext.mounted) return;
+      showAppSnackBar(
+        hostContext,
+        message: AppLocalizations.of(hostContext).ownProgressionFailed(name),
+      );
+      return;
+    }
     if (undo == null || !hostContext.mounted) return;
     showAppSnackBar(
       hostContext,

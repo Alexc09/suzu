@@ -216,7 +216,10 @@ class SongFileJobsTest {
             note.write(end)
             assertEquals(end, SongFileEndNote(context).read())
         }
-        for (old in listOf(null, cancelled, failedState(SongFileProblem.NO_SPACE, onlyCopies = true))) {
+        // The next start of the app deletes the finished copy, so another try begins anew.
+        note.write(failedState(SongFileProblem.NO_SPACE, onlyCopies = true))
+        assertEquals(failedState(SongFileProblem.NO_SPACE, onlyCopies = false), SongFileEndNote(context).read())
+        for (old in listOf(null, cancelled)) {
             note.write(saved)
             note.write(old)
             assertNull(SongFileEndNote(context).read())
