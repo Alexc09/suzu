@@ -479,7 +479,10 @@ class _TilesState extends ConsumerState<_Tiles> {
             child: KeyedSubtree(
               key: row.contains(open) ? _openRowKey : null,
               child: row.first == SoundEffect.reverb
-                  ? const EffectTile(effect: SoundEffect.reverb)
+                  ? EffectTile(
+                      effect: SoundEffect.reverb,
+                      hasAmountBelowName: !room.isReverbOnOneLine(width),
+                    )
                   : IntrinsicHeight(
                       child: Row(
                         spacing: _Tiles._gap,

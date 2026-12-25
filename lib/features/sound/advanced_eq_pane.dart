@@ -120,7 +120,7 @@ class AdvancedEqPane extends StatelessWidget {
                 max: tuning.preampMaxDb,
                 step: tuning.gainStepDb,
                 onChanged: onPreamp,
-                extra: SoundAutoToggle(
+                auto: SoundAutoToggle(
                   label: l10n.soundPreampAuto,
                   isOn: sound.isPreampAuto,
                   onTap: onPreampAuto,

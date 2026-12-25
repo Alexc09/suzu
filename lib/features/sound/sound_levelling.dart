@@ -6,6 +6,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/whole_words.dart';
 import '../../platform/models.dart';
 import 'sound_pills.dart';
 
@@ -233,9 +234,11 @@ class _SwitchRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        style: context.appText.rowTitle.copyWith(color: colors.onSurface),
+                      WholeWords(
+                        child: Text(
+                          title,
+                          style: context.appText.rowTitle.copyWith(color: colors.onSurface),
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(

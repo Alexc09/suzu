@@ -5,6 +5,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/words_and_button.dart';
 import 'sound_format.dart';
 import 'sound_page_state.dart';
 import 'sound_styles.dart';
@@ -84,6 +85,13 @@ class SoundAutoToggle extends StatelessWidget {
 
   static const double _icon = 18;
   static const double _iconGap = 4;
+  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.only(start: 8, end: 12);
+
+  double widthIn(BuildContext context) =>
+      _padding.horizontal +
+      _icon +
+      _iconGap +
+      textWidthIn(context, label, SoundText.small13(context));
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +105,7 @@ class SoundAutoToggle extends StatelessWidget {
         fill: isOn ? colors.secondaryContainer : Colors.transparent,
         outline: isOn ? Colors.transparent : colors.outline,
         onTap: onTap,
-        padding: const EdgeInsetsDirectional.only(start: 8, end: 12),
+        padding: _padding,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -138,11 +146,12 @@ class _ChipFrame extends StatelessWidget {
     child: InkWell(
       borderRadius: AppRadii.chipRadius,
       onTap: onTap,
-      child: SizedBox(
-        height: height,
+      // Large text makes it higher.
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height),
         child: Padding(
           padding: padding,
-          child: Center(widthFactor: 1, child: child),
+          child: Center(widthFactor: 1, heightFactor: 1, child: child),
         ),
       ),
     ),
