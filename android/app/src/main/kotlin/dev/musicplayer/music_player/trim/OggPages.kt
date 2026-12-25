@@ -120,7 +120,7 @@ internal class OggPageWriter(
             .order(ByteOrder.LITTLE_ENDIAN)
             .put(OggPageFields.MARK.toByteArray(Charsets.US_ASCII))
             .put(0)
-            .put((if (isLast) OggPageFields.FLAG_LAST else 0).toByte())
+            .put(flagsOf(isLast).toByte())
             .putLong(granule)
             .putInt(serial)
             .putInt(sequence++)
@@ -134,5 +134,10 @@ internal class OggPageWriter(
         segments.reset()
         body.reset()
         granuleBefore = granule
+    }
+
+    private fun flagsOf(isLast: Boolean): Int {
+        val first = if (sequence == 0) OggPageFields.FLAG_FIRST else 0
+        return if (isLast) first or OggPageFields.FLAG_LAST else first
     }
 }
