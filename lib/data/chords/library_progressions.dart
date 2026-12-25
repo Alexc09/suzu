@@ -143,6 +143,7 @@ String progressionRulesKey(List<KnownProgression> known, ChordProgressionTuning 
       tuning.shortestChordBeats,
       tuning.phraseMinRounds,
       tuning.phraseMinShare,
+      tuning.longPhraseMinShare,
     ],
     for (final progression in known)
       [

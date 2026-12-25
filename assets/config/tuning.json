@@ -274,6 +274,7 @@
     "minShareTogether": 0.65,
     "phraseMinRounds": 4,
     "phraseMinShare": 0.2,
+    "longPhraseMinShare": 0.1,
     "shortestChordBeats": 1,
     "longestBreakBeats": 12
   },

@@ -9,6 +9,7 @@ class ChordProgressionTuning {
     this.minShareTogether = 0.65,
     this.phraseMinRounds = 4,
     this.phraseMinShare = 0.2,
+    this.longPhraseMinShare = 0.1,
     this.shortestChordBeats = 1,
     this.longestBreakBeats = 12,
   });
@@ -21,6 +22,7 @@ class ChordProgressionTuning {
       minShareTogether: r.number('minShareTogether', d.minShareTogether, min: 0.1, max: 1),
       phraseMinRounds: r.integer('phraseMinRounds', d.phraseMinRounds, min: 1, max: 100),
       phraseMinShare: r.number('phraseMinShare', d.phraseMinShare, min: 0.05, max: 1),
+      longPhraseMinShare: r.number('longPhraseMinShare', d.longPhraseMinShare, min: 0.05, max: 1),
       shortestChordBeats: r.number('shortestChordBeats', d.shortestChordBeats, min: 0, max: 8),
       longestBreakBeats: r.number('longestBreakBeats', d.longestBreakBeats, min: 0, max: 64),
     );
@@ -39,6 +41,9 @@ class ChordProgressionTuning {
   /// this many whole rounds on, if they cover [phraseMinShare] of the song's time with chords.
   final int phraseMinRounds;
   final double phraseMinShare;
+
+  /// The same as [phraseMinShare] for one of 4 or more chords, which hardly ever comes back by chance.
+  final double longPhraseMinShare;
 
   /// A shorter chord is only passing: it counts as part of the chord before it.
   final double shortestChordBeats;

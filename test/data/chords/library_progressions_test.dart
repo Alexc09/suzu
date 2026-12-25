@@ -208,6 +208,7 @@ void main() {
     for (final other in const [
       ChordProgressionTuning(phraseMinRounds: 5),
       ChordProgressionTuning(phraseMinShare: 0.3),
+      ChordProgressionTuning(longPhraseMinShare: 0.2),
     ]) {
       expect(progressionRulesKey(realKnownProgressions, other), isNot(key));
     }

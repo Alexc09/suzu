@@ -353,6 +353,16 @@ void main() {
       expect(_find(song(17)), isEmpty);
     });
 
+    test('of 4 chords, shows from 10% on, but not with 3 rounds', () {
+      String song(int rounds, int restBeats) =>
+          times(rounds, 'C Em C:8 Am Em:$restBeats F G Em Am');
+      final found = _find(song(4, 124)).single;
+      expect((found.numbers, found.name, found.isPhrase), ('4-5-3-6', 'royalRoad', true));
+      expect(found.share, 0.1);
+      expect(_find(song(4, 125)), isEmpty);
+      expect(_find(song(3, 60)), isEmpty);
+    });
+
     test('a round with a wrong chord does not count', () {
       expect(_find('${times(3, '$between $phrase')} $between Dm E♭ G C'), isEmpty);
     });

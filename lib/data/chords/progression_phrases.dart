@@ -25,7 +25,10 @@ List<FoundProgression> _phrasesIn(
     final (:rounds, :length) = _wholeRoundsOf(progression.steps, parts);
     if (rounds.length < tuning.phraseMinRounds) continue;
     final share = length.inMicroseconds / total.inMicroseconds;
-    if (share < tuning.phraseMinShare || (best != null && share <= best.share)) continue;
+    final minShare = progression.steps.length < _shortestPhrase
+        ? tuning.phraseMinShare
+        : tuning.longPhraseMinShare;
+    if (share < minShare || (best != null && share <= best.share)) continue;
     best = FoundProgression(
       steps: _asSteps(progression.steps),
       name: progression.name,
