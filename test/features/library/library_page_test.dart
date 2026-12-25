@@ -25,6 +25,7 @@ import 'package:music_player/features/styles/styles_tab.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/shared/song_menu/song_actions.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
@@ -405,6 +406,7 @@ void main() {
             libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
             playerServiceProvider.overrideWithValue(FakePlayerService()),
             librarySongActionsProvider.overrideWithValue(recordingActions()),
+            songActionsProvider.overrideWithValue(SongActions(editTags: (_, _, {listName}) {})),
           ],
           child: themedApp(
             SongListPage(

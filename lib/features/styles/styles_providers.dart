@@ -12,23 +12,11 @@ import 'package:music_player/data/settings/settings_providers.dart';
 import 'styles_state.dart';
 import '../../core/shuffle/list_source.dart';
 
-/// What the style pages ask other parts of the app to do with songs. The app
+/// How the style pages play their lists. The app
 /// fills this in at start with the player bar's `PlayerController`; the
 /// default does nothing, so the Styles screens work alone in tests.
 class StylesSongActions {
-  const StylesSongActions({
-    this.playSongs = _ignorePlay,
-    this.shuffleSongs = _ignoreShuffle,
-    this.playNext = _ignoreSongs,
-    this.addToEndOfQueue = _ignoreSongs,
-    this.addToPlaylist,
-    this.openAlbum,
-    this.openArtist,
-    this.editTags,
-    this.trimSong,
-    this.isUnknownAlbum = _isBlank,
-    this.isUnknownArtist = _isBlank,
-  });
+  const StylesSongActions({this.playSongs = _ignorePlay, this.shuffleSongs = _ignoreShuffle});
 
   /// [listName] is what "Playing from" says (the label page's name); [listKey] is the label's
   /// stored name, so "Playing from" can open the page.
@@ -43,30 +31,7 @@ class StylesSongActions {
 
   /// The Shuffle button: a plain Shuffle of the list, or the Shuffle sheet first.
   final ShuffleSongsCallback shuffleSongs;
-  final void Function(List<int> songIds) playNext;
-  final void Function(List<int> songIds) addToEndOfQueue;
-
-  /// Opens the "Add to playlist" sheet. Null (not wired) hides the song menu's item.
-  final void Function(BuildContext context, List<int> songIds)? addToPlaylist;
-
-  /// Opens the album or artist page called by that name. Null hides "Go to album" / "Go to
-  /// artist".
-  final void Function(BuildContext context, String album)? openAlbum;
-  final void Function(BuildContext context, String artist)? openArtist;
-
-  /// Opens the tag editor for these songs, as the Library's "Edit tags". Null hides the item.
-  final void Function(BuildContext context, List<int> songIds)? editTags;
-
-  /// Song ⋮ › Trim song: opens the Trim song page for one song. Null hides the item.
-  final void Function(BuildContext context, int songId)? trimSong;
-
-  /// Whether a tag means "no album" / "no artist" (the Library's rule, passed in because
-  /// features do not import each other); the menu then has no Go to item for it.
-  final bool Function(String album) isUnknownAlbum;
-  final bool Function(String artist) isUnknownArtist;
 }
-
-bool _isBlank(String tag) => tag.trim().isEmpty;
 
 void _ignorePlay(
   List<int> songIds, {
@@ -89,10 +54,6 @@ Future<void> _ignoreShuffle(
   String? listKey,
 }) async {
   // No player wired in (tests, previews): shuffling does nothing.
-}
-
-void _ignoreSongs(List<int> songIds) {
-  // No player wired in (tests, previews).
 }
 
 final stylesSongActionsProvider = Provider<StylesSongActions>((ref) => const StylesSongActions());

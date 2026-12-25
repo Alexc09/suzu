@@ -2566,21 +2566,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get playlistsFavouritesEmptyText => 'Touchez le cœur d’un morceau pour le garder ici.';
 
   @override
-  String get playlistsPlayNext => 'Lire ensuite';
-
-  @override
-  String get playlistsAddToEnd => 'Ajouter en fin de file';
-
-  @override
-  String get playlistsAddToPlaylist => 'Ajouter à une playlist…';
-
-  @override
-  String get playlistsGoToAlbum => 'Voir l’album';
-
-  @override
-  String get playlistsGoToArtist => 'Voir l’artiste';
-
-  @override
   String get playlistsLoadFailed => 'Impossible de charger vos playlists';
 
   @override
@@ -2767,6 +2752,21 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String smartOpChip(String field, String op) {
     return '$field $op';
+  }
+
+  @override
+  String smartRule(String name, String op, String value) {
+    return '$name $op $value';
+  }
+
+  @override
+  String smartRuleWithoutName(String op, String value) {
+    return '$op $value';
+  }
+
+  @override
+  String smartRuleWithoutOp(String name, String value) {
+    return '$name $value';
   }
 
   @override

@@ -2567,21 +2567,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Toca el corazón en cualquier canción para guardarla aquí.';
 
   @override
-  String get playlistsPlayNext => 'Reproducir a continuación';
-
-  @override
-  String get playlistsAddToEnd => 'Añadir al final de la cola';
-
-  @override
-  String get playlistsAddToPlaylist => 'Añadir a una playlist…';
-
-  @override
-  String get playlistsGoToAlbum => 'Ir al álbum';
-
-  @override
-  String get playlistsGoToArtist => 'Ir al artista';
-
-  @override
   String get playlistsLoadFailed => 'No se pudieron cargar tus playlists';
 
   @override
@@ -2768,6 +2753,21 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String smartOpChip(String field, String op) {
     return '$field $op';
+  }
+
+  @override
+  String smartRule(String name, String op, String value) {
+    return '$name $op $value';
+  }
+
+  @override
+  String smartRuleWithoutName(String op, String value) {
+    return '$op $value';
+  }
+
+  @override
+  String smartRuleWithoutOp(String name, String value) {
+    return '$name $value';
   }
 
   @override

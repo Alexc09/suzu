@@ -4,3 +4,5 @@ template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart
 output-class: AppLocalizations
 nullable-getter: false
+# English first: a phone whose languages the app lacks gets the first of the list.
+preferred-supported-locales: [en]

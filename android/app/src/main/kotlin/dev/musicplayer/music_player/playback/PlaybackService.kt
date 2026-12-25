@@ -230,7 +230,10 @@ class PlaybackService : MediaLibraryService() {
         }
         freshOutput = FreshAudioOutput(player, mainHandler, SystemClock::elapsedRealtime) {
             "Output: ${soundEngine.activeOutputId}"
-        }.also(player::addListener)
+        }.also {
+            player.addListener(it)
+            player.addAnalyticsListener(it.newOutputs)
+        }
         songLeveller = PlayingSongLeveller(player, processor, loudnessLookup, bpmOf).also(player::addListener)
         val addresses = QueueAddresses(player, KnownSongs.inThisProcess::mediaStoreIdOf).also(player::addListener)
         queueAddresses = addresses

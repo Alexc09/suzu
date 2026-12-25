@@ -6,11 +6,11 @@ import 'package:music_player/app/shell/main_tab.dart';
 import 'package:music_player/app/wiring/feature_actions.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
-import 'package:music_player/features/library/library_seams.dart';
 import 'package:music_player/features/tag_editor/tag_editor_page.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_song_rescue_service.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/shared/song_menu/song_actions.dart';
 
 import '../../core/ui_test_kit.dart';
 import 'tag_editor_test_kit.dart';
@@ -49,7 +49,7 @@ void main() {
             child: TextButton(
               onPressed: () => ProviderScope.containerOf(
                 context,
-              ).read(librarySongActionsProvider).editTags(context, ids),
+              ).read(songActionsProvider).editTags!(context, ids),
               child: Text('Open ${tab.name}'),
             ),
           ),

@@ -8,9 +8,10 @@ abstract final class AppFonts {
   /// Body text, labels, buttons (variable, weights 300–700).
   static const String body = 'RobotoFlex';
 
-  /// Most of the library has Japanese or Korean titles; Android's system CJK fonts cover them
-  /// (spec §1.3).
-  static const List<String> cjkFallback = ['Noto Sans CJK JP', 'Noto Sans CJK KR'];
+  /// Figtree has no Cyrillic: Russian titles use the body font. For what neither has (Chinese,
+  /// Japanese, Korean, Hindi) Android picks one of its own fonts by itself. Naming "Noto Sans CJK
+  /// JP" here does nothing: its fonts.xml gives the fallback fonts no name.
+  static const List<String> displayFallback = [body];
 
   /// Numbers that change (times, counts, BPM, dB) use tabular figures.
   static const List<FontFeature> tabularFigures = [FontFeature.tabularFigures()];
@@ -31,7 +32,7 @@ TextStyle _wordmark(double size) =>
 TextStyle _display(double size, double lineHeight, FontWeight weight, {double letterSpacing = 0}) =>
     TextStyle(
       fontFamily: AppFonts.display,
-      fontFamilyFallback: AppFonts.cjkFallback,
+      fontFamilyFallback: AppFonts.displayFallback,
       fontSize: size,
       height: lineHeight / size,
       fontWeight: weight,
@@ -41,7 +42,6 @@ TextStyle _display(double size, double lineHeight, FontWeight weight, {double le
 TextStyle _body(double size, double lineHeight, FontWeight weight, {double letterSpacing = 0}) =>
     TextStyle(
       fontFamily: AppFonts.body,
-      fontFamilyFallback: AppFonts.cjkFallback,
       fontSize: size,
       height: lineHeight / size,
       fontWeight: weight,

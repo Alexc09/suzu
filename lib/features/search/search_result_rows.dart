@@ -3,11 +3,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/delete/delete_songs_seam.dart';
 import '../../core/format/artist_name.dart';
 import '../../core/format/duration_format.dart';
 import '../../core/l10n/app_localizations.dart';
-import '../../core/song_file/song_file_menu.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/song_cover.dart';
@@ -16,11 +14,11 @@ import '../../data/logic/fuzzy_search.dart';
 import '../../data/logic/search.dart';
 import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
+import '../../shared/song_menu/song_menu.dart';
 import 'search_actions.dart';
 import 'search_block_words.dart';
 import 'search_engine.dart';
 import 'search_result_parts.dart';
-import 'search_song_menu.dart';
 import 'search_view_model.dart';
 import 'search_widgets.dart';
 
@@ -273,12 +271,14 @@ class SearchResultTile extends ConsumerWidget {
         onMenuOpening();
         showRowMenu(
           rowContext,
-          searchSongMenuItems(
-            pageContext: pageContext,
-            actions: ref.read(searchActionsProvider),
-            deleteSongs: ref.read(deleteSongsProvider),
-            openSongFile: ref.read(songFileMenuProvider),
-            song: song,
+          // The page's context: the row may be gone when an item is picked. Search is not a song
+          // list, so a delete has no place and its Undo floats.
+          songMenuItems(
+            pageContext,
+            ref,
+            songId: song.id,
+            album: song.album.trim(),
+            artist: song.artist.trim(),
           ),
         );
       },

@@ -8,17 +8,16 @@ import '../../data/database/app_database.dart' show Song;
 import '../../core/queue/song_copies.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../core/shuffle/shuffle_choice.dart';
-import '../../data/logic/shuffle_orders.dart';
 import '../../data/providers.dart';
-import '../../data/settings/playback_session_store.dart';
 import '../../data/settings/settings_providers.dart';
 import '../../platform/models.dart';
 import '../../platform/player_service.dart';
 import '../../platform/providers.dart';
-import 'list_order.dart';
 import 'playback_session.dart';
 import 'queue_edits.dart';
+import 'queue_reorder.dart';
 import 'queue_song_edits.dart';
+import 'session_saver.dart';
 import 'shuffle_work.dart';
 import 'song_queue_items.dart';
 
@@ -38,7 +37,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
   PlaybackSession build() {
     final subscription = ref.read(playerServiceProvider).states.listen(_onPlayerState);
     ref.onDispose(subscription.cancel);
-    listenSelf(_save);
+    listenSelf((previous, next) => _saver.save(previous, next));
     unawaited(_startRestoring());
     return const PlaybackSession();
   }
@@ -61,7 +60,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
   /// Whether the player is still as empty as it was when the app opened, and nothing was asked for.
   bool get mayQueueStillComeBack =>
       _listRequestCount == 0 &&
-      _startingList == null &&
+      !_reorder.isListStarting &&
       state.listName == null &&
       !player.state.hasQueue;
 
@@ -86,39 +85,23 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     return restoring == null ? _edits.run(edit) : restoring.then((_) => _edits.run(edit));
   }
 
+  /// Made once: it knows the order the queue has, also when the provider builds again.
+  late final QueueReorder _reorder = QueueReorder(
+    player: player,
+    edits: _edits,
+    library: ref.read(libraryRepositoryProvider),
+    random: ref.read(playerRandomProvider),
+    shuffledOrder: _shuffledOrder,
+    readSession: () => state,
+    writeSession: (session) => state = session,
+    isMounted: () => ref.mounted,
+  );
+
   /// Goes up with every list asked for. Working out a shuffled order takes a moment, and a list
   /// asked for meanwhile wins.
   int _listRequestCount = 0;
 
-  /// Goes up when the player gets another list: an order still being worked out for the list
-  /// before is of no use then.
-  int _startedListCount = 0;
-
-  PlaybackSessionStore get _store => ref.read(playbackSessionStoreProvider);
-
-  /// Saves each new session, so "Playing from", shuffle and "Added by you" come back with the
-  /// queue after the app restarts (the queue lives on in the Kotlin playback service).
-  void _save(PlaybackSession? previous, PlaybackSession next) {
-    final listName = next.listName;
-    if (listName == null || previous == next) return;
-    _store
-        .save(
-          SavedPlaybackSession(
-            listName: listName,
-            shuffleKind: next.shuffleKind,
-            isWholeLibrary: next.isWholeLibrary,
-            listSongIds: next.listSongIds,
-            addedByYouSongIds: [for (final copy in next.playNextCopies) copy.songId],
-            addedToEndSongIds: [for (final copy in next.addedToEndCopies) copy.songId],
-            addedByYouCopyNumbers: [for (final copy in next.playNextCopies) copy.copy],
-            addedToEndCopyNumbers: [for (final copy in next.addedToEndCopies) copy.copy],
-            source: next.source,
-            listId: next.listId,
-            listKey: next.listKey,
-          ),
-        )
-        .catchError((Object error) => debugPrint('Could not save the playback session: $error'));
-  }
+  SessionSaver get _saver => SessionSaver(ref.read(playbackSessionStoreProvider));
 
   /// Puts back the saved session when the player still holds a queue from it, unless something
   /// was played meanwhile. After Android ended the app the player starts empty: the queue the
@@ -130,73 +113,12 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
       if (!ref.mounted) return;
       playerState = await player.getState();
     }
-    final saved = await _store.read();
+    final saved = await _saver.read();
     if (saved == null || !ref.mounted) return;
-    if (state.listName != null || _startingList != null || !playerState.hasQueue) return;
-    final savedSongIds = {
-      ...saved.listSongIds,
-      ...saved.addedByYouSongIds,
-      ...saved.addedToEndSongIds,
-    };
-    // A queue with none of the saved songs came from elsewhere (for example the car).
-    if (!playerState.queueSongIds.any(savedSongIds.contains)) return;
-    final upcoming = copiesIn(playerState.queueSongIds).skip(playerState.currentIndex + 1).toList();
-    _showSessionOfQueue(
-      PlaybackSession(
-        listName: saved.listName,
-        shuffleKind: saved.shuffleKind,
-        isWholeLibrary: saved.isWholeLibrary,
-        listSongIds: saved.listSongIds,
-        playNextCopies: savedCopies(
-          saved.addedByYouSongIds,
-          saved.addedByYouCopyNumbers,
-          // Play next puts a song before its other copies.
-          orElse: (copies) => copies.first,
-          upcoming: upcoming,
-        ),
-        addedToEndCopies: savedCopies(
-          saved.addedToEndSongIds,
-          saved.addedToEndCopyNumbers,
-          orElse: (copies) => copies.last,
-          upcoming: upcoming,
-        ),
-        source: saved.source,
-        listId: saved.listId,
-        listKey: saved.listKey,
-      ),
-    );
+    if (state.listName != null || _reorder.isListStarting || !playerState.hasQueue) return;
+    final session = SessionSaver.sessionOf(saved, playerState: playerState);
+    if (session != null) _reorder.showSessionOfQueue(session);
   }
-
-  /// Shows [session], whose list is in the player now.
-  void _showSessionOfQueue(PlaybackSession session) {
-    _queueKind = session.shuffleKind;
-    state = session;
-  }
-
-  /// Gives the player another list with [fillQueue] and then shows its [session].
-  ///
-  /// When that fails, the queue before plays on. A reorder still pending for it was dropped, so
-  /// the session goes back to the shuffle kind that queue has.
-  Future<void> _startList(PlaybackSession session, Future<void> Function() fillQueue) async {
-    final list = ++_startedListCount;
-    _startingList = list;
-    try {
-      await fillQueue();
-      _showSessionOfQueue(session);
-    } catch (_) {
-      final isReorderedSince = _pendingReorder != null && _pendingReorderList == list;
-      if (ref.mounted && _startedListCount == list && !isReorderedSince) {
-        state = state.copyWith(shuffleKind: _queueKind);
-      }
-      rethrow;
-    } finally {
-      if (_startingList == list) _startingList = null;
-    }
-  }
-
-  /// The [_startedListCount] of the list that is on its way to the player: the session still is
-  /// the one before.
-  int? _startingList;
 
   /// The playlist the session plays from is [listId] and is called [listName] now: it was renamed,
   /// or the session was saved before ids were kept. Does nothing when another list plays by now.
@@ -258,7 +180,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     final keptBeforeStart = songIds.take(startIndex).where(present.contains).length;
     _listRequestCount++;
     await _edits.run(
-      () => _startList(
+      () => _reorder.startList(
         PlaybackSession(
           listName: listName,
           listSongIds: order,
@@ -303,7 +225,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
         if (!ref.mounted || state != started || !listEquals(queue, [songId])) return;
         await player.append([for (final song in songs) queueItemForSong(song)]);
         if (!ref.mounted || state != started) return;
-        _showSessionOfQueue(
+        _reorder.showSessionOfQueue(
           PlaybackSession(
             listName: listName,
             listSongIds: [songId, for (final song in songs) song.id],
@@ -366,11 +288,11 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
       var added = addedMeanwhile.songs(player.state.queueSongIds, since: since);
       // The first song of the list plays now, so it can't be next.
       added = (next: added.next..remove(order.first), toEnd: added.toEnd);
-      final rows = await _withRowsOf(added, songs);
+      final rows = await withRowsOf(added, songs, library: ref.read(libraryRepositoryProvider));
       if (_isListReplaced(request)) return false;
       const playedCount = 1;
       final queue = withAddedSongs(order, added, playedCount: playedCount);
-      await _startList(
+      await _reorder.startList(
         PlaybackSession(
           listName: listName,
           shuffleKind: kind,
@@ -391,13 +313,6 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
   @override
   final AddedMeanwhile addedMeanwhile = AddedMeanwhile();
 
-  /// [songs] with the rows of [added] that are not among them.
-  Future<List<Song>> _withRowsOf(AddedSongs added, List<Song> songs) async {
-    final missing = {...added.next, ...added.toEnd}.difference({for (final song in songs) song.id});
-    if (missing.isEmpty) return songs;
-    return [...songs, ...await ref.read(libraryRepositoryProvider).songsByIds(missing)];
-  }
-
   /// The playback service replaced the queue by itself with every library song in random order
   /// (the widget's or Android Auto's Shuffle all). The player already plays it; this only brings
   /// the session in step: the list is the whole library (in the library's own order, so turning
@@ -405,10 +320,10 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
   /// [listName], and the "added" marks are gone.
   Future<void> adoptServiceShuffleAll({required String listName}) async {
     final request = ++_listRequestCount;
-    _startedListCount++;
+    _reorder.dropPending();
     final library = await _librarySongs();
     if (_isListReplaced(request)) return;
-    _showSessionOfQueue(
+    _reorder.showSessionOfQueue(
       PlaybackSession(
         listName: listName,
         shuffleKind: ShuffleKind.random,
@@ -428,8 +343,8 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     int? listId,
   }) {
     _listRequestCount++;
-    _startedListCount++;
-    _showSessionOfQueue(
+    _reorder.dropPending();
+    _reorder.showSessionOfQueue(
       PlaybackSession(listName: listName, listSongIds: songIds, source: source, listId: listId),
     );
   }
@@ -486,200 +401,20 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
   /// goes back to the kind the queue has.
   ///
   /// Returns whether the queue is in that order now: false when the reorder was dropped.
-  Future<bool> setShuffle(ShuffleKind kind) {
-    if (kind == ShuffleKind.off && !state.isShuffleOn) return Future.value(true);
-    final list = _startedListCount;
-    // One for a list before this one drops itself, so there is no need to wait for it.
-    final earlier = _pendingReorderList == list ? _pendingReorder : null;
-    state = state.copyWith(shuffleKind: kind);
-    // With none waiting it starts now, in the caller's zone, as any other queue change.
-    final reorder = earlier == null
-        ? _reorderForShuffle(kind, list)
-        : earlier.then((_) => _reorderForShuffle(kind, list));
-    late final Future<void> pending;
-    pending = reorder.then((_) {}, onError: (Object _) {}).whenComplete(() {
-      if (identical(_pendingReorder, pending)) _pendingReorder = null;
-    });
-    _pendingReorder = pending;
-    _pendingReorderList = list;
-    return reorder;
-  }
+  Future<bool> setShuffle(ShuffleKind kind) => _reorder.setShuffle(kind);
 
-  /// The last reorder of [setShuffle] that has not ended; the next one waits for it.
-  Future<void>? _pendingReorder;
-
-  /// The [_startedListCount] that [_pendingReorder] is for.
-  int _pendingReorderList = 0;
-
-  /// The kind the queue is really in; the session is ahead of it while a reorder is pending.
-  ShuffleKind _queueKind = ShuffleKind.off;
-
-  Future<bool> _reorderForShuffle(ShuffleKind kind, int list) async {
-    // Another list plays, or a later change took its place: that one reorders.
-    bool isObsolete() => !ref.mounted || _startedListCount != list || state.shuffleKind != kind;
-    if (isObsolete()) return false;
-    try {
-      final isReordered = await (kind == ShuffleKind.off
-          ? _putInListOrder(isObsolete)
-          : _shuffleQueue(kind, isObsolete));
-      if (isReordered) _queueKind = kind;
-      return isReordered;
-    } catch (_) {
-      if (!isObsolete()) state = state.copyWith(shuffleKind: _queueKind);
-      rethrow;
-    }
-  }
-
-  /// Returns false when it became obsolete, and then leaves the queue alone.
-  Future<bool> _shuffleQueue(ShuffleKind kind, bool Function() isObsolete) async {
-    // One reorder runs at a time, so this is the kind the queue has until this one is done.
-    final isWholeList = _queueKind == ShuffleKind.off;
-    final rows = <int, Song>{};
-    late QueueSections queue;
-    late SongsAround around;
-    Future<ShufflePart?> read() async {
-      final sections = await _readSections();
-      if (sections == null) return null;
-      queue = sections;
-      around = isWholeList
-          ? wholeListToMix(queue, state.listSongIds)
-          : (before: queue.heard, upcoming: queue.upcoming);
-      await _addRowsOf(around, rows);
-      return ShufflePart(
-        firstIndex: queue.firstUpcomingIndex,
-        followsSongIds: [queue.playing.songId, ..._idsOf(queue.next)],
-        songIds: _idsOf(around.upcoming),
-        songIdsBefore: _idsOf(queue.heard),
-      );
-    }
-
-    final part = await read();
-    if (part == null) return true;
-    return orderQueueAsItIs(
-      part,
-      edits: _edits,
-      // An empty queue is one more change: there is nothing left to put in order.
-      read: () async => await read() ?? _nothingToShuffle,
-      workOut: (part) => _shuffledOrder(part.songIds, kind, followsSongIds: part.followsSongIds),
-      isObsolete: isObsolete,
-      write: (part, order) async {
-        if (part == _nothingToShuffle) return;
-        final random = ref.read(playerRandomProvider);
-        final songIds = withoutRepeats(order, part.followsSongIds.last, random);
-        await _setSongsAround(queue, (
-          before: around.before,
-          upcoming: placesInOrder(around.upcoming, songIds),
-        ), rows);
-      },
-    );
-  }
-
-  static const ShufflePart _nothingToShuffle = ShufflePart(
-    firstIndex: 0,
-    followsSongIds: [],
-    songIds: [],
-  );
-
-  /// As [_shuffleQueue], but there is no order to work out, so nothing can change meanwhile.
-  Future<bool> _putInListOrder(bool Function() isObsolete) => _edits.run(() async {
-    // The shuffle this turns off was dropped before its turn.
-    if (_queueKind == ShuffleKind.off) return !isObsolete();
-    final queue = await _readSections();
-    if (isObsolete()) return false;
-    if (queue == null) return true;
-    final around = inListOrder(queue, state.listSongIds);
-    final rows = <int, Song>{};
-    await _addRowsOf(around, rows);
-    if (isObsolete()) return false;
-    await _setSongsAround(queue, around, rows);
-    return true;
-  });
-
-  static List<int> _idsOf(List<QueuePlace> places) => [for (final place in places) place.songId];
-
-  /// The queue as it is now; null when it is empty.
-  Future<QueueSections?> _readSections() async {
-    final playerState = await player.getState();
-    if (!playerState.hasQueue || playerState.currentSongId == null) return null;
-    return QueueSections.of(
-      state.placesOf(playerState.queueSongIds),
-      currentIndex: playerState.currentIndex,
-      nextCount: _addedRun(playerState),
-    );
-  }
-
-  /// Adds the rows of the songs of [around] to [rows], without the songs a scan no longer found.
-  Future<void> _addRowsOf(SongsAround around, Map<int, Song> rows) async {
-    final missing = {..._idsOf(around.before), ..._idsOf(around.upcoming)}
-      ..removeWhere(rows.containsKey);
-    if (missing.isEmpty) return;
-    for (final song in await ref.read(libraryRepositoryProvider).songsByIds(missing)) {
-      if (!song.isMissing) rows[song.id] = song;
-    }
-  }
-
-  /// Puts [around] in [queue], as it is now, in one change that leaves the song that plays and the
-  /// ones put to play next alone. A song without a row in [rows] is gone, and is left out.
-  Future<void> _setSongsAround(QueueSections queue, SongsAround around, Map<int, Song> rows) async {
-    List<QueuePlace> present(List<QueuePlace> places) => [
-      for (final place in places)
-        if (rows.containsKey(place.songId)) place,
-    ];
-    final before = listEquals(around.before, queue.heard) ? queue.heard : present(around.before);
-    final upcoming = present(around.upcoming);
-    List<QueueItem> itemsOf(List<QueuePlace> places) => [
-      for (final place in places) queueItemForSong(rows[place.songId]!),
-    ];
-    final isSameBefore = listEquals(_idsOf(before), _idsOf(queue.heard));
-    if (isSameBefore && listEquals(_idsOf(upcoming), _idsOf(queue.upcoming))) return;
-    if (isSameBefore) {
-      await player.replaceUpcoming(queue.firstUpcomingIndex, itemsOf(upcoming));
-    } else {
-      await player.replaceAroundCurrent(
-        queue.currentIndex,
-        before: itemsOf(before),
-        fromIndex: queue.firstUpcomingIndex,
-        upcoming: itemsOf(upcoming),
-      );
-    }
-    state = state.withPlaces([...before, queue.playing, ...queue.next, ...upcoming]);
-  }
-
-  /// [songIds] in a [kind] shuffled order. "Shuffle by similarity" goes on from
-  /// [followsSongIds], the songs before them from the one that plays on, and runs in a background
-  /// isolate.
+  /// See [shuffledOrder].
   Future<List<int>> _shuffledOrder(
     List<int> songIds,
     ShuffleKind kind, {
     List<int> followsSongIds = const [],
-  }) async {
-    final random = ref.read(playerRandomProvider);
-    switch (kind) {
-      case ShuffleKind.off:
-        throw ArgumentError.value(kind, 'kind', 'Off is not a shuffled order');
-      case ShuffleKind.random:
-        return randomOrder(songIds, random);
-      case ShuffleKind.similarity:
-        final tuning = ref.read(tuningProvider);
-        return similarityOrderInBackground(
-          matrix: await ref.read(soundRepositoryProvider).embeddingMatrix(),
-          songIds: songIds,
-          pickFromTop: tuning.queue.similarityShuffleTopCount,
-          fitInPercent: tuning.queue.similarityShuffleFitInPercent,
-          twinSimilarity: tuning.mixes.duplicateSimilarity,
-          randomSeed: random.nextInt(_maxRandomSeed),
-          followsSongIds: followsSongIds,
-        );
-    }
-  }
-
-  /// Seeds for the background shuffle stay below 2^31, which every platform's Random takes.
-  static const int _maxRandomSeed = 1 << 31;
-
-  int _addedRun(PlayerState playerState) => addedByYouRunLength(
-    queueSongIds: playerState.queueSongIds,
-    currentIndex: playerState.currentIndex,
-    playNextCopies: state.playNextCopies,
+  }) => shuffledOrder(
+    songIds,
+    kind,
+    random: ref.read(playerRandomProvider),
+    tuning: ref.read(tuningProvider),
+    sound: () => ref.read(soundRepositoryProvider),
+    followsSongIds: followsSongIds,
   );
 
   /// Fills the queue after the current song with every other library song in a [kind] shuffled
@@ -711,9 +446,9 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
       isObsolete: () => _isListReplaced(request),
       write: (part, order) async {
         final added = addedMeanwhile.songs(player.state.queueSongIds, since: since);
-        final rows = await _withRowsOf(added, library);
+        final rows = await withRowsOf(added, library, library: ref.read(libraryRepositoryProvider));
         final upcoming = withAddedSongs(order, added, playedCount: 0);
-        await _startList(
+        await _reorder.startList(
           PlaybackSession(
             listName: listName,
             shuffleKind: kind,

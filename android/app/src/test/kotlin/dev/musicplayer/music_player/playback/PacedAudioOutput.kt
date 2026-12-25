@@ -14,6 +14,7 @@ import androidx.media3.exoplayer.audio.ForwardingAudioOutputProvider
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import java.nio.ByteBuffer
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -33,7 +34,13 @@ class PacedAudioOutputs(context: Context) : ForwardingAudioOutputProvider(AudioT
     /** How much sound the output takes ahead. */
     var bufferUs = BUFFER_US
 
-    override fun getAudioOutput(config: AudioOutputProvider.OutputConfig): AudioOutput = PacedOutput(config)
+    /** How many outputs were opened. */
+    val opened = AtomicInteger()
+
+    override fun getAudioOutput(config: AudioOutputProvider.OutputConfig): AudioOutput {
+        opened.incrementAndGet()
+        return PacedOutput(config)
+    }
 
     private inner class PacedOutput(private val config: AudioOutputProvider.OutputConfig) : AudioOutput {
         private val channels = Integer.bitCount(config.channelMask)

@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/queries/library_song.dart';
 
-import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/selection/selectable_song_list.dart';
-import '../../core/song_file/song_file_menu.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -17,8 +15,8 @@ import '../../core/widgets/song_row.dart';
 import '../../core/shuffle/shuffle_split_button.dart';
 import '../../platform/artwork_cache.dart';
 import '../../platform/now_playing_song.dart';
+import '../../shared/song_menu/song_menu.dart';
 import 'add_to_playlist_sheet.dart';
-import 'playlists_actions.dart';
 
 /// The bar above a song list (design `.list-head`: padding 4 16 8 20): "12 songs here", then
 /// an optional Shuffle and a small filled "Play", in that order, Play at the end (user decision
@@ -154,90 +152,31 @@ class PlaylistSongRow extends ConsumerWidget {
         isNowPlaying: isPlaying != null,
         isPlaying: isPlaying ?? false,
         onTap: onTap,
-        onMore: () => showRowMenu(
-          rowContext,
-          songMenuEntries(rowContext, ref, song, onRemoveFromPlaylist: onRemoveFromPlaylist),
-        ),
+        onMore: () => showRowMenu(rowContext, _menuItems(rowContext, ref)),
         songId: song.id,
         startsSelection: startsSelection,
         moreBuilder: moreBuilder,
       ),
     );
   }
-}
 
-/// [context] is the row's, inside its list, so a delete knows where the row was.
-List<AppMenuItem> songMenuEntries(
-  BuildContext context,
-  WidgetRef ref,
-  LibrarySong song, {
-  VoidCallback? onRemoveFromPlaylist,
-}) {
-  final l10n = AppLocalizations.of(context);
-  final actions = ref.read(playlistsActionsProvider);
-  final playNext = actions.onPlayNext;
-  final addToEnd = actions.onAddToEnd;
-  final goToAlbum = actions.onGoToAlbum;
-  final goToArtist = actions.onGoToArtist;
-  final editTags = actions.onEditTags;
-  final trimSong = actions.onTrimSong;
-  final deleteSongs = ref.read(deleteSongsProvider);
-  final place = SelectableSongList.readPlaceOf(context);
-  return [
-    if (playNext != null)
-      AppMenuItem(
-        icon: AppIcons.playlistPlay,
-        label: l10n.playlistsPlayNext,
-        onSelected: () => playNext([song.id]),
-      ),
-    if (addToEnd != null)
-      AppMenuItem(
-        icon: AppIcons.queueMusic,
-        label: l10n.playlistsAddToEnd,
-        onSelected: () => addToEnd([song.id]),
-      ),
-    AppMenuItem(
-      icon: AppIcons.playlistAdd,
-      label: l10n.playlistsAddToPlaylist,
-      onSelected: () => showAddToPlaylistSheet(context, songId: song.id, songTitle: song.title),
-    ),
-    if (goToAlbum != null)
-      AppMenuItem(
-        icon: AppIcons.album,
-        label: l10n.playlistsGoToAlbum,
-        onSelected: () => goToAlbum(context, song.id),
-      ),
-    if (goToArtist != null)
-      AppMenuItem(
-        icon: AppIcons.artist,
-        label: l10n.playlistsGoToArtist,
-        onSelected: () => goToArtist(context, song.id),
-      ),
-    if (editTags != null)
-      AppMenuItem(
-        icon: AppIcons.edit,
-        label: l10n.tagEditorMenuItem,
-        onSelected: () => editTags(context, [song.id]),
-      ),
-    if (trimSong != null)
-      AppMenuItem(
-        icon: AppIcons.contentCut,
-        label: l10n.trimSongMenu,
-        onSelected: () => trimSong(context, song.id),
-      ),
-    ?songFileMenuItem(context, ref.read(songFileMenuProvider), song.id),
-    if (onRemoveFromPlaylist != null)
-      AppMenuItem(
-        icon: AppIcons.removeCircleOutline,
-        label: l10n.playlistsRemoveFromPlaylist,
-        onSelected: onRemoveFromPlaylist,
-      ),
-    AppMenuItem(
-      icon: AppIcons.delete,
-      label: l10n.deleteFromPhone,
-      onSelected: () => deleteSongs(context, [song.id], place: place),
-    ),
-  ];
+  /// The items every page has, and Remove from playlist.
+  List<AppMenuItem> _menuItems(BuildContext rowContext, WidgetRef ref) => songMenuItems(
+    rowContext,
+    ref,
+    songId: song.id,
+    album: song.album.trim(),
+    artist: song.artist.trim(),
+    onAddToPlaylist: () =>
+        showAddToPlaylistSheet(rowContext, songId: song.id, songTitle: song.title),
+    beforeDelete: onRemoveFromPlaylist == null
+        ? null
+        : AppMenuItem(
+            icon: AppIcons.removeCircleOutline,
+            label: AppLocalizations.of(rowContext).playlistsRemoveFromPlaylist,
+            onSelected: onRemoveFromPlaylist!,
+          ),
+  );
 }
 
 /// The load-failed state of a playlist screen, with "Try again".

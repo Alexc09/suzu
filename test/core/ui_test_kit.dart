@@ -45,7 +45,7 @@ void usePhoneWindow(WidgetTester tester, {Size size = phoneSize, double pixelRat
 }
 
 /// Wraps [child] in a themed, localized app at [brightness] and [textScale], where every Undo stays
-/// [undoStay].
+/// [undoStay]. [locale] is the app's language (English when null).
 Widget themedApp(
   Widget child, {
   Brightness brightness = Brightness.light,
@@ -55,7 +55,9 @@ Widget themedApp(
   TextDirection? textDirection,
   GlobalKey<NavigatorState>? navigatorKey,
   Duration undoStay = AppMotion.deleteUndoCard,
+  Locale? locale,
 }) => MaterialApp(
+  locale: locale,
   debugShowCheckedModeBanner: false,
   navigatorKey: navigatorKey,
   navigatorObservers: [DoubleTapRouteObserver()],

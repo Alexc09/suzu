@@ -37,9 +37,9 @@ class Mp3CutterTest {
         trailingId3v1,
     )
 
-    /** The frame numbers in [audio] (each body byte is the frame number + 1). */
+    /** The frame numbers in [audio] (each byte from [TestMp3.NUMBER_AT] on is the number + 1). */
     private fun frameNumbers(audio: ByteArray, from: Int, count: Int) =
-        (0 until count).map { (audio[from + it * TestMp3.FRAME_BYTES + 4].toInt() and 0xFF) - 1 }
+        (0 until count).map { (audio[from + it * TestMp3.FRAME_BYTES + TestMp3.NUMBER_AT].toInt() and 0xFF) - 1 }
 
     @Test
     fun keepsTheTagsAtBothEndsAndOnlyTheFramesInTheRange() {

@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/features/music_map/inside/ground_trees.dart';
+import 'package:music_player/features/music_map/inside/playing_mark.dart';
 import 'package:music_player/features/music_map/inside/round_button.dart';
 import 'package:music_player/features/music_map/layout/town_layout.dart' show TownTree;
 
@@ -85,12 +87,63 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
-  testWidgets('no ticker while the page is covered or the app is in the back', (tester) async {
+  testWidgets('every frame only while something comes in or is dragged, else 25 steps a second', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(insideApp(songs: madeUpSongs(30), taps: Taps(), current: 100));
+    expect(await stepsInASecond(tester), greaterThan(100), reason: 'the covers come in');
+    await pumpFrames(tester, allIn);
+    expect(await stepsInASecond(tester), 25);
+
+    final cover = find.byKey(const ValueKey(107));
+    final finger = await tester.startGesture(tester.getCenter(cover));
+    await finger.moveBy(const Offset(0, 60));
+    expect(await stepsInASecond(tester), greaterThan(100), reason: 'dragged');
+    await finger.up();
+    await tester.pump(const Duration(milliseconds: 8));
+    expect(tester.binding.transientCallbackCount, 1, reason: 'it falls back');
+    await pumpFrames(tester, allIn);
+    expect(await stepsInASecond(tester), 25);
+
+    await tester.tap(cover);
+    expect(await stepsInASecond(tester), 25, reason: 'a tap moves nothing');
+  });
+
+  testWidgets('no cover jumps when the clock changes', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(insideApp(songs: madeUpSongs(30), taps: Taps(), current: 100));
+    // Past the coming in, which moves fast.
+    await pumpFrames(tester, const Duration(milliseconds: 1000));
+    var before = shownCovers(tester);
+    Future<void> watch(Duration time) async {
+      for (var passed = Duration.zero; passed < time; passed += const Duration(milliseconds: 8)) {
+        await tester.pump(const Duration(milliseconds: 8));
+        final now = shownCovers(tester);
+        for (final key in now.keys) {
+          expect((now[key]!.center - before[key]!.center).distance, lessThan(0.3));
+        }
+        before = now;
+      }
+    }
+
+    await watch(const Duration(seconds: 1));
+    expect(tester.binding.transientCallbackCount, 0);
+    final finger = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey(107))));
+    await watch(const Duration(milliseconds: 200));
+    expect(tester.binding.transientCallbackCount, 1);
+    await finger.cancel();
+    await watch(const Duration(milliseconds: 200));
+    expect(tester.binding.transientCallbackCount, 0);
+  });
+
+  testWidgets('no step while the page is covered or the app is in the back', (tester) async {
     usePhoneWindow(tester);
     addTearDown(() => tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
     await tester.pumpWidget(insideApp(songs: madeUpSongs(9), taps: Taps()));
     await pumpFrames(tester, allIn);
-    expect(tester.binding.transientCallbackCount, 1, reason: 'one ticker for all covers');
+    final motion = tester.widget<RingedCover>(find.byType(RingedCover).first).motion;
+    expect(await stepsInASecond(tester, motion), 25);
 
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     navigator.push(
@@ -103,21 +156,70 @@ void main() {
     await tester.pump();
     await tester.pump();
     await tester.pump();
-    expect(tester.binding.transientCallbackCount, 0);
+    expect(await stepsInASecond(tester, motion), 0);
     navigator.pop();
     await tester.pump();
     await tester.pump();
-    expect(tester.binding.transientCallbackCount, 1);
+    expect(await stepsInASecond(tester, motion), 25);
 
     for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden]) {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
-    expect(tester.binding.transientCallbackCount, 0);
+    expect(await stepsInASecond(tester, motion), 0);
     for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pump();
-    expect(tester.binding.transientCallbackCount, 1);
+    expect(await stepsInASecond(tester, motion), 25);
+  });
+
+  testWidgets('the glow is never blurred and looks like the blurred disc', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(insideApp(songs: madeUpSongs(9), taps: Taps(), current: 100));
+    await pumpFrames(tester, allIn);
+    final glow = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is GlowPainter);
+    expect(tester.renderObject(glow), paints..circle(hasMaskFilter: false));
+    final motion = tester.widget<RingedCover>(find.byType(RingedCover).first).motion;
+
+    const middle = Offset(100, 100);
+    Future<List<int>> alphas(void Function(Canvas canvas) paint) async {
+      final recorder = PictureRecorder();
+      paint(Canvas(recorder));
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(200, 200);
+      final bytes = (await image.toByteData())!;
+      image.dispose();
+      picture.dispose();
+      return [for (var x = 100; x < 200; x++) bytes.getUint8((100 * 200 + x) * 4 + 3)];
+    }
+
+    await tester.runAsync(() async {
+      for (final diameter in [48.0, 90.0]) {
+        final drawn = await alphas((canvas) {
+          canvas.translate(middle.dx - diameter / 2, middle.dy - diameter / 2);
+          GlowPainter(
+            motion: motion,
+            color: const Color(0xFFFFB038),
+            isMoving: false,
+            isDragged: true,
+          ).paint(canvas, Size.square(diameter));
+        });
+        // Half swollen: 8 dp past the cover, sigma 11, 60%.
+        final blurred = await alphas(
+          (canvas) => canvas.drawCircle(
+            middle,
+            diameter / 2 + 8,
+            Paint()
+              ..color = const Color(0x99FFB038)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 11),
+          ),
+        );
+        final furthest = [
+          for (var i = diameter ~/ 2; i < 100; i++) (drawn[i] - blurred[i]).abs(),
+        ].reduce(math.max);
+        expect(furthest, lessThan(8), reason: 'of 255, outside a cover of $diameter dp');
+      }
+    });
   });
 
   testWidgets('one more play keeps every song on its spot, open or opened again', (tester) async {

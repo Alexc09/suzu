@@ -157,14 +157,27 @@ void main() {
   late FakeHomeLibraryLinks links;
   late FakeAnalysis analysis;
   late StreamController<LibraryProgressions> progressions;
+  LibraryProgressions? lastProgressions;
   setUpAll(loadAppFonts);
   setUp(() {
-    progressions = StreamController();
+    progressions = StreamController.broadcast();
+    lastProgressions = null;
     host = FakeHomeHost();
     noMusicTaps = [];
     links = FakeHomeLibraryLinks();
     analysis = FakeAnalysis();
   });
+
+  void sendProgressions(LibraryProgressions library) {
+    lastProgressions = library;
+    progressions.add(library);
+  }
+
+  /// As a database stream: the last ones come first.
+  Stream<LibraryProgressions> watchProgressions() async* {
+    if (lastProgressions case final last?) yield last;
+    yield* progressions.stream;
+  }
 
   Widget app(
     HomeState state, {
@@ -179,7 +192,15 @@ void main() {
     overrides: [
       knownProgressionsProvider.overrideWithValue(realKnownProgressions),
       ownProgressionsProvider.overrideWith((ref) => Stream.value(const [])),
-      libraryProgressionsProvider.overrideWith((ref) => progressions.stream),
+      libraryProgressionsProvider.overrideWith((ref) => watchProgressions()),
+      detectedProgressionsProvider.overrideWith(
+        (ref) => watchProgressions().map(
+          (library) => (
+            ids: library.songCountsByName.keys.toSet(),
+            hasWaitingSongs: library.waitingSongIds.isNotEmpty,
+          ),
+        ),
+      ),
       looksOnlyInMusicAndDownloadProvider.overrideWith((ref) async => looksInMusicAndDownload),
       homeViewModelProvider.overrideWith(() => _FixedHomeViewModel(state, failures ?? [0])),
       homeHostProvider.overrideWithValue(host),
@@ -613,7 +634,7 @@ void main() {
         expect(tile('Chord progressions'), findsOneWidget, reason: 'nothing is read yet');
         final height = tester.getSize(find.byType(HomeLibraryTiles)).height;
         Future<void> read(LibraryProgressions library) async {
-          progressions.add(library);
+          sendProgressions(library);
           await tester.pumpAndSettle();
           expect(tester.getSize(find.byType(HomeLibraryTiles)).height, height);
         }
@@ -669,7 +690,7 @@ void main() {
         usePhoneWindow(tester, size: const Size(360, 780));
         await tester.pumpWidget(app(withFolders, textScale: textScale));
         final named = realKnownProgressions.where((known) => known.hasUsualName);
-        progressions.add(
+        sendProgressions(
           LibraryProgressions(
             namesBySongId: {
               1: {for (final known in named) known.name}.take(count).toSet(),

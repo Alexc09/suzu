@@ -1,7 +1,15 @@
+import 'dart:math';
+
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show immutable;
 
 import '../../core/queue/song_copies.dart';
+import '../../core/shuffle/shuffle_choice.dart';
+import '../../data/config/tuning.dart';
+import '../../data/database/app_database.dart' show Song;
+import '../../data/logic/shuffle_orders.dart';
+import '../../data/repositories/library_repository.dart';
+import '../../data/repositories/sound_repository.dart';
 import 'playback_session.dart';
 import 'queue_edits.dart';
 
@@ -82,6 +90,38 @@ Future<bool> orderQueueAsItIs(
   }
   throw StateError('The queue changed at each of $_maxAttempts attempts to shuffle it.');
 }
+
+/// [songIds] in a [kind] shuffled order. "Shuffle by similarity" goes on from [followsSongIds], the
+/// songs before them from the one that plays on, and runs in a background isolate. Only that one
+/// needs [sound].
+Future<List<int>> shuffledOrder(
+  List<int> songIds,
+  ShuffleKind kind, {
+  required Random random,
+  required Tuning tuning,
+  required SoundRepository Function() sound,
+  List<int> followsSongIds = const [],
+}) async {
+  switch (kind) {
+    case ShuffleKind.off:
+      throw ArgumentError.value(kind, 'kind', 'Off is not a shuffled order');
+    case ShuffleKind.random:
+      return randomOrder(songIds, random);
+    case ShuffleKind.similarity:
+      return similarityOrderInBackground(
+        matrix: await sound().embeddingMatrix(),
+        songIds: songIds,
+        pickFromTop: tuning.queue.similarityShuffleTopCount,
+        fitInPercent: tuning.queue.similarityShuffleFitInPercent,
+        twinSimilarity: tuning.mixes.duplicateSimilarity,
+        randomSeed: random.nextInt(_maxRandomSeed),
+        followsSongIds: followsSongIds,
+      );
+  }
+}
+
+/// Seeds for the background shuffle stay below 2^31, which every platform's Random takes.
+const int _maxRandomSeed = 1 << 31;
 
 /// Each entry of [songIds] once: in the order of [order] as far as they are in it, the others
 /// after them.
@@ -167,6 +207,17 @@ List<int> withAddedSongs(List<int> order, AddedSongs added, {required int played
   final rest = order.sublist(playedCount);
   added.next.forEach(rest.remove);
   return [...order.take(playedCount), ...added.next, ...rest, ...added.toEnd];
+}
+
+/// [songs] with the rows of [added] that are not among them, read from [library].
+Future<List<Song>> withRowsOf(
+  AddedSongs added,
+  List<Song> songs, {
+  required LibraryRepository library,
+}) async {
+  final missing = {...added.next, ...added.toEnd}.difference({for (final song in songs) song.id});
+  if (missing.isEmpty) return songs;
+  return [...songs, ...await library.songsByIds(missing)];
 }
 
 extension AddedMeanwhileMarks on PlaybackSession {

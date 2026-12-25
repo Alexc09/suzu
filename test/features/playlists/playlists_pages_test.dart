@@ -13,6 +13,7 @@ import 'package:music_player/features/playlists/playlist_page.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/playlists/smart/cover_stack.dart';
+import 'package:music_player/shared/song_menu/song_actions.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../delete_test_kit.dart';
@@ -268,8 +269,11 @@ void main() {
         db,
         PlaylistPage(playlistId: id!),
         overrides: [
-          playlistsActionsProvider.overrideWithValue(
-            PlaylistsActions(onEditTags: (context, ids) => edited.add(ids), onTrimSong: (_, _) {}),
+          songActionsProvider.overrideWithValue(
+            SongActions(
+              editTags: (context, ids, {listName}) => edited.add(ids),
+              trimSong: (_, _) {},
+            ),
           ),
           songFileMenuProvider.overrideWithValue((_, songId) => songFiles.add(songId)),
         ],

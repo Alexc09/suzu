@@ -14,8 +14,6 @@ typedef SearchPlayFromLyricLine = void Function(int songId, int? startMs);
 
 void _playNoLine(int songId, int? startMs) {}
 
-bool _isBlank(String tag) => tag.trim().isEmpty;
-
 /// A list another feature makes that the Playlists group can find: a sound mix (named as Home
 /// names it, "Calm · Paper Lanterns, Ember Road & more") or, later, a smart playlist.
 @immutable
@@ -57,13 +55,6 @@ class SearchActions {
     this.onOpenSoundMix,
     this.loadSmartPlaylists,
     this.onOpenSmartPlaylist,
-    this.onPlayNext,
-    this.onAddToEnd,
-    this.onAddToPlaylist,
-    this.onEditTags,
-    this.onTrimSong,
-    this.isUnknownAlbum = _isBlank,
-    this.isUnknownArtist = _isBlank,
   });
 
   /// The player (`PlayerController` in features/player_bar).
@@ -96,21 +87,6 @@ class SearchActions {
   /// none.
   final Future<List<SearchListEntry>> Function()? loadSmartPlaylists;
   final void Function(BuildContext context, String smartPlaylistId)? onOpenSmartPlaylist;
-
-  /// A song result's ⋮ menu (design tonal-search.js): the queue's Play next and Add to end of
-  /// queue, Playlists' Add to playlist sheet and the tag editor. A null one hides its item.
-  final void Function(List<int> songIds)? onPlayNext;
-  final void Function(List<int> songIds)? onAddToEnd;
-  final void Function(BuildContext context, List<int> songIds)? onAddToPlaylist;
-  final void Function(BuildContext context, List<int> songIds)? onEditTags;
-
-  /// Song ⋮ › Trim song: opens the Trim song page for one song. Null hides the item.
-  final void Function(BuildContext context, int songId)? onTrimSong;
-
-  /// Library's rules for an album or artist tag that stands for "unknown" (empty, or a junk tag
-  /// like `<unknown>`): a song result's menu has no Go to album / Go to artist for those.
-  final bool Function(String album) isUnknownAlbum;
-  final bool Function(String artist) isUnknownArtist;
 }
 
 final searchActionsProvider = Provider<SearchActions>((ref) => const SearchActions());

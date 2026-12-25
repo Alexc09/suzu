@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/word_in_sentence.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -410,10 +411,10 @@ class _EmptyQueue extends ConsumerWidget {
             onPressed: onMoreLikeThis,
           ),
         Text(
-          [
+          joinSentences(l10n, [
             if (songCount != null) l10n.shuffleEmptyQueueHint(songCount),
             if (isMoreLikeThisShown) l10n.shuffleEmptyQueueMoreLikeThisHint,
-          ].join(' '),
+          ]),
           textAlign: TextAlign.center,
           style: context.appText.caption.copyWith(color: context.colors.onSurfaceVariant),
         ),

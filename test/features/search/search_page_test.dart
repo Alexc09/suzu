@@ -16,6 +16,7 @@ import 'package:music_player/core/widgets/playing_indicator.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/models/queue_item.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/shared/song_menu/song_actions.dart';
 
 import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
@@ -466,7 +467,7 @@ void main() {
   group('a song result\'s ⋮', () {
     Future<List<int>> showSearch(
       WidgetTester tester,
-      SearchActions actions,
+      SongActions actions,
       DeleteRecorder deletes, {
       OpenSongFile? openSongFile,
     }) async {
@@ -481,7 +482,7 @@ void main() {
             searchOnTestThread,
             searchFactsOnTestThread,
             searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
-            searchActionsProvider.overrideWithValue(actions),
+            songActionsProvider.overrideWithValue(actions),
             deletes.override,
             if (openSongFile != null) songFileMenuProvider.overrideWithValue(openSongFile),
           ],
@@ -504,7 +505,7 @@ void main() {
       final opened = <int>[];
       final songIds = await showSearch(
         tester,
-        SearchActions(onTrimSong: (_, _) {}),
+        SongActions(trimSong: (_, _) {}),
         DeleteRecorder(),
         openSongFile: (_, songId) => opened.add(songId),
       );
@@ -521,13 +522,13 @@ void main() {
       final deletes = DeleteRecorder();
       final songIds = await showSearch(
         tester,
-        SearchActions(
-          onPlayNext: (ids) => calls.add('play next $ids'),
-          onAddToEnd: (ids) => calls.add('add to end $ids'),
-          onAddToPlaylist: (context, ids) => calls.add('add to playlist $ids'),
-          onOpenAlbum: (context, albumId, album) => calls.add('album $album'),
-          onOpenArtist: (context, artist) => calls.add('artist $artist'),
-          onEditTags: (context, ids) => calls.add('edit tags $ids'),
+        SongActions(
+          playNext: (ids) => calls.add('play next $ids'),
+          addToEndOfQueue: (ids) => calls.add('add to end $ids'),
+          addToPlaylist: (context, ids) => calls.add('add to playlist $ids'),
+          openAlbum: (context, album) => calls.add('album $album'),
+          openArtist: (context, artist) => calls.add('artist $artist'),
+          editTags: (context, ids, {listName}) => calls.add('edit tags $ids'),
         ),
         deletes,
       );
@@ -566,10 +567,7 @@ void main() {
     testWidgets('no Go to album or Go to artist for a song without them', (tester) async {
       await showSearch(
         tester,
-        SearchActions(
-          onOpenAlbum: (context, albumId, album) {},
-          onOpenArtist: (context, artist) {},
-        ),
+        SongActions(openAlbum: (context, album) {}, openArtist: (context, artist) {}),
         DeleteRecorder(),
       );
       await tester.enterText(find.byType(TextField), '夜の散歩');
@@ -588,8 +586,8 @@ void main() {
       // focus, even though it had focus (keyboard hidden) when ⋮ was tapped.
       await showSearch(
         tester,
-        SearchActions(
-          onAddToPlaylist: (context, ids) => showAppBottomSheet<void>(
+        SongActions(
+          addToPlaylist: (context, ids) => showAppBottomSheet<void>(
             context: context,
             builder: (sheetContext) => TextButton(
               onPressed: () => Navigator.of(sheetContext).pop(),
@@ -613,7 +611,7 @@ void main() {
     testWidgets('hides the items that are not wired; Delete from phone always shows', (
       tester,
     ) async {
-      await showSearch(tester, const SearchActions(), DeleteRecorder());
+      await showSearch(tester, const SongActions(), DeleteRecorder());
       await tester.tap(find.byTooltip('More for Glass River'));
       await settle(tester);
       expect(openMenuLabels(), ['Delete from phone']);

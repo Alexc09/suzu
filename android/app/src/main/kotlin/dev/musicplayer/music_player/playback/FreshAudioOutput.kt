@@ -2,8 +2,12 @@ package dev.musicplayer.music_player.playback
 
 import android.os.Handler
 import android.util.Log
+import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioSink
 
 /**
  * Keeps old audio outputs (Android's AudioTrack) from being used again. After a long pause the
@@ -13,11 +17,14 @@ import androidx.media3.common.Player
  * - Paused for [RELEASE_AFTER_MS]: the output and decoder are let go ([setAudioOff]). The player
  *   stays ready, so the queue, the position and the notification don't change.
  * - Playing again: a new output opens at the same position, also when the phone froze the app before
- *   the timer ran.
+ *   the timer ran, and when the song was only loaded, as the queue that comes back paused.
+ * - Play while the song loads: Media3 opens a new output for every start, seek and skip. That one is
+ *   used, however long the loading takes; only one from before a long silence is opened again.
  * - Playing, but the position stands still for [StalledOutputRule.STALLED_AFTER_CHECKS] checks: the
  *   output is opened again ([StalledOutputRule]), before Media3 gives up on the song after 10 s.
  *
- * Runs on the player's thread. No timer runs while the output is let go, and none keeps the phone awake.
+ * The player needs [newOutputs] as a listener too. Runs on the player's thread. No timer runs while the
+ * output is let go, and none keeps the phone awake.
  */
 class FreshAudioOutput(
     private val player: Player,
@@ -28,23 +35,35 @@ class FreshAudioOutput(
 ) : Player.Listener {
     private val stalledRule = StalledOutputRule()
 
-    /** Null while playing, and before the first play. */
-    private var silentSinceMs: Long? = null
+    /** Since when the output has had nothing to play: it was opened, or the music stopped. Null without one. */
+    private var idleSinceMs: Long? = null
     private var isLetGo = false
     private val letGo = Runnable { letGoOfOutput() }
     private val check = Runnable { checkPosition() }
+
+    /** Hears of every audio output Media3 opens. */
+    val newOutputs: AnalyticsListener = @OptIn(UnstableApi::class) object : AnalyticsListener {
+        override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
+            idleSinceMs = nowMs()
+        }
+    }
+
+    /** Before the song has loaded: it would run on without sound until the output is there. */
+    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        if (playWhenReady && isLetGo) openAfterLettingGo()
+    }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         handler.removeCallbacks(check)
         handler.removeCallbacks(letGo)
         if (!isPlaying) {
-            silentSinceMs = nowMs()
+            if (idleSinceMs != null) idleSinceMs = nowMs()
             handler.postDelayed(letGo, RELEASE_AFTER_MS)
             return
         }
-        val silentMs = silentSinceMs?.let { nowMs() - it } ?: 0L
-        silentSinceMs = null
-        if (isLetGo || silentMs >= RELEASE_AFTER_MS) openAfterPause(silentMs)
+        val idleMs = idleSinceMs?.let { nowMs() - it } ?: 0L
+        // Let go while the music waited for a call to end.
+        if (isLetGo) openAfterLettingGo() else if (idleMs >= RELEASE_AFTER_MS) openAfterFrozenPause(idleMs)
         stalledRule.onPlayingStarted()
         handler.postDelayed(check, CHECK_EVERY_MS)
     }
@@ -58,21 +77,23 @@ class FreshAudioOutput(
         // Stopped or ended players hold no output, and loading ones open theirs soon.
         if (player.isPlaying || player.playbackState != Player.STATE_READY) return
         isLetGo = true
+        idleSinceMs = null
         setAudioOff(true)
     }
 
-    private fun openAfterPause(silentMs: Long) {
+    private fun openAfterLettingGo() {
+        Log.i(TAG, "Playing again at ${player.currentPosition} ms with a new audio output, as the old one was let go. ${describeOutput()}")
+        isLetGo = false
+        setAudioOff(false)
+    }
+
+    private fun openAfterFrozenPause(idleMs: Long) {
         Log.i(
             TAG,
-            "Playing again at ${player.currentPosition} ms after ${silentMs / MS_PER_SECOND} s of silence, with a new " +
-                "audio output (old one let go during the pause: $isLetGo). ${describeOutput()}",
+            "Playing again at ${player.currentPosition} ms with a new audio output: the old one had nothing to play " +
+                "for ${idleMs / MS_PER_SECOND} s. ${describeOutput()}",
         )
-        if (isLetGo) {
-            isLetGo = false
-            setAudioOff(false)
-        } else {
-            reopen()
-        }
+        reopen()
     }
 
     private fun checkPosition() {

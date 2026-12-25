@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/word_in_sentence.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
@@ -82,10 +83,10 @@ class LoopCheckLine extends StatelessWidget {
       fewestOwnSteps,
       mostOwnSteps,
     ),
-    OwnLoopTooShort(:final missingSteps) => [
+    OwnLoopTooShort(:final missingSteps) => joinSentences(l10n, [
       l10n.ownProgressionMoreSteps(missingSteps, fewestOwnSteps, mostOwnSteps),
       if (draft.steps.length + missingSteps > fewestOwnSteps) l10n.ownProgressionRepeats,
-    ].join(' '),
+    ]),
     OwnLoopHasUsualName(:final progression) => _knownText(l10n, progression),
     OwnLoopIsYoursAlready(:final progression) => l10n.ownProgressionYoursAlready(progression.name),
     OwnLoopIsFree() when !draft.hasName => l10n.ownProgressionNeedsName,
@@ -105,8 +106,10 @@ class LoopCheckLine extends StatelessWidget {
     LoopSongsFailed() => l10n.ownProgressionReady,
     LoopSongsCounted(:final count) => switch (waitMessage) {
       null => l10n.ownProgressionSongs(count),
-      final wait =>
-        '${count == 0 ? l10n.ownProgressionReady : l10n.ownProgressionSongs(count)} $wait',
+      final wait => joinSentences(l10n, [
+        if (count == 0) l10n.ownProgressionReady else l10n.ownProgressionSongs(count),
+        wait,
+      ]),
     },
   };
 }

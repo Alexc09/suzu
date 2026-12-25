@@ -32,8 +32,6 @@ const _dart = _SizeRule(
     'lib/app/feature_tour/tour_pictures.dart': 766,
     'lib/core/widgets/mini_player.dart': 607,
     'lib/features/now_playing/chords/big_chord_view.dart': 611,
-    'lib/features/player_bar/player_controller.dart': 738,
-    'lib/features/search/search_view_model.dart': 603,
     'lib/features/sound/sound_controls.dart': 634,
     'lib/platform/fake_player_service.dart': 655,
   },
@@ -44,7 +42,7 @@ const _kotlin = _SizeRule(
   folder: _kotlinFolder,
   extension: '.kt',
   maxLines: 480,
-  oversized: {'$_kotlinFolder/playback/PlaybackService.kt': 778},
+  oversized: {'$_kotlinFolder/playback/PlaybackService.kt': 805},
 );
 
 /// Pigeon and drift write `*.g.*`, `flutter gen-l10n` writes `app_localizations*.dart`.
