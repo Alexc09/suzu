@@ -1,22 +1,33 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
+import 'package:music_player/data/chords/library_progressions.dart';
+import 'package:music_player/data/chords/library_progressions_repository.dart';
+import 'package:music_player/data/chords/own_progressions_repository.dart';
+import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/features/home/home_host.dart';
 import 'package:music_player/features/home/home_library_links.dart';
+import 'package:music_player/features/home/home_library_tiles.dart';
 import 'package:music_player/features/home/home_page.dart';
 import 'package:music_player/features/home/home_state.dart';
 import 'package:music_player/features/home/home_view_model.dart';
 import 'package:music_player/features/music_map/home_card/music_map_home_card.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/shared/progressions/chord_progressions_page.dart';
 import 'package:music_player/shared/song_lists/no_music.dart';
 
 import '../../core/ui_test_kit.dart';
+import '../../data/chords/library_progressions_kit.dart';
+import '../../shared/progressions/progressions_page_kit.dart' show savePicture;
 import '../analysis_fakes.dart';
 import 'home_test_kit.dart';
 
@@ -145,8 +156,10 @@ void main() {
   late List<String> noMusicTaps;
   late FakeHomeLibraryLinks links;
   late FakeAnalysis analysis;
+  late StreamController<LibraryProgressions> progressions;
   setUpAll(loadAppFonts);
   setUp(() {
+    progressions = StreamController();
     host = FakeHomeHost();
     noMusicTaps = [];
     links = FakeHomeLibraryLinks();
@@ -164,6 +177,9 @@ void main() {
     bool looksInMusicAndDownload = true,
   }) => ProviderScope(
     overrides: [
+      knownProgressionsProvider.overrideWithValue(realKnownProgressions),
+      ownProgressionsProvider.overrideWith((ref) => Stream.value(const [])),
+      libraryProgressionsProvider.overrideWith((ref) => progressions.stream),
       looksOnlyInMusicAndDownloadProvider.overrideWith((ref) async => looksInMusicAndDownload),
       homeViewModelProvider.overrideWith(() => _FixedHomeViewModel(state, failures ?? [0])),
       homeHostProvider.overrideWithValue(host),
@@ -585,6 +601,102 @@ void main() {
       expect(links.openFavouritesCount, 1);
       expect(links.openFoldersCount, 1);
     });
+
+    testWidgets(
+      'Chord progressions says how many songs have, and opens the page that says the same',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        await show(tester, withFolders);
+        await scrollTo(tester, find.text('7 folders'));
+        Finder tile(String label) => find.bySemanticsLabel(label);
+
+        expect(tile('Chord progressions'), findsOneWidget, reason: 'nothing is read yet');
+        final height = tester.getSize(find.byType(HomeLibraryTiles)).height;
+        Future<void> read(LibraryProgressions library) async {
+          progressions.add(library);
+          await tester.pumpAndSettle();
+          expect(tester.getSize(find.byType(HomeLibraryTiles)).height, height);
+        }
+
+        await read(const LibraryProgressions(namesBySongId: {}, waitingSongIds: {1}));
+        expect(tile('Chord progressions'), findsOneWidget, reason: 'song 1 may have one');
+        expect(find.text('None yet'), findsNothing);
+        await read(const LibraryProgressions(namesBySongId: {1: {}}));
+        expect(tile('Chord progressions, None yet'), findsOneWidget);
+        // A loop without a usual name does not count, as on the page.
+        await read(
+          const LibraryProgressions(
+            namesBySongId: {
+              1: {'axis', 'fifties'},
+              2: {'axis', 'loop-1-4-6m-5'},
+            },
+            waitingSongIds: {3},
+          ),
+        );
+        expect(tile('Chord progressions, 2 in your songs'), findsOneWidget);
+        await expectAccessibleTapTargets(tester);
+
+        await tester.tap(find.text('2 in your songs'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ChordProgressionsPage), findsOneWidget);
+        expect(find.textContaining('2 known chord progressions detected.'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('2 in your songs').hitTestable(), findsOneWidget);
+        semantics.dispose();
+      },
+    );
+
+    testWidgets('the progressions are read only once Home is drawn', (tester) async {
+      usePhoneWindow(tester, size: const Size(412, 3000));
+      await tester.pumpWidget(app(withFolders));
+      while (find.text('Shuffle all').evaluate().isEmpty) {
+        expect(progressions.hasListener, isFalse);
+        await tester.pump();
+      }
+      expect(progressions.hasListener, isFalse);
+      await tester.pumpAndSettle();
+      expect(progressions.hasListener, isTrue);
+    });
+
+    for (final (name, count, textScale) in [
+      ('tiles-100', 10, 1.0),
+      ('tiles-200', 10, 2.0),
+      ('tiles-none-100', 0, 1.0),
+      ('tiles-none-200', 0, 2.0),
+    ]) {
+      testWidgets('two by two at 360 wide while words fit: $name', (tester) async {
+        usePhoneWindow(tester, size: const Size(360, 780));
+        await tester.pumpWidget(app(withFolders, textScale: textScale));
+        final named = realKnownProgressions.where((known) => known.hasUsualName);
+        progressions.add(
+          LibraryProgressions(
+            namesBySongId: {
+              1: {for (final known in named) known.name}.take(count).toSet(),
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+        await scrollTo(tester, find.text('7 folders'));
+        final box = find.byType(HomeLibraryTiles);
+        await Scrollable.ensureVisible(tester.element(box), alignment: 0.5);
+        await tester.pumpAndSettle();
+        final shuffle = tester.getTopLeft(find.byIcon(AppIcons.shuffle));
+        final folders = tester.getTopLeft(find.byIcon(AppIcons.folder));
+        final chords = tester.getTopLeft(find.byIcon(AppIcons.repeat));
+        expect(folders.dx, shuffle.dx);
+        if (textScale == 1) {
+          expect(chords.dy, folders.dy);
+          expect(chords.dx, greaterThan(180));
+        } else {
+          expect(chords.dx, folders.dx, reason: '"progressions" would break beside another tile');
+        }
+        final title = tester.renderObject<RenderParagraph>(find.text('Chord progressions'));
+        expect(title.getMinIntrinsicWidth(double.infinity), lessThanOrEqualTo(title.size.width));
+        expect(find.text(count == 0 ? 'None yet' : '$count in your songs'), findsOneWidget);
+        await savePicture(tester, name);
+      });
+    }
 
     testWidgets('with the AI features off the tiles stay and the map has no card', (tester) async {
       await show(tester, withFolders, isAiOn: false);

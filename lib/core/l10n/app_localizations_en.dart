@@ -2228,6 +2228,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String homeTileProgressionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count in your songs',
+      zero: 'None yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get playlistsExportAll => 'Export all playlists';
 
   @override

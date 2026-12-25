@@ -5,6 +5,7 @@ import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
 import 'package:music_player/data/chords/library_progressions.dart';
 import 'package:music_player/data/chords/own_progression.dart';
+import 'package:music_player/platform/library_chords_service.dart';
 import 'package:music_player/shared/progressions/chord_progressions_page.dart';
 import 'package:music_player/shared/progressions/open_progressions.dart';
 import 'package:music_player/shared/progressions/own_progression_editor_page.dart';
@@ -175,6 +176,55 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('no songs with chords: a row opens the sheet that analyses all, then says how far', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    var openCount = 0;
+    Future<void> show(
+      LibraryProgressions library, {
+      LibraryChordsStatus run = LibraryChordsStatus.none,
+      bool isAiOn = true,
+    }) async {
+      await tester.pumpWidget(
+        progressionsApp(
+          const ChordProgressionsPage(),
+          key: UniqueKey(),
+          own: FakeOwnProgressions(),
+          library: library,
+          openAllChords: (_, _) => openCount++,
+          chordsRun: run,
+          isAiOn: isAiOn,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(LibraryProgressions.none);
+    await tester.tap(find.text('Analyse chords for all songs'));
+    expect(openCount, 1);
+    await savePicture(tester, 'page-no-chords');
+
+    await show(
+      LibraryProgressions.none,
+      run: const LibraryChordsStatus(
+        activity: LibraryChordsActivity.running,
+        doneCount: 3,
+        totalCount: 580,
+      ),
+    );
+    expect(find.text('3 of 580 songs'), findsOneWidget);
+    await tester.tap(find.text('Analysing chords for all songs'));
+    expect(openCount, 1);
+
+    await show(LibraryProgressions.none, isAiOn: false);
+    expect(find.text('Analyse chords for all songs'), findsNothing, reason: 'the run would wait');
+    await show(libraryOf(const {}, waiting: 1));
+    expect(find.text('Analyse chords for all songs'), findsNothing);
+    await show(libraryOf(sampleSongCounts));
+    expect(find.text('Analyse chords for all songs'), findsNothing);
   });
 
   testWidgets('the screen reader hears an entry as one', (tester) async {

@@ -23,6 +23,12 @@ final openProgressionSongsProvider = Provider<void Function(BuildContext context
   (ref) => null,
 );
 
+/// Opens the sheet "Analyse chords for all songs". Settings has it, so the app fills this in; null (tests,
+/// previews): no row leads to it.
+final openAllChordsSheetProvider = Provider<void Function(BuildContext context, WidgetRef ref)?>(
+  (ref) => null,
+);
+
 /// Opens "New progression", or "Edit progression" for [edited]. When it closes, says what happened, with
 /// Undo after a delete.
 Future<void> openOwnProgressionEditor(BuildContext context, {OwnProgression? edited}) async {

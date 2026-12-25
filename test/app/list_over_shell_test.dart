@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/selection/selection_action_bar.dart';
 import 'package:music_player/app/selection/selection_top_bar.dart';
+import 'package:music_player/app/routes.dart';
 import 'package:music_player/app/shell/app_shell.dart';
 import 'package:music_player/app/shell/list_over_shell.dart';
 import 'package:music_player/app/shell/main_tab.dart';
@@ -25,6 +26,7 @@ import 'package:music_player/core/widgets/mini_player.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/features/home/home_page.dart';
 import 'package:music_player/features/library/progression_songs_page.dart';
 import 'package:music_player/features/library/song_list_page.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
@@ -125,6 +127,15 @@ class _TabRoot extends StatelessWidget {
   );
 }
 
+Finder _homeScroll() => find
+    .descendant(
+      of: find.byType(HomePage),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    )
+    .first;
+
 /// The app's shell, player, pages and wiring over a made-up library: all but the last two of its
 /// eight songs have the axis progression.
 Future<void> _start(
@@ -133,6 +144,7 @@ Future<void> _start(
   Brightness brightness = Brightness.light,
   double textScale = 1,
   FakeViewPadding insets = FakeViewPadding.zero,
+  bool hasRealTabs = false,
 }) async {
   usePhoneWindow(tester, size: size);
   tester.view.padding = insets;
@@ -180,8 +192,13 @@ Future<void> _start(
             miniPlayer: ref.watch(miniPlayerViewModelProvider.select((state) => state != null))
                 ? PlayerBar(onOpen: () => _root().push(_player()))
                 : null,
-            tabRouteBuilder: (settings, {required tab, required rootScrollController}) =>
-                MaterialPageRoute<void>(settings: settings, builder: (_) => _TabRoot(tab.name)),
+            tabRouteBuilder: hasRealTabs
+                ? buildTabRoute
+                : (settings, {required tab, required rootScrollController}) =>
+                      MaterialPageRoute<void>(
+                        settings: settings,
+                        builder: (_) => _TabRoot(tab.name),
+                      ),
           ),
         ),
       ),
@@ -479,6 +496,35 @@ void main() {
     await _back(tester);
     await _back(tester);
     expect(place.spot, before);
+  });
+
+  testWidgets('from Home\'s tile to the songs, and Back the same way', (tester) async {
+    await _start(tester, hasRealTabs: true);
+    await _playAll(tester);
+    final tile = find.text('Chord progressions');
+    await tester.scrollUntilVisible(tile, 200, scrollable: _homeScroll());
+    await _settle(tester);
+    // The mini player and the tabs lie over the end of the page.
+    await tester.drag(_homeScroll(), const Offset(0, -300));
+    await _settle(tester);
+    expect(find.text('1 in your songs').hitTestable(), findsOneWidget);
+    await _tap(tester, tile);
+    expect(find.textContaining('1 known chord progression detected.'), findsOneWidget);
+
+    final card = find.text('Axis progression');
+    await tester.scrollUntilVisible(card, 200, scrollable: find.byType(Scrollable).hitTestable());
+    await _tap(tester, card);
+    expect(_page.hitTestable(), findsOneWidget);
+    expect(find.byType(PlayerBar).hitTestable(), findsOneWidget);
+
+    await _back(tester);
+    expect(find.byType(ProgressionSongsPage), findsNothing);
+    expect(find.byType(ChordProgressionsPage).hitTestable(), findsOneWidget);
+    await _back(tester);
+    expect(find.byType(ChordProgressionsPage), findsNothing);
+    expect(find.text('1 in your songs').hitTestable(), findsOneWidget);
+    expect(find.byType(PlayerBar).hitTestable(), findsOneWidget);
+    expect(h.container.read(currentTabProvider), MainTab.home);
   });
 
   group('"Playing from"', () {

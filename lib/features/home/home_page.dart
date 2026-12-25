@@ -12,6 +12,8 @@ import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
+import '../../shared/progressions/detected_progressions.dart';
+import '../../shared/progressions/open_progressions.dart';
 import '../../shared/song_lists/no_music.dart';
 import 'home_access_banner.dart';
 import 'home_ai_section.dart';
@@ -176,16 +178,33 @@ class _StripWithGap extends StatelessWidget {
   );
 }
 
-/// "Your library": the heading, the Shuffle all, Favourites and Folders tiles, and with the AI
-/// features on the card of the music map.
-class _YourLibrary extends ConsumerWidget {
+/// "Your library": the heading, the tiles Shuffle all, Favourites, Folders and Chord progressions,
+/// and with the AI features on the card of the music map.
+class _YourLibrary extends ConsumerStatefulWidget {
   const _YourLibrary({required this.state});
 
   final HomeState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_YourLibrary> createState() => _YourLibraryState();
+}
+
+class _YourLibraryState extends ConsumerState<_YourLibrary> {
+  /// The progressions of the whole library are read only then, so that Home shows as fast as without.
+  bool _isDrawn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _isDrawn = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final state = widget.state;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -193,9 +212,11 @@ class _YourLibrary extends ConsumerWidget {
         HomeLibraryTiles(
           songCount: state.songCount,
           folderCount: state.folderCount,
+          progressionCount: _isDrawn ? ref.watch(detectedProgressionCountProvider) : null,
           onShuffleAll: () => ref.read(homeHostProvider).shuffleWholeLibrary(context),
           onOpenFavourites: () => ref.read(homeLibraryLinksProvider).openFavourites(context),
           onOpenFolders: () => ref.read(homeLibraryLinksProvider).openFolders(context),
+          onOpenProgressions: () => openChordProgressions(context),
         ),
         if (ref.watch(aiEnabledProvider))
           ref

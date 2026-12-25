@@ -39,6 +39,7 @@ import '../../features/playlists/playlists_actions.dart';
 import '../../features/playlists/smart/smart_navigation.dart';
 import '../../features/search/search_actions.dart';
 import '../../features/tag_fixes/tag_fix_flow.dart';
+import '../../features/settings/all_chords/all_chords_sheet.dart';
 import '../../features/settings/analysis_settings_view_model.dart';
 import '../../features/settings/app_settings.dart';
 import '../../features/settings/app_settings_view_model.dart';
@@ -201,6 +202,9 @@ List<Override> featureActionOverrides() => [
         rootNavigator: true,
       ).push(ListOverShellRoute(progressionSongsRoute(id))),
     ),
+  ),
+  openAllChordsSheetProvider.overrideWithValue(
+    (context, ref) => unawaited(showAllChordsSheet(context, ref)),
   ),
   tagEditorSeamsProvider.overrideWith(
     (ref) => TagEditorSeams(
