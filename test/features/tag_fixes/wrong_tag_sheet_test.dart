@@ -77,6 +77,7 @@ void main() {
     required LabelField field,
     Brightness brightness = Brightness.light,
     double textScale = 1,
+    bool isPageClosed = false,
     List<int>? similar,
   }) => ProviderScope(
     overrides: [
@@ -104,28 +105,30 @@ void main() {
       ),
     ],
     child: themedApp(
-      Builder(
-        builder: (context) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextButton(
-                onPressed: () => showFixView(
-                  context,
-                  (context, onClose) =>
-                      wrongTagView(context, songId: ids[0], field: field, onClose: onClose),
+      isPageClosed
+          ? const Scaffold()
+          : Builder(
+              builder: (context) => Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(
+                      onPressed: () => showFixView(
+                        context,
+                        (context, onClose) =>
+                            wrongTagView(context, songId: ids[0], field: field, onClose: onClose),
+                      ),
+                      child: const Text('Open'),
+                    ),
+                    // Song info's Undo on a fixed row, which calls this seam.
+                    TextButton(
+                      onPressed: () => backToTagAiGuess(context, songId: ids[0], field: field),
+                      child: const Text('Back to AI'),
+                    ),
+                  ],
                 ),
-                child: const Text('Open'),
               ),
-              // Song info's Undo on a fixed row, which calls this seam.
-              TextButton(
-                onPressed: () => backToTagAiGuess(context, songId: ids[0], field: field),
-                child: const Text('Back to AI'),
-              ),
-            ],
-          ),
-        ),
-      ),
+            ),
       brightness: brightness,
       textScale: textScale,
     ),
@@ -206,8 +209,28 @@ void main() {
     await tester.tap(find.text('Back to AI'));
     await settle(tester);
     expect(await fixesOf(tester, ids[0]), isEmpty);
-    expect(find.text('Undo'), findsNothing);
     expect(find.text('Back to the AI’s guess'), findsOneWidget);
+
+    // The page is gone, the message is still there.
+    await tester.pumpWidget(app(field: LabelField.style, isPageClosed: true));
+    expect(find.text('Back to AI'), findsNothing);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect((await fixesOf(tester, ids[0])).last.value, 'Classical---Ballad');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a second fast tap on the mark keeps the message whose Undo works', (tester) async {
+    await open(tester, app(field: LabelField.style));
+    await tester.tap(find.text('Ballad'));
+    await settle(tester);
+    await tester.tap(find.text('Back to AI'));
+    await tester.tap(find.text('Back to AI'));
+    await settle(tester);
+    expect(find.text('Back to the AI’s guess'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect((await fixesOf(tester, ids[0])).last.value, 'Classical---Ballad');
   });
 
   testWidgets('style search: a genre is found by its old name and shows its plain one', (

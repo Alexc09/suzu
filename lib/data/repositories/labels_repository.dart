@@ -70,6 +70,9 @@ class LabelsRepository {
   /// Undoes a fix.
   Future<void> removeFix(int fixId) => _db.labelQueries.deleteFix(fixId);
 
+  /// Undo of [removeFix]: the same row, so that its place among the other fixes counts as before.
+  Future<void> putFixBack(LabelFix fix) => _db.labelQueries.insertFix(fix.toCompanion(false));
+
   /// Saves a Mood or Instrument fix ("Not Party", "No violin", adding a
   /// missing tag, "don't tag", "Hide this label"). Same rules as [addFix].
   Future<int> addTagFamilyFix(TagFamilyFix fix) {
@@ -98,6 +101,10 @@ class LabelsRepository {
 
   /// Undoes a Mood or Instrument fix.
   Future<void> removeTagFamilyFix(int fixId) => _db.tagFamilyFixQueries.deleteFix(fixId);
+
+  /// Undo of [removeTagFamilyFix], as [putFixBack].
+  Future<void> putTagFamilyFixBack(TagFamilyFixRow fix) =>
+      _db.tagFamilyFixQueries.insertFix(fix.toCompanion(false));
 
   /// Every Mood and Instrument fix with its id, oldest first.
   Future<List<TagFamilyFixRow>> allTagFamilyFixes() => _db.tagFamilyFixQueries.allFixes();

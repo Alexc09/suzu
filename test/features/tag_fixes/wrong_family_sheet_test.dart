@@ -50,6 +50,7 @@ void main() {
     String? tappedTag,
     Brightness brightness = Brightness.light,
     double textScale = 1,
+    bool isPageClosed = false,
   }) => ProviderScope(
     overrides: [
       databaseProvider.overrideWithValue(db),
@@ -58,7 +59,7 @@ void main() {
       ),
     ],
     child: themedApp(
-      Builder(
+      isPageClosed ? const Scaffold() : Builder(
         builder: (context) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -207,12 +208,20 @@ void main() {
       (LabelFixAction.set, 'acoustic'),
     ]);
 
-    // Song info's Undo: "Back to the AI's guess" with no Undo action (design).
+    // Song info's Undo: "Back to the AI's guess" with its own Undo.
     await tester.tap(find.text('Back to AI'));
     await settle(tester);
     expect(find.text('Back to the AI’s guess'), findsOneWidget);
-    expect(find.text('Undo'), findsNothing);
     expect(await savedFixes(tester), isEmpty);
+    await tester.pumpWidget(app(family: TagFamily.mood, isPageClosed: true));
+    expect(find.text('Back to AI'), findsNothing);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(await savedFixes(tester), [
+      (LabelFixAction.clear, null),
+      (LabelFixAction.set, 'sad'),
+      (LabelFixAction.set, 'acoustic'),
+    ]);
   });
 
   testWidgets('saving no mood says so, and Undo brings the AI\'s back', (tester) async {

@@ -197,7 +197,7 @@ void main() {
         final before = await fixesOf(songId);
         final undo = await actions.backToAiGuess(songId, LabelField.style);
         expect((await labels()).stylesBySongId[songId], {'Pop---K-pop', 'Pop---J-pop'});
-        await undo();
+        await undo!();
         expect(await fixesOf(songId), before);
         expect((await labels()).stylesBySongId[songId], {'Rock---Punk'});
       });
@@ -208,9 +208,58 @@ void main() {
         final undo = await actions.backToAiGuess(instrumentalId, LabelField.vocals);
         expect(await isSung(instrumentalId), isFalse);
         expect((await labels()).languageBySongId[instrumentalId], isNull);
-        await undo();
+        await undo!();
         expect(await isSung(instrumentalId), isTrue);
         expect((await labels()).languageBySongId[instrumentalId], 'ja');
+      });
+
+      test('and its Undo keep the same fixes, their times and their order', () async {
+        Future<void> add(LabelField field, LabelFixAction action, String value) => repository
+            .addFix(UserLabelFix(songId: songId, field: field, action: action, value: value));
+        await add(LabelField.style, LabelFixAction.set, 'Rock---Punk');
+        await add(LabelField.vocals, LabelFixAction.set, VocalsValue.voice);
+        await add(LabelField.style, LabelFixAction.remove, 'Pop---K-pop');
+        final before = await repository.fixesForSong(songId);
+        final undo = await actions.backToAiGuess(songId, LabelField.style);
+        expect(await fixesOf(songId), ['vocals set voice']);
+        await undo!();
+        expect(await repository.fixesForSong(songId), before);
+      });
+
+      test('Undo leaves a field alone that was fixed anew since', () async {
+        await actions.apply(songId, const StyleChoice('Rock---Punk'));
+        final undo = await actions.backToAiGuess(songId, LabelField.style);
+        await actions.apply(songId, const StyleChoice('Electronic---Ambient'));
+        await undo!();
+        expect(await fixesOf(songId), ['style clear null', 'style set Electronic---Ambient']);
+      });
+
+      test('Undo looks at the linked field too', () async {
+        await actions.apply(instrumentalId, const LanguageChoice('ja'));
+        final undo = await actions.backToAiGuess(instrumentalId, LabelField.language);
+        await actions.apply(instrumentalId, const VoiceChoice(hasSinging: true));
+        final fixedAnew = await repository.fixesForSong(instrumentalId);
+        await undo!();
+        expect(await repository.fixesForSong(instrumentalId), fixedAnew);
+      });
+
+      test('Undo works after a new fix of another field', () async {
+        await actions.apply(songId, const StyleChoice('Rock---Punk'));
+        final undo = await actions.backToAiGuess(songId, LabelField.style);
+        await actions.apply(songId, const TempoChoice(120));
+        await undo!();
+        expect(await fixesOf(songId), ['style clear null', 'style set Rock---Punk', 'bpm set 120']);
+      });
+
+      test('a second fast tap has nothing to undo, the first one still has', () async {
+        await actions.apply(songId, const StyleChoice('Rock---Punk'));
+        final undos = await Future.wait([
+          actions.backToAiGuess(songId, LabelField.style),
+          actions.backToAiGuess(songId, LabelField.style),
+        ]);
+        expect(undos.nonNulls, hasLength(1));
+        await undos.nonNulls.single();
+        expect(await fixesOf(songId), ['style clear null', 'style set Rock---Punk']);
       });
 
       test('on Voice still does so after "Has singing" was picked again', () async {

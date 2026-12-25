@@ -256,7 +256,7 @@ void main() {
         expect(await db.labelQueries.fixesForSong(songId), isEmpty);
         expect((await labels()).languageBySongId[songId], isNull);
 
-        await undo();
+        await undo!();
         final restored = await db.labelQueries.fixesForSong(songId);
         expect(
           {for (final f in restored) f.field},

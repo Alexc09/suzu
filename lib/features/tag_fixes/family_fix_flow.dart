@@ -69,7 +69,7 @@ Future<void> _saveInstruments(BuildContext context, int songId, FamilySheetPick 
 }
 
 /// "Undo" on a "Fixed by you" mark of the Mood or Instruments row: the AI's
-/// tags show again, with "Back to the AI’s guess" and no Undo action (design).
+/// tags show again, with "Back to the AI’s guess" and Undo, which brings the fix back.
 Future<void> backToFamilyAiGuess(
   BuildContext context, {
   required int songId,
@@ -77,6 +77,7 @@ Future<void> backToFamilyAiGuess(
 }) async {
   final actions = ProviderScope.containerOf(context, listen: false).read(familyFixActionsProvider);
   final l10n = AppLocalizations.of(context);
-  await actions.backToAiGuess(songId, family);
-  if (context.mounted) showSnackBarOverSheet(context, message: l10n.tagFixBackToAi);
+  final undo = await actions.backToAiGuess(songId, family);
+  if (undo == null || !context.mounted) return;
+  showSnackBarOverSheet(context, message: l10n.tagFixBackToAi, onUndo: undo);
 }
