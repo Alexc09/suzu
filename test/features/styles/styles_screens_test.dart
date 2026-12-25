@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/delete/delete_undo_card.dart';
 import 'package:music_player/core/selection/song_selection.dart';
 import 'package:music_player/core/song_file/song_file_menu.dart';
 import 'package:music_player/core/theme/app_icons.dart';
@@ -505,7 +506,7 @@ void main() {
         tester,
         app(stylesTab, brightness: variant.brightness, textScale: variant.textScale),
       );
-      await tester.pumpAndSettle(); // A waiting bar is still.
+      await pumpMessage(tester); // A waiting bar is still.
       expect(find.text('Paused · waiting for charging'), findsOneWidget);
       expect(
         find.text('3 of 4 songs done. Counts show the songs analysed so far.'),
@@ -520,7 +521,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1)); // The snackbar rises.
       expect(find.text('Analysing now, without waiting for charging'), findsOneWidget);
       // The test page's own Scaffold sits over the snackbar's: press Undo directly.
-      tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed();
+      tester.widget<UndoPill>(find.byType(UndoPill)).onPressed();
       await tester.pump();
       expect(analysis.calls, ['startWithoutCharging', 'waitForCharging']);
     });

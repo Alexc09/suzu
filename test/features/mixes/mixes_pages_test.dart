@@ -246,7 +246,7 @@ void main() {
     expect(button.top, greaterThan(card.bottom - 10), reason: 'under the hidden card');
     await expectAccessibleTapTargets(tester);
     await tester.tap(find.text('Show on Home again'));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     expect(find.textContaining('can show on Home again'), findsOneWidget);
     expect(find.text('Undo'), findsOneWidget);
   });
@@ -488,7 +488,7 @@ void main() {
       await tester.tap(find.byTooltip('More for Glass River'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Play next'));
-      await tester.pumpAndSettle();
+      await pumpMessage(tester);
       expect(host.playNextCalls, [2]);
       expect(find.text('“Glass River” plays next'), findsOneWidget);
       expect(host.undoCount, 0);

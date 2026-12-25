@@ -39,7 +39,7 @@ void main() {
     tester,
   ) async {
     await showMessage(tester);
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     final atRest = drawn(tester);
 
     for (var ms = 0; ms <= 480; ms += 16) {
@@ -49,11 +49,6 @@ void main() {
       expect(undoCount, 1, reason: 'at its place after $ms ms');
       await showMessage(tester);
       await tester.pump(Duration(milliseconds: ms));
-      if (ms == 0) {
-        // Drawn 24 lower for this one frame, just past the button's place.
-        expect(drawn(tester).dy, greaterThan(atRest.dy + 20));
-        continue;
-      }
       await tester.tapAt(drawn(tester));
       expect(undoCount, 1, reason: 'where it is drawn after $ms ms');
     }
@@ -92,7 +87,7 @@ void main() {
       ),
     );
     await tester.longPressAt(const Offset(100, 100));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     await doubleTap(tester, find.text('Undo'));
     expect((undone, pressed), (1, 0));
   });

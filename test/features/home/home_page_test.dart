@@ -369,7 +369,7 @@ void main() {
     await tester.tap(find.byTooltip('More for $_moreLikeTitle'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hide this row'));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     expect(find.text(_moreLikeTitle), findsNothing);
     expect(find.text('Tin Garden'), findsNothing);
     expect(find.text('“$_moreLikeTitle” hidden'), findsOneWidget);
@@ -387,7 +387,7 @@ void main() {
     await tester.tap(find.byTooltip('More for $_calmTitle'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hide this row'));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     final viewModel =
         ProviderScope.containerOf(
               tester.element(find.byType(HomePage)),
@@ -466,7 +466,7 @@ void main() {
       await expectAccessibleTapTargets(tester);
 
       await tester.tap(find.text('Start now'));
-      await tester.pumpAndSettle();
+      await pumpMessage(tester);
       expect(find.text('Analysing now, without waiting for charging'), findsOneWidget);
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
