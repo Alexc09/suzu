@@ -10905,6 +10905,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get genreStage => 'Film, games and stage';
 
   @override
+  String get genreBlues => 'Blues';
+
+  @override
+  String get genreClassical => 'Classical';
+
+  @override
+  String get genreElectronic => 'Electronic';
+
+  @override
+  String get genreJazz => 'Jazz';
+
+  @override
+  String get genreLatin => 'Latin';
+
+  @override
+  String get genreNonMusic => 'Non-Music';
+
+  @override
+  String get genrePop => 'Pop';
+
+  @override
+  String get genreReggae => 'Reggae';
+
+  @override
+  String get genreRock => 'Rock';
+
+  @override
   String mapKindLineStyle(String genre) {
     return 'Part of $genre';
   }

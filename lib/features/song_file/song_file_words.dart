@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:intl/intl.dart';
+
 import '../../core/l10n/app_localizations.dart';
 import '../../platform/song_file_service.dart';
 import 'song_file_name.dart';
@@ -25,12 +27,14 @@ class SongFileWords {
   String size(int bytes) {
     final megabytes = bytes / _megabyte;
     if (megabytes.round() >= _gigabyte / _megabyte) {
-      return _l10n.exportGigabytes((bytes / _gigabyte).toStringAsFixed(1));
+      return _l10n.exportGigabytes(_oneDecimal(bytes / _gigabyte));
     }
     return megabytes >= _wholeMegabytesFrom
         ? _l10n.exportMegabytes(megabytes.round())
-        : _l10n.songFileMegabytes(math.max(_smallestMegabytes, megabytes).toStringAsFixed(1));
+        : _l10n.songFileMegabytes(_oneDecimal(math.max(_smallestMegabytes, megabytes)));
   }
+
+  String _oneDecimal(double value) => NumberFormat('0.0', _l10n.localeName).format(value);
 
   /// "MP3, 320 kbps · 21.4 GB free", without the room when the storage does not say it.
   String sizeNote(SongFilePlan plan) {

@@ -1,5 +1,6 @@
 import '../../core/l10n/app_localizations.dart';
 import '../../core/l10n/genre_name.dart';
+import '../../core/l10n/language_name.dart';
 import '../../data/database/enums.dart';
 import '../../data/logic/labels.dart';
 import 'search_blocks.dart';
@@ -10,7 +11,7 @@ extension SearchBlockWords on AppLocalizations {
   /// "J-pop", "Japanese", "Vocals", "Party", "Piano".
   String searchBlockName(SearchBlockKey key) => switch (key.kind) {
     SearchBlockKind.style => labelDisplayName(LabelKind.style, key.value),
-    SearchBlockKind.language => labelDisplayName(LabelKind.language, key.value),
+    SearchBlockKind.language => languageName(key.value, this),
     SearchBlockKind.voice =>
       key.value == SearchBlockKey.vocalsYes ? searchVocals : searchInstrumental,
     SearchBlockKind.mood => moodName(key.value),

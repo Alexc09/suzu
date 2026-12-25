@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/language_name.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -132,7 +133,9 @@ class SoundMixHeader extends ConsumerWidget {
               children: [
                 for (final guess in guesses)
                   _GuessChip(
-                    label: guess.displayName,
+                    label: guess.kind == LabelKind.language
+                        ? languageName(guess.label, l10n)
+                        : guess.displayName,
                     isLanguage: guess.kind == LabelKind.language,
                   ),
               ],

@@ -7,11 +7,11 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
-import 'package:music_player/data/database/enums.dart' show TagFamily;
 import 'package:music_player/data/logic/listening_table.dart';
-import 'package:music_player/data/logic/mood_instrument_tags.dart' show FamilyLabelCount;
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/play_history_repository.dart';
+import 'package:music_player/data/database/enums.dart';
+import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/features/stats/stats_column_chart.dart';
 import 'package:music_player/features/stats/stats_format.dart';
 import 'package:music_player/features/stats/stats_library.dart';
@@ -91,7 +91,7 @@ const _library = StatsLibrary(
     FamilyLabelCount(TagFamily.mood, 'happy', 301),
     FamilyLabelCount(TagFamily.mood, 'party', 146),
   ],
-  topLanguages: [(name: 'Korean', songCount: 130)],
+  topLanguages: [LabelCount(LabelKind.language, 'ko', 130)],
 );
 
 void main() {

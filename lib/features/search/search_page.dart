@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/language_name.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/double_tap_guard.dart';
@@ -331,10 +332,7 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
     if (!mounted) return;
     showAppSnackBar(
       context,
-      message: l10n.searchHidLanguage(
-        labelDisplayName(LabelKind.language, language.label),
-        language.songCount,
-      ),
+      message: l10n.searchHidLanguage(languageName(language.label, l10n), language.songCount),
       onUndo: undo,
     );
   }

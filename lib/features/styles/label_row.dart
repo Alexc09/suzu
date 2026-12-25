@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/genre_name.dart';
+import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -17,7 +18,8 @@ String labelSongCountText(AppLocalizations l10n, int count, {required bool isAna
 /// "K-pop", "Japanese", or the translated Mood or Instrument name ("Party",
 /// "Piano").
 String labelName(AppLocalizations l10n, LabelKey key) => switch (key.kind) {
-  LabelKind.style || LabelKind.language => labelDisplayName(key.kind, key.label),
+  LabelKind.style => shortStyleName(key.label),
+  LabelKind.language => languageName(key.label, l10n),
   LabelKind.mood => l10n.moodName(key.label),
   LabelKind.instrument => l10n.instrumentTagName(key.label),
 };

@@ -14906,6 +14906,60 @@ abstract class AppLocalizations {
   /// **'Film, games and stage'**
   String get genreStage;
 
+  /// The genre Blues of the song analysis, everywhere in the app. No other genre may have the same name.
+  ///
+  /// In en, this message translates to:
+  /// **'Blues'**
+  String get genreBlues;
+
+  /// The genre Classical of the song analysis, everywhere in the app. No other genre may have the same name.
+  ///
+  /// In en, this message translates to:
+  /// **'Classical'**
+  String get genreClassical;
+
+  /// The genre Electronic of the song analysis, everywhere in the app. No other genre may have the same name.
+  ///
+  /// In en, this message translates to:
+  /// **'Electronic'**
+  String get genreElectronic;
+
+  /// The genre Jazz of the song analysis, everywhere in the app. No other genre may have the same name.
+  ///
+  /// In en, this message translates to:
+  /// **'Jazz'**
+  String get genreJazz;
+
+  /// The genre Latin of the song analysis, everywhere in the app. No other genre may have the same name.
+  ///
+  /// In en, this message translates to:
+  /// **'Latin'**
+  String get genreLatin;
+
+  /// The genre Non-Music of the song analysis, everywhere in the app. No other genre may have the same name.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-Music'**
+  String get genreNonMusic;
+
+  /// The genre Pop of the song analysis, everywhere in the app. No other genre may have the same name.
+  ///
+  /// In en, this message translates to:
+  /// **'Pop'**
+  String get genrePop;
+
+  /// The genre Reggae of the song analysis, everywhere in the app. No other genre may have the same name.
+  ///
+  /// In en, this message translates to:
+  /// **'Reggae'**
+  String get genreReggae;
+
+  /// The genre Rock of the song analysis, everywhere in the app. No other genre may have the same name.
+  ///
+  /// In en, this message translates to:
+  /// **'Rock'**
+  String get genreRock;
+
   /// Music map: under the name of a style's neighbourhood, after its number of songs: the genre of the style.
   ///
   /// In en, this message translates to:

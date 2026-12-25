@@ -5,6 +5,7 @@ import '../../data/logic/song_sort.dart';
 import '../../data/queries/library_song.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/word_in_sentence.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/empty_state.dart';
@@ -180,7 +181,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       context,
       message: sort == SongSortKey.myOrder
           ? l10n.playlistsFilterIsOn
-          : l10n.playlistsSortedBy(sort.label(l10n).toLowerCase()),
+          : l10n.playlistsSortedBy(wordInSentence(l10n, sort.label(l10n))),
       action: (
         label: l10n.playlistsUseMyOrder,
         onPressed: () {

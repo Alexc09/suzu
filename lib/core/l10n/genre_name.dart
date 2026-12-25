@@ -10,6 +10,15 @@ String genreName(AppLocalizations l10n, String genre) => switch (genre) {
   'Funk / Soul' => l10n.genreFunk,
   'Hip Hop' => l10n.genreHipHop,
   'Stage & Screen' => l10n.genreStage,
+  'Blues' => l10n.genreBlues,
+  'Classical' => l10n.genreClassical,
+  'Electronic' => l10n.genreElectronic,
+  'Jazz' => l10n.genreJazz,
+  'Latin' => l10n.genreLatin,
+  'Non-Music' => l10n.genreNonMusic,
+  'Pop' => l10n.genrePop,
+  'Reggae' => l10n.genreReggae,
+  'Rock' => l10n.genreRock,
   _ => genre,
 };
 
