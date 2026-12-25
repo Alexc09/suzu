@@ -38,12 +38,23 @@ String joinSentences(AppLocalizations l10n, Iterable<String> sentences) =>
 /// Spanish "y" is "e" before the sound of "i": "acústicas e instrumentales". English names with a
 /// spoken h or a "hai" ("Hip Hop", "Highlife") and "hie-" keep the "y".
 final RegExp _spanishAndBeforeI = RegExp(
-  r'\by (?=\(?(?:[ií]|h[ií](?![aeo]|p|gh|[- ])))',
+  '${_wordStart}y (?=\\(?(?:[ií]|h[ií](?![aeo]|p|gh|[- ])))',
   caseSensitive: false,
 );
 
-/// [text] with the "and" that fits the word after it.
-String withFittingAnd(AppLocalizations l10n, String text) =>
-    _languageOf(l10n) == 'es' ? text.replaceAll(_spanishAndBeforeI, 'e ') : text;
+/// Spanish "o" is "u" before the sound of "o": "piano u órgano". English names with a spoken h
+/// ("House", "Honky Tonk", "Horrorcore") keep the "o".
+final RegExp _spanishOrBeforeO = RegExp(
+  '${_wordStart}o (?=\\(?(?:[oó]|h[oó](?!use|nky|rrorcore)))',
+  caseSensitive: false,
+);
+
+/// Not inside a word: "\b" sees the start of a word after "í", as in "frío".
+const String _wordStart = r'(?<![\wáéíóúüñ])';
+
+/// [text] with the "and" and the "or" that fit the word after them.
+String withFittingAndOr(AppLocalizations l10n, String text) => _languageOf(l10n) == 'es'
+    ? text.replaceAll(_spanishAndBeforeI, 'e ').replaceAll(_spanishOrBeforeO, 'u ')
+    : text;
 
 String _languageOf(AppLocalizations l10n) => l10n.localeName.split('_').first;

@@ -11,7 +11,7 @@ TextStyle _style(
   double letterSpacing = 0,
 }) => TextStyle(
   fontFamily: family,
-  fontFamilyFallback: AppFonts.cjkFallback,
+  fontFamilyFallback: AppFonts.displayFallback,
   fontSize: size,
   height: lineHeight / size,
   fontWeight: weight,

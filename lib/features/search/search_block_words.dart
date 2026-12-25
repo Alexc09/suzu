@@ -41,7 +41,7 @@ extension SearchBlockWords on AppLocalizations {
     SearchBlockKind.instrument => searchPhraseInstrument(instrumentTagNameLower(key.value)),
   };
 
-  String _join(List<SearchBlock> blocks, List<String> words) => withFittingAnd(
+  String _join(List<SearchBlock> blocks, List<String> words) => withFittingAndOr(
     this,
     joinSearchBlockWords(
       words,

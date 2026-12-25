@@ -5,7 +5,6 @@ import '../../core/l10n/word_in_sentence.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/app_typography.dart';
 import '../../core/widgets/option_rows.dart';
 import '../../shared/song_lists/progression_words.dart';
 import 'export_sources.dart';
@@ -134,7 +133,6 @@ class ExportPreview extends StatelessWidget {
     final more = this.more;
     final code = Theme.of(context).textTheme.bodySmall!.copyWith(
       fontFamily: 'monospace',
-      fontFamilyFallback: AppFonts.cjkFallback,
       fontSize: _codeFontSize,
       height: _codeLineHeight / _codeFontSize,
       fontWeight: FontWeight.w400,

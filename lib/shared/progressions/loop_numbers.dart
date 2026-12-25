@@ -8,14 +8,13 @@ import '../../core/widgets/chord_sign_text.dart';
 abstract final class ProgressionText {
   static const TextStyle _display = TextStyle(
     fontFamily: AppFonts.display,
-    fontFamilyFallback: AppFonts.cjkFallback,
+    fontFamilyFallback: AppFonts.displayFallback,
     fontFeatures: AppFonts.tabularFigures,
     fontWeight: AppFontWeights.semiBoldPlus,
     letterSpacing: 0,
   );
   static const TextStyle _body = TextStyle(
     fontFamily: AppFonts.body,
-    fontFamilyFallback: AppFonts.cjkFallback,
     letterSpacing: 0,
   );
 
