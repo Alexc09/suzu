@@ -41,7 +41,6 @@ import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/platform/fake_analysis_job_service.dart';
 import 'package:music_player/platform/fake_chord_service.dart';
 import 'package:music_player/platform/fake_contrast_service.dart';
-import 'package:music_player/platform/fake_frame_rate_service.dart';
 import 'package:music_player/platform/fake_library_chords_service.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
@@ -102,8 +101,6 @@ class _App {
 
   final FakeTimeToActService timeToAct = FakeTimeToActService();
 
-  final FakeFrameRateService frameRate = FakeFrameRateService();
-
   Future<void> pump(WidgetTester tester) async {
     usePhoneWindow(tester);
     addTearDown(() async {
@@ -123,7 +120,6 @@ class _App {
           systemServiceProvider.overrideWithValue(FakeSystemService()),
           contrastServiceProvider.overrideWithValue(contrast),
           timeToActServiceProvider.overrideWithValue(timeToAct),
-          frameRateServiceProvider.overrideWithValue(frameRate),
           carServiceProvider.overrideWithValue(car),
           chordServiceProvider.overrideWithValue(chords),
           songTrashServiceProvider.overrideWithValue(FakeSongTrashService()),
@@ -179,27 +175,6 @@ void main() {
     app.contrast.turn(isOn: true);
     await app.settle(tester);
     expect(isSolid(), isTrue);
-  });
-
-  testWidgets('a page in a tab and a page over the shell slide at the high rate', (tester) async {
-    final app = _App(isOnboardingFinished: true);
-    await app.pump(tester);
-    for (final navigator in [
-      tester.state<NavigatorState>(find.byType(Navigator).first),
-      tester.state<NavigatorState>(
-        find.descendant(of: _shell, matching: find.byType(Navigator)).first,
-      ),
-    ]) {
-      navigator.push(MaterialPageRoute<void>(builder: (context) => const SizedBox.expand()));
-      await tester.pump();
-      expect(app.frameRate.isHighRateWished, isTrue);
-      await app.settle(tester);
-      expect(app.frameRate.isHighRateWished, isFalse);
-      navigator.pop();
-      expect(app.frameRate.isHighRateWished, isTrue);
-      await app.settle(tester);
-      expect(app.frameRate.isHighRateWished, isFalse);
-    }
   });
 
   testWidgets('"Time to take action" makes every Undo stay longer, read again when the app comes '

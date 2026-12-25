@@ -10,7 +10,6 @@ import 'chord_service.dart';
 import 'contrast_service.dart';
 import 'effects_service.dart';
 import 'file_picker_service.dart';
-import 'frame_rate_service.dart';
 import 'library_chords_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
@@ -20,7 +19,6 @@ import 'pigeon_car_service.dart';
 import 'pigeon_chord_service.dart';
 import 'pigeon_contrast_service.dart';
 import 'pigeon_effects_service.dart';
-import 'pigeon_frame_rate_service.dart';
 import 'pigeon_library_chords_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
@@ -115,9 +113,6 @@ final highContrastTextProvider = StreamProvider<bool>(
 
 /// Android's "Time to take action". Tests override it with a `FakeTimeToActService`.
 final timeToActServiceProvider = Provider<TimeToActService>((ref) => PigeonTimeToActService());
-
-/// The display's rate. Tests override it with a `FakeFrameRateService`.
-final frameRateServiceProvider = Provider<FrameRateService>((ref) => PigeonFrameRateService());
 
 /// Reads and safely changes the tags inside song files. Tests override it with a
 /// `FakeTagEditorService`.
