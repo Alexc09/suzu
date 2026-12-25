@@ -6,6 +6,7 @@ import '../../../core/format/duration_format.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/genre_name.dart';
 import '../../../core/l10n/language_name.dart';
+import '../../../core/l10n/word_in_sentence.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/chords_icon.dart';
 import '../../../data/chords/known_progressions.dart';
@@ -101,11 +102,13 @@ class SmartWording {
   };
 
   /// A value inside a rule: mood, energy and instrument words are lower case ("Mood is
-  /// relaxed"); Vocals and Favourite say yes or no; Rating "any" or "none".
+  /// relaxed"); Vocals and Favourite say yes or no; Rating "any" or "none"; a
+  /// language's name is small where the app's language writes it so.
   String ruleValue(SmartField field, String value) => switch (field) {
     SmartField.mood => l10n.moodNameLower(value),
     SmartField.energy => l10n.smartEnergyValueLower(value),
     SmartField.instrument => l10n.instrumentTagNameLower(value),
+    SmartField.language => languageNameInSentence(value, l10n),
     SmartField.vocals || SmartField.liked => value == SmartYesNo.yes ? l10n.smartYes : l10n.smartNo,
     SmartField.rating => l10n.smartRatingRuleValue(value),
     _ => valueLabel(field, value),

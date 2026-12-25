@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/word_in_sentence.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -15,10 +16,10 @@ import 'export_sources.dart';
 /// there are no songs.
 String exportEmptyText(AppLocalizations l10n, Object? loadError) => switch (loadError) {
   null => l10n.exportNothing,
-  ExportLacksProgressions(:final songCount) => [
+  ExportLacksProgressions(:final songCount) => joinSentences(l10n, [
     l10n.exportLoadFailed,
     ?progressionsWaitMessage(l10n, songCount, hasFailed: true),
-  ].join(' '),
+  ]),
   _ => l10n.exportLoadFailed,
 };
 

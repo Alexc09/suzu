@@ -3860,7 +3860,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String searchSentenceWithText(String sentence, String text) {
-    return '$sentence – passend zu „$text“';
+    return '$sentence, passend zu „$text“';
   }
 
   @override

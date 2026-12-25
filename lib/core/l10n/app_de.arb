@@ -836,7 +836,7 @@
   "searchWordsEitherThenAll": "{either} und {rest}",
   "searchSentenceThatAre": "Songs, die {words} sind",
   "searchSentence": "Songs {words}",
-  "searchSentenceWithText": "{sentence} – passend zu „{text}“",
+  "searchSentenceWithText": "{sentence}, passend zu „{text}“",
   "searchSentenceCount": "· {count, plural, =1{1 Song} other{{count} Songs}}",
   "searchPlayingFromText": "Suche „{text}“",
   "searchPlayingFromBlocks": "Suche: {blocks}",

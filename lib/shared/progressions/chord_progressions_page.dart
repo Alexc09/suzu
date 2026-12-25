@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/word_in_sentence.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -150,7 +151,7 @@ class _IntroCard extends StatelessWidget {
           Icon(AppIcons.info, size: _iconSize, color: colors.onSecondaryContainer),
           Expanded(
             child: Text(
-              [
+              joinSentences(l10n, [
                 if (songCount == 0)
                   l10n.progressionsPageNoChords
                 else if (songCount != null)
@@ -159,7 +160,7 @@ class _IntroCard extends StatelessWidget {
                 if (detectedCount case final detected? when (songCount ?? 0) > 0)
                   l10n.progressionsPageDetected(detected),
                 ?progressionsWaitMessage(l10n, waitingCount, hasFailed: hasFailed),
-              ].join(' '),
+              ]),
               style: AppChordsText.progressionChords.copyWith(color: colors.onSecondaryContainer),
             ),
           ),
