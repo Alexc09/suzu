@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/language_name.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -214,6 +215,10 @@ class _CountChips extends StatelessWidget {
   final void Function(LabelKind kind, String label) onTap;
   final void Function(LabelCount label)? onLongPress;
 
+  static String _nameOf(AppLocalizations l10n, LabelCount label) => label.kind == LabelKind.language
+      ? languageName(label.label, l10n)
+      : labelDisplayName(label.kind, label.label);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -231,12 +236,9 @@ class _CountChips extends StatelessWidget {
         children: [
           for (final label in labels)
             SearchCountChip(
-              label: labelDisplayName(label.kind, label.label),
+              label: _nameOf(l10n, label),
               count: label.songCount,
-              semanticsLabel: l10n.searchChipLabel(
-                labelDisplayName(label.kind, label.label),
-                label.songCount,
-              ),
+              semanticsLabel: l10n.searchChipLabel(_nameOf(l10n, label), label.songCount),
               onTap: () => onTap(label.kind, label.label),
               onLongPress: longPress == null ? null : () => longPress(label),
             ),

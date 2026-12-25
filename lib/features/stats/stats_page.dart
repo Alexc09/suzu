@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/language_name.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -82,7 +83,10 @@ class StatsPage extends ConsumerWidget {
             SliverToBoxAdapter(
               child: LabelCountsCard(
                 title: l10n.statsTopLanguages,
-                counts: library.topLanguages,
+                counts: [
+                  for (final count in library.topLanguages)
+                    (name: languageName(count.label, l10n), songCount: count.songCount),
+                ],
                 library: library,
               ),
             ),

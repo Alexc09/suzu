@@ -1,4 +1,5 @@
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/language_name.dart';
 import '../../core/widgets/mix_card.dart' as card;
 import 'mixes_view_model.dart';
 
@@ -41,7 +42,8 @@ extension MixWording on MixView {
         .take(shownStyles)
         .map((g) => g.displayName)
         .join(l10n.mixesStylesSeparator);
-    final language = languageGuesses.firstOrNull?.displayName;
+    final languageGuess = languageGuesses.firstOrNull;
+    final language = languageGuess == null ? null : languageName(languageGuess.label, l10n);
     if (styles.isEmpty && language == null) return null;
     if (language == null) return l10n.mixesGuessStyles(styles);
     if (styles.isEmpty) return l10n.mixesGuessLanguage(language);

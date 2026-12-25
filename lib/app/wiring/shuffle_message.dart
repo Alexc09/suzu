@@ -1,4 +1,5 @@
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/word_in_sentence.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/shuffle/similarity_check.dart';
@@ -37,7 +38,10 @@ String shuffleMessage(
           ListSource.recentlyPlayed => l10n.shuffleSnackFromRecent(count),
           ListSource.mostPlayed => l10n.shuffleSnackFromMostPlayed(count),
           ListSource.mood => l10n.shuffleSnackFromMood(count, name),
-          ListSource.instrument => l10n.shuffleSnackFromInstrument(count, name.toLowerCase()),
+          ListSource.instrument => l10n.shuffleSnackFromInstrument(
+            count,
+            wordInSentence(l10n, name),
+          ),
           ListSource.progression => l10n.shuffleSnackFromProgression(count, name),
           // Library › Songs with a filter on.
           ListSource.library => l10n.shuffleSnackFromLibrary(count),

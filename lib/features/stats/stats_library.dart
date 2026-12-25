@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/settings/ai_enabled.dart';
 import '../../data/analysis/analysis_running.dart';
-import '../../data/database/enums.dart' show LabelKind;
-import '../../data/logic/labels.dart' show LabelCount, labelDisplayName;
+import '../../data/logic/labels.dart' show LabelCount, shortStyleName;
 import '../../data/logic/mood_instrument_tags.dart' show FamilyLabelCount;
 import '../../data/providers.dart';
 
@@ -42,7 +41,7 @@ class StatsLibrary {
 
   /// Most songs first.
   final List<StatsLabelCount> topStyles;
-  final List<StatsLabelCount> topLanguages;
+  final List<LabelCount> topLanguages;
 
   /// More songs may get tags: the AI cards say "So far".
   bool get isSoFar => !isAnalysisDone && analysedCount < songCount;
@@ -51,11 +50,6 @@ class StatsLibrary {
 /// How many styles and languages the cards list (design: top 5 styles, top 4 languages).
 const int statsTopStyleCount = 5;
 const int statsTopLanguageCount = 4;
-
-List<StatsLabelCount> _top(List<LabelCount> counts, LabelKind kind, int shown) => [
-  for (final count in counts.take(shown))
-    (name: labelDisplayName(kind, count.label), songCount: count.songCount),
-];
 
 /// Reloads when songs change (a scan, Delete from phone) and, with the AI features on, when their
 /// tags do (new ones, or a fix made in the player above this page).
@@ -85,7 +79,10 @@ final statsLibraryProvider = FutureProvider.autoDispose<StatsLibrary>((ref) asyn
     vocalsCount: vocals,
     instrumentalCount: facts.factsBySongId.length - vocals,
     moods: facts.labels.families.moodCounts,
-    topStyles: _top(facts.labels.styleCounts, LabelKind.style, statsTopStyleCount),
-    topLanguages: _top(facts.labels.languageCounts, LabelKind.language, statsTopLanguageCount),
+    topStyles: [
+      for (final count in facts.labels.styleCounts.take(statsTopStyleCount))
+        (name: shortStyleName(count.label), songCount: count.songCount),
+    ],
+    topLanguages: facts.labels.languageCounts.take(statsTopLanguageCount).toList(),
   );
 });
