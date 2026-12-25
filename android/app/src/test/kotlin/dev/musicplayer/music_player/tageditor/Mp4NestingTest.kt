@@ -1,20 +1,15 @@
 package dev.musicplayer.music_player.tageditor
 
-import android.os.ParcelFileDescriptor
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /** Made-up MP4 boxes. */
-@RunWith(RobolectricTestRunner::class)
 class Mp4NestingTest {
     @get:Rule
     val temp = TemporaryFolder()
@@ -51,15 +46,6 @@ class Mp4NestingTest {
     fun `files of another type and broken ones end the walk`() {
         for (bytes in listOf(ByteArray(0), "ID3".toByteArray(), "fLaC".toByteArray() + ByteArray(100), ByteArray(50) { -1 }, start.copyOf(5))) {
             assertTrue(isSafe(bytes))
-        }
-    }
-
-    @Test
-    fun `the place that the song is read from stays`() {
-        val file = temp.newFile().apply { writeBytes(start + sound) }
-        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { song ->
-            assertTrue(Mp4Nesting.isSafe(song))
-            assertEquals(start.size + sound.size, ParcelFileDescriptor.AutoCloseInputStream(song).readBytes().size)
         }
     }
 

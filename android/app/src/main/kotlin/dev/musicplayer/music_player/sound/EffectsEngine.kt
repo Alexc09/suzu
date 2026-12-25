@@ -168,21 +168,39 @@ interface EffectsEngine {
 class NativeEffects : EffectsEngine {
     private val handle = create()
 
-    override fun start(sampleRateHz: Int, isFresh: Boolean) = start(handle, sampleRateHz, isFresh)
+    /**
+     * Held by the audio thread while it is in the engine, and by [release]: an audio thread that hung while the player
+     * was let go must not go on in freed memory. [prepare] needs none: it is on [release]'s thread, and may take long.
+     */
+    private val inUse = Any()
+    private var isReleased = false
+
+    override fun start(sampleRateHz: Int, isFresh: Boolean) = whileKept { start(handle, sampleRateHz, isFresh) }
 
     override fun setTargets(targets: EffectTargets) = with(targets) {
-        setTargets(
-            handle, vocals, width, lofi, chorus, flanger, delay, reverb, roomNumber(room), beatSeconds, level, settings.values,
-            compressor, eightD, filter, phaser,
-        )
+        whileKept {
+            setTargets(
+                handle, vocals, width, lofi, chorus, flanger, delay, reverb, roomNumber(room), beatSeconds, level, settings.values,
+                compressor, eightD, filter, phaser,
+            )
+        }
     }
 
-    override fun process(sound: ByteBuffer, frames: Int, channels: Int): Boolean = process(handle, sound, frames, channels)
+    override fun process(sound: ByteBuffer, frames: Int, channels: Int): Boolean {
+        var isChanged = false
+        whileKept { isChanged = process(handle, sound, frames, channels) }
+        return isChanged
+    }
+
+    private inline fun whileKept(use: () -> Unit) = synchronized(inUse) { if (!isReleased) use() }
 
     override fun prepare(sampleRateHz: Int, targets: EffectTargets): Boolean =
         prepare(handle, sampleRateHz, targets.isAnyOn, if (targets.reverb > 0) roomNumber(targets.room) else NO_ROOM, targets.settings.values)
 
-    override fun release() = destroy(handle)
+    override fun release() = synchronized(inUse) {
+        if (!isReleased) destroy(handle)
+        isReleased = true
+    }
 
     /** The room's place in kRooms (effect_stages.h). */
     private fun roomNumber(room: ReverbRoom) = when (room) {

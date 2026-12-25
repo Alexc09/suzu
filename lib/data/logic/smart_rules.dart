@@ -415,13 +415,17 @@ List<Map<String, Object?>> smartRulesToJson(Iterable<SmartRule> rules) => [
   for (final rule in rules) smartRuleToJson(rule),
 ];
 
+/// Most rules read for one playlist. Each is tried on every song, and a backup from somebody else could hold
+/// hundreds of thousands.
+const int maxSmartRules = 1000;
+
 /// Reads a JSON list of rules, dropping the ones this app can't use. Old Sound rules become Mood
 /// and Style rules with the same meaning.
 List<SmartRule> smartRulesFromJson(Object? json) {
   if (json is! List) return const [];
   final rules = <SmartRule>[];
   final fromSound = <SmartRule>[];
-  for (final entry in json) {
+  for (final entry in json.take(maxSmartRules)) {
     if (entry is Map && entry['field'] == oldSoundKindName) {
       fromSound.addAll(_rulesOfOldSoundRule(entry));
     } else if (smartRuleFromJson(entry) case final rule?) {

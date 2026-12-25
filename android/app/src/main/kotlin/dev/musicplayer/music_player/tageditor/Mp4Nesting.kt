@@ -1,14 +1,10 @@
 package dev.musicplayer.music_player.tageditor
 
-import android.os.ParcelFileDescriptor
-import java.io.FileInputStream
-import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 
 /**
- * Whether TagLib can open a file without ending the app. It goes into an MP4's boxes by calling itself, with no limit
- * until TagLib 2.3, so a small file of thousands of boxes inside each other fills its stack.
+ * Part of [SafeForTagLib]: refuses an MP4 of very many boxes inside each other.
  *
  * This walks the boxes the way TagLib does (mp4atom.cpp): only the end of the file limits a box, not the box around it.
  * A file of another type ends the walk at its first bytes.
@@ -28,14 +24,6 @@ object Mp4Nesting {
 
     /** The first boxes of a `meta` without version and flags. */
     private val FIRST_IN_PLAIN_META = setOf("hdlr", "ilst", "mhdr", "ctry", "lang")
-
-    /** Leaves the place that [song] is read from as it is. False also when it can't be read. */
-    fun isSafe(song: ParcelFileDescriptor): Boolean = try {
-        // Not closed: that would close [song].
-        isSafe(FileInputStream(song.fileDescriptor).channel)
-    } catch (e: IOException) {
-        false
-    }
 
     fun isSafe(file: FileChannel): Boolean = Walk(file).isSafe()
 

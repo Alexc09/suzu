@@ -656,6 +656,11 @@ void main() {
       ]);
     });
 
+    test('a made-up list of endless rules is cut off', () {
+      final endless = List.filled(100000, {'field': 'bpm', 'op': 'below', 'number': 90});
+      expect(smartRulesFromJson(endless), hasLength(maxSmartRules));
+    });
+
     test('"All of these" is stored only where it says something', () {
       const all = SmartRule(
         field: SmartField.mood,
