@@ -19,9 +19,6 @@ import '../../../data/backup/backup_service.dart';
 import 'backup_widgets.dart';
 import 'backup_wording.dart';
 
-/// No limit on the lines of a sheet's subtitle.
-const int _allLines = 99;
-
 /// Design `.im-missing .srow`.
 const double _missingSongRowHeight = 56;
 
@@ -77,7 +74,6 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
           backupWhen(context, widget.madeAt, widget.clock.now()),
           widget.fileName,
         ),
-        subtitleMaxLines: _allLines,
         footer: SheetActions(
           gap: AppSpacing.md,
           children: [
@@ -201,7 +197,6 @@ class RestoreWrongFileSheet extends StatelessWidget {
       title: title,
       subtitle: body,
       // Design `.stg-full`: the file's name shows whole.
-      subtitleMaxLines: _allLines,
       footer: SheetActions(
         gap: AppSpacing.md,
         children: [
@@ -304,7 +299,6 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
         backupWhen(context, widget.madeAt, widget.clock.now(), isInSentence: true),
         widget.fileName,
       ),
-      subtitleMaxLines: _allLines,
       footer: SheetActions(
         gap: AppSpacing.md,
         children: [

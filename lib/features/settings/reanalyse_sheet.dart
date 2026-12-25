@@ -74,9 +74,6 @@ Future<void> confirmReanalyse(BuildContext context, WidgetRef ref) async {
 class ReanalyseSheet extends ConsumerWidget {
   const ReanalyseSheet({super.key});
 
-  /// The subtitle is never cut: 3 lines in English at 360 wide, more in other languages.
-  static const int _subtitleMaxLines = 6;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -91,7 +88,6 @@ class ReanalyseSheet extends ConsumerWidget {
     return BottomSheetFrame(
       title: l10n.settingsReanalyseTitle,
       subtitle: counts == null || hasNoSongs ? null : l10n.settingsReanalyseBody(counts.songCount),
-      subtitleMaxLines: _subtitleMaxLines,
       footer: SheetActions(
         gap: AppSpacing.md,
         children: [

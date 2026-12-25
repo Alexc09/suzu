@@ -14,9 +14,6 @@ import 'trim_selection.dart';
 import 'trim_text.dart';
 import 'trim_view_model.dart';
 
-/// Long messages are never cut off (`.tr-full`).
-const int _allLines = 20;
-
 /// The sheets' buttons (`.tr-actions`): equally wide, one under the other with large text.
 class _SheetButtons extends StatelessWidget {
   const _SheetButtons({required this.children});
@@ -62,7 +59,6 @@ class TrimConfirmSheet extends ConsumerWidget {
       child: BottomSheetFrame(
         title: l10n.trimSongConfirmTitle(song.title, lengthOf(selection.keptMs)),
         subtitle: l10n.trimSongConfirmBody,
-        subtitleMaxLines: _allLines,
         footer: _SheetButtons(
           children: [
             TrimButton(
@@ -203,7 +199,6 @@ class TrimFailedSheet extends StatelessWidget {
         TrimProblem.androidTooOld => l10n.trimSongAndroidTooOld,
         _ => l10n.trimSongFileUnchanged,
       },
-      subtitleMaxLines: _allLines,
       footer: _SheetButtons(
         children: [
           TrimButton(

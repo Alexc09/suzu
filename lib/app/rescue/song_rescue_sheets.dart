@@ -8,9 +8,6 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/sheet_lock.dart';
 import '../../platform/song_rescue_service.dart';
 
-/// No limit on the lines of a sheet's text.
-const int _allLines = 99;
-
 /// "The app closed while it was saving “Title”": Not now and Put the song back. Closes with the
 /// result of [onPutBack], or null after Not now. A no to Android's question leaves it open.
 class SongRescueSheet extends StatefulWidget {
@@ -45,7 +42,6 @@ class _SongRescueSheetState extends State<SongRescueSheet> {
       child: BottomSheetFrame(
         title: l10n.songRescueTitle(widget.title),
         subtitle: l10n.songRescueBody,
-        subtitleMaxLines: _allLines,
         footer: SheetActions(
           gap: AppSpacing.md,
           children: [
@@ -87,7 +83,6 @@ class SongRescueFailedSheet extends StatelessWidget {
         path == null ? l10n.songRescueCopyKept : l10n.songRescueCopyAt(path),
         if (otherFilePath != null) l10n.songRescueOtherFileAt(otherFilePath),
       ].join('\n\n'),
-      subtitleMaxLines: _allLines,
       footer: SheetActions(
         children: [
           PillButton(label: l10n.songRescueOk, onPressed: () => Navigator.of(context).pop()),

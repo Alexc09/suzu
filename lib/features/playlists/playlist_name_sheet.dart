@@ -165,7 +165,7 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> with OneA
                   borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
                 ),
                 errorText: errorText,
-                errorMaxLines: 3,
+                errorMaxLines: _errorMaxLines,
               ),
             ),
           ),

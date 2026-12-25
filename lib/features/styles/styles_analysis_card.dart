@@ -5,6 +5,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/analysis_indicator.dart';
+import '../../core/widgets/whole_words.dart';
 import '../../data/analysis/analysis_running.dart';
 
 /// The Styles tab's and label pages' analysis card (design item 9, prototype
@@ -44,6 +45,18 @@ class StylesAnalysisCard extends ConsumerWidget {
     }
     final isWaiting = state == AnalysisIndicatorState.waitingForCharging;
     final controls = ref.read(analysisControlsProvider);
+    final texts = _Texts(
+      title: analysisHeadline(l10n, state, analysedCount: done, songCount: total),
+      timeLeft: isWaiting ? null : analysisTimeLeft(l10n, progress.minutesLeft),
+      text: isWaiting ? l10n.stylesAnalysisPausedText(done, total) : l10n.stylesAnalysingText,
+    );
+    final startNow = isWaiting
+        ? AnalysisStartNowButton(
+            onStartNow: controls.startWithoutCharging,
+            onUndo: controls.waitForCharging,
+          )
+        : null;
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1;
     return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -56,24 +69,16 @@ class StylesAnalysisCard extends ConsumerWidget {
                 child: AnalysisStatusIcon(state: state),
               ),
               const SizedBox(width: _iconGap),
-              Expanded(
-                child: _Texts(
-                  title: analysisHeadline(l10n, state, analysedCount: done, songCount: total),
-                  timeLeft: isWaiting ? null : analysisTimeLeft(l10n, progress.minutesLeft),
-                  text: isWaiting
-                      ? l10n.stylesAnalysisPausedText(done, total)
-                      : l10n.stylesAnalysingText,
-                ),
-              ),
-              if (isWaiting) ...[
+              Expanded(child: texts),
+              if (startNow != null && !isLargeText) ...[
                 const SizedBox(width: AppSpacing.sm),
-                AnalysisStartNowButton(
-                  onStartNow: controls.startWithoutCharging,
-                  onUndo: controls.waitForCharging,
-                ),
+                startNow,
               ],
             ],
           ),
+          // Large text needs the whole line.
+          if (startNow != null && isLargeText)
+            Align(alignment: AlignmentDirectional.centerEnd, child: startNow),
           Padding(
             padding: const EdgeInsetsDirectional.only(start: _iconSize + _iconGap, top: _barTop),
             child: AnalysisProgressBar(state: state, analysedCount: done, songCount: total),
@@ -123,7 +128,7 @@ class _Texts extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: textTheme.labelLarge),
+        WholeWords(child: Text(title, style: textTheme.labelLarge)),
         if (timeLeft case final timeLeft?)
           Padding(
             padding: const EdgeInsets.only(bottom: _timeLeftGap),
@@ -132,7 +137,12 @@ class _Texts extends StatelessWidget {
               style: textTheme.bodySmall?.copyWith(color: context.colors.onSurface),
             ),
           ),
-        Text(text, style: textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+        WholeWords(
+          child: Text(
+            text,
+            style: textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+          ),
+        ),
       ],
     );
   }

@@ -46,7 +46,6 @@ class _FixSimilarSheetState extends ConsumerState<FixSimilarSheet> {
     return BottomSheetFrame(
       title: l10n.tagFixSimilarTitle,
       subtitle: _intro(l10n, request, songIds.length),
-      subtitleMaxLines: 4,
       isSubtitleProminent: true,
       // Design `.sheet-actions.sty-simact`: two equal halves, 8 apart.
       footer: SheetActions(

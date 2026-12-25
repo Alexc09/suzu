@@ -20,9 +20,6 @@ import 'tag_save_service.dart';
 // The tag editor's sheets (design `openConfirm`, `openDiscard`, `resultHTML`), plus the
 // backup-folder sheet.
 
-/// No limit on the lines of a sheet's subtitle.
-const int _allLines = 99;
-
 /// The backup note in a sheet (`.te-safe.in-sheet`): margin 12 16 8.
 const EdgeInsets _sheetNoteMargin = EdgeInsets.fromLTRB(
   AppSpacing.listSide,
@@ -237,7 +234,6 @@ class TagBackupFolderSheet extends StatelessWidget {
     return BottomSheetFrame(
       title: isFolderUnavailable ? l10n.tagEditorFolderFailedTitle : l10n.tagEditorNoFolderTitle,
       subtitle: isFolderUnavailable ? l10n.tagEditorFolderFailedBody : l10n.tagEditorNoFolderBody,
-      subtitleMaxLines: _allLines,
       footer: SheetActions(
         gap: AppSpacing.md,
         children: [
@@ -278,7 +274,6 @@ class TagResultSheet extends StatelessWidget {
       subtitle: savedCount > 0
           ? l10n.tagEditorResultSummary(failedCount)
           : l10n.tagEditorNothingChangedBody(outcome.total),
-      subtitleMaxLines: _allLines,
       footer: SheetActions(
         gap: AppSpacing.md,
         children: [
