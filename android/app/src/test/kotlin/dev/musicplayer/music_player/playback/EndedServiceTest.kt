@@ -42,7 +42,7 @@ import org.robolectric.util.ReflectionHelpers
  * no listener of it, and none of its timers, alarms and threads goes on.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(shadows = [OpenFileSizes::class])
+@Config(shadows = [OpenFileSizes::class, ClockedAudioTrack::class])
 class EndedServiceTest {
     @get:Rule
     val temp = TemporaryFolder()

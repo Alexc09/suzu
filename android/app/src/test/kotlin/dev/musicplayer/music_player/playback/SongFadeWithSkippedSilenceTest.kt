@@ -99,7 +99,8 @@ class SongFadeWithSkippedSilenceTest {
             for (offset in listOf(-2.0, -1.0, -0.5, -0.1, 0.1, 0.5, 1.0, 2.0)) {
                 assertEquals("speed $speed, fade $fadeMs, $offset s", off.at(change + offset), on.at(change + offset), 0.05f)
             }
-            assertTrue("${on.at(change - 0.02)}", on.at(change - 0.02) < 0.08f)
+            // The look (0.02 s), the block and the last frame that set the volume (16 ms): 46 ms, at 2x 92 ms of a fade of 1 s.
+            assertTrue("${on.at(change - 0.02)}", on.at(change - 0.02) < 0.1f)
         }
     }
 
