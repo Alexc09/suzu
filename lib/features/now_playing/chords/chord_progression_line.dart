@@ -6,6 +6,8 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/chord_sign.dart';
+import '../../../core/widgets/chord_sign_text.dart';
 import '../../../core/widgets/focus_only_overlay.dart';
 import '../../../core/widgets/min_touch_target.dart';
 import '../../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
@@ -89,18 +91,31 @@ class _LineButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: _arrowGap,
               children: [
-                Text(
-                  text,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurface),
-                ),
+                _words(context, colors.onSurface),
                 Icon(AppIcons.expandMore, size: _arrowSize, color: colors.onSurfaceVariant),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// [text], with a ♭ or ♯ in it drawn.
+  Widget _words(BuildContext context, Color color) {
+    final style = Theme.of(context).textTheme.bodySmall!.copyWith(color: color);
+    if (!ChordSign.partsOf(text).any((part) => ChordSign.of(part) != null)) {
+      return Text(text, maxLines: 1, softWrap: false, style: style);
+    }
+    final size = MediaQuery.textScalerOf(context).scale(style.fontSize!);
+    return Text.rich(
+      TextSpan(
+        children: chordTextSpans(text, size: size, color: color),
+      ),
+      maxLines: 1,
+      softWrap: false,
+      style: style.copyWith(fontSize: size),
+      textScaler: TextScaler.noScaling,
     );
   }
 }

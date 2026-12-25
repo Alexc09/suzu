@@ -10051,7 +10051,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String chordProgressionOtherKey(String key) {
-    return 'Les accords collent mieux à cette tonalité qu’à celle du morceau ($key).';
+    return 'Les accords correspondent mieux à cette tonalité qu’à celle du morceau ($key).';
   }
 
   @override

@@ -35,12 +35,17 @@ class _FirstChordPlays extends PlayingChordStart {
   Duration? build() => Duration.zero;
 }
 
+/// A ♭ or ♯ in the line is a drawing.
+const _sign = '\uFFFC';
+
 /// The text between the two times; null when there is none.
 String? _shownLine(WidgetTester tester) {
   final text = find
       .descendant(of: find.byType(ChordProgressionLine), matching: find.byType(Text))
       .hitTestable();
-  return tester.any(text) ? tester.widget<Text>(text).data : null;
+  if (!tester.any(text)) return null;
+  final shown = tester.widget<Text>(text);
+  return shown.data ?? shown.textSpan!.toPlainText();
 }
 
 const _line = '1-6-2-5 · Turnaround';
@@ -197,7 +202,7 @@ void main() {
         .read(chordsSettingsProvider.notifier)
         .change((settings) => settings.withCapo(2));
     await kit.settle();
-    expect(_shownLine(tester), '2-5-1-6 · Turnaround (in B♭ major)');
+    expect(_shownLine(tester), '2-5-1-6 · Turnaround (in B$_sign major)');
     expect(find.bySemanticsLabel(RegExp(r'Turnaround \(in B flat major\)$')), findsOneWidget);
     await _openSheet(tester, kit);
     expect(
@@ -225,7 +230,12 @@ void main() {
       await kit.open(chords: aFifthOff(up: 8), textScale: textScale);
       expect(
         _shownLine(tester),
-        anyOf('2-5-1-6 · Turnaround (in D♭ major)', '2-5-1-6 (in D♭ major)', '2-5-1-6', isNull),
+        anyOf(
+          '2-5-1-6 · Turnaround (in D$_sign major)',
+          '2-5-1-6 (in D$_sign major)',
+          '2-5-1-6',
+          isNull,
+        ),
       );
       await _openSheet(tester, kit);
       expect(find.bySemanticsLabel(RegExp(r'\(in D flat major\)')), findsWidgets);
@@ -497,7 +507,7 @@ void main() {
           for (var i = 0; i < 12; i++) ...[(5, '', 4), (3, '', 4), (10, '', 4)],
         ], keyPitchClass: key),
       );
-      expect(_shownLine(tester), key == 5 ? startsWith('1-♭7-4') : isNull);
+      expect(_shownLine(tester), key == 5 ? startsWith('1-${_sign}7-4') : isNull);
       final place = tester.getRect(find.byType(ChordsPane));
       await kit.close();
       return place;
