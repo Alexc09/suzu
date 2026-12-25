@@ -14,8 +14,6 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -57,10 +55,8 @@ import dev.musicplayer.music_player.sound.SongLoudnessLookup
 import dev.musicplayer.music_player.sound.SongLoudnessStore
 import dev.musicplayer.music_player.sound.SongLoudnessTracker
 import dev.musicplayer.music_player.sound.SongTempoStore
-import dev.musicplayer.music_player.sound.PlaybackUnfrozenException
 import dev.musicplayer.music_player.sound.SoundAudioProcessor
 import dev.musicplayer.music_player.sound.SoundEngine
-import dev.musicplayer.music_player.sound.FalseFloatException
 import dev.musicplayer.music_player.sound.SoundRenderersFactory
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -96,9 +92,7 @@ class PlaybackService : MediaLibraryService() {
     private var songLeveller: PlayingSongLeveller? = null
     private var playbackExtras: PlaybackExtras? = null
     private var fileHold: PlayingFileHold? = null
-    private val failedSongRule = FailedSongRule(SystemClock::elapsedRealtime)
-    private var fileStamps: SongFileStamps? = null
-    private var placeInNewFile: PlaceInNewFile? = null
+    private lateinit var failureListener: PlaybackErrors
     private var watchdog: PlaybackWatchdog? = null
     private var freshOutput: FreshAudioOutput? = null
     private var pausedControls: PausedControls? = null
@@ -107,12 +101,6 @@ class PlaybackService : MediaLibraryService() {
     private val foregroundPromise = ForegroundPromise(this)
     private var notificationId = NOTIFICATION_IDS.first()
 
-    /** A second freeze soon after the first in the same play of a song skips it like a failed song. */
-    private val secondFreezeRule = SecondFreezeRule(SystemClock::elapsedRealtime)
-
-    /** The player's speed and pitch, for the watchdog's thread (the player is the main thread's). */
-    @Volatile
-    private var playerParameters = PlaybackParameters.DEFAULT
     private var widgetUpdater: PlayerWidgetUpdater? = null
     private var sessionButtonWords: ResourceSessionButtonWords? = null
     private val scope = MainScope()
@@ -130,42 +118,6 @@ class PlaybackService : MediaLibraryService() {
         ContextCompat.getMainExecutor(this).execute {
             refreshSessionButtons()
             pushToWidgets()
-        }
-    }
-    private val failureListener = object : Player.Listener {
-        override fun onPlayerError(error: PlaybackException) {
-            val player = session?.player ?: return
-            if (error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) {
-                watchdog?.logStackNow("Media3 says the player is stuck: ${error.cause?.message}")
-            }
-            val causes = generateSequence(error.cause, Throwable::cause)
-            if (causes.any { it is PlaybackUnfrozenException }) {
-                onUnfrozen(player, error)
-            } else if (causes.any { it is FalseFloatException }) {
-                onFalseFloat(player, error)
-            } else if (hasFileChanged(player) && failedSongRule.mayOpenNewFile()) {
-                Log.w(TAG, "The song's file is another one now; opening it after ${error.errorCodeName}", error)
-                placeInNewFile?.openAgain()
-            } else if (failedSongRule.mayTryAgain(error.errorCode)) {
-                Log.w(TAG, "Opening the song again at ${player.currentPosition} ms after ${error.errorCodeName}", error)
-                playOnFromSamePlace(player)
-            } else {
-                onSongFailed(player, error)
-            }
-        }
-
-        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-            playerParameters = playbackParameters
-        }
-
-        override fun onIsPlayingChanged(isPlaying: Boolean) {
-            secondFreezeRule.onIsPlayingChanged(isPlaying)
-            failedSongRule.onIsPlayingChanged(isPlaying)
-        }
-
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            secondFreezeRule.onSongStarted()
-            failedSongRule.onSongStarted(reason)
         }
     }
     private val playStatsListener = object : Player.Listener {
@@ -200,7 +152,7 @@ class PlaybackService : MediaLibraryService() {
         val renderers = SoundRenderersFactory(this, processor, loudnessTracker) { sink ->
             GaplessChoiceAudioSink(sink) { playbackChoices.choices().isGapless }
         }
-        val stamps = SongFileStamps(this).also { fileStamps = it }
+        val stamps = SongFileStamps(this)
         val player = ExoPlayer.Builder(this, renderers, DefaultMediaSourceFactory(stamps.dataSources))
             .setAudioAttributes(musicAttributes(), /* handleAudioFocus= */ true)
             .setHandleAudioBecomingNoisy(true)
@@ -220,9 +172,10 @@ class PlaybackService : MediaLibraryService() {
         guard.start()
         bluetoothGuard = guard
         startPlayStats(player)
-        playerParameters = player.playbackParameters
+        val placeInNewFile = PlaceInNewFile(player)
+        failureListener = PlaybackErrors(player, { session }, stamps, placeInNewFile) { watchdog?.logStackNow(it) }
         player.addListener(failureListener)
-        placeInNewFile = PlaceInNewFile(player).also(player::addListener)
+        player.addListener(placeInNewFile)
         watchdog = PlaybackWatchdog(
             player.playbackLooper,
             describeState = { describePlayback(soundEngine, playbackChoices, processor) },
@@ -682,74 +635,9 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    /**
-     * A song could not be played: log what is needed to find out why, move on to the next song
-     * (the player stops in its error state otherwise, with nothing said), and tell Flutter, which
-     * says so in plain words. A paused player stays paused, as `prepare` keeps play or pause.
-     */
-    private fun onSongFailed(player: Player, error: PlaybackException) {
-        val failedIndex = player.currentMediaItemIndex
-        val songId = player.currentMediaItem?.let(::songIdOf)
-        val format = (player as? ExoPlayer)?.audioFormat
-        Log.e(
-            TAG,
-            "Song $songId could not be played (${error.errorCodeName}) at ${player.currentPosition} of " +
-                "${player.duration} ms, item ${failedIndex + 1} of ${player.mediaItemCount}, " +
-                "${format?.sampleMimeType} ${format?.sampleRate} Hz ${format?.channelCount} ch, " +
-                "speed ${player.playbackParameters.speed}, pitch ${player.playbackParameters.pitch}",
-            error,
-        )
-        val next = failedSongRule.nextIndex(
-            failedIndex,
-            player.mediaItemCount,
-            isRepeatAll = player.repeatMode == Player.REPEAT_MODE_ALL,
-        )
-        if (next != null) {
-            player.seekTo(next, 0)
-            player.prepare()
-        }
-        if (songId != null) PlaybackFailures.inThisProcess.report(SongFailure(songId, isSkipped = next != null))
-    }
-
-    /**
-     * The watchdog broke a frozen playback thread ([PlaybackWatchdog]): the player failed with
-     * [PlaybackUnfrozenException] and kept the position where the sound stopped. Go on from there,
-     * playing or paused as before, with the same queue and settings. A second freeze in the same play
-     * of a song skips it instead, so a song that always freezes can't loop.
-     */
-    private fun onUnfrozen(player: Player, error: PlaybackException) {
-        val songId = player.currentMediaItem?.let(::songIdOf)
-        if (secondFreezeRule.isSecondFreeze(songId)) {
-            onSongFailed(player, error)
-            return
-        }
-        Log.w(TAG, "Going on with song $songId at ${player.currentPosition} ms after the playback thread was unfrozen")
-        playOnFromSamePlace(player)
-    }
-
-    /**
-     * A decoder sent false float sound before it was heard ([dev.musicplayer.music_player.sound.HiResAudioRenderer]): it now gets
-     * 16-bit, so the song goes on from where it was, playing or paused as before.
-     */
-    private fun onFalseFloat(player: Player, error: PlaybackException) {
-        Log.w(TAG, "Going on at ${player.currentPosition} ms with 16-bit decoding", error)
-        playOnFromSamePlace(player)
-    }
-
-    private fun hasFileChanged(player: Player): Boolean {
-        val address = player.currentMediaItem?.localConfiguration?.uri ?: return false
-        return fileStamps?.hasChanged(address) == true
-    }
-
-    /** Opens the current song's file, decoder and output again. Play or pause, the queue and the settings stay. */
-    private fun playOnFromSamePlace(player: Player) {
-        player.seekTo(player.currentMediaItemIndex, player.currentPosition)
-        player.prepare()
-    }
-
     /** One line for the watchdog's log. Any thread: each part is safe to read from any thread. */
     private fun describePlayback(engine: SoundEngine, choices: PlaybackChoicesStore, processor: SoundAudioProcessor): String {
-        val parameters = playerParameters
+        val parameters = failureListener.playerParameters
         return "Speed ${parameters.speed} (sound step ${processor.speedInSoundStep}), pitch ${parameters.pitch}, " +
             "skip silence ${choices.choices().isSkipSilenceOn}, effects ${engine.soundEffects()}"
     }
