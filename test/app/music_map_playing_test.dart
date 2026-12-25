@@ -23,6 +23,7 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/music_map/inside/inside_view.dart';
+import 'package:music_player/features/music_map/list/map_list_parts.dart';
 import 'package:music_player/features/music_map/list/map_list_place.dart';
 import 'package:music_player/features/music_map/list/map_list_view.dart';
 import 'package:music_player/features/music_map/map_visit_request.dart';
@@ -386,7 +387,9 @@ void main() {
     await settle(tester);
     expectPlaying(MapKind('Classical'), 'Classical', ids(piano), start: h.songIds[5]);
 
-    await tester.ensureVisible(row(h.songIds[4]));
+    // In the middle, clear of the title bar.
+    await Scrollable.ensureVisible(tester.element(row(h.songIds[4])), alignment: 0.5);
+    await tester.pump();
     await tester.tap(row(h.songIds[4]));
     await settle(tester);
     expect(h.queue, ids(notYet));
@@ -403,13 +406,8 @@ void main() {
   MapWalk? shownWalk(WidgetTester tester) =>
       tester.widgetList<MapWalkCard>(find.byType(MapWalkCard)).firstOrNull?.walk;
 
-  /// Classical, Pop, then Classical again, with the sheet.
-  Future<void> makeWalk(WidgetTester tester) async {
-    await tester.tap(find.text(_l10n.mapWalkButton).hitTestable());
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text(_l10n.mapDrawChooseFromList).hitTestable());
-    await settle(tester);
-    for (final kind in ['Classical', 'Pop', 'Classical']) {
+  Future<void> chooseStops(WidgetTester tester, List<String> kinds) async {
+    for (final kind in kinds) {
       final tile = find.bySemanticsLabel(RegExp('^Add $kind'));
       await tester.ensureVisible(tile);
       await tester.tap(tile);
@@ -417,6 +415,15 @@ void main() {
     }
     await tester.tap(find.text(_l10n.mapWalkStart));
     await settle(tester);
+  }
+
+  /// Classical, Pop, then Classical again, with the sheet.
+  Future<void> makeWalk(WidgetTester tester) async {
+    await tester.tap(find.text(_l10n.mapWalkButton).hitTestable());
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text(_l10n.mapDrawChooseFromList).hitTestable());
+    await settle(tester);
+    await chooseStops(tester, ['Classical', 'Pop', 'Classical']);
   }
 
   /// Six and two are the most played of Classical; its third song is the second visit's.
@@ -446,6 +453,57 @@ void main() {
     await tester.tap(find.text(_l10n.undo));
     await settle(tester);
     expect(shownWalk(tester)!.songIds, walkSongs());
+  });
+
+  testWidgets('a walk chosen in the list shows in the town, also from inside a neighbourhood', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await openMap(tester, openAt: 'Classical');
+    await tester.tap(find.byTooltip(_l10n.mapShowAsList));
+    await settle(tester);
+    final row = find.byType(MapListWalkRow);
+    await tester.tap(row);
+    await settle(tester);
+    await tester.tap(find.text(_l10n.mapWalkCancel));
+    await settle(tester);
+    expect(row.hitTestable(), findsOneWidget, reason: 'without a walk the list stays');
+
+    await tester.tap(row);
+    await settle(tester);
+    await chooseStops(tester, ['Classical', 'Pop', 'Classical']);
+    expect(find.byType(MapListView), findsNothing);
+    expect(openKind(tester), isNull);
+    expect(shownWalk(tester)!.songIds, walkSongs());
+    expect(find.byTooltip(_l10n.mapWalkClear).hitTestable(), findsOneWidget);
+
+    // Another one takes its place.
+    await tester.tap(find.byTooltip(_l10n.mapShowAsList));
+    await settle(tester);
+    await tester.tap(row);
+    await settle(tester);
+    await chooseStops(tester, ['Pop', 'Classical']);
+    expect(shownWalk(tester)!.listKey, 'Pop|Classical');
+
+    // Undo inside a neighbourhood brings the walk back, and the neighbourhood stays open.
+    await tester.tap(find.byTooltip(_l10n.mapWalkClear).hitTestable());
+    await settle(tester);
+    h.container.read(mapVisitRequestProvider.notifier).request('Pop');
+    await settle(tester);
+    await tester.tap(find.text(_l10n.undo));
+    await settle(tester);
+    expect(shownWalk(tester), isNotNull);
+    expect(openKind(tester), MapKind('Pop'));
+  });
+
+  testWidgets('one neighbourhood: the list has no row for a walk', (tester) async {
+    await openApp(tester);
+    kinds.change({MapKind('Pop'): pop});
+    await openMap(tester);
+    await tester.tap(find.byTooltip(_l10n.mapShowAsList));
+    await settle(tester);
+    expect(find.byType(MapListView), findsOneWidget);
+    expect(find.byType(MapListWalkRow), findsNothing);
   });
 
   testWidgets('a cover of the shown walk plays the walk from there, another one similar songs', (

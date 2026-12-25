@@ -89,6 +89,7 @@ void main() {
   late List<(MapKind, List<int>)> playedKinds;
   late List<(MapListPlace, List<int>, int)> playedSongs;
   late List<int> menus;
+  late int walkTaps;
 
   Future<void> pumpList(
     WidgetTester tester,
@@ -110,6 +111,7 @@ void main() {
     playedKinds = [];
     playedSongs = [];
     menus = [];
+    walkTaps = 0;
     final songs = [
       for (final ids in [...shown.songIdsByKind.values, shown.notYetSongIds, shown.failedSongIds])
         for (final id in ids) _song(id),
@@ -132,6 +134,7 @@ void main() {
                 builder: (context, map, _) => MapListView(
                   map: map,
                   openAt: openAt,
+                  onWalk: map.hasPlacesToWalk ? () => walkTaps++ : null,
                   onPlayKind: (kind, songIds) => playedKinds.add((kind, songIds)),
                   onPlaySong: (place, songIds, index) => playedSongs.add((place, songIds, index)),
                   onSongMenu: (rowContext, song) => menus.add(song.id),
@@ -203,6 +206,24 @@ void main() {
     expect(find.text('Show all 30 songs'), findsOneWidget);
     expect(find.text('Show all 7 songs'), findsOneWidget);
     expect(find.textContaining('(3)'), findsOneWidget);
+  });
+
+  testWidgets('the row for a walk is a button above the first neighbourhood', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpList(tester, _small);
+    final row = find.byType(MapListWalkRow);
+    expect(
+      tester.getRect(row).bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(MapListHeading).first).top),
+    );
+    final label = '${_l10n.mapWalkButton}\n${_l10n.mapListWalkLine}';
+    expect(
+      tester.getSemantics(find.text(_l10n.mapWalkButton)),
+      isSemantics(isButton: true, hasTapAction: true, label: label),
+    );
+    tester.semantics.tap(find.semantics.byLabel(label));
+    expect(walkTaps, 1);
+    handle.dispose();
   });
 
   testWidgets('everything analysed, no mixes: only neighbourhoods', (tester) async {

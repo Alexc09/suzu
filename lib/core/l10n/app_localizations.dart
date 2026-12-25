@@ -14912,6 +14912,12 @@ abstract class AppLocalizations {
   /// **'The map in words: each kind of music with its songs, biggest first. Songs in one kind sound alike.'**
   String get mapListIntro;
 
+  /// Music map as a list: under the row mapWalkButton, which opens the sheet for the stops of a walk.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick neighbourhoods in order; their songs play one after another'**
+  String get mapListWalkLine;
+
   /// Under a heading of the list: mapSongs, then what is in it.
   ///
   /// In en, this message translates to:

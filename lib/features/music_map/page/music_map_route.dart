@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,14 +46,21 @@ class _MusicMap extends ConsumerWidget {
     if (map == null) return;
     final stops = await showMapWalkSheet(context, map);
     if (stops == null || !context.mounted) return;
-    ref.read(mapWalkProvider.notifier).start(stops, ref.read(musicMapProvider).value ?? map);
+    _startWalk(ref, stops);
   }
 
-  static void _showList(BuildContext context, WidgetRef ref, {MapListPlace? openAt}) {
+  static void _startWalk(WidgetRef ref, List<MapKind> stops) {
+    final map = ref.read(musicMapProvider).value;
+    if (map != null) ref.read(mapWalkProvider.notifier).start(stops, map);
+  }
+
+  /// A walk chosen in the list closes it and shows on the map.
+  static Future<void> _showList(BuildContext context, WidgetRef ref, {MapListPlace? openAt}) async {
     ref.read(mapNewsProvider.notifier).moveOn();
-    Navigator.of(
+    final stops = await Navigator.of(
       context,
-    ).push(MaterialPageRoute<void>(builder: (_) => MusicMapListPage(openAt: openAt)));
+    ).push(MaterialPageRoute<List<MapKind>>(builder: (_) => MusicMapListPage(openAt: openAt)));
+    if (stops != null && context.mounted) _startWalk(ref, stops);
   }
 
   @override
@@ -62,10 +71,10 @@ class _MusicMap extends ConsumerWidget {
       openAt: openAt,
       onPlaySong: ref.read(musicMapHostProvider).playSong,
       onPlayKind: (kind) => _playKind(ref, kind),
-      onShowKindList: (kind) => _showList(context, ref, openAt: MapListKind(kind)),
+      onShowKindList: (kind) => unawaited(_showList(context, ref, openAt: MapListKind(kind))),
       onChooseFromList: () => _chooseWalk(context, ref),
-      onShowNotYet: () => _showList(context, ref, openAt: const MapListNotYet()),
-      onShowList: () => _showList(context, ref),
+      onShowNotYet: () => unawaited(_showList(context, ref, openAt: const MapListNotYet())),
+      onShowList: () => unawaited(_showList(context, ref)),
     );
   }
 }

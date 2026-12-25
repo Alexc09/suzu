@@ -10896,6 +10896,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The map in words: each kind of music with its songs, biggest first. Songs in one kind sound alike.';
 
   @override
+  String get mapListWalkLine => 'Pick neighbourhoods in order; their songs play one after another';
+
+  @override
   String mapListKindMeta(String songs, String line) {
     return '$songs · $line';
   }
