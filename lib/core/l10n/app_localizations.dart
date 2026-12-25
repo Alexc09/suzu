@@ -15563,7 +15563,7 @@ abstract class AppLocalizations {
   /// Sheet Save as a song file: the kind of the new file.
   ///
   /// In en, this message translates to:
-  /// **'{type}, lossless, 16-bit'**
+  /// **'{type}, lossless'**
   String songFileKindLossless(String type);
 
   /// Sheet Save as a song file: closes the form, or stops the save.

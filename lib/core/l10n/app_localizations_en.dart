@@ -11408,7 +11408,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String songFileKindLossless(String type) {
-    return '$type, lossless, 16-bit';
+    return '$type, lossless';
   }
 
   @override

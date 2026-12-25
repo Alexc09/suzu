@@ -6,14 +6,18 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.musicplayer.music_player.analysis.AudioDecoder
+import dev.musicplayer.music_player.analysis.OnlySixteenBitsException
 import dev.musicplayer.music_player.trim.FlacLayout
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sin
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeNoException
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,12 +83,44 @@ class FlacEncoderOnDeviceTest {
         }
     }
 
-    /** The app's decoder gives only 16 bits of it, so this checks the file, not the samples. */
+    /** The file only; [a24BitSongIsReadWithMoreThan16Bits] checks the samples. */
     @Test
     fun a24BitFileIsWhole() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
         val frames = 3 * 96_000 + 123
         withFlac(soundOf(frames, 2, 96_000), 2, 96_000, SampleBits.TWENTY_FOUR) { assertLength(it, frames, SampleBits.TWENTY_FOUR) }
+    }
+
+    /** As a save reads the song. A phone without a FLAC decoder for more than 16 bits must say so, and never give noise. */
+    @Test
+    fun a24BitSongIsReadWithMoreThan16Bits() {
+        assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+        val frames = 3 * 96_000 + 123
+        val sound = soundOf(frames, 2, 96_000)
+        withFlac(sound, 2, 96_000, SampleBits.TWENTY_FOUR) { path ->
+            AndroidSongs(context).open(Uri.fromFile(path)).use { song ->
+                assertEquals(SampleBits.TWENTY_FOUR.count, song.header().realBits)
+                var count = 0
+                var largestError = 0f
+                var samplesBetween16BitSteps = 0
+                try {
+                    song.decode(SampleBits.TWENTY_FOUR, isCancelled = { false }, onLength = {}) { piece ->
+                        for (i in 0 until piece.frames * piece.channels) {
+                            val sample = piece.samples[i]
+                            largestError = maxOf(largestError, abs(sample - sound[count++]))
+                            if (sample * SampleBits.SIXTEEN.fullScale % 1 != 0f) samplesBetween16BitSteps++
+                        }
+                    }
+                } catch (e: OnlySixteenBitsException) {
+                    Log.i("FlacEncoder", "This phone reads a FLAC with 16 bits only", e)
+                    assumeNoException(e)
+                }
+                Log.i("FlacEncoder", "24 bits: largest error $largestError, $samplesBetween16BitSteps of $count samples need more than 16 bits")
+                assertEquals(sound.size, count)
+                assertTrue("error $largestError", largestError < 4f / SampleBits.TWENTY_FOUR.fullScale)
+                assertTrue("$samplesBetween16BitSteps of $count", samplesBetween16BitSteps > count / 2)
+            }
+        }
     }
 
     @Test

@@ -4324,7 +4324,7 @@
   "@songFileSizeNote": {"description": "Sheet Save as a song file: under the size: songFileKind or songFileKindLossless, and the free room.", "placeholders": {"kind": {"type": "String", "example": "MP3, 320 kbps"}, "free": {"type": "String", "example": "21.4 GB"}}},
   "songFileKind": "{type}, {kbps} kbps",
   "@songFileKind": {"description": "Sheet Save as a song file: the kind of the new file.", "placeholders": {"type": {"type": "String", "example": "MP3"}, "kbps": {"type": "int", "example": "320"}}},
-  "songFileKindLossless": "{type}, lossless, 16-bit",
+  "songFileKindLossless": "{type}, lossless",
   "@songFileKindLossless": {"description": "Sheet Save as a song file: the kind of the new file.", "placeholders": {"type": {"type": "String", "example": "FLAC"}}},
   "songFileCancel": "Cancel",
   "@songFileCancel": {"description": "Sheet Save as a song file: closes the form, or stops the save."},
