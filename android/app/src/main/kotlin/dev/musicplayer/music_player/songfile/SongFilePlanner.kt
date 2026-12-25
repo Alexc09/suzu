@@ -44,12 +44,19 @@ class SongFilePlanner(
         val channels = if (sound.targets.eightD > 0) STEREO else header.channels
         val size = header.lengthUs?.takeIf { it > 0 }?.let { NewFile(kind, header, it, songBytes, sound, channels) }
         // A song that does not say its length: its own size is the best guess for the room.
-        val room = roomFor(size?.bytes ?: songBytes, treeUri)
+        val room = roomFor(size?.mostBytes ?: songBytes, treeUri)
         val problem = if (size?.isTooLarge == true) SongFileProblem.TOO_LARGE else room.problem
         return SongFilePlan(kind, kind.kbpsFor(channels), size?.lengthMs, size?.bytes, room.neededBytes, room.freeBytes, problem)
     }
 
-    private class NewFile(kind: SongFileKind, song: SongHeader, songUs: Long, songBytes: Long, sound: SongFileSound, channels: Int) {
+    private class NewFile(
+        private val kind: SongFileKind,
+        private val song: SongHeader,
+        songUs: Long,
+        private val songBytes: Long,
+        sound: SongFileSound,
+        channels: Int,
+    ) {
         private val songSeconds = songUs / MICROS_PER_SECOND
         private val tailSeconds = SongFileTailLength.of(sound)?.let { it.ringSeconds + SongFileTailLength.FADE_SECONDS } ?: 0.0
         private val seconds = songSeconds / sound.playback.speed + tailSeconds
@@ -57,7 +64,15 @@ class SongFilePlanner(
 
         val lengthMs = (seconds * MILLIS_PER_SECOND).toLong()
 
-        val bytes: Long = when (kind) {
+        val bytes: Long = bytesFor(channels)
+
+        /**
+         * For the room. An HE-AAC song with parametric stereo says that it has one channel, and only its decoder shows
+         * that it has two. So every M4A gets the room of a stereo one, twice what a mono song needs.
+         */
+        val mostBytes: Long = if (kind == SongFileKind.M4A) bytesFor(STEREO) else bytes
+
+        private fun bytesFor(channels: Int): Long = when (kind) {
             SongFileKind.MP3, SongFileKind.M4A, SongFileKind.OPUS -> (seconds * checkNotNull(kind.kbpsFor(channels)) * BYTES_PER_SECOND_PER_KBPS).toLong()
             // As many bytes a second and channel as the song itself.
             SongFileKind.FLAC -> (songBytes * (seconds / songSeconds) * channels / song.channels).toLong()

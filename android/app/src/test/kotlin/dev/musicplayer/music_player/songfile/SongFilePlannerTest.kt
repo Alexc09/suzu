@@ -128,6 +128,16 @@ class SongFilePlannerTest {
     }
 
     @Test
+    fun `an m4a that says mono needs the room of a stereo one, as its decoder may give two channels`() {
+        header = SongHeader("m4a", "audio/mp4a-latm", 44_100, 1, lengthUs = 200_000_000)
+        val stereoRoom = 2 * 6_400_000L + SongFileRoom.SPARE_BYTES
+        freeBytes = stereoRoom
+        assertEquals(SongFilePlan(SongFileKind.M4A, 128, 200_000, 3_200_000, stereoRoom, freeBytes, null), plan())
+        freeBytes = stereoRoom - 1
+        assertEquals(SongFileProblem.NO_SPACE, plan().problem)
+    }
+
+    @Test
     fun `an alac is planned as a flac`() {
         header = header.copy(type = "m4a", trackMimeType = "audio/alac")
         songBytes = 20_000_000
