@@ -15,9 +15,9 @@ import '../../data/providers.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../data/repositories/playlist_repository.dart';
 import '../../data/repositories/song_facts_repository.dart' show LibraryFacts;
-import '../../data/settings/recent_searches_store.dart';
 import '../../data/settings/settings_providers.dart';
 import '../../data/smart_playlist_providers.dart';
+import 'recent_searches.dart';
 import 'search_actions.dart';
 import 'search_backend.dart';
 import 'search_blocks.dart';
@@ -26,9 +26,6 @@ import 'search_lyrics_source.dart';
 import 'search_state.dart';
 
 export 'search_state.dart';
-
-/// How many recent searches are kept (spec §6.6).
-const int maxRecentSearches = 6;
 
 /// Browse by shows the 8 biggest style groups (spec §4.9).
 const int browseStyleChipCount = 8;
@@ -88,14 +85,12 @@ class SearchViewModel extends Notifier<SearchState> {
   late SearchBackend _backend;
   SearchTuning get _tuning => ref.read(tuningProvider).search;
 
-  late SavedRecentSearches _recentStore;
-
-  /// Saves run one after another, so a later change never lands before an earlier one.
-  Future<void> _lastSave = Future.value();
-
-  /// True once the user changed the recent searches; the saved list then no longer replaces
-  /// what the screen shows.
-  bool _isRecentChanged = false;
+  /// Kept when this view model is built again: its saves may still be under way.
+  late final _recentSearches = RecentSearches(
+    onChanged: (searches) {
+      if (ref.mounted) state = state.copyWith(recent: searches);
+    },
+  );
 
   @override
   SearchState build() {
@@ -109,16 +104,10 @@ class SearchViewModel extends Notifier<SearchState> {
     _areSmartPlaylistsStale = true;
     _main = null;
     _lyrics = null;
-    _isRecentChanged = false;
-    _recentStore = ref.read(savedRecentSearchesProvider);
+    _recentSearches.open(ref.read(savedRecentSearchesProvider));
     // A restore replaced the settings file. The earlier store would write its own copy of every
     // setting over it with the next search.
-    ref.listen(savedRecentSearchesProvider, (_, store) {
-      _recentStore = store;
-      _isRecentChanged = false;
-      _loadRecent();
-    });
-    _loadRecent();
+    ref.listen(savedRecentSearchesProvider, (_, store) => _recentSearches.useStore(store));
     final subscriptions = [
       ref.watch(libraryRepositoryProvider).watchPresentSongs().listen(_onSongs, onError: _onError),
       ref
@@ -153,19 +142,6 @@ class SearchViewModel extends Notifier<SearchState> {
     });
     // Turning the AI switch off also clears the filters (spec §6.1); build() runs again then.
     return SearchState(isAiEnabled: isAiEnabled);
-  }
-
-  Future<void> _loadRecent() async {
-    await _lastSave; // A rebuild reads the list only after earlier saves landed.
-    final List<String> saved;
-    try {
-      saved = await _recentStore.load();
-    } on Object catch (error) {
-      debugPrint('Could not load recent searches: $error');
-      return; // Search works without them.
-    }
-    if (!ref.mounted || _isRecentChanged) return;
-    state = state.copyWith(recent: saved);
   }
 
   /// In Library's order by title (`sortSongs`).
@@ -528,49 +504,15 @@ class SearchViewModel extends Notifier<SearchState> {
   }
 
   /// Saves the current text as a recent search (Enter, or a tap on a result).
-  void rememberQuery() {
-    final query = state.query;
-    _showRecent(addRecentSearch(state.recent, query, maxCount: maxRecentSearches));
-    _save((store) => store.add(query, maxCount: maxRecentSearches));
-  }
+  void rememberQuery() => _recentSearches.add(state.query);
 
-  void removeRecent(String query) => _setRecent([
-    for (final r in state.recent)
-      if (r != query) r,
-  ]);
+  void removeRecent(String query) => _recentSearches.remove(query);
 
   /// Clears every recent search and returns them for "Undo".
-  List<String> clearRecent() {
-    final cleared = state.recent;
-    _setRecent(const []);
-    return cleared;
-  }
+  List<String> clearRecent() => _recentSearches.clear();
 
   /// Undo of [clearRecent]. Its message outlives the page: then the searches are only saved.
-  void restoreRecent(List<String> recent) => _setRecent(recent);
-
-  void _setRecent(List<String> recent) {
-    _showRecent(recent);
-    // The saved list is rebuilt oldest first, so it ends in the same order.
-    _save((store) async {
-      await store.clear();
-      for (final query in recent.reversed) {
-        await store.add(query, maxCount: maxRecentSearches);
-      }
-    });
-  }
-
-  void _showRecent(List<String> recent) {
-    _isRecentChanged = true;
-    if (ref.mounted) state = state.copyWith(recent: recent);
-  }
-
-  void _save(Future<void> Function(SavedRecentSearches store) change) {
-    final store = _recentStore;
-    _lastSave = _lastSave
-        .then((_) => change(store))
-        .catchError((Object error) => debugPrint('Could not save recent searches: $error'));
-  }
+  void restoreRecent(List<String> recent) => _recentSearches.replaceAll(recent);
 
   /// Plays the song results from the tapped one, as [listName] ("Playing from"; Search when
   /// null).
