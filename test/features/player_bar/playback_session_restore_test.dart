@@ -51,6 +51,25 @@ void main() {
     expect(after, before);
   });
 
+  test(
+    'a style saved with the old capitals comes back in sentence case, a playlist as it was',
+    () async {
+      for (final (source, listKey, name) in [
+        (ListSource.style, 'Rock---Indie Rock', 'Indie rock'),
+        (ListSource.playlist, null, 'Indie Rock'),
+      ]) {
+        await h.controller.playSongs(
+          h.songIds,
+          listName: 'Indie Rock',
+          source: source,
+          listKey: listKey,
+        );
+        await pumpEventQueue();
+        expect((await sessionAfterRestart()).listName, name);
+      }
+    },
+  );
+
   test('the songs added to the end come back with the queue after a restart', () async {
     await h.controller.playSongs(h.songIds.sublist(0, 3), listName: 'Made-up Album');
     await h.controller.addAllToEnd([h.songIds[5], h.songIds[6]]);
