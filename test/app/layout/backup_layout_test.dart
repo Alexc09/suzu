@@ -41,10 +41,6 @@ const String _fileName = 'backup-2026-12-05-0300.zip';
 final core.Clock _clock = core.FixedClock(DateTime(2026, 12, 6, 9, 30));
 final DateTime _madeAt = DateTime(2026, 12, 5, 3);
 
-/// The line under a sheet's title breaks the file's name at large text, until the shared sheet frame
-/// keeps its words whole.
-final RegExp _brokenFileName = RegExp(r'200% broken word: .*backup-\d.*bottom_sheet_frame\.dart');
-
 /// Backup and Restore with a backup folder, and the sheets of a restore, hold their words in every
 /// language, at normal and at large text.
 void main() {
@@ -174,14 +170,14 @@ void main() {
     );
     await settleLayout(tester);
     faults.addAll(await layoutFaultsOf(tester, 'Restore restoring'));
-    expectNoLayoutFaults(faults..removeWhere(_brokenFileName.hasMatch));
+    expectNoLayoutFaults(faults);
   });
 
   for (final problem in BackupFileProblem.values) {
     testWidgets('Restore sheet: wrong file, ${problem.name}', (tester) async {
       await openSheet(tester, RestoreWrongFileSheet(problem: problem, fileName: _fileName));
       final faults = await layoutFaultsOf(tester, 'Restore wrong file ${problem.name}');
-      expectNoLayoutFaults(faults..removeWhere(_brokenFileName.hasMatch));
+      expectNoLayoutFaults(faults);
     });
   }
 
@@ -198,7 +194,7 @@ void main() {
       );
       expect(find.byType(ListMoreButton, skipOffstage: false), findsOneWidget);
       final faults = await layoutFaultsOf(tester, 'Restore done $name');
-      expectNoLayoutFaults(faults..removeWhere(_brokenFileName.hasMatch));
+      expectNoLayoutFaults(faults);
     });
   }
 }

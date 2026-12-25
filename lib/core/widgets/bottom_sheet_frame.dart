@@ -177,11 +177,14 @@ class SheetHead extends StatelessWidget {
             if (isSubtitleBalanced)
               BalancedText(subtitle!, style: subtitleStyle)
             else
-              Text(
-                subtitle!,
-                maxLines: maxLines,
-                overflow: maxLines == null ? null : TextOverflow.ellipsis,
-                style: subtitleStyle,
+              WholeWords(
+                isOn: isLargeText,
+                child: Text(
+                  subtitle!,
+                  maxLines: maxLines,
+                  overflow: maxLines == null ? null : TextOverflow.ellipsis,
+                  style: subtitleStyle,
+                ),
               ),
           ],
         ],
