@@ -11,6 +11,7 @@ import 'add_songs_sheet.dart';
 import 'playlist_name_sheet.dart';
 import 'playlists_actions.dart';
 import 'smart/smart_navigation.dart';
+import 'undo_name.dart';
 
 /// A playlist's own menu: Rename, Add songs, [pageEntries], Export, Delete. The Playlists tab
 /// opens it by holding a row (without [pageEntries]), the playlist's page with its ⋮.
@@ -115,6 +116,8 @@ AppMenuItem _exportItem(BuildContext context, String name, int songCount, VoidCa
   );
 }
 
+/// Renames with Undo. The row or page may be gone by then, so the message goes through the
+/// navigator, as in [_delete].
 Future<void> _rename(
   BuildContext context,
   WidgetRef ref,
@@ -123,6 +126,7 @@ Future<void> _rename(
   int songCount,
 ) async {
   final l10n = AppLocalizations.of(context);
+  final hostContext = Navigator.of(context).context;
   final repository = ref.read(playlistRepositoryProvider);
   final newName = await showPlaylistNameSheet(
     context,
@@ -132,7 +136,18 @@ Future<void> _rename(
     confirmLabel: l10n.playlistsRename,
     renamingPlaylistId: playlistId,
   );
-  if (newName != null) await repository.rename(playlistId, newName);
+  if (newName == null || newName == name) return;
+  await repository.rename(playlistId, newName);
+  if (!hostContext.mounted) return;
+  showAppSnackBar(
+    hostContext,
+    message: l10n.playlistsRenamed(newName),
+    onUndo: () => undoUnlessNameTaken(
+      hostContext,
+      name,
+      () => repository.undoRename(playlistId, oldName: name, newName: newName),
+    ),
+  );
 }
 
 /// Deletes at once, with Undo. The playlist's row or page is gone by then, so the message goes

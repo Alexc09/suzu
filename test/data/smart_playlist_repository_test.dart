@@ -65,6 +65,25 @@ void main() {
       },
     );
 
+    test('Undo of an edit: not when the old name is taken, nor after a delete', () async {
+      final id = await repo.create('Calm', [relaxed]);
+      final before = (await repo.byId(id))!;
+      await repo.update(id, name: 'Quiet', rules: [kim]);
+      expect(await repo.undoEdit(before), isTrue);
+      expect((await repo.byId(id))!.name, 'Calm');
+      expect((await repo.byId(id))!.rules, [relaxed]);
+
+      await repo.update(id, name: 'Quiet', rules: [kim]);
+      final other = await repo.create('calm', [kim]);
+      expect(await repo.undoEdit(before), isFalse);
+      expect([for (final p in await repo.all()) p.name], ['Quiet', 'calm']);
+
+      await repo.delete(other);
+      await repo.delete(id);
+      expect(await repo.undoEdit(before), isTrue);
+      expect(await repo.all(), isEmpty);
+    });
+
     test('delete returns the playlist, and restore puts it back in its place (Undo)', () async {
       final a = await repo.create('A', [kim]);
       const byYear = SongSortChoice(SongSortKey.year, SortDirection.descending);

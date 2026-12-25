@@ -23,8 +23,9 @@ void main() {
     late PlaylistRepository repo;
     setUp(() => repo = PlaylistRepository(db, clock.asClock));
 
-    Future<List<int>> songOrder(int playlistId) async =>
-        [for (final e in await repo.entries(playlistId)) e.songId];
+    Future<List<int>> songOrder(int playlistId) async => [
+      for (final e in await repo.entries(playlistId)) e.songId,
+    ];
 
     test('create, add, reorder, remove, rename, delete', () async {
       final id = await repo.create('  Road trip ');
@@ -49,6 +50,46 @@ void main() {
       expect(await repo.entries(id), isEmpty);
     });
 
+    test('Undo of a rename: the old name is back, never over a later change', () async {
+      Future<List<String>> names() async => [
+        for (final s in await repo.watchPlaylists().first) s.playlist.name,
+      ];
+      Future<bool> undo(int id) => repo.undoRename(id, oldName: 'Road trip', newName: 'Drive');
+
+      final id = await repo.create('Road trip');
+      await repo.rename(id, 'Drive');
+      expect(await undo(id), isTrue);
+      expect(await names(), ['Road trip']);
+
+      await repo.rename(id, 'Drive');
+      await repo.rename(id, 'Evening walk');
+      expect(await undo(id), isTrue);
+      expect(await names(), ['Evening walk']);
+
+      await repo.rename(id, 'Drive');
+      final other = await repo.create('ROAD TRIP');
+      expect(await undo(id), isFalse);
+      expect(await names(), ['Drive', 'ROAD TRIP']);
+
+      await repo.delete(other);
+      await db
+          .into(db.smartPlaylists)
+          .insert(
+            SmartPlaylistsCompanion.insert(
+              name: 'Road trip',
+              rulesJson: '[]',
+              createdAt: clock.now,
+              updatedAt: clock.now,
+            ),
+          );
+      expect(await undo(id), isFalse);
+      expect(await names(), ['Drive']);
+
+      await repo.delete(id);
+      expect(await undo(id), isTrue);
+      expect(await names(), isEmpty);
+    });
+
     test('a song can be added twice; empty names are refused', () async {
       final id = await repo.create('Twice');
       await repo.addSongs(id, [songIds[0]]);
@@ -62,8 +103,7 @@ void main() {
       await repo.create('B');
       await repo.addSongs(a, [songIds[0], songIds[1]]);
       final counts = {
-        for (final s in await repo.watchPlaylists().first)
-          s.playlist.name: s.songCount,
+        for (final s in await repo.watchPlaylists().first) s.playlist.name: s.songCount,
       };
       expect(counts, {'A': 2, 'B': 0});
     });
@@ -73,22 +113,18 @@ void main() {
     late PlayHistoryRepository repo;
     setUp(() => repo = PlayHistoryRepository(db, clock.asClock, const PlayTuning()));
 
-    Future<void> play(int songId, DateTime at,
-            [PlayOutcome outcome = PlayOutcome.completed]) =>
-        repo.recordPlay(
-            songId: songId, playedMs: 60000, outcome: outcome, startedAt: at);
+    Future<void> play(int songId, DateTime at, [PlayOutcome outcome = PlayOutcome.completed]) =>
+        repo.recordPlay(songId: songId, playedMs: 60000, outcome: outcome, startedAt: at);
 
     test('recently played lists each song once, newest first', () async {
       await play(songIds[0], DateTime(2026, 3, 10));
       await play(songIds[1], DateTime(2026, 3, 11));
       await play(songIds[0], DateTime(2026, 3, 12));
       expect(await repo.recentlyPlayedSongIds(10), [songIds[0], songIds[1]]);
-      expect(await repo.lastPlayedSongIds(10),
-          [songIds[0], songIds[1], songIds[0]]);
+      expect(await repo.lastPlayedSongIds(10), [songIds[0], songIds[1], songIds[0]]);
     });
 
-    test('most played this month counts plays by the play rule since the 1st',
-        () async {
+    test('most played this month counts plays by the play rule since the 1st', () async {
       await play(songIds[0], DateTime(2026, 2, 28, 23)); // last month
       await play(songIds[0], DateTime(2026, 2, 27));
       await play(songIds[1], DateTime(2026, 3, 1));
@@ -99,10 +135,11 @@ void main() {
       await play(songIds[3], DateTime(2026, 3, 5));
       // Skipped after 5 s: not a play.
       await repo.recordPlay(
-          songId: songIds[3],
-          playedMs: 5000,
-          outcome: PlayOutcome.skipped,
-          startedAt: DateTime(2026, 3, 6));
+        songId: songIds[3],
+        playedMs: 5000,
+        outcome: PlayOutcome.skipped,
+        startedAt: DateTime(2026, 3, 6),
+      );
 
       expect(await repo.mostPlayedThisMonth(10), [
         SongPlayCount(songIds[1], 2),
@@ -112,8 +149,7 @@ void main() {
     });
 
     test('start time defaults to now minus the played time', () async {
-      await repo.recordPlay(
-          songId: songIds[0], playedMs: 60000, outcome: PlayOutcome.completed);
+      await repo.recordPlay(songId: songIds[0], playedMs: 60000, outcome: PlayOutcome.completed);
       final event = await db.select(db.playEvents).getSingle();
       expect(event.startedAt, DateTime(2026, 3, 15, 11, 59));
     });
@@ -128,8 +164,7 @@ void main() {
       clock.now = clock.now.add(const Duration(minutes: 1));
       await repo.addFavourite(songIds[1]);
       await repo.addFavourite(songIds[0]);
-      expect(await repo.watchFavouriteSongIds().first,
-          [songIds[1], songIds[0]]);
+      expect(await repo.watchFavouriteSongIds().first, [songIds[1], songIds[0]]);
       await repo.removeFavourite(songIds[1]);
       expect(await repo.isFavourite(songIds[1]), isFalse);
       expect(await repo.isFavourite(songIds[0]), isTrue);

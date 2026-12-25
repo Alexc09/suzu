@@ -3590,6 +3590,18 @@ abstract class AppLocalizations {
   /// **'Deleted playlist “{name}”'**
   String playlistsDeleted(String name);
 
+  /// Message with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Renamed to “{name}”'**
+  String playlistsRenamed(String name);
+
+  /// Message when Undo can't give a playlist its old name back.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo. Another playlist is called “{name}” now.'**
+  String playlistsUndoNameTaken(String name);
+
   /// No description provided for @playlistsRemoved.
   ///
   /// In en, this message translates to:

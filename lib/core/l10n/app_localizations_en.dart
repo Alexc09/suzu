@@ -2465,6 +2465,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String playlistsRenamed(String name) {
+    return 'Renamed to “$name”';
+  }
+
+  @override
+  String playlistsUndoNameTaken(String name) {
+    return 'Couldn’t undo. Another playlist is called “$name” now.';
+  }
+
+  @override
   String playlistsRemoved(String title) {
     return 'Removed “$title”';
   }
