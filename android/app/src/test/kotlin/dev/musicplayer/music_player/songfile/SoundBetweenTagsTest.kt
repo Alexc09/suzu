@@ -26,6 +26,10 @@ class SoundBetweenTagsTest {
     /** Behind the sync bytes of a frame. */
     private val mp3Sound = byteArrayOf(-1, -5) + Random(1).nextBytes(200_000)
     private val flacSound = byteArrayOf(-1, -8) + Random(2).nextBytes(200_000)
+    private val m4aSound = Random(3).nextBytes(200_000)
+
+    /** Larger than what is compared at once. */
+    private val m4aIndex = Random(4).nextBytes(150_000)
     private val streamInfo = flacBlock(type = 0, bytes = 34)
 
     private fun id3v2(bytes: Int): ByteArray {
@@ -40,6 +44,17 @@ class SoundBetweenTagsTest {
 
     private fun flac(vararg blocks: ByteArray, sound: ByteArray = flacSound): ByteArray =
         blocks.fold("fLaC".toByteArray() + streamInfo, ByteArray::plus) + flacBlock(type = 4, bytes = 40, isLast = true) + sound
+
+    private fun box(name: String, vararg contents: ByteArray): ByteArray {
+        val content = contents.fold(ByteArray(0), ByteArray::plus)
+        return ByteBuffer.allocate(8 + content.size).putInt(8 + content.size).put(name.toByteArray()).put(content).array()
+    }
+
+    /** As the muxer leaves it: the index behind the sound. TagLib puts new tags in front in the "moov" box. */
+    private fun m4a(tags: ByteArray = ByteArray(0), sound: ByteArray = m4aSound, index: ByteArray = m4aIndex, beforeSound: ByteArray = ByteArray(0)) =
+        box("ftyp", "M4A ".toByteArray()) + beforeSound + box("mdat", sound) + box("moov", tags, box("mvhd", ByteArray(100)), box("trak", index))
+
+    private fun m4aTags(bytes: Int) = box("udta", box("meta", ByteArray(bytes)))
 
     private fun withoutEnd(file: ByteArray) = file.copyOf(file.size - END_BYTES)
 
@@ -124,6 +139,33 @@ class SoundBetweenTagsTest {
             assertRefused("the end is missing", song, withoutEnd(good), "flac")
             assertRefused("the end is empty", song, withEmptyEnd(good), "flac")
             assertRefused("the blocks are cut off", song, good.copyOf(100_000), "flac")
+        }
+    }
+
+    @Test
+    fun aGoodM4aIsTaken() {
+        val tagged = m4a(m4aTags(90_000))
+        assertTaken("first tags", m4a(), tagged, "m4a")
+        assertTaken("larger tags", tagged, m4a(m4aTags(300_000)), "m4a")
+        assertTaken("smaller tags", tagged, m4a(m4aTags(200)), "m4a")
+        assertTaken("free room at the end", m4a(), tagged + box("free", ByteArray(1_000)), "m4a")
+    }
+
+    @Test
+    fun aDamagedM4aIsRefused() {
+        val tags = m4aTags(90_000)
+        val good = m4a(tags)
+        val changedIndex = m4aIndex.copyOf().also { it[100_000]++ }
+        for (song in listOf(m4a(), m4a(m4aTags(300)))) {
+            assertRefused("the end is missing", song, withoutEnd(good), "m4a")
+            assertRefused("the index is missing", song, box("ftyp", "M4A ".toByteArray()) + box("mdat", m4aSound), "m4a")
+            assertRefused("the index is empty", song, withEmptyEnd(good), "m4a")
+            assertRefused("the last packets are missing", song, m4a(tags, sound = withoutEnd(m4aSound)), "m4a")
+            assertRefused("the last packets are empty", song, m4a(tags, sound = withEmptyEnd(m4aSound)), "m4a")
+            assertRefused("the index is another one", song, m4a(tags, index = changedIndex), "m4a")
+            assertRefused("the index is cut", song, m4a(tags, index = withoutEnd(m4aIndex)), "m4a")
+            assertRefused("the sound is at another place", song, m4a(tags, beforeSound = box("free", ByteArray(10))), "m4a")
+            assertRefused("it is no M4A any more", song, id3v2(3_000) + mp3Sound, "m4a")
         }
     }
 
