@@ -61,11 +61,11 @@ class SongFilePlanner(
             SongFileKind.MP3, SongFileKind.M4A, SongFileKind.OPUS -> (seconds * checkNotNull(kind.kbpsFor(channels)) * BYTES_PER_SECOND_PER_KBPS).toLong()
             // As many bytes a second and channel as the song itself.
             SongFileKind.FLAC -> (songBytes * (seconds / songSeconds) * channels / song.channels).toLong()
-            SongFileKind.WAV -> WavEncoder.bytesFor(frames, channels, SongFileKind.BITS)
+            SongFileKind.WAV -> WavEncoder.bytesFor(frames, channels, kind.bitsFor(song))
         }
 
         val isTooLarge = when (kind) {
-            SongFileKind.WAV -> !WavEncoder.fits(frames, channels, SongFileKind.BITS)
+            SongFileKind.WAV -> !WavEncoder.fits(frames, channels, kind.bitsFor(song))
             SongFileKind.M4A -> !M4aFile.fits(frames)
             SongFileKind.MP3, SongFileKind.FLAC, SongFileKind.OPUS -> false
         }

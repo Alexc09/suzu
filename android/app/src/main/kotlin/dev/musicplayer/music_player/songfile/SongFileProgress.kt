@@ -8,11 +8,18 @@ class SongFileProgress(private val onProgress: (Int?) -> Unit) {
     private var songFrames: Long? = null
     private var framesRead = 0L
     private var last = -1
+    private var hasSaidUnknown = false
 
-    /** [frames] is what the song's file declares; it may be wrong. */
+    /** [frames] is what the song's file declares; it may be wrong. Again when the song is read anew from its start. */
     fun startSong(frames: Long?) {
         songFrames = frames?.takeIf { it > 0 }
-        if (songFrames == null) onProgress(null) else report(0)
+        framesRead = 0
+        if (songFrames != null) {
+            report(0)
+        } else if (!hasSaidUnknown) {
+            hasSaidUnknown = true
+            onProgress(null)
+        }
     }
 
     fun addSongFrames(frames: Int) {

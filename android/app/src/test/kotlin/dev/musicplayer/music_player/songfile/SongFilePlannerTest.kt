@@ -28,7 +28,7 @@ class SongFilePlannerTest {
     private val song = object : OpenSong {
         override fun stamp() = SongStamp(songBytes, 0)
         override fun header() = this@SongFilePlannerTest.header
-        override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) =
+        override fun decode(bits: SampleBits, isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) =
             error("A plan must not decode")
         override fun tags() = error("A plan needs no tags")
         override fun close() {
@@ -64,6 +64,17 @@ class SongFilePlannerTest {
         header = SongHeader("wav", "audio/raw", 48_000, 1, lengthUs = 10_000_000)
         assertEquals(44L + 480_000 * 2, plan().bytes)
         assertEquals(44L + 480_000 * 4, plan(plain.copy(targets = EffectTargets(eightD = 1f))).bytes)
+    }
+
+    @Test
+    fun `a wav of more than 16 bits stays at 24, and is too large sooner`() {
+        header = SongHeader("wav", "audio/raw", 48_000, 2, lengthUs = 10_000_000, realBits = 32)
+        assertEquals(44L + 480_000 * 6, plan().bytes)
+        // 48 kHz stereo: 4 GB are 14913 s with 24 bits and 22369 s with 16.
+        header = header.copy(lengthUs = 15_000_000_000)
+        assertEquals(SongFileProblem.TOO_LARGE, plan().problem)
+        header = header.copy(realBits = 16)
+        assertNull(plan().problem)
     }
 
     @Test

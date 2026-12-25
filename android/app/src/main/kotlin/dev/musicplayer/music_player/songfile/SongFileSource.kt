@@ -12,6 +12,8 @@ data class SongHeader(
     val channels: Int,
     /** Null when the file does not say. */
     val lengthUs: Long?,
+    /** The bits per sample that a FLAC or a WAV really has. 16 for every other song, also for an ALAC with more. */
+    val realBits: Int = SampleBits.SIXTEEN.count,
 )
 
 /**
@@ -36,8 +38,12 @@ interface OpenSong : AutoCloseable {
     /**
      * The whole song. [onLength] comes first, with what the file declares, or null. [isCancelled] is asked also while the
      * decoder gives nothing; once it says so, any exception comes out.
+     *
+     * With 24 [bits] all pieces have more than 16 real ones. When this phone can't give them, an
+     * [OnlySixteenBitsException][dev.musicplayer.music_player.analysis.OnlySixteenBitsException] comes out, maybe after
+     * some pieces of silence, and the song can be decoded again with 16.
      */
-    fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit)
+    fun decode(bits: SampleBits, isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit)
 
     /** To be used before [close]. */
     fun tags(): SourceTags

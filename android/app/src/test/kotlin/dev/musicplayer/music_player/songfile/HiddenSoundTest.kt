@@ -62,7 +62,7 @@ class HiddenSoundTest {
         var declared: DeclaredLength? = null
         var frames = 0L
         AndroidSongs(RuntimeEnvironment.getApplication()).open(Uri.fromFile(path)).use { song ->
-            song.decode({ false }, { declared = it }) { frames += it.frames }
+            song.decode(SampleBits.SIXTEEN, { false }, { declared = it }) { frames += it.frames }
         }
         assertEquals(heardFrames.toLong(), frames)
         assertEquals(true, declared!!.isExact)

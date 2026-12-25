@@ -36,11 +36,11 @@ class SongFileMakerMemoryTest {
         var heapAtStart = 0L
         var heapGrowth = 0L
         val kit = MakerKit(MadeUpSong(second, rateHz = rateHz))
-        kit.openEncoder = { _, _, fileRateHz, _ -> encoder.also { newRateHz = fileRateHz } }
+        kit.openEncoder = { _, _, fileRateHz, _, _ -> encoder.also { newRateHz = fileRateHz } }
         kit.lengthOnAndroidMs = { encoder.frames * 1_000 / newRateHz }
         kit.open = {
             object : OpenSong by kit.song {
-                override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
+                override fun decode(bits: SampleBits, isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
                     onLength(DeclaredLength(seconds.toLong() * rateHz, isExact = true))
                     val piece = SoundPiece(second, rateHz, 2, rateHz)
                     for (played in 0 until seconds) {

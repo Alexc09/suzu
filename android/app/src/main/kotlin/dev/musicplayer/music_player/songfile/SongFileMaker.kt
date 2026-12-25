@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import dev.musicplayer.music_player.analysis.OnlySixteenBitsException
 import dev.musicplayer.music_player.sound.EffectsEngine
 import dev.musicplayer.music_player.sound.NativeEffects
 import dev.musicplayer.music_player.tageditor.MediaExtractorAudioReader
@@ -59,7 +60,7 @@ class SongFileMaker(
     private val publisher: SongFilePublisher,
     private val tagsOf: (File) -> SourceTags = Companion::tagsOfOwnCopy,
     private val newEffects: () -> EffectsEngine = ::NativeEffects,
-    private val openEncoder: (SongFileKind, FileChannel, Int, Int) -> SongEncoder = SongFileKind::openEncoder,
+    private val openEncoder: (SongFileKind, FileChannel, Int, Int, SampleBits) -> SongEncoder = SongFileKind::openEncoder,
     private val syncToDisk: (FileChannel) -> Unit = { it.force(true) },
     private val freeBytes: () -> Long = { unfinished.privateFolder.usableSpace },
     private val codecs: PhoneCodecs = AndroidPhoneCodecs,
@@ -112,13 +113,14 @@ class SongFileMaker(
 
         private fun make(order: SongFileOrder, song: OpenSong): MadeSongFile {
             val stamp = fromSong(song::stamp)
-            val kind = SongFileKind.of(fromSong(song::header), codecs, sdkInt)
+            val header = fromSong(song::header)
+            val kind = SongFileKind.of(header, codecs, sdkInt)
                 ?: throw SongFileFailedException(SongFileProblem.NOT_SUPPORTED, "No new file can be made of this kind of song")
             // The name was made for the kind that the song had then.
             if (endingOf(order.fileName) != kind.ending) throw songChanged()
             val note = unfinished.begin(order.fileName, order.treeUri)
             return forgetOnFailure(note) {
-                val lengthMs = writeSound(song, kind, order.sound, unfinished.privateFile(note))
+                val lengthMs = writeSound(song, kind, kind.bitsFor(header), order.sound, unfinished.privateFile(note))
                 progress.soundWritten()
                 val missing = writeTags(note, fromSong(song::tags), changeOf(order.sound), lengthMs)
                 // At the very end, as the tags were read from the song too.
@@ -127,15 +129,32 @@ class SongFileMaker(
             }
         }
 
-        /** Returns the new file's length in milliseconds. */
-        private fun writeSound(song: OpenSong, kind: SongFileKind, sound: SongFileSound, file: File): Long =
+        /**
+         * Returns the new file's length in milliseconds. A phone whose decoder or encoder does not take [bits] writes 16,
+         * from the song's start on.
+         */
+        private fun writeSound(song: OpenSong, kind: SongFileKind, bits: SampleBits, sound: SongFileSound, file: File): Long =
+            try {
+                writeSoundWith(bits, song, kind, sound, file)
+            } catch (e: Exception) {
+                if (bits == SampleBits.SIXTEEN || !isAboutBits(e)) throw e
+                Log.w(TAG, "The song has more than 16 bits, but the new file gets 16", e)
+                writeSoundWith(SampleBits.SIXTEEN, song, kind, sound, file)
+            }
+
+        private fun isAboutBits(error: Exception) =
+            error is OnlySixteenBitsException || error is SongEncodeException && error.reason == SongEncodeException.Reason.FORMAT_NOT_TAKEN
+
+        private fun writeSoundWith(bits: SampleBits, song: OpenSong, kind: SongFileKind, sound: SongFileSound, file: File): Long =
             RandomAccessFile(file, "rw").use { opened ->
+                // An earlier try may have left something.
+                opened.setLength(0)
                 var sampleRateHz = 0
                 val frames = SongEncoderSink { rateHz, channels ->
                     sampleRateHz = rateHz
-                    openEncoder(kind, opened.channel, rateHz, channels)
+                    openEncoder(kind, opened.channel, rateHz, channels, bits)
                 }.use { sink ->
-                    val source = ResampledSound(soundOf(song), kind::sampleRateFor)
+                    val source = ResampledSound(soundOf(song, bits), kind::sampleRateFor)
                     SongFilePipeline(sound, newEffects).run(source, sink, isCancelled)
                     stopIfCancelled()
                     sink.finish()
@@ -144,7 +163,7 @@ class SongFileMaker(
                 frames * MILLIS_PER_SECOND / sampleRateHz
             }
 
-        private fun soundOf(song: OpenSong) = SongSoundSource { onPiece ->
+        private fun soundOf(song: OpenSong, bits: SampleBits) = SongSoundSource { onPiece ->
             fromSong {
                 var declared: DeclaredLength? = null
                 var frames = 0L
@@ -153,7 +172,7 @@ class SongFileMaker(
                     declared = length
                     progress.startSong(length?.frames)
                 }
-                song.decode(isCancelled, onLength) { piece ->
+                song.decode(bits, isCancelled, onLength) { piece ->
                     onPiece(piece)
                     progress.addSongFrames(piece.frames)
                     frames += piece.frames
@@ -234,10 +253,12 @@ class SongFileMaker(
         }
     }
 
-    /** Whatever goes wrong while the song is read, it can't be read. */
+    /** Whatever goes wrong while the song is read, it can't be read; but for one that can be read with fewer bits. */
     private inline fun <T> fromSong(read: () -> T): T =
         try {
             read()
+        } catch (e: OnlySixteenBitsException) {
+            throw e
         } catch (e: Exception) {
             throw SongFileFailedException(SongFileProblem.SONG_UNREADABLE, "The song can't be read", e)
         }
