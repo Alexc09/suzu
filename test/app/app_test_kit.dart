@@ -21,9 +21,12 @@ import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/platform/fake_analysis_job_service.dart';
 import 'package:music_player/platform/fake_chord_service.dart';
 import 'package:music_player/platform/fake_contrast_service.dart';
+import 'package:music_player/platform/fake_effects_service.dart';
 import 'package:music_player/platform/fake_library_chords_service.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/fake_song_lyrics_service.dart';
+import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/fake_system_service.dart';
 import 'package:music_player/platform/fake_time_to_act_service.dart';
 import 'package:music_player/platform/models.dart';
@@ -79,6 +82,12 @@ class TestApp {
 
   final FakeLibraryChordsService libraryChords = FakeLibraryChordsService();
 
+  final FakeSongLyricsService lyrics = FakeSongLyricsService();
+
+  final FakeEffectsService effects = FakeEffectsService();
+
+  final FakeSoundService sound = FakeSoundService();
+
   final FakeAutomaticBackupService automaticBackup = FakeAutomaticBackupService();
 
   final FakeContrastService contrast = FakeContrastService();
@@ -100,6 +109,8 @@ class TestApp {
       // Unmounts the app first, so no page still reads the database while it closes.
       await tester.pumpWidget(const SizedBox.shrink());
       player.dispose();
+      effects.dispose();
+      sound.dispose();
       await tester.runAsync(db.close);
       lyricsCacheFolder.deleteSync(recursive: true);
     });
@@ -123,6 +134,9 @@ class TestApp {
           appLanguageServiceProvider.overrideWithValue(appLanguage),
           carServiceProvider.overrideWithValue(car),
           chordServiceProvider.overrideWithValue(chords),
+          songLyricsServiceProvider.overrideWithValue(lyrics),
+          effectsServiceProvider.overrideWithValue(effects),
+          soundServiceProvider.overrideWithValue(sound),
           songTrashServiceProvider.overrideWithValue(FakeSongTrashService()),
           libraryChordsServiceProvider.overrideWithValue(libraryChords),
           automaticBackupServiceProvider.overrideWithValue(automaticBackup),

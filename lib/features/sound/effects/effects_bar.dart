@@ -9,6 +9,7 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../../../data/sound/effects_controller.dart';
 import '../../../shared/effects/effects_wording.dart';
 import 'own_sounds_view.dart';
@@ -157,11 +158,15 @@ class _Bar extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        l10n.effectsBarTitle,
-                        style: AppEffectsText.barTitle.copyWith(color: ink),
+                      WholeWords(
+                        child: Text(
+                          l10n.effectsBarTitle,
+                          style: AppEffectsText.barTitle.copyWith(color: ink),
+                        ),
                       ),
-                      Text(line, style: AppEffectsText.barLine.copyWith(color: ink)),
+                      WholeWords(
+                        child: Text(line, style: AppEffectsText.barLine.copyWith(color: ink)),
+                      ),
                     ],
                   ),
                 ),
@@ -181,10 +186,7 @@ class _Bar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 main,
-                Padding(
-                  padding: _largeButtonsMargin,
-                  child: save,
-                ),
+                Padding(padding: _largeButtonsMargin, child: save),
               ],
             )
           : Row(

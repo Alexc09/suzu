@@ -4,6 +4,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/whole_words.dart';
 import '../song_lists/progression_words.dart' show spokenProgression;
 import 'loop_numbers.dart';
 
@@ -78,7 +79,12 @@ class ProgressionEntry extends StatelessWidget {
             context,
             title: name == null
                 ? LoopNumbers(numbers, style: ProgressionText.numbersAsName, color: numbersColor)
-                : Text(name, style: ProgressionText.name.copyWith(color: colors.onSurface)),
+                : WholeWords(
+                    child: Text(
+                      name,
+                      style: ProgressionText.name.copyWith(color: colors.onSurface),
+                    ),
+                  ),
             count: songCount == null
                 ? null
                 : Row(

@@ -8,6 +8,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/song_cover.dart';
+import '../../core/widgets/whole_words.dart';
 import '../../data/chords/chord_names.dart';
 import '../../data/sound/sound_effect.dart';
 import '../../features/now_playing/chords/chord_name_text.dart';
@@ -524,13 +525,15 @@ class _EffectTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: _iconSize, color: ink),
-          Text(
-            name,
-            style: context.appText.caption.copyWith(
-              fontSize: _nameSize,
-              height: _nameLineHeight / _nameSize,
-              fontWeight: FontWeight.w600,
-              color: ink,
+          WholeWords(
+            child: Text(
+              name,
+              style: context.appText.caption.copyWith(
+                fontSize: _nameSize,
+                height: _nameLineHeight / _nameSize,
+                fontWeight: FontWeight.w600,
+                color: ink,
+              ),
             ),
           ),
         ],

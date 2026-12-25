@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:music_player/core/theme/app_colors.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/widgets/whole_words.dart';
 
 /// The building blocks every onboarding step shares (prototype `tonal-onboarding.css`).
 
@@ -60,12 +61,14 @@ class OnboardingStepHeader extends StatelessWidget {
           ],
           Semantics(
             header: true,
-            child: Text(
-              title,
-              // Design `letter-spacing: -.01em` (tonal-onboarding.css:31).
-              style: textTheme.headlineMedium?.copyWith(
-                color: colors.onSurface,
-                letterSpacing: _titleLetterSpacing,
+            child: WholeWords(
+              child: Text(
+                title,
+                // Design `letter-spacing: -.01em` (tonal-onboarding.css:31).
+                style: textTheme.headlineMedium?.copyWith(
+                  color: colors.onSurface,
+                  letterSpacing: _titleLetterSpacing,
+                ),
               ),
             ),
           ),

@@ -347,7 +347,6 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
       label: l10n.nowPlayingMoodLabel,
       value: tags.moodValue(l10n),
       hint: tags.mixMoodHint(l10n),
-      keepsWordsWhole: true,
       isFixed: isFixed,
       aiSaid: isFixed ? tags.aiSaidMoods(l10n) : null,
       onUndo: () => _undoFamilyFix(TagFamily.mood),

@@ -9,9 +9,6 @@ import 'package:music_player/features/music_map/town/town_height.dart';
 import '../../../core/ui_test_kit.dart';
 import 'town_test_kit.dart';
 
-/// The least of a patch that shows over its own sign.
-const _leastStrip = 12.0;
-
 /// The width of the town and the room for it: phones upright, and one on its side beside the bar.
 const _rooms = [Size(320, 400), Size(360, 460), Size(412, 560), Size(456, 280)];
 
@@ -49,54 +46,6 @@ List<MapKind> _stops(MusicMap map, int seed) {
   return [...some, ...some.take(3), ...some.take(2), some.first];
 }
 
-List<Offset> _edge(Rect r) => [
-  for (var t = 0.0; t < 1; t += 0.05) ...[
-    Offset.lerp(r.topLeft, r.topRight, t)!,
-    Offset.lerp(r.topRight, r.bottomRight, t)!,
-    Offset.lerp(r.bottomRight, r.bottomLeft, t)!,
-    Offset.lerp(r.bottomLeft, r.topLeft, t)!,
-  ],
-];
-
-/// Every broken rule of a town, in words.
-List<String> _faults(TownWithSigns town) {
-  final (:scene, :signs, :size) = town;
-  final page = Offset.zero & size;
-  final outlines = {for (final n in scene.neighbourhoods) n.kind: n.place.outline()};
-  final parts = [
-    for (final sign in signs) [sign.board, ?sign.numbersBoard],
-  ];
-  final faults = <String>[];
-  for (final (i, sign) in signs.indexed) {
-    final name = sign.kind.tag;
-    final n = scene.neighbourhoods.firstWhere((n) => n.kind == sign.kind);
-    final own = outlines[sign.kind]!;
-    for (final part in parts[i]) {
-      if (page.expandToInclude(part.deflate(0.01)) != page) faults.add('$name: sign off the page');
-      for (final MapEntry(key: kind, value: outline) in outlines.entries) {
-        if (kind != sign.kind && outlinesTouch(_edge(part), outline)) {
-          faults.add('$name: sign over ${kind.tag}');
-        }
-      }
-      if (parts.skip(i + 1).any((other) => other.any(part.overlaps))) {
-        faults.add('$name: sign over a sign');
-      }
-      for (final tree in scene.layout.trees) {
-        final crown = Rect.fromCircle(center: tree.centre, radius: tree.radius);
-        if (part.overlaps(crown)) faults.add('$name: tree on the sign');
-      }
-    }
-    if (sign.board.top - own.map((p) => p.dy).reduce(min) < _leastStrip) {
-      faults.add('$name: hidden by its sign');
-    }
-    if (!outlinesTouch(_edge(sign.board), own)) faults.add('$name: apart from its sign');
-    if (n.houses.any((house) => house.box.overlaps(sign.board))) {
-      faults.add('$name: sign over a house');
-    }
-  }
-  return faults;
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadAppFonts);
@@ -121,7 +70,7 @@ void main() {
                     for (final house in n.houses) house.box.width,
                 ]);
                 expect(
-                  _faults(town),
+                  townFaults(town),
                   isEmpty,
                   reason: '$places places in $room, ${names.name} names, seed $seed, $stops',
                 );

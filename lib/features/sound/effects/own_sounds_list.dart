@@ -11,6 +11,7 @@ import '../../../core/widgets/even_button_row.dart';
 import '../../../core/widgets/focus_only_overlay.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/sheet_message.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../../../data/sound/own_sounds.dart';
 import '../../../shared/effects/effects_wording.dart';
 import 'form_box.dart';
@@ -102,9 +103,11 @@ class _SoundRow extends ConsumerWidget {
                     sound.name,
                     style: AppEffectsText.tileName.copyWith(color: colors.onSurface),
                   ),
-                  Text(
-                    EffectsWording(l10n).shortLine(sound.content),
-                    style: AppEffectsText.barLine.copyWith(color: colors.onSurfaceVariant),
+                  WholeWords(
+                    child: Text(
+                      EffectsWording(l10n).shortLine(sound.content),
+                      style: AppEffectsText.barLine.copyWith(color: colors.onSurfaceVariant),
+                    ),
                   ),
                 ],
               ),

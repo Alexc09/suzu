@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/format/duration_format.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../../../data/chords/chord_timeline.dart';
 import 'build_on_change.dart';
 import 'chord_colors.dart';
@@ -78,10 +79,13 @@ class NextChordCount extends StatelessWidget {
               ),
               SizedBox(height: gap),
             ],
-            Text(
-              _words(l10n, left, isNear: isNear),
-              style: textStyle,
-              textAlign: TextAlign.center,
+            // Built once a beat at most (see [_leftAt]).
+            WholeWords(
+              child: Text(
+                _words(l10n, left, isNear: isNear),
+                style: textStyle,
+                textAlign: TextAlign.center,
+              ),
             ),
           ],
         );

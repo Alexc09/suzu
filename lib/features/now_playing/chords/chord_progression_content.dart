@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/balanced_lines.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../../../data/chords/chord_names.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
@@ -381,6 +382,7 @@ class _LoopName extends StatelessWidget {
         context,
         name,
         AppChordsText.progressionName.copyWith(color: colors.onSurface),
+        isKeyQuiet: true,
       ),
     );
     if (!isOwn) return words;
@@ -393,14 +395,18 @@ class _LoopName extends StatelessWidget {
     );
   }
 
-  Widget _withKey(BuildContext context, String words, TextStyle style) => switch (otherKey) {
-    null => Text(words, style: style),
-    final key => _TextWithNote(
-      text: (note) => withKey(AppLocalizations.of(context), words, key, note: note),
-      note: key.noteName(key.root!),
-      style: _scaled(context, style, style.color!),
-    ),
-  };
+  Widget _withKey(BuildContext context, String words, TextStyle style, {bool isKeyQuiet = false}) =>
+      switch (otherKey) {
+        null => Text(words, style: style),
+        final key => _TextWithNote(
+          text: (note) => withKey(AppLocalizations.of(context), words, key, note: note),
+          note: key.noteName(key.root!),
+          style: isKeyQuiet
+              ? _scaled(context, AppChordsText.progressionKey, context.colors.onSurfaceVariant)
+              : _scaled(context, style, style.color!),
+          start: isKeyQuiet ? (words, _scaled(context, style, style.color!)) : null,
+        ),
+      };
 }
 
 /// "All chord progressions" (`.pg-all`).
@@ -429,7 +435,7 @@ class _AllProgressionsLink extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: _arrowGap,
           children: [
-            Flexible(child: Text(AppLocalizations.of(context).progressionAll)),
+            Flexible(child: WholeWords(child: Text(AppLocalizations.of(context).progressionAll))),
             const Icon(AppIcons.chevronRight, size: _arrowSize),
           ],
         ),
@@ -510,11 +516,14 @@ class _ChordBoxes extends StatelessWidget {
 
 /// A sentence with a note in it, whose sign is drawn. [style] is [_scaled].
 class _TextWithNote extends StatelessWidget {
-  const _TextWithNote({required this.text, required this.note, required this.style});
+  const _TextWithNote({required this.text, required this.note, required this.style, this.start});
 
   final String Function(String note) text;
   final String note;
   final TextStyle style;
+
+  /// The words that [text] begins with in every language, with a style of their own.
+  final (String, TextStyle)? start;
 
   /// Stands for the note, to see where the translation has it.
   static const String _notePlace = '\uFFFC';
@@ -531,7 +540,14 @@ class _TextWithNote extends StatelessWidget {
             baseline: TextBaseline.alphabetic,
             child: _wholeName(note, style),
           ),
-        TextSpan(text: part),
+        if (start case (
+          final words,
+          final startStyle,
+        ) when index == 0 && part.startsWith(words)) ...[
+          TextSpan(text: words, style: startStyle),
+          TextSpan(text: part.substring(words.length)),
+        ] else
+          TextSpan(text: part),
       ],
     ],
   );

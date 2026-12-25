@@ -7,11 +7,13 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/double_tap_guard.dart';
+import '../../../core/widgets/even_button_row.dart';
 import '../../../core/widgets/own_route.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/option_rows.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/undo_snackbar.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../../../data/analysis/analysis_running.dart';
 import '../../../data/chords/library_progressions_repository.dart'
     show hasProgressionsFailedProvider;
@@ -403,13 +405,15 @@ class _RuleRow extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text.rich(
-            wording.ruleSpan(rule, opColor: colors.primary),
-            style: context.appText.rowTitle.copyWith(
-              fontSize: _ruleSize,
-              height: _ruleLineHeight / _ruleSize,
-              fontWeight: FontWeight.w400,
-              color: colors.onSurface,
+          WholeWords(
+            child: Text.rich(
+              wording.ruleSpan(rule, opColor: colors.primary),
+              style: context.appText.rowTitle.copyWith(
+                fontSize: _ruleSize,
+                height: _ruleLineHeight / _ruleSize,
+                fontWeight: FontWeight.w400,
+                color: colors.onSurface,
+              ),
             ),
           ),
           if (isOff)
@@ -474,7 +478,8 @@ class _RuleRow extends ConsumerWidget {
 }
 
 /// The sticky bar at the bottom (design `.sp-bar`: padding 12 16 12 + the gesture inset, page
-/// background, a line on top): Save (stretched) and, when editing, Delete at its own width.
+/// background, a line on top): Save (stretched) and, when editing, Delete at its own width. At large
+/// text they stand below each other when a label needs it.
 class _SaveBar extends StatelessWidget {
   const _SaveBar({required this.isNew, required this.onSave, required this.onDelete});
 
@@ -485,29 +490,31 @@ class _SaveBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final save = PillButton(
+      label: isNew ? l10n.smartSave : l10n.smartSaveChanges,
+      icon: AppIcons.check,
+      onPressed: onSave,
+    );
+    final delete = onDelete == null
+        ? null
+        : PillButton(
+            label: l10n.smartDelete,
+            icon: AppIcons.delete,
+            style: PillButtonStyle.tonal,
+            onPressed: onDelete,
+          );
     return PageBottomBar(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
-        child: Row(
-          children: [
-            Expanded(
-              child: PillButton(
-                label: isNew ? l10n.smartSave : l10n.smartSaveChanges,
-                icon: AppIcons.check,
-                onPressed: onSave,
+        child: MediaQuery.textScalerOf(context).scale(1) > 1
+            ? EvenButtonRow(gap: AppSpacing.sm, children: [save, ?delete])
+            : Row(
+                spacing: AppSpacing.sm,
+                children: [
+                  Expanded(child: save),
+                  ?delete,
+                ],
               ),
-            ),
-            if (onDelete != null) ...[
-              const SizedBox(width: AppSpacing.sm),
-              PillButton(
-                label: l10n.smartDelete,
-                icon: AppIcons.delete,
-                style: PillButtonStyle.tonal,
-                onPressed: onDelete,
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

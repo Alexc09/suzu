@@ -79,6 +79,23 @@ class TileRoom {
         tileWidth - 2 * sidePadding;
   }
 
+  /// Reverb's name stands whole beside its icon and its longest amount, in a tile of [tileWidth].
+  bool isReverbOnOneLine(double tileWidth) {
+    final range = _tuning.rangeOf(SoundEffect.reverb);
+    final amounts = [
+      for (final amount in {range.min, 0, range.max}) _wording.amount(SoundEffect.reverb, amount),
+    ];
+    final words = _wording.nameOf(SoundEffect.reverb).split(_space);
+    return sidePadding +
+            iconSize +
+            gap +
+            _widest(words, AppEffectsText.tileName) +
+            gap +
+            _widest(amounts, AppEffectsText.tileAmountOn) +
+            EffectSettingsControl.faceEnd <=
+        tileWidth;
+  }
+
   static const int _mostPercent = 100;
   static final RegExp _space = RegExp(r'\s+');
 

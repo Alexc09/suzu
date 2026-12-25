@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_localizations.dart';
@@ -197,7 +199,6 @@ class SongInfoWrongButton extends StatelessWidget {
             onPressed: onPressed,
             style: TextButton.styleFrom(
               minimumSize: const Size(0, _height),
-              fixedSize: const Size.fromHeight(_height),
               padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               textStyle: _textStyle(context),
@@ -232,7 +233,6 @@ class SongInfoRow extends StatelessWidget {
     this.isAppGuess = false,
     this.onUndo,
     this.onWrong,
-    this.keepsWordsWhole = false,
   });
 
   final IconData icon;
@@ -253,10 +253,6 @@ class SongInfoRow extends StatelessWidget {
 
   /// "Wrong?" (or "Change" on a fixed row); null hides the button.
   final VoidCallback? onWrong;
-
-  /// Puts "Wrong?" under the text when a word of [value] does not fit beside it (large text on a
-  /// narrow phone), instead of breaking the word.
-  final bool keepsWordsWhole;
 
   @override
   Widget build(BuildContext context) {
@@ -300,7 +296,9 @@ class SongInfoRow extends StatelessWidget {
         Align(alignment: AlignmentDirectional.centerEnd, child: wrongButton),
       ],
     );
-    // The row's padding gives "Wrong?" and Undo room for 48 dp touch areas.
+    // "Wrong?" goes under the text when a word does not fit beside it (large text on a narrow
+    // phone), instead of breaking the word. The row's padding gives "Wrong?" and Undo room for
+    // 48 dp touch areas.
     return MinTouchTargetArea(
       child: Padding(
         padding: wrong == null ? songInfoRowPadding : songInfoTagRowPadding,
@@ -313,7 +311,7 @@ class SongInfoRow extends StatelessWidget {
             ),
             const SizedBox(width: songInfoRowIconGap),
             Expanded(
-              child: keepsWordsWhole && wrongButton != null
+              child: wrongButton != null
                   ? LayoutBuilder(
                       builder: (context, constraints) =>
                           _longestWordWidth(context) +
@@ -330,12 +328,21 @@ class SongInfoRow extends StatelessWidget {
     );
   }
 
+  /// Of the label, the value and the hint, which has room at its sides.
   double _longestWordWidth(BuildContext context) {
+    final hint = this.hint;
+    return [
+      _longestWordOf(context, label, songInfoLabelStyle(context)),
+      _longestWordOf(context, value, songInfoValueStyle(context, isFixed: isFixed)),
+      if (hint != null)
+        _longestWordOf(context, hint, SongInfoHintBadge.styleOf(context)) +
+            2 * SongInfoHintBadge.sidePadding,
+    ].reduce(math.max);
+  }
+
+  double _longestWordOf(BuildContext context, String text, TextStyle? style) {
     final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: songInfoValueStyle(context, isFixed: isFixed),
-      ),
+      text: TextSpan(text: text, style: style),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
@@ -352,16 +359,20 @@ class SongInfoHintBadge extends StatelessWidget {
   final String text;
   final bool isStrong;
 
+  static const double sidePadding = AppSpacing.sm;
+
+  static TextStyle? styleOf(BuildContext context) => Theme.of(context).textTheme.bodySmall;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final label = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: sidePadding, vertical: 2),
       child: Text(
         text,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: isStrong ? colors.onSecondaryContainer : colors.onSurfaceVariant,
-        ),
+        style: styleOf(
+          context,
+        )?.copyWith(color: isStrong ? colors.onSecondaryContainer : colors.onSurfaceVariant),
       ),
     );
     if (!isStrong) {

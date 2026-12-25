@@ -4,6 +4,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/whole_words.dart';
 import 'song_info_parts.dart';
 import 'song_tags.dart';
 import 'song_tags_wording.dart';
@@ -77,18 +78,22 @@ class SongInfoEnergy extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: _endsGap),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        l10n.nowPlayingEnergyCalm,
-                        style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                      Text(
-                        l10n.nowPlayingEnergyEnergetic,
-                        style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    ],
+                  // Both get smaller together when they need more than the line.
+                  WholeWords.oneLine(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      spacing: AppSpacing.sm,
+                      children: [
+                        Text(
+                          l10n.nowPlayingEnergyCalm,
+                          style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                        Text(
+                          l10n.nowPlayingEnergyEnergetic,
+                          style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

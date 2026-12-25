@@ -173,7 +173,8 @@ class _MapListViewState extends ConsumerState<MapListView> {
     if (songsById == null) {
       return Padding(
         padding: EdgeInsets.only(top: padding.top),
-        child: const ListSkeleton(),
+        // Its rows are higher than a phone on its side.
+        child: const SingleChildScrollView(child: ListSkeleton()),
       );
     }
     final undo = ref.watch(inListUndoProvider);

@@ -64,6 +64,13 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
   /// font sizes).
   static const double _coverMinSize = 160;
 
+  /// Upright, lower than this: the two buttons stay side by side and long words wrap, so the quick
+  /// actions are on the screen.
+  static const double _lowPortraitHeight = 700;
+
+  /// Above this text size the page scrolls on a low screen anyway, and the buttons get their room.
+  static const double _mostTextOnOneScreen = 1.3;
+
   /// Landscape: the share of the width for the head, cover and quick actions.
   static const double _landscapeLeftShare = 0.4;
 
@@ -296,7 +303,16 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
         _controls,
         if (pills.isNotEmpty) ...[
           const SizedBox(height: NowPlayingGaps.pills),
-          _part(OpeningPart.pills, EvenButtonRow(gap: AppSpacing.sm, children: pills)),
+          _part(
+            OpeningPart.pills,
+            constraints.maxHeight < _lowPortraitHeight &&
+                    MediaQuery.textScalerOf(context).scale(1) <= _mostTextOnOneScreen
+                ? Row(
+                    spacing: AppSpacing.sm,
+                    children: [for (final pill in pills) Expanded(child: pill)],
+                  )
+                : EvenButtonRow(gap: AppSpacing.sm, children: pills),
+          ),
         ],
         const SizedBox(height: NowPlayingGaps.quick),
         quickActions,

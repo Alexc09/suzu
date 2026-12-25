@@ -79,6 +79,9 @@ class MapWalkCard extends StatelessWidget {
   static const _closeGap = 6.0;
   static const _buttonsGap = 8.0;
   static const _buttonsEnd = 8.0;
+
+  /// Between the buttons when they do not fit beside each other.
+  static const _rowGap = 4.0;
   static const _buttonHeight = 44.0;
   static const _buttonLines = 2;
 
@@ -140,6 +143,7 @@ class MapWalkCard extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(end: _buttonsEnd),
               child: Wrap(
                 spacing: AppSpacing.sm,
+                runSpacing: _rowGap,
                 children: [
                   PillButton(
                     label: l10n.play,

@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../platform/models.dart';
 import 'sound_format.dart';
 import 'sound_level_slider.dart';
+import 'sound_pills.dart';
 import 'sound_styles.dart';
 
 /// The line above the graph: "Response" or "Parametric · 3 of 10 points", and the AutoEq chip.
@@ -160,7 +161,7 @@ class EqLevelSlider extends StatelessWidget {
     required this.max,
     required this.step,
     required this.onChanged,
-    this.extra,
+    this.auto,
   });
 
   final String name;
@@ -169,7 +170,7 @@ class EqLevelSlider extends StatelessWidget {
   final double max;
   final double step;
   final ValueChanged<double> onChanged;
-  final Widget? extra;
+  final SoundAutoToggle? auto;
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +187,7 @@ class EqLevelSlider extends StatelessWidget {
       markLabel: (mark) => format.signed(mark, isWhole: true),
       semanticValue: format.db,
       onChanged: onChanged,
-      extra: extra,
+      auto: auto,
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../../../data/config/tuning.dart';
 import '../../../data/providers.dart';
 import '../../../data/sound/effects_controller.dart';
@@ -37,7 +38,7 @@ class EffectTile extends ConsumerStatefulWidget {
   /// How far the amount keeps from the settings icon.
   final double clearance;
 
-  /// Filter's words don't fit beside its name.
+  /// Filter's or Reverb's words don't fit beside its name.
   final bool hasAmountBelowName;
 
   @override
@@ -356,8 +357,20 @@ class _TileFace extends StatelessWidget {
             spacing: _gap,
             children: [
               icon,
-              Expanded(child: nameText),
-              amountText,
+              if (hasAmountBelowName)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      WholeWords(child: nameText),
+                      amountText,
+                    ],
+                  ),
+                )
+              else ...[
+                Expanded(child: nameText),
+                amountText,
+              ],
             ],
           ),
         ),

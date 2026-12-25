@@ -290,8 +290,6 @@ class _TileRow extends StatelessWidget {
                     if (subtitle != null)
                       Text(
                         subtitle!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                       ),
                   ],

@@ -5,6 +5,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/whole_words.dart';
 import '../../platform/models.dart';
 import 'sound_format.dart';
 import 'sound_styles.dart';
@@ -47,11 +48,13 @@ class EqualizerCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          AppLocalizations.of(context).soundEqualizer,
-                          style: textTheme.titleLarge?.copyWith(
-                            color: foreground,
-                            height: _titleHeight,
+                        WholeWords(
+                          child: Text(
+                            AppLocalizations.of(context).soundEqualizer,
+                            style: textTheme.titleLarge?.copyWith(
+                              color: foreground,
+                              height: _titleHeight,
+                            ),
                           ),
                         ),
                         Text(

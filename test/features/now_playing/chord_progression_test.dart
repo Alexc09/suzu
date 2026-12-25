@@ -174,6 +174,27 @@ void main() {
     );
     await _openSheet(tester, kit);
     expect(_inSheet(tester).single, startsWith('2-5-1-6 Turnaround (in '));
+    // The name stands out, the key behind it is quiet.
+    final name = tester
+        .widgetList<RichText>(find.byType(RichText))
+        .map((text) => text.text)
+        .singleWhere((text) => text.toPlainText().startsWith('Turnaround (in '));
+    final colors = Theme.of(tester.element(find.byType(ChordProgressionContent))).colorScheme;
+    TextStyle styleAt(int offset) {
+      TextStyle? style;
+      name.visitChildren((span) {
+        if (span is TextSpan && (span.text ?? '').isNotEmpty) {
+          if (span.text!.startsWith(offset == 0 ? 'Turnaround' : ' (in ')) {
+            style = (name as TextSpan).style!.merge(span.style);
+          }
+        }
+        return true;
+      });
+      return style!;
+    }
+
+    expect((styleAt(0).fontWeight, styleAt(0).color), (FontWeight.w600, colors.onSurface));
+    expect((styleAt(1).fontWeight, styleAt(1).color), (FontWeight.w400, colors.onSurfaceVariant));
     expect(
       find.bySemanticsLabel(
         'Chord progression: 2, 5, 1, 6, Turnaround (in F major)\n'

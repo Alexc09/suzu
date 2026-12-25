@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../glass/glass.dart';
 import '../theme/app_theme.dart';
+import '../widgets/words_and_button.dart';
 
 /// A [GlassSlider] with words under it, for speed, pitch and the Sound page (design `.snd-sl`,
 /// `.snd-sl-ends`). Every word stands at its real place on the line; the first and last stay
-/// inside the slider. A short line joins the normal value to its word.
+/// inside the slider. When they do not all fit (large text), only the first, the normal value's and
+/// the last show. A short line joins the normal value to its word.
 class ValueSlider extends StatelessWidget {
   const ValueSlider({
     super.key,
@@ -100,6 +102,33 @@ class _Marks extends StatelessWidget {
   /// From the top of the tick to the top of the words.
   static const double _tickAbove = 8;
 
+  /// Between two words, at the least.
+  static const double _wordGap = 4;
+
+  /// The normal value's, or else the one in the middle.
+  (double, double, String) get _middleMark => marks
+      .skip(1)
+      .take(marks.length - 2)
+      .firstWhere((mark) => mark.$1 == normalValue, orElse: () => marks[marks.length ~/ 2]);
+
+  /// All marks, or the first, a middle one and the last where the words would touch.
+  List<(double, double, String)> _shownMarks(BuildContext context, TextStyle style, double width) {
+    if (marks.length <= 3) return marks;
+    final line = width - 2 * _lineInset;
+    var end = double.negativeInfinity;
+    for (final (_, share, word) in marks) {
+      final wordWidth = textWidthIn(context, word, style);
+      final start = switch (share) {
+        0 => 0.0,
+        1 => width - wordWidth,
+        _ => _lineInset + line * share - wordWidth / 2,
+      };
+      if (start < end + _wordGap) return [marks.first, _middleMark, marks.last];
+      end = start + wordWidth;
+    }
+    return marks;
+  }
+
   @override
   Widget build(BuildContext context) {
     final color = context.colors.onSurfaceVariant;
@@ -115,7 +144,11 @@ class _Marks extends StatelessWidget {
           return Stack(
             clipBehavior: Clip.none,
             children: [
-              for (final (value, share, word) in marks) ...[
+              for (final (value, share, word) in _shownMarks(
+                context,
+                style,
+                constraints.maxWidth,
+              )) ...[
                 if (value == normalValue)
                   Positioned(
                     left: xOf(share) - _tickWidth / 2,
