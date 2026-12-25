@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -88,7 +89,11 @@ typedef _LayoutKey = ({
 });
 
 class _InsideViewState extends State<InsideView> with SingleTickerProviderStateMixin {
+  /// Runs while something must move on every frame of the display…
   late final Ticker _ticker = createTicker(_onTick);
+
+  /// …and this while the covers only float: a Ticker would draw up to 120 frames a second.
+  Timer? _floating;
   late final AppLifecycleListener _lifecycle;
   Duration _lastTick = Duration.zero;
   final GlobalKey _covers = GlobalKey();
@@ -113,7 +118,7 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onStateChange: (_) => _syncTicker());
+    _lifecycle = AppLifecycleListener(onStateChange: (_) => _syncClock());
   }
 
   @override
@@ -123,24 +128,33 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
       _motion.reduceMotion = AppMotion.isReduced(context);
       _markPlacesChanged();
     }
-    _syncTicker();
+    _syncClock();
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _floating?.cancel();
     _ticker.dispose();
     if (_key != null) _motion.dispose();
     super.dispose();
   }
 
-  void _syncTicker() {
+  /// Starts, changes or stops the clock. Time goes on from where it was, so nothing jumps.
+  void _syncClock() {
     final shouldRun =
         !AppMotion.isReduced(context) &&
         TickerMode.valuesOf(context).enabled &&
         SchedulerBinding.instance.framesEnabled;
-    if (shouldRun == _ticker.isActive) return;
-    if (!shouldRun) return _ticker.stop();
+    final onEveryFrame = shouldRun && (_key == null || _motion.needsEveryFrame);
+    if (shouldRun && !onEveryFrame) {
+      _floating ??= Timer.periodic(AppMotion.mapFrame, (_) => _advance(AppMotion.mapFrame));
+    } else {
+      _floating?.cancel();
+      _floating = null;
+    }
+    if (onEveryFrame == _ticker.isActive) return;
+    if (!onEveryFrame) return _ticker.stop();
     _lastTick = Duration.zero;
     _ticker.start();
   }
@@ -148,7 +162,12 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
   void _onTick(Duration elapsed) {
     final passed = elapsed - _lastTick;
     _lastTick = elapsed;
-    _motion.advance(passed > _longestFrame ? _longestFrame : passed);
+    _advance(passed > _longestFrame ? _longestFrame : passed);
+  }
+
+  void _advance(Duration passed) {
+    _motion.advance(passed);
+    _syncClock();
   }
 
   /// Painting alone moves no button for screen readers.
@@ -168,7 +187,11 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
     if (_motion.dragged != _dragged) setState(() {});
   }
 
-  bool _onDown(Offset place) => _motion.grab(place, current: _currentIndex);
+  bool _onDown(Offset place) {
+    final isOnButton = _motion.grab(place, current: _currentIndex);
+    _syncClock();
+    return isOnButton;
+  }
 
   bool _onMove(Offset place) {
     _motion.dragTo(place);

@@ -86,6 +86,10 @@ class InsideMotion extends ChangeNotifier {
   /// must not change now.
   bool get isBusy => _held != null || _lifted != null || _field.isActive;
 
+  /// True while [advance] must be called on every frame: the covers come in or [isBusy]. Otherwise
+  /// they only float, slowly enough for steps of [AppMotion.mapFrame].
+  bool get needsEveryFrame => !_entered || isBusy;
+
   /// Time passed, for the glow and the bars of the song playing.
   double get seconds => _seconds;
   double _seconds = 0;
@@ -111,7 +115,7 @@ class InsideMotion extends ChangeNotifier {
   BubbleField _newField() =>
       BubbleField(discs: _discs, oval: _oval, tuning: tuning, reduceMotion: _reduceMotion);
 
-  /// Lets [elapsed] pass: the time since the frame before.
+  /// Lets [elapsed] pass: the time since the step before.
   void advance(Duration elapsed) {
     final step = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
     _seconds += step;
