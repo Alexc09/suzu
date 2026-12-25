@@ -1,32 +1,20 @@
 package dev.musicplayer.music_player
 
-import dev.musicplayer.music_player.analysis.chords.ChordWork
 import dev.musicplayer.music_player.backup.AutomaticBackupScheduler
 import dev.musicplayer.music_player.backup.BackgroundBackupGate
-import dev.musicplayer.music_player.bridge.AnalysisBridge
 import dev.musicplayer.music_player.bridge.AppLanguageBridge
 import dev.musicplayer.music_player.bridge.AppLanguageHostApi
 import dev.musicplayer.music_player.bridge.AutomaticBackupBridge
 import dev.musicplayer.music_player.bridge.AutomaticBackupHostApi
-import dev.musicplayer.music_player.bridge.AnalysisEvents
-import dev.musicplayer.music_player.bridge.AnalysisHostApi
 import dev.musicplayer.music_player.bridge.BatteryBridge
 import dev.musicplayer.music_player.bridge.BatteryHostApi
 import dev.musicplayer.music_player.bridge.BridgeConnections
-import dev.musicplayer.music_player.bridge.ChordBridge
-import dev.musicplayer.music_player.bridge.ChordEvents
-import dev.musicplayer.music_player.bridge.ChordHostApi
 import dev.musicplayer.music_player.bridge.ClosingTurn
-import dev.musicplayer.music_player.bridge.LibraryChordsBridge
-import dev.musicplayer.music_player.bridge.LibraryChordsEvents
-import dev.musicplayer.music_player.bridge.LibraryChordsHostApi
 import dev.musicplayer.music_player.bridge.ContrastBridge
 import dev.musicplayer.music_player.bridge.ContrastEvents
 import dev.musicplayer.music_player.bridge.ContrastHostApi
 import dev.musicplayer.music_player.bridge.LibraryBridge
 import dev.musicplayer.music_player.bridge.LibraryHostApi
-import dev.musicplayer.music_player.bridge.LyricsBridge
-import dev.musicplayer.music_player.bridge.LyricsHostApi
 import dev.musicplayer.music_player.bridge.PickedFileBridge
 import dev.musicplayer.music_player.bridge.PickedFileHostApi
 import dev.musicplayer.music_player.bridge.BackupFolderBridge
@@ -44,16 +32,13 @@ import dev.musicplayer.music_player.battery.BatterySettingsOpener
 import dev.musicplayer.music_player.battery.BatteryUseReader
 import dev.musicplayer.music_player.bridge.setup.PlaybackBridges
 import dev.musicplayer.music_player.bridge.setup.SongFileBridges
+import dev.musicplayer.music_player.bridge.setup.AnalysisBridges
 import dev.musicplayer.music_player.extras.OpenRequests
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.library.MediaStoreScanner
-import dev.musicplayer.music_player.lyrics.DirectLrcFileSource
 import dev.musicplayer.music_player.lyrics.LyricsFolderGrants
 import dev.musicplayer.music_player.lyrics.LyricsFolderPicker
-import dev.musicplayer.music_player.lyrics.Media3EmbeddedLyricsReader
-import dev.musicplayer.music_player.lyrics.PickedFolderLrcFileSource
-import dev.musicplayer.music_player.lyrics.SongLyricsReader
 import dev.musicplayer.music_player.bridge.TimeToActBridge
 import dev.musicplayer.music_player.bridge.TimeToActHostApi
 import dev.musicplayer.music_player.playback.SavedQueueRestoreLink
@@ -73,7 +58,6 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.BinaryMessenger
 import kotlin.concurrent.thread
-import kotlinx.coroutines.Dispatchers
 
 /** Wires the Pigeon bridge to the Kotlin library and playback code. */
 class MainActivity : FlutterActivity() {
@@ -132,6 +116,7 @@ class MainActivity : FlutterActivity() {
 
     @VisibleForTesting
     internal fun connectBridges(messenger: BinaryMessenger) {
+        val analysis = AnalysisBridges(applicationContext, messenger, connections, audioPermission)
         val songFiles = SongFileBridges(this, messenger, connections, tagWriteAccess)
         val playback = PlaybackBridges(applicationContext, messenger, connections)
         LibraryHostApi.setUp(
@@ -177,44 +162,18 @@ class MainActivity : FlutterActivity() {
         connections.add(ClosingTurn.FIRST, release = BackgroundBackupGate.inThisProcess::onScreenEngineStopped) {
             AutomaticBackupHostApi.setUp(messenger, null)
         }
-        val analysis = AnalysisBridge(applicationContext, audioPermission, AnalysisEvents(messenger))
-        AnalysisHostApi.setUp(messenger, analysis)
-        connections.add(ClosingTurn.FIRST, releaseTurn = ClosingTurn.ANALYSIS_RELEASE, release = analysis::release) {
-            AnalysisHostApi.setUp(messenger, null)
-        }
+        analysis.connectAnalysis()
         // Battery helper (milestone 2).
         BatteryHostApi.setUp(
             messenger,
             BatteryBridge(BatteryUseReader(applicationContext), BatterySettingsOpener(this)),
         )
         connections.add(ClosingTurn.FIRST) { BatteryHostApi.setUp(messenger, null) }
-        // Lyrics on the phone (milestone 5). The path is tried first; a folder the user picked
-        // covers phones where the music permission cannot see `.lrc` files (Android 10).
-        val lyricsReader = SongLyricsReader(
-            Media3EmbeddedLyricsReader(applicationContext),
-            listOf(
-                DirectLrcFileSource(),
-                PickedFolderLrcFileSource(applicationContext.contentResolver, lyricsFolderGrants),
-            ),
-            Dispatchers.IO,
-        )
-        LyricsHostApi.setUp(
-            messenger,
-            LyricsBridge(audioPermission, lyricsReader, lyricsFolderGrants, lyricsFolderPicker),
-        )
-        connections.add(ClosingTurn.FIRST) { LyricsHostApi.setUp(messenger, null) }
+        analysis.connectLyrics(lyricsFolderGrants, lyricsFolderPicker)
         playback.connectSoundAndCar()
         songFiles.connectTagEditor(coverPicker)
         songFiles.connectTrim(::setGestureExclusion)
-        // Chords to play along. The jobs belong to the process and go on without this screen.
-        val chords = ChordBridge(ChordWork.jobs(applicationContext), ChordEvents(messenger))
-        ChordHostApi.setUp(messenger, chords)
-        connections.add(ClosingTurn.CHORDS, release = chords::close) { ChordHostApi.setUp(messenger, null) }
-        val libraryChords = LibraryChordsBridge(applicationContext, LibraryChordsEvents(messenger))
-        LibraryChordsHostApi.setUp(messenger, libraryChords)
-        connections.add(ClosingTurn.CHORDS, release = libraryChords::close) {
-            LibraryChordsHostApi.setUp(messenger, null)
-        }
+        analysis.connectChords()
         songFiles.connectRescueAndExport()
         val contrast = ContrastBridge(HighContrastText(applicationContext.contentResolver), ContrastEvents(messenger))
         ContrastHostApi.setUp(messenger, contrast)
