@@ -21,6 +21,7 @@ import 'package:music_player/features/search/search_page.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/shared/progressions/detected_progressions.dart';
 
 import '../core/ui_test_kit.dart';
 import '../features/home/home_test_kit.dart';
@@ -97,6 +98,7 @@ void main() {
             homeViewModelProvider.overrideWith(_FixedHomeViewModel.new),
             homeHostProvider.overrideWithValue(FakeHomeHost()),
             aiEnabledProvider.overrideWithValue(false),
+            detectedProgressionCountProvider.overrideWithValue(null),
             libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
           ],
           child: themedApp(
