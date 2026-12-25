@@ -2792,6 +2792,12 @@ abstract class AppLocalizations {
   /// **'Open the code'**
   String get aboutSourceOpenCode;
 
+  /// Message after Open the code when the phone has no browser.
+  ///
+  /// In en, this message translates to:
+  /// **'No app could open {address}'**
+  String aboutSourceNotOpened(String address);
+
   /// No description provided for @aboutWhatsNewHeader.
   ///
   /// In en, this message translates to:

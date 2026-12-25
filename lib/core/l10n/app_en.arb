@@ -614,6 +614,8 @@
   "aboutSourceFactShareText": "Changed versions must stay open under the same licence.",
   "aboutSourceClose": "Close",
   "aboutSourceOpenCode": "Open the code",
+  "aboutSourceNotOpened": "No app could open {address}",
+  "@aboutSourceNotOpened": {"description": "Message after Open the code when the phone has no browser.", "placeholders": {"address": {"type": "String", "example": "github.com/Alexc09/suzu"}}},
   "aboutWhatsNewHeader": "What’s new in {version}",
   "@aboutWhatsNewHeader": { "placeholders": { "version": { "type": "String", "example": "1.0" } } },
   "aboutWhatsNewSeeAll": "See everything that’s new",

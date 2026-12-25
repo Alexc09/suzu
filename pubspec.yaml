@@ -53,6 +53,8 @@ dependencies:
   yaml: ^3.1.4
   # Keeps the screen on while the chords show (lib/platform/screen_awake_service.dart). BSD-3-Clause.
   wakelock_plus: ^1.8.2
+  # Opens Suzu's code on GitHub in the browser (lib/app/wiring/source_code_link.dart). BSD-3-Clause.
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

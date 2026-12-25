@@ -1848,6 +1848,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutSourceOpenCode => 'Open the code';
 
   @override
+  String aboutSourceNotOpened(String address) {
+    return 'No app could open $address';
+  }
+
+  @override
   String aboutWhatsNewHeader(String version) {
     return 'What’s new in $version';
   }
