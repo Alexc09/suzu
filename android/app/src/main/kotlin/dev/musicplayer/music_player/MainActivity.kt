@@ -1,6 +1,5 @@
 package dev.musicplayer.music_player
 
-import dev.musicplayer.music_player.analysis.job.AnalysisJobRepository
 import dev.musicplayer.music_player.analysis.chords.ChordWork
 import dev.musicplayer.music_player.backup.AutomaticBackupScheduler
 import dev.musicplayer.music_player.backup.BackgroundBackupGate
@@ -14,8 +13,6 @@ import dev.musicplayer.music_player.bridge.AnalysisHostApi
 import dev.musicplayer.music_player.bridge.BatteryBridge
 import dev.musicplayer.music_player.bridge.BatteryHostApi
 import dev.musicplayer.music_player.bridge.BridgeConnections
-import dev.musicplayer.music_player.bridge.CarBridge
-import dev.musicplayer.music_player.bridge.CarHostApi
 import dev.musicplayer.music_player.bridge.ChordBridge
 import dev.musicplayer.music_player.bridge.ChordEvents
 import dev.musicplayer.music_player.bridge.ChordHostApi
@@ -32,20 +29,9 @@ import dev.musicplayer.music_player.bridge.LyricsBridge
 import dev.musicplayer.music_player.bridge.LyricsHostApi
 import dev.musicplayer.music_player.bridge.PickedFileBridge
 import dev.musicplayer.music_player.bridge.PickedFileHostApi
-import dev.musicplayer.music_player.bridge.PlayerBridge
-import dev.musicplayer.music_player.bridge.PlayerEvents
-import dev.musicplayer.music_player.bridge.PlayerHostApi
-import dev.musicplayer.music_player.bridge.SleepTimerEvents
-import dev.musicplayer.music_player.bridge.SleepTimerHostApi
 import dev.musicplayer.music_player.bridge.SongZipBridge
 import dev.musicplayer.music_player.bridge.SongZipEvents
 import dev.musicplayer.music_player.bridge.SongZipHostApi
-import dev.musicplayer.music_player.bridge.EffectsBridge
-import dev.musicplayer.music_player.bridge.EffectsEvents
-import dev.musicplayer.music_player.bridge.EffectsHostApi
-import dev.musicplayer.music_player.bridge.SoundBridge
-import dev.musicplayer.music_player.bridge.SoundEvents
-import dev.musicplayer.music_player.bridge.SoundHostApi
 import dev.musicplayer.music_player.bridge.BackupFolderBridge
 import dev.musicplayer.music_player.bridge.BackupFolderHostApi
 import dev.musicplayer.music_player.bridge.SystemBridge
@@ -63,7 +49,6 @@ import dev.musicplayer.music_player.trim.Mp4AudioCutter
 import dev.musicplayer.music_player.trim.SafeTrim
 import dev.musicplayer.music_player.trim.TrimFileTypes
 import dev.musicplayer.music_player.trim.TrimPreview
-import dev.musicplayer.music_player.bridge.QueueEditHostApi
 import dev.musicplayer.music_player.bridge.SongFileBridge
 import dev.musicplayer.music_player.bridge.SongFileEvents
 import dev.musicplayer.music_player.bridge.SongFileHostApi
@@ -82,7 +67,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import dev.musicplayer.music_player.battery.BatterySettingsOpener
 import dev.musicplayer.music_player.battery.BatteryUseReader
-import dev.musicplayer.music_player.car.CarLibraryStore
+import dev.musicplayer.music_player.bridge.setup.PlaybackBridges
 import dev.musicplayer.music_player.extras.OpenRequests
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.library.AudioPermission
@@ -93,18 +78,10 @@ import dev.musicplayer.music_player.lyrics.LyricsFolderPicker
 import dev.musicplayer.music_player.lyrics.Media3EmbeddedLyricsReader
 import dev.musicplayer.music_player.lyrics.PickedFolderLrcFileSource
 import dev.musicplayer.music_player.lyrics.SongLyricsReader
-import dev.musicplayer.music_player.playback.BluetoothAutoPlaySetting
-import dev.musicplayer.music_player.bridge.PlaybackSettingsHostApi
 import dev.musicplayer.music_player.bridge.TimeToActBridge
 import dev.musicplayer.music_player.bridge.TimeToActHostApi
-import dev.musicplayer.music_player.playback.PlaybackChoicesStore
-import dev.musicplayer.music_player.playback.PlaybackSettingsBridge
 import dev.musicplayer.music_player.playback.PlayingFileHoldLink
 import dev.musicplayer.music_player.playback.SavedQueueRestoreLink
-import dev.musicplayer.music_player.sound.Media3ReplayGainReader
-import dev.musicplayer.music_player.sound.SongLoudnessStore
-import dev.musicplayer.music_player.sound.SongTempoStore
-import dev.musicplayer.music_player.sound.SoundEngine
 import dev.musicplayer.music_player.songwrite.MediaStoreRescuedSongs
 import dev.musicplayer.music_player.songwrite.SafeSongWrite
 import dev.musicplayer.music_player.songwrite.SongWriteNotes
@@ -205,6 +182,7 @@ class MainActivity : FlutterActivity() {
 
     @VisibleForTesting
     internal fun connectBridges(messenger: BinaryMessenger) {
+        val playback = PlaybackBridges(applicationContext, messenger, connections)
         LibraryHostApi.setUp(
             messenger,
             LibraryBridge(
@@ -215,15 +193,7 @@ class MainActivity : FlutterActivity() {
             ),
         )
         connections.add(ClosingTurn.FIRST) { LibraryHostApi.setUp(messenger, null) }
-        val bridge = PlayerBridge(applicationContext, PlayerEvents(messenger), SleepTimerEvents(messenger))
-        PlayerHostApi.setUp(messenger, bridge)
-        connections.add(ClosingTurn.FIRST, releaseTurn = ClosingTurn.PLAYER_RELEASE, release = bridge::release) {
-            PlayerHostApi.setUp(messenger, null)
-        }
-        QueueEditHostApi.setUp(messenger, bridge)
-        connections.add(ClosingTurn.QUEUE_EDIT) { QueueEditHostApi.setUp(messenger, null) }
-        SleepTimerHostApi.setUp(messenger, bridge)
-        connections.add(ClosingTurn.FIRST) { SleepTimerHostApi.setUp(messenger, null) }
+        playback.connectPlayer()
         SystemHostApi.setUp(
             messenger,
             SystemBridge(
@@ -282,30 +252,7 @@ class MainActivity : FlutterActivity() {
             LyricsBridge(audioPermission, lyricsReader, lyricsFolderGrants, lyricsFolderPicker),
         )
         connections.add(ClosingTurn.FIRST) { LyricsHostApi.setUp(messenger, null) }
-        // Sound engine (milestone 3).
-        val sound = SoundBridge(
-            SoundEngine.inThisProcess(applicationContext),
-            SoundEvents(messenger),
-            SongLoudnessStore.inThisProcess(applicationContext),
-            SongTempoStore.of(applicationContext),
-            Media3ReplayGainReader(applicationContext),
-            AnalysisJobRepository.get(applicationContext).state,
-        )
-        SoundHostApi.setUp(messenger, sound)
-        connections.add(ClosingTurn.FIRST, releaseTurn = ClosingTurn.SOUND_RELEASE, release = sound::release) {
-            SoundHostApi.setUp(messenger, null)
-        }
-        val effects = EffectsBridge(SoundEngine.inThisProcess(applicationContext), EffectsEvents(messenger))
-        EffectsHostApi.setUp(messenger, effects)
-        connections.add(ClosingTurn.SOUND_RELEASE, release = effects::release) {}
-        // Android Auto and Bluetooth auto-play (milestone 6).
-        CarHostApi.setUp(
-            messenger,
-            CarBridge(CarLibraryStore.inThisProcess(applicationContext), BluetoothAutoPlaySetting(applicationContext)),
-        )
-        connections.add(ClosingTurn.FIRST) { CarHostApi.setUp(messenger, null) }
-        // Settings › Playback: fades, gapless, skip silence, call and headphone choices.
-        PlaybackSettingsHostApi.setUp(messenger, PlaybackSettingsBridge(PlaybackChoicesStore.inThisProcess(applicationContext)))
+        playback.connectSoundAndCar()
         // Tag editor (milestone 4): TagLib writes through a checked copy of each file.
         TagEditorHostApi.setUp(messenger, tagEditorBridge())
         connections.add(ClosingTurn.TAG_EDITOR) { TagEditorHostApi.setUp(messenger, null) }
