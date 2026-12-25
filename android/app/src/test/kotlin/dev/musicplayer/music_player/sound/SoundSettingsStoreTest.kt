@@ -6,6 +6,7 @@ import dev.musicplayer.music_player.bridge.SoundOutput
 import dev.musicplayer.music_player.bridge.ReverbRoom
 import dev.musicplayer.music_player.bridge.SoundEffects
 import dev.musicplayer.music_player.bridge.SoundOutputKind
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -270,5 +271,19 @@ class SoundSettingsStoreTest {
         val read = SoundSettingsCodec.decodeEffects(tooMuch)
         assertEquals(100L, read.reverb)
         assertEquals(-100L, read.stereoWidth)
+    }
+
+    @Test
+    fun `settings that can't be saved change nothing`() {
+        val store = store()
+        store.onConnected(buds)
+        val other = SoundSettingsStore(folder.newFolder().resolve("sound_settings.json")) { nowMs }
+        other.onConnected(car)
+        val before = store.exportJson()
+        val file = folder.root.resolve("sound_settings.json")
+        file.delete()
+        file.resolve("in the way").mkdirs() // A folder of that name with something in it can't be replaced.
+        assertThrows(IOException::class.java) { store.replaceAll(other.exportJson(), buds) }
+        assertEquals(before, store.exportJson())
     }
 }

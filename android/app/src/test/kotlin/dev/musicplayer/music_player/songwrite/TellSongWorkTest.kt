@@ -20,10 +20,10 @@ class TellSongWorkTest {
     private val users = TellSongWork(SongFileUsers.None) { seen += "again $it" }
 
     @Test
-    fun workStartsAgainBeforeAndAfterTheWriteAlsoWhenItFails() {
+    fun workStartsAgainBeforeTheWrite() {
         assertEquals(5, users.whileOff(42) { seen += "write"; 5 })
         assertThrows(IOException::class.java) { users.whileOff(43) { throw IOException("full") } }
-        assertEquals(listOf("again 42", "write", "again 42", "again 43", "again 43"), seen)
+        assertEquals(listOf("again 42", "write", "again 43"), seen)
     }
 
     /** Why a change of the tags alone matters: a bigger cover moves the sound under an open reader. */
@@ -42,6 +42,6 @@ class TellSongWorkTest {
             users.whileOff(42) { FileOutputStream(song).use { it.write(bytes(tag = 4_400)) } }
             assertNotEquals(5_001, next())
         }
-        assertEquals(listOf("again 42", "again 42"), seen)
+        assertEquals(listOf("again 42"), seen)
     }
 }

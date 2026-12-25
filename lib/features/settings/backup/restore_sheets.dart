@@ -11,6 +11,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/action_rows.dart';
 import '../../../core/widgets/option_rows.dart';
+import '../../../core/widgets/own_route.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/sheet_lock.dart';
 import '../../../core/widgets/whole_words.dart';
@@ -53,8 +54,12 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
 
   Future<void> _restore() async {
     setState(() => _isRestoring = true);
-    await widget.onRestore();
-    if (mounted) Navigator.of(context).pop();
+    try {
+      await widget.onRestore();
+    } finally {
+      // Now playing may have opened above it, from the notification.
+      if (mounted) closeOwnRouteAndAbove<void>(context);
+    }
   }
 
   @override

@@ -9,9 +9,11 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** [title] names the song in the notification. */
 data class ChordRequest(val songId: Long, val uri: String, val model: ChordModel, val title: String = "") {
-    /** A song of the library: its uri ends with its MediaStore id. */
-    val mediaStoreId: Long? get() = uri.substringAfterLast('/').toLongOrNull()
+    val mediaStoreId: Long? get() = mediaStoreIdOf(uri)
 }
+
+/** A song of the library: its uri ends with its MediaStore id. */
+internal fun mediaStoreIdOf(uri: String): Long? = uri.substringAfterLast('/').toLongOrNull()
 
 /** Where one song's chords with one model stand. */
 enum class ChordJobState {

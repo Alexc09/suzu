@@ -228,6 +228,7 @@ class _MainShellState extends ConsumerState<_MainShell> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(ref.read(songRescueFlowProvider).askAtStart()),
     );
+    ref.read(songRescueAfterAccessProvider);
     // New songs: looks again each time the app comes back to the front (not after quick switches).
     ref.read(rescanOnResumeProvider);
     // Settings › Playback: sends the saved choices to the player, and keeps the last tab for

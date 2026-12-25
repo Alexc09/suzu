@@ -724,9 +724,10 @@ public final class FloatSilenceSkippingAudioProcessor extends BaseAudioProcessor
     if (max == 0) {
       return 100;
     }
-    return (minVolumeToKeepPercentageWhenMuting
-        + ((100 - minVolumeToKeepPercentageWhenMuting) * (AVOID_TRUNCATION_FACTOR * value) / max)
-            / AVOID_TRUNCATION_FACTOR);
+    // Fade change: a long, because a fade of half a second is too much for an int from 48 kHz on.
+    long part =
+        (100L - minVolumeToKeepPercentageWhenMuting) * (AVOID_TRUNCATION_FACTOR * value) / max;
+    return minVolumeToKeepPercentageWhenMuting + (int) (part / AVOID_TRUNCATION_FACTOR);
   }
 
   private static int twoByteSampleToInt(byte mostSignificantByte, byte leastSignificantByte) {

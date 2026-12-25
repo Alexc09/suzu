@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.playback
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.media3.common.Player
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -139,7 +140,13 @@ class SavedQueueStarter(
         val executor = libraryExecutor() ?: return
         val store = CarLibraryStore.inThisProcess(context)
         executor.execute {
-            val songs = store.current().songs.filter(SongsOnPhone.read(context.contentResolver)::has)
+            val songs = try {
+                store.current().songs.filter(SongsOnPhone.read(context.contentResolver)::has)
+            } catch (e: RuntimeException) {
+                // The user took the music permission back, or MediaStore is not ready: as without songs.
+                Log.w(TAG, "The songs on the phone could not be read", e)
+                emptyList()
+            }
             ContextCompat.getMainExecutor(context).execute {
                 val player = session()?.player ?: return@execute
                 WidgetShuffleAll.start(songs, replaceQueue = { shuffled ->
@@ -150,5 +157,9 @@ class SavedQueueStarter(
                 })
             }
         }
+    }
+
+    private companion object {
+        const val TAG = "SavedQueueStarter"
     }
 }

@@ -263,4 +263,18 @@ class PlaybackFaderTest {
         assertEquals(quiet, target.volumeAtPause, 0.01f)
         assertEquals(1f, target.heardVolume, 0f)
     }
+
+    @Test
+    fun goingBackToTheStartOfASongThatBeganByItselfIsHeardAtOnce() {
+        choices = PlaybackChoices(songFadeMs = 6_000, pauseFadeMs = 0)
+        fader.play()
+        fader.onSongChanged(isAutoAdvance = true)
+        assertEquals(0f, target.heardVolume, 0f)
+        target.positionMs = 90_000
+        fader.refresh()
+        assertEquals(1f, target.heardVolume, 0f)
+        target.positionMs = 0
+        fader.onJumpedBack()
+        assertEquals(1f, target.heardVolume, 0f)
+    }
 }

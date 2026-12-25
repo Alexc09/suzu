@@ -1,10 +1,14 @@
 package dev.musicplayer.music_player.playback
 
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ProviderInfo
 import android.content.res.Resources
+import android.database.Cursor
+import android.net.Uri
 import android.os.Looper
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
@@ -26,6 +30,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.util.ReflectionHelpers
 import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** Every start of the playback service calls startForeground in time, or Android ends the app. */
 @RunWith(RobolectricTestRunner::class)
@@ -84,6 +89,24 @@ class ForegroundPromiseTest {
     fun playOnAWidgetWithNoSavedQueueStartsShuffleAll() =
         assertAllSongsPlay(shuffleAll(WidgetStartToken.issue()).setAction(WidgetActionReceiver.ACTION_PLAY))
 
+    /** The user took the music permission back: reading the songs throws, which must not end the app. */
+    @Test
+    fun aWidgetTapWithoutTheMusicPermissionKeepsThePromise() {
+        val failures = CopyOnWriteArrayList<Throwable>()
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> failures += e }
+        try {
+            Robolectric.buildContentProvider(NoPermission::class.java)
+                .create(ProviderInfo().apply { authority = MediaStore.AUTHORITY })
+            CarLibraryStore.inThisProcess(context).save(CarTestKit.snapshotJson)
+            // Play finds no saved queue and goes on with Shuffle all.
+            assertKept(shuffleAll(WidgetStartToken.issue()).setAction(WidgetActionReceiver.ACTION_PLAY))
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
+        assertEquals(emptyList<Throwable>(), failures)
+    }
+
     private fun assertAllSongsPlay(intent: Intent) {
         PhoneSongs.songs = CarTestKit.songs
         Robolectric.buildContentProvider(PhoneSongs::class.java)
@@ -117,6 +140,16 @@ class ForegroundPromiseTest {
         assertEquals(ForegroundPromise.NOTIFICATION_ID, shadowOf(service.get()).lastForegroundNotificationId)
         assertTrue("left again", shadowOf(service.get()).isForegroundStopped)
     }
+}
+
+private class NoPermission : ContentProvider() {
+    override fun onCreate() = true
+    override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, order: String?): Cursor? =
+        throw SecurityException("requires android.permission.READ_EXTERNAL_STORAGE")
+    override fun getType(uri: Uri): String? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, where: String?, args: Array<String>?) = 0
+    override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<String>?) = 0
 }
 
 /** These tests run without the app's resources: every text is the same. */

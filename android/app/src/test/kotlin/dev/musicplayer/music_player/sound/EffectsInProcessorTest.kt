@@ -32,7 +32,8 @@ class EffectsInProcessorTest {
 
         override fun process(sound: ByteBuffer, frames: Int, channels: Int): Boolean {
             processCalls++
-            if (!targets.last().isAnyOn) return false
+            // As the real one, which takes 8 to 384 kHz.
+            if (starts.last().first !in 8_000..384_000 || !targets.last().isAnyOn) return false
             for (i in 0 until frames * channels) sound.putFloat(i * 4, sound.getFloat(i * 4) / 2)
             return true
         }
@@ -281,6 +282,22 @@ class EffectsInProcessorTest {
         assertFalse(processor.takeStereoSwitch())
         harness.feed(monoTone)
         assertArrayEquals(FloatArray(monoTone.size) { monoTone[it] / 2 } + onBothChannels(monoTone, 0.5f), harness.finish(), 0f)
+    }
+
+    @Test
+    fun `after a song at a rate the effects can't take, the next one has them again`() {
+        for (rate in listOf(6_000, 768_000)) {
+            for (isPicked in listOf(false, true)) {
+                val processor = processor(hall)
+                val halved = listOf(44_100, rate, 44_100).map {
+                    if (isPicked) processor.onSoundDropped()
+                    val harness = ProcessorHarness(processor, sampleRateHz = it)
+                    harness.feed(tone)
+                    harness.finish()[101] == tone[101] / 2
+                }
+                assertEquals("$rate Hz, picked $isPicked", listOf(true, false, true), halved)
+            }
+        }
     }
 
     @Test

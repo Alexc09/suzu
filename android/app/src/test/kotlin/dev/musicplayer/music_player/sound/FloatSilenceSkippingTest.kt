@@ -35,7 +35,7 @@ class FloatSilenceSkippingTest {
     }
 
     /** Runs [song] in 1152-frame blocks through [processor] and returns its output bytes. */
-    private fun run(processor: BaseAudioProcessor, encoding: Int, song: FloatArray = this.song): ByteArray {
+    private fun run(processor: BaseAudioProcessor, encoding: Int, song: FloatArray = this.song, rate: Int = this.rate): ByteArray {
         processor.configure(AudioFormat(rate, channels, encoding))
         processor.flush(AudioProcessor.StreamMetadata.DEFAULT)
         val out = java.io.ByteArrayOutputStream()
@@ -88,6 +88,21 @@ class FloatSilenceSkippingTest {
         while (sixteenOut.hasRemaining()) worst = maxOf(worst, abs(sixteenOut.short / 32768.0 - floatOut.float))
         // 16-bit fades round down to whole steps; float keeps the fraction.
         assertTrue("largest difference $worst", worst <= 1.0 / 32768)
+    }
+
+    @Test
+    fun `at every sample rate the sound after a skip comes back evenly`() {
+        val quiet = 20 / 32768f
+        for (rate in listOf(44_100, 48_000, 96_000, 192_000, 384_000)) {
+            val song = FloatArray((3.5 * rate).toInt() * channels) { if (it / channels < 3 * rate) quiet else 0.25f }
+            val ours = SkippedSilence.newProcessor().apply { setEnabled(true) }
+            val out = ByteBuffer.wrap(run(ours, C.ENCODING_PCM_FLOAT, song, rate)).order(ByteOrder.nativeOrder()).asFloatBuffer()
+            val left = List(out.remaining() / channels) { out[it * channels] }
+            val music = left.indexOfFirst { it > 0.2f }
+            val shares = left.subList(music - rate * 2 / 5, music).map { it / quiet }
+            assertTrue("$rate Hz never gets softer", shares.zipWithNext().all { (one, next) -> next >= one - 1e-4f })
+            assertTrue("$rate Hz: from ${shares.first()} to ${shares.last()}", shares.first() in 0.1f..0.35f && shares.last() > 0.95f)
+        }
     }
 
     /** A quiet tone of [seconds] with peaks at [dbfs], between two loud ones, through the app's own step: the seconds left out. */

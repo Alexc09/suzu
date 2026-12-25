@@ -6,6 +6,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/own_route.dart';
 import '../../core/widgets/option_rows.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/sheet_lock.dart';
@@ -77,10 +78,12 @@ class TagConfirmSheet extends ConsumerWidget {
   final Future<TagSaveOutcome> Function() onSave;
 
   Future<void> _save(BuildContext context) async {
-    final navigator = Navigator.of(context);
-    final route = ModalRoute.of(context);
-    await onSave();
-    if (route?.isCurrent ?? false) navigator.pop();
+    try {
+      await onSave();
+    } finally {
+      // Also from under Now playing, which opens from the notification.
+      if (context.mounted) closeOwnRouteAndAbove<void>(context);
+    }
   }
 
   @override

@@ -20,6 +20,7 @@ import 'package:music_player/data/settings/key_value_settings.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/platform/fake_backup_folder_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
+import 'package:music_player/platform/sound_service.dart';
 
 import '../test_kit.dart';
 
@@ -42,20 +43,23 @@ class BackupPhone {
   }
 
   /// A service that runs its background work with [runInBackground].
-  BackupService serviceWith(BackgroundRunner runInBackground, {KeyValueSettings? settings}) =>
-      BackupService(
-        db: db,
-        settings: settings ?? keyValues,
-        store: backupSettings,
-        folder: folder,
-        clock: clock.asClock,
-        tuning: tuning,
-        isPerPhoneSetting: isPerPhoneTestKey,
-        sound: sound,
-        temporaryFolder: () async => temporaryFolder,
-        appVersion: '1.0.0 (1)',
-        runInBackground: runInBackground,
-      );
+  BackupService serviceWith(
+    BackgroundRunner runInBackground, {
+    KeyValueSettings? settings,
+    SoundService? sound,
+  }) => BackupService(
+    db: db,
+    settings: settings ?? keyValues,
+    store: backupSettings,
+    folder: folder,
+    clock: clock.asClock,
+    tuning: tuning,
+    isPerPhoneSetting: isPerPhoneTestKey,
+    sound: sound ?? this.sound,
+    temporaryFolder: () async => temporaryFolder,
+    appVersion: '1.0.0 (1)',
+    runInBackground: runInBackground,
+  );
 
   final AppDatabase db = inMemoryDatabase();
 

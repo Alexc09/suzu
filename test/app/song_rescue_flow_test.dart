@@ -7,13 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/rescue/song_rescue_flow.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/app_database.dart' hide MusicFolder;
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
+import 'package:music_player/features/library_scan/library_scan_service.dart';
+import 'package:music_player/features/library_scan/library_scan_state.dart';
 import 'package:music_player/features/library_scan/library_scan_view_model.dart';
 import 'package:music_player/features/player_bar/song_queue_items.dart';
 import 'package:music_player/platform/artwork_cache.dart';
@@ -134,6 +136,52 @@ void main() {
     expect(songs.putBackIds, isEmpty);
     await start(tester);
     expect(find.text(title), findsOneWidget);
+  });
+
+  testWidgets('without music access at the start: asks once when it is back', (tester) async {
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        playerServiceProvider.overrideWithValue(player),
+        libraryServiceProvider.overrideWithValue(FakeLibraryService()),
+        songRescueServiceProvider.overrideWithValue(songs),
+        libraryScanProvider.overrideWith(_MadeUpScan.new),
+      ],
+    );
+    final scan = container.read(libraryScanProvider.notifier) as _MadeUpScan;
+    final finished = LibraryScanFinished(
+      outcome: const LibraryScanOutcome(
+        report: LibrarySyncReport(
+          addedCount: 0,
+          updatedCount: 0,
+          unchangedCount: 2,
+          missingCount: 0,
+        ),
+        songCount: 2,
+      ),
+      finishedAt: DateTime(2026, 12, 26),
+    );
+    final broken = [...songs.broken];
+    songs.broken.clear(); // Kotlin says nothing about songs it can't see.
+    await show(tester);
+    container.read(songRescueAfterAccessProvider);
+    await start(tester);
+    scan.show(const LibraryScanAccessLost());
+    await tester.pumpAndSettle();
+    expect(find.text(title), findsNothing);
+
+    songs.broken.addAll(broken);
+    scan.show(LibraryScanRunning(phase: LibraryScanPhase.values.first));
+    scan.show(finished);
+    await tester.pumpAndSettle();
+    expect(find.text(title), findsOneWidget);
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+
+    scan.show(finished);
+    await tester.pumpAndSettle();
+    expect(find.text(title), findsNothing);
   });
 
   testWidgets('a no to Android’s question keeps the sheet open', (tester) async {
@@ -387,4 +435,11 @@ class _Phone extends FakeLibraryService {
     await gate?.future;
     return listed;
   }
+}
+
+class _MadeUpScan extends LibraryScanViewModel {
+  @override
+  LibraryScanState build() => const LibraryScanIdle();
+
+  void show(LibraryScanState next) => state = next;
 }

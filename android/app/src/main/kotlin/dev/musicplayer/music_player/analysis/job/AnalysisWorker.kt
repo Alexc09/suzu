@@ -15,6 +15,7 @@ import dev.musicplayer.music_player.analysis.SongPart
 import dev.musicplayer.music_player.analysis.SongTooShortException
 import dev.musicplayer.music_player.analysis.chords.ChordWork
 import dev.musicplayer.music_player.library.AudioPermission
+import dev.musicplayer.music_player.songwrite.SongsBeingWritten
 import dev.musicplayer.music_player.sound.SongLoudnessStore
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -27,6 +28,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
 
 /**
@@ -52,6 +54,7 @@ class AnalysisWorker @JvmOverloads constructor(
     private val processEnds: ProcessEnds = AndroidProcessEnds(context),
     /** The user waits for the chords of a song. */
     private val isChordsWanted: StateFlow<Boolean> = ChordWork.jobs(context).isBusy,
+    private val beingWritten: SongsBeingWritten = SongsBeingWritten.inThisProcess,
 ) : CoroutineWorker(context, params) {
     private val notification = AnalysisNotification(context)
     private val loudnessStore = SongLoudnessStore.inThisProcess(context)
@@ -146,6 +149,7 @@ class AnalysisWorker @JvmOverloads constructor(
 
     private fun analyseOne(engine: SongEngine, mediaStoreId: Long, parts: Set<SongPart>, isFillIn: Boolean) {
         try {
+            beingWritten.waitFor(mediaStoreId) { isStopped }
             val screenBefore = AppOnScreen.inThisProcess.now()
             val loadNsBefore = engine.loadNs
             // nanoTime stands still while the phone is asleep, so a sleep is not counted as work.
@@ -192,6 +196,8 @@ class AnalysisWorker @JvmOverloads constructor(
             throw e
         } catch (e: ResultNotWrittenException) {
             throw e
+        } catch (e: CancellationException) {
+            // Android stops the worker while the song's file is written: the song stays in the queue.
         } catch (e: AudioDecodeException) {
             markFailed(mediaStoreId, parts, e)
         } catch (e: SongTooShortException) {

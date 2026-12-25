@@ -27,6 +27,7 @@ import dev.musicplayer.music_player.analysis.AnalysedSong
 import dev.musicplayer.music_player.analysis.AudioDecodeException
 import dev.musicplayer.music_player.analysis.SongExtras
 import dev.musicplayer.music_player.analysis.SongPart
+import dev.musicplayer.music_player.songwrite.SongsBeingWritten
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.CopyOnWriteArrayList
@@ -98,6 +99,7 @@ class AnalysisWorkerTest {
     private val openEngines = AtomicInteger()
     private val madeEngines = AtomicInteger()
     private val isChordsWanted = MutableStateFlow(false)
+    private val beingWritten = SongsBeingWritten()
     private val mostOpenEngines = AtomicInteger()
     private val analysing = AtomicInteger()
     private val mostAnalysing = AtomicInteger()
@@ -140,7 +142,7 @@ class AnalysisWorkerTest {
         repository = startOfTheApp()
         val factory = object : WorkerFactory() {
             override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
-                AnalysisWorker(appContext, workerParameters, repository, engines = { _, _ -> FakeEngine() }, isChordsWanted = isChordsWanted)
+                AnalysisWorker(appContext, workerParameters, repository, engines = { _, _ -> FakeEngine() }, isChordsWanted = isChordsWanted, beingWritten = beingWritten)
         }
         WorkManagerTestInitHelper.initializeTestWorkManager(
             context,
@@ -271,6 +273,34 @@ class AnalysisWorkerTest {
         waitForTheEnd()
         assertEquals(listOf(1L, 2L), analysed)
         assertEquals(1, mostOpenEngines.get())
+    }
+
+    @Test
+    fun aSongIsNotOpenedWhileItsFileIsWritten() {
+        change { it.copy(onlyWhileCharging = false) }
+        beingWritten.during(1L) {
+            addSongs(1L)
+            waitUntil("the worker has the song") { storage.songAtWork?.songId == 1L }
+            waitAWhile()
+            assertEquals(emptyList<Long>(), analysed)
+        }
+        waitForTheEnd()
+        assertEquals(listOf(1L), analysed)
+    }
+
+    /** WorkManager then runs the worker again later. */
+    @Test
+    fun aStopWhileTheFileIsWrittenLeavesTheSongInTheQueue() {
+        change { it.copy(onlyWhileCharging = false) }
+        beingWritten.during(1L) {
+            addSongs(1L)
+            waitUntil("the worker has the song") { storage.songAtWork?.songId == 1L }
+            WorkManager.getInstance(context).cancelUniqueWork(AnalysisJobScheduler.WORK_NAME)
+            waitUntil("the worker lets go") { storage.songAtWork == null }
+        }
+        assertEquals(emptyList<Long>(), analysed)
+        assertEquals(listOf(1L), repository.state.value.pending)
+        assertTrue(repository.state.value.failed.isEmpty())
     }
 
     @Test

@@ -7,6 +7,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/own_route.dart';
 import '../../core/widgets/sheet_lock.dart';
 import '../../platform/trim_service.dart';
 import 'flex_wrap.dart';
@@ -37,12 +38,12 @@ class TrimConfirmSheet extends ConsumerWidget {
   static const double _trimmingOpacity = 0.7;
 
   Future<void> _cut(BuildContext context) async {
-    final navigator = Navigator.of(context);
-    final route = ModalRoute.of(context);
     try {
       await onCut();
     } finally {
-      if (route?.isCurrent ?? false) navigator.pop();
+      // Also from under Now playing, which opens from the notification: a sheet left there could cut
+      // the song once more.
+      if (context.mounted) closeOwnRouteAndAbove<void>(context);
     }
   }
 

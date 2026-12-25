@@ -100,17 +100,28 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
      * Replaces every output's settings and the effects with [text] (from [exportJson], maybe on
      * another phone). Text from before there were effects switches them off. [playingOn], the output
      * music plays on now, stays known, with its starting settings when [text] does not have it.
-     * Throws IllegalArgumentException, changing nothing, when [text] is not a sound settings file.
+     * Changes nothing when it throws: IllegalArgumentException when [text] is not a sound settings
+     * file, IOException when it can't be saved.
      */
     @Synchronized
     fun replaceAll(text: String, playingOn: DetectedOutput) {
         val restored = SoundSettingsCodec.decodeStrict(text)
+        val outputsBefore = outputs.toMap()
+        val effectsBefore = effects
         outputs.clear()
         restored.forEach { outputs[it.id] = it }
         noteConnected(playingOn)
         effects = SoundSettingsCodec.decodeEffects(text)
+        try {
+            write()
+        } catch (e: IOException) {
+            // Else a later save would write what the caller was told is not there.
+            outputs.clear()
+            outputs.putAll(outputsBefore)
+            effects = effectsBefore
+            throw e
+        }
         forgottenConnectedMs.clear()
-        write()
     }
 
     /** Phone speaker, wired and USB first, then the other devices, most recently connected first. */

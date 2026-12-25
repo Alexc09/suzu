@@ -49,6 +49,21 @@ class SoundAudioProcessorTest {
     }
 
     @Test
+    fun `a sample that is no number is silence and the song goes on`() {
+        for (bad in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)) {
+            for (sound in listOf(flat.copy(isEqOn = false), flat.copy(bassDb = 6.0))) {
+                val input = ProcessorHarness.sine(1000.0, 0.25, 1.0)
+                input[2000] = bad
+                val harness = ProcessorHarness(SoundAudioProcessor(SoundChainSpec.of(sound)))
+                harness.feed(input)
+                val output = harness.finish()
+                assertTrue("$bad", output.all { it.isFinite() })
+                assertEquals(-15.05, ProcessorHarness.rmsDb(output, 20_000, 40_000), 0.2)
+            }
+        }
+    }
+
+    @Test
     fun `a boosted full-scale sound never passes 0 dBFS`() {
         val sound = flat.copy(isPreampAuto = false, preampDb = 10.0, bassDb = 12.0, points = listOf(EqPoint(3000.0, 12.0, 0.5)))
         val harness = ProcessorHarness(SoundAudioProcessor(SoundChainSpec.of(sound)))

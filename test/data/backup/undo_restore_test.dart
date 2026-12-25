@@ -2,12 +2,15 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/backup/backup_document.dart';
+import 'package:music_player/data/backup/backup_service.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/data/settings/key_value_settings.dart';
 import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/models.dart' show ChordModel;
 
 import '../test_kit.dart';
@@ -154,6 +157,32 @@ void main() {
       await expectAsItWas(phone, before);
     });
 
+    for (final isSound in [true, false]) {
+      test('Undo, when the ${isSound ? 'sound' : 'tables'} can not be saved', () async {
+        final (phone, backup) = await phoneAndBackup();
+        final outcome = await phone.service.restore(backup);
+        final restored = await _allTables(phone.db);
+        final BackupService service;
+        if (isSound) {
+          service = phone.serviceWith(<R>(work) async => await work(), sound: _FullSound());
+        } else {
+          service = phone.service;
+          // Refused at the very end, when the settings are saved already.
+          await phone.db.customStatement('CREATE TABLE there (id INTEGER PRIMARY KEY)');
+          await phone.db.customStatement(
+            'CREATE TABLE late (id INTEGER REFERENCES there (id) DEFERRABLE INITIALLY DEFERRED)',
+          );
+          await phone.db.customStatement(
+            'CREATE TRIGGER full AFTER INSERT ON playlists BEGIN INSERT INTO late VALUES (9); END',
+          );
+        }
+        await expectLater(service.undo(outcome), throwsA(anything));
+        expect(await _allTables(phone.db), restored);
+        expect((await phone.keyValues.readAll())['themeMode'], 'dark');
+        expect(phone.sound.exportedSettings, _sound('theirs'));
+      });
+    }
+
     test('the settings can not be saved', () async {
       final (phone, backup) = await phoneAndBackup();
       final before = await _allTables(phone.db);
@@ -168,6 +197,13 @@ void main() {
       await expectAsItWas(phone, before);
     });
   });
+}
+
+/// Kotlin can't save its sound settings (the phone is full).
+class _FullSound extends FakeSoundService {
+  @override
+  Future<void> importSettings(Map<String, Object?> settings) async =>
+      throw PlatformException(code: 'IOException', message: 'No space left on device');
 }
 
 /// The settings before; put back, they also say that there are no own sounds.

@@ -7,6 +7,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/option_rows.dart';
+import '../../core/widgets/own_route.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/sheet_lock.dart';
 import '../../core/widgets/undo_snackbar.dart';
@@ -128,7 +129,7 @@ class ZipExportSheet extends ConsumerWidget {
     final state = ref.read(provider);
     final wasStopped = state.problem?.failure == SongZipFailure.cancelled;
     if (name == null && !wasStopped) return;
-    Navigator.of(context).pop();
+    closeOwnRouteAndAbove<void>(context);
     if (!pageContext.mounted) return;
     final l10n = AppLocalizations.of(pageContext);
     showAppSnackBar(

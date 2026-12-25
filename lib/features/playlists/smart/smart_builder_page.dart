@@ -309,9 +309,21 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
   Future<void> _save(int songCount) async {
     final l10n = AppLocalizations.of(context);
     setState(() => _isSaving = true);
-    final result = await ref.read(_provider.notifier).save(alsoTaken: [l10n.playlistsFavourites]);
+    final SmartSaveResult result;
+    try {
+      result = await ref.read(_provider.notifier).save(alsoTaken: [l10n.playlistsFavourites]);
+    } on Exception catch (error) {
+      // A full phone: the page stays as it is, so that nothing typed is lost.
+      debugPrint('Could not save the smart playlist: $error');
+      if (mounted) {
+        final name = ref.read(_provider).name.trim();
+        showAppSnackBar(context, message: l10n.ownProgressionFailed(name));
+      }
+      return;
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
     if (!mounted) return;
-    setState(() => _isSaving = false);
     switch (result) {
       case SmartSaveNeedsName():
         setState(() => _nameError = (l10n) => l10n.playlistsNameEmpty);

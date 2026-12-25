@@ -20,17 +20,18 @@ interface SongFileUsers {
 
 /**
  * [then], and [startAgain] for who works something out from the song: it gets the song's MediaStore id before the write,
- * so that nothing read from now on is kept, and after it, for work that began again while the file was half written.
- * The app itself hears of the change only later, for many songs only after the last one.
+ * so that nothing read from the old file is kept. Work that begins from then on waits for the end of the write
+ * ([beingWritten]). The app itself hears of the change only later, for many songs only after the last one.
  */
-class TellSongWork(private val then: SongFileUsers, private val startAgain: (Long) -> Unit) : SongFileUsers {
-    override fun <T> whileOff(mediaStoreId: Long, write: () -> T): T {
+class TellSongWork(
+    private val then: SongFileUsers,
+    private val beingWritten: SongsBeingWritten = SongsBeingWritten.inThisProcess,
+    private val startAgain: (Long) -> Unit,
+) : SongFileUsers {
+    override fun <T> whileOff(mediaStoreId: Long, write: () -> T): T = beingWritten.during(mediaStoreId) {
+        // Not before: work that begins between the two would read on into the write.
         startAgain(mediaStoreId)
-        try {
-            return then.whileOff(mediaStoreId, write)
-        } finally {
-            startAgain(mediaStoreId)
-        }
+        then.whileOff(mediaStoreId, write)
     }
 }
 

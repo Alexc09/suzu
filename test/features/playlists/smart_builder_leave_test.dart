@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
@@ -9,6 +10,7 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/repositories/song_facts_repository.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
 import 'package:music_player/features/playlists/smart/smart_builder_page.dart';
+import 'package:music_player/features/playlists/smart/smart_builder_view_model.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -119,6 +121,45 @@ void main() {
       expect([for (final list in lists!) list.name], [if (isSaved) 'Evenings']);
       await closeDatabase(tester, db);
     });
+  }
+
+  for (final isSaved in [false, true]) {
+    testWidgets(
+      'a full phone at Save (${isSaved ? 'saved' : 'new'}): says so, and Save works later',
+      (tester) async {
+        final db = await open(tester, isSaved: isSaved);
+        await tester.enterText(find.byType(TextField), 'Rainy days');
+        if (!isSaved) {
+          ProviderScope.containerOf(
+            tester.element(builder),
+          ).read(smartBuilderViewModelProvider(null).notifier).putRule(null, band);
+        }
+        await tester.pump();
+        await tester.runAsync(
+          () => db.customStatement(
+            'CREATE TRIGGER full BEFORE ${isSaved ? 'UPDATE' : 'INSERT'} ON smart_playlists '
+            "BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END",
+          ),
+        );
+        final save = find.text(isSaved ? l10n.smartSaveChanges : l10n.smartSave);
+        await tester.tap(save);
+        await settle(tester);
+        expect(find.text('Couldn’t save “Rainy days”. Try again.'), findsOneWidget);
+
+        await goBack(tester);
+        expect(question, findsOneWidget);
+        await tester.tap(find.text(l10n.ownProgressionKeepEditing));
+        await settle(tester);
+
+        await tester.runAsync(() => db.customStatement('DROP TRIGGER full'));
+        await tester.tap(save);
+        await settle(tester);
+        expect(builder, findsNothing);
+        final lists = await tester.runAsync(repositoryOf(db).all);
+        expect([for (final list in lists!) list.name], ['Rainy days']);
+        await closeDatabase(tester, db);
+      },
+    );
   }
 
   for (final isUndone in [false, true]) {

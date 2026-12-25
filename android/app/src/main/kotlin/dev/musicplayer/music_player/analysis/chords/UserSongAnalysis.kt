@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.analysis.chords
 
 import android.util.Log
 import dev.musicplayer.music_player.analysis.chords.library.LibraryChordsRepository
+import dev.musicplayer.music_player.songwrite.SongsBeingWritten
 import java.io.IOException
 import java.util.concurrent.CancellationException
 import java.util.concurrent.TimeUnit
@@ -29,6 +30,13 @@ class ChordTurn {
 }
 
 typealias AnalyseChords = (uri: String, model: ChordModel, unfinished: UnfinishedSong, onProgress: (Double) -> Unit, isCancelled: () -> Boolean) -> SongChords
+
+/** The same, but a song whose file is being written over waits for the end of that write first. */
+fun AnalyseChords.afterWrites(beingWritten: SongsBeingWritten = SongsBeingWritten.inThisProcess): AnalyseChords =
+    { uri, model, unfinished, onProgress, isCancelled ->
+        mediaStoreIdOf(uri)?.let { beingWritten.waitFor(it, isCancelled) }
+        this(uri, model, unfinished, onProgress, isCancelled)
+    }
 
 /**
  * The analysis of a song the user opened, next to the run over all songs ([library]): it goes on from what that run

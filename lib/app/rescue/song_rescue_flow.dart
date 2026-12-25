@@ -9,6 +9,7 @@ import '../../core/widgets/undo_snackbar.dart';
 import '../../data/analysis/analysis_running.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
+import '../../features/library_scan/library_scan_state.dart';
 import '../../features/library_scan/library_scan_view_model.dart';
 import '../../platform/providers.dart';
 import '../../platform/song_rescue_service.dart';
@@ -17,7 +18,7 @@ import '../wiring/playing_file_release.dart';
 import 'song_rescue_sheets.dart';
 
 /// Songs that were cut off because the app closed while a trim or a tag save wrote them: asks to
-/// put the old file back, once at the app's start and before the song is trimmed or edited again.
+/// put the old file back, once at the app's start (or when music access is back) and before the song is trimmed or edited again.
 class SongRescueFlow {
   SongRescueFlow(this._ref);
 
@@ -112,17 +113,29 @@ class SongRescueFlow {
           .putBack(song.mediaStoreId, beforeWrite: () async => goBack = await files.leave(songIds));
     } on Exception catch (error) {
       debugPrint('Could not put a song back: $error');
-      await goBack?.call();
+      await _tryAfterWrite(() async => goBack?.call());
       return (outcome: SongPutBackOutcome.failed, rescuedPath: null, otherFilePath: null);
     }
-    if (result.outcome == SongPutBackOutcome.putBack) {
-      await _ref
-          .read(analysisControlsProvider)
-          .songFilesChanged({song.mediaStoreId, ?row?.mediaStoreId}.toList(), isSoundSame: false);
-    } else {
-      await goBack?.call();
-    }
+    await _tryAfterWrite(
+      () async => result.outcome == SongPutBackOutcome.putBack
+          ? await _ref
+                .read(analysisControlsProvider)
+                .songFilesChanged(
+                  {song.mediaStoreId, ?row?.mediaStoreId}.toList(),
+                  isSoundSame: false,
+                )
+          : await goBack?.call(),
+    );
     return result;
+  }
+
+  /// What the file is now is certain by then: a failure here must not hide it.
+  Future<void> _tryAfterWrite(Future<void> Function() work) async {
+    try {
+      await work();
+    } on Exception catch (error) {
+      debugPrint('After putting a song back: $error');
+    }
   }
 
   /// The library follows the file as it is now, and the player reads a song that was put back again.
@@ -134,3 +147,15 @@ class SongRescueFlow {
 }
 
 final songRescueFlowProvider = Provider<SongRescueFlow>(SongRescueFlow.new);
+
+/// Asks when music access is back while the app runs: without it nobody could see at the start that
+/// a song is cut off. Read once by the main shell.
+final songRescueAfterAccessProvider = Provider<void>((ref) {
+  var wasLost = false;
+  ref.listen(libraryScanProvider, (_, state) {
+    if (state is LibraryScanAccessLost) wasLost = true;
+    if (state is! LibraryScanFinished || !wasLost) return;
+    wasLost = false;
+    unawaited(ref.read(songRescueFlowProvider).askAtStart());
+  }, fireImmediately: true);
+});

@@ -94,10 +94,16 @@ object ChordWork {
         ChordAnalyser(AudioDecoder(app), EssentiaBeatFinder(), TsumugiAssets(app.assets)) { ChordMiniNetwork(app.assets) }
     }.also { sharedAnalyser = it }
 
-    private fun create(context: Context): ChordJobs {
-        val analysis = UserSongAnalysis(turn, { LibraryChordsRepository.get(context) }) { uri, model, unfinished, onProgress, isCancelled ->
+    /** The analysis of any song of the library, for whoever has the [turn]. */
+    fun analyseIn(context: Context): AnalyseChords {
+        val analyse: AnalyseChords = { uri, model, unfinished, onProgress, isCancelled ->
             analyser(context).analyse(Uri.parse(uri), model, unfinished, onProgress, isCancelled)
         }
+        return analyse.afterWrites()
+    }
+
+    private fun create(context: Context): ChordJobs {
+        val analysis = UserSongAnalysis(turn, { LibraryChordsRepository.get(context) }, analyseIn(context))
         return ChordJobs(
             // Appended: a worker that is just ending would miss a song added now.
             schedule = {

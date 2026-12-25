@@ -72,6 +72,8 @@ class EffectsStep(
 
     /** Audio thread, before the first sound of a stream. [isFresh]: see [EffectsEngine.start]. */
     fun start(sampleRateHz: Int, channelCount: Int, isFresh: Boolean, song: SongForEffects) {
+        // The engine takes no very low or high rate: after such a song it must be switched on again.
+        if (sampleRateHz != this.sampleRateHz) appliedWish = null
         this.sampleRateHz = sampleRateHz
         if (channelCount != this.channelCount) {
             this.channelCount = channelCount

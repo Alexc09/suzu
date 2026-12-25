@@ -129,6 +129,12 @@ class PlaybackFader(
         schedule()
     }
 
+    /** The user went back in the song, maybe to its start: heard at once, with no fade in. */
+    fun onJumpedBack() {
+        startedByAutoAdvance = false
+        refresh()
+    }
+
     /** A seek or a change of the settings: the volume is worked out again at once. */
     fun refresh() {
         if (choices().pauseFadeMs <= 0 && ramp?.isForced != true && (ramp != null || isWaitingToRampIn)) {

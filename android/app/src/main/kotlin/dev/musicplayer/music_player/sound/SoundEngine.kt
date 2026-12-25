@@ -37,6 +37,7 @@ class SoundEngine private constructor(
     private val monoListeners = CopyOnWriteArrayList<(Boolean) -> Unit>()
     private val levellingListeners = CopyOnWriteArrayList<() -> Unit>()
     private val lastLevelling = AtomicReference<Levelling?>(null)
+    private val pushLock = Any()
 
     /** Whether the playing song is mono (the last one's answer while nothing plays). */
     @Volatile
@@ -196,9 +197,13 @@ class SoundEngine private constructor(
         stateListeners.forEach { it(state) }
     }
 
+    /** Comes from several threads: whoever is last reads what all of them have changed. */
     private fun pushSpec() {
-        val spec = specOf(activeOutputId)
-        processors.forEach { it.setSpec(spec) }
+        val spec: SoundChainSpec
+        synchronized(pushLock) {
+            spec = specOf(activeOutputId)
+            processors.forEach { it.setSpec(spec) }
+        }
         // Not for equalizer changes: a dragged point sends many a second.
         val levelling = Levelling(activeOutputId, spec.isLevellingOn, spec.targetLufs, spec.isSofteningOn)
         if (lastLevelling.getAndSet(levelling) != levelling) tellLevellingListeners()

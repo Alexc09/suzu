@@ -4,6 +4,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/own_route.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/sheet_lock.dart';
 import '../../platform/song_rescue_service.dart';
@@ -25,12 +26,13 @@ class _SongRescueSheetState extends State<SongRescueSheet> {
 
   Future<void> _putBack() async {
     setState(() => _isPuttingBack = true);
-    final result = await widget.onPutBack();
-    if (!mounted) return;
-    if (result.outcome == SongPutBackOutcome.accessDenied) {
-      setState(() => _isPuttingBack = false);
-    } else {
-      Navigator.of(context).pop(result);
+    try {
+      final result = await widget.onPutBack();
+      if (!mounted || result.outcome == SongPutBackOutcome.accessDenied) return;
+      // Now playing may have opened above it, from the notification.
+      closeOwnRouteAndAbove(context, result);
+    } finally {
+      if (mounted) setState(() => _isPuttingBack = false);
     }
   }
 

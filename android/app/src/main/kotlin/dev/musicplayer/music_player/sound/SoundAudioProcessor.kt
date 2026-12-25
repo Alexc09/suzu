@@ -332,8 +332,12 @@ class SoundAudioProcessor(
         for (channel in inputChannelCount until channelCount) frame[channel] = frame[0]
     }
 
-    private fun readSample(input: ByteBuffer): Double =
-        if (isFloatInput) input.float.toDouble() else input.short / PCM_16BIT_FULL_SCALE
+    /** A float file can hold samples that are no number: silence, or the filters and the limiter would never recover. */
+    private fun readSample(input: ByteBuffer): Double {
+        if (!isFloatInput) return input.short / PCM_16BIT_FULL_SCALE
+        val sample = input.float
+        return if (sample.isFinite()) sample.toDouble() else 0.0
+    }
 
     private fun writeFrame(output: ByteBuffer) {
         for (channel in 0 until channelCount) output.putFloat(limitedFrame[channel].toFloat())

@@ -74,9 +74,7 @@ class LibraryChordsWorker @JvmOverloads constructor(
     private val others: LibraryChordsOthers = LibraryChordsOthers.inThisProcess(context),
     private val turn: ChordTurn = ChordWork.turn,
     private val processEnds: ProcessEnds = AndroidProcessEnds(context),
-    private val analyse: AnalyseChords = { uri, model, unfinished, onProgress, isCancelled ->
-        ChordWork.analyser(context).analyse(Uri.parse(uri), model, unfinished, onProgress, isCancelled)
-    },
+    private val analyse: AnalyseChords = ChordWork.analyseIn(context),
 ) : CoroutineWorker(context, params) {
     /** Null until it is known. */
     private val isSongAnalysisAtWork = MutableStateFlow<Boolean?>(null)

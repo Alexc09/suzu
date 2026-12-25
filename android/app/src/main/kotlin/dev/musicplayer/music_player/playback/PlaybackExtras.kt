@@ -55,7 +55,10 @@ class PlaybackExtras(
         )
 
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
-            if (reason == Player.DISCONTINUITY_REASON_SEEK) fader.refresh()
+            if (reason != Player.DISCONTINUITY_REASON_SEEK) return
+            // "Skip silence" jumps too, but only forwards.
+            val isBack = newPosition.mediaItemIndex == oldPosition.mediaItemIndex && newPosition.positionMs < oldPosition.positionMs
+            if (isBack) fader.onJumpedBack() else fader.refresh()
         }
 
         override fun onRepeatModeChanged(repeatMode: Int) = fader.refresh()
