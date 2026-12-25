@@ -239,6 +239,24 @@ class Mp3LowBitrateCutTest {
         }
     }
 
+    /** The decoder plays the header frame of such a song too, so its end is shown late. */
+    @Test
+    fun keepsTheLastSecondOfASongWithACrc() {
+        for (count in 380..400) {
+            val songs = mapOf(
+                at128kbps to withCrc(TestMp3.infoFrame(count)) + frames(at128kbps, count),
+                at8kbps8kHz to withCrc(infoFrameAt8kHz(count)) + frames(at8kbps8kHz, count),
+            )
+            for ((kind, song) in songs) {
+                val shownMs = kind.msOf(count + 1)
+                for (end in listOf(null, shownMs)) {
+                    val lengthMs = cut(song, shownMs - 1000, end).length.durationMs
+                    assertTrue("$count frames: $lengthMs ms", lengthMs in 1000..1000 + kind.msOf(3))
+                }
+            }
+        }
+    }
+
     @Test
     fun dropsTheCrcOfTheHeaderFrameWhereTheEndCountsOnTheTag() {
         val plain = infoFrameAt8kHz(200) + frames(at8kbps8kHz, 200)

@@ -49,8 +49,12 @@ class Mp3Cutter : SongCutter {
             var endFrame = (range.endMs?.let { frameAt(it, delay + DECODER_DELAY) } ?: frameCount)
                 .coerceIn(startFrame, frameCount)
             // Both ends may have moved inwards: keep one frame more rather than refuse a 1 s part.
-            if (layout.durationMsOf(endFrame - startFrame) < TrimRange.MIN_KEPT_MS) {
-                if (endFrame < frameCount) endFrame++ else if (startFrame > 0) startFrame--
+            // A song whose header frame is played too is shown that frame and the encoder delay
+            // longer than the times here count: its last second may need two more.
+            repeat(if (isHeaderPlayed(layout)) 3 else 1) {
+                if (layout.durationMsOf(endFrame - startFrame) < TrimRange.MIN_KEPT_MS) {
+                    if (endFrame < frameCount) endFrame++ else if (startFrame > 0) startFrame--
+                }
             }
             val keptFrames = endFrame - startFrame
             val durationMs = layout.durationMsOf(keptFrames)
@@ -105,6 +109,12 @@ class Mp3Cutter : SongCutter {
         // Without the tag, decoders still leave out their own delay, and add as much at the end.
         val hidden = lame?.let { it.delay + maxOf(it.padding, DECODER_DELAY) } ?: 0
         return (samples - hidden).coerceAtLeast(0) * 1000 / layout.sampleRate
+    }
+
+    /** Whether the decoder that measures songs (dr_mp3) plays the song's header frame, as silence. */
+    private fun isHeaderPlayed(layout: Mp3Layout): Boolean {
+        val tagOffset = (layout.headerFrame as? Mp3HeaderFrame.Xing)?.tagOffset ?: return false
+        return isTagInCrcPlace(layout.firstHeader, tagOffset)
     }
 
     /** Whether the header frame has a CRC, but its tag where one without a CRC has it (as LAME). */
