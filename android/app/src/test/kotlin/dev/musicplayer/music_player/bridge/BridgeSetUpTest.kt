@@ -62,8 +62,7 @@ class BridgeSetUpTest {
     fun everyBridgeThatStartsIsTakenDown() {
         activity.connectBridges(flutter)
         activity.disconnectBridges()
-        assertEquals(emptySet<String>(), flutter.stopped.toSet() - flutter.started.toSet())
-        assertEquals(NEVER_TAKEN_DOWN, flutter.started.toSet() - flutter.stopped.toSet())
+        assertEquals(flutter.started.toSet(), flutter.stopped.toSet())
     }
 
     @Test
@@ -101,8 +100,6 @@ class BridgeSetUpTest {
         const val PLAYER = "player"
         const val CHORDS = "chords"
         const val GATE = "no background backup"
-
-        val NEVER_TAKEN_DOWN = setOf("EffectsHostApi", "PlaybackSettingsHostApi")
 
         val START_ORDER = listOf(
             "LibraryHostApi",
@@ -145,7 +142,9 @@ class BridgeSetUpTest {
             "BatteryHostApi",
             "LyricsHostApi",
             "SoundHostApi",
+            "EffectsHostApi",
             "CarHostApi",
+            "PlaybackSettingsHostApi",
             "TagEditorHostApi",
             "SongTrashHostApi",
             "SongRescueHostApi",

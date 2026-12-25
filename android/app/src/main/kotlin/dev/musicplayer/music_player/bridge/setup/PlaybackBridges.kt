@@ -63,7 +63,9 @@ class PlaybackBridges(
         }
         val effects = EffectsBridge(SoundEngine.inThisProcess(context), EffectsEvents(messenger))
         EffectsHostApi.setUp(messenger, effects)
-        connections.add(ClosingTurn.SOUND_RELEASE, release = effects::release) {}
+        connections.add(ClosingTurn.FIRST, releaseTurn = ClosingTurn.SOUND_RELEASE, release = effects::release) {
+            EffectsHostApi.setUp(messenger, null)
+        }
         // Android Auto and Bluetooth auto-play (milestone 6).
         CarHostApi.setUp(
             messenger,
@@ -72,5 +74,6 @@ class PlaybackBridges(
         connections.add(ClosingTurn.FIRST) { CarHostApi.setUp(messenger, null) }
         // Settings › Playback: fades, gapless, skip silence, call and headphone choices.
         PlaybackSettingsHostApi.setUp(messenger, PlaybackSettingsBridge(PlaybackChoicesStore.inThisProcess(context)))
+        connections.add(ClosingTurn.FIRST) { PlaybackSettingsHostApi.setUp(messenger, null) }
     }
 }
