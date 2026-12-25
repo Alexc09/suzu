@@ -11,6 +11,8 @@ import 'package:music_player/app/feature_tour/feature_tour_page.dart';
 import 'package:music_player/app/shell/app_shell.dart';
 import 'package:music_player/app/shell/main_tab.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
 import 'package:music_player/core/widgets/double_tap_guard.dart';
 import 'package:music_player/core/delete/undo_countdown.dart';
@@ -21,6 +23,7 @@ import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/now_playing/chords/chords_pane.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
 import 'package:music_player/features/onboarding/onboarding_flow.dart';
+import 'package:music_player/features/player_bar/player_controller.dart';
 import 'package:music_player/features/player_bar/song_queue_items.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/search/search_page.dart';
@@ -76,6 +79,39 @@ void main() {
     }
     await app.settle(tester);
     expect(stay(), const Duration(seconds: 30));
+  });
+
+  testWidgets('the list that plays takes its name in a newly picked language', (tester) async {
+    final app = TestApp(isOnboardingFinished: true);
+    await tester.runAsync(
+      () => LibraryRepository(
+        app.db,
+        DateTime.now,
+      ).setPickedFolders([const PickedFolder(path: musicRoot, relativePath: 'Music/')]),
+    );
+    await app.pump(tester);
+    final songs = await tester.runAsync(() => app.db.select(app.db.songs).get());
+    final container = ProviderScope.containerOf(tester.element(_shell));
+    String? listName() => container.read(playerControllerProvider).listName;
+    Future<void> pick(String? language) async {
+      await tester.runAsync(
+        () => container.read(appSettingsProvider.notifier).setAppLanguage(language),
+      );
+      await app.settle(tester);
+    }
+
+    final playing = container
+        .read(playerControllerProvider.notifier)
+        .playSongs([songs!.first.id], listName: 'Favourites', source: ListSource.favourites);
+    await app.settle(tester);
+    await playing;
+    expect(listName(), 'Favourites');
+    await pick('de');
+    expect(listName(), lookupAppLocalizations(const Locale('de')).playlistsFavourites);
+    await pick('ja');
+    expect(listName(), lookupAppLocalizations(const Locale('ja')).playlistsFavourites);
+    await pick(null);
+    expect(listName(), 'Favourites');
   });
 
   testWidgets('the whole app can ignore the second tap of a double tap', (tester) async {

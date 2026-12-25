@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/l10n/app_localizations.dart';
 import '../data/chords/chords_settings.dart';
 import '../data/playback/speed_pitch_controller.dart';
 import '../data/sound/effects_controller.dart';
@@ -34,6 +35,7 @@ import 'wiring/service_queue_wiring.dart';
 import 'wiring/opened_files.dart';
 import 'wiring/play_recorder.dart';
 import 'wiring/player_failure_messages.dart';
+import 'wiring/playing_list_words.dart';
 import 'wiring/playing_playlist.dart';
 import 'wiring/interrupted_save_messages.dart';
 import 'wiring/library_chords_wiring.dart';
@@ -179,6 +181,9 @@ class _MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<_MainShell> {
+  /// The language that "Playing from" was last worded in.
+  String? _wordedIn;
+
   @override
   void initState() {
     super.initState();
@@ -235,6 +240,18 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(chordAnalysisProvider);
     // Settings › "Analyse chords for all songs": saves what the run did meanwhile.
     ref.read(libraryChordsRunnerProvider);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final l10n = AppLocalizations.of(context);
+    if (l10n.localeName == _wordedIn) return;
+    _wordedIn = l10n.localeName;
+    // After this frame: a provider may not change while the tree builds.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(wordPlayingListIn(ref, l10n));
+    });
   }
 
   @override

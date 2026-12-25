@@ -72,6 +72,14 @@ void main() {
       expect(await repo.undoEdit(before), isTrue);
       expect((await repo.byId(id))!.name, 'Calm');
       expect((await repo.byId(id))!.rules, [relaxed]);
+      expect((await repo.byId(id))!.updatedAt, before.updatedAt);
+
+      await repo.update(id, name: 'Quiet', rules: [kim]);
+      const byYear = SongSortChoice(SongSortKey.year, SortDirection.descending);
+      await repo.saveSort(id, byYear);
+      expect(await repo.undoEdit(before), isTrue);
+      expect((await repo.byId(id))!.name, 'Calm');
+      expect((await repo.byId(id))!.sort, byYear, reason: 'picked after the edit');
 
       await repo.update(id, name: 'Quiet', rules: [kim]);
       final other = await repo.create('calm', [kim]);

@@ -111,12 +111,12 @@ class StylesState {
   bool isHidden(LabelKey key) => hiddenFixIdsByLabel.containsKey(key);
   int countOf(LabelKey key) => countByLabel[key] ?? 0;
 
-  /// Labels of [kind], not hidden, most songs first, then name: those with songs, and those the
+  /// Labels of [kind], not hidden, most songs first, then by the name shown ([nameOf]): those with songs, and those the
   /// user took every song out of, so the page that puts them back can still be opened.
-  List<LabelWithCount> visible(LabelKind kind) => sortByCount([
+  List<LabelWithCount> visible(LabelKind kind, {required LabelNaming nameOf}) => sortByCount([
     for (final key in {...countByLabel.keys, ...removedByLabel.keys.where(_hasName)})
       if (key.kind == kind && !isHidden(key)) LabelWithCount(key, countOf(key)),
-  ]);
+  ], nameOf: nameOf);
 
   /// Whether this app knows [key]: a backup from a newer version may name another mood or
   /// instrument.
@@ -155,21 +155,23 @@ class StylesState {
       false;
 }
 
-/// Most songs first, then name (spec §6.7). Mood and Instrument labels tie
+/// A label's name in the language the app shows (`labelName`).
+typedef LabelNaming = String Function(LabelKey key);
+
+/// Most songs first, then by the name shown (spec §6.7). Mood and Instrument labels tie
 /// in their fixed order (Relaxed, Happy …; Piano, Synth …), after
 /// styles and languages.
-List<LabelWithCount> sortByCount(List<LabelWithCount> labels) => labels
-  ..sort((a, b) {
-    final byCount = b.songCount.compareTo(a.songCount);
-    return byCount != 0 ? byCount : _compareNames(a.key, b.key);
-  });
+List<LabelWithCount> sortByCount(List<LabelWithCount> labels, {required LabelNaming nameOf}) =>
+    labels..sort((a, b) {
+      final byCount = b.songCount.compareTo(a.songCount);
+      return byCount != 0 ? byCount : _compareNames(a.key, b.key, nameOf);
+    });
 
-int _compareNames(LabelKey a, LabelKey b) {
+int _compareNames(LabelKey a, LabelKey b, LabelNaming nameOf) {
   final aFamily = a.family;
   final bFamily = b.family;
   if (aFamily == null && bFamily == null) {
-    String nameOf(LabelKey key) => labelDisplayName(key.kind, key.label).toLowerCase();
-    final byName = nameOf(a).compareTo(nameOf(b));
+    final byName = nameOf(a).toLowerCase().compareTo(nameOf(b).toLowerCase());
     return byName != 0 ? byName : a.label.compareTo(b.label);
   }
   if (aFamily == null) return -1;

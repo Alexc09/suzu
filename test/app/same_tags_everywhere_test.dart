@@ -162,7 +162,9 @@ void main() {
     ];
     final offered = {
       'Styles': [
-        for (final label in (await read(stylesStateProvider)).visible(LabelKind.language))
+        for (final label in (await read(
+          stylesStateProvider,
+        )).visible(LabelKind.language, nameOf: (key) => key.label))
           label.key.label,
       ],
       'Search': [

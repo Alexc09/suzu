@@ -111,7 +111,7 @@ void main() {
 
   /// The names and counts on Library › Styles.
   Future<List<String>> tabRows() async => [
-    for (final label in (await stylesState()).visible(LabelKind.style))
+    for (final label in (await stylesState()).visible(LabelKind.style, nameOf: (key) => key.label))
       '${shortStyleName(label.key.label)} ${label.songCount}',
   ];
 

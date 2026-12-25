@@ -53,7 +53,7 @@ void main() {
     expect(counts[const LabelKey(LabelKind.instrument, 'piano')], 1);
     expect(state().songIdsOf(acousticMood), [1, 2, 3, 4]);
     expect(state().songIdsOf(const LabelKey(LabelKind.mood, 'party')), [1]);
-    expect(state().visible(LabelKind.mood).map((l) => l.key.label), [
+    expect(state().visible(LabelKind.mood, nameOf: (key) => key.label).map((l) => l.key.label), [
       'relaxed',
       'acoustic',
       'party',

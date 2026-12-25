@@ -111,7 +111,7 @@ class _LabelPickerSheetState extends ConsumerState<LabelPickerSheet> {
       for (final entry in state.countByLabel.entries)
         if (!state.isPinned(entry.key) && !state.isHidden(entry.key))
           LabelWithCount(entry.key, entry.value),
-    ]).take(_mostSongsShown);
+    ], nameOf: (key) => labelName(l10n, key)).take(_mostSongsShown);
     return [
       if (pinned.isNotEmpty) ...[_GroupLabel(l10n.stylesPinned), _rows(pinned, state)],
       _GroupLabel(l10n.stylesPickerMostSongs),

@@ -208,13 +208,16 @@ class PlaybackService : MediaLibraryService() {
             .build()
         nowPlayingSurfaces = NowPlayingSurfaces(this, { session }, mainHandler).also { it.start(player) }
         cardOfEndedApp?.let(mediaCard::correct)
-        val languages = AppLanguage.inThisProcess(this).changes()
-        scope.launch { languages.collect { onLanguageChanged() } }
+        val language = AppLanguage.inThisProcess(this)
+        val languages = language.changes()
+        val queueWords = QueueWords(language)
+        scope.launch { languages.collect { onLanguageChanged(queueWords) } }
     }
 
-    /** The app shows another language: the buttons, the notification and the car's lists too. */
+    /** The app shows another language: the queue's words, the buttons, the notification and the car's lists too. */
     @OptIn(UnstableApi::class) // triggerNotificationUpdate
-    private fun onLanguageChanged() {
+    private fun onLanguageChanged(queueWords: QueueWords) {
+        session?.let { queueWords.refresh(it.player) }
         nowPlayingSurfaces?.refreshButtons()
         triggerNotificationUpdate()
         session?.let { carLibrary?.reloadChangedLists(it) }

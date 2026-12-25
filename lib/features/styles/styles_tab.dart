@@ -124,17 +124,18 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
     // "84 songs so far" only while the phone really analyses (not when imported tags cover part
     // of the library).
     final isAnalysing = ref.watch(isAnalysisRunningProvider);
+    String nameOf(LabelKey key) => labelName(l10n, key);
     final unpinnedStyles = state
-        .visible(LabelKind.style)
+        .visible(LabelKind.style, nameOf: nameOf)
         .where((l) => !state.isPinned(l.key))
         .toList();
     final unpinnedLanguages = state
-        .visible(LabelKind.language)
+        .visible(LabelKind.language, nameOf: nameOf)
         .where((l) => !state.isPinned(l.key))
         .toList();
     final unpinnedTags = [
       for (final kind in const [LabelKind.mood, LabelKind.instrument])
-        ...state.visible(kind).where((l) => !state.isPinned(l.key)),
+        ...state.visible(kind, nameOf: nameOf).where((l) => !state.isPinned(l.key)),
     ];
     final hidden = state.hiddenFixIdsByLabel.keys.toList()
       ..sort(

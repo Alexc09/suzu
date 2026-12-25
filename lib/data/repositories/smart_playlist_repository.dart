@@ -118,7 +118,15 @@ class SmartPlaylistRepository {
     if (await byId(before.id) == null) return true;
     final otherNames = await takenNames(exceptSmartPlaylistId: before.id);
     if (isPlaylistNameIn(otherNames, before.name)) return false;
-    await restore(before);
+    // Only what the edit changed: a sort order picked since then stays.
+    await _db.smartPlaylistQueries.updateRow(
+      before.id,
+      SmartPlaylistsCompanion(
+        name: Value(before.name),
+        rulesJson: Value(smartRulesToJsonText(before.rules)),
+        updatedAt: Value(before.updatedAt),
+      ),
+    );
     return true;
   });
 

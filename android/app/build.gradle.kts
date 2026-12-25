@@ -75,6 +75,14 @@ android {
         }
     }
 
+    // The app has its own language picker, so a phone needs the texts of every language. Google Play would
+    // otherwise install only those of the phone's languages, and notifications and widgets would stay in English.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     // The detailed chord model (68 MB) is read straight from the APK, not through the app's heap.
     androidResources {
         noCompress += "tsumugi-chords.onnx"

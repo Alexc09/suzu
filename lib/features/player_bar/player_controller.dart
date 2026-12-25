@@ -127,6 +127,9 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     state = state.copyWith(listId: listId, listName: listName);
   }
 
+  /// The list that plays is called [listName] in the language the app shows now.
+  void renameList(String listName) => state = state.copyWith(listName: listName);
+
   /// The chord progression [id] that the session plays from is called [listName] now. Does nothing
   /// when another list plays by now.
   void followProgression(String id, {required String listName}) {
