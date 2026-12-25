@@ -136,13 +136,22 @@ class _Track extends StatelessWidget {
   final String Function(int index) labelOf;
   final ValueChanged<int> onTap;
 
+  /// More marks than this lie on each other: a very long mix. Then the screen reader gets one button
+  /// for those in one spot, which plays the first of them. A finger still gets the nearest mark.
+  static const int _mostSingleButtons = 200;
+
+  bool _isPlayingIn(MarkGroup group) {
+    final index = playingIndex;
+    return index != null && index >= group.first && index <= group.last;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      // Each mark is a button of its own for the screen reader.
+      // The screen reader has the buttons below.
       excludeFromSemantics: true,
       onTapUp: (details) {
         final x = details.localPosition.dx;
@@ -163,8 +172,8 @@ class _Track extends StatelessWidget {
               ),
             ),
           ),
-          for (var index = 0; index < geometry.marks.length; index++)
-            if (geometry.areaOf(index) case (:final left, :final right))
+          for (final group in geometry.groups(mostSingle: _mostSingleButtons))
+            if (geometry.areaOfGroup(group) case (:final left, :final right))
               PositionedDirectional(
                 start: left,
                 width: right - left,
@@ -173,9 +182,9 @@ class _Track extends StatelessWidget {
                 child: Semantics(
                   container: true,
                   button: true,
-                  selected: index == playingIndex,
-                  label: labelOf(index),
-                  onTap: () => onTap(index),
+                  selected: _isPlayingIn(group),
+                  label: labelOf(group.first),
+                  onTap: () => onTap(group.first),
                 ),
               ),
         ],

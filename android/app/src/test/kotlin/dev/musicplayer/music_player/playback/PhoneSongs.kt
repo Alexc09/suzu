@@ -19,8 +19,8 @@ class PhoneSongs : ContentProvider() {
     override fun onCreate() = true
 
     override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, order: String?): Cursor {
-        queryCount.incrementAndGet()
         val asked = columns ?: arrayOf(MediaStore.Audio.Media._ID)
+        if (MediaStore.Audio.Media.ALBUM_ID in asked) coverQueryCount.incrementAndGet() else songQueryCount.incrementAndGet()
         return MatrixCursor(asked).apply {
             songs.forEach { song -> addRow(asked.map { valueOf(song, it) }) }
         }
@@ -57,7 +57,12 @@ class PhoneSongs : ContentProvider() {
 
     companion object {
         var songs = CarTestKit.songs
-        val queryCount = AtomicInteger()
+
+        /** Looks at which songs are on the phone. */
+        val songQueryCount = AtomicInteger()
+
+        /** Looks for a song's album, to get its picture. */
+        val coverQueryCount = AtomicInteger()
 
         @Suppress("DEPRECATION") // As the scanner does before Android 10.
         private val storageRoot get() = Environment.getExternalStorageDirectory().absolutePath

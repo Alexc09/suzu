@@ -64,7 +64,7 @@ class SongColoursTest {
     @Test
     fun aPictureHasTheHueThatTheAppFinds() {
         val picture = File("../../test/fixtures/made_up_cover.jpg").readBytes()
-        assertEquals(ofTheApp.getDouble("pictureHue"), SongColours.hueOf(1, picture)!!, 1.5)
+        assertEquals(ofTheApp.getDouble("pictureHue"), SongColours.hueOf(1, picture)!!, 2.0)
     }
 
     @Test

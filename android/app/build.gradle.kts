@@ -55,9 +55,11 @@ android {
         buildConfigField("String", "APP_LANGUAGES", "\"${appLanguages.joinToString(",")}\"")
     }
 
-    // Unit tests of the app's language read the real strings.xml files.
+    // Unit tests read the app's real strings.xml files and manifest, so they run as the Android version of targetSdk.
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Whole made-up songs lie in memory in some tests, next to the resources of several Android versions.
+        unitTests.all { it.maxHeapSize = "1536m" }
     }
 
     buildFeatures {
