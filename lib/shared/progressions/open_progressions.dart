@@ -52,7 +52,7 @@ Future<void> openOwnProgressionEditor(BuildContext context, {OwnProgression? edi
             ? l10n.ownProgressionSaved(result.name)
             : l10n.ownProgressionChanged(result.name),
         onUndo: switch (result.undo) {
-          final undo? => () => unawaited(_undoChange(context, navigator, edited!, undo)),
+          final undo? => () => _undoChange(context, navigator, edited!, undo),
           null => null,
         },
       );
@@ -60,7 +60,7 @@ Future<void> openOwnProgressionEditor(BuildContext context, {OwnProgression? edi
       _showMessage(
         context,
         l10n.ownProgressionDeleted(result.name),
-        onUndo: () => unawaited(repository.putBack(edited!)),
+        onUndo: () => repository.putBack(edited!),
       );
   }
 }
@@ -87,7 +87,7 @@ Future<void> _undoChange(
 }
 
 /// On the page, or over the sheet that [context] is in: the page's own message would lie under it.
-void _showMessage(BuildContext context, String message, {VoidCallback? onUndo}) {
+void _showMessage(BuildContext context, String message, {UndoAction? onUndo}) {
   final route = ModalRoute.of(context);
   if (SheetMessageScope.maybeOf(context) != null || route is! PopupRoute) {
     showSnackBarOverSheet(context, message: message, onUndo: onUndo);

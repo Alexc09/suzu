@@ -59,7 +59,7 @@ class SongFilePlay {
     if (navigator == null) return;
     showNowPlaying(navigator, isOpen: _ref.read(nowPlayingObserverProvider).isOpen);
     if (off.message case final message?) {
-      showRootSnackBar(_key, message: message, onUndo: () => unawaited(_undo(off)));
+      showRootSnackBar(_key, message: message, onUndo: () => _undo(off));
     }
   }
 

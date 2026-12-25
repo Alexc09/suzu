@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,20 +27,33 @@ import 'package:music_player/platform/providers.dart';
 import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 
+/// Refuses writes while [isFull], as `settings.json` on a full phone.
+class _FullStore extends InMemorySettingsStore {
+  bool isFull = false;
+
+  @override
+  Future<void> write(Map<String, Object?> settings) async {
+    if (isFull) throw const FileSystemException('writeFrom failed', 'settings.json');
+    await super.write(settings);
+  }
+}
+
 /// The user's own sounds in the sheet "EQ & FX": the button in the bar, the chips, the save step, and
 /// the list behind Edit, each with its Undo.
 void main() {
   late FakeEffectsService service;
   late FakeSoundService sound;
   late ProviderContainer container;
+  late _FullStore settings;
 
   setUpAll(loadAppFonts);
   setUp(() {
+    settings = _FullStore();
     service = FakeEffectsService();
     sound = FakeSoundService();
     container = ProviderContainer(
       overrides: [
-        sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore()),
+        sharedSettingsStoreProvider.overrideWithValue(settings),
         effectsServiceProvider.overrideWithValue(service),
         soundServiceProvider.overrideWithValue(sound),
         sendSpeedPitchProvider.overrideWithValue((_) async {}),
@@ -926,6 +941,25 @@ void main() {
       expect(names(), ['Gym at home', 'Late drive']);
       await closeSheet(tester);
       await tap(tester, find.text('Undo'));
+      expect(names(), ['Gym', 'Late drive']);
+      semantics.dispose();
+      await finish(tester);
+    });
+
+    testWidgets('on a full phone Rename and Delete say so, and nothing changed', (tester) async {
+      await open(tester);
+      final semantics = tester.ensureSemantics();
+      await tap(tester, find.text('Edit'));
+      settings.isFull = true;
+      await tap(tester, action('Rename “Gym”'));
+      await tester.enterText(field, 'Gym at home');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+      expect(find.text('Couldn’t save. Nothing was changed.'), findsOneWidget);
+      expect(find.textContaining('Renamed to'), findsNothing);
+      expect(names(), ['Gym', 'Late drive']);
+      await tap(tester, action('Delete “Gym”'));
+      expect(find.text('Couldn’t save. Nothing was changed.'), findsOneWidget);
       expect(names(), ['Gym', 'Late drive']);
       semantics.dispose();
       await finish(tester);

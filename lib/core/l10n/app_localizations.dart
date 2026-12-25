@@ -306,6 +306,24 @@ abstract class AppLocalizations {
   /// **'Previous'**
   String get previous;
 
+  /// Message when Undo did not work, with the button undoTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo.'**
+  String get undoFailed;
+
+  /// Button on undoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get undoTryAgain;
+
+  /// Message when a change could not be saved, for example on a full phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save. Nothing was changed.'**
+  String get saveFailed;
+
   /// No description provided for @undo.
   ///
   /// In en, this message translates to:

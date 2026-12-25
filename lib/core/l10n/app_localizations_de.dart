@@ -136,6 +136,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get previous => 'Zurück';
 
   @override
+  String get undoFailed => 'Rückgängig nicht möglich.';
+
+  @override
+  String get undoTryAgain => 'Erneut versuchen';
+
+  @override
+  String get saveFailed => 'Speichern nicht möglich. Es wurde nichts geändert.';
+
+  @override
   String get undo => 'Rückgängig';
 
   @override

@@ -7,6 +7,7 @@ import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/sheet_message.dart';
 import 'package:music_player/data/database/enums.dart';
 
+import '../../core/widgets/save_or_tell.dart';
 import 'fix_similar_data.dart';
 import 'fix_similar_sheet.dart';
 import 'tag_fix_actions.dart';
@@ -40,8 +41,8 @@ Future<void> _saveTagFix(BuildContext context, int songId, WrongTagPick pick) as
   final actions = ProviderScope.containerOf(context, listen: false).read(tagFixActionsProvider);
   final l10n = AppLocalizations.of(context);
   final (:choice, :before) = pick;
-  final undo = await actions.apply(songId, choice);
-  if (!context.mounted) return;
+  final undo = await saveOrTell(context, () => actions.apply(songId, choice));
+  if (undo == null || !context.mounted) return;
   showSnackBarOverSheet(
     context,
     message: fixDoneText(l10n, choice, hadLanguage: before.shownLanguageCode != null),
@@ -63,8 +64,9 @@ Future<void> _saveTagFix(BuildContext context, int songId, WrongTagPick pick) as
     ),
   );
   if (ticked == null || ticked.isEmpty) return; // "Not now" or "Fix none".
-  final undoAll = await actions.applyToAll(ticked, choice);
-  if (context.mounted) {
+  if (!context.mounted) return;
+  final undoAll = await saveOrTell(context, () => actions.applyToAll(ticked, choice));
+  if (undoAll != null && context.mounted) {
     showSnackBarOverSheet(context, message: l10n.tagFixFixedMore(ticked.length), onUndo: undoAll);
   }
 }

@@ -15,6 +15,7 @@ import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/providers.dart';
 import '../../core/shuffle/list_source.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../data/smart_playlist_providers.dart';
 import 'import/playlist_import_flow.dart';
 import 'import/playlist_import_view_model.dart';
@@ -160,9 +161,9 @@ class PlaylistsPage extends ConsumerWidget {
       initialName: suggestPlaylistName(l10n.playlistsNew, l10n.playlistsNewNumbered, takenNames),
       confirmLabel: l10n.playlistsCreate,
     );
-    if (name == null) return;
-    final id = await viewModel.create(name);
-    if (!context.mounted) return;
+    if (name == null || !context.mounted) return;
+    final id = await saveOrTell(context, () => viewModel.create(name));
+    if (id == null || !context.mounted) return;
     showAppSnackBar(
       context,
       message: l10n.playlistsCreated(name),

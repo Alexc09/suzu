@@ -124,6 +124,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get previous => '上一首';
 
   @override
+  String get undoFailed => '无法撤销。';
+
+  @override
+  String get undoTryAgain => '重试';
+
+  @override
+  String get saveFailed => '无法保存。未更改任何内容。';
+
+  @override
   String get undo => '撤销';
 
   @override

@@ -5,6 +5,7 @@ import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/core/widgets/save_or_tell.dart';
 
 import 'music_folder_checklist.dart';
 import 'music_folder_picker_state.dart';
@@ -34,9 +35,7 @@ class MusicFolderPickerStep extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(musicFolderPickerProvider);
     final isNothingTicked =
-        state is MusicFolderPickerLoaded &&
-        state.folders.isNotEmpty &&
-        state.tickedPaths.isEmpty;
+        state is MusicFolderPickerLoaded && state.folders.isNotEmpty && state.tickedPaths.isEmpty;
     final canContinue = state is MusicFolderPickerLoaded && !isNothingTicked;
     return Column(
       children: [
@@ -48,9 +47,7 @@ class MusicFolderPickerStep extends ConsumerWidget {
                   when loaded.folders.isNotEmpty) ...[
                 SliverToBoxAdapter(child: _FolderSummary(loaded: loaded)),
                 SliverToBoxAdapter(child: _NotMusicNote(loaded: loaded)),
-                SliverToBoxAdapter(
-                  child: _GroupLabel(folderCount: loaded.folders.length),
-                ),
+                SliverToBoxAdapter(child: _GroupLabel(folderCount: loaded.folders.length)),
               ],
               const MusicFolderChecklist(
                 collapsedCount: MusicFoldersPage.collapsedFolderCount,
@@ -78,9 +75,7 @@ class MusicFolderPickerStep extends ConsumerWidget {
                   child: Text(
                     AppLocalizations.of(context).libraryScanNoFolderTicked,
                     textAlign: TextAlign.center,
-                    style: context.appText.note.copyWith(
-                      color: context.colors.onSurfaceVariant,
-                    ),
+                    style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
                   ),
                 ),
               ConstrainedBox(
@@ -89,10 +84,11 @@ class MusicFolderPickerStep extends ConsumerWidget {
                   label: continueLabel,
                   onPressed: canContinue
                       ? () async {
-                          await ref
-                              .read(musicFolderPickerProvider.notifier)
-                              .saveAndScan();
-                          onSaved();
+                          final isSaved = await saveOrTell(context, () async {
+                            await ref.read(musicFolderPickerProvider.notifier).saveAndScan();
+                            return true;
+                          });
+                          if (isSaved != null) onSaved();
                         }
                       : null,
                 ),
@@ -111,10 +107,7 @@ class _FolderSummary extends StatelessWidget {
 
   final MusicFolderPickerLoaded loaded;
 
-  static const EdgeInsets _padding = EdgeInsets.symmetric(
-    horizontal: 18,
-    vertical: 14,
-  );
+  static const EdgeInsets _padding = EdgeInsets.symmetric(horizontal: 18, vertical: 14);
   static const double _iconGap = 14;
   static const double _skippedOpacity = 0.9;
 
@@ -132,12 +125,7 @@ class _FolderSummary extends StatelessWidget {
     final songsStart = summary.indexOf(songs);
     final skippedCount = loaded.skippedFolderCount;
     return Container(
-      margin: const EdgeInsets.fromLTRB(
-        AppSpacing.listSide,
-        0,
-        AppSpacing.listSide,
-        AppSpacing.md,
-      ),
+      margin: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, AppSpacing.md),
       padding: _padding,
       decoration: BoxDecoration(
         color: colors.secondaryContainer,
@@ -163,9 +151,7 @@ class _FolderSummary extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        TextSpan(
-                          text: summary.substring(songsStart + songs.length),
-                        ),
+                        TextSpan(text: summary.substring(songsStart + songs.length)),
                       ],
                     ),
                     style: textTheme.bodyLarge?.copyWith(
@@ -206,20 +192,9 @@ class _NotMusicNote extends StatelessWidget {
     final colors = context.colors;
     final count = loaded.notMusicKinds.length;
     return Container(
-      margin: const EdgeInsets.fromLTRB(
-        AppSpacing.listSide,
-        0,
-        AppSpacing.listSide,
-        AppSpacing.sm,
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainer,
-        borderRadius: AppRadii.cardRadius,
-      ),
+      margin: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+      decoration: BoxDecoration(color: colors.surfaceContainer, borderRadius: AppRadii.cardRadius),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -263,9 +238,7 @@ class _GroupLabel extends StatelessWidget {
       header: true,
       child: Text(
         AppLocalizations.of(context).libraryScanFoldersHeader(folderCount),
-        style: context.appText.groupLabel.copyWith(
-          color: context.colors.primary,
-        ),
+        style: context.appText.groupLabel.copyWith(color: context.colors.primary),
       ),
     ),
   );

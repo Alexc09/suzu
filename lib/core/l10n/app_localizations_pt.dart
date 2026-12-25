@@ -136,6 +136,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get previous => 'Anterior';
 
   @override
+  String get undoFailed => 'Não foi possível desfazer.';
+
+  @override
+  String get undoTryAgain => 'Tentar de novo';
+
+  @override
+  String get saveFailed => 'Não foi possível salvar. Nada foi alterado.';
+
+  @override
   String get undo => 'Desfazer';
 
   @override

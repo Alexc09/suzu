@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -212,7 +213,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     if (!ref.read(_order).isOn) return;
     final hostContext = Navigator.of(context).context;
     final name = ref.read(_provider).name;
-    final VoidCallback? undo;
+    final AsyncCallback? undo;
     try {
       undo = await ref.read(_order.notifier).finish();
     } on Exception catch (error) {

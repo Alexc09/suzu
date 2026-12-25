@@ -12,9 +12,7 @@ final rootNavigatorKeyProvider = Provider<GlobalKey<NavigatorState>>(
 );
 
 /// The main tab that shows; seams such as Playlists › "Go to your songs" switch it.
-final currentTabProvider = NotifierProvider<CurrentTab, MainTab>(
-  CurrentTab.new,
-);
+final currentTabProvider = NotifierProvider<CurrentTab, MainTab>(CurrentTab.new);
 
 /// The navigator of each main tab, which holds the pages opened in it.
 final tabNavigatorKeysProvider = Provider<Map<MainTab, GlobalKey<NavigatorState>>>(
@@ -46,7 +44,7 @@ AppLocalizations appL10nOf(GlobalKey<NavigatorState> key) {
 void showRootSnackBar(
   GlobalKey<NavigatorState> key, {
   required String message,
-  VoidCallback? onUndo,
+  UndoAction? onUndo,
 }) {
   final context = key.currentContext;
   if (context == null) return; // The app is not on screen yet: nobody to tell.

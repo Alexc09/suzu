@@ -125,6 +125,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get previous => '前へ';
 
   @override
+  String get undoFailed => '元に戻せませんでした。';
+
+  @override
+  String get undoTryAgain => '再試行';
+
+  @override
+  String get saveFailed => '保存できませんでした。何も変更されていません。';
+
+  @override
   String get undo => '元に戻す';
 
   @override

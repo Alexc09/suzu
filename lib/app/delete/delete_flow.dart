@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -148,7 +150,8 @@ class DeleteFlow {
               songIdsBefore: inListPlace.songIds,
               songId: deleted.songIds.single,
               title: title,
-              onUndo: () => _undo(deleted, titles, isQuiet: true),
+              onUndo: () =>
+                  unawaited(undoOrTell(messenger, () => _undo(deleted, titles, isQuiet: true))),
             ),
           );
       return;
@@ -157,7 +160,7 @@ class DeleteFlow {
     late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason> card;
     void undo() {
       card.close();
-      _undo(deleted, titles, isQuiet: false);
+      unawaited(undoOrTell(messenger, () => _undo(deleted, titles, isQuiet: false)));
     }
 
     final content = isOne

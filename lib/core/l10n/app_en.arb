@@ -61,6 +61,12 @@
   "next": "Next",
   "previous": "Previous",
 
+  "undoFailed": "Couldn’t undo.",
+  "@undoFailed": {"description": "Message when Undo did not work, with the button undoTryAgain."},
+  "undoTryAgain": "Try again",
+  "@undoTryAgain": {"description": "Button on undoFailed."},
+  "saveFailed": "Couldn’t save. Nothing was changed.",
+  "@saveFailed": {"description": "Message when a change could not be saved, for example on a full phone."},
   "undo": "Undo",
   "loading": "Loading",
   "sheetDragHandle": "Drag down to close",

@@ -6,6 +6,7 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/widgets/sheet_message.dart';
 import 'package:music_player/data/database/enums.dart';
 
+import '../../core/widgets/save_or_tell.dart';
 import 'family_fix.dart';
 import 'family_fix_actions.dart';
 import 'wrong_family_sheet.dart';
@@ -48,8 +49,11 @@ Future<void> _saveMoods(BuildContext context, int songId, MoodSheetPick picked) 
   final (:moods, :aiMoods) = picked;
   final actions = ProviderScope.containerOf(context, listen: false).read(familyFixActionsProvider);
   final l10n = AppLocalizations.of(context);
-  final undo = await actions.apply(songId, TagFamily.mood, moods, aiTags: aiMoods);
-  if (context.mounted) {
+  final undo = await saveOrTell(
+    context,
+    () => actions.apply(songId, TagFamily.mood, moods, aiTags: aiMoods),
+  );
+  if (undo != null && context.mounted) {
     showSnackBarOverSheet(context, message: moodFixDoneText(l10n, moods), onUndo: undo);
   }
 }
@@ -58,8 +62,11 @@ Future<void> _saveInstruments(BuildContext context, int songId, FamilySheetPick 
   const family = TagFamily.instrument;
   final actions = ProviderScope.containerOf(context, listen: false).read(familyFixActionsProvider);
   final l10n = AppLocalizations.of(context);
-  final undo = await actions.apply(songId, family, tagsAfterPick(picked.tagsBefore, picked.pick));
-  if (context.mounted) {
+  final undo = await saveOrTell(
+    context,
+    () => actions.apply(songId, family, tagsAfterPick(picked.tagsBefore, picked.pick)),
+  );
+  if (undo != null && context.mounted) {
     showSnackBarOverSheet(
       context,
       message: familyFixDoneText(l10n, family, picked.pick),

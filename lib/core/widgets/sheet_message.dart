@@ -7,7 +7,7 @@ import 'undo_snackbar.dart';
 
 typedef _ShownMessage = ({
   String message,
-  VoidCallback? onUndo,
+  UndoAction? onUndo,
   MessageAction? action,
   UndoTime undoTime,
 });
@@ -23,7 +23,7 @@ class SheetMessage {
   void show(
     BuildContext context, {
     required String message,
-    VoidCallback? onUndo,
+    UndoAction? onUndo,
     MessageAction? action,
     VoidCallback? onClosed,
   }) {
@@ -71,7 +71,12 @@ class SheetMessage {
     return showAppSnackBarOn(
       messenger,
       message: message,
-      onUndo: onUndo == null ? null : pressed(onUndo),
+      onUndo: onUndo == null
+          ? null
+          : () {
+              _shown = null;
+              return onUndo();
+            },
       action: action == null ? null : (label: action.label, onPressed: pressed(action.onPressed)),
       undoTime: undoTime,
     );
@@ -99,9 +104,15 @@ class SheetMessageScope extends InheritedWidget {
   bool updateShouldNotify(SheetMessageScope oldWidget) => message != oldWidget.message;
 }
 
+/// Where a message of [context] goes, for one that comes after a wait: the row or button of [context]
+/// can be gone by then.
+BuildContext messageHostOf(BuildContext context) =>
+    context.getElementForInheritedWidgetOfExactType<SheetMessageScope>() ??
+    Navigator.of(context).context;
+
 /// The app's snackbar for [context]: over the sheet when [context] is inside a [SheetMessageScope]
 /// (the page's message would lie under the sheet, bug hunt 2026-12-09), on the page otherwise.
-void showSnackBarOverSheet(BuildContext context, {required String message, VoidCallback? onUndo}) {
+void showSnackBarOverSheet(BuildContext context, {required String message, UndoAction? onUndo}) {
   final sheetMessage = SheetMessageScope.maybeOf(context);
   if (sheetMessage == null) {
     showAppSnackBar(context, message: message, onUndo: onUndo);

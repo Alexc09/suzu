@@ -137,6 +137,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get previous => 'Précédent';
 
   @override
+  String get undoFailed => 'Impossible d’annuler.';
+
+  @override
+  String get undoTryAgain => 'Réessayer';
+
+  @override
+  String get saveFailed => 'Impossible d’enregistrer. Rien n’a été modifié.';
+
+  @override
   String get undo => 'Annuler';
 
   @override

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
 import '../widgets/floating_message.dart';
+import '../widgets/undo_snackbar.dart';
 import 'delete_undo_card.dart';
 import 'undo_countdown.dart';
 import 'undo_countdown_look.dart';
@@ -87,11 +90,12 @@ void showIconUndoCard(
   required InlineSpan message,
   required String spoken,
   required String undoLabel,
-  required VoidCallback onUndo,
+  required UndoAction onUndo,
 }) {
+  final messenger = ScaffoldMessenger.of(context);
   late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason> card;
   card = showFloatingMessage(
-    ScaffoldMessenger.of(context),
+    messenger,
     kind: FloatingMessageKind.undoCard,
     content: IconUndoCard(
       icon: icon,
@@ -99,7 +103,7 @@ void showIconUndoCard(
       undoLabel: undoLabel,
       onUndo: () {
         card.close();
-        onUndo();
+        unawaited(undoOrTell(messenger, onUndo));
       },
       onTimeout: () => card.close(),
     ),

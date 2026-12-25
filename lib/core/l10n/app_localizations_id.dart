@@ -130,6 +130,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get previous => 'Sebelumnya';
 
   @override
+  String get undoFailed => 'Tidak bisa diurungkan.';
+
+  @override
+  String get undoTryAgain => 'Coba lagi';
+
+  @override
+  String get saveFailed => 'Tidak bisa menyimpan. Tidak ada yang diubah.';
+
+  @override
   String get undo => 'Urungkan';
 
   @override

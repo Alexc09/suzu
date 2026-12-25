@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,11 +12,11 @@ import '../../../core/widgets/double_tap_guard.dart';
 import '../../../core/widgets/even_button_row.dart';
 import '../../../core/widgets/focus_only_overlay.dart';
 import '../../../core/widgets/pressable.dart';
-import '../../../core/widgets/sheet_message.dart';
 import '../../../core/widgets/whole_words.dart';
 import '../../../data/sound/own_sounds.dart';
 import '../../../shared/effects/effects_wording.dart';
 import 'form_box.dart';
+import 'own_sound_message.dart';
 import 'own_sounds_view.dart';
 import 'quiet_button.dart';
 import 'sound_name_field.dart';
@@ -71,11 +73,9 @@ class _SoundRow extends ConsumerWidget {
   /// At once, with Undo in place of a question.
   void _delete(BuildContext context, WidgetRef ref) {
     DoubleTapGuard.ignoreSecondTap(context);
-    showSnackBarOverSheet(
-      context,
-      message: AppLocalizations.of(context).effectsSoundDeleted(sound.name),
-      onUndo: ref.read(ownSoundActionsProvider).delete(sound.id),
-    );
+    final undo = ref.read(ownSoundActionsProvider).delete(sound.id);
+    final message = AppLocalizations.of(context).effectsSoundDeleted(sound.name);
+    unawaited(showOwnSoundMessage(context, ref, message: message, undo: undo));
   }
 
   @override
@@ -195,11 +195,9 @@ class _RenamingState extends ConsumerState<_Renaming> {
     if (name == null) return;
     _close();
     if (name == widget.sound.name) return;
-    showSnackBarOverSheet(
-      context,
-      message: AppLocalizations.of(context).effectsSoundRenamed(name),
-      onUndo: ref.read(ownSoundActionsProvider).rename(widget.sound.id, name),
-    );
+    final undo = ref.read(ownSoundActionsProvider).rename(widget.sound.id, name);
+    final message = AppLocalizations.of(context).effectsSoundRenamed(name);
+    unawaited(showOwnSoundMessage(context, ref, message: message, undo: undo));
   }
 
   @override

@@ -9,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/option_rows.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../core/widgets/search_hint.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/undo_snackbar.dart';
@@ -30,8 +31,12 @@ Future<void> showAddSongsSheet(
     builder: (_) => AddSongsSheet(playlistId: playlistId, name: name),
   );
   if (songIds == null || songIds.isEmpty) return;
-  final entryIds = await playlists.addSongsReturningEntryIds(playlistId, songIds);
   if (!hostContext.mounted) return;
+  final entryIds = await saveOrTell(
+    hostContext,
+    () => playlists.addSongsReturningEntryIds(playlistId, songIds),
+  );
+  if (entryIds == null || !hostContext.mounted) return;
   showAppSnackBar(
     hostContext,
     message: AppLocalizations.of(hostContext).addSongsDone(songIds.length, name),

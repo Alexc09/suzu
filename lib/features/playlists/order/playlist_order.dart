@@ -95,7 +95,7 @@ class PlaylistOrderNotifier extends Notifier<PlaylistOrder> {
 
   /// Ends the mode and saves. Returns what undoes the whole mode, or null when the order is as it
   /// was.
-  Future<VoidCallback?> finish() async {
+  Future<AsyncCallback?> finish() async {
     if (!state.isOn) return null;
     final order = state.entryIds;
     state = PlaylistOrder(entryIds: order);
@@ -106,7 +106,7 @@ class PlaylistOrderNotifier extends Notifier<PlaylistOrder> {
     if (before == null || const ListEquality<int>().equals(withOrder(before, order), before)) {
       return null;
     }
-    return () => unawaited(_undo(before));
+    return () => _undo(before);
   }
 
   /// Also while songs are moved again: what was not saved yet is dropped. Works after the page has

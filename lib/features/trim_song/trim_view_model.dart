@@ -341,7 +341,15 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
           isLengthGuessed: isGuessed,
         ));
         final outcome = await _cut(song, selection, seams);
-        if (outcome.isSaved) await seams.afterTrim(songId, outcome);
+        if (outcome.isSaved) {
+          try {
+            await seams.afterTrim(songId, outcome);
+          } on Exception catch (error) {
+            // The file is cut all the same. The note stays, and the next scan reads the new length.
+            debugPrint('Could not store what a trim changed: $error');
+            return outcome;
+          }
+        }
         if (!outcome.isSaved) {
           // A trim that left the file alone says nothing about an earlier one.
           await unfinished.note(song.path, earlier);

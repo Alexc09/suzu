@@ -14,7 +14,6 @@ import '../../../core/widgets/double_tap_guard.dart';
 import '../../../core/widgets/even_button_row.dart';
 import '../../../core/widgets/focus_only_overlay.dart';
 import '../../../core/widgets/pressable.dart';
-import '../../../core/widgets/sheet_message.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
 import '../../../data/providers.dart';
 import '../../../data/sound/effects_controller.dart';
@@ -22,6 +21,7 @@ import '../../../data/sound/own_sounds.dart';
 import '../../../shared/effects/effects_wording.dart';
 import 'form_box.dart';
 import 'grow_open.dart';
+import 'own_sound_message.dart';
 import 'own_sounds_view.dart';
 import 'quiet_button.dart';
 import 'sound_content_wording.dart';
@@ -157,7 +157,7 @@ class SaveStepState extends ConsumerState<SaveStep> {
       view.finishSaving();
     }
     DoubleTapGuard.ignoreSecondTap(context);
-    showSnackBarOverSheet(context, message: message, onUndo: undo);
+    unawaited(showOwnSoundMessage(context, ref, message: message, undo: undo));
     widget.onClosed();
   }
 

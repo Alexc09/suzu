@@ -136,6 +136,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get previous => 'Anterior';
 
   @override
+  String get undoFailed => 'No se pudo deshacer.';
+
+  @override
+  String get undoTryAgain => 'Reintentar';
+
+  @override
+  String get saveFailed => 'No se pudo guardar. No se cambió nada.';
+
+  @override
   String get undo => 'Deshacer';
 
   @override

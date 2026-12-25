@@ -136,6 +136,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get previous => 'Previous';
 
   @override
+  String get undoFailed => 'Couldn’t undo.';
+
+  @override
+  String get undoTryAgain => 'Try again';
+
+  @override
+  String get saveFailed => 'Couldn’t save. Nothing was changed.';
+
+  @override
   String get undo => 'Undo';
 
   @override

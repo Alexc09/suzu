@@ -67,6 +67,11 @@ class EffectsController extends Notifier<EffectsState> {
 
   /// Done when the last change of the effects has reached the player.
   Future<void> get sent => _sent;
+
+  /// The last change of what is saved is on the disk. Fails when it could not be written.
+  Future<void> get stored => _stored;
+  Future<void> _stored = Future.value();
+
   Future<void> _sent = Future.value();
 
   @override
@@ -456,7 +461,10 @@ class EffectsController extends Notifier<EffectsState> {
     if (next.sourceId != null) _deletedSourceId = null;
     if (next.effects != before.effects) unawaited(_sent = _send(next.effects));
     final isStoreStale = ownSounds != null || next.copyWith(effects: before.effects) != before;
-    if (isStoreStale) unawaited(ref.read(effectsStoreProvider).save(next, ownSounds: ownSounds));
+    if (isStoreStale) {
+      // Who needs to know asks for [stored].
+      _stored = ref.read(effectsStoreProvider).save(next, ownSounds: ownSounds)..ignore();
+    }
   }
 
   /// Never waits for the call before: the service takes them in order, also many per second.

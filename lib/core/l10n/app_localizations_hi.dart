@@ -137,6 +137,15 @@ class AppLocalizationsHi extends AppLocalizations {
   String get previous => 'पिछला';
 
   @override
+  String get undoFailed => 'अनडू नहीं हो सका।';
+
+  @override
+  String get undoTryAgain => 'फिर से कोशिश करें';
+
+  @override
+  String get saveFailed => 'सेव नहीं हो सका। कुछ भी नहीं बदला।';
+
+  @override
   String get undo => 'अनडू';
 
   @override

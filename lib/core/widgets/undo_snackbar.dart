@@ -16,6 +16,25 @@ import 'words_and_button.dart';
 /// A button of a message that is not Undo: "Open", "Play", "Try again".
 typedef MessageAction = ({String label, VoidCallback onPressed});
 
+/// Takes something back. While the change is written it returns a future, so that a failure can be told.
+typedef UndoAction = FutureOr<void> Function();
+
+/// Runs [onUndo]. When it fails, a message says so, with "Try again": what was taken away would be lost.
+Future<void> undoOrTell(ScaffoldMessengerState messenger, UndoAction onUndo) async {
+  try {
+    await onUndo();
+  } on Exception catch (error) {
+    debugPrint('Could not undo: $error');
+    if (!messenger.mounted) return;
+    final l10n = AppLocalizations.of(messenger.context);
+    showAppSnackBarOn(
+      messenger,
+      message: l10n.undoFailed,
+      action: (label: l10n.undoTryAgain, onPressed: () => unawaited(undoOrTell(messenger, onUndo))),
+    );
+  }
+}
+
 /// Shows the app's snackbar: a message on glass that floats above the mini player or whichever bar
 /// is there, and on Now playing over the bottom of the cover. Replaces any message already showing.
 ///
@@ -27,7 +46,7 @@ typedef MessageAction = ({String label, VoidCallback onPressed});
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBar(
   BuildContext context, {
   required String message,
-  VoidCallback? onUndo,
+  UndoAction? onUndo,
   MessageAction? action,
 }) => showAppSnackBarOn(
   ScaffoldMessenger.of(context),
@@ -41,7 +60,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBar(
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBarOn(
   ScaffoldMessengerState messenger, {
   required String message,
-  VoidCallback? onUndo,
+  UndoAction? onUndo,
   MessageAction? action,
   UndoTime? undoTime,
 }) {
@@ -68,7 +87,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBarOn(
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _showUndoMessage(
   ScaffoldMessengerState messenger, {
   required String message,
-  required VoidCallback onUndo,
+  required UndoAction onUndo,
   required UndoTime? undoTime,
 }) {
   var isShown = true;
@@ -92,7 +111,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _showUndoMessage(
               if (isUndone) return;
               isUndone = true;
               close(SnackBarClosedReason.action);
-              onUndo();
+              unawaited(undoOrTell(messenger, onUndo));
             },
           ),
         ),

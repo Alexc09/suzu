@@ -10,6 +10,7 @@ import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/action_rows.dart';
 import '../../core/widgets/option_rows.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import 'add_to_playlist_rows.dart';
 import 'add_to_playlist_view_model.dart';
@@ -140,10 +141,10 @@ class AddToPlaylistSheet extends ConsumerWidget {
     );
   }
 
-  Future<void> _saveTicks(BuildContext context, WidgetRef ref, AddToPlaylistState state) async {
+  void _saveTicks(BuildContext context, WidgetRef ref, AddToPlaylistState state) {
     final save = _saver(ref, state);
-    Navigator.of(context).pop(Future.value(state.addTo.isNotEmpty));
-    await save();
+    final isSaved = save();
+    Navigator.of(context).pop(isSaved.then((isSaved) => isSaved && state.addTo.isNotEmpty));
   }
 
   /// New playlist: after its name, the songs go in, and the ticks made before are saved too.
@@ -156,13 +157,13 @@ class AddToPlaylistSheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final save = _saver(ref, state);
     final suggested = viewModel.suggestName(l10n.playlistsNew, l10n.playlistsNewNumbered);
-    // The caller learns whether a playlist was made only once the New playlist sheet closes.
+    // The caller learns whether a playlist was made only once it is saved.
     final isCreated = Completer<bool>();
     Navigator.of(context).pop(isCreated.future);
     if (!pageContext.mounted) return isCreated.complete(false);
-    String? name;
+    var isSaved = false;
     try {
-      name = await showPlaylistNameSheet(
+      final name = await showPlaylistNameSheet(
         pageContext,
         title: l10n.playlistsNameNewTitle,
         subtitle: _isOneSong
@@ -171,16 +172,16 @@ class AddToPlaylistSheet extends ConsumerWidget {
         initialName: suggested,
         confirmLabel: l10n.playlistsCreate,
       );
+      if (name != null) isSaved = await save(newPlaylistName: name);
     } finally {
       // Always answers, so the caller never waits for ever.
-      isCreated.complete(name != null);
+      isCreated.complete(isSaved);
     }
-    if (name != null) await save(newPlaylistName: name);
   }
 
-  /// Saves the ticks of [state] and says so, with Undo. It takes what it needs now, because the
+  /// Saves the ticks of [state] and says so, with Undo, or that it failed; true when saved. It takes what it needs now, because the
   /// sheet, and in selection mode the bar that opened it, are gone by then.
-  Future<void> Function({String? newPlaylistName}) _saver(WidgetRef ref, AddToPlaylistState state) {
+  Future<bool> Function({String? newPlaylistName}) _saver(WidgetRef ref, AddToPlaylistState state) {
     final writer = ref.read(addToPlaylistWriterProvider);
     final messenger = ScaffoldMessenger.of(pageContext);
     final l10n = AppLocalizations.of(pageContext);
@@ -191,13 +192,15 @@ class AddToPlaylistSheet extends ConsumerWidget {
         takeOutOf: state.takeOutOf,
         newPlaylistName: newPlaylistName,
       );
-      final saved = await writer.save(changes);
-      if (!messenger.mounted) return;
+      final saved = await saveOrTellOn(messenger, () => writer.save(changes));
+      if (saved == null) return false;
+      if (!messenger.mounted) return true;
       showAppSnackBarOn(
         messenger,
         message: addToPlaylistMessage(l10n, changes, state),
         onUndo: () => writer.undo(saved),
       );
+      return true;
     };
   }
 }

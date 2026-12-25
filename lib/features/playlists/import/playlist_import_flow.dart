@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/widgets/save_or_tell.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/playlist_import/playlist_import_result.dart';
 import '../playlist_name_sheet.dart';
@@ -56,7 +57,11 @@ Future<void> importPlaylist(
         confirmLabel: l10n.playlistsRename,
         renamingPlaylistId: result.playlistId,
       );
-      if (name != null) await viewModel.rename(result.playlistId, name);
+      if (name == null || !context.mounted) return;
+      await saveOrTell(context, () async {
+        await viewModel.rename(result.playlistId, name);
+        return true;
+      });
     case PlaylistImportSheetAction.done || null:
       break;
   }

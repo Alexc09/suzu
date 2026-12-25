@@ -5,6 +5,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/selection/song_selection.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/app_menu.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/providers.dart';
 import 'add_songs_sheet.dart';
@@ -137,8 +138,12 @@ Future<void> _rename(
     renamingPlaylistId: playlistId,
   );
   if (newName == null || newName == name) return;
-  await repository.rename(playlistId, newName);
   if (!hostContext.mounted) return;
+  final isSaved = await saveOrTell(hostContext, () async {
+    await repository.rename(playlistId, newName);
+    return true;
+  });
+  if (isSaved == null || !hostContext.mounted) return;
   showAppSnackBar(
     hostContext,
     message: AppLocalizations.of(hostContext).playlistsRenamed(newName),

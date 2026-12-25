@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/features/trim_song/trim_selection.dart';
 import 'package:music_player/features/trim_song/trim_song_seams.dart';
 import 'package:music_player/features/trim_song/trim_view_model.dart';
@@ -51,5 +53,35 @@ void main() {
     files.trimGate!.complete();
     await Future.wait([save, scan]);
     expect(steps, ['row has the new length', 'scan']);
+  });
+
+  test('a cut file counts as cut, also when the library could not be changed', () async {
+    final db = inMemoryDatabase();
+    addTearDown(db.close);
+    final songId = (await seedSongs(db, [scannedSong(1, durationMs: 200000)])).single;
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        trimServiceProvider.overrideWithValue(
+          FakeTrimService(
+            files: {1: const TrimFileInfo(fileType: 'mp3', isSupported: true, durationMs: 200000)},
+          ),
+        ),
+        playerServiceProvider.overrideWithValue(FakePlayerService()),
+        trimSongSeamsProvider.overrideWithValue(
+          TrimSongSeams(afterTrim: (_, _) async => throw const FileSystemException('full')),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(trimSongViewModelProvider(songId), (_, _) {});
+    final viewModel = container.read(trimSongViewModelProvider(songId).notifier);
+    await pumpEventQueue();
+    viewModel.dragEdge(TrimEdge.start, 50000);
+
+    final result = await viewModel.save();
+    expect(result?.outcome.isSaved, isTrue);
+    final notes = await container.read(unfinishedTrimsStoreProvider).read();
+    expect(notes, hasLength(1), reason: 'the next scan needs it');
   });
 }

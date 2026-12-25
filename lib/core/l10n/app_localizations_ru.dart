@@ -143,6 +143,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get previous => 'Назад';
 
   @override
+  String get undoFailed => 'Не удалось отменить.';
+
+  @override
+  String get undoTryAgain => 'Повторить';
+
+  @override
+  String get saveFailed => 'Не удалось сохранить. Ничего не изменено.';
+
+  @override
   String get undo => 'Отменить';
 
   @override

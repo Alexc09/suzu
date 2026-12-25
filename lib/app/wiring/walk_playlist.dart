@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/logic/labels.dart' show shownStyleName;
 import '../../data/music_map/map_kind.dart';
@@ -42,8 +43,8 @@ Future<void> saveWalkAsNewPlaylist(BuildContext context, Ref ref, MapWalk walk) 
       if (library?.containsKey(id) ?? true) id,
   ];
   final changes = PlaylistChanges(songIds: songIds, newPlaylistName: name);
-  final saved = await writer.save(changes);
-  if (!messenger.mounted) return;
+  final saved = await saveOrTellOn(messenger, () => writer.save(changes));
+  if (saved == null || !messenger.mounted) return;
   showAppSnackBarOn(
     messenger,
     // Not the words from before the sheet: the app's language can have changed meanwhile.

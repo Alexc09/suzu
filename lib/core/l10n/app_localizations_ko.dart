@@ -125,6 +125,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get previous => '이전';
 
   @override
+  String get undoFailed => '실행취소하지 못했어요.';
+
+  @override
+  String get undoTryAgain => '다시 시도';
+
+  @override
+  String get saveFailed => '저장하지 못했어요. 바뀐 것이 없어요.';
+
+  @override
   String get undo => '실행취소';
 
   @override
