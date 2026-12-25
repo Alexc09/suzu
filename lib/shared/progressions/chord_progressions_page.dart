@@ -33,7 +33,8 @@ class ChordProgressionsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final lists = progressionListsOf(ref.watch(knownProgressionsProvider));
+    final known = ref.watch(knownProgressionsProvider);
+    final lists = progressionListsOf(known);
     final own = ref.watch(ownProgressionsProvider).value ?? const <OwnProgression>[];
     final library = ref.watch(libraryProgressionsProvider).value;
     final songCounts = library?.songCountsByName ?? const <String, int>{};
@@ -64,7 +65,14 @@ class ChordProgressionsPage extends ConsumerWidget {
         children: [
           _IntroCard(
             library: library,
-            detectedCount: ref.watch(detectedProgressionCountProvider),
+            // From the same read as the list below, so the two always agree.
+            detectedCount: library == null
+                ? null
+                : detectedProgressionCountOf(
+                    known,
+                    songCounts.keys.toSet(),
+                    hasWaitingSongs: library.waitingSongIds.isNotEmpty,
+                  ),
             hasFailed: ref.watch(hasProgressionsFailedProvider),
           ),
           if (library?.songsWithChordsCount == 0) const _AnalyseChordsRow(),
@@ -121,7 +129,7 @@ class _IntroCard extends StatelessWidget {
   /// Null while it loads.
   final LibraryProgressions? library;
 
-  /// As [detectedProgressionCountProvider].
+  /// As [detectedProgressionCountOf].
   final int? detectedCount;
   final bool hasFailed;
 

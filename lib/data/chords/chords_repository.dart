@@ -25,6 +25,16 @@ bool isChordResultUsable(
     modelVersion == chordModelVersions[model] &&
     (analysedDurationMs - songDurationMs).abs() <= _sameLengthToleranceMs;
 
+/// [isChordResultUsable] in SQL, for the tables `song_chord_results` and `songs` under these names.
+String usableChordResultSql({required String result, required String song}) {
+  final versions = [
+    for (final MapEntry(key: model, value: version) in chordModelVersions.entries)
+      "WHEN '${model.name}' THEN $version",
+  ].join(' ');
+  return '($result.model_version = CASE $result.model $versions END '
+      'AND abs($result.song_duration_ms - $song.duration_ms) <= $_sameLengthToleranceMs)';
+}
+
 /// The chords saved in the app's own data, for each song and model. Song files are never changed.
 class ChordsRepository {
   ChordsRepository(this._db, this._clock);
