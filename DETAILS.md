@@ -132,6 +132,9 @@ the numbers are in `assets/config/tuning.json` under `labels`.
 - **Style.** The 3 best of the 400 styles are saved (`STYLE_COUNT` in `SongAnalyser.kt`). A song counts under a style
   when the style is among its 3 best and its score is at least 0.1. 16 style names exist under two groups, such as
   Disco under Electronic and under Funk / Soul. The app shows each as one style, and every fix covers both.
+  Genres show in plain words everywhere ("Film, games and stage" for Stage & Screen; `genreName` in
+  `lib/core/l10n/genre_name.dart`). Saved labels, rules and backups keep the model's names, and the search boxes for
+  styles find a genre by both.
 - **Voice.** The song "has vocals" when the voice head's best class is `voice`.
 - **Moods.** The six moods each show when the score is at least 0.7. The strongest of relaxed, happy, sad and
   aggressive always shows, even under 0.7. A song that is both Sad and Relaxed shows only Sad, because nearly
@@ -636,6 +639,9 @@ Where in the code: `lib/data/logic/smart_rules.dart`, `smart_rule_matching.dart`
 - A rule on AI tags only matches analysed songs, and it uses the tags after the user's fixes. A song with no value for
   a number rule (no BPM, no year) never matches it. A rule on chord progressions only matches songs with chords, also
   with "is not". A progression this app does not know stays in the rule and matches no song.
+- While the AI features are off, a smart playlist without an AI rule works as always. One with an AI rule stays on the
+  Playlists tab, greyed out: its page and menu let the user edit, rename or delete it, but it does not play or export, and
+  the car, Search and "Export all playlists" leave it out (`SmartPlaylist.worksWith`).
 - The rule "Length" is one slider with two handles (`length_scale.dart`, numbers under `smartLength` in `tuning.json`):
   15-second steps up to 10 minutes, 5-minute steps up to an hour. A handle at its end sets no limit. "Longer than" and
   "Shorter than" leave out the time they name; "3:00 to 5:00" includes both. Lengths count in whole seconds, as shown. A

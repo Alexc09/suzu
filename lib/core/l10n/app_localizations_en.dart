@@ -2595,6 +2595,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smartNewHint => 'Pick rules, like Language is Japanese';
 
   @override
+  String get smartNewHintAiOff => 'Pick rules, like Rating is 4 stars or more';
+
+  @override
+  String get smartNeedsAi => 'Needs AI features. They are off in Settings.';
+
+  @override
+  String get smartNeedsAiTitle => 'This playlist needs AI features';
+
+  @override
   String smartNewNumbered(int number) {
     return 'New smart playlist $number';
   }
@@ -10814,6 +10823,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownProgressionDiscardChangesBody => 'Your changes are not saved yet.';
 
   @override
+  String get smartDiscardBody => 'The smart playlist is not saved yet.';
+
+  @override
   String get ownProgressionKeepEditing => 'Keep editing';
 
   @override
@@ -10837,22 +10849,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get mapKindBrass => 'Brass and marches';
+  String get genreBrass => 'Brass and marches';
 
   @override
-  String get mapKindChildren => 'Children’s music';
+  String get genreChildren => 'Children’s music';
 
   @override
-  String get mapKindFolk => 'Folk, world and country';
+  String get genreFolk => 'Folk, world and country';
 
   @override
-  String get mapKindFunk => 'Funk and soul';
+  String get genreFunk => 'Funk and soul';
 
   @override
-  String get mapKindHipHop => 'Hip hop';
+  String get genreHipHop => 'Hip hop';
 
   @override
-  String get mapKindStage => 'Film, games and stage';
+  String get genreStage => 'Film, games and stage';
 
   @override
   String mapKindLineStyle(String genre) {

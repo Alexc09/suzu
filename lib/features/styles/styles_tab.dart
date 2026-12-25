@@ -14,9 +14,9 @@ import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/enums.dart';
-import 'package:music_player/platform/providers.dart';
 
 import '../../core/widgets/double_tap_guard.dart';
+import '../../shared/analysis_start.dart';
 import 'label_page.dart';
 import 'label_picker_sheet.dart';
 import 'label_row.dart';
@@ -106,8 +106,9 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
                 PillButton(
                   label: l10n.analysisStartNow,
                   style: PillButtonStyle.tonal,
-                  onPressed: () =>
-                      unawaited(_startAnalysis(isPaused: progress?.isPausedByUser ?? false)),
+                  onPressed: () => unawaited(
+                    startAnalysisNow(context, ref, isPaused: progress?.isPausedByUser ?? false),
+                  ),
                 ),
             ],
           ),
@@ -115,16 +116,6 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
         ],
       ),
     );
-  }
-
-  /// As "Start" and "Resume" in Settings › AI features do.
-  Future<void> _startAnalysis({required bool isPaused}) async {
-    final controls = ref.read(analysisControlsProvider);
-    final library = ref.read(libraryServiceProvider);
-    if (isPaused) return controls.resume();
-    showAppSnackBar(context, message: AppLocalizations.of(context).settingsAnalysisStarted);
-    await controls.startWithoutCharging();
-    await library.requestNotificationPermission();
   }
 
   Widget _tab(BuildContext context, AppLocalizations l10n, StylesState state) {

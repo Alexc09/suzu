@@ -119,7 +119,7 @@ void main() {
       expect(shown().canOpenList, isTrue);
     });
 
-    test('a smart playlist opens, also shuffled, but not while the AI features are off', () async {
+    test('a smart playlist opens, also shuffled and while the AI features are off', () async {
       for (final isAiOn in [true, false]) {
         await follow(isAiOn: isAiOn);
         final id = await h.container
@@ -133,7 +133,7 @@ void main() {
           listId: id,
         );
         await pumpEventQueue();
-        expect(shown().canOpenList, isAiOn);
+        expect(shown().canOpenList, isTrue);
       }
     });
 

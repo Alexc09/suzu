@@ -342,6 +342,13 @@ int _byCountThenLabel(LabelCount a, LabelCount b) {
 /// Separator between the style group and the style in Discogs labels.
 const String styleGroupSeparator = '---';
 
+/// The genre of a style as the AI names it: "Pop" for "Pop---K-pop"; null when the label has none.
+/// Show it with `genreName`.
+String? styleGroupName(String styleLabel) {
+  final at = styleLabel.indexOf(styleGroupSeparator);
+  return at <= 0 ? null : styleLabel.substring(0, at);
+}
+
 /// "Soundtrack" for "Stage & Screen---Soundtrack".
 String shortStyleName(String styleLabel) {
   final at = styleLabel.lastIndexOf(styleGroupSeparator);

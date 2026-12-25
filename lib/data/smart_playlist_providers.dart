@@ -12,7 +12,8 @@ import 'repositories/smart_playlist_repository.dart';
 export 'repositories/smart_playlist_repository.dart';
 
 /// Live smart playlists for the Playlists tab, a smart playlist's page, the car, Search and
-/// Export. Hiding them while the AI features are off is the screens' job (`aiEnabledProvider`).
+/// Export. All of them, also while the AI features are off: those that then don't work
+/// (`SmartPlaylist.worksWith`) are for the screens to grey out or leave out.
 
 /// Plays change after every song, and each one can change the Play count rule's songs: wait
 /// this long after the last play before working the playlists out again.

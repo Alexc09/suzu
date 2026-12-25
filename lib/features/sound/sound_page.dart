@@ -256,6 +256,7 @@ class _SoundBody extends ConsumerWidget {
               duration: isReduced ? Duration.zero : const Duration(milliseconds: 260),
               child: AnimatedSwitcher(
                 duration: isReduced ? Duration.zero : AppMotion.standard.settleDuration,
+                transitionBuilder: _fade,
                 child: pane,
               ),
             ),
@@ -312,6 +313,11 @@ class _SoundBody extends ConsumerWidget {
       child: body,
     );
   }
+
+  /// Without a key, unlike Flutter's own: it takes the child's, and after quick taps two panes of one
+  /// kind are still fading out, which broke the whole app.
+  static Widget _fade(Widget pane, Animation<double> animation) =>
+      FadeTransition(opacity: animation, child: pane);
 
   /// "AutoEq · Sennheiser HD 600 (oratory1990)". The database loads only for an output that
   /// has a correction; until then (or if the model left the database) the saved id shows.

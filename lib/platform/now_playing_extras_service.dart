@@ -9,6 +9,17 @@ import 'providers.dart';
 
 export 'models.dart' show ExtrasColourList, LikeTapped, NowPlayingExtrasTap, ShuffleTapped;
 
+/// How the theme takes its colours from a song's cover. Kotlin's SongColourStyle has the same names.
+enum WidgetSongStyle {
+  /// "Colours follow the song" is off.
+  none,
+  tonal,
+  amoled,
+
+  /// Only the main colour follows the cover.
+  pastel,
+}
+
 /// What Android's own surfaces need from the app, and their taps on Like and Shuffle. The
 /// Kotlin side is extras/NowPlayingExtras.kt.
 abstract interface class NowPlayingExtrasService {
@@ -25,10 +36,17 @@ abstract interface class NowPlayingExtrasService {
   });
 
   /// The app's light and dark widget colours and its theme setting ('SYSTEM', 'LIGHT', 'DARK').
+  /// They are the colours of [songId]'s cover (null: of no song). While the app is closed, Android
+  /// makes those of the next songs itself, as [songStyle] says; [ownLight] and [ownDark] are the
+  /// theme's colours without a song.
   Future<void> setColours({
     required ExtrasColourList light,
     required ExtrasColourList dark,
     required String themeMode,
+    required int? songId,
+    required WidgetSongStyle songStyle,
+    required ExtrasColourList ownLight,
+    required ExtrasColourList ownDark,
   });
 }
 
@@ -59,7 +77,19 @@ class PlayerBackedNowPlayingExtrasService implements NowPlayingExtrasService {
     required ExtrasColourList light,
     required ExtrasColourList dark,
     required String themeMode,
-  }) => _player.setWidgetColours(light: light, dark: dark, themeMode: themeMode);
+    required int? songId,
+    required WidgetSongStyle songStyle,
+    required ExtrasColourList ownLight,
+    required ExtrasColourList ownDark,
+  }) => _player.setWidgetColours(
+    light: light,
+    dark: dark,
+    themeMode: themeMode,
+    songId: songId,
+    songStyle: songStyle.name.toUpperCase(),
+    ownLight: ownLight,
+    ownDark: ownDark,
+  );
 }
 
 final nowPlayingExtrasServiceProvider = Provider<NowPlayingExtrasService>(

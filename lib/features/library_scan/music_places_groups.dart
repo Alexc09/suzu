@@ -276,7 +276,7 @@ class _PlaceActions {
   /// Stops looking in [place], with the Undo card that fills up (design 2026-12-21).
   Future<void> remove(String place) async {
     DoubleTapGuard.ignoreSecondTap(_hostContext);
-    final index = await _changes.remove(place);
+    final undo = await _changes.removeWithUndo(place);
     if (!_hostContext.mounted) return;
     final l10n = AppLocalizations.of(_hostContext);
     final name = musicPlaceName(l10n, place);
@@ -288,7 +288,7 @@ class _PlaceActions {
       message: spanWithBoldName(message, name),
       spoken: l10n.musicPlacesStoppedAnnounce(name),
       undoLabel: l10n.musicPlacesUndoLabel(name),
-      onUndo: () => _changes.add(place, at: index),
+      onUndo: undo,
     );
   }
 }

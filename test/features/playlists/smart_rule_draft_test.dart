@@ -225,6 +225,25 @@ void main() {
     });
   });
 
+  test('a genre in a rule shows its plain name; what is stored stays', () {
+    const family = 'Stage & Screen---';
+    const rule = SmartRule(field: SmartField.style, op: SmartOp.isAny, values: [family]);
+    expect(wording.valueLabel(SmartField.style, family), 'Film, games and stage');
+    expect(wording.ruleText(rule), 'Style is Film, games and stage');
+    expect(rule.values, [family]);
+    const values = [SmartValueCount('Stage & Screen---Score', 5), SmartValueCount(family, 9)];
+    for (final typed in ['Stage & Screen', 'film, games']) {
+      final found = smartListRows(
+        values: values,
+        picked: const [],
+        query: typed,
+        labelOf: (v) => wording.valueLabel(SmartField.style, v),
+        otherNamesOf: (v) => wording.otherNames(SmartField.style, v),
+      );
+      expect(found.rows, hasLength(2), reason: typed);
+    }
+  });
+
   test('a library label count is the label, not the short name', () {
     // The style values stay full labels; the sheet shows the short name.
     expect(wording.valueLabel(SmartField.style, 'Pop---K-pop'), 'K-pop');

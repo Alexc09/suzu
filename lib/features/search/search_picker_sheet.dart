@@ -65,6 +65,7 @@ class _SearchPickerSheetState extends ConsumerState<_SearchPickerSheet> {
       picked: picked,
       query: query,
       nameOf: l10n.searchBlockName,
+      otherNamesOf: l10n.searchBlockOtherNames,
     );
     final fieldHint = switch (widget.kind) {
       SearchBlockKind.style => l10n.searchPickerFindStyle,

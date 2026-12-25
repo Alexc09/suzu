@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/car/car_library_sync.dart';
@@ -18,23 +20,43 @@ class _AiFlag extends Notifier<bool> {
 
 final _aiFlag = NotifierProvider<_AiFlag, bool>(_AiFlag.new);
 
-/// The car sync follows the smart playlists only while the AI features are on: the car shows none
-/// otherwise, and following them keeps every playlist's songs being worked out for nothing.
+SmartPlaylistSongs _smart(int id, String name, List<SmartRule> rules) => SmartPlaylistSongs(
+  playlist: SmartPlaylist(
+    id: id,
+    name: name,
+    rules: rules,
+    createdAt: DateTime(2026),
+    updatedAt: DateTime(2026),
+  ),
+  songIds: const [],
+);
+
+/// The car's smart playlists with the AI features on and off: those with an AI rule are left out
+/// while they are off.
 void main() {
   late ProviderContainer container;
+  late FakeCarService car;
   late int smartBuilds;
 
   setUp(() {
-    smartBuilds = 0;
     final db = inMemoryDatabase();
+    car = FakeCarService();
+    smartBuilds = 0;
     container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
-        carServiceProvider.overrideWithValue(FakeCarService()),
+        carServiceProvider.overrideWithValue(car),
         aiEnabledProvider.overrideWith((ref) => ref.watch(_aiFlag)),
         smartPlaylistSongsProvider.overrideWith((ref) async {
           smartBuilds++;
-          return const [];
+          return [
+            _smart(1, 'Rated', const [
+              SmartRule(field: SmartField.rating, op: SmartOp.isAny, values: ['rated']),
+            ]),
+            _smart(2, 'Relaxed', const [
+              SmartRule(field: SmartField.mood, op: SmartOp.isAny, values: ['relaxed']),
+            ]),
+          ];
         }),
       ],
     );
@@ -44,32 +66,24 @@ void main() {
     });
   });
 
-  Future<void> settle() async {
-    for (var i = 0; i < 5; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
+  Future<List<Object?>> sentNames() async {
+    await container.read(carLibrarySyncProvider).sendNow();
+    final snapshot = jsonDecode(car.sentSnapshots.last) as Map<String, Object?>;
+    return [for (final p in snapshot['smartPlaylists']! as List) (p as Map)['name']];
   }
 
-  test('with the AI features off the smart playlists are not worked out', () async {
-    container.listen(carLibrarySyncProvider, (_, _) {});
-    await settle();
-    expect(smartBuilds, 0);
+  test('with the AI features off only those without AI rules are sent', () async {
+    expect(await sentNames(), ['Rated']);
   });
 
-  test('turning the AI features on starts following them', () async {
-    container.listen(carLibrarySyncProvider, (_, _) {});
-    await settle();
-    expect(smartBuilds, 0);
+  test('with the AI features on all of them are sent', () async {
     container.read(_aiFlag.notifier).set(isOn: true);
-    await container.pump();
-    await settle();
-    expect(smartBuilds, greaterThan(0));
+    expect(await sentNames(), ['Rated', 'Relaxed']);
   });
 
-  test('with the AI features on from the start they are followed', () async {
-    container.read(_aiFlag.notifier).set(isOn: true);
+  test('with the AI features off they are followed too', () async {
     container.listen(carLibrarySyncProvider, (_, _) {});
-    await settle();
+    await pumpEventQueue();
     expect(smartBuilds, greaterThan(0));
   });
 }

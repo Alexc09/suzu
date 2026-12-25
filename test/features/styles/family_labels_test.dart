@@ -65,6 +65,24 @@ void main() {
     expect(found, [acousticMood, acousticStyle]);
   });
 
+  test('a style names its genre in plain words, and is found by both names of it', () {
+    const score = LabelKey(LabelKind.style, 'Stage & Screen---Score');
+    expect(labelMetaText(l10n, score, 3, isAnalysing: false), 'Film, games and stage · 3 songs');
+    expect(score.styleGroup, 'Stage & Screen');
+    final withScore = StylesState(
+      songCount: 4,
+      analysedSongCount: 4,
+      labels: labels,
+      countByLabel: {score: 3},
+      pinned: const [],
+      hiddenFixIdsByLabel: const {},
+      removedByLabel: const {},
+    );
+    for (final typed in ['film, games', 'stage & screen']) {
+      expect([for (final hit in searchLabels(withScore, typed, l10n)) hit.key], [score]);
+    }
+  });
+
   test('markers tell Acoustic the mood from Acoustic the style', () {
     expect(labelName(l10n, acousticMood), 'Acoustic');
     expect(labelName(l10n, acousticStyle), 'Acoustic');

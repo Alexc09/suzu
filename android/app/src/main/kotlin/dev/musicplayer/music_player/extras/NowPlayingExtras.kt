@@ -23,6 +23,35 @@ data class ExtrasColours(
 /** Which colours Android's surfaces use: the app's Settings › Look › Theme. */
 enum class ExtrasThemeMode { SYSTEM, LIGHT, DARK }
 
+/** How the app's theme takes its colours from the cover of the song (AppThemeChoice.palette in Dart). */
+enum class SongColourStyle {
+    /** "Colours follow the song" is off: the theme's own colours. */
+    NONE,
+
+    /** Every colour at the cover's hue (Follow system, Light, Dark). */
+    TONAL,
+
+    /** As [TONAL], with near-black surfaces in the dark. */
+    AMOLED,
+
+    /** Only the main colour follows the cover; the rest are the theme's own (Candy, Sky, Cloud, Fox). */
+    PASTEL,
+}
+
+/** What Flutter last said about the app's colours. */
+data class ColoursFromApp(
+    val light: ExtrasColours,
+    val dark: ExtrasColours,
+    val themeMode: ExtrasThemeMode,
+    /** The song whose cover gave [light] and [dark] (our song id); null when no song did. */
+    val songId: Long?,
+    /** How another song's colours are made ([SongColours]). */
+    val songStyle: SongColourStyle,
+    /** The theme's colours without a song. */
+    val ownLight: ExtrasColours,
+    val ownDark: ExtrasColours,
+)
+
 /** The shuffle that is on: none, plain, or each next song similar to the last (the app's ShuffleKind). */
 enum class ShuffleState { OFF, RANDOM, SIMILARITY }
 
@@ -67,11 +96,7 @@ class NowPlayingExtras {
         private set
 
     @Volatile
-    var colours: Pair<ExtrasColours, ExtrasColours>? = null
-        private set
-
-    @Volatile
-    var themeMode: ExtrasThemeMode = ExtrasThemeMode.SYSTEM
+    var colours: ColoursFromApp? = null
         private set
 
     val isAppConnected: Boolean get() = tapHandler != null && fromApp != null
@@ -103,11 +128,10 @@ class NowPlayingExtras {
         changed()
     }
 
-    /** The app's light and dark colours and its theme setting. They stay after Flutter stops. */
-    fun updateColours(light: ExtrasColours, dark: ExtrasColours, mode: ExtrasThemeMode) {
-        if (colours == light to dark && themeMode == mode) return
-        colours = light to dark
-        themeMode = mode
+    /** They stay after Flutter stops. */
+    fun updateColours(sent: ColoursFromApp) {
+        if (sent == colours) return
+        colours = sent
         changed()
     }
 

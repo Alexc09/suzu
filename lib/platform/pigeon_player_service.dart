@@ -172,7 +172,11 @@ class PigeonPlayerService implements PlayerService {
     required List<int> light,
     required List<int> dark,
     required String themeMode,
-  }) => _hostApi.setWidgetColours(light, dark, themeMode);
+    required int? songId,
+    required String songStyle,
+    required List<int> ownLight,
+    required List<int> ownDark,
+  }) => _hostApi.setWidgetColours(light, dark, themeMode, songId, songStyle, ownLight, ownDark);
 
   @override
   Future<String?> takeOpenRequest() => _hostApi.takeOpenRequest();

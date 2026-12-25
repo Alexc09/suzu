@@ -20,6 +20,7 @@ import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/favourites_repository.dart';
 import 'package:music_player/data/repositories/labels_repository.dart';
+import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/features/now_playing/now_playing_controls.dart';
 import 'package:music_player/features/now_playing/now_playing_cover.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
@@ -37,6 +38,7 @@ import 'package:music_player/platform/providers.dart';
 import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
+import '../analysis_fakes.dart';
 import '../delete_test_kit.dart';
 import 'now_playing_test_kit.dart';
 
@@ -625,6 +627,47 @@ void main() {
     await finish(tester);
   });
 
+  const tagged = LevelledSong(
+    loudnessLufs: -9.5,
+    origin: LoudnessOrigin.tag,
+    isLevellingOn: true,
+    targetLufs: -14,
+    gainDb: -4.5,
+    missingDb: 0,
+    isFromNextStart: false,
+    outputKind: SoundOutputKind.phoneSpeaker,
+    outputName: '',
+  );
+  for (final (name, loudness) in [
+    ('with a ReplayGain tag', tagged),
+    ('whose file can’t be read', null),
+  ]) {
+    for (final hasFailed in [true, false]) {
+      testWidgets('a song $name, its analysis failed: $hasFailed', (tester) async {
+        usePhoneWindow(tester);
+        await start(tester);
+        await player.setQueue([queueItem(ids[7], title: 'Iron Gate')], playWhenReady: false);
+        final sound = FakeSoundService();
+        if (loudness != null) sound.levelledSongs[ids[7]] = loudness;
+        addTearDown(sound.dispose);
+        final song = (await tester.runAsync(
+          () => LibraryRepository(db, DateTime.now).songsByIds([ids[7]]),
+        ))!.single;
+        // Another song's failure says nothing about this one.
+        final analysis = FakeAnalysis()
+          ..failedSongs = {song.mediaStoreId + 1, if (hasFailed) song.mediaStoreId};
+        await tester.pumpWidget(
+          app(overrides: [soundServiceProvider.overrideWithValue(sound), ...analysis.overrides]),
+        );
+        await settle(tester);
+        await tapText(tester, 'Song info');
+        expect(find.text('Can’t be analysed'), hasFailed ? findsOneWidget : findsNothing);
+        expect(find.text('Not analysed yet'), hasFailed ? findsNothing : findsOneWidget);
+        await finish(tester);
+      });
+    }
+  }
+
   testWidgets('a tap of the shuffle button goes on to the next kind; a '
       'long-press opens the Shuffle sheet', (tester) async {
     usePhoneWindow(tester);
@@ -879,6 +922,32 @@ void main() {
       }
       expect(shown.top, greaterThan(bars.top / 2.625), reason: 'under the status bar');
       expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
+  }
+
+  for (final view in [null, 'Lyrics']) {
+    testWidgets('the length bar’s handle can be dragged from its outer edge (${view ?? 'cover'})', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      await start(tester);
+      await tester.pumpWidget(app());
+      await settle(tester);
+      if (view != null) {
+        await tester.tap(find.text(view));
+        await settle(tester);
+      }
+      final bar = tester.getRect(
+        find.descendant(of: find.byType(NowPlayingSeekBar), matching: find.byType(GlassSlider)),
+      );
+      // The handle stands out over the page's padding, where its parents end.
+      expect(bar.left, lessThan(tester.getRect(find.byType(NowPlayingSeekBar)).left));
+      for (final (from, to) in [(bar.left + 1, 200.0), (200.0, bar.left + 1)]) {
+        await tester.dragFrom(Offset(from, bar.center.dy), Offset(to - from, 0));
+        await settle(tester);
+        expect(player.state.positionMs, to == 200 ? greaterThan(0) : 0);
+      }
       await finish(tester);
     });
   }

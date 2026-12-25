@@ -4922,14 +4922,19 @@ class PlayerHostApi {
   /// (surfaceContainer, onSurface, onSurfaceVariant, primary, onPrimary, secondaryContainer,
   /// onSecondaryContainer, surfaceContainerHigh). [themeMode] is `SYSTEM`, `LIGHT` or `DARK`.
   /// They are kept, so the widgets keep them after the app closes.
-  Future<void> setWidgetColours(List<int> light, List<int> dark, String themeMode) async {
+  ///
+  /// [light] and [dark] are the colours of [songId]'s cover (null: of no song). For another song
+  /// Android makes them itself, from its cover, as [songStyle] says: `NONE` (the colours don't follow
+  /// the song), `TONAL`, `AMOLED` or `PASTEL`. [ownLight] and [ownDark] are the theme's colours
+  /// without a song.
+  Future<void> setWidgetColours(List<int> light, List<int> dark, String themeMode, int? songId, String songStyle, List<int> ownLight, List<int> ownDark) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.setWidgetColours$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[light, dark, themeMode]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[light, dark, themeMode, songId, songStyle, ownLight, ownDark]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
         pigeonVar_replyList,

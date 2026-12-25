@@ -13,7 +13,7 @@ class LabelKey {
   final String label;
 
   /// The style's group ("Pop" for "Pop---K-pop"); null for other kinds and
-  /// styles without a group.
+  /// styles without a group. Show it with `genreName`.
   String? get styleGroup => kind == LabelKind.style ? styleGroupName(label) : null;
 
   /// Mood or Instrument; null for styles and languages.
@@ -43,15 +43,6 @@ class LabelKey {
 
   @override
   String toString() => 'LabelKey(${kind.name}, $label)';
-}
-
-/// Separator between group and style in the AI's style labels.
-const String _styleGroupSeparator = '---';
-
-/// "Pop" for "Pop---K-pop"; null when the label has no group.
-String? styleGroupName(String styleLabel) {
-  final at = styleLabel.indexOf(_styleGroupSeparator);
-  return at <= 0 ? null : styleLabel.substring(0, at);
 }
 
 /// A label with its song count after the user's fixes.

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/format/artist_name.dart';
 import '../../../core/format/duration_format.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/genre_name.dart';
 import '../../../core/l10n/language_name.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/chords_icon.dart';
@@ -72,7 +73,10 @@ class SmartWording {
   /// A value as the rule sheet lists it: "Relaxed", "Yes, has singing", "Japanese",
   /// "Music (top folder)", "4 stars or more".
   String valueLabel(SmartField field, String value) => switch (field) {
-    SmartField.style => styleFamilyName(value) ?? shortStyleName(value),
+    SmartField.style => switch (styleFamilyName(value)) {
+      final genre? => genreName(l10n, genre),
+      null => shortStyleName(value),
+    },
     SmartField.mood => l10n.moodName(value),
     SmartField.energy => l10n.smartEnergyValue(value),
     SmartField.instrument => l10n.instrumentTagName(value),
@@ -109,8 +113,14 @@ class SmartWording {
     return trimmed.isEmpty || trimmed == '.' ? l10n.smartTopFolder : trimmed;
   }
 
+  /// What the rule sheet's search finds [value] by, besides its [valueLabel]: for a style and a
+  /// whole family the genre, by its name on the screen and the AI's own.
+  List<String> otherNames(SmartField field, String value) => field == SmartField.style
+      ? genreSearchNames(l10n, styleFamilyName(value) ?? styleGroup(value))
+      : const [];
+
   /// The style group a style sits in ("Electronic" for "Electronic---House"), or null. A whole
-  /// family ("Electronic---") sits in none.
+  /// family ("Electronic---") sits in none. Show it with [genreName].
   static String? styleGroup(String styleLabel) {
     if (styleFamilyName(styleLabel) != null) return null;
     final at = styleLabel.indexOf(styleGroupSeparator);

@@ -140,11 +140,11 @@ class CarBrowseTree(
         return if (library.songs.isEmpty()) listOf(noteRow) else listOf(noteRow, shuffleAllRow())
     }
 
-    /** Favourites, then the smart playlists (only while AI is on), then the user's playlists. */
+    /** Favourites, then the smart playlists the app sent, then the user's playlists. */
     private fun playlistRows(): List<MediaItem> =
-        listOf(favouritesRow()) + library.shownSmartPlaylists.map(::smartPlaylistRow) + library.playlists.map(::playlistRow)
+        listOf(favouritesRow()) + library.smartPlaylists.map(::smartPlaylistRow) + library.playlists.map(::playlistRow)
 
-    private fun smartPlaylist(id: Long): CarPlaylist? = library.shownSmartPlaylists.firstOrNull { it.id == id }
+    private fun smartPlaylist(id: Long): CarPlaylist? = library.smartPlaylists.firstOrNull { it.id == id }
 
     /** The mix with the title that the car shows; null when songs were grouped again and it is gone. */
     private fun mix(id: CarMediaId.Mix): CarMix? {

@@ -7,6 +7,7 @@ import 'package:music_player/app/shell/main_tab.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/app/wiring/feature_actions.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
 import 'package:music_player/features/home/home_library_links.dart';
 import 'package:music_player/features/library/library_page.dart';
@@ -92,6 +93,39 @@ void main() {
         .timeout(const Duration(seconds: 5));
 
     expect(entries, [const SearchListEntry(id: '4', name: 'Quiet focus', songCount: 3)]);
+  });
+
+  test('Search leaves out smart playlists with AI rules while the AI features are off', () async {
+    final now = DateTime(2026, 12, 6);
+    SmartPlaylistSongs smart(int id, String name, SmartRule rule) => SmartPlaylistSongs(
+      playlist: SmartPlaylist(id: id, name: name, rules: [rule], createdAt: now, updatedAt: now),
+      songIds: const [1],
+    );
+    final container = ProviderContainer(
+      overrides: [
+        ...featureActionOverrides(),
+        aiEnabledProvider.overrideWithValue(false),
+        smartPlaylistSongsProvider.overrideWith(
+          (ref) async => [
+            smart(
+              4,
+              'Rated',
+              const SmartRule(field: SmartField.rating, op: SmartOp.isAny, values: ['rated']),
+            ),
+            smart(
+              5,
+              'Relaxed',
+              const SmartRule(field: SmartField.mood, op: SmartOp.isAny, values: ['relaxed']),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    expect(await container.read(searchActionsProvider).loadSmartPlaylists!(), [
+      const SearchListEntry(id: '4', name: 'Rated', songCount: 1),
+    ]);
   });
 
   testWidgets('Search lists the sound mixes by their full titles while the mixes load (A06)', (

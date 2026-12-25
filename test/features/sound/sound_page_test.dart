@@ -122,6 +122,32 @@ void main() {
     });
   }
 
+  for (final gap in const [16, 120]) {
+    testWidgets(
+      'quick taps on Advanced and Simple ($gap ms apart), then Back',
+      (tester) async {
+        usePhoneWindow(tester);
+        await tester.pumpWidget(app(disableAnimations: false, isPushed: true));
+        await tester.tap(find.text('open'));
+        await settle(tester);
+        for (final view in ['Advanced', 'Simple', 'Advanced', 'Simple']) {
+          await tester.tap(find.text(view));
+          for (var ms = 0; ms < gap; ms += 16) {
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+        }
+        await tester.pageBack();
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(tester.takeException(), isNull, reason: 'frame $i');
+        }
+        expect(find.text('open'), findsOneWidget);
+        await finish(tester);
+      },
+      variant: TargetPlatformVariant.mobile(),
+    );
+  }
+
   testWidgets('design sizes: 90 dp sliders, 36 dp presets, Simple/Advanced 48 to touch', (
     tester,
   ) async {

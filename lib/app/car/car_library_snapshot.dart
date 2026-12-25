@@ -70,7 +70,7 @@ class CarSnapshotInputs {
   final List<int> favouriteSongIds;
   final List<CarPlaylistInput> playlists;
 
-  /// In creation order, as on the Playlists tab. Sent only while AI is on.
+  /// In creation order, as on the Playlists tab. While AI is off, without those that need it.
   final List<CarPlaylistInput> smartPlaylists;
 
   /// Empty when AI is off.
@@ -131,10 +131,7 @@ String buildCarSnapshotJson(CarSnapshotInputs inputs) {
     'recentSongIds': present(inputs.recentSongIds),
     'favouriteSongIds': present(inputs.favouriteSongIds),
     'playlists': [for (final playlist in inputs.playlists) playlistJson(playlist)],
-    'smartPlaylists': [
-      if (inputs.isAiOn)
-        for (final playlist in inputs.smartPlaylists) playlistJson(playlist),
-    ],
+    'smartPlaylists': [for (final playlist in inputs.smartPlaylists) playlistJson(playlist)],
     'mixes': [
       if (inputs.isAiOn)
         for (final mix in inputs.mixes)

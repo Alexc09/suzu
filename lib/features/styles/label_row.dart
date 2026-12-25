@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/genre_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -29,7 +30,10 @@ String labelKindText(AppLocalizations l10n, LabelKind kind) => l10n.tagKindName(
 String labelMetaText(AppLocalizations l10n, LabelKey key, int count, {required bool isAnalysing}) {
   final songs = labelSongCountText(l10n, count, isAnalysing: isAnalysing);
   final group = switch (key.kind) {
-    LabelKind.style => key.styleGroup,
+    LabelKind.style => switch (key.styleGroup) {
+      final group? => genreName(l10n, group),
+      null => null,
+    },
     LabelKind.language => l10n.stylesLanguageSung,
     LabelKind.mood || LabelKind.instrument => labelKindText(l10n, key.kind),
   };

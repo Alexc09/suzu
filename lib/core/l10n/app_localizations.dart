@@ -3824,6 +3824,24 @@ abstract class AppLocalizations {
   /// **'Pick rules, like Language is Japanese'**
   String get smartNewHint;
 
+  /// As smartNewHint, while the AI features are off: a rule that needs no AI.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick rules, like Rating is 4 stars or more'**
+  String get smartNewHintAiOff;
+
+  /// On the greyed-out card of a smart playlist with an AI rule, in place of its song count, while the AI features are off.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs AI features. They are off in Settings.'**
+  String get smartNeedsAi;
+
+  /// On the page of a smart playlist with an AI rule while the AI features are off, over smartAiOffGroupNote and Edit rules.
+  ///
+  /// In en, this message translates to:
+  /// **'This playlist needs AI features'**
+  String get smartNeedsAiTitle;
+
   /// No description provided for @smartNewNumbered.
   ///
   /// In en, this message translates to:
@@ -14774,6 +14792,12 @@ abstract class AppLocalizations {
   /// **'Your changes are not saved yet.'**
   String get ownProgressionDiscardChangesBody;
 
+  /// Sheet on Back with unsaved changes, for a new smart playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'The smart playlist is not saved yet.'**
+  String get smartDiscardBody;
+
   /// Button of the sheet on Back.
   ///
   /// In en, this message translates to:
@@ -14816,41 +14840,41 @@ abstract class AppLocalizations {
   /// **'{style} ({genre})'**
   String mapKindStyleOfGenre(String style, String genre);
 
-  /// Music map: name of the neighbourhood of the genre Brass & Military.
+  /// The genre Brass & Military of the song analysis, everywhere in the app. No other genre may have the same name.
   ///
   /// In en, this message translates to:
   /// **'Brass and marches'**
-  String get mapKindBrass;
+  String get genreBrass;
 
-  /// Music map: name of the neighbourhood of the genre Children's.
+  /// The genre Children's of the song analysis, everywhere in the app. No other genre may have the same name.
   ///
   /// In en, this message translates to:
   /// **'Children’s music'**
-  String get mapKindChildren;
+  String get genreChildren;
 
-  /// Music map: name of the neighbourhood of the genre Folk, World, & Country.
+  /// The genre Folk, World, & Country of the song analysis, everywhere in the app. No other genre may have the same name.
   ///
   /// In en, this message translates to:
   /// **'Folk, world and country'**
-  String get mapKindFolk;
+  String get genreFolk;
 
-  /// Music map: name of the neighbourhood of the genre Funk / Soul.
+  /// The genre Funk / Soul of the song analysis, everywhere in the app. No other genre may have the same name.
   ///
   /// In en, this message translates to:
   /// **'Funk and soul'**
-  String get mapKindFunk;
+  String get genreFunk;
 
-  /// Music map: name of the neighbourhood of the genre Hip Hop.
+  /// The genre Hip Hop of the song analysis, everywhere in the app. No other genre may have the same name.
   ///
   /// In en, this message translates to:
   /// **'Hip hop'**
-  String get mapKindHipHop;
+  String get genreHipHop;
 
-  /// Music map: name of the neighbourhood of the genre Stage & Screen.
+  /// The genre Stage & Screen of the song analysis, everywhere in the app. No other genre may have the same name.
   ///
   /// In en, this message translates to:
   /// **'Film, games and stage'**
-  String get mapKindStage;
+  String get genreStage;
 
   /// Music map: under the name of a style's neighbourhood, after its number of songs: the genre of the style.
   ///

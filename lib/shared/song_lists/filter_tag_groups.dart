@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/genre_name.dart';
 import '../../core/l10n/language_name.dart';
 import '../../data/logic/labels.dart';
 import '../../data/logic/search.dart';
@@ -158,9 +159,19 @@ class _FilterTagGroupsState extends State<FilterTagGroups> {
       }
     } else {
       // Picked styles stay among the matches, so picking one does not move it.
+      final genreOf = {
+        for (final style in tags.labels.styleCounts)
+          shortStyleName(style.label): styleGroupName(style.label),
+      };
       final index = SearchIndex([
         for (final style in allStyles)
-          SearchItem(kind: SearchKind.label, key: style, text: style, count: counts[style] ?? 0),
+          SearchItem(
+            kind: SearchKind.label,
+            key: style,
+            text: style,
+            otherNames: genreSearchNames(l10n, genreOf[style]),
+            count: counts[style] ?? 0,
+          ),
       ]);
       final hits = [for (final hit in index.search(typed)) hit.item.key];
       shown = hits.take(_maxStyleMatchesShown).toList();

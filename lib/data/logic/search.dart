@@ -8,6 +8,7 @@ class SearchItem {
     required this.kind,
     required this.key,
     required this.text,
+    this.otherNames = const [],
     this.count = 0,
   });
 
@@ -20,6 +21,9 @@ class SearchItem {
   /// What the search matches and the screen shows.
   final String text;
 
+  /// What else finds the item, after every match in [text]: a style's genre ([matchesOtherName]).
+  final List<String> otherNames;
+
   /// Used to order equal matches: songs in a label, plays of a song …
   final int count;
 
@@ -28,7 +32,7 @@ class SearchItem {
 }
 
 /// How well an item matched; lower is better.
-enum MatchTier { wordStart, insideWord }
+enum MatchTier { wordStart, insideWord, otherName }
 
 class SearchHit {
   const SearchHit(this.item, this.tier);
@@ -46,7 +50,7 @@ class SearchIndex {
   /// Items whose text contains every word of [query] (accents and case
   /// ignored), or all of it with other spaces and signs: "kpop" is K-pop.
   /// Order: all words at a word start first, then matches inside a word, then
-  /// most [SearchItem.count], then text, then key.
+  /// [SearchItem.otherNames], then most [SearchItem.count], then text, then key.
   List<SearchHit> search(String query, {Set<SearchKind>? kinds}) {
     final words = foldForSearch(query)
         .split(RegExp(r'\s+'))
@@ -59,7 +63,8 @@ class SearchIndex {
       if (kinds != null && !kinds.contains(item.kind)) continue;
       final tier =
           _matchTier(folded, words) ??
-          (joined != null && joined.hasMatch(folded) ? MatchTier.wordStart : null);
+          (joined != null && joined.hasMatch(folded) ? MatchTier.wordStart : null) ??
+          (matchesOtherName(item.otherNames, query) ? MatchTier.otherName : null);
       if (tier != null) hits.add((SearchHit(item, tier), folded));
     }
     hits.sort((a, b) {
@@ -72,6 +77,23 @@ class SearchIndex {
     });
     return [for (final (hit, _) in hits) hit];
   }
+}
+
+/// Fewer letters would list every style of a genre before the user has typed a word.
+const int _otherNameMinLetters = 3;
+
+/// Whether one of [names] has every word of [query] at a word start, or all of it with other spaces
+/// and signs: "stage screen" and "children's" find a genre by either of its names.
+bool matchesOtherName(List<String> names, String query) {
+  if (names.isEmpty) return false;
+  final typed = foldForSearch(query).trim();
+  if (_letterOrDigit.allMatches(typed).length < _otherNameMinLetters) return false;
+  final words = typed.split(RegExp(r'\s+'));
+  final joined = joinedPattern(typed);
+  return names.any((name) {
+    final folded = foldForSearch(name);
+    return _matchTier(folded, words) == MatchTier.wordStart || (joined?.hasMatch(folded) ?? false);
+  });
 }
 
 final RegExp _letterOrDigit = RegExp(r'[\p{L}\p{N}]', unicode: true);

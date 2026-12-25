@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/settings/ai_enabled.dart';
 import '../../../core/shuffle/list_source.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
@@ -19,7 +20,7 @@ import 'smart_wording.dart';
 /// The Smart playlists section at the end of the Playlists tab (design `tonal-rules.js`
 /// `smartPlaylistsHTML`): heading, "Built from rules you set.", the New smart playlist row
 /// ([newRow], built by the tab like its other rows), then one card per smart playlist in
-/// creation order. The tab leaves it out while the AI features are off.
+/// creation order.
 class SmartPlaylistsSection extends ConsumerWidget {
   const SmartPlaylistsSection({super.key, required this.newRow});
 
@@ -76,7 +77,7 @@ class SmartPlaylistsSection extends ConsumerWidget {
 
 /// One smart playlist on the Playlists tab (design `.mix`): two covers, the name, its rules in
 /// plain words and its count. Hold it for its menu, tap its covers to play it, tap the rest to open
-/// it.
+/// it. While the AI features are off, one with an AI rule is greyed out, says so and does not play.
 class SmartPlaylistCard extends ConsumerWidget {
   const SmartPlaylistCard({super.key, required this.playlist});
 
@@ -98,6 +99,9 @@ class SmartPlaylistCard extends ConsumerWidget {
 
   static const double _countTop = 6;
 
+  /// As a rule that is off in the rule builder.
+  static const double _offOpacity = 0.55;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -106,7 +110,12 @@ class SmartPlaylistCard extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final wording = SmartWording.of(context, ref);
     final songsById = ref.watch(presentSongsByIdProvider).value ?? const {};
+    final isOff = !playlist.playlist.worksWith(isAiOn: ref.watch(aiEnabledProvider));
     final count = playlist.songCount;
+    final countStyle = textTheme.bodySmall?.copyWith(
+      color: colors.primary,
+      fontWeight: FontWeight.w600,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.listSide,
@@ -121,81 +130,86 @@ class SmartPlaylistCard extends ConsumerWidget {
           playlistId: playlist.playlist.id,
           name: playlist.playlist.name,
           songCount: count,
+          hasExport: !isOff,
         ),
         coverStart: _playStart,
-        cover: CoverPlayButton(
-          name: playlist.playlist.name,
-          size: _playSize,
-          onPlay: () => playWholePlaylist(
-            context,
-            ref.read(playlistsActionsProvider).onPlaySongs,
-            playlist.songIds,
-            name: playlist.playlist.name,
-            source: ListSource.smartPlaylist,
-            listId: playlist.playlist.id,
-          ),
-        ),
+        cover: isOff
+            ? null
+            : CoverPlayButton(
+                name: playlist.playlist.name,
+                size: _playSize,
+                onPlay: () => playWholePlaylist(
+                  context,
+                  ref.read(playlistsActionsProvider).onPlaySongs,
+                  playlist.songIds,
+                  name: playlist.playlist.name,
+                  source: ListSource.smartPlaylist,
+                  listId: playlist.playlist.id,
+                ),
+              ),
         child: Material(
           color: colors.surfaceContainer,
           borderRadius: AppRadii.cardRadius,
           child: Pressable(
             onTap: () => openSmartPlaylistPage(context, playlist.playlist.id),
             borderRadius: AppRadii.cardRadius,
-            child: Padding(
-              padding: const EdgeInsets.all(_padding),
-              child: Row(
-                children: [
-                  if (count == 0)
-                    Container(
-                      width: CoverStackSizes.smartCard.box,
-                      height: CoverStackSizes.smartCard.box,
-                      decoration: BoxDecoration(
-                        color: colors.secondaryContainer,
-                        borderRadius: BorderRadius.circular(AppRadii.cover),
+            child: Opacity(
+              opacity: isOff ? _offOpacity : 1,
+              child: Padding(
+                padding: const EdgeInsets.all(_padding),
+                child: Row(
+                  children: [
+                    if (count == 0 || isOff)
+                      Container(
+                        width: CoverStackSizes.smartCard.box,
+                        height: CoverStackSizes.smartCard.box,
+                        decoration: BoxDecoration(
+                          color: colors.secondaryContainer,
+                          borderRadius: BorderRadius.circular(AppRadii.cover),
+                        ),
+                        child: Icon(AppIcons.filterAlt, color: colors.onSecondaryContainer),
+                      )
+                    else
+                      CoverStack(
+                        songs: [for (final id in playlist.songIds.take(8)) ?songsById[id]],
+                        sizes: CoverStackSizes.smartCard,
+                        ringColor: colors.surfaceContainer,
                       ),
-                      child: Icon(AppIcons.filterAlt, color: colors.onSecondaryContainer),
-                    )
-                  else
-                    CoverStack(
-                      songs: [for (final id in playlist.songIds.take(8)) ?songsById[id]],
-                      sizes: CoverStackSizes.smartCard,
-                      ringColor: colors.surfaceContainer,
-                    ),
-                  const SizedBox(width: _gap),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          playlist.playlist.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleSmall?.copyWith(
-                            fontSize: _nameSize,
-                            height: _nameLineHeight / _nameSize,
-                            color: colors.onSurface,
+                    const SizedBox(width: _gap),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            playlist.playlist.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleSmall?.copyWith(
+                              fontSize: _nameSize,
+                              height: _nameLineHeight / _nameSize,
+                              color: colors.onSurface,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: _rulesTop),
-                        Text(
-                          wording.rulesText(playlist.playlist.rules),
-                          semanticsLabel: wording.spoken.rulesText(playlist.playlist.rules),
-                          style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-                        ),
-                        const SizedBox(height: _countTop),
-                        Text(
-                          playlist.isSoFar
-                              ? l10n.smartCardCountSoFar(count)
-                              : l10n.smartCardCount(count),
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colors.primary,
-                            fontWeight: FontWeight.w600,
+                          const SizedBox(height: _rulesTop),
+                          Text(
+                            wording.rulesText(playlist.playlist.rules),
+                            semanticsLabel: wording.spoken.rulesText(playlist.playlist.rules),
+                            style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: _countTop),
+                          Text(
+                            isOff
+                                ? l10n.smartNeedsAi
+                                : playlist.isSoFar
+                                ? l10n.smartCardCountSoFar(count)
+                                : l10n.smartCardCount(count),
+                            style: countStyle,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

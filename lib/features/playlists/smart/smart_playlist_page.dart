@@ -22,11 +22,13 @@ import 'smart_navigation.dart';
 import 'smart_playlist_data.dart';
 import 'smart_widgets.dart';
 import 'smart_wording.dart';
+import '../../../core/settings/ai_enabled.dart';
 import '../../../core/shuffle/list_source.dart';
 
 /// A smart playlist: its covers and name (design "Backdrop"), Edit rules and its rules in one row
 /// that scrolls sideways, then its songs with Sort and Filter. Redraws by itself when tags, fixes, ratings,
-/// favourites or plays change; leaves when the playlist is deleted.
+/// favourites or plays change; leaves when the playlist is deleted. With an AI rule and the AI features
+/// off it says so in place of the songs.
 class SmartPlaylistPage extends ConsumerWidget {
   const SmartPlaylistPage({super.key, required this.playlistId});
 
@@ -61,8 +63,11 @@ class SmartPlaylistPage extends ConsumerWidget {
     final playlist = data?.playlist;
     final key = (isSmart: true, id: playlistId);
     final shown = ref.watch(shownSongsProvider(key)).value;
-    final songs = data?.songs ?? const <LibrarySong>[];
-    final songIds = shown?.songIds ?? const [];
+    // An AI rule while the AI features are off: no songs, but its rules can be edited.
+    final isOff =
+        playlist != null && !playlist.playlist.worksWith(isAiOn: ref.watch(aiEnabledProvider));
+    final songs = isOff ? const <LibrarySong>[] : data?.songs ?? const <LibrarySong>[];
+    final songIds = isOff ? const <int>[] : shown?.songIds ?? const <int>[];
     final shuffleSongs = ref.watch(playlistsActionsProvider).onShuffleSongs;
     VoidCallback? shuffle({bool withOptions = false}) => shuffleAction(
       context,
@@ -99,7 +104,7 @@ class SmartPlaylistPage extends ConsumerWidget {
       hero: playlistHero(
         context,
         name: name,
-        count: playlist == null || shown == null
+        count: playlist == null || shown == null || isOff
             ? ''
             : _countText(l10n, playlist.isSoFar, songs.length, shown),
         songs: songs,
@@ -133,7 +138,16 @@ class SmartPlaylistPage extends ConsumerWidget {
               ),
             ),
           ),
-          if (songs.isNotEmpty)
+          if (isOff)
+            SliverToBoxAdapter(
+              child: EmptyState(
+                icon: AppIcons.filterAltOff,
+                title: l10n.smartNeedsAiTitle,
+                message: l10n.smartAiOffGroupNote,
+                actions: [_EditRulesButton(playlistId: playlistId)],
+              ),
+            )
+          else if (songs.isNotEmpty)
             PlaylistSongsSliver(
               playlist: key,
               listKey: listKeyOf(playlistId),
@@ -165,12 +179,13 @@ class SmartPlaylistPage extends ConsumerWidget {
                 actions: [_EditRulesButton(playlistId: playlistId)],
               ),
             ),
-          SliverToBoxAdapter(
-            child: InfoLine(
-              text: data.playlist.playlist.usesAiTags ? l10n.smartNoteAiTags : l10n.smartNote,
-              margin: _noteMargin,
+          if (!isOff)
+            SliverToBoxAdapter(
+              child: InfoLine(
+                text: data.playlist.playlist.usesAiTags ? l10n.smartNoteAiTags : l10n.smartNote,
+                margin: _noteMargin,
+              ),
             ),
-          ),
         ],
       ],
     );

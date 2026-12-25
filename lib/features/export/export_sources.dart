@@ -65,8 +65,8 @@ class ExportSoundMix extends ExportSelection {
   int get hashCode => Object.hash(title, Object.hashAll(songIds));
 }
 
-/// "Export all playlists": one file per user playlist that has songs, then (while the AI
-/// features are on) one per smart playlist that has songs.
+/// "Export all playlists": one file per user playlist that has songs, then one per smart
+/// playlist that has songs. While the AI features are off, those that need them are left out.
 class ExportAllPlaylists extends ExportSelection {
   const ExportAllPlaylists();
 
@@ -115,7 +115,7 @@ class ExportSources {
   /// Every smart playlist with the songs its rules match now.
   final Future<List<SmartPlaylistSongs>> Function() smartPlaylists;
 
-  /// Export all includes smart playlists only while the AI features are on.
+  /// While off, Export all leaves out the smart playlists that need the AI features.
   final bool isAiOn;
 
   Future<List<ExportList>> load(ExportSelection selection) async {
@@ -161,7 +161,10 @@ class ExportSources {
           names[entry.playlistId] = entry.playlistName;
           (idsByPlaylist[entry.playlistId] ??= []).add(entry.songId);
         }
-        final smart = isAiOn ? await smartPlaylists() : const <SmartPlaylistSongs>[];
+        final smart = [
+          for (final p in await smartPlaylists())
+            if (p.playlist.worksWith(isAiOn: isAiOn)) p,
+        ];
         _checkComplete(smart);
         final smartSongs = await _songsById({for (final p in smart) ...p.songIds});
         return [

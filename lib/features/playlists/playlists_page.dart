@@ -33,8 +33,7 @@ import 'smart/smart_playlist_data.dart';
 import 'smart/smart_section.dart';
 
 /// The Playlists tab (spec §4.8, design `tonal-app.js` renderPlaylists): New playlist,
-/// Favourites, the user's playlists, then the Smart playlists section (hidden while the AI
-/// features are off).
+/// Favourites, the user's playlists, then the Smart playlists section.
 class PlaylistsPage extends ConsumerWidget {
   const PlaylistsPage({super.key});
 
@@ -128,21 +127,20 @@ class PlaylistsPage extends ConsumerWidget {
             itemCount: state.playlists.length,
             itemBuilder: (context, index) => _PlaylistRow(playlist: state.playlists[index]),
           ),
-        if (isAiOn)
-          SliverToBoxAdapter(
-            child: SmartPlaylistsSection(
-              newRow: ActionRows(
-                children: [
-                  ActionRowButton(
-                    icon: AppIcons.add,
-                    title: l10n.smartNew,
-                    subtitle: l10n.smartNewHint,
-                    onTap: () => openSmartBuilder(context, ref),
-                  ),
-                ],
-              ),
+        SliverToBoxAdapter(
+          child: SmartPlaylistsSection(
+            newRow: ActionRows(
+              children: [
+                ActionRowButton(
+                  icon: AppIcons.add,
+                  title: l10n.smartNew,
+                  subtitle: isAiOn ? l10n.smartNewHint : l10n.smartNewHintAiOff,
+                  onTap: () => openSmartBuilder(context, ref),
+                ),
+              ],
             ),
           ),
+        ),
       ],
     );
   }

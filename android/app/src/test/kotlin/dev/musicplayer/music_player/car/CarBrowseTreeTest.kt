@@ -87,13 +87,12 @@ class CarBrowseTreeTest {
     }
 
     @Test
-    fun smartPlaylistsAreHiddenWhileAiIsOff() {
+    fun smartPlaylistsStayWhileAiIsOff() {
+        // The app leaves out those that need the AI features.
         val tree = CarTestKit.tree(CarTestKit.library(isAiOn = false))
 
-        assertEquals(listOf("Favourites", "Road trip"), tree.rows(CarMediaId.PlaylistsTab).titles())
-        assertNull(tree.children(CarMediaId.SmartPlaylist(4)))
-        assertNull(tree.item(CarMediaId.SmartPlaylist(4)))
-        assertNull(tree.queueFor(CarMediaId.SmartPlaylist(4), Random(1)))
+        assertEquals(listOf("Favourites", "Calm evenings", "Road trip"), tree.rows(CarMediaId.PlaylistsTab).titles())
+        assertEquals("Calm evenings", tree.queueListOf(CarMediaId.SmartPlaylist(4))?.name)
     }
 
     @Test

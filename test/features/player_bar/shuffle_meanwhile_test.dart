@@ -474,5 +474,18 @@ void main() {
       expect(h.session.listName, 'Night Drive');
       expect(h.session.isWholeLibrary, isFalse);
     });
+
+    test('with nothing playing, a song added while the library is read comes along', () async {
+      await player.setQueue(const []);
+      await pumpEventQueue();
+      final shuffling = shuffleLibrary();
+      // Song 3 plays at once in the empty queue; song 4 is the one that comes next.
+      await h.controller.playAllNext([ids[3], ids[4]]);
+      expect(await shuffling, isTrue);
+      expect(h.queue, unorderedEquals(ids));
+      expect(h.queue[1], ids[4]);
+      expect(h.session.addedByYouSongIds, {ids[4]});
+      expect(h.session.isWholeLibrary, isTrue);
+    });
   });
 }

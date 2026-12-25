@@ -412,6 +412,10 @@ class FakePlayerService implements PlayerService {
     required List<int> light,
     required List<int> dark,
     required String themeMode,
+    required int? songId,
+    required String songStyle,
+    required List<int> ownLight,
+    required List<int> ownDark,
   }) async {
     lastWidgetColours = (light: light, dark: dark, themeMode: themeMode);
   }

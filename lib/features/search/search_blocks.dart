@@ -294,31 +294,34 @@ class SearchLabelSets {
 
 /// "Add to search:" while typing (design `suggestHTML`): up to [limit] labels with a word that
 /// starts with [query] (accents and case ignored, and from 4 letters on spaces and signs: "kpop"),
-/// names starting with it first, then the biggest, then by name. Labels already in [blocks] are left
-/// out.
+/// names starting with it first, labels found only by one of their [otherNamesOf] last, then the
+/// biggest, then by name. Labels already in [blocks] are left out.
 List<SearchLabelOffer> searchLabelSuggestions({
   required List<SearchLabelOffer> offers,
   required List<SearchBlock> blocks,
   required String query,
   required String Function(SearchBlockKey key) nameOf,
+  List<String> Function(SearchBlockKey key)? otherNamesOf,
   int limit = 4,
 }) {
   final typed = foldForMatching(query).text;
   if (typed.isEmpty) return const [];
   final inBlocks = {for (final b in blocks) b.key};
   final joined = joinedPattern(typed);
-  final matches = <(SearchLabelOffer, String, bool)>[];
+  final matches = <(SearchLabelOffer, String, int)>[];
   for (final offer in offers) {
     if (inBlocks.contains(offer.key)) continue;
     final name = nameOf(offer.key);
     final folded = foldForMatching(name).text;
     final startsWith = folded.startsWith(typed);
     if (startsWith || folded.contains(' $typed') || (joined != null && joined.hasMatch(folded))) {
-      matches.add((offer, name, startsWith));
+      matches.add((offer, name, startsWith ? 0 : 1));
+    } else if (matchesOtherName(otherNamesOf?.call(offer.key) ?? const [], query)) {
+      matches.add((offer, name, 2));
     }
   }
   matches.sort((a, b) {
-    if (a.$3 != b.$3) return a.$3 ? -1 : 1;
+    if (a.$3 != b.$3) return a.$3.compareTo(b.$3);
     final byCount = b.$1.songCount.compareTo(a.$1.songCount);
     return byCount != 0 ? byCount : a.$2.compareTo(b.$2);
   });
@@ -331,14 +334,15 @@ const int searchPickerStyleCap = 16;
 const int searchPickerStyleCapTyping = 40;
 
 /// The list one filter button opens: with [query], the labels whose name matches
-/// (word starts first, then the biggest); styles show the picked ones plus the [styleCap]
-/// biggest (40 while typing). [total] counts every match; [hasMore] says some are left out.
+/// (word starts first, those found only by one of their [otherNamesOf] last, then the biggest);
+/// styles show the picked ones plus the [styleCap] biggest (40 while typing). [total] counts every match; [hasMore] says some are left out.
 ({List<SearchLabelOffer> shown, int total, bool hasMore}) searchPickerList({
   required List<SearchLabelOffer> offers,
   required SearchBlockKind kind,
   required Set<SearchBlockKey> picked,
   required String query,
   required String Function(SearchBlockKey key) nameOf,
+  List<String> Function(SearchBlockKey key)? otherNamesOf,
   int styleCap = searchPickerStyleCap,
   int styleCapTyping = searchPickerStyleCapTyping,
 }) {
@@ -349,7 +353,8 @@ const int searchPickerStyleCapTyping = 40;
     if (name.startsWith(typed)) return 0;
     if (name.contains(' $typed')) return 1;
     if (name.contains(typed)) return 2;
-    return joined != null && joined.hasMatch(name) ? 1 : -1;
+    if (joined != null && joined.hasMatch(name)) return 1;
+    return matchesOtherName(otherNamesOf?.call(offer.key) ?? const [], query) ? 3 : -1;
   }
 
   var list = [

@@ -326,6 +326,36 @@ void main() {
       expect(sentPrimaries(), [primaryOf(AppThemeChoice.light)]);
     });
 
+    test('the colours come with their song, how the theme follows a song, and its own', () async {
+      await open();
+      await connect();
+      cover.complete(pixels([255, 0, 0, 255]));
+      await settle();
+      final sent = widgets.sentColours.single;
+      expect(sent.songId, app.songIds.first);
+      expect(sent.songStyle, WidgetSongStyle.tonal);
+      expect(sent.ownLight[3], primaryOf(AppThemeChoice.light));
+      expect(sent.light, isNot(sent.ownLight));
+
+      // The next song has the same cover, so the theme does not change.
+      await player.skipToNext();
+      await settle();
+      expect(widgets.sentColours.last.songId, app.songIds[1]);
+      expect(widgets.sentColours.last.light, sent.light);
+    });
+
+    test('the switch is told to the widgets also when the cover has no colour', () async {
+      await open();
+      await connect();
+      cover.complete(pixels([120, 120, 120, 255]));
+      await settle();
+      expect(widgets.sentColours.last.songStyle, WidgetSongStyle.tonal);
+      await app.container.read(appSettingsProvider.notifier).setColoursFollowSong(false);
+      await settle();
+      expect(widgets.sentColours.last.songStyle, WidgetSongStyle.none);
+      expect(widgets.sentColours.last.songId, isNull);
+    });
+
     test('with "Colours follow the song" off nothing is waited for', () async {
       await open();
       await app.container.read(appSettingsProvider.notifier).setColoursFollowSong(false);

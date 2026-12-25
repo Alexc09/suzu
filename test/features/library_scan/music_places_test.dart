@@ -14,7 +14,9 @@ import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/library_scan/library_scan_view_model.dart';
 import 'package:music_player/features/library_scan/music_folder_choices.dart';
+import 'package:music_player/features/library_scan/music_folder_picker_state.dart';
 import 'package:music_player/features/library_scan/music_folder_picker_step.dart';
+import 'package:music_player/features/library_scan/music_folder_picker_view_model.dart';
 import 'package:music_player/features/library_scan/music_folders_page.dart';
 import 'package:music_player/features/library_scan/music_place_changes.dart';
 import 'package:music_player/features/library_scan/music_places.dart';
@@ -415,6 +417,50 @@ void main() {
       expect(find.byTooltip('Stop looking in Music'), findsOneWidget);
       expect(await tester.runAsync(libraryTitles), contains('Made-up song 2'));
     });
+
+    for (final isSaved in [true, false]) {
+      testWidgets('Undo of × leaves a folder unticked, its tick ${isSaved ? '' : 'not '}saved', (
+        tester,
+      ) async {
+        MusicFolderPickerLoaded page() =>
+            ProviderScope.containerOf(
+                  tester.element(find.byType(MusicFoldersPage)),
+                ).read(musicFolderPickerProvider)
+                as MusicFolderPickerLoaded;
+        Set<String> ticked() => {
+          for (final folder in page().folders)
+            if (page().tickedPaths.contains(folder.path)) folder.relativePath,
+        };
+
+        await openPage(tester);
+        await tester.scrollUntilVisible(find.text('Pop'), 200);
+        await tester.tap(find.text('Pop'));
+        await tester.pumpAndSettle();
+        if (isSaved) {
+          await tester.tap(find.text('Rescan with these folders'));
+          await settle(tester);
+          await tester.pumpAndSettle();
+          expect(await tester.runAsync(libraryTitles), isNot(contains('Made-up song 2')));
+        }
+        await tester.scrollUntilVisible(find.byTooltip('Stop looking in Music'), -200);
+        await tester.tap(find.byTooltip('Stop looking in Music'));
+        await settle(tester);
+        expect(ticked(), {'Download/'});
+
+        await tester.tap(find.bySemanticsLabel('Undo: look in Music again'));
+        await settle(tester);
+        await tester.pumpAndSettle();
+        expect(ticked(), {'Music/', 'Download/'});
+        expect(page().hasUnsavedChanges, !isSaved);
+
+        // A folder that is really new is ticked.
+        library.pickedPlaces.add('Podcasts/');
+        await tester.tap(find.text('Add a folder'));
+        await settle(tester);
+        await tester.pumpAndSettle();
+        expect(ticked(), {'Music/', 'Download/', 'Podcasts/', 'Podcasts/Show/'});
+      });
+    }
 
     testWidgets('no "Add … back" row: Add a folder offers Download back in its sheet', (
       tester,

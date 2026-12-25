@@ -269,6 +269,7 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
             blocks: state.blocks,
             query: state.query,
             nameOf: l10n.searchBlockName,
+            otherNamesOf: l10n.searchBlockOtherNames,
           )
         : const <SearchLabelOffer>[];
     final single = state.blocks.length == 1 ? state.blocks.single.key : null;

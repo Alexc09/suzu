@@ -1,4 +1,5 @@
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/genre_name.dart';
 import '../../data/database/enums.dart';
 import '../../data/logic/labels.dart';
 import 'search_blocks.dart';
@@ -15,6 +16,11 @@ extension SearchBlockWords on AppLocalizations {
     SearchBlockKind.mood => moodName(key.value),
     SearchBlockKind.instrument => instrumentTagName(key.value),
   };
+
+  /// What finds a block besides its name: a style's genre.
+  List<String> searchBlockOtherNames(SearchBlockKey key) => key.kind == SearchBlockKind.style
+      ? genreSearchNames(this, styleGroupName(key.value))
+      : const [];
 
   /// "style", "language", "voice", "mood", "instrument".
   String searchBlockKindWord(SearchBlockKind kind) => searchBlockKind(kind.name);

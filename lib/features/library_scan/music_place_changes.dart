@@ -73,13 +73,28 @@ class MusicPlaceChanges {
     return index;
   }
 
+  /// As [remove]; the returned function brings [place] back where it was, with the ticks that its
+  /// folders had on the folder page.
+  Future<Future<void> Function()> removeWithUndo(String place) async {
+    final ticked = _ref.read(musicFolderPickerProvider.exists)
+        ? _ref.read(musicFolderPickerProvider.notifier).ticksIn(place)
+        : null;
+    final index = await remove(place);
+    return () async {
+      await add(place, at: index);
+      if (ticked == null || !_ref.read(musicFolderPickerProvider.exists)) return;
+      _ref.read(musicFolderPickerProvider.notifier).restoreTicks(place, ticked);
+    };
+  }
+
   /// The folders of the places as they are now.
   Future<List<MusicFolder>> _changed() async {
     final folders = await _foldersOfPlaces();
     final addedPlaces = await _places.added();
     final removedDefaults = await _places.removedDefaults();
     _ref.invalidate(looksOnlyInMusicAndDownloadProvider);
-    final isChosen = await _ref.read(musicFolderChoicesProvider).tickedPaths(folders) != null;
+    final ticked = await _ref.read(musicFolderChoicesProvider).tickedPaths(folders);
+    final isChosen = ticked != null;
     if (_ref.read(musicFolderPickerProvider.exists)) {
       _ref
           .read(musicFolderPickerProvider.notifier)
@@ -88,6 +103,9 @@ class MusicPlaceChanges {
             addedPlaces: addedPlaces,
             removedDefaults: removedDefaults,
             isRescanned: isChosen,
+            untickedPaths: ticked != null
+                ? {for (final folder in folders) folder.path}.difference(ticked)
+                : const {},
           );
     }
     if (isChosen) unawaited(_ref.read(libraryScanProvider.notifier).scanAfterChange());
