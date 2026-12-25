@@ -40,6 +40,12 @@ Widget smartFieldIcon(SmartField field) => switch (field) {
 /// [op] is empty for "BPM 120 or more", [name] for "Longer than 3:00".
 typedef SmartRuleParts = ({String name, String op, String value});
 
+/// Private characters that no text of the app holds, one for each of the [SmartRuleParts].
+const String _namePlace = '\uE000';
+const String _opPlace = '\uE001';
+const String _valuePlace = '\uE002';
+final RegExp _placeOrWords = RegExp('[\uE000-\uE002]|[^\uE000-\uE002]+');
+
 /// Smart playlist rules in plain words (design `tonal-rules.js` "rules in plain words").
 class SmartWording {
   const SmartWording(this.l10n, this.progressions) : _isSpoken = false;
@@ -203,7 +209,7 @@ class SmartWording {
   String lengthWords(SmartRule rule) {
     if (!rule.isReady) return l10n.smartLengthAny;
     final p = _lengthParts(rule);
-    return p.op.isEmpty ? p.value : '${p.op} ${p.value}';
+    return p.op.isEmpty ? p.value : l10n.smartRuleWithoutName(p.op, p.value);
   }
 
   String _length(int seconds) =>
@@ -222,10 +228,14 @@ class SmartWording {
   }
 
   /// "Language is Japanese or Korean", "Mood is happy and party".
-  String ruleText(SmartRule rule) {
-    final p = parts(rule);
-    return [p.name, p.op, p.value].where((part) => part.isNotEmpty).join(' ');
-  }
+  String ruleText(SmartRule rule) => _inOrder(parts(rule));
+
+  /// [p] as one text, in the order of the app's language.
+  String _inOrder(SmartRuleParts p) => switch (p) {
+    (name: '', :final op, :final value) => l10n.smartRuleWithoutName(op, value),
+    (:final name, op: '', :final value) => l10n.smartRuleWithoutOp(name, value),
+    (:final name, :final op, :final value) => l10n.smartRule(name, op, value),
+  };
 
   /// Finished rules joined: "Mood is relaxed · BPM below 110".
   String rulesText(Iterable<SmartRule> rules) => [
@@ -236,23 +246,30 @@ class SmartWording {
   /// The rule with its operator in bold (and in [opColor] when given).
   TextSpan ruleSpan(SmartRule rule, {Color? opColor}) {
     final p = parts(rule);
-    final spokenValue = rule.field == SmartField.progression || rule.field == SmartField.length
-        ? ' ${spoken.parts(rule).value}'
-        : null;
-    if (p.op.isEmpty) {
-      return TextSpan(
-        text: '${p.name} ${p.value}',
-        semanticsLabel: spokenValue == null ? null : '${p.name}$spokenValue',
-      );
-    }
+    // Stand-ins for the parts, so the finished text shows where the language puts each.
+    final places = _inOrder((
+      name: p.name.isEmpty ? '' : _namePlace,
+      op: p.op.isEmpty ? '' : _opPlace,
+      value: _valuePlace,
+    ));
     return TextSpan(
       children: [
-        if (p.name.isNotEmpty) TextSpan(text: '${p.name} '),
-        TextSpan(
-          text: p.op,
-          style: TextStyle(fontWeight: FontWeight.w700, color: opColor),
-        ),
-        TextSpan(text: ' ${p.value}', semanticsLabel: spokenValue),
+        for (final piece in _placeOrWords.allMatches(places).map((match) => match[0]!))
+          switch (piece) {
+            _namePlace => TextSpan(text: p.name),
+            _opPlace => TextSpan(
+              text: p.op,
+              style: TextStyle(fontWeight: FontWeight.w700, color: opColor),
+            ),
+            _valuePlace => TextSpan(
+              text: p.value,
+              semanticsLabel:
+                  rule.field == SmartField.progression || rule.field == SmartField.length
+                  ? spoken.parts(rule).value
+                  : null,
+            ),
+            _ => TextSpan(text: piece),
+          },
       ],
     );
   }

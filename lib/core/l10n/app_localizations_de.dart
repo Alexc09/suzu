@@ -2762,6 +2762,21 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String smartRule(String name, String op, String value) {
+    return '$name $op $value';
+  }
+
+  @override
+  String smartRuleWithoutName(String op, String value) {
+    return '$op $value';
+  }
+
+  @override
+  String smartRuleWithoutOp(String name, String value) {
+    return '$name $value';
+  }
+
+  @override
   String smartFieldSub(String field) {
     String _temp0 = intl.Intl.selectLogic(field, {
       'style': 'Wie K-Pop oder Barock',

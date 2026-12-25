@@ -2454,28 +2454,43 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String smartOpWord(String op) {
     String _temp0 = intl.Intl.selectLogic(op, {
-      'is': 'が',
-      'isNot': 'が次以外：',
-      'has': 'に次を含む：',
-      'hasNo': 'に次を含まない：',
-      'isIn': 'が次のいずれか：',
-      'isNotIn': 'が次のいずれでもない：',
-      'below': 'が次未満：',
-      'orMore': 'が次以上：',
-      'between': 'が次の範囲：',
-      'before': 'が次より前：',
-      'from': 'が次以降：',
-      'moreThan': 'が次より多い：',
-      'longerThan': '次より長い：',
-      'shorterThan': '次より短い：',
-      'other': 'が次より少ない：',
+      'is': 'と一致',
+      'isNot': '以外',
+      'has': 'を含む',
+      'hasNo': 'を含まない',
+      'isIn': 'にある',
+      'isNotIn': 'にない',
+      'below': '未満',
+      'orMore': '以上',
+      'between': 'の範囲',
+      'before': 'より前',
+      'from': '以降',
+      'moreThan': 'より多い',
+      'longerThan': 'より長い',
+      'shorterThan': 'より短い',
+      'other': 'より少ない',
     });
     return '$_temp0';
   }
 
   @override
   String smartOpChip(String field, String op) {
-    return '$field$op';
+    return '$field：～$op';
+  }
+
+  @override
+  String smartRule(String name, String op, String value) {
+    return '$name：$value$op';
+  }
+
+  @override
+  String smartRuleWithoutName(String op, String value) {
+    return '$value$op';
+  }
+
+  @override
+  String smartRuleWithoutOp(String name, String value) {
+    return '$name：$value';
   }
 
   @override
