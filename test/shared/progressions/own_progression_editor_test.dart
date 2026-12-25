@@ -247,6 +247,54 @@ void main() {
     expect(own.all.single, ownOf('Darker corner', _darkLoop));
   });
 
+  testWidgets('Undo of a change, also with the page closed', (tester) async {
+    final corner = ownOf('Dark corner', _darkLoop);
+    await open(tester, edited: corner);
+    await name(tester, 'Darker corner');
+    await type(tester, '2');
+    await tapShown(tester, find.text('Save changes'));
+    expect(own.all.single.name, 'Darker corner');
+    expect(own.all.single.steps, [..._darkLoop, const OwnStep(2)]);
+    await tester.pumpWidget(progressionsApp(const Scaffold(), own: own, counter: counter));
+    await pumpMessage(tester);
+    expect(find.byType(ChordProgressionsPage), findsNothing);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(own.all, [corner]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('saved without a change: no Undo', (tester) async {
+    await open(tester, edited: ownOf('Dark corner', _darkLoop));
+    await tapShown(tester, find.text('Save changes'));
+    expect(find.text('Saved changes to “Dark corner”'), findsOneWidget);
+    expect(find.text('Undo'), findsNothing);
+  });
+
+  for (final (clash, message) in [
+    ('dark corner', 'Couldn’t undo. Another progression is called “Dark corner” now.'),
+    ('Rainy day', 'Couldn’t undo. “Rainy day” has the old numbers now.'),
+  ]) {
+    for (final isPageOpen in [true, false]) {
+      testWidgets('Undo that clashes with "$clash" says so, page open: $isPageOpen', (
+        tester,
+      ) async {
+        await open(tester, edited: ownOf('Dark corner', _darkLoop));
+        await name(tester, 'Darker corner');
+        await tapShown(tester, find.text('Save changes'));
+        if (!isPageOpen) {
+          await tester.pumpWidget(progressionsApp(const Scaffold(), own: own, counter: counter));
+          await pumpMessage(tester);
+        }
+        own.clashAtUndo = ownOf(clash, _darkLoop, day: 2);
+        await tester.tap(find.text('Undo'));
+        await pumpMessage(tester);
+        expect(find.text(message), findsOneWidget);
+        expect(own.all.single.name, 'Darker corner');
+      });
+    }
+  }
+
   testWidgets('delete, and Undo', (tester) async {
     final corner = ownOf('Dark corner', _darkLoop);
     await open(tester, edited: corner);

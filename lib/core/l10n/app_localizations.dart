@@ -14786,6 +14786,18 @@ abstract class AppLocalizations {
   /// **'Saved changes to “{name}”'**
   String ownProgressionChanged(String name);
 
+  /// Message when Undo can't give a progression its old name back.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo. Another progression is called “{name}” now.'**
+  String ownProgressionUndoNameTaken(String name);
+
+  /// Message when Undo can't give a progression its old numbers back, because another one has the same loop.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo. “{name}” has the old numbers now.'**
+  String ownProgressionUndoLoopTaken(String name);
+
   /// Message with Undo.
   ///
   /// In en, this message translates to:

@@ -27,6 +27,9 @@ class FakeOwnProgressions implements OwnProgressionsRepository {
   List<OwnProgression> all;
   bool fails = false;
 
+  /// Undo of a change finds that this one has the old name or loop by now.
+  OwnProgression? clashAtUndo;
+
   /// Changes wait for this.
   Completer<void>? pause;
   int _added = 0;
@@ -55,16 +58,24 @@ class FakeOwnProgressions implements OwnProgressionsRepository {
   }
 
   @override
-  Future<void> change(OwnProgression old, String name, List<OwnStep> steps) async {
+  Future<UndoOwnChange?> change(OwnProgression old, String name, List<OwnStep> steps) async {
     await pause?.future;
-    _set([
-      for (final own in all)
-        if (own.id == old.id)
-          OwnProgression(id: old.id, name: name.trim(), steps: steps, createdAt: old.createdAt)
-        else
-          own,
-    ]);
+    final changed = OwnProgression(
+      id: old.id,
+      name: name.trim(),
+      steps: steps,
+      createdAt: old.createdAt,
+    );
+    _replace(old, changed);
+    if (changed == old) return null;
+    return () async {
+      if (clashAtUndo == null && all.contains(changed)) _replace(changed, old);
+      return clashAtUndo;
+    };
   }
+
+  void _replace(OwnProgression old, OwnProgression changed) =>
+      _set([for (final own in all) own.id == old.id ? changed : own]);
 
   @override
   Future<void> delete(OwnProgression progression) async {

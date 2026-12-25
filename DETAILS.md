@@ -396,7 +396,8 @@ keep their songs. A change of the steps works all songs out again, as a change o
 does not. A rule or filter that only holds deleted ones matches no song, also with "is not", and says why. They show by
 their name everywhere, with "Yours" on a song; a deleted one that a rule or filter still holds is "Deleted progression".
 The page "Chord progressions" (`lib/shared/progressions/`) lists them before all that Suzu knows, with their numbers and
-how many songs have each. The editor checks the loop at each tap and counts the songs that would repeat it; the next tap
+how many songs have each. A change and a delete have Undo; Undo of a change never overwrites a later one and never
+takes a name or a loop that another own one got since. The editor checks the loop at each tap and counts the songs that would repeat it; the next tap
 cancels that count. While songs still wait for their progressions, no page says that none has one.
 Home's tile "Chord progressions" opens the page without a song. The tile and the page show the same number, how many
 progressions with a usual name the songs have (`detectedProgressionCountProvider`), and the tile stays without one until

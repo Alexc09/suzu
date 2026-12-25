@@ -10837,6 +10837,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String ownProgressionUndoNameTaken(String name) {
+    return 'Couldn’t undo. Another progression is called “$name” now.';
+  }
+
+  @override
+  String ownProgressionUndoLoopTaken(String name) {
+    return 'Couldn’t undo. “$name” has the old numbers now.';
+  }
+
+  @override
   String ownProgressionDeleted(String name) {
     return 'Deleted “$name”';
   }
