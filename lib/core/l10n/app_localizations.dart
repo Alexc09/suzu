@@ -3948,6 +3948,24 @@ abstract class AppLocalizations {
   /// **'{field} {op}'**
   String smartOpChip(String field, String op);
 
+  /// A whole rule: Mood is not sad. The three parts may stand in any order; op is drawn in bold.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} {op} {value}'**
+  String smartRule(String name, String op, String value);
+
+  /// A rule on the song length, whose operator says what it is about: Longer than 3:00. op is drawn in bold.
+  ///
+  /// In en, this message translates to:
+  /// **'{op} {value}'**
+  String smartRuleWithoutName(String op, String value);
+
+  /// A rule whose value says how it matches: BPM 120 or more, Length 3:00 to 5:00.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} {value}'**
+  String smartRuleWithoutOp(String name, String value);
+
   /// The line under each field on the Add a rule sheet.
   ///
   /// In en, this message translates to:

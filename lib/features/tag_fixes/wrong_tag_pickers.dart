@@ -4,6 +4,7 @@ import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/genre_name.dart';
 import 'package:music_player/core/l10n/language_name.dart';
+import 'package:music_player/core/l10n/word_in_sentence.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -246,8 +247,8 @@ class _VoicePicker extends StatelessWidget {
           subtitle: language == null
               ? (data.aiHasVocals ? null : l10n.tagFixTheAisGuess)
               : data.aiHasVocals
-              ? l10n.tagFixAlsoRemovesLanguage(languageName(language, l10n))
-              : l10n.tagFixAiGuessAlsoRemovesLanguage(languageName(language, l10n)),
+              ? l10n.tagFixAlsoRemovesLanguage(languageNameInSentence(language, l10n))
+              : l10n.tagFixAiGuessAlsoRemovesLanguage(languageNameInSentence(language, l10n)),
           isSelected: current == const VoiceChoice(hasSinging: false),
           onTap: () => onChoose(const VoiceChoice(hasSinging: false)),
         ),

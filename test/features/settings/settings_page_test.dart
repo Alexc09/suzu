@@ -285,7 +285,6 @@ void main() {
 
     expect(find.text('Phone’s language'), findsOneWidget);
     expect(find.text('English, from your phone’s settings'), findsOneWidget);
-    // One row per ARB file: only English so far.
     expect(find.text('English'), findsNWidgets(2)); // own name and shown name
     await expectAccessibleTapTargets(tester);
 
@@ -293,8 +292,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(AppSettings.fromJson(store.saved).appLanguage, 'en');
 
-    // With one language there is nothing to search (review R1-C14).
-    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
 
     await tester.tap(find.text('Phone’s language'));
     await tester.pumpAndSettle();

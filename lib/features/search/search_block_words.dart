@@ -1,6 +1,7 @@
 import '../../core/l10n/app_localizations.dart';
 import '../../core/l10n/genre_name.dart';
 import '../../core/l10n/language_name.dart';
+import '../../core/l10n/word_in_sentence.dart';
 import '../../data/database/enums.dart';
 import '../../data/logic/labels.dart';
 import 'search_blocks.dart';
@@ -29,7 +30,7 @@ extension SearchBlockWords on AppLocalizations {
   /// The block inside the sentence: "J-pop", "sung in Japanese", "with vocals", "with piano".
   String _phrase(SearchBlockKey key, SearchMoodForm moodForm) => switch (key.kind) {
     SearchBlockKind.style => searchBlockName(key),
-    SearchBlockKind.language => searchPhraseLanguage(searchBlockName(key)),
+    SearchBlockKind.language => searchPhraseLanguage(languageNameInSentence(key.value, this)),
     SearchBlockKind.voice =>
       key.value == SearchBlockKey.vocalsYes ? searchPhraseVocals : searchPhraseInstrumental,
     SearchBlockKind.mood => switch (moodForm) {
@@ -40,13 +41,16 @@ extension SearchBlockWords on AppLocalizations {
     SearchBlockKind.instrument => searchPhraseInstrument(instrumentTagNameLower(key.value)),
   };
 
-  String _join(List<SearchBlock> blocks, List<String> words) => joinSearchBlockWords(
-    words,
-    [for (final b in blocks) b.join],
-    or: (left, right) => searchWordsOr(left, right),
-    and: (left, right) => searchWordsAnd(left, right),
-    group: searchWordsGroup,
-    eitherThenAll: searchWordsEitherThenAll,
+  String _join(List<SearchBlock> blocks, List<String> words) => withFittingAnd(
+    this,
+    joinSearchBlockWords(
+      words,
+      [for (final b in blocks) b.join],
+      or: (left, right) => searchWordsOr(left, right),
+      and: (left, right) => searchWordsAnd(left, right),
+      group: searchWordsGroup,
+      eitherThenAll: searchWordsEitherThenAll,
+    ),
   );
 
   /// "J-pop or K-pop, and Japanese" (names only), for the no-results title.

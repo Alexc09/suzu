@@ -1,6 +1,7 @@
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/ai_tag_chip.dart';
 import '../../core/l10n/language_name.dart';
+import '../../core/l10n/word_in_sentence.dart';
 import '../../data/database/enums.dart';
 import '../../data/logic/long_mix.dart';
 import 'song_tags.dart';
@@ -53,11 +54,13 @@ extension SongTagsWording on SongTags {
   /// is nothing to explain.
   String? languageHint(AppLocalizations l10n) => switch (language) {
     LanguageUnsure(:final guessCode?) => l10n.nowPlayingLanguageMaybe(
-      languageName(guessCode, l10n),
+      languageNameInSentence(guessCode, l10n),
     ),
     LanguageNoSinging(removedWithInstrumental: true) => l10n.songInfoLanguageRemovedHint,
-    LanguageHiddenByYou(:final code) => l10n.songInfoLanguageHiddenHint(languageName(code, l10n)),
-    LanguageRemovedByYou(:final code) => l10n.stylesYouSaidNot(languageName(code, l10n)),
+    LanguageHiddenByYou(:final code) => l10n.songInfoLanguageHiddenHint(
+      languageNameInSentence(code, l10n),
+    ),
+    LanguageRemovedByYou(:final code) => l10n.stylesYouSaidNot(languageNameInSentence(code, l10n)),
     _ => null,
   };
 

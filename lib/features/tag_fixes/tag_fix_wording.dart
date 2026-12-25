@@ -1,5 +1,6 @@
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/language_name.dart';
+import 'package:music_player/core/l10n/word_in_sentence.dart';
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/labels.dart';
 
@@ -49,14 +50,10 @@ String aiGuessText(AppLocalizations l10n, WrongTagData data, LabelField field) {
       return data.aiHasVocals ? l10n.tagFixHasSinging : l10n.tagFixInstrumental;
     case LabelField.bpm:
       final bpm = data.aiBpm;
-      return bpm == null
-          ? l10n.tagFixUnknown
-          : tempoText(l10n, bpm.round(), data);
+      return bpm == null ? l10n.tagFixUnknown : tempoText(l10n, bpm.round(), data);
     case LabelField.key:
       final key = data.aiMusicalKey;
-      return key == null
-          ? l10n.tagFixUnknown
-          : l10n.tagFixKeyGuess(keyText(l10n, key));
+      return key == null ? l10n.tagFixUnknown : l10n.tagFixKeyGuess(keyText(l10n, key));
     case LabelField.longFile:
       return data.longFileGuess.isMix ? l10n.songInfoLongFileMix : l10n.songInfoLongFileOnePiece;
   }
@@ -65,28 +62,18 @@ String aiGuessText(AppLocalizations l10n, WrongTagData data, LabelField field) {
 /// The snackbar after a fix (spec §4.12): "Style set to J-pop",
 /// "Marked Instrumental. Language removed too.", "Tempo tag removed" …
 /// [hadLanguage] says whether the song showed a language before the fix.
-String fixDoneText(
-  AppLocalizations l10n,
-  TagChoice choice, {
-  required bool hadLanguage,
-}) {
+String fixDoneText(AppLocalizations l10n, TagChoice choice, {required bool hadLanguage}) {
   String removed() => l10n.tagFixTagRemoved(choice.field.name);
   return switch (choice) {
-    StyleChoice(:final styleLabel?) => l10n.tagFixStyleSet(
-      shortStyleName(styleLabel),
-    ),
+    StyleChoice(:final styleLabel?) => l10n.tagFixStyleSet(shortStyleName(styleLabel)),
     LanguageChoice(:final languageCode?) => l10n.tagFixLanguageSet(
-      languageName(languageCode, l10n),
+      languageNameInSentence(languageCode, l10n),
     ),
     VoiceChoice(hasSinging: true) => l10n.tagFixMarkedSinging,
     VoiceChoice(hasSinging: false) =>
-      hadLanguage
-          ? l10n.tagFixMarkedInstrumentalLanguageToo
-          : l10n.tagFixMarkedInstrumental,
+      hadLanguage ? l10n.tagFixMarkedInstrumentalLanguageToo : l10n.tagFixMarkedInstrumental,
     TempoChoice(:final bpm?) => l10n.tagFixTempoSet(bpm),
-    KeyChoice(:final musicalKey?) => l10n.tagFixKeySet(
-      keyText(l10n, musicalKey),
-    ),
+    KeyChoice(:final musicalKey?) => l10n.tagFixKeySet(keyText(l10n, musicalKey)),
     LongFileChoice(:final isMix) => isMix ? l10n.tagFixMarkedMix : l10n.tagFixMarkedOnePiece,
     _ => removed(),
   };

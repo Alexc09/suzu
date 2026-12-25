@@ -32,7 +32,10 @@ String shuffleMessage(
           ListSource.artist => l10n.shuffleSnackByArtist(count, name),
           ListSource.folder => l10n.shuffleSnackFromFolder(count, name),
           ListSource.style => l10n.shuffleSnackFromStyle(count, name),
-          ListSource.language => l10n.shuffleSnackFromLanguage(count, name),
+          ListSource.language => l10n.shuffleSnackFromLanguage(
+            count,
+            languageWordInSentence(l10n, name),
+          ),
           ListSource.favourites => l10n.shuffleSnackFromFavourites(count),
           ListSource.search => l10n.shuffleSnackFromSearch(count),
           ListSource.recentlyPlayed => l10n.shuffleSnackFromRecent(count),

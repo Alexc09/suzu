@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/word_in_sentence.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
@@ -92,10 +93,10 @@ class _AllChordsSheetState extends ConsumerState<AllChordsSheet> {
     return BottomSheetFrame(
       title: l10n.allChordsTitle,
       subtitle: hasSongs
-          ? [
+          ? joinSentences(l10n, [
               l10n.allChordsMissing(plan.songs.length, chordModelName(l10n, _model)),
               if (plan.readyCount > 0) l10n.allChordsHaveThem(plan.readyCount),
-            ].join(' ')
+            ])
           : l10n.allChordsNoneMissing(chordModelName(l10n, _model)),
       footer: SheetActions(
         gap: AppSpacing.md,
