@@ -4,69 +4,89 @@ import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 
 /**
- * Part of [SafeForTagLib]: refuses a file with very many ID3 chapters inside each other (CHAP and CTOC frames, which
- * hold frames of their own: a title, a link, a picture).
+ * Part of [SafeForTagLib]: refuses a file with many ID3 chapters inside each other (CHAP and CTOC frames, which hold
+ * frames of their own: a title, a link, a picture).
  *
- * An ID3 tag can stand at the start of a file, behind other bytes or in a chunk of a WAV, so this looks for the two
- * names in the whole file. The same four bytes by chance in the sound do no harm: only many inside each other count.
+ * TagLib looks for an ID3 tag at the start of a file, behind other bytes, or in a chunk of a WAV, AIFF or DSD file. This
+ * takes every place that could be one, and looks into it as TagLib does ([Id3Walk]). Most files hold no chapter at all.
  */
 object Id3Nesting {
-    /** Real chapters are not inside each other. A few seem so, because a size can be read in two ways. */
-    private const val DEEPEST = 64
-
-    private const val HEADER_BYTES = 10
-    private const val SIZE_AT = 4
-    private const val FLAGS_AT = 9
-
-    /** ID3v2.4's and ID3v2.3's "compressed". What is in such a chapter can't be seen here, and no tagger writes one. */
-    private const val COMPRESSED = 0x08 or 0x80
-
-    private const val WINDOW_BYTES = 64 * 1024
-    private const val C = 'C'.code.toByte()
-
     fun isSafe(file: FileChannel): Boolean {
-        val length = file.size()
-        val bytes = ByteArray(WINDOW_BYTES)
-        // Where the chapters around the place end.
-        val openEnds = mutableListOf<Long>()
-        var start = 0L
-        while (start + HEADER_BYTES <= length) {
-            val count = file.fill(bytes, start)
-            val last = count - HEADER_BYTES
-            if (last < 0) break
-            for (at in 0..last) {
-                if (bytes[at] != C || !isChapter(bytes, at)) continue
-                val position = start + at
-                val size = sizeAt(bytes, at + SIZE_AT, atMost = length - position - HEADER_BYTES) ?: continue
-                if (bytes[at + FLAGS_AT].toInt() and COMPRESSED != 0) return false
-                openEnds.removeAll { it <= position }
-                openEnds.add(position + HEADER_BYTES + size)
-                if (openEnds.size > DEEPEST) return false
-            }
-            start += last + 1
+        val places = Id3Places.of(file)
+        if (places.chapters.isEmpty()) return true
+        if (places.areTooMany) return false
+        val walk = Id3Walk(file, places)
+        return try {
+            places.tags.distinct().forEach(walk::lookInto)
+            true
+        } catch (e: UnsafeId3) {
+            false
         }
-        return true
+    }
+}
+
+/** Where a file may hold an ID3 tag, and where the name of a chapter frame stands: a frame, a text, or by chance. */
+internal class Id3Places private constructor(val tags: List<Long>, val chapters: List<Long>) {
+    val areTooMany = tags.size >= MOST || chapters.size >= MOST
+
+    /** [chapters] are in the order of the file. */
+    fun hasChapterBetween(start: Long, end: Long): Boolean {
+        val next = chapters.binarySearch(start).let { if (it < 0) -it - 1 else it }
+        return next < chapters.size && chapters[next] < end
     }
 
-    private fun isChapter(bytes: ByteArray, at: Int) = hasName(bytes, at, "CHAP") || hasName(bytes, at, "CTOC")
+    companion object {
+        /** A recorded radio stream of ten hours has some 4,000 tags, an audiobook some hundred chapters. */
+        private const val MOST = 100_000
 
-    private fun hasName(bytes: ByteArray, at: Int, name: String) = name.indices.all { bytes[at + it] == name[it].code.toByte() }
+        private const val WINDOW_BYTES = 64 * 1024
+        private const val NAME_BYTES = 4
 
-    /**
-     * The larger of the two ways to read a frame's size: ID3v2.3 uses all bits, ID3v2.4 seven of each byte, and TagLib
-     * tries both. Null when it fits in neither way: TagLib then drops the frame.
-     */
-    private fun sizeAt(bytes: ByteArray, at: Int, atMost: Long): Long? {
-        val parts = (0 until Int.SIZE_BYTES).map { bytes[at + it].toLong() and 0xFF }
-        val withAllBits = parts.fold(0L) { size, part -> (size shl 8) or part }
-        val withSevenBits = parts.fold(0L) { size, part -> (size shl 7) or (part and 0x7F) }
-        return listOf(withAllBits, withSevenBits).filter { it in 1..atMost }.maxOrNull()
+        /** After a chunk's name comes its size: 4 bytes in a WAV or AIFF, 8 in a DSDIFF. */
+        private const val CHUNK_HEADER_BYTES = 8
+        private const val LONG_CHUNK_HEADER_BYTES = 12
+
+        /** A DSF file says at this place where its tag is. */
+        private const val DSF_TAG_PLACE_AT = 20L
+
+        fun of(file: FileChannel): Id3Places {
+            val tags = mutableListOf<Long>()
+            val chapters = mutableListOf<Long>()
+            dsfTagOf(file)?.let(tags::add)
+            val bytes = ByteArray(WINDOW_BYTES)
+            var start = 0L
+            while (tags.size < MOST && chapters.size < MOST) {
+                val last = file.fill(ByteBuffer.wrap(bytes), start) - NAME_BYTES
+                for (at in 0..last) {
+                    when (bytes[at]) {
+                        'C'.code.toByte() -> if (bytes.has("CHAP", at) || bytes.has("CTOC", at)) chapters.add(start + at)
+                        'I'.code.toByte(), 'i'.code.toByte() -> {
+                            if (bytes.has("ID3", at)) tags.add(start + at)
+                            if (bytes.has("ID3 ", at) || bytes.has("id3 ", at)) {
+                                tags.add(start + at + CHUNK_HEADER_BYTES)
+                                tags.add(start + at + LONG_CHUNK_HEADER_BYTES)
+                            }
+                        }
+                    }
+                }
+                if (last < WINDOW_BYTES - NAME_BYTES) break
+                start += last + 1
+            }
+            return Id3Places(tags, chapters)
+        }
+
+        private fun dsfTagOf(file: FileChannel): Long? {
+            val start = ByteBuffer.allocate(DSF_TAG_PLACE_AT.toInt() + Long.SIZE_BYTES)
+            if (file.fill(start, 0) < start.capacity() || !start.array().has("DSD ", 0)) return null
+            return java.lang.Long.reverseBytes(start.getLong(DSF_TAG_PLACE_AT.toInt())).takeIf { it > 0 }
+        }
+
+        private fun ByteArray.has(name: String, at: Int) = name.indices.all { this[at + it] == name[it].code.toByte() }
     }
+}
 
-    /** How many bytes were read from [position]; fewer than fit only at the end of the file. */
-    private fun FileChannel.fill(bytes: ByteArray, position: Long): Int {
-        val buffer = ByteBuffer.wrap(bytes)
-        while (buffer.hasRemaining()) if (read(buffer, position + buffer.position()) < 0) break
-        return buffer.position()
-    }
+/** How many bytes were read from [position]; fewer than fit only at the end of the file. */
+internal fun FileChannel.fill(buffer: ByteBuffer, position: Long): Int {
+    while (buffer.hasRemaining()) if (read(buffer, position + buffer.position()) < 0) break
+    return buffer.position()
 }

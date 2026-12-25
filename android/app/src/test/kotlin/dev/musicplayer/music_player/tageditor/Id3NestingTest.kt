@@ -1,8 +1,12 @@
 package dev.musicplayer.music_player.tageditor
 
 import android.os.ParcelFileDescriptor
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
+import java.util.zip.DeflaterOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,7 +16,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Made-up ID3 tags. */
+/** Made-up ID3 tags. TagLib 2.1.1 ends its program on each of those that are not safe. */
 @RunWith(RobolectricTestRunner::class)
 class Id3NestingTest {
     @get:Rule
@@ -22,32 +26,66 @@ class Id3NestingTest {
 
     @Test
     fun `an audiobook with many chapters, titles and pictures is safe`() {
-        for (isVersion4 in listOf(true, false)) {
+        for (version in listOf(3, 4)) {
             val chapters = List(400) { index ->
-                val picture = frame("APIC", ByteArray(if (index % 50 == 0) 300_000 else 900), isVersion4)
-                chapter(frame("TIT2", "Part $index".toByteArray(), isVersion4) + picture, isVersion4)
+                val picture = frame("APIC", ByteArray(if (index % 50 == 0) 300_000 else 900) { -1 }, version)
+                frame("CHAP", CHAPTER_START + frame("TIT2", "\u0000CHAPTER $index".toByteArray(), version) + picture, version)
             }
-            val contents = frame("CTOC", "toc".toByteArray() + ByteArray(3) + ByteArray(4_000) { 'c'.code.toByte() }, isVersion4)
-            assertTrue("version 4: $isVersion4", isSafe(join(listOf(contents) + chapters) + sound))
+            val names = join(List(200) { "CHAP%03d\u0000".format(it).toByteArray() })
+            val contents = frame("CTOC", "toc\u0000".toByteArray() + byteArrayOf(3, 200.toByte()) + names, version)
+            val frames = join(listOf(contents) + chapters)
+            assertTrue("version $version", isSafe(tag(version, frames) + sound))
+            val encoded = if (version == 3) unsynchronised(frames) else frames
+            assertTrue("version $version, encoded", isSafe(tag(version, encoded, UNSYNCHRONISED) + sound))
         }
     }
 
     @Test
-    fun `chapters inside each other without end are not`() {
-        for (isVersion4 in listOf(true, false)) {
-            val tag = nested(2_000, isVersion4)
-            assertFalse("at the start", isSafe(tag + sound))
-            assertFalse("behind the sound", isSafe(sound + tag))
+    fun `chapter names in texts of a very long file do no harm`() {
+        for (title in listOf("CHAPTER ONE", "CHAPTER 18", "CTOC CHAP88")) {
+            val file = temp.newFile().apply { writeBytes(tag(4, frame("TIT2", "\u0000$title".toByteArray(), 4)) + sound) }
+            RandomAccessFile(file, "rw").use { it.setLength(300L * 1024 * 1024) }
+            assertTrue(title, isSafe(file))
         }
-        assertFalse("compressed", isSafe(chapter(ByteArray(50), isVersion4 = true).also { it[9] = 0x08 } + sound))
-    }
-
-    @Test
-    fun `the names by chance in the sound do no harm`() {
-        val names = join(List(5_000) { "CHAP".toByteArray() + byteArrayOf(-1, it.toByte(), 3, 4, -1, -1) + ByteArray(20) })
-        assertTrue(isSafe(names + sound))
+        assertTrue(isSafe(join(List(5_000) { "CHAP".toByteArray() + byteArrayOf(0, 0, 3, 4, 0, -1) }) + sound))
         assertTrue(isSafe("CHAP".toByteArray()))
         assertTrue(isSafe(ByteArray(0)))
+    }
+
+    @Test
+    fun `chapters inside each other without end are not safe`() {
+        for (version in listOf(3, 4)) {
+            val tag = tag(version, nested(version))
+            assertUnsafe("start$version", tag + sound)
+            assertUnsafe("behind$version", ByteArray(3_000) + tag + sound)
+        }
+    }
+
+    @Test
+    fun `nor in a chunk of a WAV, where the tag needs no name`() {
+        val tag = tag(4, nested(4)).also { it[0] = 0 }
+        val chunk = "id3 ".toByteArray() + littleEndian(tag.size) + tag
+        val format = "fmt ".toByteArray() + littleEndian(16) + byteArrayOf(1, 0, 1, 0) + littleEndian(8_000) + littleEndian(16_000) + byteArrayOf(2, 0, 16, 0)
+        assertUnsafe("chunk", "RIFF".toByteArray() + littleEndian(4 + format.size + chunk.size) + "WAVE".toByteArray() + format + chunk)
+    }
+
+    @Test
+    fun `nor with a data length that reaches far behind the chapter`() {
+        val each = 32
+        val frames = List(LEVELS) { index ->
+            header("CHAP", 5, 4, flags = 0x01) + size(each * (LEVELS - index) - 14, 4) + CHAPTER_START
+        }
+        assertUnsafe("length", tag(4, join(frames)) + sound)
+    }
+
+    @Test
+    fun `nor compressed, also when the encoding moves the flags`() {
+        val packed = size(28 * LEVELS + CHAPTER_START.size, 3) +
+            ByteArrayOutputStream().also { out -> DeflaterOutputStream(out).use { it.write(CHAPTER_START + nested(3)) } }.toByteArray()
+        val content = packed.copyOf(packed.size or 0xFF)
+        val chapter = header("CHAP", content.size, 3, flags = 0x80) + content
+        assertUnsafe("compressed", tag(3, chapter + ByteArray(20)) + sound)
+        assertUnsafe("moved", tag(3, unsynchronised(chapter) + ByteArray(20), UNSYNCHRONISED) + sound)
     }
 
     @Test
@@ -59,30 +97,51 @@ class Id3NestingTest {
         }
     }
 
-    private fun isSafe(bytes: ByteArray): Boolean =
-        FileChannel.open(temp.newFile().apply { writeBytes(bytes) }.toPath()).use(SafeForTagLib::check)
+    private fun assertUnsafe(name: String, bytes: ByteArray) = assertFalse(name, isSafe(bytes))
 
-    private fun nested(depth: Int, isVersion4: Boolean): ByteArray {
+    private fun isSafe(bytes: ByteArray) = isSafe(temp.newFile().apply { writeBytes(bytes) })
+
+    private fun isSafe(file: File): Boolean = FileChannel.open(file.toPath()).use(SafeForTagLib::check)
+
+    private fun tag(version: Int, frames: ByteArray, flags: Int = 0) =
+        "ID3".toByteArray() + byteArrayOf(version.toByte(), 0, flags.toByte()) + size(frames.size, 4) + frames
+
+    /** [LEVELS] chapters, each inside the one before. */
+    private fun nested(version: Int): ByteArray {
         val each = 28
-        val bytes = ByteBuffer.allocate(each * depth)
-        for (level in depth downTo 1) bytes.put(header("CHAP", each * level - 10, isVersion4)).put(CHAPTER_START)
+        val bytes = ByteBuffer.allocate(each * LEVELS)
+        for (level in LEVELS downTo 1) bytes.put(header("CHAP", each * level - 10, version)).put(CHAPTER_START)
         return bytes.array()
     }
 
-    private fun chapter(frames: ByteArray, isVersion4: Boolean) = frame("CHAP", CHAPTER_START + frames, isVersion4)
+    private fun frame(name: String, content: ByteArray, version: Int) = header(name, content.size, version) + content
 
-    private fun frame(name: String, content: ByteArray, isVersion4: Boolean) = header(name, content.size, isVersion4) + content
+    private fun header(name: String, size: Int, version: Int, flags: Int = 0) =
+        name.toByteArray() + size(size, version) + byteArrayOf(0, flags.toByte())
 
-    private fun header(name: String, size: Int, isVersion4: Boolean): ByteArray {
-        val bits = if (isVersion4) 7 else 8
-        val sizeBytes = ByteArray(4) { ((size shr (bits * (3 - it))) and ((1 shl bits) - 1)).toByte() }
-        return name.toByteArray() + sizeBytes + ByteArray(2)
+    private fun size(size: Int, version: Int): ByteArray {
+        val bits = if (version == 4) 7 else 8
+        return ByteArray(4) { ((size shr (bits * (3 - it))) and ((1 shl bits) - 1)).toByte() }
+    }
+
+    private fun littleEndian(value: Int) = size(value, 3).reversedArray()
+
+    private fun unsynchronised(bytes: ByteArray): ByteArray {
+        val encoded = ByteArrayOutputStream()
+        for (byte in bytes) {
+            encoded.write(byte.toInt())
+            if (byte.toInt() == -1) encoded.write(0)
+        }
+        return encoded.toByteArray()
     }
 
     private fun join(parts: List<ByteArray>) = ByteBuffer.allocate(parts.sumOf { it.size }).apply { parts.forEach(::put) }.array()
 
     private companion object {
-        /** An empty name, then the times and places of its start and end. */
+        const val LEVELS = 3_000
+        const val UNSYNCHRONISED = 0x80
+
+        /** A name, then the times and places of its start and end. */
         val CHAPTER_START = byteArrayOf('a'.code.toByte(), 0) + ByteArray(16)
     }
 }
