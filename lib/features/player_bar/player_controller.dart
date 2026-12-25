@@ -10,7 +10,6 @@ import '../../core/shuffle/list_source.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../data/logic/shuffle_orders.dart';
 import '../../data/providers.dart';
-import '../../data/settings/playback_session_store.dart';
 import '../../data/settings/settings_providers.dart';
 import '../../platform/models.dart';
 import '../../platform/player_service.dart';
@@ -19,6 +18,7 @@ import 'list_order.dart';
 import 'playback_session.dart';
 import 'queue_edits.dart';
 import 'queue_song_edits.dart';
+import 'session_saver.dart';
 import 'shuffle_work.dart';
 import 'song_queue_items.dart';
 
@@ -38,7 +38,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
   PlaybackSession build() {
     final subscription = ref.read(playerServiceProvider).states.listen(_onPlayerState);
     ref.onDispose(subscription.cancel);
-    listenSelf(_save);
+    listenSelf((previous, next) => _saver.save(previous, next));
     unawaited(_startRestoring());
     return const PlaybackSession();
   }
@@ -94,31 +94,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
   /// before is of no use then.
   int _startedListCount = 0;
 
-  PlaybackSessionStore get _store => ref.read(playbackSessionStoreProvider);
-
-  /// Saves each new session, so "Playing from", shuffle and "Added by you" come back with the
-  /// queue after the app restarts (the queue lives on in the Kotlin playback service).
-  void _save(PlaybackSession? previous, PlaybackSession next) {
-    final listName = next.listName;
-    if (listName == null || previous == next) return;
-    _store
-        .save(
-          SavedPlaybackSession(
-            listName: listName,
-            shuffleKind: next.shuffleKind,
-            isWholeLibrary: next.isWholeLibrary,
-            listSongIds: next.listSongIds,
-            addedByYouSongIds: [for (final copy in next.playNextCopies) copy.songId],
-            addedToEndSongIds: [for (final copy in next.addedToEndCopies) copy.songId],
-            addedByYouCopyNumbers: [for (final copy in next.playNextCopies) copy.copy],
-            addedToEndCopyNumbers: [for (final copy in next.addedToEndCopies) copy.copy],
-            source: next.source,
-            listId: next.listId,
-            listKey: next.listKey,
-          ),
-        )
-        .catchError((Object error) => debugPrint('Could not save the playback session: $error'));
-  }
+  SessionSaver get _saver => SessionSaver(ref.read(playbackSessionStoreProvider));
 
   /// Puts back the saved session when the player still holds a queue from it, unless something
   /// was played meanwhile. After Android ended the app the player starts empty: the queue the
@@ -130,41 +106,11 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
       if (!ref.mounted) return;
       playerState = await player.getState();
     }
-    final saved = await _store.read();
+    final saved = await _saver.read();
     if (saved == null || !ref.mounted) return;
     if (state.listName != null || _startingList != null || !playerState.hasQueue) return;
-    final savedSongIds = {
-      ...saved.listSongIds,
-      ...saved.addedByYouSongIds,
-      ...saved.addedToEndSongIds,
-    };
-    // A queue with none of the saved songs came from elsewhere (for example the car).
-    if (!playerState.queueSongIds.any(savedSongIds.contains)) return;
-    final upcoming = copiesIn(playerState.queueSongIds).skip(playerState.currentIndex + 1).toList();
-    _showSessionOfQueue(
-      PlaybackSession(
-        listName: saved.listName,
-        shuffleKind: saved.shuffleKind,
-        isWholeLibrary: saved.isWholeLibrary,
-        listSongIds: saved.listSongIds,
-        playNextCopies: savedCopies(
-          saved.addedByYouSongIds,
-          saved.addedByYouCopyNumbers,
-          // Play next puts a song before its other copies.
-          orElse: (copies) => copies.first,
-          upcoming: upcoming,
-        ),
-        addedToEndCopies: savedCopies(
-          saved.addedToEndSongIds,
-          saved.addedToEndCopyNumbers,
-          orElse: (copies) => copies.last,
-          upcoming: upcoming,
-        ),
-        source: saved.source,
-        listId: saved.listId,
-        listKey: saved.listKey,
-      ),
-    );
+    final session = SessionSaver.sessionOf(saved, playerState: playerState);
+    if (session != null) _showSessionOfQueue(session);
   }
 
   /// Shows [session], whose list is in the player now.
