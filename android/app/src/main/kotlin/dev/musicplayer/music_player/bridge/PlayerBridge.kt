@@ -19,6 +19,7 @@ import dev.musicplayer.music_player.extras.OpenRequests
 import dev.musicplayer.music_player.extras.QueueReplacement
 import dev.musicplayer.music_player.extras.QueueReplacements
 import dev.musicplayer.music_player.extras.ShuffleState
+import dev.musicplayer.music_player.language.AppLanguage
 import dev.musicplayer.music_player.openfile.OpenedFileReader
 import dev.musicplayer.music_player.openfile.OpenedFiles
 import dev.musicplayer.music_player.playback.KnownSongs
@@ -63,7 +64,7 @@ class PlayerBridge(
         SessionToken(context, ComponentName(context, PlaybackService::class.java)),
     ).buildAsync()
     private var positionTicks: Job? = null
-    private val unknownArtist = context.getString(R.string.unknown_artist)
+    private val words = AppLanguage.inThisProcess(context)
     private val openedFiles = OpenedFiles.inThisProcess(context)
     private val openedFileReader = OpenedFileReader(context)
     private val playInbox = PlayHistoryInbox.inThisProcess(context)
@@ -399,7 +400,7 @@ class PlayerBridge(
             } else {
                 KnownSongs.inThisProcess.remember(item.songId, item.mediaStoreId)
             }
-            QueueItemMapping.toMediaItem(item, unknownArtist)
+            QueueItemMapping.toMediaItem(item, words.text(R.string.unknown_artist))
         }
 
     private fun requireQueueIndex(player: Player, index: Long) {

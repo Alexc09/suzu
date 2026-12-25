@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.drawable.Icon
 import androidx.media3.session.R
 import dev.musicplayer.music_player.R as AppR
+import dev.musicplayer.music_player.language.AppLanguage
 
 /**
  * The media notification that the app left behind when Android ended it. Its session is gone, so
@@ -39,7 +40,7 @@ object EndedAppCard {
     private fun playInPlaceOf(pause: Notification.Action, context: Context, play: PendingIntent): Notification.Action =
         Notification.Action.Builder(
             Icon.createWithResource(context, R.drawable.media3_icon_play),
-            context.getString(R.string.media3_controls_play_description),
+            AppLanguage.inThisProcess(context).text(R.string.media3_controls_play_description),
             play,
         ).addExtras(pause.extras).build()
 }

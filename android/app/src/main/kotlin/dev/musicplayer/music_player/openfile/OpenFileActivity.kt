@@ -8,6 +8,7 @@ import android.widget.Toast
 import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.extras.OpenRequests
+import dev.musicplayer.music_player.language.AppLanguage
 
 /**
  * What another app starts with "Open with › Suzu". It shows nothing: it notes the file and brings
@@ -32,7 +33,7 @@ class OpenFileActivity : Activity() {
                 ),
             )
         } else {
-            Toast.makeText(applicationContext, R.string.open_file_not_possible, Toast.LENGTH_LONG).show()
+            Toast.makeText(applicationContext, AppLanguage.inThisProcess(this).text(R.string.open_file_not_possible), Toast.LENGTH_LONG).show()
         }
         // Before onResume, as Theme.NoDisplay asks.
         finish()

@@ -33,7 +33,6 @@ import dev.musicplayer.music_player.analysis.job.AnalysisJobRepository
 import dev.musicplayer.music_player.analysis.job.AnalysisJobScheduler
 import dev.musicplayer.music_player.analysis.job.AnalysisWorker
 import dev.musicplayer.music_player.analysis.job.PrefsAnalysisJobStorage
-import dev.musicplayer.music_player.analysis.job.WordlessContext
 import dev.musicplayer.music_player.system.LowMemory
 import java.io.File
 import java.util.concurrent.CancellationException
@@ -125,7 +124,7 @@ class LibraryChordsWorkerTest {
             override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
                 if (workerClassName == AnalysisWorker::class.java.name) SongAnalysis(appContext, workerParameters)
                 else LibraryChordsWorker(
-                    WordlessContext(appContext),
+                    appContext,
                     workerParameters,
                     repository,
                     LibraryChordsOthers(userJobs.isBusy, LibraryChordsOthers.isSongAnalysisAtWork(appContext, songAnalysis)),

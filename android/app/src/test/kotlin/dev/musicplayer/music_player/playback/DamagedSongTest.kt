@@ -20,6 +20,7 @@ import dev.musicplayer.music_player.sound.PlaybackUnfrozenException
 import java.io.FileNotFoundException
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.TimeUnit
+import dev.musicplayer.music_player.language.AppLanguage
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -69,7 +70,7 @@ class DamagedSongTest {
 
     private fun setQueue(vararg songIds: Long, isPlaying: Boolean) {
         val songs = songIds.map { id -> CarTestKit.songs.first { it.id == id } }
-        player.setMediaItems(songs.map { LibrarySongItem.of(context, it) }, 0, 0L)
+        player.setMediaItems(songs.map { LibrarySongItem.of(AppLanguage.inThisProcess(context), it) }, 0, 0L)
         player.playWhenReady = isPlaying
         player.prepare()
     }

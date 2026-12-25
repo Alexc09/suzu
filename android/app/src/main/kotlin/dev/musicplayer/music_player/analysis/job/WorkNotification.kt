@@ -14,6 +14,7 @@ import androidx.work.ForegroundInfo
 import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.extras.OpenRequests
+import dev.musicplayer.music_player.language.AppLanguage
 
 /**
  * The small, silent notification Android requires while a worker runs as a foreground service
@@ -35,11 +36,22 @@ class WorkNotification(private val context: Context, private val notificationId:
     ): Boolean =
         try {
             worker.setForeground(info(open, fill))
+            shown = Shown(open, fill)
             true
         } catch (e: IllegalStateException) {
             lastRefusal = e.message
             false
         }
+
+    private class Shown(val open: String?, val fill: (NotificationCompat.Builder) -> Unit)
+
+    @Volatile
+    private var shown: Shown? = null
+
+    /** Shows the last notification again in each new language of the app. Never returns. */
+    suspend fun followLanguage(worker: CoroutineWorker) = AppLanguage.inThisProcess(context).changes().collect {
+        shown?.let { last -> tryPromote(worker, last.open, last.fill) }
+    }
 
     /** Why Android last refused [tryPromote], for the log. */
     var lastRefusal: String? = null
@@ -81,12 +93,12 @@ class WorkNotification(private val context: Context, private val notificationId:
         val manager = context.getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, context.getString(R.string.analysis_notification_channel), NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(CHANNEL_ID, AppLanguage.inThisProcess(context).text(R.string.analysis_notification_channel), NotificationManager.IMPORTANCE_LOW),
         )
     }
 
     companion object {
-        private const val CHANNEL_ID = "song-analysis"
+        const val CHANNEL_ID = "song-analysis"
 
         /** One number per worker, as they can run at once. Media3's playback notification uses 1001. */
         const val LIBRARY_ID = 2001

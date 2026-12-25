@@ -9,6 +9,7 @@ import androidx.work.CoroutineWorker
 import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.analysis.job.NotificationWords
 import dev.musicplayer.music_player.analysis.job.WorkNotification
+import dev.musicplayer.music_player.language.AppLanguage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 
@@ -21,12 +22,16 @@ data class SongFileNotificationLook(val title: NotificationWords, val percent: I
  */
 class SongFileNotification(private val context: Context) {
     private val notification = WorkNotification(context, WorkNotification.SONG_FILE_ID)
+    private val words = AppLanguage.inThisProcess(context)
 
     /** Shows [look], or updates it. Android refuses this while the app is in the background. */
     suspend fun tryPromote(worker: CoroutineWorker, look: SongFileNotificationLook): Boolean =
         notification.tryPromote(worker) { builder ->
-            fill(builder, look.title.resolve(context), look.percent, context.getString(R.string.song_file_notification_cancel), cancelIntent(context))
+            fill(builder, look.title.resolve(words), look.percent, words.text(R.string.song_file_notification_cancel), cancelIntent(context))
         }
+
+    /** See [WorkNotification.followLanguage]. */
+    suspend fun followLanguage(worker: CoroutineWorker) = notification.followLanguage(worker)
 
     /** Why Android last refused [tryPromote], for the log. */
     val lastRefusal: String? get() = notification.lastRefusal

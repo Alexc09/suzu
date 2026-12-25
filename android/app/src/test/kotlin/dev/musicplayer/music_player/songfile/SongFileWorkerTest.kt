@@ -10,7 +10,6 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.google.common.util.concurrent.Futures
-import dev.musicplayer.music_player.analysis.job.WordlessContext
 import dev.musicplayer.music_player.analysis.job.WorkNotification
 import dev.musicplayer.music_player.songfile.SongFileJobsKit.Companion.saved
 import java.util.concurrent.CountDownLatch
@@ -42,7 +41,7 @@ class SongFileWorkerTest {
         )
         .setWorkerFactory(object : WorkerFactory() {
             override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
-                SongFileWorker(WordlessContext(appContext), workerParameters, kit.jobs)
+                SongFileWorker(appContext, workerParameters, kit.jobs)
         })
         .build()
 

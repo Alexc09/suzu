@@ -7400,6 +7400,43 @@ class TimeToActHostApi {
   }
 }
 
+class AppLanguageHostApi {
+  /// Constructor for [AppLanguageHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  AppLanguageHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  /// [languageTag]: the one picked in Settings › App language ("de"); null follows the phone.
+  /// Kotlin keeps it for when Flutter does not run.
+  Future<void> setAppLanguage(String? languageTag) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AppLanguageHostApi.setAppLanguage$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[languageTag]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+}
+
 class ChordHostApi {
   /// Constructor for [ChordHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default

@@ -39,6 +39,7 @@ import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.QueueReplacements
 import dev.musicplayer.music_player.extras.ResourceSessionButtonWords
 import dev.musicplayer.music_player.extras.SessionButtons
+import dev.musicplayer.music_player.language.AppLanguage
 import dev.musicplayer.music_player.openfile.OpenedFiles
 import dev.musicplayer.music_player.widget.PlayerSnapshot
 import dev.musicplayer.music_player.widget.PlayerWidgetUpdater
@@ -63,6 +64,9 @@ import dev.musicplayer.music_player.sound.FalseFloatException
 import dev.musicplayer.music_player.sound.SoundRenderersFactory
 import java.io.IOException
 import java.util.concurrent.Executors
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Owns the queue and the player. Media3 runs it as a foreground service of type mediaPlayback
@@ -111,6 +115,7 @@ class PlaybackService : MediaLibraryService() {
     private var playerParameters = PlaybackParameters.DEFAULT
     private var widgetUpdater: PlayerWidgetUpdater? = null
     private var sessionButtonWords: ResourceSessionButtonWords? = null
+    private val scope = MainScope()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val widgetProgressTick = Runnable { pushToWidgets() }
     private val extrasPlayerListener = object : Player.Listener {
@@ -257,7 +262,7 @@ class PlaybackService : MediaLibraryService() {
             carLibrarySession().also { carLibrary = it },
             openedFileUriOf = openedFiles::uriOf,
             hiddenTitleOf = { songId ->
-                if (openedFiles.hidesDetailsOf(songId)) getString(R.string.opened_file_hidden_title) else null
+                if (openedFiles.hidesDetailsOf(songId)) AppLanguage.inThisProcess(this).text(R.string.opened_file_hidden_title) else null
             },
             onCarQueue = { openedFiles.onQueueStarts(emptyList(), openedFileId = null) },
             resumeQueue = resumeQueue,
@@ -273,6 +278,16 @@ class PlaybackService : MediaLibraryService() {
             .build()
         startNowPlayingExtras(player)
         cardOfEndedApp?.let(::correctCard)
+        val languages = AppLanguage.inThisProcess(this).changes()
+        scope.launch { languages.collect { onLanguageChanged() } }
+    }
+
+    /** The app shows another language: the buttons, the notification and the car's lists too. */
+    @OptIn(UnstableApi::class) // triggerNotificationUpdate
+    private fun onLanguageChanged() {
+        refreshSessionButtons()
+        triggerNotificationUpdate()
+        session?.let { carLibrary?.reloadChangedLists(it) }
     }
 
     /** Play found no queue, because Android ended the app since: the saved one goes on. */
@@ -284,7 +299,7 @@ class PlaybackService : MediaLibraryService() {
             savedQueue,
             library = CarLibraryStore.inThisProcess(this)::current,
             songsOnPhone = { SongsOnPhone.read(contentResolver) },
-            itemOf = { LibrarySongItem.of(this, it) },
+            itemOf = { LibrarySongItem.of(AppLanguage.inThisProcess(this), it) },
             mainThread = ContextCompat.getMainExecutor(this),
         )
         return {
@@ -331,7 +346,8 @@ class PlaybackService : MediaLibraryService() {
     @OptIn(UnstableApi::class) // DefaultMediaNotificationProvider.setSmallIcon
     private fun useBellNotificationIcon() {
         setMediaNotificationProvider(
-            DefaultMediaNotificationProvider.Builder(this).setNotificationIdProvider { notificationId }.build()
+            DefaultMediaNotificationProvider.Builder(AppLanguage.inThisProcess(this).contextFor(this))
+                .setNotificationIdProvider { notificationId }.build()
                 .apply { setSmallIcon(R.drawable.ic_notification) },
         )
     }
@@ -354,7 +370,7 @@ class PlaybackService : MediaLibraryService() {
     private fun startNowPlayingExtras(player: Player) {
         val widgets = PlayerWidgetUpdater.inThisProcess(this)
         widgetUpdater = widgets
-        sessionButtonWords = ResourceSessionButtonWords(this)
+        sessionButtonWords = ResourceSessionButtonWords(AppLanguage.inThisProcess(this))
         player.addListener(extrasPlayerListener)
         NowPlayingExtras.inThisProcess.addListener(extrasChanged)
         refreshSessionButtons()
@@ -462,7 +478,7 @@ class PlaybackService : MediaLibraryService() {
                 val player = session?.player ?: return@execute
                 WidgetShuffleAll.start(songs, replaceQueue = { shuffled ->
                     OpenedFiles.inThisProcess(this).onQueueStarts(emptyList(), openedFileId = null)
-                    player.setMediaItems(shuffled.map { LibrarySongItem.of(this, it) }, 0, 0L)
+                    player.setMediaItems(shuffled.map { LibrarySongItem.of(AppLanguage.inThisProcess(this), it) }, 0, 0L)
                     player.prepare()
                     player.play()
                 })
@@ -567,7 +583,7 @@ class PlaybackService : MediaLibraryService() {
         val artworkAuthority = CarArtwork.authority(this)
         return CarLibrarySession(
             store = store,
-            words = ResourceCarWords(this),
+            words = ResourceCarWords(AppLanguage.inThisProcess(this)),
             waitingPlays = { inbox.waiting(WAITING_PLAYS_FOR_RECENT) },
             artworkUriOf = { mediaStoreId -> CarArtwork.uriOf(artworkAuthority, mediaStoreId) },
             songsOnPhone = { SongsOnPhone.read(contentResolver) },
@@ -593,6 +609,7 @@ class PlaybackService : MediaLibraryService() {
         session
 
     override fun onDestroy() {
+        scope.cancel()
         foregroundPromise.onDestroy()
         watchdog?.stop()
         watchdog = null

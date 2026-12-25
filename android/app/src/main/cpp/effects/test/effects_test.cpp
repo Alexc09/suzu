@@ -8,6 +8,7 @@
 #include <random>
 #include <string>
 #include <thread>
+#include "every_effect.h"
 #include "made_up_song.h"
 #include "reference_cases.h"
 
@@ -668,10 +669,52 @@ static void NoCallHangsWithRandomChanges() {
 #include "new_effects_checks.h"
 #include "ready_made_checks.h"
 
+// An effect left out of one of the engine's lists would not switch on, not be heard, or keep the sound of the old place.
+static void EveryEffectIsInEveryList() {
+    const Sound song = MadeUpSong(48000);
+    for (const auto& [name, on] : EachEffectAndAll(1)) {
+        Check(on.IsAnyOn(), name + " alone does not count as on");
+        const Sound played = Render(on, song, 48000);
+        // The loudness correction alone would only turn the song up or down.
+        double together = 0, songPower = 0;
+        for (size_t i = 0; i < song.size(); i++) { together += double(played[i]) * song[i]; songPower += double(song[i]) * song[i]; }
+        Sound rest = played;
+        for (size_t i = 0; i < song.size(); i++) rest[i] -= float(together / songPower) * song[i];
+        Check(Db(Rms(rest) / Rms(song)) > -40, name + " is not heard");
+
+        EffectsEngine engine;
+        engine.SetTargets(on);
+        engine.Start(48000, true);
+        Sound before = PinkNoise(48000, 1, -14, false), after = song, silence(48000 * 2, 0.f);
+        engine.Process(before.data(), int(before.size()) / 2, 2);
+        engine.Start(48000, true);
+        engine.Process(silence.data(), int(silence.size()) / 2, 2);
+        Check(Rms(silence) == 0, name + " keeps sound of the old place after a seek");
+        engine.Process(before.data(), int(before.size()) / 2, 2);
+        engine.Start(48000, true);
+        engine.Process(after.data(), int(after.size()) / 2, 2);
+        // The slow sweeps of the chorus and the flanger keep their direction, those in the reverb their place.
+        const bool isSweepKept = on.chorus > 0 || on.flanger > 0 || on.reverb > 0;
+        Check(isSweepKept || after == played, name + " does not start anew after a seek");
+    }
+    EffectTargets none;
+    for (size_t i = 0; i < EveryAmountOf(none).size(); i++) {
+        const auto with = [&](float amount) { EffectTargets t; *EveryAmountOf(t)[i].second = amount; return Render(t, song, 48000); };
+        const std::string name = EveryAmountOf(none)[i].first;
+        Check(with(NAN) == song, name + ": an amount that is no number changes the sound");
+        Check(with(5) == with(1), name + ": an amount over 1 is not taken as 1");
+    }
+}
+
 // `effects_test added` runs only the checks of the four added effects.
 int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "added") {
         TheAddedEffectsWork();
+        printf(failures == 0 ? "All checks passed\n" : "%d checks failed\n", failures);
+        return failures == 0 ? 0 : 1;
+    }
+    if (argc > 1 && std::string(argv[1]) == "lists") {
+        EveryEffectIsInEveryList();
         printf(failures == 0 ? "All checks passed\n" : "%d checks failed\n", failures);
         return failures == 0 ? 0 : 1;
     }
@@ -685,6 +728,7 @@ int main(int argc, char** argv) {
     OtherRatesSoundTheSame();
     BufferSizesDoNotMatter();
     OffAndManyChannelsAreUntouched();
+    EveryEffectIsInEveryList();
     ChangesDoNotClick();
     SwitchedOffEndsExactlyAsTheOriginal();
     ASeekDropsTheEchoesAndTheNextSongKeepsThem();

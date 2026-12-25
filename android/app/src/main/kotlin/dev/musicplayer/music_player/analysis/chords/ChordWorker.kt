@@ -44,12 +44,13 @@ class ChordWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
      * status changes for each percent, and a StateFlow keeps only the newest while this waits. One notification for
      * all songs and models, so Fast then Detailed only changes its words.
      */
-    private suspend fun notify(jobs: ChordJobs) {
+    private suspend fun notify(jobs: ChordJobs): Unit = coroutineScope {
         val notification = ChordNotification(applicationContext)
+        launch { notification.followLanguage(this@ChordWorker) }
         var wasPromoted: Boolean? = null
         jobs.status.collect { status ->
             val look = ChordNotification.lookOf(status) ?: return@collect
-            val isPromoted = notification.tryPromote(this, look)
+            val isPromoted = notification.tryPromote(this@ChordWorker, look)
             if (isPromoted != wasPromoted) {
                 Log.i(TAG, if (isPromoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
                 wasPromoted = isPromoted

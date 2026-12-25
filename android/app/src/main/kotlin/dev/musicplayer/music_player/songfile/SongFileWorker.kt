@@ -34,10 +34,11 @@ class SongFileWorker(context: Context, params: WorkerParameters, private val job
         Result.success()
     }
 
-    private suspend fun notify(notification: SongFileNotification) {
+    private suspend fun notify(notification: SongFileNotification): Unit = coroutineScope {
+        launch { notification.followLanguage(this@SongFileWorker) }
         var wasPromoted: Boolean? = null
         SongFileNotification.showEach(jobs.state) { look ->
-            val isPromoted = notification.tryPromote(this, look)
+            val isPromoted = notification.tryPromote(this@SongFileWorker, look)
             if (isPromoted != wasPromoted) {
                 Log.i(TAG, if (isPromoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
                 wasPromoted = isPromoted

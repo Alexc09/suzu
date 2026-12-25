@@ -16,11 +16,13 @@ import '../../core/widgets/sheet_message.dart';
 import '../../data/analysis/analysis_running.dart' show failedAnalysisProvider;
 import '../../data/database/enums.dart';
 import '../../data/logic/long_mix.dart' show LongFileState;
-import '../../data/repositories/favourites_repository.dart' show maxStars, minStars;
 import '../../platform/models.dart' show LevelledSong, LoudnessOrigin;
 import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
+import 'song_info_card.dart';
+import 'song_info_energy.dart';
 import 'song_info_parts.dart';
+import 'song_info_rating.dart';
 import 'song_info_seams.dart';
 import 'song_instrument_rows.dart';
 import 'song_loudness.dart';
@@ -156,7 +158,7 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
           children: [
             // Design `.info`: 4 above each card, after the head's 12.
             const SizedBox(height: AppSpacing.xs),
-            _RatingBlock(songId: songId),
+            SongInfoRating(songId: songId),
             if (isAiOn) ...[
               const SizedBox(height: AppSpacing.md),
               if (tags == null)
@@ -191,7 +193,7 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
                     ),
                     _moodRow(l10n, tags),
                     ?_instrumentsRow(tags),
-                    _EnergyRow(tags: tags),
+                    SongInfoEnergy(tags: tags),
                   ],
                   footer: _addInstrument(tags),
                 ),
@@ -368,78 +370,6 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
   };
 }
 
-/// Stars are 30 (spec §2 "Star rating").
-const double _starIconSize = 30;
-
-class _RatingBlock extends ConsumerWidget {
-  const _RatingBlock({required this.songId});
-
-  final int songId;
-
-  /// The stars are pulled 12 towards the start, so the first star's glyph
-  /// lines up with the label (design `.stars` margin 2 0 0 −12).
-  static const double _starsPull = 12;
-  static const double _starsTopGap = 2;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    final rating = ref.watch(songRatingProvider(songId)).value;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-    return _Block(
-      child: Padding(
-        padding: songInfoRowPadding,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(AppIcons.starRate, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
-            const SizedBox(width: songInfoRowIconGap),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.nowPlayingRatingLabel, style: songInfoLabelStyle(context)),
-                  const SizedBox(height: _starsTopGap),
-                  Transform.translate(
-                    offset: Offset(isRtl ? _starsPull : -_starsPull, 0),
-                    child: Wrap(
-                      children: [
-                        for (var stars = minStars; stars <= maxStars; stars++)
-                          IconButton(
-                            onPressed: () {
-                              // It would clear the stars that the first tap set.
-                              DoubleTapGuard.ignoreSecondTap(context);
-                              ref.read(songRatingProvider(songId).notifier).tapStar(stars);
-                            },
-                            tooltip: l10n.nowPlayingRateStars(stars),
-                            isSelected: rating != null && stars <= rating,
-                            icon: Icon(
-                              AppIcons.star,
-                              size: _starIconSize,
-                              fill: rating != null && stars <= rating ? 1 : 0,
-                              color: rating != null && stars <= rating
-                                  ? colors.primary
-                                  : colors.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    rating == null ? l10n.nowPlayingRatingNote : l10n.nowPlayingRatingNoteRated,
-                    style: songInfoLabelStyle(context),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Rows inside a `surface` card, with a full-width line between rows
 /// (spec §2 "Info block", design `.info` / `.irow + .irow`). [footer] ends
 /// the card with no line above it.
@@ -450,7 +380,7 @@ class _InfoBlock extends StatelessWidget {
   final Widget? footer;
 
   @override
-  Widget build(BuildContext context) => _Block(
+  Widget build(BuildContext context) => SongInfoCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -462,108 +392,4 @@ class _InfoBlock extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _Block extends StatelessWidget {
-  const _Block({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(color: context.colors.surface, borderRadius: AppRadii.cardRadius),
-    child: child,
-  );
-}
-
-/// Spec §2 "Energy scale": a gradient track with a ringed dot, ends "Calm" and "Energetic".
-class _EnergyRow extends StatelessWidget {
-  const _EnergyRow({required this.tags});
-
-  final SongTags tags;
-
-  static const double _trackHeight = 8;
-  static const double _dotSize = 18;
-  static const double _minPosition = 0.03;
-  static const double _maxPosition = 0.97;
-
-  /// Track → "Calm / Energetic" (design `.energy-ends` margin-top 6).
-  static const double _endsGap = 6;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
-    final position = tags.energyPosition.clamp(_minPosition, _maxPosition);
-    return Semantics(
-      label: l10n.nowPlayingEnergyLabel,
-      value: tags.energyValue(l10n),
-      excludeSemantics: true,
-      child: Padding(
-        padding: songInfoRowPadding,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(AppIcons.bolt, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
-            const SizedBox(width: songInfoRowIconGap),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.nowPlayingEnergyLabel, style: songInfoLabelStyle(context)),
-                  const SizedBox(height: AppSpacing.sm),
-                  SizedBox(
-                    height: _dotSize,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) => Stack(
-                        alignment: Alignment.centerLeft,
-                        children: [
-                          Container(
-                            height: _trackHeight,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(_trackHeight),
-                              gradient: LinearGradient(
-                                colors: [colors.secondaryContainer, colors.primary],
-                              ),
-                            ),
-                          ),
-                          PositionedDirectional(
-                            start: constraints.maxWidth * position - _dotSize / 2,
-                            child: Container(
-                              width: _dotSize,
-                              height: _dotSize,
-                              decoration: BoxDecoration(
-                                color: colors.surface,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: colors.primary, width: 4),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: _endsGap),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        l10n.nowPlayingEnergyCalm,
-                        style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                      Text(
-                        l10n.nowPlayingEnergyEnergetic,
-                        style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

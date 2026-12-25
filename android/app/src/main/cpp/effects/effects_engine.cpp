@@ -125,9 +125,7 @@ void EffectsEngine::Start(int rate, bool isFresh) {
     ApplyTargets();
     for (auto& slot : rooms_) if (slot.Held()) Stage::Restart(slot.Held()->reverb);
     if (SmallEffects* small = small_.Held()) {
-        Stage::Restart(small->vocals); Stage::Restart(small->width); Stage::Restart(small->lofi);
-        Stage::Restart(small->chorus); Stage::Restart(small->flanger); Stage::Restart(small->delay);
-        Stage::Restart(small->compressor); Stage::Restart(small->eightD); Stage::Restart(small->filter); Stage::Restart(small->phaser);
+        small->ForEach([](auto& effect) { Stage::Restart(effect); });
         small->output.JumpToTarget();
     }
 }
@@ -221,9 +219,8 @@ bool EffectsEngine::Process(float* sound, int frames, int channels) {
 
 bool EffectsEngine::ProcessBlock(Block x, int count) {
     SmallEffects& small = *small_.Held();
-    bool isBusy = !small.output.IsAt(1) || !small.vocals.IsOff() || !small.width.IsOff() || !small.lofi.IsOff() ||
-                  !small.chorus.IsOff() || !small.flanger.IsOff() || !small.delay.IsOff() || !small.compressor.IsOff() ||
-                  !small.eightD.IsOff() || !small.filter.IsOff() || !small.phaser.IsOff();
+    bool isBusy = !small.output.IsAt(1);
+    small.ForEach([&](auto& effect) { isBusy |= !effect.IsOff(); });
     for (auto& slot : rooms_) isBusy |= slot.Held() && !slot.Held()->reverb.IsOff();
     if (!isBusy) return false;
 

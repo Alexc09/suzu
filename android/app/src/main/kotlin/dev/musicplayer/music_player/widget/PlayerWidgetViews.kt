@@ -18,6 +18,8 @@ import androidx.annotation.LayoutRes
 import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.extras.ExtrasColours
 import dev.musicplayer.music_player.extras.ExtrasThemeMode
+import dev.musicplayer.music_player.language.AppLanguage
+import dev.musicplayer.music_player.language.AppWords
 
 /** The two widget sizes (design tonal-android-extras.html › ax-widgets). */
 enum class PlayerWidgetSize(@param:LayoutRes val layout: Int, val coverDp: Int, val coverRadiusDp: Int) {
@@ -45,17 +47,20 @@ interface PlayerWidgetWords {
     val shuffleAll: String
     val addToFavourites: String
     val removeFromFavourites: String
+    val previous: String
+    val next: String
     fun songCount(count: Int): String
 }
 
-class ResourcePlayerWidgetWords(context: Context) : PlayerWidgetWords {
-    private val resources = context.applicationContext.resources
-    override val play: String get() = resources.getString(R.string.widget_play)
-    override val pause: String get() = resources.getString(R.string.widget_pause)
-    override val shuffleAll: String get() = resources.getString(R.string.widget_shuffle_all)
-    override val addToFavourites: String get() = resources.getString(R.string.extras_add_to_favourites)
-    override val removeFromFavourites: String get() = resources.getString(R.string.extras_remove_from_favourites)
-    override fun songCount(count: Int): String = resources.getQuantityString(R.plurals.widget_song_count, count, count)
+class ResourcePlayerWidgetWords(private val words: AppWords) : PlayerWidgetWords {
+    override val play: String get() = words.text(R.string.widget_play)
+    override val pause: String get() = words.text(R.string.widget_pause)
+    override val shuffleAll: String get() = words.text(R.string.widget_shuffle_all)
+    override val addToFavourites: String get() = words.text(R.string.extras_add_to_favourites)
+    override val removeFromFavourites: String get() = words.text(R.string.extras_remove_from_favourites)
+    override val previous: String get() = words.text(R.string.widget_previous)
+    override val next: String get() = words.text(R.string.widget_next)
+    override fun songCount(count: Int): String = words.plural(R.plurals.widget_song_count, count, count)
 }
 
 /** Where a tap on part of a widget goes. */
@@ -150,7 +155,7 @@ data class WidgetColours(val day: ExtrasColours, val night: ExtrasColours) {
 class PlayerWidgetViews(
     private val context: Context,
     private val taps: PlayerWidgetTaps,
-    private val words: PlayerWidgetWords = ResourcePlayerWidgetWords(context),
+    private val words: PlayerWidgetWords = ResourcePlayerWidgetWords(AppLanguage.inThisProcess(context)),
 ) {
     fun build(
         size: PlayerWidgetSize,
@@ -173,6 +178,8 @@ class PlayerWidgetViews(
         views.setOnClickPendingIntent(R.id.widget_play, intentOf(content.playTap))
         views.setOnClickPendingIntent(R.id.widget_open, intentOf(content.openTap))
         views.setViewVisibility(R.id.widget_next, visibleIf(content.showsNext))
+        // The home screen reads the layout's own words in the phone's language.
+        views.setContentDescription(R.id.widget_next, words.next)
         if (content.showsNext) views.setOnClickPendingIntent(R.id.widget_next, intentOf(WidgetTap.Next))
         if (size == PlayerWidgetSize.LARGE) {
             views.setOnClickPendingIntent(R.id.widget_open_text, intentOf(content.openTap))
@@ -182,6 +189,7 @@ class PlayerWidgetViews(
             views.setViewVisibility(R.id.widget_next, visibleIf(content.showsNext))
             if (content.showsSongControls) {
                 views.setProgressBar(R.id.widget_progress, PlayerWidgetState.PROGRESS_MAX, content.progress, false)
+                views.setContentDescription(R.id.widget_previous, words.previous)
                 views.setImageViewResource(R.id.widget_like, content.likeIcon)
                 views.setContentDescription(R.id.widget_like, content.likeLabel)
                 views.setOnClickPendingIntent(R.id.widget_like, intentOf(content.likeTap))

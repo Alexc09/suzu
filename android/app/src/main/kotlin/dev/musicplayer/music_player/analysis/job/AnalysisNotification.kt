@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import dev.musicplayer.music_player.R
+import dev.musicplayer.music_player.language.AppLanguage
 
 /** What the library analysis' [WorkNotification] shows. */
-class AnalysisNotification(private val context: Context) {
+class AnalysisNotification(context: Context) {
     private val notification = WorkNotification(context, WorkNotification.LIBRARY_ID)
+    private val words = AppLanguage.inThisProcess(context)
 
     /**
      * Asks WorkManager to run the worker as a foreground service, showing [state]'s progress
@@ -16,16 +18,21 @@ class AnalysisNotification(private val context: Context) {
      * plugged in later). The worker asks again before each song, so the notification shows up once
      * the user opens the app. Returns whether it worked.
      */
-    suspend fun tryPromote(worker: CoroutineWorker, state: AnalysisJobState, musicLeftMs: () -> Long?): Boolean =
-        notification.tryPromote(worker) { builder -> fill(builder, contentOf(state, musicLeftMs)) }
+    suspend fun tryPromote(worker: CoroutineWorker, state: AnalysisJobState, musicLeftMs: () -> Long?): Boolean {
+        val content = contentOf(state, musicLeftMs)
+        return notification.tryPromote(worker) { builder -> fill(builder, content) }
+    }
+
+    /** See [WorkNotification.followLanguage]. */
+    suspend fun followLanguage(worker: CoroutineWorker) = notification.followLanguage(worker)
 
     /** Why Android last refused [tryPromote], for the log. */
     val lastRefusal: String? get() = notification.lastRefusal
 
     private fun fill(builder: NotificationCompat.Builder, content: Content) {
-        builder.setContentTitle(content.title.resolve(context))
+        builder.setContentTitle(content.title.resolve(words))
         if (content.text != null) {
-            val text = content.text.resolve(context)
+            val text = content.text.resolve(words)
             // Opened, Android then shows the whole text, also with large text.
             builder.setContentText(text).setProgress(content.barMax, content.barDone, false)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
