@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/l10n/app_localizations.dart';
+import '../core/widgets/save_or_tell.dart';
 import '../data/chords/chords_settings.dart';
 import '../data/playback/speed_pitch_controller.dart';
 import '../data/sound/effects_controller.dart';
@@ -106,7 +107,11 @@ class AppGate extends ConsumerWidget {
   ) async {
     // A second tap on Done while the first one is still at work.
     if (ref.read(appSettingsProvider).isOnboardingFinished) return;
-    await ref.read(appSettingsProvider.notifier).finishOnboarding(_analysisStart(choice));
+    // When it can't be saved, the setup is over all the same, and comes again at the next start.
+    await saveOrTell(context, () async {
+      await ref.read(appSettingsProvider.notifier).finishOnboarding(_analysisStart(choice));
+      return true;
+    });
     if (context.mounted) {
       unawaited(Navigator.of(context).push(FeatureTourPage.route(context)));
     }

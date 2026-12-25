@@ -11,7 +11,6 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/data/settings/music_places_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
-import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/library_scan/library_scan_view_model.dart';
 import 'package:music_player/features/library_scan/music_folder_choices.dart';
 import 'package:music_player/features/library_scan/music_folder_picker_state.dart';
@@ -29,6 +28,7 @@ import 'package:music_player/platform/providers.dart';
 
 import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
+import '../../data/settings/full_settings_store.dart';
 import '../../data/test_kit.dart';
 import 'scan_test_kit.dart';
 
@@ -45,13 +45,13 @@ final _songs = [
 void main() {
   late AppDatabase db;
   late FakeLibraryService library;
-  late InMemorySettingsStore settings;
+  late FullSettingsStore settings;
 
   setUpAll(loadAppFonts);
   setUp(() {
     db = inMemoryDatabase();
     library = FakeLibraryService(songs: _songs, isPermissionGranted: true);
-    settings = InMemorySettingsStore();
+    settings = FullSettingsStore();
   });
   tearDown(() => db.close());
 
@@ -377,6 +377,56 @@ void main() {
       expect(await tester.runAsync(libraryTitles), contains('Made-up song 4'));
     });
 
+    Future<void> addPodcasts(WidgetTester tester) async {
+      await openPage(tester);
+      library.pickedPlaces.add('Podcasts/');
+      await tester.tap(find.text('Add a folder'));
+      await settle(tester);
+      expect(await tester.runAsync(libraryTitles), contains('Made-up song 4'));
+    }
+
+    testWidgets('Undo of × on a full phone says so, and Try again brings the folder back', (
+      tester,
+    ) async {
+      await addPodcasts(tester);
+      await pumpMessage(tester);
+      await tester.tap(find.byTooltip('Stop looking in Podcasts'));
+      await settle(tester);
+      expect(await tester.runAsync(libraryTitles), isNot(contains('Made-up song 4')));
+      settings.isFull = true;
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      await pumpMessage(tester);
+      expect(find.text('Couldn’t undo.'), findsOneWidget);
+      settings.isFull = false;
+      await tester.tap(find.text('Try again'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Couldn’t undo.'), findsNothing);
+      expect(find.text('Podcasts'), findsOneWidget);
+      expect(await tester.runAsync(libraryTitles), contains('Made-up song 4'));
+    });
+
+    testWidgets('× on a full phone says so, and the folder stays, also after a later save', (
+      tester,
+    ) async {
+      await addPodcasts(tester);
+      await pumpMessage(tester);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      settings.isFull = true;
+      await tester.tap(find.byTooltip('Stop looking in Podcasts'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Couldn’t save. Nothing was changed.'), findsOneWidget);
+      expect(find.text('Podcasts'), findsOneWidget);
+      settings.isFull = false;
+      // Any other setting is saved later.
+      final container = ProviderScope.containerOf(tester.element(find.byType(MusicFoldersPage)));
+      await tester.runAsync(() => container.read(keyValueSettingsProvider).write('other', 1));
+      expect(settings.saved[MusicPlacesStore.addedKey], ['Podcasts/']);
+    });
+
     testWidgets('a double tap on × takes out one place', (tester) async {
       await openPage(tester);
       await doubleTap(tester, find.byTooltip('Stop looking in Music'));
@@ -582,14 +632,6 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(find.byType(MusicFoldersPage), findsNothing);
-    }
-
-    Future<void> addPodcasts(WidgetTester tester) async {
-      await openPage(tester);
-      library.pickedPlaces.add('Podcasts/');
-      await tester.tap(find.text('Add a folder'));
-      await settle(tester);
-      expect(await tester.runAsync(libraryTitles), contains('Made-up song 4'));
     }
 
     testWidgets('Undo of "Now also looking in" works after the page has closed', (tester) async {

@@ -19,18 +19,39 @@ typedef MessageAction = ({String label, VoidCallback onPressed});
 /// Takes something back. While the change is written it returns a future, so that a failure can be told.
 typedef UndoAction = FutureOr<void> Function();
 
+/// Where a message goes that comes after a wait: the row, the sheet or the page that it is about can be
+/// gone by then.
+abstract interface class MessagePlace {
+  /// Null: nobody is there any more to read it.
+  AppLocalizations? get l10n;
+
+  void show({required String message, UndoAction? onUndo, MessageAction? action});
+}
+
+class PageMessagePlace implements MessagePlace {
+  const PageMessagePlace(this._messenger);
+
+  final ScaffoldMessengerState _messenger;
+
+  @override
+  AppLocalizations? get l10n => _messenger.mounted ? AppLocalizations.of(_messenger.context) : null;
+
+  @override
+  void show({required String message, UndoAction? onUndo, MessageAction? action}) =>
+      showAppSnackBarOn(_messenger, message: message, onUndo: onUndo, action: action);
+}
+
 /// Runs [onUndo]. When it fails, a message says so, with "Try again": what was taken away would be lost.
-Future<void> undoOrTell(ScaffoldMessengerState messenger, UndoAction onUndo) async {
+Future<void> undoOrTell(MessagePlace place, UndoAction onUndo) async {
   try {
     await onUndo();
   } on Exception catch (error) {
     debugPrint('Could not undo: $error');
-    if (!messenger.mounted) return;
-    final l10n = AppLocalizations.of(messenger.context);
-    showAppSnackBarOn(
-      messenger,
+    final l10n = place.l10n;
+    if (l10n == null) return;
+    place.show(
       message: l10n.undoFailed,
-      action: (label: l10n.undoTryAgain, onPressed: () => unawaited(undoOrTell(messenger, onUndo))),
+      action: (label: l10n.undoTryAgain, onPressed: () => unawaited(undoOrTell(place, onUndo))),
     );
   }
 }
@@ -111,7 +132,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _showUndoMessage(
               if (isUndone) return;
               isUndone = true;
               close(SnackBarClosedReason.action);
-              unawaited(undoOrTell(messenger, onUndo));
+              unawaited(undoOrTell(PageMessagePlace(messenger), onUndo));
             },
           ),
         ),

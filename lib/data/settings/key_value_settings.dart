@@ -7,16 +7,23 @@ const Set<String> retiredSettingsKeys = {'nowPlaying.style', 'colourSource'};
 
 /// Typed keys on top of one [SettingsStore]. The store is read once, on the
 /// first use; every change writes the whole map, one write at a time, and
-/// keeps keys it does not know (so several stores can share one file).
+/// keeps keys it does not know (so several stores can share one file). A change
+/// whose write fails is taken back, so that no later write saves it after all.
 class KeyValueSettings {
   KeyValueSettings(this._store);
 
   final SettingsStore _store;
   Future<Map<String, Object?>>? _values;
+
+  /// What the last write that worked saved, or what was read.
+  Map<String, Object?> _saved = const {};
   Future<void> _lastWrite = Future.value();
 
-  Future<Map<String, Object?>> _loaded() =>
-      _values ??= _store.read().then(_withoutRetired);
+  Future<Map<String, Object?>> _loaded() => _values ??= _store.read().then((read) {
+    final values = _withoutRetired(read);
+    _saved = {...values};
+    return values;
+  });
 
   static Map<String, Object?> _withoutRetired(Map<String, Object?> values) => {
     for (final MapEntry(:key, :value) in values.entries)
@@ -48,16 +55,26 @@ class KeyValueSettings {
     for (final MapEntry(:key, :value) in entries.entries) {
       value == null ? values.remove(key) : values[key] = value;
     }
-    final snapshot = {...values};
     final previous = _lastWrite;
     final write = () async {
       try {
         await previous;
       } on Object {
-        // That write's own caller got its error; this newer snapshot still
-        // has to be saved.
+        // That write's own caller got its error; this change still has to be
+        // saved.
       }
-      await _store.write(snapshot);
+      final snapshot = {...values};
+      try {
+        await _store.write(snapshot);
+        _saved = snapshot;
+      } on Object {
+        for (final MapEntry(:key, :value) in entries.entries) {
+          // A newer change of the same key has its own write.
+          if (!identical(values[key], value)) continue;
+          _saved.containsKey(key) ? values[key] = _saved[key] : values.remove(key);
+        }
+        rethrow;
+      }
     }();
     _lastWrite = write;
     return write;
@@ -66,5 +83,9 @@ class KeyValueSettings {
 
 /// The strings in [value] when it is a list; anything else (a damaged or
 /// old file) reads as empty. Non-string items are skipped.
-List<String> stringListOf(Object? value) =>
-    value is List ? [for (final item in value) if (item is String) item] : [];
+List<String> stringListOf(Object? value) => value is List
+    ? [
+        for (final item in value)
+          if (item is String) item,
+      ]
+    : [];

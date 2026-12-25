@@ -5,8 +5,8 @@ import 'effects_controller.dart';
 
 export 'own_sound.dart';
 
-/// Takes back what it came with.
-typedef UndoChange = void Function();
+/// Takes back what it came with. Fails when that could not be written; it can then run once more.
+typedef UndoChange = Future<void> Function();
 
 /// Save, rename and delete for "Your sounds". Each gives its Undo, which still works after the sheet
 /// is closed.
@@ -38,15 +38,21 @@ class OwnSoundActions {
   /// Saving changed nothing in the ear, so what was set after it stays set.
   UndoChange _undoOfSave(EffectsSnapshot before, OwnSounds Function() soundsBefore) {
     final saved = _effects.snapshot;
-    return () => _effects.snapshot == saved
-        ? _effects.putBack(before, sounds: soundsBefore())
-        : _effects.changeOwnSounds(soundsBefore());
+    return () {
+      _effects.snapshot == saved
+          ? _effects.putBack(before, sounds: soundsBefore())
+          : _effects.changeOwnSounds(soundsBefore());
+      return _effects.stored;
+    };
   }
 
   UndoChange rename(String id, String name) {
     final oldName = _sounds.byId(id)!.name;
     _rename(id, name);
-    return () => _rename(id, oldName);
+    return () {
+      _rename(id, oldName);
+      return _effects.stored;
+    };
   }
 
   void _rename(String id, String name) {
@@ -65,6 +71,7 @@ class OwnSoundActions {
     return () {
       _effects.changeOwnSounds(_sounds.withAt(place, sound));
       _effects.recognise(id);
+      return _effects.stored;
     };
   }
 

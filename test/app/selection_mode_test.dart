@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -463,6 +465,44 @@ void main() {
     await tester.tap(find.text('Create'));
     await shell.settleAsync(tester);
     expect(find.text('Added to “New playlist”'), findsOneWidget);
+  });
+
+  testWidgets('a slow write of Add to playlist does not end a newer selection', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    await _longPress(tester, 1);
+    await tester.tap(find.descendant(of: _actionBar, matching: find.text('Add to playlist')));
+    await shell.settleAsync(tester);
+    await tester.tap(find.text('Favourites'));
+    await tester.pump();
+    // Something else writes for a while: a scan, a restore, tags that come in.
+    final other = Completer<void>();
+    late Future<void> busy;
+    await tester.runAsync(() async {
+      final begun = Completer<void>();
+      busy = shell.h.db.transaction(() async {
+        await shell.h.db.customSelect('SELECT 1').get();
+        begun.complete();
+        await other.future;
+      });
+      await begun.future;
+    });
+    await tester.tap(find.text('Add to 1 playlist'));
+    await shell.settleAsync(tester);
+    expect(find.text('Add to 1 playlist'), findsNothing, reason: 'the sheet is closed');
+    // The user goes on: ends this selection and ticks other songs.
+    shell.h.container.read(songSelectionProvider.notifier).exit();
+    await tester.pumpAndSettle();
+    await _longPress(tester, 2);
+    await _tap(tester, _row(3));
+    expect(shell.selection.selectedIds, hasLength(2));
+    await tester.runAsync(() async {
+      other.complete();
+      await busy;
+    });
+    await shell.settleAsync(tester);
+    expect(find.text('Added to Favourites'), findsOneWidget);
+    expect(shell.selection.selectedIds, hasLength(2), reason: 'the new ticks');
   });
 
   testWidgets('switching tab leaves', (tester) async {

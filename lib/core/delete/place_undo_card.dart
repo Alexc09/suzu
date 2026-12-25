@@ -103,7 +103,7 @@ void showIconUndoCard(
       undoLabel: undoLabel,
       onUndo: () {
         card.close();
-        unawaited(undoOrTell(messenger, onUndo));
+        unawaited(undoOrTell(PageMessagePlace(messenger), onUndo));
       },
       onTimeout: () => card.close(),
     ),

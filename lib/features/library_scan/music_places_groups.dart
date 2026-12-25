@@ -5,6 +5,7 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_motion.dart';
+import 'package:music_player/core/widgets/save_or_tell.dart';
 import 'package:music_player/core/widgets/settings_group.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/platform/music_folder_rules.dart';
@@ -233,10 +234,16 @@ class _PlaceActions {
       final place = choice.place;
       if (place != null) return addBack(place);
     }
-    _say(await _changes.pick());
+    await _sayOf(_changes.pick);
   }
 
-  Future<void> addBack(String place) async => _say(await _changes.add(place));
+  Future<void> addBack(String place) => _sayOf(() => _changes.add(place));
+
+  Future<void> _sayOf(Future<PlacePick> Function() change) async {
+    if (!_hostContext.mounted) return;
+    final pick = await saveOrTell(_hostContext, change);
+    if (pick != null) _say(pick);
+  }
 
   void _say(PlacePick pick) {
     if (!_hostContext.mounted) return;
@@ -276,8 +283,8 @@ class _PlaceActions {
   /// Stops looking in [place], with the Undo card that fills up (design 2026-12-21).
   Future<void> remove(String place) async {
     DoubleTapGuard.ignoreSecondTap(_hostContext);
-    final undo = await _changes.removeWithUndo(place);
-    if (!_hostContext.mounted) return;
+    final undo = await saveOrTell(_hostContext, () => _changes.removeWithUndo(place));
+    if (undo == null || !_hostContext.mounted) return;
     final l10n = AppLocalizations.of(_hostContext);
     final name = musicPlaceName(l10n, place);
     final message = l10n.musicPlacesStoppedSnack(name);

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +6,6 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
-import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/library_scan/music_folder_picker_step.dart';
 import 'package:music_player/features/library_scan/not_music_folder_hints.dart';
 import 'package:music_player/features/playlists/add_to_playlist_sheet.dart';
@@ -17,20 +14,10 @@ import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 
 import '../core/ui_test_kit.dart';
+import '../data/settings/full_settings_store.dart';
 import '../data/test_kit.dart';
 import '../features/library_scan/scan_test_kit.dart';
 import '../features/playlists/playlist_test_kit.dart';
-
-/// Refuses writes while [isFull], as `settings.json` on a full phone.
-class _FullStore extends InMemorySettingsStore {
-  bool isFull = false;
-
-  @override
-  Future<void> write(Map<String, Object?> settings) async {
-    if (isFull) throw const FileSystemException('writeFrom failed', 'settings.json');
-    await super.write(settings);
-  }
-}
 
 /// A full phone: what the user did must not disappear without a word.
 void main() {
@@ -121,7 +108,7 @@ void main() {
   testWidgets('first setup, Continue: says why it does not go on', (tester) async {
     usePhoneWindow(tester);
     final db = inMemoryDatabase();
-    final settings = _FullStore();
+    final settings = FullSettingsStore();
     var savedCount = 0;
     await tester.pumpWidget(
       ProviderScope(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import '../delete/undo_countdown.dart';
+import '../l10n/app_localizations.dart';
 import 'floating_message.dart';
 import 'undo_snackbar.dart';
 
@@ -20,6 +21,9 @@ class SheetMessage {
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   _ShownMessage? _shown;
 
+  /// Where messages go once the sheet has closed.
+  ScaffoldMessengerState? _page;
+
   void show(
     BuildContext context, {
     required String message,
@@ -27,6 +31,11 @@ class SheetMessage {
     MessageAction? action,
     VoidCallback? onClosed,
   }) {
+    final page = _page;
+    if (page != null) {
+      if (page.mounted) showAppSnackBarOn(page, message: message, onUndo: onUndo, action: action);
+      return;
+    }
     final shown = (message: message, onUndo: onUndo, action: action, undoTime: UndoTime());
     _shown = shown;
     if (_entry == null) {
@@ -56,6 +65,7 @@ class SheetMessage {
   void moveToPage(ScaffoldMessengerState page) {
     final shown = _shown;
     _remove();
+    _page = page;
     if (shown != null && !shown.undoTime.isOver && page.mounted) _showOn(page, shown);
   }
 
@@ -75,7 +85,8 @@ class SheetMessage {
           ? null
           : () {
               _shown = null;
-              return onUndo();
+              // A failure is told here: over the sheet, or on the page once it has closed.
+              return undoOrTell(_SheetMessagePlace(this, messenger.context), onUndo);
             },
       action: action == null ? null : (label: action.label, onPressed: pressed(action.onPressed)),
       undoTime: undoTime,
@@ -88,6 +99,23 @@ class SheetMessage {
     _entry?.dispose();
     _entry = null;
   }
+}
+
+class _SheetMessagePlace implements MessagePlace {
+  const _SheetMessagePlace(this._message, this._context);
+
+  final SheetMessage _message;
+  final BuildContext _context;
+
+  @override
+  AppLocalizations? get l10n {
+    final context = _message._page?.context ?? _context;
+    return context.mounted ? AppLocalizations.of(context) : null;
+  }
+
+  @override
+  void show({required String message, UndoAction? onUndo, MessageAction? action}) =>
+      _message.show(_context, message: message, onUndo: onUndo, action: action);
 }
 
 /// Gives a sheet's content its [SheetMessage], so flows that only get the sheet's context (the
@@ -104,11 +132,15 @@ class SheetMessageScope extends InheritedWidget {
   bool updateShouldNotify(SheetMessageScope oldWidget) => message != oldWidget.message;
 }
 
-/// Where a message of [context] goes, for one that comes after a wait: the row or button of [context]
-/// can be gone by then.
-BuildContext messageHostOf(BuildContext context) =>
-    context.getElementForInheritedWidgetOfExactType<SheetMessageScope>() ??
-    Navigator.of(context).context;
+/// Where a message of [context] goes: over its sheet, on the page once that has closed, and on the page
+/// below when [context]'s own page is gone.
+MessagePlace messagePlaceOf(BuildContext context) {
+  final scope = context.getElementForInheritedWidgetOfExactType<SheetMessageScope>();
+  final message = SheetMessageScope.maybeOf(context);
+  return scope != null && message != null
+      ? _SheetMessagePlace(message, scope)
+      : PageMessagePlace(ScaffoldMessenger.of(context));
+}
 
 /// The app's snackbar for [context]: over the sheet when [context] is inside a [SheetMessageScope]
 /// (the page's message would lie under the sheet, bug hunt 2026-12-09), on the page otherwise.

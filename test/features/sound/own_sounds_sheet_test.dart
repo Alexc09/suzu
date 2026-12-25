@@ -1,12 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/playback/speed_pitch_controller.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
-import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/data/sound/effects_controller.dart';
 import 'package:music_player/data/sound/own_sounds.dart';
 import 'package:music_player/core/glass/glass_switch.dart';
@@ -26,17 +23,7 @@ import 'package:music_player/platform/providers.dart';
 
 import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
-
-/// Refuses writes while [isFull], as `settings.json` on a full phone.
-class _FullStore extends InMemorySettingsStore {
-  bool isFull = false;
-
-  @override
-  Future<void> write(Map<String, Object?> settings) async {
-    if (isFull) throw const FileSystemException('writeFrom failed', 'settings.json');
-    await super.write(settings);
-  }
-}
+import '../../data/settings/full_settings_store.dart';
 
 /// The user's own sounds in the sheet "EQ & FX": the button in the bar, the chips, the save step, and
 /// the list behind Edit, each with its Undo.
@@ -44,11 +31,11 @@ void main() {
   late FakeEffectsService service;
   late FakeSoundService sound;
   late ProviderContainer container;
-  late _FullStore settings;
+  late FullSettingsStore settings;
 
   setUpAll(loadAppFonts);
   setUp(() {
-    settings = _FullStore();
+    settings = FullSettingsStore();
     service = FakeEffectsService();
     sound = FakeSoundService();
     container = ProviderContainer(

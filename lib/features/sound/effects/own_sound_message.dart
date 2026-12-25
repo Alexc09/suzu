@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/l10n/app_localizations.dart';
 import '../../../core/widgets/sheet_message.dart';
 import '../../../data/sound/effects_controller.dart';
 import '../../../data/sound/own_sounds.dart';
@@ -15,16 +14,16 @@ Future<void> showOwnSoundMessage(
   required UndoChange undo,
 }) async {
   // The row or step of [context] closes meanwhile.
-  final host = messageHostOf(context);
+  final place = messagePlaceOf(context);
   try {
     await ref.read(effectsProvider.notifier).stored;
   } on Exception catch (error) {
     debugPrint('Could not save the own sounds: $error');
-    undo();
-    if (host.mounted) {
-      showSnackBarOverSheet(host, message: AppLocalizations.of(host).saveFailed);
-    }
+    // Its own write fails too; what counts is that the app shows what is on the disk.
+    undo().ignore();
+    final l10n = place.l10n;
+    if (l10n != null) place.show(message: l10n.saveFailed);
     return;
   }
-  if (host.mounted) showSnackBarOverSheet(host, message: message, onUndo: undo);
+  if (place.l10n != null) place.show(message: message, onUndo: undo);
 }

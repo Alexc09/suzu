@@ -150,8 +150,12 @@ class DeleteFlow {
               songIdsBefore: inListPlace.songIds,
               songId: deleted.songIds.single,
               title: title,
-              onUndo: () =>
-                  unawaited(undoOrTell(messenger, () => _undo(deleted, titles, isQuiet: true))),
+              onUndo: () => unawaited(
+                undoOrTell(
+                  PageMessagePlace(messenger),
+                  () => _undo(deleted, titles, isQuiet: true),
+                ),
+              ),
             ),
           );
       return;
@@ -160,7 +164,9 @@ class DeleteFlow {
     late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason> card;
     void undo() {
       card.close();
-      unawaited(undoOrTell(messenger, () => _undo(deleted, titles, isQuiet: false)));
+      unawaited(
+        undoOrTell(PageMessagePlace(messenger), () => _undo(deleted, titles, isQuiet: false)),
+      );
     }
 
     final content = isOne
