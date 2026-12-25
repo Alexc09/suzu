@@ -16,31 +16,49 @@ const _signRoom = (board: Size(8, 2), numbers: Size.zero);
 /// A small town in the theme's colours, the same for everyone: a picture, not a map of the
 /// library.
 class SmallTownPicture extends StatelessWidget {
-  const SmallTownPicture({super.key});
+  const SmallTownPicture({super.key}) : _isWide = false;
+
+  /// As wide as it may be: the town is laid out for that width, so it fills the picture.
+  const SmallTownPicture.wide({super.key}) : _isWide = true;
+
+  final bool _isWide;
 
   static const size = Size(88, 64);
 
-  static final TownScene _scene = _smallTown();
+  static final TownScene _scene = _smallTown(size);
 
   @override
   Widget build(BuildContext context) {
     final colors = MapColors.of(context);
     return RepaintBoundary(
-      child: SizedBox.fromSize(
-        size: size,
-        child: FittedBox(
-          child: CustomPaint(
-            size: size * _shrink,
-            painter: GrassPainter(colors),
-            foregroundPainter: TownPainter(scene: _scene, colors: colors),
-          ),
-        ),
-      ),
+      child: _isWide
+          ? SizedBox(
+              height: size.height,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.biggest;
+                  return _picture(_smallTown(wide), wide, colors);
+                },
+              ),
+            )
+          : _picture(_scene, size, colors),
     );
   }
+
+  static Widget _picture(TownScene scene, Size size, MapColors colors) => SizedBox.fromSize(
+    size: size,
+    child: FittedBox(
+      child: CustomPaint(
+        size: size * _shrink,
+        painter: GrassPainter(colors),
+        foregroundPainter: TownPainter(scene: scene, colors: colors),
+      ),
+    ),
+  );
 }
 
-TownScene _smallTown() {
+/// The town for a picture of [size].
+TownScene _smallTown(Size size) {
   const songsByGenre = {'Pop': 3, 'Latin': 2, 'Classical': 2};
   final songIdsByKind = <MapKind, List<int>>{};
   var nextId = 1;
@@ -50,7 +68,7 @@ TownScene _smallTown() {
   return TownScene.of(
     MusicMap(songIdsByKind: songIdsByKind, notYetSongIds: const [], mixSongIds: const []),
     signs: {for (final kind in songIdsByKind.keys) kind: _signRoom},
-    width: SmallTownPicture.size.width * _shrink,
-    room: SmallTownPicture.size.height * _shrink,
+    width: size.width * _shrink,
+    room: size.height * _shrink,
   );
 }
