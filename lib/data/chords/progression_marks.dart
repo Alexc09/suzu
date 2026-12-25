@@ -27,6 +27,9 @@ class ProgressionMarks {
   }
 }
 
+/// Neighbouring marks, by the index of the first and the last one.
+typedef MarkGroup = ({int first, int last});
+
 /// The marks of [places] on a line of [width], and which one a tap means. Lengths are in dp from the
 /// start of the line.
 class MarkGeometry {
@@ -78,6 +81,25 @@ class MarkGeometry {
       right: right > mark.right ? right : mark.right,
     );
   }
+
+  /// The marks as buttons for a screen reader, in order. Up to [mostSingle] marks each is its own.
+  /// Of more, those that lie on the first mark of a button belong to it: so many never fit side by
+  /// side, and this leaves no more buttons than marks of the least width fit on the line.
+  List<MarkGroup> groups({required int mostSingle}) {
+    final joins = marks.length > mostSingle;
+    final groups = <MarkGroup>[];
+    var first = 0;
+    for (var next = 1; next <= marks.length; next++) {
+      if (joins && next < marks.length && marks[next].left < marks[first].right) continue;
+      groups.add((first: first, last: next - 1));
+      first = next;
+    }
+    return groups;
+  }
+
+  /// The part of the line of [group]: the areas of all its marks.
+  ({double left, double right}) areaOfGroup(MarkGroup group) =>
+      (left: areaOf(group.first).left, right: areaOf(group.last).right);
 
   double _middleAfter(int index) => (marks[index].right + marks[index + 1].left) / 2;
 }
