@@ -98,13 +98,14 @@ class LibraryChordsWorker @JvmOverloads constructor(
         }
     }
 
-    private suspend fun notify() {
+    private suspend fun notify() = coroutineScope {
         val notification = LibraryChordsNotification(applicationContext)
+        launch { notification.followLanguage(this@LibraryChordsWorker) }
         var wasPromoted: Boolean? = null
         combine(repository.state, isSongAnalysisAtWork) { state, isAfter -> LibraryChordsNotification.lookOf(state, isAfter == true) }
             .distinctUntilChanged()
             .collect { look ->
-                val isPromoted = notification.tryPromote(this, look ?: return@collect)
+                val isPromoted = notification.tryPromote(this@LibraryChordsWorker, look ?: return@collect)
                 if (isPromoted != wasPromoted) {
                     Log.i(TAG, if (isPromoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
                     wasPromoted = isPromoted

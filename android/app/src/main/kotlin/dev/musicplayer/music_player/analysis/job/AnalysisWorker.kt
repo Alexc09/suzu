@@ -18,8 +18,10 @@ import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.sound.SongLoudnessStore
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -60,7 +62,12 @@ class AnalysisWorker @JvmOverloads constructor(
         }
         // A stopped worker finishes its song first (pause, another charging rule); its follower waits here, or
         // it would analyse the same song beside it with a second set of models.
-        return oneAtATime.withLock { analyseQueue() }
+        return oneAtATime.withLock {
+            coroutineScope {
+                val following = launch { notification.followLanguage(this@AnalysisWorker) }
+                analyseQueue().also { following.cancel() }
+            }
+        }
     }
 
     private suspend fun analyseQueue(): Result {

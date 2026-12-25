@@ -25,12 +25,15 @@ import dev.musicplayer.music_player.extras.ExtrasThemeMode
 import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.OpenRequests
 import dev.musicplayer.music_player.extras.SongColourStyle
+import dev.musicplayer.music_player.language.AppLanguage
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.playback.CoverVersions
 import dev.musicplayer.music_player.playback.PlaybackService
 import dev.musicplayer.music_player.playback.SongArtwork
 import java.util.EnumMap
 import java.util.concurrent.Executors
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 
 /**
  * The 4×1 widget. Android creates it from the manifest; it draws the last state the playback
@@ -322,6 +325,8 @@ class PlayerWidgetUpdater(
                 // Its title comes from the app's songs then; with a song playing, the service pushes it.
                 CarLibraryStore.inThisProcess(app).addListener { if (!updater.hasSong) updater.redraw() }
                 app.registerComponentCallbacks(NightListener(app) { updater.redraw() })
+                val languages = AppLanguage.inThisProcess(app).changes()
+                MainScope().launch { languages.collect { updater.redraw() } }
                 shared = updater
                 updater
             }

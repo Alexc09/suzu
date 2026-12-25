@@ -41,6 +41,7 @@ import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/platform/fake_analysis_job_service.dart';
 import 'package:music_player/platform/fake_chord_service.dart';
 import 'package:music_player/platform/fake_contrast_service.dart';
+import 'package:music_player/platform/fake_app_language_service.dart';
 import 'package:music_player/platform/fake_frame_rate_service.dart';
 import 'package:music_player/platform/fake_library_chords_service.dart';
 import 'package:music_player/platform/fake_library_service.dart';
@@ -102,6 +103,8 @@ class _App {
 
   final FakeTimeToActService timeToAct = FakeTimeToActService();
 
+  final FakeAppLanguageService appLanguage = FakeAppLanguageService();
+
   final FakeFrameRateService frameRate = FakeFrameRateService();
 
   Future<void> pump(WidgetTester tester) async {
@@ -123,6 +126,7 @@ class _App {
           systemServiceProvider.overrideWithValue(FakeSystemService()),
           contrastServiceProvider.overrideWithValue(contrast),
           timeToActServiceProvider.overrideWithValue(timeToAct),
+          appLanguageServiceProvider.overrideWithValue(appLanguage),
           frameRateServiceProvider.overrideWithValue(frameRate),
           carServiceProvider.overrideWithValue(car),
           chordServiceProvider.overrideWithValue(chords),

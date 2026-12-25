@@ -15,6 +15,7 @@ import androidx.core.app.ServiceCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.DefaultMediaNotificationProvider
 import dev.musicplayer.music_player.R
+import dev.musicplayer.music_player.language.AppLanguage
 
 /**
  * Android ends the app ("did not then call Service.startForeground()") when a service started with
@@ -52,7 +53,7 @@ class ForegroundPromise(
         // Media3 makes its channel with the first music notification, and there may have been none.
         NotificationManagerCompat.from(service).createNotificationChannel(
             NotificationChannelCompat.Builder(channelId, NotificationManagerCompat.IMPORTANCE_LOW)
-                .setName(service.getString(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_NAME_RESOURCE_ID))
+                .setName(AppLanguage.inThisProcess(service).text(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_NAME_RESOURCE_ID))
                 .build(),
         )
         // Deferred: Android shows it only after 10 seconds, and it is gone by then.

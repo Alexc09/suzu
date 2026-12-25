@@ -1827,6 +1827,17 @@ abstract class TimeToActHostApi {
 }
 
 // ---------------------------------------------------------------------------
+// The app's language, for the texts Kotlin shows: notifications, widgets, Android Auto. Kotlin
+// `language/AppLanguage`.
+
+@HostApi()
+abstract class AppLanguageHostApi {
+  /// [languageTag]: the one picked in Settings › App language ("de"); null follows the phone.
+  /// Kotlin keeps it for when Flutter does not run.
+  void setAppLanguage(String? languageTag);
+}
+
+// ---------------------------------------------------------------------------
 // The display's rate while a page slides. Kotlin `system/HighFrameRateWish`.
 
 @HostApi()

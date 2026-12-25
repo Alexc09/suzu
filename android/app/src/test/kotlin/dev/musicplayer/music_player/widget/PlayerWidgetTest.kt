@@ -463,6 +463,8 @@ class PlayerWidgetTest {
         PlayerWidgetContent.of(size, state, hasCover, FakeWords)
 
     private object FakeWords : PlayerWidgetWords {
+        override val previous = "Previous"
+        override val next = "Next"
         override val play = "Play"
         override val pause = "Pause"
         override val shuffleAll = "Shuffle all"

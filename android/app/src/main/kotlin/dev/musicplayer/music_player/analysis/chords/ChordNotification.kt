@@ -7,6 +7,7 @@ import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.analysis.job.NotificationWords
 import dev.musicplayer.music_player.analysis.job.WorkNotification
 import dev.musicplayer.music_player.extras.OpenRequests
+import dev.musicplayer.music_player.language.AppLanguage
 
 /**
  * What the chords' notification says, and which song a tap opens. [lines]: one per song when several are at work,
@@ -27,14 +28,18 @@ data class ChordNotificationLook(
  * with the same percent. A tap opens the song's chords if it is the song playing, otherwise the app where it was
  * (Flutter decides). Several songs: a line for each, shown when opened. [lookOf] alone decides the look.
  */
-class ChordNotification(private val context: Context) {
+class ChordNotification(context: Context) {
     private val notification = WorkNotification(context, WorkNotification.CHORDS_ID)
+    private val words = AppLanguage.inThisProcess(context)
 
     /** Shows [look], or updates it. Android refuses this while the app is in the background. */
     suspend fun tryPromote(worker: CoroutineWorker, look: ChordNotificationLook): Boolean =
         notification.tryPromote(worker, open = OpenRequests.chordsOf(look.songId)) { builder ->
-            fill(builder, look.title.resolve(context), look.text.resolve(context), look.percent, look.lines.map { it.resolve(context) })
+            fill(builder, look.title.resolve(words), look.text.resolve(words), look.percent, look.lines.map { it.resolve(words) })
         }
+
+    /** See [WorkNotification.followLanguage]. */
+    suspend fun followLanguage(worker: CoroutineWorker) = notification.followLanguage(worker)
 
     /** Why Android last refused [tryPromote], for the log. */
     val lastRefusal: String? get() = notification.lastRefusal

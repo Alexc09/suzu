@@ -14,6 +14,7 @@ import '../platform/providers.dart';
 import '../core/widgets/double_tap_guard.dart';
 import 'app_gate.dart';
 import 'theme_settings.dart';
+import 'wiring/app_language_sync.dart';
 import 'wiring/app_navigation.dart';
 import 'wiring/now_playing_front.dart';
 import 'wiring/shuffle_wiring.dart';
@@ -38,6 +39,7 @@ class MusicPlayerApp extends ConsumerWidget {
     ref.listen<bool>(aiEnabledProvider, (wasOn, isOn) {
       if (wasOn == true && !isOn) ref.read(shuffleFlowProvider).onAiTurnedOff();
     });
+    ref.watch(appLanguageSyncProvider);
     return MaterialApp(
       navigatorKey: ref.watch(rootNavigatorKeyProvider),
       navigatorObservers: [

@@ -5,6 +5,8 @@ import dev.musicplayer.music_player.analysis.chords.ChordWork
 import dev.musicplayer.music_player.backup.AutomaticBackupScheduler
 import dev.musicplayer.music_player.backup.BackgroundBackupGate
 import dev.musicplayer.music_player.bridge.AnalysisBridge
+import dev.musicplayer.music_player.bridge.AppLanguageBridge
+import dev.musicplayer.music_player.bridge.AppLanguageHostApi
 import dev.musicplayer.music_player.bridge.AutomaticBackupBridge
 import dev.musicplayer.music_player.bridge.AutomaticBackupHostApi
 import dev.musicplayer.music_player.bridge.AnalysisEvents
@@ -333,6 +335,7 @@ class MainActivity : FlutterActivity() {
         ContrastHostApi.setUp(messenger, contrast)
         contrastBridge = contrast
         TimeToActHostApi.setUp(messenger, TimeToActBridge(applicationContext))
+        AppLanguageHostApi.setUp(messenger, AppLanguageBridge(applicationContext))
         FrameRateHostApi.setUp(messenger, FrameRateBridge(highFrameRateWish()))
         // Delete songs: files go to Android's trash and back (Undo).
         SongTrashHostApi.setUp(
@@ -444,6 +447,7 @@ class MainActivity : FlutterActivity() {
         contrastBridge?.release()
         contrastBridge = null
         TimeToActHostApi.setUp(messenger, null)
+        AppLanguageHostApi.setUp(messenger, null)
         FrameRateHostApi.setUp(messenger, null)
         QueueEditHostApi.setUp(messenger, null)
         analysisBridge?.release()

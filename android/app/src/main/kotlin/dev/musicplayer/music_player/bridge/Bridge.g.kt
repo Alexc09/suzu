@@ -7677,6 +7677,44 @@ interface TimeToActHostApi {
   }
 }
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface AppLanguageHostApi {
+  /**
+   * [languageTag]: the one picked in Settings › App language ("de"); null follows the phone.
+   * Kotlin keeps it for when Flutter does not run.
+   */
+  fun setAppLanguage(languageTag: String?)
+
+  companion object {
+    /** The codec used by AppLanguageHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `AppLanguageHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: AppLanguageHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AppLanguageHostApi.setAppLanguage$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val languageTagArg = args[0] as String?
+            val wrapped: List<Any?> = try {
+              api.setAppLanguage(languageTagArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              BridgePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface FrameRateHostApi {
   /** Asks Android for the display's highest rate; ends by itself after 2 seconds. */
   fun wishHighRate()
