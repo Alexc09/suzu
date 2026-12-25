@@ -176,28 +176,40 @@ class _PlayRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final count = Text(
+      l10n.songCount(songCount),
+      style: context.appText.rowSubtitle.copyWith(color: context.colors.onSurfaceVariant),
+    );
+    // Shuffle first and Play at the end, as on every list page.
+    final buttons = [
+      ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
+      PillButton(
+        label: l10n.mixesPlay,
+        icon: AppIcons.playArrow,
+        isIconFilled: true,
+        isSoft: true,
+        onPressed: onPlay,
+      ),
+    ];
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.textSide, 4, AppSpacing.listSide, 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              l10n.songCount(songCount),
-              style: context.appText.rowSubtitle.copyWith(color: context.colors.onSurfaceVariant),
+      // Large text: the buttons leave too little room for the count beside them.
+      child: MediaQuery.textScalerOf(context).scale(1) > 1
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.sm,
+              children: [
+                count,
+                Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.sm, children: buttons),
+              ],
+            )
+          : Row(
+              spacing: AppSpacing.xs,
+              children: [
+                Expanded(child: count),
+                ...buttons,
+              ],
             ),
-          ),
-          // Shuffle first and Play at the end, as on every list page.
-          ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
-          const SizedBox(width: AppSpacing.xs),
-          PillButton(
-            label: l10n.mixesPlay,
-            icon: AppIcons.playArrow,
-            isIconFilled: true,
-            isSoft: true,
-            onPressed: onPlay,
-          ),
-        ],
-      ),
     );
   }
 }

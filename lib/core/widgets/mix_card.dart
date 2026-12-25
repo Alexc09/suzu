@@ -8,6 +8,7 @@ import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import 'pressable.dart';
 import 'song_cover.dart';
+import 'whole_words.dart';
 
 /// The mood word on a sound mix (spec §0 "Energy"). Steady mixes show no badge: the design only
 /// draws Calm and Energetic.
@@ -52,6 +53,50 @@ class MixCard extends StatelessWidget {
       if (isOnHome) _Badge(icon: AppIcons.home, label: l10n.mixOnHome, isFilled: false),
     ];
 
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1;
+    final fan = _CoverFan(covers: covers, ringColor: colors.surfaceContainer);
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (isLargeText) ...[fan, const SizedBox(height: 8)],
+        if (badges.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Wrap(spacing: 6, runSpacing: 6, children: badges),
+          ),
+        Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.titleSmall?.copyWith(color: colors.onSurface),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.mixMeta(songCount, singingCount),
+          style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+        ),
+        if (guess != null) ...[
+          const SizedBox(height: 4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(AppIcons.autoAwesome, size: 14, fill: 1, color: colors.primary),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  guess!,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       child: Material(
@@ -64,50 +109,9 @@ class MixCard extends StatelessWidget {
             padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 8, 12),
             child: Row(
               children: [
-                _CoverFan(covers: covers, ringColor: colors.surfaceContainer),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (badges.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Wrap(spacing: 6, runSpacing: 6, children: badges),
-                        ),
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleSmall?.copyWith(color: colors.onSurface),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.mixMeta(songCount, singingCount),
-                        style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                      if (guess != null) ...[
-                        const SizedBox(height: 4),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(AppIcons.autoAwesome, size: 14, fill: 1, color: colors.primary),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                guess!,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                  fontStyle: FontStyle.italic,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+                // Large text: beside the covers the words have too little room.
+                if (!isLargeText) ...[fan, const SizedBox(width: 12)],
+                Expanded(child: words),
                 Icon(AppIcons.chevronRight, size: 22, color: colors.onSurfaceVariant),
               ],
             ),
@@ -142,11 +146,15 @@ class _Badge extends StatelessWidget {
         children: [
           Icon(icon, size: 15, color: foreground),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: foreground, fontWeight: FontWeight.w600),
+          Flexible(
+            child: WholeWords(
+              child: Text(
+                label,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelMedium?.copyWith(color: foreground, fontWeight: FontWeight.w600),
+              ),
+            ),
           ),
         ],
       ),

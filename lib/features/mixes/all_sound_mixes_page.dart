@@ -154,6 +154,7 @@ class _ShowOnHomeButton extends ConsumerWidget {
   static const double _pullUp = 6;
   static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.only(
     start: AppSpacing.lg,
+    end: AppSpacing.lg,
     bottom: 14 - _pullUp - (AppSizes.minTouchTarget - _height) / 2,
   );
 
