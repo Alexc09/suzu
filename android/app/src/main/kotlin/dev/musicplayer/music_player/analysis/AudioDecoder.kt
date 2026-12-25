@@ -7,7 +7,7 @@ import android.net.Uri
 import android.util.Log
 
 /** The song could not be decoded (no audio track, unsupported encoding, codec error). */
-class AudioDecodeException(message: String, cause: Throwable? = null) : Exception(message, cause)
+open class AudioDecodeException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** The decoded audio's rate, and its length in frames when the file declares it. */
 data class DecodedFormat(val sampleRate: Int, val expectedFrames: Long?)
@@ -189,7 +189,8 @@ open class AudioDecoder(
          * through c2.android.raw.decoder, FLAC through c2.sec.flac.decoder) report float in their
          * output format but still send 16-bit samples, which read as float are half the song's
          * length and full of NaN. Without the request they report 16-bit honestly; 16-bit loses
-         * nothing for 16-bit sources.
+         * nothing for 16-bit sources. What the analysis hears must not change, so a caller that wants
+         * more bits says so itself ([FloatDecoders]).
          */
         fun asksForFloat(mime: String): Boolean = mime in FLOAT_OUTPUT_MIMES
 

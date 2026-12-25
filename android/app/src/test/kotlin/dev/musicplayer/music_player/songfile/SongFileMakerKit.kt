@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.media3.common.PlaybackParameters
 import dev.musicplayer.music_player.analysis.AudioDecodeException
+import dev.musicplayer.music_player.analysis.OnlySixteenBitsException
 import dev.musicplayer.music_player.sound.EffectTargets
 import dev.musicplayer.music_player.tageditor.AndroidAudioReader
 import dev.musicplayer.music_player.tageditor.CoverPicture
@@ -26,6 +27,7 @@ class MadeUpSong(
     var trackMimeType: String = "",
     var rateHz: Int = SongFileSounds.RATE_HZ,
     var channels: Int = 2,
+    var realBits: Int = 16,
 ) : OpenSong {
     /** What the file declares; it may be wrong. */
     var declaredFrames: Long? = (samples.size / channels).toLong()
@@ -39,6 +41,12 @@ class MadeUpSong(
 
     /** Asked before each piece, with its number from 0. */
     var onPieceRead: (Int) -> Unit = {}
+
+    /** The bits asked for, one for each time the song was decoded. */
+    val askedBits = ArrayList<SampleBits>()
+
+    /** The piece, from 0, at which the phone's decoder turns out to have only 16 bits. */
+    var onlySixteenBitsAt: Int? = null
     var opened = 0
     var closed = 0
 
@@ -49,17 +57,21 @@ class MadeUpSong(
 
     override fun header(): SongHeader {
         onHeader()
-        return SongHeader(type, trackMimeType, rateHz, channels, lengthUs = null)
+        return SongHeader(type, trackMimeType, rateHz, channels, lengthUs = null, realBits)
     }
 
-    override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
+    override fun decode(bits: SampleBits, isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
+        askedBits += bits
         onLength(declaredFrames?.let { DeclaredLength(it, isLengthExact) })
         var number = 0
         try {
             SongFileSounds.songOf(samples, channels, rateHz).read { piece ->
+                if (bits != SampleBits.SIXTEEN && number == onlySixteenBitsAt) throw OnlySixteenBitsException("made up")
                 onPieceRead(number++)
                 onPiece(piece)
             }
+        } catch (e: OnlySixteenBitsException) {
+            throw e
         } catch (e: Exception) {
             throw AudioDecodeException("Could not decode the song: ${e.message}", e)
         }
@@ -111,14 +123,20 @@ class TextsInFront : TagWriter {
     }
 }
 
-/** What the header of a WAV of 16 bits says, and its samples. */
+/** What the header of a WAV of 16 or 24 bits says, and its samples. */
 class WavContent(file: ByteArray) {
     private val bytes = ByteBuffer.wrap(TextsInFront.soundOf(file)).order(ByteOrder.LITTLE_ENDIAN)
     val channels = bytes.getShort(22).toInt()
     val rateHz = bytes.getInt(24)
-    val frames = bytes.getInt(40) / (2 * channels)
+    val bits = bytes.getShort(34).toInt()
+    private val sampleBytes = bits / 8
+    val frames = bytes.getInt(40) / (sampleBytes * channels)
     val lengthMs get() = frames * 1_000L / rateHz
-    val samples get() = FloatArray(frames * channels) { bytes.getShort(44 + 2 * it) / 32_768f }
+    val samples get() = FloatArray(frames * channels) {
+        // The highest 16 bits stand last.
+        val top = bytes.getShort(44 + sampleBytes * it + sampleBytes - 2).toInt()
+        if (bits == 16) top / 32_768f else (top * 256 + (bytes.get(44 + 3 * it).toInt() and 0xFF)) / 8_388_608f
+    }
 }
 
 /**
@@ -132,8 +150,8 @@ class MakerKit(val song: MadeUpSong = MadeUpSong()) {
     val unfinished = UnfinishedSongFiles(app, appRun = "this run")
     val writer = TextsInFront()
     val progress = ArrayList<Int?>()
-    var openEncoder: (SongFileKind, FileChannel, Int, Int) -> SongEncoder =
-        { _, file, rateHz, channels -> WavEncoder(file, rateHz, channels, SampleBits.SIXTEEN) }
+    var openEncoder: (SongFileKind, FileChannel, Int, Int, SampleBits) -> SongEncoder =
+        { _, file, rateHz, channels, bits -> WavEncoder(file, rateHz, channels, bits) }
     var open: () -> OpenSong = { song }
     var onSync: () -> Unit = {}
     var onPublisherSync: () -> Unit = {}
@@ -163,7 +181,7 @@ class MakerKit(val song: MadeUpSong = MadeUpSong()) {
             }
         },
         newEffects = { EchoEngine() },
-        openEncoder = { kind, file, rateHz, channels -> openEncoder(kind, file, rateHz, channels) },
+        openEncoder = { kind, file, rateHz, channels, bits -> openEncoder(kind, file, rateHz, channels, bits) },
         syncToDisk = { onSync() },
         freeBytes = { freeBytes },
         codecs = codecs,

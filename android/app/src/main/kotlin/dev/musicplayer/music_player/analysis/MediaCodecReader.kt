@@ -9,6 +9,7 @@ import android.net.Uri
 import java.io.DataInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
@@ -29,6 +30,19 @@ internal class TrackFacts(
 /** One chunk from the platform decoder: its time and its interleaved samples, which are reused for the next chunk. */
 internal class DecodedChunk(val timeUs: Long, val samples: FloatArray, val frames: Int, val channels: Int, val sampleRate: Int)
 
+/** The phone gives no more than 16 bits of this song. It can still be read without asking for more. */
+internal class OnlySixteenBitsException(message: String, cause: Throwable? = null) : AudioDecodeException(message, cause)
+
+/** For a caller that wants more than 16 bits of a song: which decoders to ask for float, and how to tell when one lies. */
+internal class FloatDecoders(
+    /** The name of the phone's decoder for this MIME type whose float is real; null when it has none. */
+    val nameFor: (mimeType: String) -> String?,
+    /** Whether a buffer that is said to hold floats holds something else. */
+    val isFalseFloat: (ByteBuffer) -> Boolean,
+    /** Told the name of a decoder that lied. */
+    val onFalseFloat: (decoderName: String) -> Unit,
+)
+
 /**
  * Reads songs with the platform decoder (MediaExtractor + MediaCodec). Problems are [AudioDecodeException]s.
  * [setSource] opens the song; another one than the usual reads a file that is open already.
@@ -45,6 +59,9 @@ internal class MediaCodecReader(
      * the song ends or [onChunk] returns false. Throws when [isStopped]. [onFormat] gets the sample
      * rate once, before the first chunk. [givesUpWhenHung]: also throws when the decoder takes and gives nothing for a
      * long time, instead of waiting for ever. Returns the last sample rate.
+     *
+     * With [floatDecoders] every chunk has more than 16 bits, or an [OnlySixteenBitsException] comes out. That is before
+     * the first chunk, but for a decoder that only says float: its silence can't be told from real silence.
      */
     fun read(
         uri: Uri,
@@ -52,19 +69,46 @@ internal class MediaCodecReader(
         onFormat: (Int, TrackFacts) -> Unit = { _, _ -> },
         isStopped: () -> Boolean = { false },
         givesUpWhenHung: Boolean = false,
+        floatDecoders: FloatDecoders? = null,
         onChunk: (DecodedChunk) -> Boolean,
     ): Int = withTrack(uri) { extractor, format ->
         if (fromUs > 0) extractor.seekTo(fromUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
         val facts = factsOf(format)
-        if (AudioDecoder.asksForFloat(facts.mime)) format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
-        val codec = MediaCodec.createDecoderByType(facts.mime)
+        // Some phones' readers decode a FLAC themselves; then their format says already how many bits come.
+        val floatDecoder = floatDecoders?.takeIf { facts.mime != MediaFormat.MIMETYPE_AUDIO_RAW }?.let {
+            it.nameFor(facts.mime) ?: throw OnlySixteenBitsException("No decoder for ${facts.mime} gives float")
+        }
+        if (floatDecoder != null || AudioDecoder.asksForFloat(facts.mime)) format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
+        val codec = if (floatDecoder == null) MediaCodec.createDecoderByType(facts.mime) else floatDecoderCalled(floatDecoder)
+        val checkBits = { buffer: ByteBuffer, encoding: Int ->
+            if (floatDecoders != null) requireMoreThan16Bits(floatDecoders, floatDecoder, buffer, encoding)
+        }
         try {
-            codec.configure(format, null, null, 0)
-            codec.start()
-            pump(extractor, codec, format, { onFormat(it, facts) }, isStopped, givesUpWhenHung, onChunk)
+            try {
+                codec.configure(format, null, null, 0)
+                codec.start()
+            } catch (e: Exception) {
+                throw if (floatDecoder == null) e else OnlySixteenBitsException("$floatDecoder does not start with float", e)
+            }
+            pump(extractor, codec, format, { onFormat(it, facts) }, isStopped, givesUpWhenHung, checkBits, onChunk)
         } finally {
             runCatching { codec.stop() }
             runCatching { codec.release() }
+        }
+    }
+
+    private fun floatDecoderCalled(name: String): MediaCodec = try {
+        MediaCodec.createByCodecName(name)
+    } catch (e: Exception) {
+        throw OnlySixteenBitsException("$name can't be opened", e)
+    }
+
+    /** [decoderName] is null when the phone's reader gives the samples itself. */
+    private fun requireMoreThan16Bits(floatDecoders: FloatDecoders, decoderName: String?, buffer: ByteBuffer, encoding: Int) {
+        if (encoding == AudioFormat.ENCODING_PCM_16BIT) throw OnlySixteenBitsException("${decoderName ?: "The reader"} gives 16 bits")
+        if (encoding == AudioFormat.ENCODING_PCM_FLOAT && floatDecoders.isFalseFloat(buffer)) {
+            decoderName?.let(floatDecoders.onFalseFloat)
+            throw OnlySixteenBitsException("${decoderName ?: "The reader"} said float but gave something else")
         }
     }
 
@@ -116,6 +160,7 @@ internal class MediaCodecReader(
         onRate: (Int) -> Unit,
         isStopped: () -> Boolean,
         givesUpWhenHung: Boolean,
+        checkBits: (ByteBuffer, encoding: Int) -> Unit,
         onChunk: (DecodedChunk) -> Boolean,
     ): Int {
         val info = MediaCodec.BufferInfo()
@@ -148,15 +193,18 @@ internal class MediaCodecReader(
             when {
                 outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> output = AudioDecoder.OutputLayout.from(codec.outputFormat, inputFormat)
                 outIndex >= 0 -> {
+                    val buffer = if (info.size > 0) codec.getOutputBuffer(outIndex)!!.order(ByteOrder.nativeOrder()) else null
+                    if (buffer != null) {
+                        buffer.position(info.offset)
+                        buffer.limit(info.offset + info.size)
+                        checkBits(buffer, output.encoding)
+                    }
                     if (!rateSent) {
                         onRate(output.sampleRate)
                         rateSent = true
                     }
                     var goesOn = true
-                    if (info.size > 0) {
-                        val buffer = codec.getOutputBuffer(outIndex)!!.order(ByteOrder.nativeOrder())
-                        buffer.position(info.offset)
-                        buffer.limit(info.offset + info.size)
+                    if (buffer != null) {
                         val frames = info.size / (output.bytesPerSample * output.channels)
                         goesOn = onChunk(DecodedChunk(info.presentationTimeUs, output.read(buffer, frames), frames, output.channels, output.sampleRate))
                     }

@@ -14,8 +14,10 @@ import dev.musicplayer.music_player.analysis.AudioDecodeException
 import dev.musicplayer.music_player.analysis.MediaCodecReader
 import dev.musicplayer.music_player.analysis.NativeMp3
 import dev.musicplayer.music_player.songwrite.SongFileType
+import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.nio.channels.FileChannel
 
 /** Songs of the phone, by their address in the media store or in a picked folder. */
 class AndroidSongs(private val context: Context) : SongOpener {
@@ -33,6 +35,17 @@ private class AndroidSong(private val context: Context, private val address: Uri
     private val typeByContent: String by lazy {
         ParcelFileDescriptor.AutoCloseInputStream(fromStart()).use { SongFileType.extensionOf(named = "", it) }
     }
+
+    /** For reads at a given place, which leave the file's own place alone. Not closed: that is [file]'s. */
+    private val channel: FileChannel by lazy { FileInputStream(file.fileDescriptor).channel }
+    private val hiResWav: HiResWav? by lazy { if (typeByContent == WAV) HiResWav.of(channel) else null }
+
+    /** An ALAC counts as 16 bits: no decoder is known whose word on its float can be trusted. */
+    private fun realBits(): Int = when (typeByContent) {
+        FLAC -> HiResFlac.bitsOf(channel)
+        WAV -> hiResWav?.realBits
+        else -> null
+    } ?: SampleBits.SIXTEEN.count
 
     override fun stamp(): SongStamp {
         val stat = Os.fstat(file.fileDescriptor)
@@ -62,13 +75,16 @@ private class AndroidSong(private val context: Context, private val address: Uri
                 sampleRateHz,
                 track.getInteger(MediaFormat.KEY_CHANNEL_COUNT),
                 if (track.containsKey(MediaFormat.KEY_DURATION)) track.getLong(MediaFormat.KEY_DURATION) else null,
+                realBits(),
             )
         } finally {
             extractor.release()
         }
     }
 
-    override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
+    override fun decode(bits: SampleBits, isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
+        val hasMoreBits = bits != SampleBits.SIXTEEN
+        if (hasMoreBits) hiResWav?.let { return it.read(onLength, onPiece) }
         val isMp3 = header().type == MP3
         if (isMp3 && NativeMp3.isLoaded && decodeMp3(onLength, onPiece)) return
         MediaCodecReader(context) { extractor, _ -> extractor.setDataSource(file.fileDescriptor) }.read(
@@ -81,6 +97,7 @@ private class AndroidSong(private val context: Context, private val address: Uri
             },
             isStopped = isCancelled,
             givesUpWhenHung = true,
+            floatDecoders = if (hasMoreBits) HiResFlac.floatDecoders(context) else null,
         ) { chunk ->
             onPiece(SoundPiece(chunk.samples, chunk.frames, chunk.channels, chunk.sampleRate))
             true
@@ -133,6 +150,8 @@ private class AndroidSong(private val context: Context, private val address: Uri
     private companion object {
         const val TAG = "SongFile"
         const val MP3 = "mp3"
+        const val FLAC = "flac"
+        const val WAV = "wav"
         const val NANOS_PER_SECOND = 1_000_000_000L
         const val MICROS_PER_SECOND = 1_000_000L
 

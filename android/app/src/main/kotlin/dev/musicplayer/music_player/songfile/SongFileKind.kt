@@ -36,11 +36,20 @@ enum class SongFileKind(
         else -> VIDEO_RATE_HZ
     }
 
-    /** The encoder that writes this kind into [file], a channel for reading and writing at any place. */
-    fun openEncoder(file: FileChannel, sampleRateHz: Int, channels: Int): SongEncoder = when (this) {
+    /** What the new file of [song] gets, if the phone can. A kind that loses something has no such bits. */
+    fun bitsFor(song: SongHeader): SampleBits = when (this) {
+        FLAC, WAV -> SampleBits.forSong(song.realBits)
+        MP3, M4A, OPUS -> SampleBits.SIXTEEN
+    }
+
+    /**
+     * The encoder that writes this kind into [file], a channel for reading and writing at any place. [bits] count only
+     * for a kind that loses nothing.
+     */
+    fun openEncoder(file: FileChannel, sampleRateHz: Int, channels: Int, bits: SampleBits = SampleBits.SIXTEEN): SongEncoder = when (this) {
         MP3 -> Mp3Encoder(file, sampleRateHz, channels)
-        FLAC -> FlacEncoder(file, sampleRateHz, channels, BITS)
-        WAV -> WavEncoder(file, sampleRateHz, channels, BITS)
+        FLAC -> FlacEncoder(file, sampleRateHz, channels, bits)
+        WAV -> WavEncoder(file, sampleRateHz, channels, bits)
         M4A -> AacEncoder.open(file, sampleRateHz, channels, bitsPerSecondFor(channels))
         OPUS -> OpusEncoder.open(file, channels, bitsPerSecondFor(channels))
     }
@@ -48,9 +57,6 @@ enum class SongFileKind(
     private fun bitsPerSecondFor(channels: Int) = checkNotNull(kbpsFor(channels)) { "A $name has no fixed kbps" } * BITS_PER_KILOBIT
 
     companion object {
-        /** The decoder gives 16 bits of a FLAC, an ALAC and a WAV, also of one with 24. */
-        val BITS = SampleBits.SIXTEEN
-
         private const val MP3_KBPS = 320
         private const val M4A_STEREO_KBPS = 256
         private const val M4A_MONO_KBPS = 128

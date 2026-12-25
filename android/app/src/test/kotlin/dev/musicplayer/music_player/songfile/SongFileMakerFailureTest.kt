@@ -32,8 +32,8 @@ class SongFileMakerFailureTest {
     /** Runs [onWrite] before each piece and [onFinish] before the end, on top of an encoder that works. */
     private fun MakerKit.encoderFails(onWrite: () -> Unit = {}, onFinish: () -> Unit = {}) {
         val working = openEncoder
-        openEncoder = { kind, file, rateHz, channels ->
-            val encoder = working(kind, file, rateHz, channels)
+        openEncoder = { kind, file, rateHz, channels, bits ->
+            val encoder = working(kind, file, rateHz, channels, bits)
             object : SongEncoder by encoder {
                 override fun write(samples: FloatArray, frames: Int) {
                     onWrite()
@@ -69,9 +69,9 @@ class SongFileMakerFailureTest {
             },
             Triple("the decoder stops halfway", SONG_UNREADABLE) { song.onPieceRead = { if (it == 2) throw IOException("gone") } },
             Triple("a song without sound", SONG_UNREADABLE) { song.samples = FloatArray(0) },
-            Triple("the phone has no encoder", NOT_SUPPORTED) { openEncoder = { _, _, _, _ -> throw encodeError(SongEncodeException.Reason.NO_ENCODER) } },
+            Triple("the phone has no encoder", NOT_SUPPORTED) { openEncoder = { _, _, _, _, _ -> throw encodeError(SongEncodeException.Reason.NO_ENCODER) } },
             Triple("the encoder does not take the rate", NOT_SUPPORTED) {
-                openEncoder = { _, _, _, _ -> throw encodeError(SongEncodeException.Reason.FORMAT_NOT_TAKEN) }
+                openEncoder = { _, _, _, _, _ -> throw encodeError(SongEncodeException.Reason.FORMAT_NOT_TAKEN) }
             },
             Triple("the encoder breaks", WRITE_FAILED) { encoderFails(onWrite = { throw encodeError(SongEncodeException.Reason.ENCODER_FAILED) }) },
             Triple("the file gets too big for its kind", TOO_LARGE) { encoderFails(onWrite = { throw encodeError(SongEncodeException.Reason.TOO_BIG) }) },
@@ -110,7 +110,7 @@ class SongFileMakerFailureTest {
             val kit = MakerKit()
             kit.open = {
                 object : OpenSong by kit.song {
-                    override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
+                    override fun decode(bits: SampleBits, isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
                         onLength(null)
                         try {
                             for (rateHz in rates.toList()) onPiece(SoundPiece(FloatArray(8_000), 4_000, 2, rateHz))
@@ -131,7 +131,7 @@ class SongFileMakerFailureTest {
         var isCancelled = false
         kit.open = {
             object : OpenSong by kit.song {
-                override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
+                override fun decode(bits: SampleBits, isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
                     onLength(null)
                     onPiece(SoundPiece(FloatArray(8_000), 4_000, 2, 44_100))
                     cancelNow()

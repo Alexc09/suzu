@@ -21,6 +21,17 @@ class SongFileKindTest {
     }
 
     @Test
+    fun `only a kind that loses nothing keeps more than 16 bits`() {
+        for ((realBits, bits) in listOf(8 to 16, 16 to 16, 24 to 24, 32 to 24)) {
+            val song = SongHeader("", "", 44_100, 2, lengthUs = null, realBits)
+            for (kind in SongFileKind.entries) {
+                val expected = if (kind == SongFileKind.FLAC || kind == SongFileKind.WAV) bits else 16
+                assertEquals("$kind of $realBits bits", expected, kind.bitsFor(song).count)
+            }
+        }
+    }
+
+    @Test
     fun `an m4a goes by the sound in it`() {
         assertEquals(SongFileKind.M4A, kindOf("m4a", trackMimeType = AAC))
         assertEquals("ALAC", SongFileKind.FLAC, kindOf("m4a", trackMimeType = ALAC))
