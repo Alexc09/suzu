@@ -124,8 +124,9 @@ new reverb that crossfades; the rest glide while playing. Measured at 48 kHz:
 cmake -S . -B build -DEFFECTS_TESTS=ON && cmake --build build && ./build/effects_test
 ```
 `./build/effects_test added` runs only the added effects' checks, `./build/effects_test ready` only the ready-made
-sounds', `./build/effects_test lists` only that no effect is missing in one of the engine's lists. It prints how far each effect is from the original chain, the level at other sample rates, the largest
-bend of the wave while settings change (a click), and the memory. The same build makes `measure_decay`, which
-measures how long each size point rings and prints the tables of `kSizePoints` (`./build/measure_decay`), and `engine_sound`, which writes every sample of
+sounds', `./build/effects_test lists` only that no effect is missing in one of the engine's lists. It prints how far
+each effect is from the original chain, the level at other sample rates, the largest bend of the wave while settings
+change (a click), and the memory. The same build makes `measure_decay`, which measures how long each size point rings
+and prints the tables of `kSizePoints` (`./build/measure_decay`), and `engine_sound`, which writes every sample of
 each effect alone and of all together (played through, with a seek, switched on and off) to a file and prints the time
 per call: run it before and after a change that must not change the sound, and compare the two files with `cmp`.
