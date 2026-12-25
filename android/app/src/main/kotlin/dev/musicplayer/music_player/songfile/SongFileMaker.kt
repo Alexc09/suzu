@@ -29,8 +29,13 @@ data class SongFileOrder(
     val withEqualizer: Boolean,
 )
 
-/** A whole song file with its tags that only the app has so far. */
-data class MadeSongFile(val note: UnfinishedSongFile, val lengthMs: Long, val missingTags: Set<SongFileTagPart>)
+/** A whole song file with its tags that only the app has so far. [madeOf]: the song as it was then. */
+data class MadeSongFile(
+    val note: UnfinishedSongFile,
+    val madeOf: SongStamp,
+    val lengthMs: Long,
+    val missingTags: Set<SongFileTagPart>,
+)
 
 sealed interface SongFileOutcome {
     data class Saved(val file: SavedSongFile, val missingTags: Set<SongFileTagPart>) : SongFileOutcome
@@ -73,19 +78,36 @@ class SongFileMaker(
 
     /**
      * Another try after [SongFileOutcome.Failed], maybe under another name (with the same ending) or in another folder.
-     * The song itself is not needed any more.
+     * The song itself is not needed any more; but if it was changed since, [order] is worked on from the start.
      */
     fun saveAgain(
         made: MadeSongFile,
-        fileName: String,
-        treeUri: Uri?,
+        order: SongFileOrder,
         isCancelled: () -> Boolean = { false },
         onProgress: (Int?) -> Unit = {},
     ): SongFileOutcome {
-        require(endingOf(fileName) == endingOf(made.note.fileName)) { "The file is a ${endingOf(made.note.fileName)}" }
+        require(endingOf(order.fileName) == endingOf(made.note.fileName)) { "The file is a ${endingOf(made.note.fileName)}" }
+        if (isChangedSince(made, order.song)) {
+            forget(made)
+            return save(order, isCancelled, onProgress)
+        }
         val save = Save(isCancelled, SongFileProgress(onProgress))
-        return save.outcomeOf { save.copyToFolder(save.rename(made, fileName, treeUri)) }
+        return save.outcomeOf { save.copyToFolder(save.rename(made, order.fileName, order.treeUri)) }
     }
+
+    /** A song that is gone, or can't be read now, was not changed: the finished file is the best there is. */
+    private fun isChangedSince(made: MadeSongFile, address: Uri): Boolean =
+        try {
+            val song = songs.open(address)
+            try {
+                song.stamp() != made.madeOf
+            } finally {
+                closeQuietly(song)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "The song can't be read any more; its finished file is used", e)
+            false
+        }
 
     /** Nobody will try [made] again. */
     fun forget(made: MadeSongFile) = unfinished.forget(made.note)
@@ -125,7 +147,7 @@ class SongFileMaker(
                 val missing = writeTags(note, fromSong(song::tags), changeOf(order.sound), lengthMs)
                 // At the very end, as the tags were read from the song too.
                 if (fromSong(song::stamp) != stamp) throw songChanged()
-                MadeSongFile(note, lengthMs, missing)
+                MadeSongFile(note, stamp, lengthMs, missing)
             }
         }
 
@@ -197,7 +219,7 @@ class SongFileMaker(
             return forgetOnFailure(note) {
                 stopIfCancelled()
                 val missing = if (fileName == made.note.fileName) made.missingTags else writeNewTitle(note, made)
-                MadeSongFile(note, made.lengthMs, missing)
+                made.copy(note = note, missingTags = missing)
             }
         }
 

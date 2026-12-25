@@ -162,8 +162,7 @@ class MakerKit(val song: MadeUpSong = MadeUpSong()) {
 
     val maker = SongFileMaker(
         songs = {
-            song.opened++
-            open()
+            open().also { song.opened++ }
         },
         unfinished = unfinished,
         tags = SongFileTags(writer, AndroidAudioReader { lengthOnAndroidMs(it) }, unfinished.tagFolder) { Long.MAX_VALUE },
@@ -196,7 +195,7 @@ class MakerKit(val song: MadeUpSong = MadeUpSong()) {
     ): SongFileOutcome = maker.save(SongFileOrder(SONG, fileName, treeUri, sound, withEqualizer = false), isCancelled) { progress += it }
 
     fun saveAgain(made: MadeSongFile, fileName: String = NAME, treeUri: Uri? = null, isCancelled: () -> Boolean = { false }): SongFileOutcome =
-        maker.saveAgain(made, fileName, treeUri, isCancelled) { progress += it }
+        maker.saveAgain(made, SongFileOrder(SONG, fileName, treeUri, PLAIN, withEqualizer = false), isCancelled) { progress += it }
 
     fun files(): Map<String, ByteArray> = musicFolder.filesOnStorage() + pickedFolder.filesOnStorage()
 

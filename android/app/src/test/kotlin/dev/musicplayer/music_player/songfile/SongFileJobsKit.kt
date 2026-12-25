@@ -44,7 +44,7 @@ class SongFileJobsKit(notedEnd: SongFileState? = null) {
     companion object {
         const val SONG_ID = 7L
         const val TITLE = "Paper Lanterns"
-        val MADE = MadeSongFile(UnfinishedSongFile("id", NAME, null, "suzu-id.mp3", 0, "this run"), 180_000, emptySet())
+        val MADE = MadeSongFile(UnfinishedSongFile("id", NAME, null, "suzu-id.mp3", 0, "this run"), SongStamp(5_000, 1), 180_000, emptySet())
 
         fun order(fileName: String = NAME) = SongFileOrder(SONG, fileName, treeUri = null, PLAIN, withEqualizer = false)
 

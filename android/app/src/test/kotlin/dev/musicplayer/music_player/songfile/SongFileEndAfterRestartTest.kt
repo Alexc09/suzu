@@ -21,7 +21,7 @@ class SongFileEndAfterRestartTest {
     private fun jobsOf(kit: MakerKit, onSave: () -> Unit = {}) = SongFileJobs(
         schedule = {},
         save = { order, isCancelled, onProgress -> onSave(); kit.maker.save(order, isCancelled, onProgress) },
-        saveAgain = { made, order, isCancelled, onProgress -> kit.maker.saveAgain(made, order.fileName, order.treeUri, isCancelled, onProgress) },
+        saveAgain = kit.maker::saveAgain,
         forget = kit.maker::forget,
         cleanUp = {},
         notedEnd = SongFileEndNote(context).read(),

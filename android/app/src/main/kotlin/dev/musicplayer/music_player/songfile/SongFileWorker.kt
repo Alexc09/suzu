@@ -99,7 +99,7 @@ object SongFileWork {
                 )
             },
             save = maker::save,
-            saveAgain = { made, order, isCancelled, onProgress -> maker.saveAgain(made, order.fileName, order.treeUri, isCancelled, onProgress) },
+            saveAgain = maker::saveAgain,
             forget = maker::forget,
             cleanUp = { synchronized(cleanupLock) { cleanup(context).cleanUp() } },
             notedEnd = endNote.read(),

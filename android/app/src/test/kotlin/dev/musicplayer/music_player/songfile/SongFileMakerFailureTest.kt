@@ -233,7 +233,7 @@ class SongFileMakerFailureTest {
     private fun failedCopy(kit: MakerKit, problem: SongFileProblem, treeUri: Uri? = null): MadeSongFile {
         val outcome = kit.save(treeUri = treeUri) as SongFileOutcome.Failed
         assertEquals(problem, outcome.problem)
-        // The song is not needed any more.
+        // The song is gone, and is not needed any more.
         kit.open = { throw FileNotFoundException() }
         return checkNotNull(outcome.made)
     }
@@ -267,6 +267,20 @@ class SongFileMakerFailureTest {
         assertEquals(kit.song.samples.size / 2, WavContent(file).frames)
         assertArrayEquals(byteArrayOf(1), kit.files().getValue(NAME))
         assertNothingIsLeft("another name", kit, setOf(NAME, "Second.mp3"))
+    }
+
+    @Test
+    fun `a song edited after a failed copy is saved as it is now`() {
+        val kit = MakerKit()
+        kit.musicFolder.addFile(NAME, byteArrayOf(1))
+        val made = failedCopy(kit, NAME_TAKEN)
+        kit.open = { kit.song }
+        kit.song.texts = mapOf("TITLE" to listOf("Old title"), "ARTIST" to listOf("Bea"))
+        kit.song.stamp = SongStamp(bytes = 6_000, modifiedNs = 2)
+        assertTrue(kit.saveAgain(made, "Second.mp3") is SongFileOutcome.Saved)
+        val file = kit.files().getValue("Second.mp3")
+        assertEquals(mapOf("TITLE" to listOf("Second"), "ARTIST" to listOf("Bea")), TextsInFront.textsOf(file))
+        assertNothingIsLeft("edited", kit, setOf(NAME, "Second.mp3"))
     }
 
     @Test

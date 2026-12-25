@@ -304,7 +304,7 @@ class SongFileJobsTest {
     private fun realJobs(maker: MakerKit) = SongFileJobs(
         schedule = {},
         save = maker.maker::save,
-        saveAgain = { made, order, isCancelled, onProgress -> maker.maker.saveAgain(made, order.fileName, order.treeUri, isCancelled, onProgress) },
+        saveAgain = maker.maker::saveAgain,
         forget = maker.maker::forget,
         cleanUp = cleanup("this run")::cleanUp,
     )

@@ -115,7 +115,7 @@ class SongFileJobs(
 
     /**
      * The failed save once more, maybe under another name (with the same ending) or in another folder. Only copies the
-     * file if the last try had finished it. The sound is that of the first try. Only while [state] is
+     * file if the last try had finished it and the song is as it was then. The sound is that of the first try. Only while [state] is
      * [SongFileState.Failed], or another save runs.
      */
     fun tryAgain(fileName: String, treeUri: Uri?): SongFileStart = startUnlessBusy {
