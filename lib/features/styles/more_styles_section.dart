@@ -8,11 +8,13 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/min_touch_target.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
+import 'package:music_player/core/widgets/whole_words.dart';
 
 import 'label_row.dart';
 import 'styles_sort.dart';
 import 'styles_sort_sheet.dart';
 import 'styles_state.dart';
+import 'title_with_count.dart';
 
 /// How many styles "More styles" shows before "Show all".
 const int _shortListLength = 6;
@@ -185,36 +187,21 @@ class _Heading extends StatelessWidget {
         0,
         isBar ? _MoreSizes.barTitleBottom : _MoreSizes.headingBottom,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Flexible(
-            child: Semantics(
-              header: true,
-              child: Text(
-                l10n.stylesMoreStyles,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: (isBar ? textTheme.titleMedium : textTheme.titleLarge)?.copyWith(
-                  color: colors.onSurface,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: _MoreSizes.titleCountGap),
-          // The short count takes only its own width; as a second Flexible it held half the
-          // free space, so the bar's title was cut to "More s…" (design review A05).
-          Text(
-            isBar ? '$count' : l10n.stylesStyleCount(count),
-            maxLines: 1,
-            style: context.appText.tagChip.copyWith(color: colors.onSurfaceVariant),
-          ),
-        ],
+      child: TitleWithCount(
+        title: l10n.stylesMoreStyles,
+        titleStyle: (isBar ? textTheme.titleMedium : textTheme.titleLarge)!.copyWith(
+          color: colors.onSurface,
+        ),
+        count: isBar ? '$count' : l10n.stylesStyleCount(count),
+        countStyle: context.appText.tagChip.copyWith(color: colors.onSurfaceVariant),
+        gap: _MoreSizes.titleCountGap,
       ),
     );
     final buttons = Padding(
-      padding: EdgeInsets.only(top: isBar ? 0 : _MoreSizes.buttonsTop),
+      padding: EdgeInsetsDirectional.only(
+        start: _MoreSizes.buttonGap,
+        top: isBar ? 0 : _MoreSizes.buttonsTop,
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -247,13 +234,8 @@ class _Heading extends StatelessWidget {
           end: _MoreSizes.headingEnd,
           bottom: isBar ? _MoreSizes.barLine : 0,
         ),
-        child: Row(
-          children: [
-            Expanded(child: title),
-            const SizedBox(width: _MoreSizes.buttonGap),
-            buttons,
-          ],
-        ),
+        // The buttons go below the title when they don't fit beside it.
+        child: OverflowBar(alignment: MainAxisAlignment.spaceBetween, children: [title, buttons]),
       ),
     );
   }
@@ -349,18 +331,18 @@ class _StyleRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        labelName(l10n, label.key),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.rowTitle.copyWith(color: colors.onSurface),
+                      WholeWords(
+                        child: Text(
+                          labelName(l10n, label.key),
+                          style: text.rowTitle.copyWith(color: colors.onSurface),
+                        ),
                       ),
                       if (group != null)
-                        Text(
-                          genreName(l10n, group),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                        WholeWords(
+                          child: Text(
+                            genreName(l10n, group),
+                            style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                          ),
                         ),
                     ],
                   ),
