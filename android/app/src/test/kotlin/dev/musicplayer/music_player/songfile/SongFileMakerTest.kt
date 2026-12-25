@@ -73,6 +73,26 @@ class SongFileMakerTest {
     }
 
     @Test
+    fun `an m4a comes down to 48 kHz, and one with alac becomes a flac at its own rate`() {
+        for ((mimeType, name, rateHz) in listOf(Triple("audio/mp4a-latm", "Song.m4a", 48_000), Triple("audio/alac", "Song.flac", 96_000))) {
+            val kit = MakerKit(MadeUpSong(SongFileSounds.stereoSong(0.5, rateHz = 96_000), "m4a", mimeType, rateHz = 96_000))
+            saved(kit.save(name))
+            assertEquals(rateHz to rateHz / 2, WavContent(kit.files().getValue(name)).let { it.rateHz to it.frames })
+        }
+    }
+
+    @Test
+    fun `an ogg song goes out as opus at 48 kHz with the same length and tones`() {
+        for (rateHz in listOf(22_050, 44_100, 48_000, 96_000)) {
+            val kit = MakerKit(MadeUpSong(SongFileSounds.stereoSong(1.0, rateHz = rateHz), "ogg", "audio/vorbis", rateHz = rateHz))
+            saved(kit.save("Song.opus"))
+            val file = WavContent(kit.files().getValue("Song.opus"))
+            assertEquals("$rateHz", 48_000 to 48_000, file.rateHz to file.frames)
+            assertEquals("$rateHz", 440.0, SongFileSounds.frequencyHz(file.samples, 0, 4_800, 43_200, rateHz = 48_000), 2.0)
+        }
+    }
+
+    @Test
     fun `a flac and a wav keep a low rate`() {
         for (type in listOf("flac", "wav")) {
             val kit = MakerKit(MadeUpSong(SongFileSounds.stereoSong(0.5, rateHz = 22_050), type, rateHz = 22_050))

@@ -6,6 +6,8 @@ import android.net.Uri
 data class SongHeader(
     /** By the file's content, as [SongFileType][dev.musicplayer.music_player.songwrite.SongFileType] names it; empty when not known. */
     val type: String,
+    /** Of the sound in the file, as Android names it: an M4A can hold AAC or ALAC. */
+    val trackMimeType: String,
     val sampleRateHz: Int,
     val channels: Int,
     /** Null when the file does not say. */

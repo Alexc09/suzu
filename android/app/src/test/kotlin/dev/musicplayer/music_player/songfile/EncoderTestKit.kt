@@ -79,7 +79,7 @@ class MadeUpFlacCodec(
     private val bits: SampleBits,
     private val fault: CodecFault = CodecFault.NONE,
     inputBytes: Int = 1152 * 2 * 4,
-) : FlacCodec {
+) : SoundCodec {
     private class Output(val bytes: ByteArray, val isHeader: Boolean, val isEnd: Boolean)
 
     private val input = ByteBuffer.allocateDirect(inputBytes).order(ByteOrder.nativeOrder())
@@ -138,22 +138,22 @@ class MadeUpFlacCodec(
         outputs += Output(last, isHeader = false, isEnd = true)
     }
 
-    override fun takeOutput(waitUs: Long, onBytes: (ByteBuffer, Boolean) -> Unit): FlacCodec.Output {
+    override fun takeOutput(waitUs: Long, onBytes: (ByteBuffer, Boolean) -> Unit): SoundCodec.Output {
         checkUsable(isInput = false)
         if (fault == CodecFault.REPEATS_HEADER_FOREVER) {
             nowNs += 1_000_000
-            return FlacCodec.Output.SOME
+            return SoundCodec.Output.SOME
         }
         val output = outputs.removeFirstOrNull()
         if (output == null) {
             nowNs += waitUs * 1_000
-            return FlacCodec.Output.NOTHING_YET
+            return SoundCodec.Output.NOTHING_YET
         }
         // Not at the buffer's start, as MediaCodec may do it.
         val buffer = ByteBuffer.allocate(output.bytes.size + 3).position(3) as ByteBuffer
         buffer.put(output.bytes).position(3)
         if (output.bytes.isNotEmpty()) onBytes(buffer, output.isHeader)
-        return if (output.isEnd) FlacCodec.Output.END else FlacCodec.Output.SOME
+        return if (output.isEnd) SoundCodec.Output.END else SoundCodec.Output.SOME
     }
 
     override fun close() {

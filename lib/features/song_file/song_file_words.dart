@@ -18,8 +18,8 @@ class SongFileWords {
   static const double _wholeMegabytesFrom = 10;
   static const double _smallestMegabytes = 0.1;
 
-  /// The types a song can be saved in.
-  static const Set<String> _types = {'mp3', 'flac', 'wav'};
+  /// The types of songs that can be saved, as far as the phone can. An Ogg song is saved as Opus.
+  static const Set<String> _types = {'mp3', 'flac', 'wav', songFileM4a, 'ogg', 'opus'};
 
   /// "3.1 MB", "14 MB", "21.4 GB".
   String size(int bytes) {
@@ -55,9 +55,10 @@ class SongFileWords {
   /// Why Save can't be tapped, or null when it can.
   String? blocked(SongFileState state) {
     if (state.otherSave != null) return _l10n.songFileOtherSave;
-    final plan = state.plan;
-    if (plan?.problem != SongFileProblem.notSupported) return null;
-    return _notSupported(plan!.extension);
+    if (!state.isRefused) return null;
+    return state.isTooLongForM4a
+        ? _l10n.songFileTooLongForM4a
+        : _notSupported(state.plan?.extension);
   }
 
   String _notSupported(String? extension) =>
@@ -70,7 +71,10 @@ class SongFileWords {
     SongFileProblem.folderUnavailable => _l10n.songFileFolderGone(state.folderLabel),
     SongFileProblem.songUnreadable => _l10n.songFileSongUnreadable(state.source.title),
     SongFileProblem.notSupported => _notSupported(state.extension),
-    SongFileProblem.tooLarge => _l10n.songFileTooLarge,
+    SongFileProblem.tooLarge =>
+      failed.fileName.endsWith('.$songFileM4a')
+          ? _l10n.songFileTooLongForM4a
+          : _l10n.songFileTooLarge,
     SongFileProblem.nameTaken ||
     SongFileProblem.writeFailed => _l10n.songFileFailed(failed.fileName, state.source.title),
   };

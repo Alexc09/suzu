@@ -52,11 +52,13 @@ private class AndroidSong(private val context: Context, private val address: Uri
                 .firstOrNull { it.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/") }
                 ?: throw AudioDecodeException("The file has no audio track")
             // An MP3 with other bytes in front of its first frame is known only to Android.
-            val type = typeByContent.ifEmpty { if (track.getString(MediaFormat.KEY_MIME) == NativeMp3.MP3_MIME) MP3 else "" }
+            val trackMimeType = track.getString(MediaFormat.KEY_MIME).orEmpty()
+            val type = typeByContent.ifEmpty { if (trackMimeType == NativeMp3.MP3_MIME) MP3 else "" }
             val sampleRateHz = track.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             if (sampleRateHz <= 0) throw AudioDecodeException("Bad sample rate $sampleRateHz")
             return SongHeader(
                 type,
+                trackMimeType,
                 sampleRateHz,
                 track.getInteger(MediaFormat.KEY_CHANNEL_COUNT),
                 if (track.containsKey(MediaFormat.KEY_DURATION)) track.getLong(MediaFormat.KEY_DURATION) else null,
@@ -72,7 +74,10 @@ private class AndroidSong(private val context: Context, private val address: Uri
         MediaCodecReader(context) { extractor, _ -> extractor.setDataSource(file.fileDescriptor) }.read(
             address,
             onFormat = { sampleRateHz, facts ->
-                onLength(facts.durationUs?.let { DeclaredLength(it * sampleRateHz / MICROS_PER_SECOND, isExact = !isMp3) })
+                // Without what an M4A hides: it can be seconds, and the song would look cut off. Android 16 left it out
+                // already, so there a song that lacks no more than that at its end is not noticed.
+                val lengthUs = facts.durationUs?.let { (it - facts.hiddenUs).coerceAtLeast(0) }
+                onLength(lengthUs?.let { DeclaredLength(it * sampleRateHz / MICROS_PER_SECOND, isExact = !isMp3) })
             },
             isStopped = isCancelled,
             givesUpWhenHung = true,

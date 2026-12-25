@@ -11576,6 +11576,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The new file would be too large for this storage. Choose a folder on another storage.';
 
   @override
+  String get songFileTooLongForM4a => 'This song is too long to save as an M4A.';
+
+  @override
   String songFileSavedFolderUnknown(String size) {
     return 'It’s $size. You can find it in the folder you chose.';
   }

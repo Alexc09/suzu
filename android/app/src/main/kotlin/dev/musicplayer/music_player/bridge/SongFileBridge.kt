@@ -89,7 +89,7 @@ class SongFileBridge(
         val kind = plan.kind
         SongFilePlanData(
             extension = kind?.ending ?: endingOf(phone.factsOf(song).fileName),
-            kbps = kind?.kbps?.toLong(),
+            kbps = plan.kbps?.toLong(),
             // A song that does not say how long it is: its own size is the best guess.
             expectedBytes = plan.bytes ?: if (kind == null) 0 else phone.factsOf(song).bytes ?: 0,
             neededBytes = plan.neededBytes ?: 0,

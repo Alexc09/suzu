@@ -7,6 +7,7 @@ import dev.musicplayer.music_player.tageditor.AndroidAudioReader
 import dev.musicplayer.music_player.tageditor.CoverPicture
 import dev.musicplayer.music_player.tageditor.FileTagSnapshot
 import dev.musicplayer.music_player.tageditor.TagWriter
+import dev.musicplayer.music_player.trim.TestOgg
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -26,6 +27,17 @@ class SoundBetweenTagsTest {
     /** Behind the sync bytes of a frame. */
     private val mp3Sound = byteArrayOf(-1, -5) + Random(1).nextBytes(200_000)
     private val flacSound = byteArrayOf(-1, -8) + Random(2).nextBytes(200_000)
+    private val m4aSound = Random(3).nextBytes(200_000)
+
+    /** Larger than what is compared at once. */
+    private val m4aIndex = Random(4).nextBytes(150_000)
+
+    /** As the app writes it, with 200,000 bytes and more of made-up packets. */
+    private val opusSong = MadeUpFile().also { file ->
+        PacketEncoder("Opus", TestOgg.RATE, 2, OpusFile(file, 2)) {
+            ReplayedPacketCodec(2, TestOgg.opusHead(), TestOgg.PACKET_SAMPLES) { TestOgg.opusPacket(it).copyOf(500) }
+        }.apply { writeAll(FloatArray(2 * 500_000), 2, 4_096) }.finish()
+    }.bytes
     private val streamInfo = flacBlock(type = 0, bytes = 34)
 
     private fun id3v2(bytes: Int): ByteArray {
@@ -40,6 +52,17 @@ class SoundBetweenTagsTest {
 
     private fun flac(vararg blocks: ByteArray, sound: ByteArray = flacSound): ByteArray =
         blocks.fold("fLaC".toByteArray() + streamInfo, ByteArray::plus) + flacBlock(type = 4, bytes = 40, isLast = true) + sound
+
+    private fun box(name: String, vararg contents: ByteArray): ByteArray {
+        val content = contents.fold(ByteArray(0), ByteArray::plus)
+        return ByteBuffer.allocate(8 + content.size).putInt(8 + content.size).put(name.toByteArray()).put(content).array()
+    }
+
+    /** As the muxer leaves it: the index behind the sound. TagLib puts new tags in front in the "moov" box. */
+    private fun m4a(tags: ByteArray = ByteArray(0), sound: ByteArray = m4aSound, index: ByteArray = m4aIndex, beforeSound: ByteArray = ByteArray(0)) =
+        box("ftyp", "M4A ".toByteArray()) + beforeSound + box("mdat", sound) + box("moov", tags, box("mvhd", ByteArray(100)), box("trak", index))
+
+    private fun m4aTags(bytes: Int) = box("udta", box("meta", ByteArray(bytes)))
 
     private fun withoutEnd(file: ByteArray) = file.copyOf(file.size - END_BYTES)
 
@@ -124,6 +147,83 @@ class SoundBetweenTagsTest {
             assertRefused("the end is missing", song, withoutEnd(good), "flac")
             assertRefused("the end is empty", song, withEmptyEnd(good), "flac")
             assertRefused("the blocks are cut off", song, good.copyOf(100_000), "flac")
+        }
+    }
+
+    @Test
+    fun aGoodM4aIsTaken() {
+        val tagged = m4a(m4aTags(90_000))
+        assertTaken("first tags", m4a(), tagged, "m4a")
+        assertTaken("larger tags", tagged, m4a(m4aTags(300_000)), "m4a")
+        assertTaken("smaller tags", tagged, m4a(m4aTags(200)), "m4a")
+        assertTaken("free room at the end", m4a(), tagged + box("free", ByteArray(1_000)), "m4a")
+    }
+
+    @Test
+    fun aDamagedM4aIsRefused() {
+        val tags = m4aTags(90_000)
+        val good = m4a(tags)
+        val changedIndex = m4aIndex.copyOf().also { it[100_000]++ }
+        for (song in listOf(m4a(), m4a(m4aTags(300)))) {
+            assertRefused("the end is missing", song, withoutEnd(good), "m4a")
+            assertRefused("the index is missing", song, box("ftyp", "M4A ".toByteArray()) + box("mdat", m4aSound), "m4a")
+            assertRefused("the index is empty", song, withEmptyEnd(good), "m4a")
+            assertRefused("the last packets are missing", song, m4a(tags, sound = withoutEnd(m4aSound)), "m4a")
+            assertRefused("the last packets are empty", song, m4a(tags, sound = withEmptyEnd(m4aSound)), "m4a")
+            assertRefused("the index is another one", song, m4a(tags, index = changedIndex), "m4a")
+            assertRefused("the index is cut", song, m4a(tags, index = withoutEnd(m4aIndex)), "m4a")
+            assertRefused("the sound is at another place", song, m4a(tags, beforeSound = box("free", ByteArray(10))), "m4a")
+            assertRefused("it is no M4A any more", song, id3v2(3_000) + mp3Sound, "m4a")
+        }
+    }
+
+    /** Tags on one page or on many. */
+    private fun opusTags(bytes: Int) = TaggedOpus.tagsPacket("TITLE=" + "a".repeat(bytes))
+
+    private fun opus(tagBytes: Int = 0) = TaggedOpus.withTags(opusSong, opusTags(tagBytes))
+
+    private fun changedPage(file: ByteArray, fromTheEnd: Int, change: (TestOgg.Page) -> ByteArray): ByteArray {
+        val pages = TestOgg.pagesOf(file)
+        return TestOgg.join(pages.mapIndexed { i, page -> if (i == pages.size - fromTheEnd) change(page) else page.written() })
+    }
+
+    private fun TestOgg.Page.written(
+        flags: Int = this.flags, granule: Long = this.granule, sequence: Int = this.sequence, body: ByteArray = this.body,
+    ) = TestOgg.page(flags, granule, sequence, segments, body, serial)
+
+    @Test
+    fun aGoodOpusIsTaken() {
+        assertTaken("first tags", opusSong, opus(100), "opus")
+        assertTaken("first tags with a cover", opusSong, opus(300_000), "opus")
+        assertTaken("larger tags", opus(100), opus(90_000), "opus")
+        assertTaken("smaller tags", opus(90_000), opus(100), "opus")
+        // A page of tags that is full, so its last segment ends the packet with 0 bytes.
+        assertTaken("tags of whole segments", opusSong, opus(32 * 255 - opusTags(0).size), "opus")
+    }
+
+    @Test
+    fun aDamagedOpusIsRefused() {
+        val good = opus(90_000)
+        val pages = TestOgg.pagesOf(good)
+        val lastBytes = pages.last().written().size
+        for (song in listOf(opusSong, opus(300))) {
+            fun refused(what: String, tagged: ByteArray) = assertRefused(what, song, tagged, "opus")
+            refused("the end is missing", withoutEnd(good))
+            refused("the end is empty", withEmptyEnd(good))
+            refused("the last page is missing", good.copyOf(good.size - lastBytes))
+            refused("something is behind the last page", good + ByteArray(10))
+            refused("a page in the middle is missing", changedPage(good, 5) { ByteArray(0) })
+            refused("a page has the wrong number", changedPage(good, 5) { it.written(sequence = it.sequence - 1) })
+            refused("a page has the wrong checksum", changedPage(good, 5) { page -> page.written().also { it[22]++ } })
+            refused("a packet in the middle is another one", changedPage(good, 5) { page -> page.written(body = page.body.copyOf().also { it[9]++ }) })
+            refused("a page has another time", changedPage(good, 5) { it.written(granule = it.granule + 1) })
+            refused("the song's end is another one", changedPage(good, 1) { it.written(granule = it.granule + 1) })
+            refused("the last page is not marked", changedPage(good, 1) { it.written(flags = 0) })
+            refused("the silence in front is another one", changedPage(good, pages.size) { page -> page.written(body = page.body.copyOf().also { it[10]++ }) })
+            refused("the sound is missing", TestOgg.join(pages.take(3).map { it.written() }))
+            refused("the tags are cut off", good.copyOf(5_000))
+            refused("it is no Opus any more", id3v2(3_000) + mp3Sound)
+            refused("nothing is left", ByteArray(0))
         }
     }
 

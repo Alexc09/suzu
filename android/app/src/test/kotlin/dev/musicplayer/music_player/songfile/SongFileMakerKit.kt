@@ -23,6 +23,7 @@ import java.nio.channels.FileChannel
 class MadeUpSong(
     var samples: FloatArray = SongFileSounds.stereoSong(0.5),
     var type: String = "mp3",
+    var trackMimeType: String = "",
     var rateHz: Int = SongFileSounds.RATE_HZ,
     var channels: Int = 2,
 ) : OpenSong {
@@ -48,7 +49,7 @@ class MadeUpSong(
 
     override fun header(): SongHeader {
         onHeader()
-        return SongHeader(type, rateHz, channels, lengthUs = null)
+        return SongHeader(type, trackMimeType, rateHz, channels, lengthUs = null)
     }
 
     override fun decode(isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit) {
@@ -139,6 +140,7 @@ class MakerKit(val song: MadeUpSong = MadeUpSong()) {
     var lengthOnAndroidMs: (File) -> Long? = { WavContent(it.readBytes()).lengthMs }
     var ownTexts: (File) -> Map<String, List<String>>? = { TextsInFront.textsOf(it.readBytes()) }
     var freeBytes = Long.MAX_VALUE
+    val codecs = MadeUpCodecs()
 
     val maker = SongFileMaker(
         songs = {
@@ -164,6 +166,7 @@ class MakerKit(val song: MadeUpSong = MadeUpSong()) {
         openEncoder = { kind, file, rateHz, channels -> openEncoder(kind, file, rateHz, channels) },
         syncToDisk = { onSync() },
         freeBytes = { freeBytes },
+        codecs = codecs,
         sdkInt = 34,
     )
 
