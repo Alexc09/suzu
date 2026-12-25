@@ -1,74 +1,24 @@
 import '../config/tuning.dart';
+import 'chord_quality.dart';
 import 'chord_timeline.dart';
 import 'known_progressions.dart';
 import 'own_progression.dart' show isSameLoop;
 import 'progression_steps.dart';
 
+part 'found_progression.dart';
 part 'own_progression_finder.dart';
 part 'progression_phrases.dart';
 
 /// Raise it when a change can give a song other names: the stored ones are then worked out again
 /// (`library_progressions.dart`). Besides this file, these decide the names:
-/// - `progression_steps.dart`, and `chord_quality.dart` (major, minor or neither);
+/// - `progression_steps.dart`, `progression_key.dart`, and `chord_quality.dart` (major, minor or neither);
 /// - `chord_timeline.dart` (which chords there are, and how many beats each lasts), with the beats from
 ///   `beat_grid.dart`, `steady_tempo.dart`, `loose_beats.dart` and `smooth_tempo.dart`;
 /// - `song_chords_codec.dart` (how the saved chords are read).
 ///
 /// `progression_names_test.dart` fails when one of them gives its made-up songs other names. The known
 /// progressions and the numbers in tuning.json need nothing: they are part of `progressionRulesKey`.
-const int progressionFinderVersion = 4;
-
-/// A part of the song, from its time [start] to [end].
-typedef SongStretch = ({Duration start, Duration end});
-
-/// Chords that come back again and again in a song.
-class FoundProgression {
-  const FoundProgression({
-    required this.steps,
-    required this.name,
-    required this.share,
-    required this.stretches,
-    this.isWellKnown = false,
-    this.isPhrase = false,
-    this.commonLoopId,
-  });
-
-  final List<ProgressionStep> steps;
-
-  /// The id of the known progression; null: the loop is none of them, or which one is not sure. One
-  /// without a usual name has an id too ([KnownProgression.hasUsualName]).
-  final String? name;
-
-  /// It has a usual name, also when it is not sure which.
-  final bool isWellKnown;
-
-  /// It comes back with other chords in between. Each of its [stretches] is then one whole round.
-  final bool isPhrase;
-
-  /// For one of the user's own: the id of the common loop without a name that it is too. Rules and
-  /// filters on that one keep their songs.
-  final String? commonLoopId;
-
-  /// What rules and filters go by.
-  Iterable<String> get ids => [?name, ?commonLoopId];
-
-  /// The part of the song's time with chords that it covers, 0 to 1.
-  final double share;
-
-  /// Where the song plays it, in order.
-  final List<SongStretch> stretches;
-
-  /// The same loop, written from another of its steps.
-  FoundProgression withSteps(List<ProgressionStep> steps) => FoundProgression(
-    steps: steps,
-    name: name,
-    share: share,
-    stretches: stretches,
-    isWellKnown: isWellKnown,
-    isPhrase: isPhrase,
-    commonLoopId: commonLoopId,
-  );
-}
+const int progressionFinderVersion = 5;
 
 const int _shortestLoop = 3;
 const int _longestLoop = 8;
@@ -109,7 +59,35 @@ List<FoundProgression> findProgressions(
   final found = own.isEmpty
       ? usual
       : withOwnProgressions(timeline, found: usual, own: own, others: others, tuning: tuning);
-  return found.isEmpty ? _phrasesIn(timeline, known: others, tuning: tuning) : found;
+  if (found.isNotEmpty) return found;
+  final phrases = _phrasesIn(timeline, known: others, tuning: tuning);
+  return phrases.isEmpty ? _inBetterKey(timeline, known: others, tuning: tuning) : phrases;
+}
+
+/// Those with a usual name in the key a fifth away, when the chords fit that one better. Only for a song
+/// that has none in its own key: a progression with a borrowed chord, such as 1-♭7-4, fits the other
+/// key better too.
+List<FoundProgression> _inBetterKey(
+  ChordTimeline timeline, {
+  required List<KnownProgression> known,
+  required ChordProgressionTuning tuning,
+}) {
+  final move = keyMoveOf(timeline);
+  if (move == 0) return const [];
+  final loops = _progressionsOf(
+    timeline,
+    known: known,
+    tuning: tuning,
+    keepsOutsideKey: false,
+    keyMove: move,
+  );
+  final found = loops.isEmpty
+      ? _phrasesIn(timeline, known: known, tuning: tuning, keyMove: move)
+      : loops;
+  return [
+    for (final progression in found)
+      if (progression.isWellKnown) progression._inMovedKey(move),
+  ];
 }
 
 /// The loops that repeat often enough to show, but that [findProgressions] leaves out because not all
@@ -132,8 +110,13 @@ List<FoundProgression> _progressionsOf(
   required List<KnownProgression> known,
   required ChordProgressionTuning tuning,
   required bool keepsOutsideKey,
+  int keyMove = 0,
 }) {
-  final parts = songStepsOf(timeline, shortestChordBeats: tuning.shortestChordBeats);
+  final parts = songStepsOf(
+    timeline,
+    shortestChordBeats: tuning.shortestChordBeats,
+    keyMove: keyMove,
+  );
   final total = _lengthOf(parts.expand((part) => part));
   if (total == Duration.zero) return const [];
   ({FoundProgression found, List<List<SongStep>> rest})? findIn(

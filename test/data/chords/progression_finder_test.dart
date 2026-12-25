@@ -261,7 +261,7 @@ void main() {
 
   group('chords that repeat but do not all fit the key', () {
     test('are told apart from chords that do not repeat', () {
-      for (final (chords, key) in [('Am D G', 2), ('Bm E A', 4)]) {
+      for (final (chords, key) in [('Am G D', 2), ('Bm A E', 4)]) {
         final song = times(8, chords);
         expect(_find(song, key: key), isEmpty);
         expect(isOutsideKey(timelineOf(song, key: key)), isTrue, reason: chords);
@@ -273,7 +273,7 @@ void main() {
 
     test('must cover as much of the song as any other', () {
       const other = 'C F Dm E♭ Gm A♭ C Dm F E♭ Am B♭ G C';
-      expect(isOutsideKey(timelineOf('${times(2, 'Am D G')} $other', key: 2)), isFalse);
+      expect(isOutsideKey(timelineOf('${times(2, 'Am G D')} $other', key: 2)), isFalse);
     });
 
     test('say nothing when a progression shows, or without a key', () {

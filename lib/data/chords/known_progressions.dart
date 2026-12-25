@@ -8,6 +8,9 @@ import 'chord_quality.dart';
 /// The major scale's steps in semitones above its first note.
 const List<int> majorScale = [0, 2, 4, 5, 7, 9, 11];
 
+/// The chord built from the scale's own notes is minor on 2, 3, 6 and 7.
+bool isMinorInScale(int semitones) => const {2, 4, 9, 11}.contains(semitones);
+
 /// One chord of a progression, counted from the first note of the major scale.
 typedef ProgressionStep = ({int semitones, bool isMinor});
 

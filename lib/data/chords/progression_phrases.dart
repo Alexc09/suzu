@@ -12,8 +12,13 @@ List<FoundProgression> _phrasesIn(
   ChordTimeline timeline, {
   required List<KnownProgression> known,
   required ChordProgressionTuning tuning,
+  int keyMove = 0,
 }) {
-  final parts = songStepsOf(timeline, shortestChordBeats: tuning.shortestChordBeats);
+  final parts = songStepsOf(
+    timeline,
+    shortestChordBeats: tuning.shortestChordBeats,
+    keyMove: keyMove,
+  );
   final total = _lengthOf(parts.expand((part) => part));
   FoundProgression? best;
   for (final progression in known.where(_canBePhrase)) {

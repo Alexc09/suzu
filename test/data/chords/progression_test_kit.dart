@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:music_player/data/chords/chord_timeline.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
 import 'package:music_player/data/chords/progression_finder.dart';
-import 'package:music_player/data/chords/progression_steps.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/platform/models.dart';
 

@@ -104,7 +104,8 @@ class ChordProgressionContent extends ConsumerWidget {
     final stepNumbers = ref.watch(songStepNumbersProvider(songId));
     if (stepNumbers == null) return const [];
     final hasTwo = progressions.length > 1;
-    final key = chords.held(stepNumbers.key);
+    // All of a song's progressions count from the same key.
+    final key = chords.held(stepNumbers.keyOf(progressions.first));
     final all = ref.watch(allProgressionsProvider);
     return [
       if (hasTwo) _text(context, l10n.chordProgressionTwo),

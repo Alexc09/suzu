@@ -352,6 +352,11 @@ purpose, because a wrong name is worse than none.
   with the same notes (A minor as C major), because the key finder often mixes the two up; this way the names stay
   the same. Without a key nothing shows. The same chord again with another bass or a 7th is one step, and a chord
   shorter than 1 beat (`shortestChordBeats`) counts as part of the chord before it.
+- **The key a fifth off** (`progression_key.dart`). The key finder sometimes gives the key a fifth too high or too low.
+  When a song has no progression in its own key and at least 10% more of the chord time fits that other key, a
+  progression with a usual name there shows. The progressions, their numbers and the sentence "Each
+  number is a step of the … scale" use it. Example: a song that repeats Gm–C–F–Dm and was detected as C major gets
+  2-5-1-6 in F major. The key shown for the song stays C major, and a key with other notes in Song info always counts.
 - **Numbers on the screen** (`progression_numbers.dart`). They count from the key that Song info shows, also after the
   user corrected it; without one, from the key found with the chords. In a minor key 1 is its own first note and the
   steps are those of the natural minor scale: Cm–A♭–E♭–B♭ in C minor is 1-6-3-7, and an A major chord there is ♯6. In a

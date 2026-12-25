@@ -7,6 +7,9 @@ import 'beat_grid.dart';
 import 'chord_names.dart';
 import 'chord_quality.dart';
 
+const int _minorThird = 3;
+const int _majorThird = 4;
+
 /// One chord (or a part without one) at its real time, which can be between two beats.
 class TimelineChord {
   const TimelineChord({
@@ -35,6 +38,13 @@ class TimelineChord {
   int get wholeBeats => max(1, boxCount);
   int get endBox => firstBox + boxCount;
   bool get isNoChord => chord.rootPitchClass == null;
+
+  /// Null for a chord with neither third (sus, 5).
+  bool? get isMinor {
+    final notes = ChordQuality.of(chord.quality).pitchClasses;
+    if (notes.contains(_majorThird)) return false;
+    return notes.contains(_minorThird) ? true : null;
+  }
 }
 
 /// A song's chords in order with its beats, whatever the analysis gave: no holes, no overlaps, from the

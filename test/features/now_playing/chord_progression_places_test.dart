@@ -27,9 +27,9 @@ const _notAnalysed =
 const _openChords = 'Open Chords';
 const _playingNow = 'Playing now';
 
-/// Am, D, G all through, with the key taken for D major.
+/// Am, G, D all through, with the key taken for D major. It has no usual name in G major either.
 SongChords _outsideKey() => madeUpChords([
-  for (var round = 0; round < 12; round++) ...[(9, 'm', 4), (2, '', 4), (7, '', 4)],
+  for (var round = 0; round < 12; round++) ...[(9, 'm', 4), (7, '', 4), (2, '', 4)],
 ], keyPitchClass: 2);
 
 /// F, B♭, C again and again: it has no usual name when it starts on 5.
@@ -80,7 +80,7 @@ void main() {
               (verseAndChorus(), [_two, 'Turnaround', 'Royal road', _playingNow]),
               (_unnamed(), ['No name']),
               (usualChords, [_none]),
-              (_outsideKey(), ['Am', 'D', 'G']),
+              (_outsideKey(), ['Am', 'G', 'D']),
               (null, [_notAnalysed]),
             ]) {
               final kit = ChordsKit(tester);
@@ -111,13 +111,13 @@ void main() {
           'so they get no numbers.',
         );
         expect(says('D major'), findsOneWidget);
-        expect(find.bySemanticsLabel('A minor, D major, G major'), findsOneWidget);
+        expect(find.bySemanticsLabel('A minor, G major, D major'), findsOneWidget);
         expect(find.textContaining('Each number'), findsNothing);
         // The key's name moves with the chords' names.
         await kit.container.read(speedPitchProvider.notifier).setPitch(1);
         await kit.settle();
         expect(says('E flat major'), findsOneWidget);
-        expect(find.bySemanticsLabel('B flat minor, E flat major, A flat major'), findsOneWidget);
+        expect(find.bySemanticsLabel('B flat minor, A flat major, E flat major'), findsOneWidget);
         await kit.close();
       });
 
