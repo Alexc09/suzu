@@ -90,7 +90,7 @@ Future<void> runRestoreFlow(
   }
 }
 
-/// Null when the restore failed: the database work is one transaction, so nothing changed there.
+/// Null when the restore failed: everything is as before then (`BackupService.restore`).
 Future<RestoreOutcome?> _restoreOrNull(RestoreActions actions, BackupDocument document) async {
   try {
     return await actions.restore(document);

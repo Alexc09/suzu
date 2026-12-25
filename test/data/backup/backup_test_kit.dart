@@ -42,19 +42,20 @@ class BackupPhone {
   }
 
   /// A service that runs its background work with [runInBackground].
-  BackupService serviceWith(BackgroundRunner runInBackground) => BackupService(
-    db: db,
-    settings: keyValues,
-    store: backupSettings,
-    folder: folder,
-    clock: clock.asClock,
-    tuning: tuning,
-    isPerPhoneSetting: isPerPhoneTestKey,
-    sound: sound,
-    temporaryFolder: () async => temporaryFolder,
-    appVersion: '1.0.0 (1)',
-    runInBackground: runInBackground,
-  );
+  BackupService serviceWith(BackgroundRunner runInBackground, {KeyValueSettings? settings}) =>
+      BackupService(
+        db: db,
+        settings: settings ?? keyValues,
+        store: backupSettings,
+        folder: folder,
+        clock: clock.asClock,
+        tuning: tuning,
+        isPerPhoneSetting: isPerPhoneTestKey,
+        sound: sound,
+        temporaryFolder: () async => temporaryFolder,
+        appVersion: '1.0.0 (1)',
+        runInBackground: runInBackground,
+      );
 
   final AppDatabase db = inMemoryDatabase();
 

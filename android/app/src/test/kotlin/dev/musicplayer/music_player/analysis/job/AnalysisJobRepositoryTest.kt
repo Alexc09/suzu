@@ -225,11 +225,17 @@ class AnalysisJobRepositoryTest {
     }
 
     @Test
-    fun aFillInAtWorkIsDroppedWhenTheWholeSongIsWantedAgain() {
+    fun aFillInAtWorkIsDroppedWhenTheWholeSongIsWantedAgain() = fillInThenWholeSong(isCancelledBetween = false)
+
+    @Test
+    fun alsoWhenTheQueueWasCancelledBetween() = fillInThenWholeSong(isCancelledBetween = true)
+
+    private fun fillInThenWholeSong(isCancelledBetween: Boolean) {
         val repository =
             AnalysisJobRepository(MemoryStorage(), AnalysisInbox(folder.newFolder("a")), AnalysisInbox(folder.newFolder("b")), appBuild = 1L)
         repository.update { AnalysisJobPlan.addFillIn(it, emptyList(), emptyList(), listOf(11L), emptySet(), false) }
         repository.stateWithNextOrEnd()
+        if (isCancelledBetween) repository.update(AnalysisJobPlan::cancel)
 
         repository.startAgain(listOf(11L), onlyWhileCharging = false)
 

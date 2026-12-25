@@ -112,6 +112,9 @@ class AnalysisJobRepository(
     /** The song the worker of this process took last. */
     private var takenSong: Long? = null
 
+    /** It was taken for the parts it missed only, whatever became of the queue since. */
+    private var isTakenForFillIn = false
+
     /**
      * What comes out of [takenSong] is not wanted any more: its file changed since the worker took it, or a full
      * analysis is wanted and it was taken for a fill-in.
@@ -125,6 +128,7 @@ class AnalysisJobRepository(
         val next = AnalysisJobPlan.next(state)
         isWorkerEnding = next == null
         takenSong = next
+        isTakenForFillIn = next in state.fillIn
         isTakenSongOutdated = false
         return if (isWorkerEnding) null else state
     }
@@ -134,7 +138,7 @@ class AnalysisJobRepository(
     /** See [AnalysisJobPlan.addAgain]. */
     @Synchronized
     fun startAgain(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean) {
-        if (takenSong in mediaStoreIds && takenSong in mutableState.value.fillIn) isTakenSongOutdated = true
+        if (takenSong in mediaStoreIds && isTakenForFillIn) isTakenSongOutdated = true
         update { AnalysisJobPlan.addAgain(it, mediaStoreIds, onlyWhileCharging) }
     }
 

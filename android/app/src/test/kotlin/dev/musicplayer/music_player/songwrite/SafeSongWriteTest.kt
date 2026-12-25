@@ -18,10 +18,11 @@ class SafeSongWriteTest {
     private val store = FakeSongFileStore(original)
     private val rescued = FakeRescuedSongs()
     private var dir = File("")
+    private var canSeeSongs = true
 
     private fun songWrite(): SafeSongWrite {
         if (dir.path.isEmpty()) dir = temp.newFolder("notes")
-        return SafeSongWrite(store, SongWriteNotes(dir), rescued)
+        return SafeSongWrite(store, SongWriteNotes(dir), rescued) { canSeeSongs }
     }
 
     private fun write(bytes: ByteArray = new) = songWrite().write(store.find(store.mediaStoreId)!!) {
@@ -111,6 +112,22 @@ class SafeSongWriteTest {
         store.isPresent = true
         store.isWritable = true
         assertEquals(1, songWrite().findBroken().size)
+    }
+
+    /** Android hides every song then, as if its file were gone. */
+    @Test
+    fun withoutTheMusicPermissionASongWaits() {
+        killWhileWriting()
+        canSeeSongs = false
+        store.isPresent = false
+        assertTrue(songWrite().findBroken().isEmpty())
+        assertEquals(SongWriteResult.AccessDenied, songWrite().putBack(store.mediaStoreId).result)
+        assertTrue(rescued.songs.isEmpty())
+        canSeeSongs = true
+        store.isPresent = true
+        assertEquals(1, songWrite().findBroken().size)
+        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(store.mediaStoreId).result)
+        assertArrayEquals(original, store.bytes)
     }
 
     @Test

@@ -27,6 +27,7 @@ import dev.musicplayer.music_player.bridge.TagEditorHostApi
 import dev.musicplayer.music_player.bridge.TrimBridge
 import dev.musicplayer.music_player.bridge.TrimEvents
 import dev.musicplayer.music_player.bridge.TrimHostApi
+import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.playback.PlayingFileHoldLink
 import dev.musicplayer.music_player.songwrite.MediaStoreRescuedSongs
 import dev.musicplayer.music_player.songwrite.SafeSongWrite
@@ -74,6 +75,7 @@ class SongFileBridges(
             songFiles,
             SongWriteNotes(File(activity.noBackupFilesDir, "song-writes")),
             MediaStoreRescuedSongs(context.contentResolver),
+            canSeeSongs = { AudioPermission.isGranted(context) },
         )
     }
 

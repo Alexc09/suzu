@@ -339,11 +339,27 @@ class BackupService {
   /// [backup]'s, adds its plays to the history, and gives songs without AI results or chords the
   /// backup's.
   /// How things were first is kept in the outcome for Undo, and
-  /// saved in the folder too when one is picked.
+  /// saved in the folder too when one is picked. When it fails, playlists, settings and sound are
+  /// as before.
   Future<RestoreOutcome> restore(BackupDocument backup) async {
     final before = await snapshot();
     final tablesBefore = await _db.readUserTables();
     await _saveBeforeRestore(before);
+    try {
+      return await _replaceWith(backup, before: before, tablesBefore: tablesBefore);
+    } on Object {
+      await _putSettingsBack(before);
+      rethrow;
+    }
+  }
+
+  /// The tables change last, together with the settings: when one of them can't be saved, SQLite
+  /// takes the tables back by itself.
+  Future<RestoreOutcome> _replaceWith(
+    BackupDocument backup, {
+    required BackupDocument before,
+    required UserTables tablesBefore,
+  }) async {
     // Sound first: Kotlin refuses settings it can't read before anything else has changed.
     if (backup.soundSettings case final sound?) await _sound.importSettings(sound);
     final songs = await _db.matchableSongs();
@@ -353,8 +369,11 @@ class BackupService {
     // still the old ones and show that the backup is not restored.
     final addedAnalysis = await _restoreAnalysis(backup.analysis, songs);
     final addedChordSongs = await _restoreChords(backup.chords, songs);
-    final addedPlayIds = await _db.applyRestorePlan(plan);
-    if (backup.settings case final restored?) await _replaceSettings(restored);
+    final addedPlayIds = await _db.transaction(() async {
+      final added = await _db.applyRestorePlan(plan);
+      if (backup.settings case final restored?) await _replaceSettings(restored);
+      return added;
+    });
     return RestoreOutcome(
       restored: backup,
       shown: plan.countsShownWith({
@@ -455,15 +474,30 @@ class BackupService {
   }
 
   /// Puts back how things were before [outcome]'s restore: the same tables and settings, and
-  /// the plays it added taken out again.
+  /// the plays it added taken out again. When it fails, the restored tables are still there.
   Future<void> undo(RestoreOutcome outcome) async {
     final before = outcome.before;
     await _db.transaction(() async {
       await _db.replaceUserTables(outcome.tablesBefore);
       await _db.deletePlayEvents(outcome.addedPlayIds);
+      if (before.settings case final settings?) await _replaceSettings(settings);
     });
-    if (before.settings case final settings?) await _replaceSettings(settings);
     if (before.soundSettings case final sound?) await _sound.importSettings(sound);
+  }
+
+  /// After a restore that failed: the settings and the sound of [before]. Each on its own, because
+  /// what made the restore fail (a full phone) can stop one of them too.
+  Future<void> _putSettingsBack(BackupDocument before) async {
+    Future<void> tried(Future<void> Function() putBack) async {
+      try {
+        await putBack();
+      } on Exception catch (error) {
+        debugPrint('Restore failed, and its settings could not be put back: $error');
+      }
+    }
+
+    if (before.settings case final settings?) await tried(() => _replaceSettings(settings));
+    if (before.soundSettings case final sound?) await tried(() => _sound.importSettings(sound));
   }
 
   /// [restored] without per-phone keys, plus this phone's own per-phone keys as they are. Your sounds

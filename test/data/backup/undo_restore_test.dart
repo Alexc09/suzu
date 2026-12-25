@@ -1,9 +1,13 @@
+import 'dart:io';
 import 'dart:isolate';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/backup/backup_document.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
+import 'package:music_player/data/settings/key_value_settings.dart';
+import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/platform/models.dart' show ChordModel;
 
 import '../test_kit.dart';
@@ -114,5 +118,82 @@ void main() {
         expect(after[table], rows, reason: table);
       }
     });
+  }
+
+  group('a restore that fails late leaves everything as it was:', () {
+    /// A phone with "Mine", and a backup from another one with "Theirs", other settings and sound.
+    Future<(BackupPhone, BackupDocument)> phoneAndBackup() async {
+      final other = BackupPhone(settings: {'themeMode': 'dark'});
+      addTearDown(other.close);
+      final song = (await seedSongs(other.db, [scannedSong(1)])).single;
+      await seedPlaylist(other.db, 'Theirs', [song]);
+      other.sound.exportedSettings = _sound('theirs');
+      final phone = BackupPhone(settings: {'themeMode': 'light'});
+      addTearDown(phone.close);
+      final id = (await seedSongs(phone.db, [scannedSong(1)])).single;
+      await phone.db.favouriteQueries.setRating(id, 4, DateTime(2026, 11, 3));
+      await seedPlaylist(phone.db, 'Mine', [id]);
+      phone.sound.exportedSettings = _sound('mine');
+      return (phone, await other.service.snapshot());
+    }
+
+    Future<void> expectAsItWas(BackupPhone phone, Map<String, Object?> before) async {
+      expect(await _allTables(phone.db), before);
+      expect(await phone.keyValues.readAll(), _light);
+      expect(phone.sound.exportedSettings, _sound('mine'));
+    }
+
+    test('the tables can not be saved', () async {
+      final (phone, backup) = await phoneAndBackup();
+      final before = await _allTables(phone.db);
+      await phone.db.customStatement(
+        'CREATE TRIGGER full BEFORE INSERT ON playlists '
+        "BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END",
+      );
+      await expectLater(phone.service.restore(backup), throwsA(anything));
+      await expectAsItWas(phone, before);
+    });
+
+    test('the settings can not be saved', () async {
+      final (phone, backup) = await phoneAndBackup();
+      final before = await _allTables(phone.db);
+      final store = _FullOnce({'themeMode': 'light'});
+      final keyValues = KeyValueSettings(store);
+      await expectLater(
+        phone.serviceWith(<R>(work) async => await work(), settings: keyValues).restore(backup),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(await keyValues.readAll(), _light);
+      expect(await store.read(), _light);
+      await expectAsItWas(phone, before);
+    });
+  });
+}
+
+/// The settings before; put back, they also say that there are no own sounds.
+final Matcher _light = anyOf({
+  'themeMode': 'light',
+}, equals({'themeMode': 'light', 'effects.ownSounds': <Object?>[]}));
+
+Map<String, Object?> _sound(String preset) => {
+  'version': 1,
+  'outputs': [
+    {'id': 'phone', 'preset': preset},
+  ],
+};
+
+/// The phone is full at the first write.
+class _FullOnce extends InMemorySettingsStore {
+  _FullOnce(super.initial);
+
+  bool _isFull = true;
+
+  @override
+  Future<void> write(Map<String, Object?> settings) async {
+    if (_isFull) {
+      _isFull = false;
+      throw const FileSystemException('No space left on device');
+    }
+    await super.write(settings);
   }
 }

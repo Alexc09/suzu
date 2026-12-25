@@ -48,6 +48,8 @@ class SafeSongWrite(
     private val files: SongFileStore,
     private val notes: SongWriteNotes,
     private val rescued: RescuedSongs,
+    /** False while the music permission is missing: Android then hides every song, as if its file were gone. */
+    private val canSeeSongs: () -> Boolean = { true },
 ) {
     /**
      * Gives [makeNew] a copy of the song and writes the file it returns over the song. [makeNew]
@@ -87,9 +89,10 @@ class SafeSongWrite(
 
     /**
      * The songs an earlier write left broken. A song that holds its old or its new bytes is fine:
-     * its copy and note are deleted.
+     * its copy and note are deleted. None while the music permission is missing: they wait for it.
      */
     fun findBroken(): List<SongWriteNote> = synchronized(oneAtATime) {
+        if (!canSeeSongs()) return emptyList()
         notes.deleteLeftovers()
         // A song on a card that is not in the phone can't be looked at: its copy waits for the card.
         notes.all().filter { isBroken(it) && files.isStorageWritable(songAsNoted(it)) }
@@ -106,6 +109,7 @@ class SafeSongWrite(
      */
     fun putBack(mediaStoreId: Long, users: SongFileUsers = SongFileUsers.None): PutBack = synchronized(oneAtATime) {
         val note = notes.read(mediaStoreId) ?: return PutBack(SongWriteResult.LeftAsItWas)
+        if (!canSeeSongs()) return PutBack(SongWriteResult.AccessDenied)
         if (!isBroken(note)) return PutBack(SongWriteResult.LeftAsItWas)
         val original = notes.originalOf(note)
         val song = songOf(note) ?: return PutBack(rescue(note, original))
