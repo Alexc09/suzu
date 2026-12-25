@@ -14,6 +14,7 @@ import '../../../data/lyrics/lyrics_settings.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
 import '../chords/chords_view_model.dart';
 import '../chords/shown_chords.dart';
+import 'icon_if_room.dart';
 import 'lyrics_edge_fade.dart';
 import 'lyrics_view_model.dart';
 import 'synced_lyrics_view.dart';
@@ -154,6 +155,7 @@ class _NoLyrics extends ConsumerWidget {
 
   static const double _iconSize = 40;
   static const double _maxWidth = 340;
+  static const EdgeInsets _padding = EdgeInsets.symmetric(horizontal: 32, vertical: AppSpacing.sm);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -223,23 +225,31 @@ class _NoLyrics extends ConsumerWidget {
     };
     return NotificationListener<ScrollNotification>(
       onNotification: (_) => true,
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: AppSpacing.lg),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _maxWidth),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(AppIcons.lyrics, size: _iconSize, color: colors.primary),
-                const SizedBox(height: 10),
-                Text(
-                  l10n.lyricsNone,
-                  textAlign: TextAlign.center,
-                  style: AppLyricsText.noneTitle.copyWith(color: colors.onSurface),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Center(
+          child: SingleChildScrollView(
+            padding: _padding,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxWidth),
+              child: IconIfRoom(
+                room: constraints.maxHeight - _padding.vertical,
+                gap: 10,
+                icon: Icon(AppIcons.lyrics, size: _iconSize, color: colors.primary),
+                words: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.lyricsNone,
+                      textAlign: TextAlign.center,
+                      style: AppLyricsText.noneTitle.copyWith(color: colors.onSurface),
+                    ),
+                    for (final part in parts) ...[
+                      SizedBox(height: part is PillButton ? 16 : 10),
+                      part,
+                    ],
+                  ],
                 ),
-                for (final part in parts) ...[SizedBox(height: part is PillButton ? 16 : 10), part],
-              ],
+              ),
             ),
           ),
         ),
