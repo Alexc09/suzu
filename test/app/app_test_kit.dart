@@ -59,6 +59,7 @@ class TestApp {
     List<SongRecord> moreSongs = const [],
     bool hasSongs = true,
     this.knownProgressions = const [],
+    this.tuning = const Tuning(),
   }) : library = SlowScanLibrary(
          songs: hasSongs ? [songRecord(1), songRecord(2), ...moreSongs] : [],
          isPermissionGranted: true,
@@ -71,6 +72,7 @@ class TestApp {
   final InMemorySettingsStore store;
   final AppSettings settings;
   final List<KnownProgression> knownProgressions;
+  final Tuning tuning;
   final FakePlayerService player = FakePlayerService(periodicTimer: ManualTimers().create);
 
   /// Two made-up songs in one folder (plus [moreSongs]), with music access already on.
@@ -87,6 +89,8 @@ class TestApp {
   final FakeEffectsService effects = FakeEffectsService();
 
   final FakeSoundService sound = FakeSoundService();
+
+  final FakeAnalysisJobService analysisJob = FakeAnalysisJobService();
 
   final FakeAutomaticBackupService automaticBackup = FakeAutomaticBackupService();
 
@@ -121,7 +125,7 @@ class TestApp {
             StartupValues(
               store: store,
               settings: settings,
-              tuning: const Tuning(),
+              tuning: tuning,
               knownProgressions: knownProgressions,
             ),
           ),
@@ -141,7 +145,7 @@ class TestApp {
           libraryChordsServiceProvider.overrideWithValue(libraryChords),
           automaticBackupServiceProvider.overrideWithValue(automaticBackup),
           playbackSettingsServiceProvider.overrideWithValue(FakePlaybackSettingsService()),
-          analysisJobServiceProvider.overrideWithValue(FakeAnalysisJobService()),
+          analysisJobServiceProvider.overrideWithValue(analysisJob),
           searchOnTestThread,
           searchFactsOnTestThread,
           lyricsCacheFolderProvider.overrideWithValue(() async => lyricsCacheFolder),

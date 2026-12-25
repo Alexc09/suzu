@@ -47,10 +47,11 @@ const List<({String style, String language, double happy, double bpm})> _songKin
 
 /// The whole app on a narrow phone, with songs that have tags, chords, plays, hearts and
 /// playlists. The first song plays, so the mini player shows. [seedMore] adds to the database
-/// before the app starts.
+/// before the app starts. So few songs make mixes only with a [tuning] of few mixes.
 Future<TestApp> pumpLayoutApp(
   WidgetTester tester, {
   Future<void> Function(AppDatabase db, List<int> songIds)? seedMore,
+  Tuning tuning = const Tuning(),
 }) async {
   // What an earlier test loaded answers only in that test's own time.
   rootBundle.clear();
@@ -58,6 +59,7 @@ Future<TestApp> pumpLayoutApp(
     isOnboardingFinished: true,
     moreSongs: [for (var id = 3; id <= _songCount; id++) songRecord(id, albumId: id)],
     knownProgressions: realKnownProgressions,
+    tuning: tuning,
   );
   final ids = (await tester.runAsync(() async {
     final ids = await _seedLibrary(app.db);
@@ -181,6 +183,33 @@ Future<Set<String>> layoutFaultsOf(
     }
     error = tester.takeException();
   }
+  return faults;
+}
+
+/// [layoutFaultsOf] for a menu that [open] opens: it keeps the words of the language it was opened
+/// in, so it is opened again in every language. Closes it at the end.
+Future<Set<String>> menuFaultsOf(
+  WidgetTester tester,
+  String page,
+  Future<void> Function() open,
+) async {
+  var isOpen = false;
+  Future<void> close() async {
+    if (isOpen) await tester.binding.handlePopRoute();
+    await settleLayout(tester);
+  }
+
+  final faults = await layoutFaultsOf(
+    tester,
+    page,
+    before: () async {
+      await close();
+      await open();
+      isOpen = true;
+      await settleLayout(tester);
+    },
+  );
+  await close();
   return faults;
 }
 
