@@ -8,7 +8,7 @@ import '../../data/database/app_database.dart' show Song;
 import '../../core/queue/song_copies.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../core/shuffle/shuffle_choice.dart';
-import '../../data/logic/shuffle_orders.dart';
+import '../../data/logic/shuffle_orders.dart' show withoutRepeats;
 import '../../data/providers.dart';
 import '../../data/settings/settings_providers.dart';
 import '../../platform/models.dart';
@@ -312,7 +312,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
       var added = addedMeanwhile.songs(player.state.queueSongIds, since: since);
       // The first song of the list plays now, so it can't be next.
       added = (next: added.next..remove(order.first), toEnd: added.toEnd);
-      final rows = await _withRowsOf(added, songs);
+      final rows = await withRowsOf(added, songs, library: ref.read(libraryRepositoryProvider));
       if (_isListReplaced(request)) return false;
       const playedCount = 1;
       final queue = withAddedSongs(order, added, playedCount: playedCount);
@@ -336,13 +336,6 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
 
   @override
   final AddedMeanwhile addedMeanwhile = AddedMeanwhile();
-
-  /// [songs] with the rows of [added] that are not among them.
-  Future<List<Song>> _withRowsOf(AddedSongs added, List<Song> songs) async {
-    final missing = {...added.next, ...added.toEnd}.difference({for (final song in songs) song.id});
-    if (missing.isEmpty) return songs;
-    return [...songs, ...await ref.read(libraryRepositoryProvider).songsByIds(missing)];
-  }
 
   /// The playback service replaced the queue by itself with every library song in random order
   /// (the widget's or Android Auto's Shuffle all). The player already plays it; this only brings
@@ -591,36 +584,19 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     state = state.withPlaces([...before, queue.playing, ...queue.next, ...upcoming]);
   }
 
-  /// [songIds] in a [kind] shuffled order. "Shuffle by similarity" goes on from
-  /// [followsSongIds], the songs before them from the one that plays on, and runs in a background
-  /// isolate.
+  /// See [shuffledOrder].
   Future<List<int>> _shuffledOrder(
     List<int> songIds,
     ShuffleKind kind, {
     List<int> followsSongIds = const [],
-  }) async {
-    final random = ref.read(playerRandomProvider);
-    switch (kind) {
-      case ShuffleKind.off:
-        throw ArgumentError.value(kind, 'kind', 'Off is not a shuffled order');
-      case ShuffleKind.random:
-        return randomOrder(songIds, random);
-      case ShuffleKind.similarity:
-        final tuning = ref.read(tuningProvider);
-        return similarityOrderInBackground(
-          matrix: await ref.read(soundRepositoryProvider).embeddingMatrix(),
-          songIds: songIds,
-          pickFromTop: tuning.queue.similarityShuffleTopCount,
-          fitInPercent: tuning.queue.similarityShuffleFitInPercent,
-          twinSimilarity: tuning.mixes.duplicateSimilarity,
-          randomSeed: random.nextInt(_maxRandomSeed),
-          followsSongIds: followsSongIds,
-        );
-    }
-  }
-
-  /// Seeds for the background shuffle stay below 2^31, which every platform's Random takes.
-  static const int _maxRandomSeed = 1 << 31;
+  }) => shuffledOrder(
+    songIds,
+    kind,
+    random: ref.read(playerRandomProvider),
+    tuning: ref.read(tuningProvider),
+    sound: () => ref.read(soundRepositoryProvider),
+    followsSongIds: followsSongIds,
+  );
 
   int _addedRun(PlayerState playerState) => addedByYouRunLength(
     queueSongIds: playerState.queueSongIds,
@@ -657,7 +633,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
       isObsolete: () => _isListReplaced(request),
       write: (part, order) async {
         final added = addedMeanwhile.songs(player.state.queueSongIds, since: since);
-        final rows = await _withRowsOf(added, library);
+        final rows = await withRowsOf(added, library, library: ref.read(libraryRepositoryProvider));
         final upcoming = withAddedSongs(order, added, playedCount: 0);
         await _startList(
           PlaybackSession(
