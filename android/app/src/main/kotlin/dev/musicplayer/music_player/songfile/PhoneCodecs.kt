@@ -7,12 +7,17 @@ import android.media.MediaFormat
 interface PhoneCodecs {
     fun canEncodeAac(sampleRateHz: Int, channels: Int, bitsPerSecond: Int): Boolean
 
+    fun canEncodeOpus(channels: Int, bitsPerSecond: Int): Boolean
+
     fun canDecode(mimeType: String): Boolean
 }
 
 internal object AndroidPhoneCodecs : PhoneCodecs {
     override fun canEncodeAac(sampleRateHz: Int, channels: Int, bitsPerSecond: Int): Boolean =
         encoderFor(AacEncoder.formatOf(sampleRateHz, channels, bitsPerSecond)) != null
+
+    override fun canEncodeOpus(channels: Int, bitsPerSecond: Int): Boolean =
+        encoderFor(OpusEncoder.formatOf(channels, bitsPerSecond)) != null
 
     /** The name of an encoder that takes [format], for [AndroidSoundCodec.open]. Null when the phone has none. */
     fun encoderFor(format: MediaFormat): String? = codecs().findEncoderForFormat(format)
