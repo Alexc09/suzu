@@ -22,6 +22,8 @@ import dev.musicplayer.music_player.bridge.LibraryChordsHostApi
 import dev.musicplayer.music_player.bridge.ContrastBridge
 import dev.musicplayer.music_player.bridge.ContrastEvents
 import dev.musicplayer.music_player.bridge.ContrastHostApi
+import dev.musicplayer.music_player.bridge.FrameRateBridge
+import dev.musicplayer.music_player.bridge.FrameRateHostApi
 import dev.musicplayer.music_player.bridge.LibraryBridge
 import dev.musicplayer.music_player.bridge.LibraryHostApi
 import dev.musicplayer.music_player.bridge.LyricsBridge
@@ -75,6 +77,8 @@ import android.graphics.Rect
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 import dev.musicplayer.music_player.battery.BatterySettingsOpener
 import dev.musicplayer.music_player.battery.BatteryUseReader
@@ -109,6 +113,7 @@ import dev.musicplayer.music_player.system.BackupFolderFiles
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
 import dev.musicplayer.music_player.system.HighContrastText
+import dev.musicplayer.music_player.system.HighFrameRateWish
 import dev.musicplayer.music_player.system.MediaKeys
 import dev.musicplayer.music_player.system.PickedFileCopies
 import dev.musicplayer.music_player.system.TextFileSharer
@@ -128,6 +133,7 @@ import android.os.storage.StorageManager
 import androidx.work.WorkManager
 import java.io.File
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterSurfaceView
 import io.flutter.embedding.engine.FlutterEngine
 import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
@@ -162,6 +168,7 @@ class MainActivity : FlutterActivity() {
     private var songZipBridge: SongZipBridge? = null
     private var songFileBridge: SongFileBridge? = null
     private var contrastBridge: ContrastBridge? = null
+    private var flutterSurface: FlutterSurfaceView? = null
     private var isClosedByApp = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -200,6 +207,10 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = mediaKeys.handOn(event) || super.dispatchKeyEvent(event)
+
+    override fun onFlutterSurfaceViewCreated(flutterSurfaceView: FlutterSurfaceView) {
+        flutterSurface = flutterSurfaceView
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -322,12 +333,20 @@ class MainActivity : FlutterActivity() {
         ContrastHostApi.setUp(messenger, contrast)
         contrastBridge = contrast
         TimeToActHostApi.setUp(messenger, TimeToActBridge(applicationContext))
+        FrameRateHostApi.setUp(messenger, FrameRateBridge(highFrameRateWish()))
         // Delete songs: files go to Android's trash and back (Undo).
         SongTrashHostApi.setUp(
             messenger,
             SongTrashBridge(SongTrash(trashStore, Build.VERSION.SDK_INT), MediaManagement(this)),
         )
     }
+
+    private fun highFrameRateWish() = HighFrameRateWish(
+        sdk = Build.VERSION.SDK_INT,
+        mainThread = Handler(Looper.getMainLooper()),
+        highestRate = { flutterSurface?.display?.supportedModes?.maxOfOrNull { it.refreshRate } },
+        surface = { flutterSurface?.holder?.surface },
+    )
 
     private fun tagEditorBridge(): TagEditorBridge {
         val tagLib = TagLibTagWriter()
@@ -425,6 +444,7 @@ class MainActivity : FlutterActivity() {
         contrastBridge?.release()
         contrastBridge = null
         TimeToActHostApi.setUp(messenger, null)
+        FrameRateHostApi.setUp(messenger, null)
         QueueEditHostApi.setUp(messenger, null)
         analysisBridge?.release()
         analysisBridge = null

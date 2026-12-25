@@ -16,6 +16,7 @@ import '../selection/selection_slide.dart';
 import '../selection/selection_top_bar.dart';
 import '../wiring/app_navigation.dart';
 import '../wiring/scan_again.dart';
+import '../wiring/slide_frame_rate.dart';
 import 'bottom_bars.dart';
 import 'main_tab.dart';
 
@@ -63,6 +64,9 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
   };
   final Map<MainTab, NavigatorObserver> _doubleTapObservers = {
     for (final tab in MainTab.values) tab: DoubleTapRouteObserver(),
+  };
+  late final Map<MainTab, NavigatorObserver> _slideObservers = {
+    for (final tab in MainTab.values) tab: SlideFrameRateObserver(ref.read(slideFrameRateProvider)),
   };
 
   /// Runs while the tab changes: the old page leaves, the new one comes in.
@@ -148,7 +152,11 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
       },
       child: Navigator(
         key: _navigatorKeys[tab],
-        observers: [_leaveSelectionObservers[tab]!, _doubleTapObservers[tab]!],
+        observers: [
+          _leaveSelectionObservers[tab]!,
+          _doubleTapObservers[tab]!,
+          _slideObservers[tab]!,
+        ],
         onGenerateRoute: (settings) => widget.tabRouteBuilder(
           settings,
           tab: tab,

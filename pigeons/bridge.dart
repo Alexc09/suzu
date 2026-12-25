@@ -1827,6 +1827,16 @@ abstract class TimeToActHostApi {
 }
 
 // ---------------------------------------------------------------------------
+// The display's rate while a page slides. Kotlin `system/HighFrameRateWish`.
+
+@HostApi()
+abstract class FrameRateHostApi {
+  /// Asks Android for the display's highest rate; ends by itself after 2 seconds.
+  void wishHighRate();
+  void giveRateBack();
+}
+
+// ---------------------------------------------------------------------------
 // Chords to play along: one song's chords, beats and key, found on the phone when the user asks.
 // Kotlin `analysis/chords/` and `bridge/ChordBridge`, docs/architecture.md › "Chords".
 
