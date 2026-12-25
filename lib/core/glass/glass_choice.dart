@@ -29,8 +29,8 @@ abstract final class GlassChoiceWell {
   }
 }
 
-/// The 2 to 4 words in a row, or stacked, where one is picked ("Off · Short · Long"). The drop slides under the
-/// words, so it never needs a lens.
+/// The 2 to 4 words in a row, or stacked, where one is picked ("Off · Short · Long"). The drop
+/// slides under the words, so it never needs a lens.
 class GlassChoice<T> extends StatefulWidget {
   const GlassChoice({
     super.key,
@@ -44,8 +44,8 @@ class GlassChoice<T> extends StatefulWidget {
     this.spokenOf,
   });
 
-  /// Each value with its word, in the order shown. A word that is only a chord sign ("♭") is drawn: the
-  /// app's fonts have none, and those of the phone are tiny.
+  /// Each value with its word, in the order shown. A word that is only a chord sign ("♭") is drawn:
+  /// the app's fonts have none, and those of the phone are tiny.
   final List<(T, String)> options;
 
   /// Null: nothing is picked.

@@ -10,27 +10,28 @@ import '../../data/chords/own_progressions_repository.dart';
 import 'chord_progressions_page.dart';
 import 'own_progression_editor_page.dart';
 
-/// Opens the page "Chord progressions": all that Suzu knows, and the user's own. Over a sheet too, which is
-/// there again after Back.
+/// Opens the page "Chord progressions": all that Suzu knows, and the user's own. Over a sheet too,
+/// which is there again after Back.
 Future<void> openChordProgressions(BuildContext context) => Navigator.of(
   context,
   rootNavigator: true,
 ).push(MaterialPageRoute<void>(builder: (_) => const ChordProgressionsPage()));
 
-/// Opens the page with the songs of the chord progression with this id (`KnownProgression.name`). The Library
-/// has that page, so the app fills this in; null (tests, previews): the cards can't be tapped.
+/// Opens the page with the songs of the chord progression with this id (`KnownProgression.name`).
+/// The Library has that page, so the app fills this in; null (tests, previews): the cards can't be
+/// tapped.
 final openProgressionSongsProvider = Provider<void Function(BuildContext context, String id)?>(
   (ref) => null,
 );
 
-/// Opens the sheet "Analyse chords for all songs". Settings has it, so the app fills this in; null (tests,
-/// previews): no row leads to it.
+/// Opens the sheet "Analyse chords for all songs". Settings has it, so the app fills this in; null
+/// (tests, previews): no row leads to it.
 final openAllChordsSheetProvider = Provider<void Function(BuildContext context, WidgetRef ref)?>(
   (ref) => null,
 );
 
-/// Opens "New progression", or "Edit progression" for [edited]. When it closes, says what happened, with
-/// Undo after a delete.
+/// Opens "New progression", or "Edit progression" for [edited]. When it closes, says what happened,
+/// with Undo after a delete.
 Future<void> openOwnProgressionEditor(BuildContext context, {OwnProgression? edited}) async {
   final repository = ProviderScope.containerOf(
     context,

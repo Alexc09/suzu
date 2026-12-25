@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_motion.dart';
 
-/// How much of its time an Undo has used, 0 → 1. One message can be drawn more than once (every page
-/// that covers the shell draws the message that shows, and a sheet hands its message on to the
+/// How much of its time an Undo has used, 0 → 1. One message can be drawn more than once (every
+/// page that covers the shell draws the message that shows, and a sheet hands its message on to the
 /// page): they all read the time here, so the fill goes on from where it was.
 class UndoTime {
   double used = 0;
@@ -38,8 +38,8 @@ class UndoStay extends InheritedWidget {
   bool updateShouldNotify(UndoStay oldWidget) => duration != oldWidget.duration;
 }
 
-/// Runs the time an Undo stays up ([UndoStay]) and calls [onTimeout] at the end. It waits while a finger is
-/// on it or keyboard / screen-reader focus is inside it (design tonal-select.js `pause`).
+/// Runs the time an Undo stays up ([UndoStay]) and calls [onTimeout] at the end. It waits while a
+/// finger is on it or keyboard / screen-reader focus is inside it (design tonal-select.js `pause`).
 /// With a screen reader on (`accessibleNavigation`) it does not run out, as Flutter's own
 /// snackbars don't, so TalkBack users can reach the Undo button.
 /// Let go, it goes on from there with at least [AppMotion.undoLeftAfterHold] left.

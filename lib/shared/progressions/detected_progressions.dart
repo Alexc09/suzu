@@ -4,9 +4,9 @@ import '../../data/chords/library_progressions_repository.dart';
 import '../../data/providers.dart' show knownProgressionsProvider;
 import 'progression_facts.dart';
 
-/// How many progressions with a usual name the user's songs have: the number on Home's tile and on the page
-/// "Chord progressions". Null while nobody knows whether there is one: they are being read, or songs still
-/// wait for theirs and none has shown up yet.
+/// How many progressions with a usual name the user's songs have: the number on Home's tile and on
+/// the page "Chord progressions". Null while nobody knows whether there is one: they are being
+/// read, or songs still wait for theirs and none has shown up yet.
 final detectedProgressionCountProvider = Provider<int?>((ref) {
   final library = ref.watch(libraryProgressionsProvider).value;
   if (library == null) return null;

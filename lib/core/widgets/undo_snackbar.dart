@@ -125,7 +125,7 @@ class _UndoButton extends _MessageButton {
 
   /// The pill lies as far from the card's edge as in the delete card.
   @override
-  EdgeInsetsDirectional get messagePadding => const EdgeInsetsDirectional.fromSTEB(20, 6, 6, 6);
+  EdgeInsetsDirectional get messagePadding => const EdgeInsetsDirectional.fromSTEB(16, 6, 6, 6);
 
   @override
   double widthIn(BuildContext context) => UndoPill.widthIn(context);

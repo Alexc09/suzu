@@ -153,7 +153,7 @@ void main() {
   testWidgets('at 200% text on a narrow phone the pill goes below the words, inside the card', (
     tester,
   ) async {
-    await showRemoved(tester, textScale: largeTextScale, size: const Size(320, 640));
+    await showRemoved(tester, textScale: largeTextScale, size: const Size(300, 640));
     await tester.pump(const Duration(seconds: 1));
     final card = tester.getRect(fill);
     final words = tester.getRect(find.text(removed));

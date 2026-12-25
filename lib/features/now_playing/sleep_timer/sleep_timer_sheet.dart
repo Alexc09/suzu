@@ -16,8 +16,8 @@ String sleepTimerChoiceName(AppLocalizations l10n, int minutes) =>
     minutes == Duration.minutesPerHour ? l10n.sleepTimerOneHour : l10n.sleepTimerMinutes(minutes);
 
 /// Opens the Sleep timer sheet (design `openSleep`): 15, 30, 45 minutes, 1 hour, End of this
-/// song, and "Turn off the timer" while it is on (with when the music stops under the title). A pick
-/// closes the sheet and says what happens in a pop-up on [context] (Now playing), with Cancel.
+/// song, and "Turn off the timer" while it is on (with when the music stops under the title). A
+/// pick closes the sheet and says what happens in a pop-up on [context] (Now playing), with Cancel.
 Future<void> showSleepTimerSheet(BuildContext context) => showAppBottomSheet<void>(
   context: context,
   builder: (sheetContext) => _SleepTimerSheet(pageContext: context),
