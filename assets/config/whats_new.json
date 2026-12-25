@@ -26,7 +26,7 @@
           "en": "A page with all chord progressions Suzu knows, such as Royal road, and your own: type the numbers and give them a name"
         },
         {
-          "en": "Tap a chord progression on that page to see and play your songs that have it"
+          "en": "Tap a chord progression on that page to see and play your songs that have it. Home has a tile for the page."
         },
         {
           "en": "Tap the chord progression under the seek bar to see its chords. Song info shows it too."
@@ -51,6 +51,12 @@
         },
         {
           "en": "Swipe the mini player to see the next or previous song come in"
+        },
+        {
+          "en": "Every Undo looks the same: a bar fills up while you can still undo"
+        },
+        {
+          "en": "Leaving a smart playlist’s rules without saving asks you first"
         },
         {
           "en": "A short tour of the main features, and a list of all of them in About"
