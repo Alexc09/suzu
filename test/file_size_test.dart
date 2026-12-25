@@ -31,7 +31,6 @@ const _dart = _SizeRule(
   oversized: {
     'lib/app/feature_tour/tour_pictures.dart': 766,
     'lib/core/widgets/mini_player.dart': 607,
-    'lib/data/config/tuning.dart': 645,
     'lib/features/now_playing/chords/big_chord_view.dart': 611,
     'lib/features/player_bar/player_controller.dart': 738,
     'lib/features/search/search_view_model.dart': 603,
