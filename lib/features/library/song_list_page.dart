@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:music_player/core/delete/delete_songs_seam.dart';
 import 'package:music_player/core/delete/in_list_undo.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/selection/selectable_song_list.dart';
-import 'package:music_player/core/song_file/song_file_menu.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/app_top_bar.dart';
@@ -22,6 +20,8 @@ import 'library_song_row.dart';
 import 'song_menu.dart';
 import '../../core/navigation/list_place.dart';
 import '../../core/shuffle/list_source.dart';
+import '../../shared/song_menu/song_actions.dart';
+import '../../shared/song_menu/song_menu.dart';
 
 /// Which list a song list page shows, so a song's menu can leave out
 /// "Go to album" on that album's own page.
@@ -191,6 +191,7 @@ class SongListView extends ConsumerWidget {
     final ids = [for (final s in songs) s.id];
     final withStrip = SongListWithStrip.of(ref, listKey, ids);
     final undo = ref.watch(inListUndoProvider);
+    final editTags = ref.watch(songActionsProvider).editTags;
     if (songs.isEmpty) {
       return [
         SliverToBoxAdapter(
@@ -214,7 +215,7 @@ class SongListView extends ConsumerWidget {
             children: [
               // The design's order (user decision 2026-12-06): an album's Edit tags first (where a
               // playlist has its ⋮), then Shuffle, then the small Play button at the end.
-              if (kind == SongListKind.album)
+              if (kind == SongListKind.album && editTags != null)
                 Semantics(
                   label: l10n.tagEditorEditAlbumLabel(ids.length),
                   excludeSemantics: true,
@@ -224,7 +225,7 @@ class SongListView extends ConsumerWidget {
                     icon: AppIcons.edit,
                     style: PillButtonStyle.outline,
                     isSoft: true,
-                    onPressed: () => actions.editTags(context, ids, listName: title),
+                    onPressed: () => editTags(context, ids, listName: title),
                   ),
                 ),
               ShuffleSplitButton(
@@ -285,73 +286,24 @@ class SongListView extends ConsumerWidget {
   }
 }
 
-/// The song ⋮ menu (spec §3): Play next · Add to end of queue · Add to
-/// playlist… · Go to album (if known) · Go to artist (if known) · Edit tags · Delete from
-/// phone. The album or artist page the menu was opened on is left out. [rowContext] is the
-/// row's, inside its list, so a delete knows where the row was.
+/// Opens a song's ⋮ menu. The album or artist page it was opened [from] is left out. [rowContext]
+/// is the row's, inside its list, so a delete knows where the row was.
 Future<void> showLibrarySongMenu(
   BuildContext rowContext,
   WidgetRef ref,
   LibrarySong song, {
   SongListKind? from,
-}) {
-  final l10n = AppLocalizations.of(rowContext);
-  final actions = ref.read(librarySongActionsProvider);
-  final hasAlbum = !isUnknownAlbum(song.album) && from != SongListKind.album;
-  final hasArtist = !isUnknownArtist(song.artist) && from != SongListKind.artist;
-  final deleteSongs = ref.read(deleteSongsProvider);
-  final place = SelectableSongList.readPlaceOf(rowContext);
-  return showRowMenu(rowContext, [
-    AppMenuItem(
-      icon: AppIcons.playlistPlay,
-      label: l10n.libraryPlayNext,
-      onSelected: () => actions.playNext([song.id]),
-    ),
-    AppMenuItem(
-      icon: AppIcons.queueMusic,
-      label: l10n.libraryAddToEndOfQueue,
-      onSelected: () => actions.addToEndOfQueue([song.id]),
-    ),
-    AppMenuItem(
-      icon: AppIcons.playlistAdd,
-      label: l10n.libraryAddToPlaylist,
-      onSelected: () => actions.addToPlaylist(rowContext, [song.id]),
-    ),
-    if (hasAlbum)
-      AppMenuItem(
-        icon: AppIcons.album,
-        label: l10n.libraryGoToAlbum,
-        onSelected: () => openGroupPage(rowContext, ref, SongListKind.album, song.album.trim()),
-      ),
-    if (hasArtist)
-      AppMenuItem(
-        icon: AppIcons.person,
-        label: l10n.libraryGoToArtist,
-        onSelected: () => openGroupPage(rowContext, ref, SongListKind.artist, song.artist.trim()),
-      ),
-    AppMenuItem(
-      icon: AppIcons.edit,
-      label: l10n.tagEditorMenuItem,
-      onSelected: () => actions.editTags(rowContext, [song.id]),
-    ),
-    if (actions.trimSong case final trimSong?)
-      AppMenuItem(
-        icon: AppIcons.contentCut,
-        label: l10n.trimSongMenu,
-        onSelected: () => trimSong(rowContext, song.id),
-      ),
-    ?songFileMenuItem(rowContext, ref.read(songFileMenuProvider), song.id),
-    AppMenuItem(
-      icon: AppIcons.delete,
-      label: l10n.deleteFromPhone,
-      onSelected: () => deleteSongs(rowContext, [song.id], place: place),
-    ),
-  ]);
-}
-
-/// Opens the song list of the album or artist called [name].
-Future<void> openGroupPage(BuildContext context, WidgetRef ref, SongListKind kind, String name) =>
-    openSongGroup(context, kind, name);
+}) => showRowMenu(
+  rowContext,
+  songMenuItems(
+    rowContext,
+    ref,
+    songId: song.id,
+    album: song.album.trim(),
+    artist: song.artist.trim(),
+    openedFrom: from == null ? null : SongListPage.sourceOf(from),
+  ),
+);
 
 /// Pushes the song list of the album, artist or folder called [name]; does nothing when the
 /// library has no such group. For other features (through lib/app), which have no WidgetRef.

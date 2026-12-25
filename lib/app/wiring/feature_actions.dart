@@ -16,7 +16,6 @@ import '../../data/smart_playlist_providers.dart';
 import '../../features/export/export_choice_sheet.dart';
 import '../../features/export/export_sources.dart';
 import '../../features/home/home_library_links.dart';
-import '../../features/library/library_groups.dart';
 import '../../features/library/library_page.dart' show LibraryTab, libraryTabRequestProvider;
 import '../../features/library/library_seams.dart';
 import '../../features/library/progression_songs_page.dart';
@@ -51,6 +50,7 @@ import '../../features/tag_editor/tag_editor_seams.dart';
 import '../../features/tag_editor/tag_editor_view_model.dart';
 import '../../features/trim_song/trim_song_page.dart';
 import '../../shared/progressions/open_progressions.dart';
+import '../../shared/song_menu/song_actions.dart';
 import '../rescue/song_rescue_flow.dart';
 import '../trim/song_trim_steps.dart';
 import '../delete/delete_flow.dart';
@@ -128,13 +128,6 @@ Future<void> _addToPlaylist(Ref ref, BuildContext context, List<int> songIds) as
   await showAddToPlaylistSheet(context, songId: songs.single.id, songTitle: songs.single.title);
 }
 
-Future<void> _goToSongGroup(Ref ref, BuildContext context, int songId, SongListKind kind) async {
-  final songs = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
-  if (songs.isEmpty || !context.mounted) return;
-  final song = songs.single;
-  await openSongGroup(context, kind, kind == SongListKind.album ? song.album : song.artist);
-}
-
 Future<void> _openTagEditor(BuildContext context, List<int> songIds, {String? listName}) =>
     openTagEditorOn(
       Navigator.of(context, rootNavigator: true),
@@ -179,15 +172,21 @@ List<Override> featureActionOverrides() => [
             .read(playerControllerProvider.notifier)
             .playSongs(songIds, listName: listName, startIndex: startIndex, source: source),
   ),
+  songActionsProvider.overrideWith(
+    (ref) => SongActions(
+      playNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
+      addToEndOfQueue: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
+      addToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
+      openAlbum: (context, album) => openSongGroup(context, SongListKind.album, album),
+      openArtist: (context, artist) => openSongGroup(context, SongListKind.artist, artist),
+      editTags: _openTagEditor,
+      trimSong: _openTrimSong,
+    ),
+  ),
   librarySongActionsProvider.overrideWith(
     (ref) => LibrarySongActions(
       playSongs: _playAs(ref, (l10n) => l10n.navLibrary),
       shuffleSongs: _shuffleAs(ref, (l10n) => l10n.navLibrary),
-      playNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
-      addToEndOfQueue: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
-      addToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
-      editTags: _openTagEditor,
-      trimSong: _openTrimSong,
     ),
   ),
   // Over the page "Chord progressions", which Back returns to.
@@ -215,23 +214,12 @@ List<Override> featureActionOverrides() => [
     (ref) => StylesSongActions(
       playSongs: _playAs(ref, (l10n) => l10n.navLibrary),
       shuffleSongs: _shuffleAs(ref, (l10n) => l10n.navLibrary),
-      playNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
-      addToEndOfQueue: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
-      addToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
-      openAlbum: (context, album) => openSongGroup(context, SongListKind.album, album),
-      openArtist: (context, artist) => openSongGroup(context, SongListKind.artist, artist),
-      editTags: _openTagEditor,
-      trimSong: _openTrimSong,
-      isUnknownAlbum: isUnknownAlbum,
-      isUnknownArtist: isUnknownArtist,
     ),
   ),
   playlistsActionsProvider.overrideWith(
     (ref) => PlaylistsActions(
       onPlaySongs: _playAs(ref, (l10n) => l10n.navPlaylists),
       onShuffleSongs: _shuffleAs(ref, (l10n) => l10n.navPlaylists),
-      onPlayNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
-      onAddToEnd: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
       onExportPlaylist: (context, id) => showExportSheet(context, ExportOnePlaylist(id)),
       onExportSmartPlaylist: (context, id) => showExportSheet(context, ExportSmartPlaylist(id)),
       onExportFavourites: (context) => showExportSheet(
@@ -240,10 +228,6 @@ List<Override> featureActionOverrides() => [
       ),
       onExportAllPlaylists: (context) => showExportSheet(context, const ExportAllPlaylists()),
       onGoToSongs: (context) => ref.read(currentTabProvider.notifier).select(MainTab.library),
-      onGoToAlbum: (context, songId) => _goToSongGroup(ref, context, songId, SongListKind.album),
-      onGoToArtist: (context, songId) => _goToSongGroup(ref, context, songId, SongListKind.artist),
-      onEditTags: _openTagEditor,
-      onTrimSong: _openTrimSong,
     ),
   ),
   searchActionsProvider.overrideWith(
@@ -254,11 +238,6 @@ List<Override> featureActionOverrides() => [
         listName: listName,
         source: ListSource.search,
       ),
-      onPlayNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
-      onAddToEnd: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
-      onAddToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
-      onEditTags: _openTagEditor,
-      onTrimSong: _openTrimSong,
       onPlayFromLyricLine: (songId, startMs) => playFromLyricLine(
         ref,
         songId,
@@ -267,8 +246,6 @@ List<Override> featureActionOverrides() => [
       ),
       onOpenArtist: (context, artist) => openSongGroup(context, SongListKind.artist, artist),
       onOpenAlbum: (context, albumId, album) => openSongGroup(context, SongListKind.album, album),
-      isUnknownAlbum: isUnknownAlbum,
-      isUnknownArtist: isUnknownArtist,
       onOpenPlaylist: (context, playlistId) => openPlaylistPage(context, playlistId),
       onOpenFavourites: openFavouritesPage,
       onOpenLabel: (context, kind, label) => openLabelPage(context, LabelKey(kind, label)),
