@@ -1,20 +1,15 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/format/folder_name.dart';
 import '../../data/analysis/analysis_running.dart';
 import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
 import '../../data/logic/fuzzy_search.dart';
 import '../../data/logic/labels.dart';
 import '../../data/logic/search.dart';
-import '../../data/logic/sort_text.dart';
 import '../../data/providers.dart';
 import '../../core/settings/ai_enabled.dart';
-import '../../data/repositories/playlist_repository.dart';
-import '../../data/repositories/song_facts_repository.dart' show LibraryFacts;
 import '../../data/settings/settings_providers.dart';
 import '../../data/smart_playlist_providers.dart';
 import 'recent_searches.dart';
@@ -22,23 +17,16 @@ import 'search_actions.dart';
 import 'search_backend.dart';
 import 'search_blocks.dart';
 import 'search_engine.dart';
+import 'search_library.dart';
 import 'search_lyrics_source.dart';
 import 'search_state.dart';
 
+export 'search_library.dart' show searchLibraryFactsProvider;
 export 'search_state.dart';
-
-/// Browse by shows the 8 biggest style groups (spec §4.9).
-const int browseStyleChipCount = 8;
-
-/// Browse by shows languages sung on at least this many songs (spec §4.9).
-const int browseLanguageMinSongs = 5;
 
 /// Blocks alone (nothing typed) show this many songs before "See all": the songs are the whole
 /// answer (design tonal-search.js `cap`).
 const int blockSongsShown = 20;
-
-/// How many covers an album result tries, in song order, to find one that has art.
-const int albumCoverTries = 4;
 
 /// The Search tab (spec §4.9): one forgiving box over songs, artists, albums, playlists, labels
 /// and lyric lines; grouped results; recent searches; and the AI filters and Browse by. The
@@ -54,24 +42,6 @@ class SearchViewModel extends Notifier<SearchState> {
   final String favouritesName;
 
   bool _isIndexReady = false;
-  LibraryLabels? _labels;
-  SearchLabelSets? _labelSets;
-  List<SearchListEntry> _soundMixes = const [];
-  List<SearchListEntry> _smartPlaylists = const [];
-  List<SearchSong> _songs = const [];
-  List<PlaylistSummary> _playlists = const [];
-  List<SearchLyricLine> _lyricLines = const [];
-
-  /// [_songs] A to Z, sorted when blocks alone first need it.
-  List<SearchSong>? _songsByTitle;
-  int _favouriteCount = 0;
-  int _rebuildGeneration = 0;
-
-  /// What [_loadParts] must load again before the next index.
-  bool _areLabelsStale = true;
-  bool _areSmartPlaylistsStale = true;
-  final Set<String> _loaded = {};
-  static const _parts = {'songs', 'playlists', 'favourites', 'lyrics'};
 
   /// Counts the indexes; an answer from an earlier one never replaces a newer one.
   int _indexRevision = 0;
@@ -83,6 +53,9 @@ class SearchViewModel extends Notifier<SearchState> {
 
   /// Lives as long as this page: [build] watches it.
   late SearchBackend _backend;
+
+  /// Made anew by each [build].
+  late SearchLibrary _library;
   SearchTuning get _tuning => ref.read(tuningProvider).search;
 
   /// Kept when this view model is built again: its saves may still be under way.
@@ -96,88 +69,56 @@ class SearchViewModel extends Notifier<SearchState> {
   SearchState build() {
     final isAiEnabled = ref.watch(aiEnabledProvider);
     _backend = ref.watch(searchBackendProvider);
-    _loaded.clear();
     _isIndexReady = false;
-    _rebuildGeneration++; // A load from before this build must not land in the new state.
     _indexRevision++;
-    _areLabelsStale = true;
-    _areSmartPlaylistsStale = true;
     _main = null;
     _lyrics = null;
     _recentSearches.open(ref.read(savedRecentSearchesProvider));
     // A restore replaced the settings file. The earlier store would write its own copy of every
     // setting over it with the next search.
     ref.listen(savedRecentSearchesProvider, (_, store) => _recentSearches.useStore(store));
-    final subscriptions = [
-      ref.watch(libraryRepositoryProvider).watchPresentSongs().listen(_onSongs, onError: _onError),
-      ref
-          .watch(playlistRepositoryProvider)
-          .watchPlaylists()
-          .listen(_onPlaylists, onError: _onError),
-      ref
-          .watch(favouritesRepositoryProvider)
-          .watchFavouriteSongIds()
-          .listen(_onFavourites, onError: _onError),
-      ref.watch(searchLyricsSourceProvider).watchLines().listen(_onLyricLines, onError: _onError),
-    ];
+    final library = _library = SearchLibrary(
+      backend: _backend,
+      favouritesName: favouritesName,
+      isAiEnabled: isAiEnabled,
+      loadFacts: () => ref.read(searchLibraryFactsProvider)(),
+      readActions: () => ref.read(searchActionsProvider),
+      onSongs: _dropGoneSongs,
+      onIndexed: _showIndex,
+      onError: _onError,
+    );
+    library.open(
+      library: ref.watch(libraryRepositoryProvider),
+      playlists: ref.watch(playlistRepositoryProvider),
+      favourites: ref.watch(favouritesRepositoryProvider),
+      lyrics: ref.watch(searchLyricsSourceProvider),
+    );
     // New AI tags were saved: the Browse by counts read the labels again (review R1-C08).
-    ref.listen(analysisResultsRevisionProvider, (_, _) => _rebuild(reloadLabels: true));
+    ref.listen(analysisResultsRevisionProvider, (_, _) => _library.rebuild(reloadLabels: true));
     // A smart playlist was made, renamed, changed or deleted. (The first index takes them along.)
     ref.listen(smartPlaylistsProvider, (previous, next) {
       if (!(previous?.hasValue ?? false) || !next.hasValue) return;
       // Riverpod tells listeners before the providers built on this one: read at once, those
       // still answer with the old lists.
       scheduleMicrotask(() {
-        if (ref.mounted) _rebuild(reloadSmartPlaylists: true);
+        if (ref.mounted) _library.rebuild(reloadSmartPlaylists: true);
       });
     });
     ref.listen(analysisProgressProvider, (previous, next) {
-      if (previous?.value?.isActive != next.value?.isActive) _rebuild();
+      if (previous?.value?.isActive != next.value?.isActive) _library.rebuild();
     });
     ref.onDispose(() {
       _lyricsTimer?.cancel();
-      for (final s in subscriptions) {
-        s.cancel();
-      }
+      library.dispose();
     });
     // Turning the AI switch off also clears the filters (spec §6.1); build() runs again then.
     return SearchState(isAiEnabled: isAiEnabled);
   }
 
-  /// In Library's order by title (`sortSongs`).
-  static List<SearchSong> _sortedByTitle(List<SearchSong> songs) {
-    final keyed = [for (final song in songs) (song: song, text: sortText(song.title))];
-    keyed.sort((a, b) {
-      if (a.text.isEmpty != b.text.isEmpty) return a.text.isEmpty ? 1 : -1;
-      final byTitle = compareSortText(a.text, b.text);
-      return byTitle != 0 ? byTitle : a.song.id.compareTo(b.song.id);
-    });
-    return [for (final (:song, text: _) in keyed) song];
-  }
-
-  void _onSongs(List<Song> songs) {
-    _songsByTitle = null;
-    _songs = [
-      for (final s in songs)
-        SearchSong(
-          id: s.id,
-          title: s.title,
-          artist: s.artist,
-          album: s.album,
-          albumId: s.albumId,
-          durationMs: s.durationMs,
-          folder: folderName(s.relativePath),
-          mediaStoreId: s.mediaStoreId,
-        ),
-    ];
-    if (_isIndexReady) _dropGoneSongs();
-    _loaded.add('songs');
-    _rebuild(reloadLabels: true);
-  }
-
   /// Takes deleted songs out of the results at once; the next index can take a while.
   void _dropGoneSongs() {
-    final presentIds = {for (final song in _songs) song.id};
+    if (!_isIndexReady) return;
+    final presentIds = {for (final song in _library.songs) song.id};
     if (state.songsById.keys.every(presentIds.contains)) return;
     state = _filtered(
       state.copyWith(
@@ -189,142 +130,29 @@ class SearchViewModel extends Notifier<SearchState> {
     );
   }
 
-  void _onPlaylists(List<PlaylistSummary> playlists) {
-    _playlists = playlists;
-    _loaded.add('playlists');
-    _rebuild();
-  }
-
-  void _onFavourites(List<int> ids) {
-    _favouriteCount = ids.length;
-    _loaded.add('favourites');
-    _rebuild();
-  }
-
-  void _onLyricLines(List<SearchLyricLine> lines) {
-    _lyricLines = lines;
-    _loaded.add('lyrics');
-    _rebuild();
-  }
-
   void _onError(Object error) => state = state.copyWith(isLoading: false, loadError: () => error);
 
-  /// Rebuilds the index in the background, then runs the current query again.
-  Future<void> _rebuild({bool reloadLabels = false, bool reloadSmartPlaylists = false}) async {
-    if (reloadLabels) _areLabelsStale = true;
-    if (reloadLabels || reloadSmartPlaylists) _areSmartPlaylistsStale = true;
-    if (!_loaded.containsAll(_parts)) return;
-    final generation = ++_rebuildGeneration;
-    bool isSuperseded() => !ref.mounted || generation != _rebuildGeneration;
-    try {
-      await _loadParts(isSuperseded);
-      if (isSuperseded()) return;
-      final isAi = state.isAiEnabled;
-      final source = SearchSource(
-        songs: _songs,
-        playlists: [
-          SearchPlaylist(
-            id: null,
-            name: favouritesName,
-            songCount: _favouriteCount,
-            kind: SearchListKind.favourites,
-          ),
-          for (final list in _smartPlaylists)
-            SearchPlaylist(
-              id: list.id,
-              name: list.name,
-              songCount: list.songCount,
-              kind: SearchListKind.smartPlaylist,
-            ),
-          if (isAi)
-            for (final mix in _soundMixes)
-              SearchPlaylist(
-                id: mix.id,
-                name: mix.name,
-                songCount: mix.songCount,
-                kind: SearchListKind.soundMix,
-              ),
-          for (final p in _playlists)
-            SearchPlaylist(id: p.playlist.id, name: p.playlist.name, songCount: p.songCount),
-        ],
-        lyricLines: _lyricLines,
-      );
-      await _backend.load(source);
-      if (isSuperseded()) return;
-      _isIndexReady = true;
-      _indexRevision++;
-      state = state.copyWith(
-        isLoading: false,
-        loadError: () => null,
-        songsById: {for (final song in _songs) song.id: song},
-        labelSets: () => state.isAiEnabled ? _labelSets : null,
-        browseBy: () => state.isAiEnabled ? _browseBy() : null,
-      );
-      _search();
-    } catch (error) {
-      if (!isSuperseded()) _onError(error);
-    }
-  }
-
-  /// Loads what is stale: the smart playlists and, with the AI features on, the labels, each
-  /// label's songs after the user's fixes and the sound mixes. A list that fails to load is left
-  /// out. Once [isSuperseded], the newer rebuild loads what is still stale.
-  Future<void> _loadParts(bool Function() isSuperseded) async {
-    final actions = ref.read(searchActionsProvider);
-    Future<List<SearchListEntry>> load(Future<List<SearchListEntry>> Function()? loader) async {
-      if (loader == null) return const [];
-      try {
-        return await loader();
-      } on Object catch (error) {
-        debugPrint('Search could not load a list group: $error');
-        return const [];
-      }
-    }
-
-    if (state.isAiEnabled && _areLabelsStale) {
-      final LibraryFacts facts = await ref.read(searchLibraryFactsProvider)();
-      if (isSuperseded()) return;
-      final soundMixes = await load(actions.loadSoundMixes);
-      if (isSuperseded()) return;
-      _labels = facts.labels;
-      _labelSets = SearchLabelSets.fromFacts(facts);
-      _soundMixes = soundMixes;
-      _areLabelsStale = false;
-    }
-    if (_areSmartPlaylistsStale) {
-      final smartPlaylists = await load(actions.loadSmartPlaylists);
-      if (isSuperseded()) return;
-      _smartPlaylists = smartPlaylists;
-      _areSmartPlaylistsStale = false;
-    }
-  }
-
-  /// Media store ids of an album's first songs, for its cover (design: the first song's cover
-  /// that has one).
-  List<int> albumCoverIds(String album) => [
-    for (final song in _songs)
-      if (song.album.trim() == album && song.mediaStoreId != null) song.mediaStoreId!,
-  ].take(albumCoverTries).toList();
-
-  BrowseBy? _browseBy() {
-    final labels = _labels;
-    if (labels == null) return null;
-    return BrowseBy(
-      styles: labels.styleCounts.take(browseStyleChipCount).toList(),
-      languages: [
-        for (final language in labels.languageCounts)
-          if (language.songCount >= browseLanguageMinSongs) language,
-      ],
-      analysedSongCount: labels.stylesBySongId.length,
-      songCount: _songs.length,
-      isAnalysisActive: ref.read(analysisProgressProvider).value?.isActive ?? false,
+  /// Takes what the new index knows, then runs the current query again.
+  void _showIndex() {
+    _isIndexReady = true;
+    _indexRevision++;
+    final isAnalysisActive = ref.read(analysisProgressProvider).value?.isActive ?? false;
+    state = state.copyWith(
+      isLoading: false,
+      loadError: () => null,
+      songsById: {for (final song in _library.songs) song.id: song},
+      labelSets: () => _library.labelSets,
+      browseBy: () => _library.browseBy(isAnalysisActive: isAnalysisActive),
     );
+    _search();
   }
+
+  List<int> albumCoverIds(String album) => _library.albumCoverIds(album);
 
   /// The songs that pass [next]'s blocks; null when no block is on.
   Set<int>? _blockSongIds(SearchState next) {
     if (!next.hasBlocks) return null;
-    final sets = _labelSets ?? SearchLabelSets.empty;
+    final sets = _library.labelSets ?? SearchLabelSets.empty;
     return evaluateSearchBlocks(next.blocks, sets.idsOf);
   }
 
@@ -389,7 +217,7 @@ class SearchViewModel extends Notifier<SearchState> {
     if (!next.hasQuery) {
       // Blocks alone: the songs that pass them, A to Z by title.
       final songs = [
-        for (final song in _songsByTitle ??= _sortedByTitle(_songs))
+        for (final song in _library.songsByTitle)
           if (passes(song.id))
             FuzzyHit(
               doc: SearchDoc(
@@ -489,11 +317,11 @@ class SearchViewModel extends Notifier<SearchState> {
         value: code,
       ),
     );
-    if (ref.mounted) unawaited(_rebuild(reloadLabels: true));
+    if (ref.mounted) unawaited(_library.rebuild(reloadLabels: true));
     return () async {
       await labels.removeFix(fixId);
       if (pinIndex >= 0) await labels.pinAt(LabelKind.language, code, pinIndex);
-      if (ref.mounted) unawaited(_rebuild(reloadLabels: true));
+      if (ref.mounted) unawaited(_library.rebuild(reloadLabels: true));
     };
   }
 
@@ -534,12 +362,6 @@ class SearchViewModel extends Notifier<SearchState> {
 
 /// A backend's answer and the index it is from ([SearchViewModel._indexRevision]).
 typedef _Answer = ({SearchResults results, int revision});
-
-/// Loads every song's tags after the user's fixes (a background isolate); tests swap in one on
-/// their own thread.
-final searchLibraryFactsProvider = Provider<Future<LibraryFacts> Function()>(
-  (ref) => ref.watch(songFactsRepositoryProvider).libraryFacts,
-);
 
 final searchViewModelProvider = NotifierProvider.autoDispose
     .family<SearchViewModel, SearchState, String>(SearchViewModel.new);
