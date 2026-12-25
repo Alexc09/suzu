@@ -13,11 +13,13 @@ import dev.musicplayer.music_player.bridge.AnalysisEvents
 import dev.musicplayer.music_player.bridge.AnalysisHostApi
 import dev.musicplayer.music_player.bridge.BatteryBridge
 import dev.musicplayer.music_player.bridge.BatteryHostApi
+import dev.musicplayer.music_player.bridge.BridgeConnections
 import dev.musicplayer.music_player.bridge.CarBridge
 import dev.musicplayer.music_player.bridge.CarHostApi
 import dev.musicplayer.music_player.bridge.ChordBridge
 import dev.musicplayer.music_player.bridge.ChordEvents
 import dev.musicplayer.music_player.bridge.ChordHostApi
+import dev.musicplayer.music_player.bridge.ClosingTurn
 import dev.musicplayer.music_player.bridge.LibraryChordsBridge
 import dev.musicplayer.music_player.bridge.LibraryChordsEvents
 import dev.musicplayer.music_player.bridge.LibraryChordsHostApi
@@ -156,16 +158,7 @@ class MainActivity : FlutterActivity() {
             MediaStoreRescuedSongs(applicationContext.contentResolver),
         )
     }
-    private var playerBridge: PlayerBridge? = null
-    private var analysisBridge: AnalysisBridge? = null
-    private var soundBridge: SoundBridge? = null
-    private var effectsBridge: EffectsBridge? = null
-    private var trimBridge: TrimBridge? = null
-    private var chordBridge: ChordBridge? = null
-    private var libraryChordsBridge: LibraryChordsBridge? = null
-    private var songZipBridge: SongZipBridge? = null
-    private var songFileBridge: SongFileBridge? = null
-    private var contrastBridge: ContrastBridge? = null
+    private val connections = BridgeConnections()
     private var isClosedByApp = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -221,11 +214,16 @@ class MainActivity : FlutterActivity() {
                 exportFolderPicker,
             ),
         )
+        connections.add(ClosingTurn.FIRST) { LibraryHostApi.setUp(messenger, null) }
         val bridge = PlayerBridge(applicationContext, PlayerEvents(messenger), SleepTimerEvents(messenger))
         PlayerHostApi.setUp(messenger, bridge)
+        connections.add(ClosingTurn.FIRST, releaseTurn = ClosingTurn.PLAYER_RELEASE, release = bridge::release) {
+            PlayerHostApi.setUp(messenger, null)
+        }
         QueueEditHostApi.setUp(messenger, bridge)
+        connections.add(ClosingTurn.QUEUE_EDIT) { QueueEditHostApi.setUp(messenger, null) }
         SleepTimerHostApi.setUp(messenger, bridge)
-        playerBridge = bridge
+        connections.add(ClosingTurn.FIRST) { SleepTimerHostApi.setUp(messenger, null) }
         SystemHostApi.setUp(
             messenger,
             SystemBridge(
@@ -235,14 +233,17 @@ class MainActivity : FlutterActivity() {
                 TextFileSharer(this),
             ),
         )
+        connections.add(ClosingTurn.FIRST) { SystemHostApi.setUp(messenger, null) }
         val pickedFiles = PickedFileCopies(applicationContext.contentResolver, cacheDir)
         // Backup folder (milestone 4): backups and other files in the folder picked above.
         BackupFolderHostApi.setUp(
             messenger,
             BackupFolderBridge(BackupFolderFiles(applicationContext.contentResolver, pickedFiles)),
         )
+        connections.add(ClosingTurn.FIRST) { BackupFolderHostApi.setUp(messenger, null) }
         thread(name = "picked-file-leftovers") { pickedFiles.deleteLeftovers() }
         PickedFileHostApi.setUp(messenger, PickedFileBridge(pickedFiles))
+        connections.add(ClosingTurn.FIRST) { PickedFileHostApi.setUp(messenger, null) }
         // The background backup job skips its runs while this engine lives (BackgroundBackupGate).
         BackgroundBackupGate.inThisProcess.onScreenEngineStarted()
         AutomaticBackupHostApi.setUp(
@@ -252,14 +253,20 @@ class MainActivity : FlutterActivity() {
                 BackgroundBackupGate.inThisProcess,
             ),
         )
+        connections.add(ClosingTurn.FIRST, release = BackgroundBackupGate.inThisProcess::onScreenEngineStopped) {
+            AutomaticBackupHostApi.setUp(messenger, null)
+        }
         val analysis = AnalysisBridge(applicationContext, audioPermission, AnalysisEvents(messenger))
         AnalysisHostApi.setUp(messenger, analysis)
-        analysisBridge = analysis
+        connections.add(ClosingTurn.FIRST, releaseTurn = ClosingTurn.ANALYSIS_RELEASE, release = analysis::release) {
+            AnalysisHostApi.setUp(messenger, null)
+        }
         // Battery helper (milestone 2).
         BatteryHostApi.setUp(
             messenger,
             BatteryBridge(BatteryUseReader(applicationContext), BatterySettingsOpener(this)),
         )
+        connections.add(ClosingTurn.FIRST) { BatteryHostApi.setUp(messenger, null) }
         // Lyrics on the phone (milestone 5). The path is tried first; a folder the user picked
         // covers phones where the music permission cannot see `.lrc` files (Android 10).
         val lyricsReader = SongLyricsReader(
@@ -274,6 +281,7 @@ class MainActivity : FlutterActivity() {
             messenger,
             LyricsBridge(audioPermission, lyricsReader, lyricsFolderGrants, lyricsFolderPicker),
         )
+        connections.add(ClosingTurn.FIRST) { LyricsHostApi.setUp(messenger, null) }
         // Sound engine (milestone 3).
         val sound = SoundBridge(
             SoundEngine.inThisProcess(applicationContext),
@@ -284,30 +292,36 @@ class MainActivity : FlutterActivity() {
             AnalysisJobRepository.get(applicationContext).state,
         )
         SoundHostApi.setUp(messenger, sound)
-        soundBridge = sound
+        connections.add(ClosingTurn.FIRST, releaseTurn = ClosingTurn.SOUND_RELEASE, release = sound::release) {
+            SoundHostApi.setUp(messenger, null)
+        }
         val effects = EffectsBridge(SoundEngine.inThisProcess(applicationContext), EffectsEvents(messenger))
         EffectsHostApi.setUp(messenger, effects)
-        effectsBridge = effects
+        connections.add(ClosingTurn.SOUND_RELEASE, release = effects::release) {}
         // Android Auto and Bluetooth auto-play (milestone 6).
         CarHostApi.setUp(
             messenger,
             CarBridge(CarLibraryStore.inThisProcess(applicationContext), BluetoothAutoPlaySetting(applicationContext)),
         )
+        connections.add(ClosingTurn.FIRST) { CarHostApi.setUp(messenger, null) }
         // Settings › Playback: fades, gapless, skip silence, call and headphone choices.
         PlaybackSettingsHostApi.setUp(messenger, PlaybackSettingsBridge(PlaybackChoicesStore.inThisProcess(applicationContext)))
         // Tag editor (milestone 4): TagLib writes through a checked copy of each file.
         TagEditorHostApi.setUp(messenger, tagEditorBridge())
+        connections.add(ClosingTurn.TAG_EDITOR) { TagEditorHostApi.setUp(messenger, null) }
         // Trim song: cut silence off a song's ends, saved in place through a checked copy.
         val trim = trimBridge(TrimEvents(messenger))
         TrimHostApi.setUp(messenger, trim)
-        trimBridge = trim
+        connections.add(ClosingTurn.TRIM, release = trim::release) { TrimHostApi.setUp(messenger, null) }
         // Chords to play along. The jobs belong to the process and go on without this screen.
         val chords = ChordBridge(ChordWork.jobs(applicationContext), ChordEvents(messenger))
         ChordHostApi.setUp(messenger, chords)
-        chordBridge = chords
+        connections.add(ClosingTurn.CHORDS, release = chords::close) { ChordHostApi.setUp(messenger, null) }
         val libraryChords = LibraryChordsBridge(applicationContext, LibraryChordsEvents(messenger))
         LibraryChordsHostApi.setUp(messenger, libraryChords)
-        libraryChordsBridge = libraryChords
+        connections.add(ClosingTurn.CHORDS, release = libraryChords::close) {
+            LibraryChordsHostApi.setUp(messenger, null)
+        }
         // Songs the app's end broke during a tag save or a trim.
         SongRescueHostApi.setUp(
             messenger,
@@ -318,24 +332,28 @@ class MainActivity : FlutterActivity() {
                 TellAppFirst(PlayingFileHoldLink.inThisProcess, tell = SongRescueEvents(messenger)::onBeforePutBack),
             ),
         )
+        connections.add(ClosingTurn.SONG_RESCUE) { SongRescueHostApi.setUp(messenger, null) }
         // Export: a playlist and its songs in one zip.
         val songZip = songZipBridge(SongZipEvents(messenger))
         SongZipHostApi.setUp(messenger, songZip)
-        songZipBridge = songZip
+        connections.add(release = songZip::release) { SongZipHostApi.setUp(messenger, null) }
         // Save as a song file. The save belongs to the process and goes on without this screen.
         val songFile = SongFileBridge.create(applicationContext, SongFileEvents(messenger))
         SongFileHostApi.setUp(messenger, songFile)
-        songFileBridge = songFile
+        connections.add(release = songFile::close) { SongFileHostApi.setUp(messenger, null) }
         val contrast = ContrastBridge(HighContrastText(applicationContext.contentResolver), ContrastEvents(messenger))
         ContrastHostApi.setUp(messenger, contrast)
-        contrastBridge = contrast
+        connections.add(release = contrast::release) { ContrastHostApi.setUp(messenger, null) }
         TimeToActHostApi.setUp(messenger, TimeToActBridge(applicationContext))
+        connections.add { TimeToActHostApi.setUp(messenger, null) }
         AppLanguageHostApi.setUp(messenger, AppLanguageBridge(applicationContext))
+        connections.add { AppLanguageHostApi.setUp(messenger, null) }
         // Delete songs: files go to Android's trash and back (Undo).
         SongTrashHostApi.setUp(
             messenger,
             SongTrashBridge(SongTrash(trashStore, Build.VERSION.SDK_INT), MediaManagement(this)),
         )
+        connections.add(ClosingTurn.SONG_TRASH) { SongTrashHostApi.setUp(messenger, null) }
     }
 
     private fun tagEditorBridge(): TagEditorBridge {
@@ -394,59 +412,12 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        disconnectBridges(flutterEngine.dartExecutor.binaryMessenger)
+        disconnectBridges()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
     @VisibleForTesting
-    internal fun disconnectBridges(messenger: BinaryMessenger) {
-        LibraryHostApi.setUp(messenger, null)
-        PlayerHostApi.setUp(messenger, null)
-        SleepTimerHostApi.setUp(messenger, null)
-        SystemHostApi.setUp(messenger, null)
-        BackupFolderHostApi.setUp(messenger, null)
-        PickedFileHostApi.setUp(messenger, null)
-        AutomaticBackupHostApi.setUp(messenger, null)
-        BackgroundBackupGate.inThisProcess.onScreenEngineStopped()
-        AnalysisHostApi.setUp(messenger, null)
-        BatteryHostApi.setUp(messenger, null)
-        LyricsHostApi.setUp(messenger, null)
-        SoundHostApi.setUp(messenger, null)
-        CarHostApi.setUp(messenger, null)
-        soundBridge?.release()
-        soundBridge = null
-        effectsBridge?.release()
-        effectsBridge = null
-        TagEditorHostApi.setUp(messenger, null)
-        SongTrashHostApi.setUp(messenger, null)
-        SongRescueHostApi.setUp(messenger, null)
-        ChordHostApi.setUp(messenger, null)
-        chordBridge?.close()
-        chordBridge = null
-        LibraryChordsHostApi.setUp(messenger, null)
-        libraryChordsBridge?.close()
-        libraryChordsBridge = null
-        TrimHostApi.setUp(messenger, null)
-        trimBridge?.release()
-        trimBridge = null
-        SongZipHostApi.setUp(messenger, null)
-        songZipBridge?.release()
-        songZipBridge = null
-        SongFileHostApi.setUp(messenger, null)
-        songFileBridge?.close()
-        songFileBridge = null
-        ContrastHostApi.setUp(messenger, null)
-        contrastBridge?.release()
-        contrastBridge = null
-        TimeToActHostApi.setUp(messenger, null)
-        AppLanguageHostApi.setUp(messenger, null)
-        QueueEditHostApi.setUp(messenger, null)
-        analysisBridge?.release()
-        analysisBridge = null
-        // Releasing the controller does not stop playback: the service keeps the player.
-        playerBridge?.release()
-        playerBridge = null
-    }
+    internal fun disconnectBridges() = connections.closeAll()
 
     override fun onRequestPermissionsResult(
         requestCode: Int,

@@ -61,7 +61,7 @@ class BridgeSetUpTest {
     @Test
     fun everyBridgeThatStartsIsTakenDown() {
         activity.connectBridges(flutter)
-        activity.disconnectBridges(flutter)
+        activity.disconnectBridges()
         assertEquals(emptySet<String>(), flutter.stopped.toSet() - flutter.started.toSet())
         assertEquals(NEVER_TAKEN_DOWN, flutter.started.toSet() - flutter.stopped.toSet())
     }
@@ -69,7 +69,7 @@ class BridgeSetUpTest {
     @Test
     fun bridgesStartInAFixedOrder() {
         activity.connectBridges(flutter)
-        activity.disconnectBridges(flutter)
+        activity.disconnectBridges()
         assertEquals(START_ORDER, flutter.started)
         assertEquals(setOf(PLAYER), flutter.runningAtStart["PickedFileHostApi"])
         assertEquals(setOf(PLAYER, GATE), flutter.runningAtStart["AutomaticBackupHostApi"])
@@ -80,7 +80,7 @@ class BridgeSetUpTest {
         activity.connectBridges(flutter)
         // Chords are listened to only once Flutter asks for it.
         flutter.call("ChordHostApi.startEvents")
-        activity.disconnectBridges(flutter)
+        activity.disconnectBridges()
         assertEquals(STOP_ORDER, flutter.stopped)
         assertEquals(setOf(PLAYER, GATE, CHORDS), flutter.runningAtStop["AutomaticBackupHostApi"])
         assertEquals(setOf(PLAYER, CHORDS), flutter.runningAtStop["AnalysisHostApi"])
