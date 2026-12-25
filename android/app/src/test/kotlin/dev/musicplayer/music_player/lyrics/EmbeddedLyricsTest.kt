@@ -54,6 +54,28 @@ class EmbeddedLyricsTest {
     }
 
     @Test
+    fun textOverTheLimitCountsAsEmptyInEveryKindOfTag() {
+        val tooLong = "x".repeat(LyricsText.MAX_LYRICS_BYTES + 1)
+        for (entry in listOf(
+            uslt(tooLong),
+            TextInformationFrame("USLT", null, tooLong),
+            TextInformationFrame("TXXX", "LYRICS", tooLong),
+            VorbisComment("LYRICS", tooLong),
+        )) {
+            assertEquals("next", EmbeddedLyrics.fromTagEntries(listOf(entry, uslt("next"))).text)
+        }
+        val longest = tooLong.drop(1)
+        assertEquals(longest, EmbeddedLyrics.fromTagEntries(listOf(VorbisComment("LYRICS", longest))).text)
+    }
+
+    @Test
+    fun syncedLyricsOverTheLimitCountAsEmpty() {
+        val tooLong = sylt("x".repeat(LyricsText.MAX_LYRICS_BYTES), 7)
+        val lyrics = EmbeddedLyrics.fromTagEntries(listOf(tooLong, sylt("next", 7)))
+        assertEquals(listOf(TimedLyric(7, "next")), lyrics.timedLines)
+    }
+
+    @Test
     fun noLyricsGivesNone() {
         assertEquals(EmbeddedLyrics.NONE, EmbeddedLyrics.fromTagEntries(emptyList()))
     }

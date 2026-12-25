@@ -7,10 +7,11 @@ import java.nio.charset.Charset
 /** Turns the bytes of a lyrics file into text, and reads files no bigger than a cap. */
 object LyricsText {
     /**
-     * Largest `.lrc` file read. A full song's LRC is a few KB; anything far bigger is not a
-     * lyrics file, and reading it would waste memory.
+     * Largest lyrics read, from a `.lrc` file or a song's tags. A full song's LRC is a few KB;
+     * anything far bigger is not lyrics, and reading it would waste memory and time.
+     * `maxLyricsLength` in Dart is the same.
      */
-    const val MAX_LRC_FILE_BYTES = 512 * 1024
+    const val MAX_LYRICS_BYTES = 512 * 1024
 
     private const val READ_CHUNK_BYTES = 8 * 1024
 

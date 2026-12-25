@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'lyrics_config.dart';
+import 'lyrics_limits.dart';
 import 'lyrics_models.dart';
 import 'lyricsfile_converter.dart';
 import 'word_times_check.dart';
@@ -95,9 +96,10 @@ class LrclibRecord {
     return agrees ? wordSynced : null;
   }
 
-  /// [lyrics], or null when they only say who made the song ("Artist: …", "Title: …").
+  /// [lyrics], or null when they are over [maxLyricsLength] or only say who made the song
+  /// ("Artist: …", "Title: …").
   static String? _words(Object? lyrics, LrclibConfig config) {
-    if (lyrics is! String) return null;
+    if (lyrics is! String || lyrics.length > maxLyricsLength) return null;
     if (lyrics.length > _longestCredits) return lyrics;
     final lines = [
       for (final line in lyrics.split('\n'))
