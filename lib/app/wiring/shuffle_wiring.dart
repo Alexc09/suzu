@@ -247,13 +247,16 @@ class ShuffleFlow {
       message: isButtonTap
           ? shuffleTapMessage(l10n, kind: kind, listMessage: message, check: check)
           : message,
-      actionLabel: l10n.shuffleOptions,
-      onUndo: kind == ShuffleKind.off
+
+      action: kind == ShuffleKind.off
           ? null
-          : () {
-              final now = key.currentContext;
-              if (now != null) changeShuffle(now);
-            },
+          : (
+              label: l10n.shuffleOptions,
+              onPressed: () {
+                final now = key.currentContext;
+                if (now != null) changeShuffle(now);
+              },
+            ),
     );
   }
 }

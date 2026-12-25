@@ -62,7 +62,7 @@ void main() {
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
     await tester.tap(finder);
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
   }
 
   Finder sign(ChordSign sign) => find.descendant(
@@ -401,12 +401,12 @@ void main() {
     await tester.tap(find.text('Open the sheet'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('In the sheet'));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     await tapShown(tester, find.text('Delete progression'));
     expect(find.text('In the sheet'), findsOneWidget);
     expect(find.text('Undo').hitTestable(), findsOneWidget);
     Navigator.of(tester.element(find.text('In the sheet'))).pop();
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(own.all, hasLength(1));

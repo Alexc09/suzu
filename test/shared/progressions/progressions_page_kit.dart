@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/data/library_chords/library_chords_controller.dart';
+import 'package:music_player/platform/library_chords_service.dart';
 import 'package:music_player/data/chords/library_progressions.dart';
 import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/chords/own_progression.dart';
@@ -136,6 +139,9 @@ Widget progressionsApp(
   LibraryProgressionsRepository? counter,
   bool hasFailed = false,
   void Function(BuildContext context, String id)? openSongs = _openNothing,
+  void Function(BuildContext context, WidgetRef ref)? openAllChords,
+  LibraryChordsStatus chordsRun = LibraryChordsStatus.none,
+  bool isAiOn = true,
   Brightness brightness = Brightness.light,
   double textScale = 1,
   TextDirection? textDirection,
@@ -153,6 +159,9 @@ Widget progressionsApp(
     ),
     hasProgressionsFailedProvider.overrideWithValue(hasFailed),
     openProgressionSongsProvider.overrideWithValue(openSongs),
+    openAllChordsSheetProvider.overrideWithValue(openAllChords),
+    libraryChordsProvider.overrideWithBuild((ref, _) => chordsRun),
+    aiEnabledProvider.overrideWithValue(isAiOn),
     if (counter != null) libraryProgressionsRepositoryProvider.overrideWithValue(counter),
   ],
   child: themedApp(

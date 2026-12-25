@@ -56,15 +56,17 @@ Future<void> confirmReanalyse(BuildContext context, WidgetRef ref) async {
   showAppSnackBar(
     hostContext,
     message: l10n.settingsReanalyseStarted,
-    actionLabel: l10n.settingsReanalyseStop,
-    onUndo: () async {
-      // First, so nothing is queued again.
-      if (wasNotNow) await analysisSettings.undoStart();
-      await controls.stopReanalysis(isPausedAgain: hasEndedPause);
-      if (hostContext.mounted) {
-        showAppSnackBar(hostContext, message: l10n.settingsReanalyseStopped);
-      }
-    },
+    action: (
+      label: l10n.settingsReanalyseStop,
+      onPressed: () async {
+        // First, so nothing is queued again.
+        if (wasNotNow) await analysisSettings.undoStart();
+        await controls.stopReanalysis(isPausedAgain: hasEndedPause);
+        if (hostContext.mounted) {
+          showAppSnackBar(hostContext, message: l10n.settingsReanalyseStopped);
+        }
+      },
+    ),
   );
 }
 

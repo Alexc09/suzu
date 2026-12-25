@@ -736,6 +736,8 @@
   "homeTileFolders": "Folders",
   "homeTileFolderCount": "{count, plural, =1{1 folder} other{{count} folders}}",
   "@homeTileFolderCount": { "placeholders": { "count": { "type": "int" } } },
+  "homeTileProgressionCount": "{count, plural, =0{None yet} other{{count} in your songs}}",
+  "@homeTileProgressionCount": { "description": "Small text on Home's tile progressionsPageTitle: how many of the known chord progressions the user's songs have.", "placeholders": { "count": { "type": "int" } } },
 
   "playlistsExportAll": "Export all playlists",
   "playlistsNew": "New playlist",

@@ -47,7 +47,7 @@ Future<void> saveWalkAsNewPlaylist(BuildContext context, Ref ref, MapWalk walk) 
   showAppSnackBarOn(
     messenger,
     message: addToPlaylistMessage(l10n, changes, AddToPlaylistState(songCount: songIds.length)),
-    action: (label: l10n.undo, onPressed: () => writer.undo(saved)),
+    onUndo: () => writer.undo(saved),
   );
 }
 

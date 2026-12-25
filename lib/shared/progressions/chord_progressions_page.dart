@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -13,8 +14,10 @@ import '../../data/chords/library_progressions.dart';
 import '../../data/chords/library_progressions_repository.dart';
 import '../../data/chords/own_progression.dart';
 import '../../data/chords/own_progressions_repository.dart';
+import '../../data/library_chords/library_chords_controller.dart';
 import '../../data/providers.dart' show knownProgressionsProvider;
 import '../song_lists/progression_words.dart' show progressionsWaitMessage;
+import 'detected_progressions.dart';
 import 'loop_numbers.dart';
 import 'open_progressions.dart';
 import 'progression_entry.dart';
@@ -61,12 +64,10 @@ class ChordProgressionsPage extends ConsumerWidget {
         children: [
           _IntroCard(
             library: library,
-            detectedCount: lists.named.values
-                .expand((group) => group)
-                .where((progression) => songCounts.containsKey(progression.name))
-                .length,
+            detectedCount: ref.watch(detectedProgressionCountProvider),
             hasFailed: ref.watch(hasProgressionsFailedProvider),
           ),
+          if (library?.songsWithChordsCount == 0) const _AnalyseChordsRow(),
           GroupLabel(l10n.progressionsPageYours),
           if (own.isNotEmpty)
             _EntryCard(
@@ -120,8 +121,8 @@ class _IntroCard extends StatelessWidget {
   /// Null while it loads.
   final LibraryProgressions? library;
 
-  /// With a usual name.
-  final int detectedCount;
+  /// As [detectedProgressionCountProvider].
+  final int? detectedCount;
   final bool hasFailed;
 
   static const EdgeInsets _margin = EdgeInsets.fromLTRB(16, 8, 16, 8);
@@ -135,7 +136,6 @@ class _IntroCard extends StatelessWidget {
     final library = this.library;
     final songCount = library?.songsWithChordsCount;
     final waitingCount = library?.waitingSongIds.length ?? 0;
-    final isDetectedFinal = waitingCount == 0;
     return Container(
       margin: _margin,
       padding: _padding,
@@ -156,8 +156,8 @@ class _IntroCard extends StatelessWidget {
                 else if (songCount != null)
                   l10n.progressionSongsWithChords(songCount),
                 l10n.progressionsPageStep,
-                if (songCount != null && songCount > 0 && (detectedCount > 0 || isDetectedFinal))
-                  l10n.progressionsPageDetected(detectedCount),
+                if (detectedCount case final detected? when (songCount ?? 0) > 0)
+                  l10n.progressionsPageDetected(detected),
                 ?progressionsWaitMessage(l10n, waitingCount, hasFailed: hasFailed),
               ].join(' '),
               style: AppChordsText.progressionChords.copyWith(color: colors.onSecondaryContainer),
@@ -165,6 +165,33 @@ class _IntroCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// While no song has chords: the way to get them for all songs, then how far that is. Without AI
+/// features nothing is analysed, so there is no row.
+class _AnalyseChordsRow extends ConsumerWidget {
+  const _AnalyseChordsRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final openSheet = ref.watch(openAllChordsSheetProvider);
+    if (openSheet == null || !ref.watch(aiEnabledProvider)) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final run = ref.watch(libraryChordsProvider);
+    final isRunning = run.hasSongsLeft;
+    return ActionRows(
+      top: AppSpacing.sm,
+      bottom: AppSpacing.sm,
+      children: [
+        ActionRowButton(
+          icon: AppIcons.musicNote,
+          title: isRunning ? l10n.allChordsRunning : l10n.allChordsTitle,
+          subtitle: isRunning ? l10n.allChordsProgress(run.doneCount, run.totalCount) : null,
+          onTap: isRunning ? null : () => openSheet(context, ref),
+        ),
+      ],
     );
   }
 }

@@ -3332,6 +3332,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 folder} other{{count} folders}}'**
   String homeTileFolderCount(int count);
 
+  /// Small text on Home's tile progressionsPageTitle: how many of the known chord progressions the user's songs have.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None yet} other{{count} in your songs}}'**
+  String homeTileProgressionCount(int count);
+
   /// No description provided for @playlistsExportAll.
   ///
   /// In en, this message translates to:

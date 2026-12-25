@@ -71,6 +71,15 @@ Widget themedApp(
   home: Scaffold(body: child),
 );
 
+/// Long enough for a message, a sheet or a page to come or go. With a message with Undo on screen,
+/// settling would wait until its time is over.
+Future<void> pumpMessage(WidgetTester tester) async {
+  await tester.pump();
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+}
+
 /// The combinations every shared widget is checked in: light, dark, and light at 200% text.
 const themeVariants = <({String name, Brightness brightness, double textScale})>[
   (name: 'light', brightness: Brightness.light, textScale: 1),

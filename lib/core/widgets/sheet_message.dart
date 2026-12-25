@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-import '../l10n/app_localizations.dart';
+import '../delete/undo_countdown.dart';
 import 'floating_message.dart';
 import 'undo_snackbar.dart';
 
-typedef _ShownMessage = ({String message, ({String label, VoidCallback onPressed})? action});
+typedef _ShownMessage = ({
+  String message,
+  VoidCallback? onUndo,
+  MessageAction? action,
+  UndoTime undoTime,
+});
 
-/// A message, with or without an action ("Undo"), over an open sheet: the page's own messages lie
-/// under it. When the sheet closes, [moveToPage] shows the message there, so its action still
-/// works.
+/// A message, with or without Undo or another action, over an open sheet: the page's own messages
+/// lie under it. When the sheet closes, [moveToPage] shows the message there, so its button still
+/// works; the time of an Undo goes on from where it was.
 class SheetMessage {
   OverlayEntry? _entry;
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -18,18 +23,11 @@ class SheetMessage {
   void show(
     BuildContext context, {
     required String message,
-    String? actionLabel,
-    VoidCallback? onAction,
+    VoidCallback? onUndo,
+    MessageAction? action,
     VoidCallback? onClosed,
   }) {
-    assert(
-      (actionLabel == null) == (onAction == null),
-      'An action needs both its label and what it does.',
-    );
-    final shown = (
-      message: message,
-      action: onAction == null ? null : (label: actionLabel!, onPressed: onAction),
-    );
+    final shown = (message: message, onUndo: onUndo, action: action, undoTime: UndoTime());
     _shown = shown;
     if (_entry == null) {
       _entry = OverlayEntry(
@@ -58,26 +56,24 @@ class SheetMessage {
   void moveToPage(ScaffoldMessengerState page) {
     final shown = _shown;
     _remove();
-    if (shown != null && page.mounted) _showOn(page, shown);
+    if (shown != null && !shown.undoTime.isOver && page.mounted) _showOn(page, shown);
   }
 
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _showOn(
     ScaffoldMessengerState messenger,
     _ShownMessage shown,
   ) {
-    final action = shown.action;
+    final (:message, :onUndo, :action, :undoTime) = shown;
+    VoidCallback pressed(VoidCallback onPressed) => () {
+      _shown = null;
+      onPressed();
+    };
     return showAppSnackBarOn(
       messenger,
-      message: shown.message,
-      action: action == null
-          ? null
-          : (
-              label: action.label,
-              onPressed: () {
-                _shown = null;
-                action.onPressed();
-              },
-            ),
+      message: message,
+      onUndo: onUndo == null ? null : pressed(onUndo),
+      action: action == null ? null : (label: action.label, onPressed: pressed(action.onPressed)),
+      undoTime: undoTime,
     );
   }
 
@@ -111,12 +107,7 @@ void showSnackBarOverSheet(BuildContext context, {required String message, VoidC
     showAppSnackBar(context, message: message, onUndo: onUndo);
     return;
   }
-  sheetMessage.show(
-    context,
-    message: message,
-    actionLabel: onUndo == null ? null : AppLocalizations.of(context).undo,
-    onAction: onUndo,
-  );
+  sheetMessage.show(context, message: message, onUndo: onUndo);
 }
 
 /// The Scaffold around a message fills the screen. Touches beside the message go to the sheet.

@@ -239,14 +239,14 @@ class _CoverStack extends StatelessWidget {
 
 /// The Undo pill: primary, 44 high, fully rounded (design `.ut-pill`).
 class UndoPill extends StatelessWidget {
-  const UndoPill({super.key, required this.label, required this.onPressed});
+  const UndoPill({super.key, this.label, required this.onPressed});
 
-  /// What a screen reader says: "Undo: put back Paper Lanterns".
-  final String label;
+  /// What a screen reader says in place of "Undo": "Undo: put back Paper Lanterns".
+  final String? label;
   final VoidCallback onPressed;
 
   static const double _height = 44;
-  static const double _sidePadding = 20;
+  static const double sidePadding = 20;
 
   @override
   Widget build(BuildContext context) {
@@ -261,7 +261,7 @@ class UndoPill extends StatelessWidget {
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
         minimumSize: const Size(0, _height),
-        padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
+        padding: const EdgeInsets.symmetric(horizontal: sidePadding),
         shape: const StadiumBorder(),
         textStyle: Theme.of(context).textTheme.labelLarge,
         // The design's pill is 44 high (it sits in a slim card); no invisible 48 dp margin.

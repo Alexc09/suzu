@@ -252,7 +252,11 @@ void main() {
       themedApp(
         Builder(
           builder: (context) => TextButton(
-            onPressed: () => showAppSnackBar(context, message: 'Removed', onUndo: () {}),
+            onPressed: () => showAppSnackBar(
+              context,
+              message: 'Created',
+              action: (label: 'Open', onPressed: () {}),
+            ),
             child: const Text('show'),
           ),
         ),

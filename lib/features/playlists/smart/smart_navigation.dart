@@ -71,8 +71,11 @@ Future<void> openSmartBuilder(
       showAppSnackBar(
         hostContext,
         message: l10n.smartSavedNew(outcome.name, outcome.songCount),
-        actionLabel: l10n.smartOpen,
-        onUndo: () => _pushSmartPlaylistPage(navigator, outcome.id),
+
+        action: (
+          label: l10n.smartOpen,
+          onPressed: () => _pushSmartPlaylistPage(navigator, outcome.id),
+        ),
       );
     case SmartBuilderSaved(:final before?):
       showAppSnackBar(

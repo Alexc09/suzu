@@ -367,7 +367,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('go'));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     expect(find.text('Row hidden'), findsOneWidget);
     await tester.tap(find.text('Undo'));
     expect(undone, isTrue);
@@ -375,7 +375,7 @@ void main() {
 
   // Flutter 3.44 keeps a SnackBar with an action on screen forever unless `persist` is false
   // (review R1-B01: "Added to the end of the queue · Undo" stayed over 60 s).
-  testWidgets('a snackbar with Undo hides after its 4 s', (tester) async {
+  testWidgets('a snackbar with Undo hides after its 5 s', (tester) async {
     await tester.pumpWidget(
       themedApp(
         Builder(
@@ -387,9 +387,9 @@ void main() {
       ),
     );
     await tester.tap(find.text('go'));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     expect(find.text('Row hidden'), findsOneWidget);
-    await tester.pump(AppMotion.snackbarVisible);
+    await tester.pump(AppMotion.deleteUndoCard);
     await tester.pumpAndSettle();
     expect(find.text('Row hidden'), findsNothing);
   });

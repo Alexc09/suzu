@@ -261,7 +261,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Save 3 files'));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     expect(find.text('Saved 3 files. The old tags are backed up.'), findsOneWidget);
     expect(find.byType(TagEditorPage), findsNothing);
     expect(phone.files.files[1]!['ALBUMARTIST'], ['Alpha']);
@@ -309,7 +309,7 @@ void main() {
       expect(find.text('The saved song’s old tags are backed up'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
+      await pumpMessage(tester);
       expect(find.text('Saved. The old tags are backed up.'), findsOneWidget);
     });
   }
@@ -366,12 +366,12 @@ void main() {
       await tester.tap(
         find.widgetWithText(FilledButton, songCount == 1 ? 'Save' : 'Save 5 files').last,
       );
-      await tester.pumpAndSettle();
+      await pumpMessage(tester);
       for (final id in failing) {
         phone.files.nextWriteProblems[id] = TagFileProblem.writeFailed;
       }
       await tester.tap(find.text('Undo'));
-      await tester.pumpAndSettle();
+      await pumpMessage(tester);
       expect(find.text(message), findsOneWidget);
 
       // The message has an Undo of its own, for the files that are left.
@@ -522,7 +522,7 @@ void main() {
       expect(find.text('New image'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(find.widgetWithText(PillButton, 'Save').last);
-      await tester.pumpAndSettle();
+      await pumpMessage(tester);
       expect(phone.files.files[1]!['LYRICS'], ['First line\nSecond line']);
       expect(phone.files.pictures[1], [png]);
 
@@ -713,7 +713,7 @@ void main() {
     expect(find.text('Save changes to this file?'), findsOneWidget);
     expect(find.textContaining('To Backups/tags-'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     expect(find.text('Saved. The old tags are backed up.'), findsOneWidget);
     expect(phone.files.files[1]!['TITLE'], ['Two']);
   });

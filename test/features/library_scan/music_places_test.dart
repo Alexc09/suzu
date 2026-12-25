@@ -349,7 +349,7 @@ void main() {
       library.pickedPlaces.add('Podcasts/');
       await tester.tap(find.text('Add a folder'));
       await settle(tester);
-      await tester.pumpAndSettle();
+      await pumpMessage(tester);
       expect(find.text('Podcasts'), findsOneWidget);
       expect(find.text('2 songs'), findsOneWidget);
       expect(find.text('Now also looking in Podcasts. 2 songs found.'), findsOneWidget);
@@ -618,7 +618,7 @@ void main() {
         ..add(const MusicPlaceNotSupportedException());
       await tester.tap(find.text('Add a folder'));
       await settle(tester);
-      await tester.pumpAndSettle();
+      await pumpMessage(tester);
       expect(find.text('No songs found yet'), findsOneWidget);
       expect(find.text('Now also looking in Empty. No new songs found.'), findsOneWidget);
 
@@ -677,7 +677,7 @@ void main() {
       library.pickedPlaces.add('Podcasts/');
       await tester.tap(find.text('Add folder'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      await tester.pumpAndSettle();
+      await pumpMessage(tester);
       expect(find.text('Now also looking in Podcasts. 2 songs found there.'), findsOneWidget);
       expect(find.text('Podcasts'), findsOneWidget);
       expect(find.text('Other places'), findsOneWidget);

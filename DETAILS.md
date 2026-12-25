@@ -398,6 +398,10 @@ their name everywhere, with "Yours" on a song; a deleted one that a rule or filt
 The page "Chord progressions" (`lib/shared/progressions/`) lists them before all that Suzu knows, with their numbers and
 how many songs have each. The editor checks the loop at each tap and counts the songs that would repeat it; the next tap
 cancels that count. While songs still wait for their progressions, no page says that none has one.
+Home's tile "Chord progressions" opens the page without a song. The tile and the page show the same number, how many
+progressions with a usual name the songs have (`detectedProgressionCountProvider`), and the tile stays without one until
+it is known. Home asks for it only after its first picture. While no song has chords, the page has a row that opens
+"Analyse chords for all songs"; with the AI features off that run waits, so the row is not there.
 
 **Finding songs by progression.** Filter songs and the smart playlist rule "Chord progression" need the names of every
 song with chords. Working them out for 650 made-up songs takes about 0.8 s on a laptop, reading stored ones about 0.01 s,

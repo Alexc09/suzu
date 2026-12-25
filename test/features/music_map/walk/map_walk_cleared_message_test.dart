@@ -75,7 +75,7 @@ void main() {
   testWidgets('goes by itself, and comes again with the next walk that is cleared', (tester) async {
     await show(tester);
     await clear(tester);
-    await tester.pump(AppMotion.undoSnackbarVisible);
+    await tester.pump(AppMotion.deleteUndoCard);
     await moved(tester);
     expect(cleared, findsNothing);
     await clear(tester);
