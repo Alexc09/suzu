@@ -418,6 +418,26 @@ void main() {
       expect(await tester.runAsync(libraryTitles), contains('Made-up song 2'));
     });
 
+    testWidgets('Music off and no other place with songs: the card says why there are none', (
+      tester,
+    ) async {
+      await openPage(tester);
+      await tester.tap(find.byTooltip('Stop looking in Download'));
+      await settle(tester);
+      await waitOutUndoCard(tester);
+      await tester.tap(find.byTooltip('Stop looking in Music'));
+      await settle(tester);
+      await waitOutUndoCard(tester);
+      expect(await tester.runAsync(libraryTitles), isEmpty);
+      expect(find.text('0'), findsOneWidget);
+      expect(find.text('songs in your library'), findsOneWidget);
+      expect(
+        find.text('The app doesn’t look in Music now, so its songs are out. They are not deleted.'),
+        findsOneWidget,
+      );
+      expect(find.text('Tick all folders'), findsNothing);
+    });
+
     for (final isSaved in [true, false]) {
       testWidgets('Undo of × leaves a folder unticked, its tick ${isSaved ? '' : 'not '}saved', (
         tester,

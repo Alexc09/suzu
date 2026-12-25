@@ -7,7 +7,6 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/section_header.dart';
-import 'package:music_player/platform/music_folder_rules.dart';
 import '../../core/widgets/page_bar.dart';
 
 import 'library_scan_state.dart';
@@ -71,7 +70,8 @@ class MusicFoldersPage extends ConsumerWidget {
             const SliverToBoxAdapter(child: PageTopSpace()),
             const SliverToBoxAdapter(child: MusicAccessLostBanner()),
             if (picker case final MusicFolderPickerLoaded loaded) ...[
-              if (loaded.folders.isNotEmpty)
+              // With Music off and no other folder, it says why the library is empty.
+              if (loaded.folders.isNotEmpty || loaded.isMusicOff)
                 SliverToBoxAdapter(child: _SummaryCard(loaded: loaded)),
               SliverToBoxAdapter(child: MusicPlacesGroup(loaded: loaded)),
               if (loaded.folders.isNotEmpty)
@@ -108,7 +108,6 @@ class _SummaryCard extends ConsumerWidget {
     // The library as it is now; the bar at the bottom shows the count after a rescan.
     final songCount = loaded.savedSongCount;
     final skippedFolderCount = loaded.savedSkippedFolderCount;
-    final isMusicOff = loaded.removedDefaults.contains(defaultMusicPlaces.first);
     return Container(
       margin: const EdgeInsets.fromLTRB(
         AppSpacing.listSide,
@@ -144,7 +143,7 @@ class _SummaryCard extends ConsumerWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              isMusicOff
+              loaded.isMusicOff
                   ? l10n.musicPlacesMusicOff
                   : skippedFolderCount == 0
                   ? l10n.libraryScanSummaryAll(loaded.folders.length)
