@@ -110,6 +110,12 @@ class ToolsStage {
     }
   }
 
+  /// Leaves the page in this look, for a check of its own.
+  Future<void> lookAt(String language, double textScale) async {
+    _look.value = (language, textScale);
+    await settle();
+  }
+
   void expectNoFaults() => expect(_faults, isEmpty, reason: _faults.join('\n'));
 
   Future<void> _lookAt(String name, int step) async {
