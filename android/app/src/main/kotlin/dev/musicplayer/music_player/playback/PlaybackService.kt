@@ -22,11 +22,7 @@ import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import androidx.media3.session.PlaybackPendingIntentBuilder
-import com.google.common.util.concurrent.FutureCallback
-import com.google.common.util.concurrent.Futures
-import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.ListeningExecutorService
 import com.google.common.util.concurrent.MoreExecutors
 import androidx.core.content.ContextCompat
@@ -36,9 +32,6 @@ import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.extras.QueueReplacements
 import dev.musicplayer.music_player.language.AppLanguage
 import dev.musicplayer.music_player.openfile.OpenedFiles
-import dev.musicplayer.music_player.widget.WidgetShuffleAll
-import dev.musicplayer.music_player.widget.WidgetStartToken
-import dev.musicplayer.music_player.widget.WidgetActionReceiver
 import dev.musicplayer.music_player.car.CarArtwork
 import dev.musicplayer.music_player.car.CarLibrarySession
 import dev.musicplayer.music_player.car.CarLibraryStore
@@ -92,7 +85,7 @@ class PlaybackService : MediaLibraryService() {
     private var freshOutput: FreshAudioOutput? = null
     private var pausedControls: PausedControls? = null
     private var queueKeeper: SavedQueueKeeper? = null
-    private var resumeQueue: (() -> ListenableFuture<MediaItemsWithStartPosition>)? = null
+    private var savedQueueStarter: SavedQueueStarter? = null
     private val foregroundPromise = ForegroundPromise(this)
     private var notificationId = NOTIFICATION_IDS.first()
 
@@ -183,10 +176,19 @@ class PlaybackService : MediaLibraryService() {
             isPrivate = { OpenedFiles.isOpenedFile(it) || openedFiles.hidesDetailsOf(it) },
             save = savedQueue::save,
         ).also(player::addListener)
-        val resumeQueue = queueResumption(savedQueue, player).also { this.resumeQueue = it }
+        val queueStarter = SavedQueueStarter(
+            this,
+            savedQueue,
+            player,
+            { session },
+            libraryExecutor = { carExecutor },
+            addSession = ::addSession,
+            redrawWidgets = { nowPlayingSurfaces?.redrawWidgets() },
+        )
+        savedQueueStarter = queueStarter
         SavedQueueRestoreLink.inThisProcess.run {
             isSwipedAway = false
-            link(restoreForApp)
+            link(queueStarter.restoreForApp)
         }
         val callback = PlaybackSessionCallback(
             guard,
@@ -197,8 +199,8 @@ class PlaybackService : MediaLibraryService() {
                 if (openedFiles.hidesDetailsOf(songId)) AppLanguage.inThisProcess(this).text(R.string.opened_file_hidden_title) else null
             },
             onCarQueue = { openedFiles.onQueueStarts(emptyList(), openedFileId = null) },
-            resumeQueue = resumeQueue,
-            onSkipWithoutQueue = { skip -> goOnWithSavedQueue(skip) },
+            resumeQueue = queueStarter.resumeQueue,
+            onSkipWithoutQueue = { skip -> savedQueueStarter?.goOnWithSavedQueue(skip) },
             onCarConnected = { packageName -> CarArtwork.grantTo(this, packageName) },
         )
         val cardOfEndedApp = shownCard()
@@ -222,58 +224,6 @@ class PlaybackService : MediaLibraryService() {
         session?.let { carLibrary?.reloadChangedLists(it) }
     }
 
-    /** Play found no queue, because Android ended the app since: the saved one goes on. */
-    private fun queueResumption(
-        savedQueue: SavedQueueStore,
-        player: Player,
-    ): () -> ListenableFuture<MediaItemsWithStartPosition> {
-        val resumption = QueueResumption(
-            savedQueue,
-            library = CarLibraryStore.inThisProcess(this)::current,
-            songsOnPhone = { SongsOnPhone.read(contentResolver) },
-            itemOf = { LibrarySongItem.of(AppLanguage.inThisProcess(this), it) },
-            mainThread = ContextCompat.getMainExecutor(this),
-        )
-        return {
-            resumption.resume { repeatMode ->
-                check(player.currentMediaItem == null) { "Another queue started in the meantime" }
-                OpenedFiles.inThisProcess(this).onQueueStarts(emptyList(), openedFileId = null)
-                player.repeatMode = repeatMode
-                // With a headset key Media3 may not know the session yet (startFromWidget).
-                session?.let(::addSession)
-            }.also { it.onFailure { nowPlayingSurfaces?.redrawWidgets() } } // Without the last song.
-        }
-    }
-
-    /**
-     * The app opened with no queue, because Android ended it since: the saved queue comes back
-     * paused, so the app shows what played last ([SavedQueueRestoreLink]).
-     */
-    private val restoreForApp: () -> ListenableFuture<Boolean> = restore@{
-        val resume = resumeQueue
-        val player = session?.player
-        if (resume == null || player == null || player.currentMediaItem != null) {
-            return@restore Futures.immediateFuture(false)
-        }
-        val restored = Futures.transform(resume(), { found ->
-            player.setMediaItems(found.mediaItems, found.startIndex, found.startPositionMs)
-            player.playWhenReady = false
-            player.prepare()
-            true
-        }, MoreExecutors.directExecutor())
-        // None saved, none of its songs left, or another queue came first.
-        Futures.catching(restored, Exception::class.java, { false }, MoreExecutors.directExecutor())
-    }
-
-    private fun ListenableFuture<*>.onFailure(then: () -> Unit) = Futures.addCallback(
-        this,
-        object : FutureCallback<Any?> {
-            override fun onSuccess(result: Any?) = Unit
-            override fun onFailure(t: Throwable) = then()
-        },
-        MoreExecutors.directExecutor(),
-    )
-
     /** The music notification shows Suzu's bell, as the analysis and chords notifications do. */
     @OptIn(UnstableApi::class) // DefaultMediaNotificationProvider.setSmallIcon
     private fun useBellNotificationIcon() {
@@ -286,79 +236,13 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         foregroundPromise.onStart()
-        if (startFromWidget(intent)) return START_NOT_STICKY
+        if (savedQueueStarter?.startFromWidget(intent) == true) return START_NOT_STICKY
         if (BuildConfig.IS_FREEZE_SWITCH_ON && intent?.action == ACTION_FREEZE_FOR_TEST) {
             Log.w(TAG, "Freeze test switch: the playback thread spins in the sound step now")
             soundProcessor?.freezeForTest()
             return START_NOT_STICKY
         }
         return super.onStartCommand(intent, flags, startId)
-    }
-
-    /**
-     * The widgets' "Shuffle all" (nothing played yet), and their Play, Next and Previous after
-     * Android ended the app. False for any other intent.
-     */
-    private fun startFromWidget(intent: Intent?): Boolean {
-        val start: () -> Unit = when (intent?.action) {
-            WidgetActionReceiver.ACTION_SHUFFLE_ALL -> ::shuffleAllForWidget
-            WidgetActionReceiver.ACTION_PLAY -> ({ goOnForWidget() })
-            WidgetActionReceiver.ACTION_NEXT -> ({ goOnForWidget(QueueSkip.NEXT) })
-            WidgetActionReceiver.ACTION_PREVIOUS -> ({ goOnForWidget(QueueSkip.PREVIOUS) })
-            else -> return false
-        }
-        // The service is exported: only the widget receiver's one-time token counts.
-        if (!WidgetStartToken.consume(intent.getStringExtra(WidgetActionReceiver.EXTRA_TOKEN))) return true
-        // Media3 shows the notification, and keeps the service in the foreground, only for a session
-        // it knows. It learns of one when a controller connects, and here none has to.
-        session?.let(::addSession)
-        start()
-        return true
-    }
-
-    /** The saved queue goes on; with none (or none of its songs left), Shuffle all. */
-    private fun goOnForWidget(skip: QueueSkip? = null) = goOnWithSavedQueue(skip, orElse = ::shuffleAllForWidget)
-
-    /** Plays the saved queue, after the [skip] if there is one. [orElse]: there is no queue to play. */
-    private fun goOnWithSavedQueue(skip: QueueSkip?, orElse: () -> Unit = {}) {
-        val queue = resumeQueue?.invoke() ?: return
-        Futures.addCallback(
-            queue,
-            object : FutureCallback<MediaItemsWithStartPosition> {
-                override fun onSuccess(result: MediaItemsWithStartPosition) {
-                    val player = session?.player ?: return
-                    player.setMediaItems(result.mediaItems, result.startIndex, result.startPositionMs)
-                    skip?.on(player)
-                    player.prepare()
-                    player.play()
-                }
-
-                override fun onFailure(t: Throwable) {
-                    val player = session?.player ?: return
-                    // A second quick tap finds the queue that the first one started.
-                    if (player.currentMediaItem == null) orElse() else skip?.on(player)
-                }
-            },
-            MoreExecutors.directExecutor(),
-        )
-    }
-
-    /** See [WidgetShuffleAll]. */
-    private fun shuffleAllForWidget() {
-        val executor = carExecutor ?: return
-        val store = CarLibraryStore.inThisProcess(this)
-        executor.execute {
-            val songs = store.current().songs.filter(SongsOnPhone.read(contentResolver)::has)
-            ContextCompat.getMainExecutor(this).execute {
-                val player = session?.player ?: return@execute
-                WidgetShuffleAll.start(songs, replaceQueue = { shuffled ->
-                    OpenedFiles.inThisProcess(this).onQueueStarts(emptyList(), openedFileId = null)
-                    player.setMediaItems(shuffled.map { LibrarySongItem.of(AppLanguage.inThisProcess(this), it) }, 0, 0L)
-                    player.prepare()
-                    player.play()
-                })
-            }
-        }
     }
 
     /**
@@ -495,8 +379,8 @@ class PlaybackService : MediaLibraryService() {
         pausedControls = null
         queueKeeper?.end(SavedQueueRestoreLink.inThisProcess.isSwipedAway)
         queueKeeper = null
-        SavedQueueRestoreLink.inThisProcess.unlink(restoreForApp)
-        resumeQueue = null
+        savedQueueStarter?.let { SavedQueueRestoreLink.inThisProcess.unlink(it.restoreForApp) }
+        savedQueueStarter = null
         session?.player?.let { nowPlayingSurfaces?.stop(it) }
         nowPlayingSurfaces = null
         fileHold?.let(PlayingFileHoldLink.inThisProcess::unlink)
