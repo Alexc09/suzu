@@ -1,29 +1,20 @@
 package dev.musicplayer.music_player.playback
 
-import android.content.ContentProvider
-import android.content.ContentValues
 import android.content.Context
 import android.content.pm.ProviderInfo
-import android.net.Uri
 import android.os.Looper
-import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
-import android.system.Os
-import android.system.StructStat
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.CarTestKit
+import dev.musicplayer.music_player.playback.PlainSongFiles.Companion.files
+import dev.musicplayer.music_player.playback.PlainSongFiles.Companion.opens
 import java.io.EOFException
 import java.io.File
-import java.io.FileDescriptor
-import java.io.FileInputStream
-import java.io.FileNotFoundException
 import java.io.RandomAccessFile
-import java.nio.ByteBuffer
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import dev.musicplayer.music_player.language.AppLanguage
 import org.junit.After
@@ -39,8 +30,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.Implementation
-import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowLog
 import org.robolectric.util.ReflectionHelpers
 
@@ -49,7 +38,7 @@ import org.robolectric.util.ReflectionHelpers
  * already. The songs are made-up silent MP4 files with plain samples, which need no decoder.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(shadows = [ReplacedSongFileTest.FileSizes::class])
+@Config(shadows = [OpenFileSizes::class])
 class ReplacedSongFileTest {
     @get:Rule
     val temp = TemporaryFolder()
@@ -66,7 +55,7 @@ class ReplacedSongFileTest {
         forgetStores()
         files.clear()
         for (id in 101L..103L) files[id] = File(temp.root, "$id.m4a").also { write(it, seconds = 300) }
-        Robolectric.buildContentProvider(SongFiles::class.java)
+        Robolectric.buildContentProvider(PlainSongFiles::class.java)
             .create(ProviderInfo().apply { authority = MediaStore.AUTHORITY })
         service = Robolectric.buildService(PlaybackService::class.java).create()
         mainLooper.idle()
@@ -188,82 +177,4 @@ class ReplacedSongFileTest {
         waitFor("the last try") { failures.any { !it.isSkipped } }
         assertEquals(listOf(1L, 2L, 3L), failures.map { it.songId })
     }
-
-    /** Robolectric's own says 0 for the size of every open file. */
-    @Implements(Os::class)
-    object FileSizes {
-        @Implementation
-        @JvmStatic
-        fun fstat(file: FileDescriptor): StructStat {
-            val sizeBytes = FileInputStream(file).channel.size()
-            return StructStat(0, 0, 0, 0, 0, 0, 0, sizeBytes, 0, 0, 0, 0, 0)
-        }
-    }
-
-    class SongFiles : ContentProvider() {
-        override fun onCreate() = true
-
-        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
-            val id = uri.lastPathSegment!!.toLong()
-            opens.merge(id, 1, Int::plus)
-            val file = files[id] ?: throw FileNotFoundException("No file with id $id")
-            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-        }
-
-        override fun getType(uri: Uri) = "audio/mp4"
-        override fun query(uri: Uri, projection: Array<String>?, selection: String?, args: Array<String>?, order: String?) = null
-        override fun insert(uri: Uri, values: ContentValues?) = null
-        override fun delete(uri: Uri, selection: String?, args: Array<String>?) = 0
-        override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<String>?) = 0
-    }
-
-    private companion object {
-        val files = ConcurrentHashMap<Long, File>()
-        val opens = ConcurrentHashMap<Long, Int>()
-    }
-}
-
-/** An MP4 file with 16-bit mono samples as they are ("sowt"). */
-private object PlainMp4 {
-    private const val SAMPLE_BYTES = 2
-
-    fun silence(seconds: Int, rate: Int): ByteArray {
-        val samples = seconds * rate
-        val type = box("ftyp", "M4A ".toByteArray(), int(0))
-        val soundAt = type.size + movie(samples, rate, 0).size + BOX_HEADER_BYTES
-        return type + movie(samples, rate, soundAt) + box("mdat", ByteArray(samples * SAMPLE_BYTES))
-    }
-
-    private fun movie(samples: Int, rate: Int, soundAt: Int): ByteArray {
-        val description = box(
-            "sowt", ByteArray(6), short(1), ByteArray(8), short(1), short(8 * SAMPLE_BYTES), int(0), int(rate shl 16),
-        )
-        val table = box(
-            "stbl",
-            box("stsd", int(0), int(1), description),
-            box("stts", int(0), int(1), int(samples), int(1)),
-            box("stsc", int(0), int(1), int(1), int(samples), int(1)),
-            box("stsz", int(0), int(SAMPLE_BYTES), int(samples)),
-            box("stco", int(0), int(1), int(soundAt)),
-        )
-        val media = box(
-            "mdia",
-            box("mdhd", int(0), int(0), int(0), int(rate), int(samples), int(0)),
-            box("hdlr", int(0), int(0), "soun".toByteArray(), ByteArray(13)),
-            box("minf", box("smhd", int(0), int(0)), table),
-        )
-        val track = box("trak", box("tkhd", int(1), int(0), int(0), int(1), int(0), int(samples), ByteArray(60)), media)
-        return box("moov", box("mvhd", int(0), int(0), int(0), int(rate), int(samples), ByteArray(80)), track)
-    }
-
-    private const val BOX_HEADER_BYTES = 8
-
-    private fun box(name: String, vararg parts: ByteArray): ByteArray {
-        val content = parts.fold(ByteArray(0), ByteArray::plus)
-        return int(BOX_HEADER_BYTES + content.size) + name.toByteArray() + content
-    }
-
-    private fun int(value: Int): ByteArray = ByteBuffer.allocate(4).putInt(value).array()
-
-    private fun short(value: Int): ByteArray = ByteBuffer.allocate(2).putShort(value.toShort()).array()
 }
