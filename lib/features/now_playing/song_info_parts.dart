@@ -297,7 +297,8 @@ class SongInfoRow extends StatelessWidget {
       ],
     );
     // "Wrong?" goes under the text when a word does not fit beside it (large text on a narrow
-    // phone), instead of breaking the word. The row's padding gives "Wrong?" and Undo room for 48 dp touch areas.
+    // phone), instead of breaking the word. The row's padding gives "Wrong?" and Undo room for
+    // 48 dp touch areas.
     return MinTouchTargetArea(
       child: Padding(
         padding: wrong == null ? songInfoRowPadding : songInfoTagRowPadding,

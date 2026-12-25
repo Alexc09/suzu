@@ -414,6 +414,9 @@ abstract final class AppChordsText {
   static final TextStyle progressionName = _body(15, 20, FontWeight.w600);
   static final TextStyle progressionNoName = _body(15, 20, FontWeight.w500);
 
+  /// "(in F major)" after the name (design update 95).
+  static final TextStyle progressionKey = _body(15, 20, FontWeight.w400);
+
   /// `.pg-chords > span` and `.pg-say.pg-on`.
   static final TextStyle progressionChords = _body(14, 20, FontWeight.w400);
 
