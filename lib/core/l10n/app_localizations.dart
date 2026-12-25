@@ -11444,11 +11444,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{None} =1{1 sound} other{{count} sounds}}'**
   String backupSoundsCount(int count);
 
-  /// Count row after Your sounds: the chord progressions the user made. Only shown when there are any; the value is their number.
+  /// Count row after Your sounds: the chord progressions the user made. The value is backupProgressionsCount.
   ///
   /// In en, this message translates to:
   /// **'Your chord progressions'**
   String get backupHoldsProgressions;
+
+  /// Value of the Your chord progressions row.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None} =1{1 progression} other{{count} progressions}}'**
+  String backupProgressionsCount(int count);
 
   /// Note under the counts.
   ///

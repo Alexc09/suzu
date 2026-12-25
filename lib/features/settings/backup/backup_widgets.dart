@@ -18,7 +18,7 @@ class BackupContentsList extends StatelessWidget {
     required this.ratings,
     required this.tagFixes,
     this.ownSounds,
-    this.ownProgressions = 0,
+    this.ownProgressions,
     this.analysis,
     this.chords,
     this.hasSettings = true,
@@ -33,8 +33,9 @@ class BackupContentsList extends StatelessWidget {
   /// Your sounds of "EQ & FX"; null hides the row (a backup from before them).
   final int? ownSounds;
 
-  /// The user's own chord progressions; 0 hides the row.
-  final int ownProgressions;
+  /// The user's own chord progressions; null hides the row (a backup from before them: a restore
+  /// leaves the ones on the phone).
+  final int? ownProgressions;
 
   /// The Song analysis row's value and the small line under it; null hides the row (a backup
   /// without AI results). Last, because a restore replaces the rows above it and only adds this one.
@@ -80,11 +81,11 @@ class BackupContentsList extends StatelessWidget {
             value: l10n.backupSoundsCount(ownSounds),
             note: l10n.backupHoldsSoundsNote,
           ),
-        if (ownProgressions > 0)
+        if (ownProgressions case final ownProgressions?)
           BackupCountRow(
             icon: AppIcons.repeat,
             label: l10n.backupHoldsProgressions,
-            value: '$ownProgressions',
+            value: l10n.backupProgressionsCount(ownProgressions),
           ),
         if (analysis case (:final value, :final note))
           BackupCountRow(

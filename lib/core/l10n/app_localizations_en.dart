@@ -8160,6 +8160,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupHoldsProgressions => 'Your chord progressions';
 
   @override
+  String backupProgressionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count progressions',
+      one: '1 progression',
+      zero: 'None',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get backupMusicNotCopied => 'Your music files are not copied. They stay where they are.';
 
   @override
