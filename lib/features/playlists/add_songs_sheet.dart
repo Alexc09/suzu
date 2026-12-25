@@ -9,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/option_rows.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/search_hint.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/providers.dart';
@@ -65,7 +66,7 @@ class AddSongsSheet extends ConsumerWidget {
           onChanged: viewModel.search,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
-            hintText: l10n.addSongsSearch,
+            hint: SearchHint(l10n.addSongsSearch),
             filled: true,
             fillColor: colors.surfaceContainerHigh,
             prefixIcon: const Icon(AppIcons.search),

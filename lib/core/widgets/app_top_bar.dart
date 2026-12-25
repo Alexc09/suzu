@@ -264,7 +264,8 @@ class AppTopBar extends StatelessWidget {
             child: SuzuWordmark(style: context.appText.wordmarkTopBar),
           )
         : WholeWords(
-            isOn: onBack == null,
+            // A pushed view's title may be a name.
+            isOn: _isTitleFixed,
             child: Text(
               this.title ?? '',
               maxLines: 1,

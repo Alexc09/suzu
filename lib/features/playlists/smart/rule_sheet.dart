@@ -10,7 +10,9 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
+import '../../../core/widgets/chip_label.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/search_hint.dart';
 import '../../../data/analysis/analysis_running.dart';
 import '../../../data/chords/library_progressions_repository.dart'
     show hasProgressionsFailedProvider;
@@ -174,7 +176,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
                   children: [
                     for (final op in _field.ops)
                       FilterChip(
-                        label: Text(wording.opChip(_field, op)),
+                        label: ChipLabel(wording.opChip(_field, op)),
                         selected: _draft.rule.op == op,
                         onSelected: (_) => _setOp(op),
                       ),
@@ -459,7 +461,7 @@ class _SearchBox extends StatelessWidget {
               onChanged: onChanged,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText: hint,
+                hint: SearchHint(hint),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
