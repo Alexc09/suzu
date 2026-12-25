@@ -107,7 +107,7 @@ List<LibrarySong> sortByTitle(List<LibrarySong> songs) {
 /// tab can use it for "songs matching one label".
 class SmartRuleMatcher {
   SmartRuleMatcher(this.rule, this.library)
-    : _wanted = rule.values.toSet(),
+    : _wanted = _wantedOf(rule),
       _wantedStyles = rule.field == SmartField.style
           ? {
               for (final v in rule.values)
@@ -131,6 +131,15 @@ class SmartRuleMatcher {
           rule.values.any(
             (id) => library.progressions.ownIds.contains(id) && !library.progressions.isCounted(id),
           );
+
+  /// "Sad and Relaxed, all of these" asks for Sad: a song that is both shows only Sad ([aiMoods]).
+  static Set<String> _wantedOf(SmartRule rule) {
+    final wanted = rule.values.toSet();
+    if (rule.field == SmartField.mood && rule.matchesAll && wanted.contains(SongMood.sad.name)) {
+      wanted.remove(SongMood.relaxed.name);
+    }
+    return wanted;
+  }
 
   final SmartRule rule;
   final SmartLibrary library;

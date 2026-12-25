@@ -24,6 +24,7 @@ import 'package:music_player/features/playlists/remove_from_playlist.dart';
 
 import '../core/double_tap.dart';
 import '../core/ui_test_kit.dart';
+import '../data/test_kit.dart' show markMissing;
 import '../features/player_bar/player_test_kit.dart';
 
 /// Selection mode's bars in the shell (design tonal-select.js): the contextual top bar, the
@@ -445,6 +446,23 @@ void main() {
       if (message.startsWith('Added')) _expectNotSelecting(shell);
     }
     _expectSelecting(tester, 1);
+  });
+
+  testWidgets('Add to playlist leaves out a ticked song that is no longer on the phone', (
+    tester,
+  ) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    await _longPress(tester, 1);
+    await _tap(tester, _row(2));
+    await tester.runAsync(() => markMissing(shell.h.db, [shell.songIds[1]]));
+    await tester.tap(find.descendant(of: _actionBar, matching: find.text('Add to playlist')));
+    await shell.settleAsync(tester);
+    await tester.tap(find.text('New playlist').first);
+    await shell.settleAsync(tester);
+    await tester.tap(find.text('Create'));
+    await shell.settleAsync(tester);
+    expect(find.text('Added to “New playlist”'), findsOneWidget);
   });
 
   testWidgets('switching tab leaves', (tester) async {

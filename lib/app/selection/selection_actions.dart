@@ -34,7 +34,11 @@ class SelectionActions {
     final songIds = _pickedSongIds;
     if (songIds.isEmpty) return;
     final songs = await _ref.read(libraryRepositoryProvider).songsByIds(songIds);
-    final titleById = {for (final song in songs) song.id: song.title};
+    // A file manager may have deleted a ticked song meanwhile.
+    final titleById = {
+      for (final song in songs)
+        if (!song.isMissing) song.id: song.title,
+    };
     final foundIds = [
       for (final id in songIds)
         if (titleById.containsKey(id)) id,

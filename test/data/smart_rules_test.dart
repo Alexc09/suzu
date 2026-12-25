@@ -208,6 +208,28 @@ void main() {
       );
     });
 
+    test('Sad and Relaxed, all of these: the Sad songs, for no song shows both', () {
+      final library = _library();
+      final withSad = SmartLibrary(
+        songs: library.songs,
+        labels: library.labels,
+        factsBySongId: {
+          1: _facts(1, moods: {SongMood.relaxed}),
+          2: _facts(2, moods: {SongMood.sad}),
+          3: _facts(3, moods: {SongMood.sad, SongMood.party}),
+        },
+        favouriteSongIds: const {},
+        starsBySongId: const {},
+        playCountsBySongId: const {},
+      );
+      List<int> all(List<String> moods) => songIdsMatchingSmartRules([
+        SmartRule(field: SmartField.mood, op: SmartOp.isAny, values: moods, needsAll: true),
+      ], withSad);
+      expect(all(['relaxed', 'sad']), [2, 3]);
+      expect(all(['relaxed', 'sad', 'party']), [3]);
+      expect(all(['relaxed', 'party']), isEmpty);
+    });
+
     test('Style can name a whole family', () {
       final electronic = [styleFamilyValue('Electronic')];
       expect(_match([_list(SmartField.style, electronic)]), [2]);
