@@ -270,7 +270,6 @@ class LabelPage extends ConsumerWidget {
             }
           },
         ),
-        deletesOnlyWhileMounted: true,
       ),
     );
   }

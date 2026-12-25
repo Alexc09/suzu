@@ -3732,36 +3732,6 @@ abstract class AppLocalizations {
   /// **'Tap the heart on any song to keep it here.'**
   String get playlistsFavouritesEmptyText;
 
-  /// No description provided for @playlistsPlayNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Play next'**
-  String get playlistsPlayNext;
-
-  /// No description provided for @playlistsAddToEnd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to end of queue'**
-  String get playlistsAddToEnd;
-
-  /// No description provided for @playlistsAddToPlaylist.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to playlist…'**
-  String get playlistsAddToPlaylist;
-
-  /// No description provided for @playlistsGoToAlbum.
-  ///
-  /// In en, this message translates to:
-  /// **'Go to album'**
-  String get playlistsGoToAlbum;
-
-  /// No description provided for @playlistsGoToArtist.
-  ///
-  /// In en, this message translates to:
-  /// **'Go to artist'**
-  String get playlistsGoToArtist;
-
   /// No description provided for @playlistsLoadFailed.
   ///
   /// In en, this message translates to:

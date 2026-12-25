@@ -2543,21 +2543,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get playlistsFavouritesEmptyText => 'किसी गाने को यहाँ रखने के लिए उसके दिल पर टैप करें।';
 
   @override
-  String get playlistsPlayNext => 'अगला चलाएँ';
-
-  @override
-  String get playlistsAddToEnd => 'कतार के आखिर में जोड़ें';
-
-  @override
-  String get playlistsAddToPlaylist => 'प्लेलिस्ट में जोड़ें…';
-
-  @override
-  String get playlistsGoToAlbum => 'एल्बम पर जाएँ';
-
-  @override
-  String get playlistsGoToArtist => 'कलाकार पर जाएँ';
-
-  @override
   String get playlistsLoadFailed => 'आपकी प्लेलिस्ट लोड नहीं हो सकीं';
 
   @override

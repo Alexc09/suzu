@@ -2559,21 +2559,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'Toque no coração de qualquer música para guardá-la aqui.';
 
   @override
-  String get playlistsPlayNext => 'Tocar a seguir';
-
-  @override
-  String get playlistsAddToEnd => 'Adicionar ao fim da fila';
-
-  @override
-  String get playlistsAddToPlaylist => 'Adicionar à playlist…';
-
-  @override
-  String get playlistsGoToAlbum => 'Ir para o álbum';
-
-  @override
-  String get playlistsGoToArtist => 'Ir para o artista';
-
-  @override
   String get playlistsLoadFailed => 'Não foi possível carregar suas playlists';
 
   @override

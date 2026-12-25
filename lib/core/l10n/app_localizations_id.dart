@@ -2377,21 +2377,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get playlistsFavouritesEmptyText => 'Ketuk hati pada lagu untuk menyimpannya di sini.';
 
   @override
-  String get playlistsPlayNext => 'Putar berikutnya';
-
-  @override
-  String get playlistsAddToEnd => 'Tambahkan ke akhir antrean';
-
-  @override
-  String get playlistsAddToPlaylist => 'Tambahkan ke playlist…';
-
-  @override
-  String get playlistsGoToAlbum => 'Buka album';
-
-  @override
-  String get playlistsGoToArtist => 'Buka artis';
-
-  @override
   String get playlistsLoadFailed => 'Tidak bisa memuat playlist-mu';
 
   @override

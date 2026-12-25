@@ -2558,21 +2558,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Tippe bei einem Song auf das Herz, um ihn hier zu behalten.';
 
   @override
-  String get playlistsPlayNext => 'Als Nächstes spielen';
-
-  @override
-  String get playlistsAddToEnd => 'Ans Ende der Warteschlange';
-
-  @override
-  String get playlistsAddToPlaylist => 'Zu Playlist hinzufügen…';
-
-  @override
-  String get playlistsGoToAlbum => 'Zum Album';
-
-  @override
-  String get playlistsGoToArtist => 'Zum Künstler';
-
-  @override
   String get playlistsLoadFailed => 'Deine Playlists konnten nicht geladen werden';
 
   @override

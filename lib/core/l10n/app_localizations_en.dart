@@ -2539,21 +2539,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistsFavouritesEmptyText => 'Tap the heart on any song to keep it here.';
 
   @override
-  String get playlistsPlayNext => 'Play next';
-
-  @override
-  String get playlistsAddToEnd => 'Add to end of queue';
-
-  @override
-  String get playlistsAddToPlaylist => 'Add to playlist…';
-
-  @override
-  String get playlistsGoToAlbum => 'Go to album';
-
-  @override
-  String get playlistsGoToArtist => 'Go to artist';
-
-  @override
   String get playlistsLoadFailed => 'Couldn\'t load your playlists';
 
   @override

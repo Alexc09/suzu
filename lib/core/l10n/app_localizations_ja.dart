@@ -2283,21 +2283,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get playlistsFavouritesEmptyText => '曲のハートをタップすると、ここに保存されます。';
 
   @override
-  String get playlistsPlayNext => '次に再生';
-
-  @override
-  String get playlistsAddToEnd => 'キューの最後に追加';
-
-  @override
-  String get playlistsAddToPlaylist => 'プレイリストに追加…';
-
-  @override
-  String get playlistsGoToAlbum => 'アルバムに移動';
-
-  @override
-  String get playlistsGoToArtist => 'アーティストに移動';
-
-  @override
   String get playlistsLoadFailed => 'プレイリストを読み込めませんでした';
 
   @override

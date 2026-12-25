@@ -21,9 +21,7 @@ import 'song_actions.dart';
 /// the row was. Once its widget is gone, the items that open something do nothing.
 ///
 /// [album] and [artist] are the names their pages go by. [leading] and [beforeDelete] are the
-/// page's own items. [onAddToPlaylist] is for the page that has the sheet itself. With
-/// [deletesOnlyWhileMounted], Delete from phone also does nothing once the widget of [context] is
-/// gone.
+/// page's own items. [onAddToPlaylist] is for the page that has the sheet itself.
 List<AppMenuItem> songMenuItems(
   BuildContext context,
   WidgetRef ref, {
@@ -34,16 +32,13 @@ List<AppMenuItem> songMenuItems(
   AppMenuItem? leading,
   AppMenuItem? beforeDelete,
   VoidCallback? onAddToPlaylist,
-  IconData artistIcon = AppIcons.person,
-  bool hidesUnknown = true,
-  bool deletesOnlyWhileMounted = false,
 }) {
   final l10n = AppLocalizations.of(context);
   final actions = ref.read(songActionsProvider);
   final deleteSongs = ref.read(deleteSongsProvider);
   final place = SelectableSongList.readPlaceOf(context);
-  final hasAlbum = !(hidesUnknown && isUnknownAlbum(album)) && openedFrom != ListSource.album;
-  final hasArtist = !(hidesUnknown && isUnknownArtist(artist)) && openedFrom != ListSource.artist;
+  final hasAlbum = !isUnknownAlbum(album) && openedFrom != ListSource.album;
+  final hasArtist = !isUnknownArtist(artist) && openedFrom != ListSource.artist;
   VoidCallback whileMounted(VoidCallback open) => () {
     if (context.mounted) open();
   };
@@ -54,7 +49,6 @@ List<AppMenuItem> songMenuItems(
         final openSheet? => () => openSheet(context, [songId]),
         null => null,
       };
-  void delete() => deleteSongs(context, [songId], place: place);
 
   return [
     ?leading,
@@ -84,7 +78,7 @@ List<AppMenuItem> songMenuItems(
       ),
     if (actions.openArtist case final openArtist? when hasArtist)
       AppMenuItem(
-        icon: artistIcon,
+        icon: AppIcons.person,
         label: l10n.libraryGoToArtist,
         onSelected: whileMounted(() => openArtist(context, artist)),
       ),
@@ -105,7 +99,7 @@ List<AppMenuItem> songMenuItems(
     AppMenuItem(
       icon: AppIcons.delete,
       label: l10n.deleteFromPhone,
-      onSelected: deletesOnlyWhileMounted ? whileMounted(delete) : delete,
+      onSelected: () => deleteSongs(context, [songId], place: place),
     ),
   ];
 }

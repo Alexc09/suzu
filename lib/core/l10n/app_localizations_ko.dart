@@ -2293,21 +2293,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get playlistsFavouritesEmptyText => '곡의 하트를 누르면 여기에 담겨요.';
 
   @override
-  String get playlistsPlayNext => '다음에 재생';
-
-  @override
-  String get playlistsAddToEnd => '대기열 끝에 추가';
-
-  @override
-  String get playlistsAddToPlaylist => '재생목록에 추가…';
-
-  @override
-  String get playlistsGoToAlbum => '앨범으로 이동';
-
-  @override
-  String get playlistsGoToArtist => '아티스트로 이동';
-
-  @override
   String get playlistsLoadFailed => '재생목록을 불러오지 못했어요';
 
   @override

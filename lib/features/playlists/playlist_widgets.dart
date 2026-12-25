@@ -165,10 +165,8 @@ class PlaylistSongRow extends ConsumerWidget {
     rowContext,
     ref,
     songId: song.id,
-    album: song.album,
-    artist: song.artist,
-    artistIcon: AppIcons.artist,
-    hidesUnknown: false,
+    album: song.album.trim(),
+    artist: song.artist.trim(),
     onAddToPlaylist: () =>
         showAddToPlaylistSheet(rowContext, songId: song.id, songTitle: song.title),
     beforeDelete: onRemoveFromPlaylist == null

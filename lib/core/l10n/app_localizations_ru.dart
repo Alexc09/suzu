@@ -2666,21 +2666,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Нажмите на сердечко у любой песни, чтобы она осталась здесь.';
 
   @override
-  String get playlistsPlayNext => 'Играть следующей';
-
-  @override
-  String get playlistsAddToEnd => 'Добавить в конец очереди';
-
-  @override
-  String get playlistsAddToPlaylist => 'Добавить в плейлист…';
-
-  @override
-  String get playlistsGoToAlbum => 'Перейти к альбому';
-
-  @override
-  String get playlistsGoToArtist => 'Перейти к исполнителю';
-
-  @override
   String get playlistsLoadFailed => 'Не удалось загрузить плейлисты';
 
   @override

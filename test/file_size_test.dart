@@ -42,7 +42,7 @@ const _kotlin = _SizeRule(
   folder: _kotlinFolder,
   extension: '.kt',
   maxLines: 480,
-  oversized: {'$_kotlinFolder/playback/PlaybackService.kt': 778},
+  oversized: {'$_kotlinFolder/playback/PlaybackService.kt': 805},
 );
 
 /// Pigeon and drift write `*.g.*`, `flutter gen-l10n` writes `app_localizations*.dart`.

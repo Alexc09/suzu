@@ -55,7 +55,6 @@ const _Item _addToEnd = (AppIcons.queueMusic, 'Add to end of queue');
 const _Item _addToPlaylist = (AppIcons.playlistAdd, 'Add to playlist…');
 const _Item _goToAlbum = (AppIcons.album, 'Go to album');
 const _Item _goToArtist = (AppIcons.person, 'Go to artist');
-const _Item _goToArtistInPlaylists = (AppIcons.artist, 'Go to artist');
 const _Item _editTags = (AppIcons.edit, 'Edit tags');
 const _Item _trimSong = (AppIcons.contentCut, 'Trim song');
 const _Item _songFile = (AppIcons.audioFile, 'Save as a song file…');
@@ -90,26 +89,12 @@ enum _Menu {
     unknown: [_notKpop, ..._queueItems, ..._fileItems, _delete],
   ),
   playlist(
-    known: [
-      ..._queueItems,
-      _goToAlbum,
-      _goToArtistInPlaylists,
-      ..._fileItems,
-      _removeFromPlaylist,
-      _delete,
-    ],
-    unknown: [
-      ..._queueItems,
-      _goToAlbum,
-      _goToArtistInPlaylists,
-      ..._fileItems,
-      _removeFromPlaylist,
-      _delete,
-    ],
+    known: [..._queueItems, _goToAlbum, _goToArtist, ..._fileItems, _removeFromPlaylist, _delete],
+    unknown: [..._queueItems, ..._fileItems, _removeFromPlaylist, _delete],
   ),
   favourites(
-    known: [..._queueItems, _goToAlbum, _goToArtistInPlaylists, ..._fileItems, _delete],
-    unknown: [..._queueItems, _goToAlbum, _goToArtistInPlaylists, ..._fileItems, _delete],
+    known: [..._queueItems, _goToAlbum, _goToArtist, ..._fileItems, _delete],
+    unknown: [..._queueItems, ..._fileItems, _delete],
   );
 
   const _Menu({required this.known, required this.unknown});
@@ -296,35 +281,19 @@ void main() {
     });
   }
 
-  for (final (menu, opensIt) in [
-    (_Menu.library, true),
-    (_Menu.search, true),
-    (_Menu.stylePage, true),
-    // The playlists look for the tag as it is written.
-    (_Menu.playlist, false),
-  ]) {
+  for (final menu in [_Menu.library, _Menu.search, _Menu.stylePage, _Menu.playlist]) {
     testWidgets('${menu.name}: Go to album and artist for tags with spaces around them', (
       tester,
     ) async {
       await _show(tester, menu, song: _spaced);
       for (final (label, name) in [('Go to album', 'Album 1'), ('Go to artist', 'Imaginary Duo')]) {
         await _pick(tester, label, song: _spaced);
-        expect(find.byType(SongListPage), opensIt ? findsOneWidget : findsNothing);
-        if (!opensIt) continue;
+        expect(find.byType(SongListPage), findsOneWidget);
         expect(_songList(tester).title, name);
         await _back(tester);
       }
     });
   }
-
-  testWidgets('a playlist: Go to album of a song without one opens nothing', (tester) async {
-    await _show(tester, _Menu.playlist);
-    for (final label in ['Go to album', 'Go to artist']) {
-      await _pick(tester, label, song: _unknown);
-      expect(find.byType(SongListPage), findsNothing);
-      expect(tester.takeException(), isNull);
-    }
-  });
 
   testWidgets('style page: Not K-pop takes the song out, with an Undo', (tester) async {
     await _show(tester, _Menu.stylePage);
@@ -375,9 +344,9 @@ void main() {
       });
     }
 
-    testWidgets('style page: Delete from phone does nothing', (tester) async {
+    testWidgets('style page: Delete from phone still deletes it', (tester) async {
       await pickAfterItLeft(tester, _Menu.stylePage, 'Delete from phone');
-      expect(trash.calls, isEmpty);
+      expect(trash.calls, hasLength(1));
     });
 
     testWidgets('a playlist: Delete from phone still deletes it', (tester) async {
