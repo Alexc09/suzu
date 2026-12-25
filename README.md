@@ -174,7 +174,7 @@ stays the same.
 | Plays | MP3, M4A (AAC), FLAC, Ogg Vorbis, Opus and WAV files, as far as your Android version can decode them. |
 | Android version | 7.0 or newer. Editing tags and trimming songs need Android 11. |
 | Trim song | MP3, WAV, M4A (AAC), FLAC, Ogg Vorbis and Opus. |
-| App language | English. |
+| App language | English, Chinese (Simplified), French, German, Hindi, Indonesian, Japanese, Korean, Portuguese (Brazil), Russian and Spanish. The ten translations were made with AI. |
 | Download | An [APK](https://github.com/Alexc09/suzu/releases/latest) of about 240 MB for 64-bit ARM phones, with the AI models in it. For non-commercial use only, because of [their licence](#licence). |
 
 ---

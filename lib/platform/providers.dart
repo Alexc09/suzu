@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'analysis_job_service.dart';
 import 'android_file_picker_service.dart';
+import 'app_language_service.dart';
 import 'automatic_backup_service.dart';
 import 'backup_folder_service.dart';
 import 'battery_service.dart';
@@ -13,6 +14,7 @@ import 'file_picker_service.dart';
 import 'library_chords_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
+import 'pigeon_app_language_service.dart';
 import 'pigeon_backup_folder_service.dart';
 import 'pigeon_battery_service.dart';
 import 'pigeon_car_service.dart';
@@ -113,6 +115,11 @@ final highContrastTextProvider = StreamProvider<bool>(
 
 /// Android's "Time to take action". Tests override it with a `FakeTimeToActService`.
 final timeToActServiceProvider = Provider<TimeToActService>((ref) => PigeonTimeToActService());
+
+/// The language of Android's own texts. Tests override it with a `FakeAppLanguageService`.
+final appLanguageServiceProvider = Provider<AppLanguageService>(
+  (ref) => PigeonAppLanguageService(),
+);
 
 /// Reads and safely changes the tags inside song files. Tests override it with a
 /// `FakeTagEditorService`.

@@ -25,6 +25,7 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import dev.musicplayer.music_player.language.AppLanguage
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -101,7 +102,7 @@ class ReplacedSongFileTest {
 
     /** Songs 1 to 3, the first one paused near its beginning. */
     private fun pauseInTheFirstSong() {
-        player.setMediaItems(CarTestKit.songs.take(3).map { LibrarySongItem.of(context, it) }, 0, 9_000L)
+        player.setMediaItems(CarTestKit.songs.take(3).map { LibrarySongItem.of(AppLanguage.inThisProcess(context), it) }, 0, 9_000L)
         player.prepare()
         waitFor("the first song") { isOpened() && player.duration == 300_000L }
     }

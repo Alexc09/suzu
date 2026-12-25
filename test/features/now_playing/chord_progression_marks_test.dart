@@ -130,6 +130,71 @@ void main() {
     });
   });
 
+  group('a very long mix', () {
+    /// Opens a line with [count] short places, one after the other over the whole made-up song.
+    Future<ChordsKit> openLine(WidgetTester tester, int count, {int? playingIndex}) async {
+      usePhoneWindow(tester);
+      final kit = ChordsKit(tester);
+      await kit.open(opensChords: false);
+      final step = const Duration(seconds: _songSeconds) ~/ count;
+      showModalBottomSheet<void>(
+        context: tester.element(find.byType(NowPlayingPage)),
+        builder: (_) => ProgressionMarksLine(
+          songId: kit.ids.first,
+          places: [for (var i = 0; i < count; i++) (start: step * i, end: step * i + step ~/ 2)],
+          songLength: const Duration(seconds: _songSeconds),
+          playingIndex: playingIndex,
+        ),
+      ).ignore();
+      await kit.settle();
+      return kit;
+    }
+
+    List<Semantics> buttons(WidgetTester tester) => tester
+        .widgetList<Semantics>(find.descendant(of: _line(), matching: find.byType(Semantics)))
+        .where((widget) => widget.properties.button ?? false)
+        .toList();
+
+    testWidgets('200 marks: a button each for the screen reader', (tester) async {
+      final kit = await openLine(tester, 200, playingIndex: 7);
+      final all = buttons(tester);
+      expect(all, hasLength(200));
+      expect(
+        [
+          for (final (index, button) in all.indexed)
+            if (button.properties.selected!) index,
+        ],
+        [7],
+      );
+      await kit.close();
+    });
+
+    testWidgets('1,600 marks: a button for each spot, which plays its first place', (tester) async {
+      final kit = await openLine(tester, 1600, playingIndex: 5);
+      final all = buttons(tester);
+      expect(all.length, inInclusiveRange(20, 45));
+      expect(
+        [for (final button in all) button.properties.selected],
+        [true, for (var i = 1; i < all.length; i++) false],
+        reason: 'the sixth place is in the first spot',
+      );
+      all.first.properties.onTap!();
+      await kit.settle();
+      expect(kit.player.state.positionMs, 0);
+      await kit.close();
+    });
+
+    testWidgets('1,600 marks: a finger still plays the nearest one', (tester) async {
+      final kit = await openLine(tester, 1600);
+      await tester.tapAt(_spotAt(tester, 100));
+      await kit.settle();
+      // The marks are 10 dp wide, so the nearest one's middle starts up to 5 dp before the finger.
+      final fiveDp = _songSeconds * 1000 * 5 / tester.getSize(_line()).width;
+      expect(kit.player.state.positionMs, closeTo(100000 - fiveDp, 200));
+      await kit.close();
+    });
+  });
+
   for (final place in _Place.values) {
     group(place.name, () {
       testWidgets('a tap on a mark plays from there, also when paused', (tester) async {

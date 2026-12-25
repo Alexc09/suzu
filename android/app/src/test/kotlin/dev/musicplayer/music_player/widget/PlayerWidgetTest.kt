@@ -463,6 +463,8 @@ class PlayerWidgetTest {
         PlayerWidgetContent.of(size, state, hasCover, FakeWords)
 
     private object FakeWords : PlayerWidgetWords {
+        override val previous = "Previous"
+        override val next = "Next"
         override val play = "Play"
         override val pause = "Pause"
         override val shuffleAll = "Shuffle all"
@@ -491,12 +493,12 @@ class PlayerWidgetTest {
 
             /** Each drawing of the saved song looks once which songs are on the phone. */
             fun drawingsAfter(change: () -> Unit): Int {
-                val before = PhoneSongs.queryCount.get()
+                val before = PhoneSongs.songQueryCount.get()
                 change()
                 val drawn = java.util.concurrent.CountDownLatch(1)
                 ReflectionHelpers.getField<java.util.concurrent.Executor>(updater, "worker").execute(drawn::countDown)
                 assertTrue(drawn.await(5, java.util.concurrent.TimeUnit.SECONDS))
-                return PhoneSongs.queryCount.get() - before
+                return PhoneSongs.songQueryCount.get() - before
             }
             drawingsAfter {} // The new widget's own.
             assertEquals(1, drawingsAfter { CarLibraryStore.inThisProcess(app).save(CarTestKit.snapshotJson) })
@@ -520,7 +522,7 @@ class PlayerWidgetTest {
 
         /** How often drawing both sizes asks MediaStore for the song's album picture. */
         fun coversRead(): Int {
-            val before = PhoneSongs.queryCount.get()
+            val before = PhoneSongs.coverQueryCount.get()
             for (size in PlayerWidgetSize.entries) {
                 ReflectionHelpers.callInstanceMethod<Any?>(
                     widgets, "coverOf",
@@ -528,7 +530,7 @@ class PlayerWidgetTest {
                     ClassParameter.from(PlayerWidgetSize::class.java, size),
                 )
             }
-            return PhoneSongs.queryCount.get() - before
+            return PhoneSongs.coverQueryCount.get() - before
         }
         assertEquals("one for each size", 2, coversRead())
         assertEquals("kept", 0, coversRead())

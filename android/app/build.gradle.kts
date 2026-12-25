@@ -13,6 +13,12 @@ val releaseKey = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+// The languages of the texts in res/values*/strings.xml, English (values/) first. Android's folder for Indonesian
+// has its old code "in".
+val appLanguages = listOf("en") + file("src/main/res").listFiles().orEmpty()
+    .filter { it.name.startsWith("values-") && File(it, "strings.xml").exists() }
+    .map { it.name.removePrefix("values-") }.map { if (it == "in") "id" else it }.sorted()
+
 android {
     namespace = "dev.musicplayer.music_player"
     compileSdk = flutter.compileSdkVersion
@@ -46,6 +52,14 @@ android {
         // A switch that freezes the playback thread on purpose, to test the playback watchdog:
         // `ORG_GRADLE_PROJECT_freezeSwitch=true flutter build apk --release`. Off in every normal build.
         buildConfigField("boolean", "IS_FREEZE_SWITCH_ON", (findProperty("freezeSwitch") == "true").toString())
+        buildConfigField("String", "APP_LANGUAGES", "\"${appLanguages.joinToString(",")}\"")
+    }
+
+    // Unit tests read the app's real strings.xml files and manifest, so they run as the Android version of targetSdk.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Whole made-up songs lie in memory in some tests, next to the resources of several Android versions.
+        unitTests.all { it.maxHeapSize = "1536m" }
     }
 
     buildFeatures {
@@ -140,6 +154,9 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }
+
+// The unit tests' resources are packed with the assets, which Flutter's own task puts there.
+tasks.matching { it.name == "packageDebugUnitTestForUnitTest" }.configureEach { dependsOn("copyFlutterAssetsDebug") }
 
 // Privacy guard: ONNX Runtime's AAR adds a start-up provider (ai.onnxruntime.TelemetryInitializer)
 // that starts its 1DS telemetry uploader. AndroidManifest.xml removes it; this fails the build of

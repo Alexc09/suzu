@@ -1,6 +1,5 @@
 package dev.musicplayer.music_player.extras
 
-import android.content.Context
 import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
@@ -11,6 +10,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionCommands
 import androidx.media3.session.SessionResult
 import dev.musicplayer.music_player.R
+import dev.musicplayer.music_player.language.AppWords
 import dev.musicplayer.music_player.openfile.OpenedFiles
 
 /** The words TalkBack reads for the two buttons (res/values/strings.xml). */
@@ -22,13 +22,12 @@ interface SessionButtonWords {
     val turnShuffleOff: String
 }
 
-class ResourceSessionButtonWords(context: Context) : SessionButtonWords {
-    private val resources = context.applicationContext.resources
-    override val addToFavourites: String get() = resources.getString(R.string.extras_add_to_favourites)
-    override val removeFromFavourites: String get() = resources.getString(R.string.extras_remove_from_favourites)
-    override val turnShuffleOn: String get() = resources.getString(R.string.extras_turn_shuffle_on)
-    override val shuffleBySimilarity: String get() = resources.getString(R.string.extras_shuffle_by_similarity)
-    override val turnShuffleOff: String get() = resources.getString(R.string.extras_turn_shuffle_off)
+class ResourceSessionButtonWords(private val words: AppWords) : SessionButtonWords {
+    override val addToFavourites: String get() = words.text(R.string.extras_add_to_favourites)
+    override val removeFromFavourites: String get() = words.text(R.string.extras_remove_from_favourites)
+    override val turnShuffleOn: String get() = words.text(R.string.extras_turn_shuffle_on)
+    override val shuffleBySimilarity: String get() = words.text(R.string.extras_shuffle_by_similarity)
+    override val turnShuffleOff: String get() = words.text(R.string.extras_turn_shuffle_off)
 }
 
 /**

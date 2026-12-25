@@ -129,4 +129,50 @@ void main() {
       }
     });
   });
+
+  group('the buttons of a screen reader', () {
+    /// [count] places of the same length, one after the other over the whole song.
+    MarkGeometry evenLine(int count) => MarkGeometry(
+      [for (var i = 0; i < count; i++) _seconds(i * 100 / count, (i + 0.5) * 100 / count)],
+      songLength: const Duration(seconds: 100),
+      width: 300,
+      minMarkWidth: 10,
+    );
+
+    test('up to the limit each mark has its own, also those that lie on each other', () {
+      expect(evenLine(200).groups(mostSingle: 200), [
+        for (var i = 0; i < 200; i++) (first: i, last: i),
+      ]);
+    });
+
+    for (final count in [201, 1600]) {
+      test('$count marks: one for each spot, no mark left out, none under a mark wide', () {
+        final line = evenLine(count);
+        final groups = line.groups(mostSingle: 200);
+        expect(groups.length, inInclusiveRange(20, 30));
+        expect(groups.first.first, 0);
+        expect(groups.last.last, count - 1);
+        for (final (index, group) in groups.indexed) {
+          if (index > 0) expect(group.first, groups[index - 1].last + 1);
+          final (:left, :right) = line.areaOfGroup(group);
+          expect(right - left, greaterThanOrEqualTo(9.99));
+          expect(left, greaterThanOrEqualTo(0));
+          expect(right, lessThanOrEqualTo(300));
+        }
+      });
+    }
+
+    test('over the limit a mark that lies on no other keeps its own', () {
+      final line = _line([
+        for (var i = 0; i < 100; i++) _seconds(i / 100, (i + 0.5) / 100),
+        _seconds(30, 50),
+        _seconds(50, 60),
+      ]);
+      expect(line.groups(mostSingle: 100), [
+        (first: 0, last: 99),
+        (first: 100, last: 100),
+        (first: 101, last: 101),
+      ]);
+    });
+  });
 }

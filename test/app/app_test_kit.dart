@@ -9,6 +9,7 @@ import 'package:music_player/platform/automatic_backup_service.dart';
 import 'package:music_player/platform/fake_playback_settings_service.dart';
 import 'package:music_player/platform/fake_song_trash_service.dart';
 import 'package:music_player/platform/playback_settings_service.dart';
+import 'package:music_player/platform/fake_app_language_service.dart';
 import 'package:music_player/platform/fake_car_service.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -78,6 +79,8 @@ class TestApp {
 
   final FakeTimeToActService timeToAct = FakeTimeToActService();
 
+  final FakeAppLanguageService appLanguage = FakeAppLanguageService();
+
   Future<void> pump(WidgetTester tester) async {
     usePhoneWindow(tester);
     addTearDown(() async {
@@ -97,6 +100,7 @@ class TestApp {
           systemServiceProvider.overrideWithValue(FakeSystemService()),
           contrastServiceProvider.overrideWithValue(contrast),
           timeToActServiceProvider.overrideWithValue(timeToAct),
+          appLanguageServiceProvider.overrideWithValue(appLanguage),
           carServiceProvider.overrideWithValue(car),
           chordServiceProvider.overrideWithValue(chords),
           songTrashServiceProvider.overrideWithValue(FakeSongTrashService()),

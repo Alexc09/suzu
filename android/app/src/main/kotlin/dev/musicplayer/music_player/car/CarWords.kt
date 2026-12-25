@@ -1,7 +1,7 @@
 package dev.musicplayer.music_player.car
 
-import android.content.Context
 import dev.musicplayer.music_player.R
+import dev.musicplayer.music_player.language.AppWords
 
 /** The words the car shows for the browse tree (res/values/strings.xml, `car_`). */
 interface CarWords {
@@ -30,10 +30,9 @@ interface CarWords {
     fun folderPath(path: String): String
 }
 
-/** Read when used, so the language follows the phone and nothing is read before the car asks. */
-class ResourceCarWords(context: Context) : CarWords {
-    private val resources = context.applicationContext.resources
-    private fun text(id: Int) = resources.getString(id)
+/** Read when used, so the language follows the app and nothing is read before the car asks. */
+class ResourceCarWords(private val words: AppWords) : CarWords {
+    private fun text(id: Int) = words.text(id)
 
     override val recentlyPlayed get() = text(R.string.car_recently_played)
     override val playlists get() = text(R.string.car_playlists)
@@ -52,10 +51,10 @@ class ResourceCarWords(context: Context) : CarWords {
     override val searchArtists get() = text(R.string.car_search_artists)
     override val searchPlaylists get() = text(R.string.car_search_playlists)
 
-    override fun songCount(count: Int) = resources.getQuantityString(R.plurals.car_song_count, count, count)
-    override fun folderCount(count: Int) = resources.getQuantityString(R.plurals.car_folder_count, count, count)
-    override fun artistCount(count: Int) = resources.getQuantityString(R.plurals.car_artist_count, count, count)
-    override fun folderRoot(topFolder: String) = resources.getString(R.string.car_folder_root, topFolder)
+    override fun songCount(count: Int) = words.plural(R.plurals.car_song_count, count, count)
+    override fun folderCount(count: Int) = words.plural(R.plurals.car_folder_count, count, count)
+    override fun artistCount(count: Int) = words.plural(R.plurals.car_artist_count, count, count)
+    override fun folderRoot(topFolder: String) = words.text(R.string.car_folder_root, topFolder)
     override fun folderPath(path: String) =
-        path.split('/').filter { it.isNotEmpty() }.joinToString(resources.getString(R.string.car_folder_separator))
+        path.split('/').filter { it.isNotEmpty() }.joinToString(words.text(R.string.car_folder_separator))
 }

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
@@ -78,6 +79,27 @@ class SongRow extends StatelessWidget {
   final Widget Function(Widget more)? moreBuilder;
 
   static const double _gap = 14;
+  static const double _padding = AppSpacing.sm;
+  static const double _lineGap = 1;
+
+  /// The height of a row whose title has one line, at the user's text size. No row is less high.
+  static double leastHeightOf(BuildContext context) {
+    final text = context.appText;
+    final words =
+        _lineHeightOf(context, text.rowTitle) + _lineGap + _lineHeightOf(context, text.rowSubtitle);
+    return math.max(AppSizes.songRowMinHeight, math.max(AppSizes.rowCover, words) + 2 * _padding);
+  }
+
+  static double _lineHeightOf(BuildContext context, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(style: DefaultTextStyle.of(context).style.merge(style)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    );
+    final height = painter.preferredLineHeight;
+    painter.dispose();
+    return height;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -108,8 +130,8 @@ class SongRow extends StatelessWidget {
           start: AppSpacing.listSide,
           // Design `.row-wrap > .row { padding-right: 4px }` before the ⋮ button.
           end: onMore == null ? AppSpacing.listSide : AppSpacing.xs,
-          top: AppSpacing.sm,
-          bottom: AppSpacing.sm,
+          top: _padding,
+          bottom: _padding,
         ),
         child: Row(
           children: [
@@ -124,7 +146,7 @@ class SongRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: titleStyle),
-                  const SizedBox(height: 1),
+                  const SizedBox(height: _lineGap),
                   Text(
                     artistName,
                     maxLines: 1,

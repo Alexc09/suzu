@@ -1,6 +1,6 @@
 package dev.musicplayer.music_player.analysis.job
 
-import android.content.Context
+import dev.musicplayer.music_player.language.AppWords
 
 /**
  * A text from strings.xml with its values filled in, free of Android so the notifications' words can be unit
@@ -8,10 +8,10 @@ import android.content.Context
  * `<plurals>` resource, and the count picks its form ("1 song", "5 songs").
  */
 data class NotificationWords(val id: Int, val values: List<Any> = emptyList(), val pluralCount: Int? = null) {
-    fun resolve(context: Context): String {
-        val filled = values.map { if (it is NotificationWords) it.resolve(context) else it }.toTypedArray()
-        return if (pluralCount == null) context.getString(id, *filled)
-        else context.resources.getQuantityString(id, pluralCount, *filled)
+    fun resolve(words: AppWords): String {
+        val filled = values.map { if (it is NotificationWords) it.resolve(words) else it }.toTypedArray()
+        return if (pluralCount == null) words.text(id, *filled)
+        else words.plural(id, pluralCount, *filled)
     }
 
     companion object {

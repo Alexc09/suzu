@@ -43,6 +43,15 @@ struct SmallEffects {
         : rate(hz), vocals(hz), width(hz), lofi(hz), chorus(hz), flanger(hz), delay(hz), compressor(hz), eightD(hz), filter(hz), phaser(hz),
           output(hz) { output.JumpTo(1); }
     uint64_t Key() const { return 0; }
+
+    // Calls visit(effect) for every effect, in no special order: the order of the sound is in ProcessBlock. It names every
+    // member, so a new one does not compile until it is here.
+    template <typename Visit>
+    void ForEach(Visit visit) {
+        auto& [rate_, vocals_, width_, lofi_, chorus_, flanger_, delay_, compressor_, eightD_, filter_, phaser_, output_] = *this;
+        auto visitAll = [&](auto&... effects) { (visit(effects), ...); };
+        visitAll(vocals_, width_, lofi_, chorus_, flanger_, delay_, compressor_, eightD_, filter_, phaser_);
+    }
 };
 // One reverb, built for one room and its length, gap and size.
 struct Room {
