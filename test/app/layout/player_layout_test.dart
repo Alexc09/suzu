@@ -41,7 +41,8 @@ void main() {
       faults.addAll(await _faultsAt(tester, size, 'No lyrics'));
       await _toggle(tester, 'Chords');
       faults.addAll(await _faultsAt(tester, size, 'Chords'));
-      await _toggle(tester, 'Chords');
+      // Sideways, the last size, the chords have no quick actions.
+      if (size.height > size.width) await _toggle(tester, 'Chords');
     }
     expect(faults, isEmpty, reason: faults.join('\n'));
   });
@@ -119,7 +120,8 @@ Future<Set<String>> _faultsAt(WidgetTester tester, Size size, String view) async
     final name = '$view ${size.width.round()} $language 100%';
     await takeLayoutPicture(tester, name);
     faults.addAll([for (final fault in layoutFaults(tester)) '$name $fault']);
-    for (final button in [AppIcons.pause, AppIcons.queueMusic]) {
+    final hasQuickActions = view != 'Chords' || size.height > size.width;
+    for (final button in [AppIcons.pause, if (hasQuickActions) AppIcons.queueMusic]) {
       if (find.byIcon(button).hitTestable().evaluate().isEmpty) {
         faults.add('$name out of reach: "$button" (?)');
       }
