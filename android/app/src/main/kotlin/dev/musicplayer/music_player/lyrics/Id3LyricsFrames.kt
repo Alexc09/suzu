@@ -17,6 +17,12 @@ object Id3LyricsFrames {
     /** Frame ids of synced lyrics: ID3v2.3/2.4, then ID3v2.2. */
     val SYNCED_FRAME_IDS = setOf("SYLT", "SLT")
 
+    /**
+     * Most entries of synced lyrics read, far above any real song even with one per syllable.
+     * `maxSyltEntries` in Dart is the same.
+     */
+    const val MAX_SYNCED_ENTRIES = 10_000
+
     private const val LANGUAGE_BYTES = 3
     private const val TIMESTAMP_BYTES = 4
 
@@ -45,8 +51,9 @@ object Id3LyricsFrames {
 
     /**
      * The lines of a SYLT frame in file order, or null when the frame is broken, empty, not
-     * lyrics, or timed in MPEG frames. Line text is as stored: taggers often start a line with
-     * "\n" to mark a new line (a line without it continues the one before, word by word).
+     * lyrics, over [MAX_SYNCED_ENTRIES] entries, or timed in MPEG frames. Line text is as stored:
+     * taggers often start a line with "\n" to mark a new line (a line without it continues the one
+     * before, word by word).
      */
     fun parseSynced(frame: ByteArray): List<TimedLyric>? {
         val reader = FrameReader(frame)
@@ -61,6 +68,7 @@ object Id3LyricsFrames {
         while (reader.hasMore()) {
             val text = reader.readTerminated(encoding) ?: break
             val startMs = reader.readUInt32() ?: break
+            if (lines.size == MAX_SYNCED_ENTRIES) return null
             lines.add(TimedLyric(startMs, text))
         }
         return lines.takeIf { found -> found.any { it.text.isNotBlank() } }

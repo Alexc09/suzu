@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'lyrics_config.dart';
+import 'lyrics_limits.dart';
 import 'lyrics_models.dart';
 import 'synced_lines_builder.dart';
 
@@ -11,31 +14,36 @@ final _metadataTag = RegExp(r'^([A-Za-z#][A-Za-z0-9_#-]*)\s*:(.*)$', dotAll: tru
 /// Enhanced LRC word times: `<mm:ss.xx>`.
 final _wordTag = RegExp(r'<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>');
 
-final _leadingBracket = RegExp(r'^\s*\[([^\]\[]*)\]');
+/// The next bracket at a place in a line (used with `matchAsPrefix`).
+final _leadingBracket = RegExp(r'\s*\[([^\]\[]*)\]');
 
 /// Parses LRC text: line times, several times per line, `[offset:±ms]`, enhanced LRC word
 /// times, and translations (see `buildSyncedLines` for the translation and gap rules).
 ///
 /// Metadata tags (`[ar:…]`, `[ti:…]`, `[length:…]`) are ignored; so are lines without a time.
 /// `[offset:+ms]` makes the lyrics come sooner (time = tag − offset), as in the LRC format.
-/// Never throws: text without any timed line gives null (the caller then shows it as plain).
+/// Never throws: text without any timed line, or with more than `lyrics_limits.dart` allows, gives
+/// null (the caller then shows it as plain).
 SyncedLyrics? parseLrc(
   String text, {
   required LyricsSource source,
   LyricsGapConfig gaps = const LyricsGapConfig(),
 }) {
+  if (text.length > maxLyricsLength) return null;
   var offsetMs = 0;
+  final budget = TimedLyricsBudget();
   final rawEntries = <TimedLineEntry>[];
-  for (final rawLine in text.replaceFirst('﻿', '').split(RegExp(r'\r\n|\r|\n'))) {
-    var rest = rawLine;
-    final times = <int>[];
+  for (final rawLine in LineSplitter.split(text.replaceFirst('﻿', ''))) {
+    var position = 0;
+    final times = <int>{};
     while (true) {
-      final match = _leadingBracket.firstMatch(rest);
+      final match = _leadingBracket.matchAsPrefix(rawLine, position);
       if (match == null) break;
       final inside = match.group(1)!.trim();
       final timeMs = _timeMs(_timeTag.firstMatch(inside));
       if (timeMs != null) {
-        if (!times.contains(timeMs)) times.add(timeMs);
+        times.add(timeMs);
+        if (times.length > maxTimedLines) return null;
       } else {
         final metadata = _metadataTag.firstMatch(inside);
         if (metadata == null || times.isNotEmpty) break;
@@ -43,10 +51,13 @@ SyncedLyrics? parseLrc(
           offsetMs = int.tryParse(metadata.group(2)!.trim().replaceFirst('+', '')) ?? offsetMs;
         }
       }
-      rest = rest.substring(match.end);
+      position = match.end;
     }
     if (times.isEmpty) continue;
-    final line = _lineContent(rest);
+    final line = _lineContent(rawLine.substring(position));
+    if (!budget.takes(text: line.text, wordCount: line.words.length, times: times.length)) {
+      return null;
+    }
     final sungAtMs = _timeOfWords(line.words, times);
     for (final startMs in times) {
       rawEntries.add(
@@ -67,7 +78,7 @@ SyncedLyrics? parseLrc(
 
 /// Which of a repeated line's [times] its [words] were timed for: the nearest one. They come once
 /// in the file, for one of the times the line is sung.
-int _timeOfWords(List<TimedWordEntry> words, List<int> times) {
+int _timeOfWords(List<TimedWordEntry> words, Set<int> times) {
   if (words.isEmpty) return times.first;
   int distance(int timeMs) => (words.first.startMs - timeMs).abs();
   return times.reduce((a, b) => distance(b) < distance(a) ? b : a);

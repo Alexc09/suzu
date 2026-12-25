@@ -2,10 +2,12 @@ import 'package:collection/collection.dart';
 
 import '../../platform/song_lyrics_service.dart';
 import 'lyrics_config.dart';
+import 'lyrics_limits.dart';
 import 'lyrics_models.dart';
 import 'synced_lines_builder.dart';
 
-/// ID3 SYLT lyrics as synced lines. Never throws: nothing usable gives null.
+/// ID3 SYLT lyrics as synced lines. Never throws: nothing usable, or more than
+/// `lyrics_limits.dart` allows, gives null.
 ///
 /// Taggers write SYLT two ways, and both are read:
 /// - one entry per line;
@@ -16,7 +18,7 @@ SyncedLyrics? parseSylt(
   List<TimedLyricText> timedLines, {
   LyricsGapConfig gaps = const LyricsGapConfig(),
 }) {
-  if (timedLines.isEmpty) return null;
+  if (timedLines.isEmpty || timedLines.length > maxSyltEntries) return null;
   // Keeps the file's order of equal times: a line comes before its translation.
   final sorted = [...timedLines];
   mergeSort(sorted, compare: (a, b) => a.startMs.compareTo(b.startMs));
@@ -28,6 +30,10 @@ SyncedLyrics? parseSylt(
             if (entry.startMs >= 0)
               TimedLineEntry(startMs: entry.startMs, text: _withoutLineBreaks(entry.text)),
         ];
+  final budget = TimedLyricsBudget();
+  for (final entry in entries) {
+    if (!budget.takes(text: entry.text, wordCount: entry.words.length)) return null;
+  }
   final lines = buildSyncedLines(entries, gaps: gaps);
   return lines == null
       ? null

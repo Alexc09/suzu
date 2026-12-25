@@ -54,6 +54,15 @@ class Id3LyricsFramesTest {
     }
 
     @Test
+    fun syncedWithTooManyEntriesIsNull() {
+        fun entries(count: Int) = Array(count) { "la" to it.toLong() }
+        val most = Id3LyricsFrames.MAX_SYNCED_ENTRIES
+        val longest = synced(MILLISECONDS, LYRICS, Charsets.UTF_8, UTF8, 1, *entries(most))
+        assertEquals(most, Id3LyricsFrames.parseSynced(longest)?.size)
+        assertNull(Id3LyricsFrames.parseSynced(synced(MILLISECONDS, LYRICS, Charsets.UTF_8, UTF8, 1, *entries(most + 1))))
+    }
+
+    @Test
     fun syncedReadsMillisecondLinesInFileOrder() {
         val frame = synced(MILLISECONDS, LYRICS, Charsets.UTF_8, UTF8, 1, "made up one" to 500L, "\nmade up two" to 2_000L)
         assertEquals(

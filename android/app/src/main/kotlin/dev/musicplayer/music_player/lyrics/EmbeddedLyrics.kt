@@ -12,7 +12,8 @@ data class EmbeddedLyrics(val text: String?, val timedLines: List<TimedLyric>?) 
 
         /**
          * Picks the lyrics out of the tag entries Media3 read from a file. The first non-empty
-         * entry of each kind wins (a file can hold lyrics in several languages).
+         * entry of each kind wins (a file can hold lyrics in several languages). An entry over
+         * [LyricsText.MAX_LYRICS_BYTES] counts as empty.
          * - ID3 (MP3, also ID3 tags on other files): USLT and SYLT frames, which Media3 leaves
          *   undecoded; a `TXXX` frame named LYRICS or UNSYNCEDLYRICS.
          * - MP4/M4A: Media3 turns the `©lyr` atom into a text frame with the id USLT.
@@ -22,7 +23,7 @@ data class EmbeddedLyrics(val text: String?, val timedLines: List<TimedLyric>?) 
             val text = entries.firstNotNullOfOrNull(::unsyncedTextOf)
             val timedLines = entries.firstNotNullOfOrNull { entry ->
                 (entry as? BinaryFrame)
-                    ?.takeIf { it.id in Id3LyricsFrames.SYNCED_FRAME_IDS }
+                    ?.takeIf { it.id in Id3LyricsFrames.SYNCED_FRAME_IDS && it.isLyricsSize() }
                     ?.let { Id3LyricsFrames.parseSynced(it.data) }
             }
             return EmbeddedLyrics(text, timedLines)
@@ -36,7 +37,11 @@ data class EmbeddedLyrics(val text: String?, val timedLines: List<TimedLyric>?) 
         private fun unsyncedTextOf(entry: Metadata.Entry): String? {
             val text = when (entry) {
                 is BinaryFrame ->
-                    if (entry.id in Id3LyricsFrames.UNSYNCED_FRAME_IDS) Id3LyricsFrames.parseUnsynced(entry.data) else null
+                    if (entry.id in Id3LyricsFrames.UNSYNCED_FRAME_IDS && entry.isLyricsSize()) {
+                        Id3LyricsFrames.parseUnsynced(entry.data)
+                    } else {
+                        null
+                    }
                 is TextInformationFrame -> when {
                     entry.id in Id3LyricsFrames.UNSYNCED_FRAME_IDS -> entry.value
                     entry.id == ID3_USER_TEXT_FRAME_ID && entry.description.isLyricsFieldName() -> entry.value
@@ -45,8 +50,10 @@ data class EmbeddedLyrics(val text: String?, val timedLines: List<TimedLyric>?) 
                 is VorbisComment -> if (entry.key.isLyricsFieldName()) entry.value else null
                 else -> null
             }
-            return text?.takeIf { it.isNotBlank() }
+            return text?.takeIf { it.length <= LyricsText.MAX_LYRICS_BYTES && it.isNotBlank() }
         }
+
+        private fun BinaryFrame.isLyricsSize(): Boolean = data.size <= LyricsText.MAX_LYRICS_BYTES
 
         private fun String?.isLyricsFieldName(): Boolean =
             this != null && uppercase() in LYRICS_FIELD_NAMES

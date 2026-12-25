@@ -22,9 +22,9 @@ class DirectLrcFileSource : LrcFileSource {
     override fun readLrcText(song: SongFileLocation, songPath: String): String? {
         val folder = File(songPath).parentFile ?: return null
         val lrcFile = folder.listFiles()?.firstOrNull { it.isFile && song.isLrcFileName(it.name) } ?: return null
-        if (lrcFile.length() > LyricsText.MAX_LRC_FILE_BYTES) return null
+        if (lrcFile.length() > LyricsText.MAX_LYRICS_BYTES) return null
         return try {
-            lrcFile.inputStream().use { LyricsText.readCapped(it, LyricsText.MAX_LRC_FILE_BYTES) }
+            lrcFile.inputStream().use { LyricsText.readCapped(it, LyricsText.MAX_LYRICS_BYTES) }
                 ?.let(LyricsText::decodeFile)
         } catch (e: IOException) {
             Log.i(TAG, "Could not read the lyrics file: ${e.javaClass.simpleName}")
@@ -54,9 +54,9 @@ class PickedFolderLrcFileSource(
             val folderId = song.folderDocumentIdIn(treeDocumentId) ?: continue
             try {
                 val lrcFile = findLrcFile(treeUri, folderId, song) ?: continue
-                if (lrcFile.sizeBytes != null && lrcFile.sizeBytes > LyricsText.MAX_LRC_FILE_BYTES) return null
+                if (lrcFile.sizeBytes != null && lrcFile.sizeBytes > LyricsText.MAX_LYRICS_BYTES) return null
                 return contentResolver.openInputStream(lrcFile.uri)
-                    ?.use { LyricsText.readCapped(it, LyricsText.MAX_LRC_FILE_BYTES) }
+                    ?.use { LyricsText.readCapped(it, LyricsText.MAX_LYRICS_BYTES) }
                     ?.let(LyricsText::decodeFile)
             } catch (e: IOException) {
                 Log.i(TAG, "Could not read the lyrics file: ${e.javaClass.simpleName}")
