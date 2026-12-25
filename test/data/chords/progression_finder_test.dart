@@ -363,6 +363,16 @@ void main() {
       expect(_find(song(3, 60)), isEmpty);
     });
 
+    test('a longer one wins when it has more than half of the places of its part', () {
+      String song(int short) =>
+          '${times(4, 'Em C F C Em F Am $phrase')} ${times(short, 'Em C F C Em F $phrase')}';
+      final longer = _find(song(3)).single;
+      expect((longer.numbers, longer.name), ('6-2-5-1', 'circleOfFifths'));
+      expect(longer.stretches, hasLength(4));
+      final part = _find(song(4)).single;
+      expect((part.numbers, part.stretches.length), ('2-5-1', 8));
+    });
+
     test('a round with a wrong chord does not count', () {
       expect(_find('${times(3, '$between $phrase')} $between Dm E♭ G C'), isEmpty);
     });

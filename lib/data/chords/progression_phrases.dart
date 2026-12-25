@@ -5,9 +5,13 @@ part of 'progression_finder.dart';
 const Set<String> _shortPhrases = {'twoFiveOne', 'minorTwoFiveOne'};
 const int _shortestPhrase = 4;
 
+/// A longer phrase wins against a shorter one that is a part of it, when it has more than this share of
+/// the shorter one's places.
+const double _mostPlaces = 0.5;
+
 /// A progression with a usual name that comes back often, but hardly ever twice in a row, so that it is
-/// no loop. Only its whole rounds count, from its first chord to its last without a mistake. The one
-/// that covers most of the song, or none.
+/// no loop. Only its whole rounds count, from its first chord to its last without a mistake. At
+/// most one ([_bestPhraseOf]).
 List<FoundProgression> _phrasesIn(
   ChordTimeline timeline, {
   required List<KnownProgression> known,
@@ -20,7 +24,7 @@ List<FoundProgression> _phrasesIn(
     keyMove: keyMove,
   );
   final total = _lengthOf(parts.expand((part) => part));
-  FoundProgression? best;
+  final phrases = <_Phrase>[];
   for (final progression in known.where(_canBePhrase)) {
     final (:rounds, :length) = _wholeRoundsOf(progression.steps, parts);
     if (rounds.length < tuning.phraseMinRounds) continue;
@@ -28,17 +32,56 @@ List<FoundProgression> _phrasesIn(
     final minShare = progression.steps.length < _shortestPhrase
         ? tuning.phraseMinShare
         : tuning.longPhraseMinShare;
-    if (share < minShare || (best != null && share <= best.share)) continue;
-    best = FoundProgression(
-      steps: _asSteps(progression.steps),
-      name: progression.name,
-      share: share,
+    if (share < minShare) continue;
+    phrases.add((progression: progression, rounds: rounds, share: share));
+  }
+  final best = _bestPhraseOf(phrases);
+  if (best == null) return const [];
+  return [
+    FoundProgression(
+      steps: _asSteps(best.progression.steps),
+      name: best.progression.name,
+      share: best.share,
       isWellKnown: true,
       isPhrase: true,
-      stretches: rounds,
+      stretches: best.rounds,
+    ),
+  ];
+}
+
+typedef _Phrase = ({KnownProgression progression, List<SongStretch> rounds, double share});
+
+/// The one that covers most of the song, or a longer one around it: 2-5-1 is a part of each 6-2-5-1, so
+/// it always comes back at least as often.
+_Phrase? _bestPhraseOf(List<_Phrase> phrases) {
+  _Phrase? mostOf(Iterable<_Phrase> some) =>
+      some.isEmpty ? null : some.reduce((best, next) => next.share > best.share ? next : best);
+  var best = mostOf(phrases);
+  while (best != null) {
+    final (:progression, :rounds, share: _) = best;
+    final longer = mostOf(
+      phrases.where(
+        (phrase) =>
+            _holds(phrase.progression.steps, progression.steps) &&
+            phrase.rounds.length > rounds.length * _mostPlaces,
+      ),
     );
+    if (longer == null) break;
+    best = longer;
   }
-  return [?best];
+  return best;
+}
+
+/// [longer] has all of [shorter] in it, in one go, and at least one chord more.
+bool _holds(List<KnownStep> longer, List<KnownStep> shorter) {
+  bool isAt(int from) => shorter.indexed.every((item) {
+    final (index, step) = item;
+    final other = longer[from + index];
+    return other.semitones == step.semitones &&
+        (other.isMinor == null || step.isMinor == null || other.isMinor == step.isMinor);
+  });
+  return longer.length > shorter.length &&
+      Iterable<int>.generate(longer.length - shorter.length + 1).any(isAt);
 }
 
 bool _canBePhrase(KnownProgression progression) =>
