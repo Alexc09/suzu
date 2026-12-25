@@ -247,7 +247,7 @@ class PlaybackSessionCallbackTest {
 
     private fun rememberSong(songId: Long, mediaStoreId: Long) = knownSongs.remember(songId, mediaStoreId)
 
-    private fun newCallback(): PlaybackSessionCallback {
+    private fun newCallback(isCarDevice: Boolean = false): PlaybackSessionCallback {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val guard = BluetoothResumeGuard(
             context.getSystemService(AudioManager::class.java),
@@ -257,7 +257,7 @@ class PlaybackSessionCallbackTest {
             onAutoPlay = {},
         )
         val store = CarTestKit.store(knownSongs).also { it.save(CarTestKit.snapshotJson) }
-        return PlaybackSessionCallback(guard, knownSongs::mediaStoreIdOf, CarTestKit.session(store), openedFileUriOf = openedFiles::get, hiddenTitleOf = { songId -> HIDDEN_TITLE.takeIf { songId in hiddenSongIds } }) {
+        return PlaybackSessionCallback(guard, knownSongs::mediaStoreIdOf, CarTestKit.session(store), openedFileUriOf = openedFiles::get, hiddenTitleOf = { songId -> HIDDEN_TITLE.takeIf { songId in hiddenSongIds } }, isCarDevice = isCarDevice) {
             carGrants += it
         }
     }
@@ -268,9 +268,9 @@ class PlaybackSessionCallbackTest {
 
     private val carGrants = mutableListOf<String>()
 
-    private fun carController(): MediaSession.ControllerInfo =
+    private fun carController(packageName: String = "com.google.android.projection.gearhead"): MediaSession.ControllerInfo =
         MediaSession.ControllerInfo.createTestOnlyControllerInfo(
-            "com.google.android.projection.gearhead",
+            packageName,
             /* pid= */ 2,
             /* uid= */ 10_003,
             /* libraryVersion= */ 0,
@@ -289,6 +289,18 @@ class PlaybackSessionCallbackTest {
         assertTrue(result.availablePlayerCommands.contains(Player.COMMAND_SET_MEDIA_ITEM))
         assertFalse(result.availablePlayerCommands.contains(Player.COMMAND_SET_SHUFFLE_MODE))
         assertEquals(listOf("com.google.android.projection.gearhead"), carGrants)
+    }
+
+    @Test
+    fun onAPhoneAnAppNamedLikeACarsMediaCentreGetsPlaybackButtonsOnly() {
+        for (name in listOf("com.android.car.media", "com.android.car.carlauncher")) {
+            val onPhone = callback.onConnectAsync(session, carController(name)).get()
+            assertFalse(name, onPhone.availableSessionCommands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_CHILDREN))
+            assertFalse(name, onPhone.availablePlayerCommands.contains(Player.COMMAND_SET_MEDIA_ITEM))
+            assertEquals(name, emptyList<String>(), carGrants)
+        }
+        val inCar = newCallback(isCarDevice = true).onConnectAsync(session, carController("com.android.car.media")).get()
+        assertTrue(inCar.availableSessionCommands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_CHILDREN))
     }
 
     @Test

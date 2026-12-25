@@ -24,6 +24,7 @@ import dev.musicplayer.music_player.tageditor.CoverPicker
 import dev.musicplayer.music_player.tageditor.TagWriteAccess
 import dev.musicplayer.music_player.trash.MediaStoreTrashStore
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterActivityLaunchConfigs.BackgroundMode
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.BinaryMessenger
 
@@ -39,6 +40,13 @@ class MainActivity : FlutterActivity() {
     private val trashStore by lazy { MediaStoreTrashStore(this) }
     private val connections = BridgeConnections()
     private var isClosedByApp = false
+
+    // Flutter reads these three from the start intent, which any app can send: a wrong value would end the app.
+    override fun getCachedEngineId(): String? = null
+
+    override fun getCachedEngineGroupId(): String? = null
+
+    override fun getBackgroundMode(): BackgroundMode = BackgroundMode.opaque
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

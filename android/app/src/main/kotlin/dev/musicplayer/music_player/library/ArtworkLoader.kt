@@ -9,6 +9,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.util.Log
 import android.util.Size
 import dev.musicplayer.music_player.openfile.OpenedFiles
 import java.io.ByteArrayOutputStream
@@ -105,9 +106,21 @@ class ArtworkLoader(private val context: Context) {
             stream.toByteArray()
         }
 
-    private companion object {
-        const val JPEG_QUALITY = 90
-        const val FLAC = "audio/flac"
+    companion object {
+        private const val TAG = "ArtworkLoader"
+        private const val JPEG_QUALITY = 90
+        private const val FLAC = "audio/flac"
+
+        /**
+         * For threads whose errors end the app: a picture too big for the memory is no cover there. A song file
+         * from somebody else must not end Suzu.
+         */
+        fun <T> orNoneIfTooBig(load: () -> T?): T? = try {
+            load()
+        } catch (e: OutOfMemoryError) {
+            Log.w(TAG, "A cover is too big", e)
+            null
+        }
     }
 }
 
@@ -115,12 +128,13 @@ class ArtworkLoader(private val context: Context) {
 object ArtworkScaling {
     data class PixelSize(val width: Int, val height: Int)
 
-    /** Largest power of two that keeps both sides at or above maxSidePx after decoding. */
+    /**
+     * Largest power of two that keeps the longer side at or above maxSidePx after decoding. So the
+     * decoded picture is never longer than twice maxSidePx, however long and narrow it is.
+     */
     fun sampleSize(width: Int, height: Int, maxSidePx: Int): Int {
         var sample = 1
-        while (width / (sample * 2) >= maxSidePx && height / (sample * 2) >= maxSidePx) {
-            sample *= 2
-        }
+        while (maxOf(width, height) / (sample * 2) >= maxSidePx) sample *= 2
         return sample
     }
 

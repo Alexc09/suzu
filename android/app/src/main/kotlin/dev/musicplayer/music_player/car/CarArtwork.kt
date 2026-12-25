@@ -63,7 +63,7 @@ class CarArtworkProvider : ContentProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         if (mode != "r") throw SecurityException("Covers are read-only")
         val mediaStoreId = CarArtwork.mediaStoreIdOf(uri) ?: throw FileNotFoundException("Not a cover URI: $uri")
-        val jpeg = artworkLoader.load(mediaStoreId, CarArtwork.COVER_PX)
+        val jpeg = ArtworkLoader.orNoneIfTooBig { artworkLoader.load(mediaStoreId, CarArtwork.COVER_PX) }
             ?: throw FileNotFoundException("Song $mediaStoreId has no cover")
         val (reader, writer) = ParcelFileDescriptor.createPipe()
         // A pipe holds about 64 KB, so the writing runs apart from the caller that reads it.

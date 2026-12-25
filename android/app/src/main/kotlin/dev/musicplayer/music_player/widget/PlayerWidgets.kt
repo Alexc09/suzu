@@ -284,7 +284,7 @@ class PlayerWidgetUpdater(
     private fun hueOf(song: PlayerWidgetState.Song): Double? {
         val key = song.songId to song.mediaStoreId?.let(SongArtwork::uriOf)
         lastHue?.let { (lastKey, hue) -> if (lastKey == key) return hue }
-        val cover = song.mediaStoreId?.let { artwork.load(it, SongColours.COVER_PX) }
+        val cover = song.mediaStoreId?.let { id -> ArtworkLoader.orNoneIfTooBig { artwork.load(id, SongColours.COVER_PX) } }
         return SongColours.hueOf(song.songId, cover).also { lastHue = key to it }
     }
 
@@ -295,7 +295,7 @@ class PlayerWidgetUpdater(
         val address = SongArtwork.uriOf(mediaStoreId)
         lastCovers[size]?.let { (lastAddress, bitmap) -> if (lastAddress == address) return bitmap }
         val px = (size.coverDp * context.resources.displayMetrics.density).toInt()
-        return artwork.loadBitmap(mediaStoreId, px).also { lastCovers[size] = address to it }
+        return ArtworkLoader.orNoneIfTooBig { artwork.loadBitmap(mediaStoreId, px) }.also { lastCovers[size] = address to it }
     }
 
     private fun providerOf(size: PlayerWidgetSize): Class<out PlayerWidgetProvider> = when (size) {
