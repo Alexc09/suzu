@@ -9124,6 +9124,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String chordProgressionInKey(String progression, String key) {
+    return '$progression（$key）';
+  }
+
+  @override
+  String chordProgressionOtherKey(String key) {
+    return '和弦更符合这个调，而不是歌曲的调（$key）。';
+  }
+
+  @override
   String get chordProgressionNone => '这首歌中未检测到重复的和弦。';
 
   @override

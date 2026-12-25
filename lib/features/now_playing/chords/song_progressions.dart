@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../data/chords/chord_names.dart';
 import '../../../data/chords/chord_timeline.dart';
+import '../../../data/chords/chords_settings.dart';
 import '../../../data/chords/known_progressions.dart';
 import '../../../data/chords/long_song_chords.dart';
 import '../../../data/chords/own_progressions_repository.dart';
@@ -10,11 +11,13 @@ import '../../../data/chords/progression_finder.dart';
 import '../../../data/chords/progression_marks.dart';
 import '../../../data/chords/progression_numbers.dart';
 import '../../../data/chords/progression_times.dart';
+import '../../../data/playback/speed_pitch_controller.dart';
 import '../../../data/providers.dart';
 import '../../../shared/song_lists/progression_words.dart';
 import '../now_playing_view_model.dart';
 import 'chords_view_model.dart';
 import 'playing_chord.dart';
+import 'spoken_chord.dart';
 
 final _shownTimelineProvider = Provider.autoDispose.family<ChordTimeline?, int>(
   (ref, songId) => ref.watch(
@@ -45,6 +48,14 @@ final songStepNumbersProvider = Provider.autoDispose.family<SongStepNumbers?, in
   if (timeline == null || !isRead) return null;
   return SongStepNumbers.of(timeline, songKey: ChordKey.ofTag(musicalKey));
 });
+
+/// How far the chords on screen are from the song's own, in semitones: up with Pitch, down with the
+/// capo.
+final chordsHeldByProvider = Provider.autoDispose<int>(
+  (ref) =>
+      ref.watch(speedPitchProvider.select((v) => v.pitchHeard.round())) -
+      ref.watch(chordsSettingsProvider.select((settings) => settings.capo)),
+);
 
 /// The progressions of the chords on screen, worked out once for a song and its chords. Null while
 /// there are no chords, or while those of a long song are worked out.
@@ -164,12 +175,37 @@ extension FoundProgressionWording on FoundProgression {
         null => numbers(stepNumbers),
       };
 
+  /// The key that its numbers count from when it is not the one shown for the song, else null.
+  /// [heldBy]: [chordsHeldByProvider].
+  ChordKey? otherKey(SongStepNumbers stepNumbers, {required int heldBy}) =>
+      stepNumbers.countsFromOtherKey(this) ? stepNumbers.keyOf(this).movedBy(heldBy) : null;
+
   /// "1-6-2-5".
   String numbers(SongStepNumbers stepNumbers) => stepNumbers.numbersOf(this).join('-');
 
-  /// For the screen reader: "Chord progression: 1, 6, 2, 5, Turnaround".
-  String spoken(AppLocalizations l10n, SongStepNumbers stepNumbers, List<KnownProgression> all) =>
-      l10n.chordProgressionSpoken(
-        spokenProgression(l10n, stepNumbers.numbersOf(this), nameIn(l10n, all)),
-      );
+  /// For the screen reader: "Chord progression: 1, 6, 2, 5, Turnaround". With [otherKey]: "… (in F
+  /// major)".
+  String spoken(
+    AppLocalizations l10n,
+    SongStepNumbers stepNumbers,
+    List<KnownProgression> all, {
+    ChordKey? otherKey,
+  }) => l10n.chordProgressionSpoken(
+    withKey(
+      l10n,
+      spokenProgression(l10n, stepNumbers.numbersOf(this), nameIn(l10n, all)),
+      otherKey,
+      note: otherKey == null ? null : spokenNote(l10n, otherKey.noteName(otherKey.root!)),
+    ),
+  );
 }
+
+/// [progression] with "(in F major)" after it, or as it is without a [key]. [note]: how the key's first
+/// note is written there, when not in letters.
+String withKey(AppLocalizations l10n, String progression, ChordKey? key, {String? note}) =>
+    key == null
+    ? progression
+    : l10n.chordProgressionInKey(
+        progression,
+        l10n.tagFixKeyValue(note ?? key.noteName(key.root!), key.isMinor ? 'minor' : 'major'),
+      );

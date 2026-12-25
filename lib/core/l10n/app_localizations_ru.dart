@@ -10428,6 +10428,16 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String chordProgressionInKey(String progression, String key) {
+    return '$progression ($key)';
+  }
+
+  @override
+  String chordProgressionOtherKey(String key) {
+    return 'Аккорды лучше подходят к этой тональности, чем к тональности песни ($key).';
+  }
+
+  @override
   String get chordProgressionNone => 'В этой песне не обнаружено повторяющихся аккордов.';
 
   @override

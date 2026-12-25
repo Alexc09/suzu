@@ -20,6 +20,7 @@ import 'package:music_player/features/now_playing/chords/chords_pane.dart';
 import 'package:music_player/features/now_playing/chords/paused_chord_speech.dart';
 import 'package:music_player/features/now_playing/chords/playing_chord.dart';
 import 'package:music_player/features/now_playing/chords/song_progressions.dart';
+import 'package:music_player/platform/models.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/chords/library_progressions_kit.dart';
@@ -147,6 +148,91 @@ void main() {
     expect(_inSheet(tester), ['1-6-2-5 Turnaround']);
     await kit.close();
   });
+
+  /// Gm, C, F, Dm with the key taken for C major: 2-5-1-6 in F.
+  SongChords aFifthOff({int up = 0}) => madeUpChords([
+    for (var round = 0; round < 12; round++)
+      for (final (root, quality) in [(7, 'm'), (0, ''), (5, ''), (2, 'm')])
+        ((root + up) % 12, quality, 4),
+  ], keyPitchClass: up);
+
+  testWidgets('numbers that count from another key than the one shown name it in brackets', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(chords: aFifthOff());
+    expect(_shownLine(tester), '2-5-1-6 · Turnaround (in F major)');
+    expect(
+      find.bySemanticsLabel('Chord progression: 2, 5, 1, 6, Turnaround (in F major)'),
+      findsOneWidget,
+    );
+    await _openSheet(tester, kit);
+    expect(_inSheet(tester).single, startsWith('2-5-1-6 Turnaround (in '));
+    expect(
+      find.bySemanticsLabel(
+        'Chord progression: 2, 5, 1, 6, Turnaround (in F major)\n'
+        'G minor, C major, F major, D minor',
+      ),
+      findsOneWidget,
+    );
+    for (final sentence in [
+      'Each number is a step of the F major scale, so 1 is F.',
+      'The chords fit this key better than the song’s own key, C major.',
+    ]) {
+      expect(find.bySemanticsLabel(sentence), findsOneWidget);
+    }
+    await kit.close();
+  });
+
+  testWidgets('the key in brackets follows Pitch and the capo, and is read out in words', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    // F up 7 is C; with a capo on fret 2 the hand holds B flat.
+    await kit.open(chords: aFifthOff());
+    await kit.container.read(speedPitchProvider.notifier).setPitch(-5);
+    await kit.container
+        .read(chordsSettingsProvider.notifier)
+        .change((settings) => settings.withCapo(2));
+    await kit.settle();
+    expect(_shownLine(tester), '2-5-1-6 · Turnaround (in B♭ major)');
+    expect(find.bySemanticsLabel(RegExp(r'Turnaround \(in B flat major\)$')), findsOneWidget);
+    await _openSheet(tester, kit);
+    expect(
+      find.bySemanticsLabel('The chords fit this key better than the song’s own key, F major.'),
+      findsOneWidget,
+    );
+    await kit.close();
+  });
+
+  testWidgets('no brackets once the user has set that key', (tester) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(chords: aFifthOff(), keyTag: 'F major');
+    expect(_shownLine(tester), '2-5-1-6 · Turnaround');
+    await _openSheet(tester, kit);
+    expect(find.bySemanticsLabel(RegExp('fit this key better')), findsNothing);
+    await kit.close();
+  });
+
+  for (final textScale in [1.0, 2.0]) {
+    testWidgets('the key in brackets on a narrow phone, text x$textScale', (tester) async {
+      usePhoneWindow(tester, size: const Size(320, 800));
+      final kit = ChordsKit(tester);
+      // The longest key: D♭ major, taken for A♭ major.
+      await kit.open(chords: aFifthOff(up: 8), textScale: textScale);
+      expect(
+        _shownLine(tester),
+        anyOf('2-5-1-6 · Turnaround (in D♭ major)', '2-5-1-6 (in D♭ major)', '2-5-1-6', isNull),
+      );
+      await _openSheet(tester, kit);
+      expect(find.bySemanticsLabel(RegExp(r'\(in D flat major\)')), findsWidgets);
+      expect(tester.takeException(), isNull);
+      await kit.close();
+    });
+  }
 
   testWidgets('in a minor key 1 is its own first note, also after the user corrects the key', (
     tester,

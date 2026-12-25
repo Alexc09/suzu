@@ -10045,6 +10045,16 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String chordProgressionInKey(String progression, String key) {
+    return '$progression (en $key)';
+  }
+
+  @override
+  String chordProgressionOtherKey(String key) {
+    return 'Les accords collent mieux à cette tonalité qu’à celle du morceau ($key).';
+  }
+
+  @override
   String get chordProgressionNone => 'Aucun accord répété détecté dans ce morceau.';
 
   @override

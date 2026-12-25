@@ -16,7 +16,8 @@ import 'song_progressions.dart';
 /// "1-6-2-5 · Turnaround": the chords that the song repeats in the part playing now, between the two
 /// times under the seek bar. That room is free in every style, so the chords never move for it. Where it
 /// does not fit on one line, the name goes first, then the whole line. A tap opens the sheet
-/// "Chord progression".
+/// "Chord progression". Numbers that count from another key than the song's have it behind them: "2-5-1-6
+/// · Turnaround (in F major)".
 class ChordProgressionLine extends ConsumerWidget {
   const ChordProgressionLine({super.key, required this.songId});
 
@@ -32,12 +33,14 @@ class ChordProgressionLine extends ConsumerWidget {
     if (progression == null || stepNumbers == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final all = ref.watch(allProgressionsProvider);
-    final spoken = progression.spoken(l10n, stepNumbers, all);
+    final otherKey = progression.otherKey(stepNumbers, heldBy: ref.watch(chordsHeldByProvider));
+    final spoken = progression.spoken(l10n, stepNumbers, all, otherKey: otherKey);
     return _FirstThatFits(
       children: [
         // The screen reader says the name in both.
         for (final text in {
-          progression.line(l10n, stepNumbers, all),
+          withKey(l10n, progression.line(l10n, stepNumbers, all), otherKey),
+          withKey(l10n, progression.numbers(stepNumbers), otherKey),
           progression.numbers(stepNumbers),
         })
           _LineButton(

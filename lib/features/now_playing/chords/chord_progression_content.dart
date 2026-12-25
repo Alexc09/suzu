@@ -106,6 +106,7 @@ class ChordProgressionContent extends ConsumerWidget {
     final hasTwo = progressions.length > 1;
     // All of a song's progressions count from the same key.
     final key = chords.held(stepNumbers.keyOf(progressions.first));
+    final otherKey = stepNumbers.countsFromOtherKey(progressions.first) ? key : null;
     final all = ref.watch(allProgressionsProvider);
     return [
       if (hasTwo) _text(context, l10n.chordProgressionTwo),
@@ -117,13 +118,25 @@ class ChordProgressionContent extends ConsumerWidget {
           place: place,
           numbers: _Numbers(
             stepNumbers.numbersOf(progression),
-            spoken: progression.spoken(l10n, stepNumbers, all),
+            spoken: progression.spoken(l10n, stepNumbers, all, otherKey: otherKey),
             style: place.numbers,
           ),
-          name: _LoopName(progression.nameIn(l10n, all), isOwn: progression.isOwnIn(all)),
+          name: _LoopName(
+            progression.nameIn(l10n, all),
+            isOwn: progression.isOwnIn(all),
+            otherKey: otherKey,
+          ),
           chords: chords.namesOfProgression(progression.steps, key: key),
         ),
       _keyText(context, key, l10n.chordProgressionText, isQuiet: true, isAfterLoop: true),
+      if (otherKey != null)
+        _keyText(
+          context,
+          chords.held(stepNumbers.key),
+          (songKey, _) => l10n.chordProgressionOtherKey(songKey),
+          isQuiet: true,
+          isAfterLoop: true,
+        ),
       if (place == ProgressionPlace.sheet) const _AllProgressionsLink(),
     ];
   }
@@ -343,24 +356,32 @@ class _Numbers extends StatelessWidget {
 
 /// "Turnaround", "Rainy day loop" with "Yours", or "No name".
 class _LoopName extends StatelessWidget {
-  const _LoopName(this.name, {required this.isOwn});
+  const _LoopName(this.name, {required this.isOwn, required this.otherKey});
 
   final String? name;
   final bool isOwn;
+
+  /// The key that the numbers count from when it is not the song's: "Turnaround (in F major)".
+  final ChordKey? otherKey;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final name = this.name;
     if (name == null) {
-      return Text(
+      return _withKey(
+        context,
         AppLocalizations.of(context).chordProgressionNoName,
-        style: AppChordsText.progressionNoName.copyWith(color: colors.onSurfaceVariant),
+        AppChordsText.progressionNoName.copyWith(color: colors.onSurfaceVariant),
       );
     }
     // The numbers above say the name too.
     final words = ExcludeSemantics(
-      child: Text(name, style: AppChordsText.progressionName.copyWith(color: colors.onSurface)),
+      child: _withKey(
+        context,
+        name,
+        AppChordsText.progressionName.copyWith(color: colors.onSurface),
+      ),
     );
     if (!isOwn) return words;
     // A long name takes its own lines, and the label goes under it.
@@ -371,6 +392,15 @@ class _LoopName extends StatelessWidget {
       children: [words, const YoursBadge()],
     );
   }
+
+  Widget _withKey(BuildContext context, String words, TextStyle style) => switch (otherKey) {
+    null => Text(words, style: style),
+    final key => _TextWithNote(
+      text: (note) => withKey(AppLocalizations.of(context), words, key, note: note),
+      note: key.noteName(key.root!),
+      style: _scaled(context, style, style.color!),
+    ),
+  };
 }
 
 /// "All chord progressions" (`.pg-all`).

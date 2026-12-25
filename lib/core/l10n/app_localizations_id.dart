@@ -9437,6 +9437,16 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String chordProgressionInKey(String progression, String key) {
+    return '$progression (di $key)';
+  }
+
+  @override
+  String chordProgressionOtherKey(String key) {
+    return 'Chord-nya lebih cocok dengan nada dasar ini daripada nada dasar lagu ($key).';
+  }
+
+  @override
   String get chordProgressionNone => 'Tidak ada chord berulang yang terdeteksi di lagu ini.';
 
   @override

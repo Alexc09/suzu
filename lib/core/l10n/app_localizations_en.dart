@@ -9983,6 +9983,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String chordProgressionInKey(String progression, String key) {
+    return '$progression (in $key)';
+  }
+
+  @override
+  String chordProgressionOtherKey(String key) {
+    return 'The chords fit this key better than the song’s own key, $key.';
+  }
+
+  @override
   String get chordProgressionNone => 'No repeating chords detected in this song.';
 
   @override

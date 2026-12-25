@@ -48,6 +48,9 @@ class SongStepNumbers {
 
   int _moveOf(FoundProgression progression) => _isKeyFound ? progression.keyMove : 0;
 
+  /// [progression] counts from another key than [key], the one shown for the song.
+  bool countsFromOtherKey(FoundProgression progression) => _moveOf(progression) != 0;
+
   /// The key that [progression] counts from, before Pitch and capo.
   ChordKey keyOf(FoundProgression progression) => key.movedBy(_moveOf(progression));
 

@@ -13800,6 +13800,18 @@ abstract class AppLocalizations {
   /// **'Each number is a step of the {key} scale, so 1 is {note}.'**
   String chordProgressionText(String key, String note);
 
+  /// A progression whose numbers count from another key than the one shown for the song, because its chords fit that key better: under the seek bar, in the sheet 'Chord progression' and in Song info. {progression}: '2-5-1-6 · Turnaround', only the numbers, or only the name. {key} follows Pitch and the capo.
+  ///
+  /// In en, this message translates to:
+  /// **'{progression} (in {key})'**
+  String chordProgressionInKey(String progression, String key);
+
+  /// The same sheet and card, after chordProgressionText ('this key' is the one that sentence names). {key}: the key shown for the song.
+  ///
+  /// In en, this message translates to:
+  /// **'The chords fit this key better than the song’s own key, {key}.'**
+  String chordProgressionOtherKey(String key);
+
   /// The same place: no chord progression covers enough of the song. Never 'found': it sounds like a search.
   ///
   /// In en, this message translates to:

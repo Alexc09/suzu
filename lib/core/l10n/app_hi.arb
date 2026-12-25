@@ -2281,6 +2281,8 @@
   "progressionYours": "आपका",
   "progressionAll": "सभी कॉर्ड प्रोग्रेशन",
   "chordProgressionText": "हर संख्या {key} स्केल का एक चरण है, इसलिए 1 यानी {note}।",
+  "chordProgressionInKey": "{progression} ({key} में)",
+  "chordProgressionOtherKey": "ये कॉर्ड गाने के अपने स्केल ({key}) से बेहतर इस स्केल में बैठते हैं।",
   "chordProgressionNone": "इस गाने में कोई दोहराने वाले कॉर्ड नहीं पहचाने गए।",
   "chordProgressionOutsideKey": "वही कॉर्ड दोहराते हैं, पर वे सभी Suzu के पहचाने स्केल ({key}) में नहीं बैठते, इसलिए उन्हें संख्याएँ नहीं दी गईं।",
   "chordProgressionNotAnalysed": "इस गाने के कॉर्ड का विश्लेषण अभी नहीं हुआ है। विश्लेषण होने पर इसका कॉर्ड प्रोग्रेशन दिखेगा।",

@@ -9993,6 +9993,16 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String chordProgressionInKey(String progression, String key) {
+    return '$progression ($key में)';
+  }
+
+  @override
+  String chordProgressionOtherKey(String key) {
+    return 'ये कॉर्ड गाने के अपने स्केल ($key) से बेहतर इस स्केल में बैठते हैं।';
+  }
+
+  @override
   String get chordProgressionNone => 'इस गाने में कोई दोहराने वाले कॉर्ड नहीं पहचाने गए।';
 
   @override

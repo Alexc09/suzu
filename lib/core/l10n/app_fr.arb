@@ -2281,6 +2281,8 @@
   "progressionYours": "À vous",
   "progressionAll": "Toutes les suites d’accords",
   "chordProgressionText": "Chaque nombre est un degré de la gamme de {key}, où 1 correspond à {note}.",
+  "chordProgressionInKey": "{progression} (en {key})",
+  "chordProgressionOtherKey": "Les accords collent mieux à cette tonalité qu’à celle du morceau ({key}).",
   "chordProgressionNone": "Aucun accord répété détecté dans ce morceau.",
   "chordProgressionOutsideKey": "Les mêmes accords se répètent, mais pas tous dans la tonalité détectée par Suzu ({key}), donc pas de chiffres.",
   "chordProgressionNotAnalysed": "Les accords de ce morceau ne sont pas encore analysés. La suite d’accords s’affichera ensuite.",

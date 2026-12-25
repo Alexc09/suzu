@@ -2281,6 +2281,8 @@
   "progressionYours": "自作",
   "progressionAll": "すべてのコード進行",
   "chordProgressionText": "数字は{key}の音階の度数なので、1は{note}です。",
+  "chordProgressionInKey": "{progression}（{key}）",
+  "chordProgressionOtherKey": "コードは曲のキー（{key}）よりもこのキーに合っています。",
   "chordProgressionNone": "この曲にくり返しのコードは検出されませんでした。",
   "chordProgressionOutsideKey": "同じコードがくり返されますが、Suzuが検出したキー（{key}）に合わないものがあるため、度数は表示しません。",
   "chordProgressionNotAnalysed": "この曲のコードはまだ解析されていません。解析後にコード進行が表示されます。",

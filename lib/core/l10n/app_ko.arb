@@ -2281,6 +2281,8 @@
   "progressionYours": "내 진행",
   "progressionAll": "모든 코드 진행",
   "chordProgressionText": "각 숫자는 {key} 음계의 도수이며 1은 {note} 음이에요.",
+  "chordProgressionInKey": "{progression} ({key} 기준)",
+  "chordProgressionOtherKey": "코드가 곡의 키({key})보다 이 키에 더 잘 맞아요.",
   "chordProgressionNone": "이 곡에서 반복되는 코드가 감지되지 않았어요.",
   "chordProgressionOutsideKey": "같은 코드가 반복되지만 Suzu가 감지한 키({key})에 모두 맞지는 않아 숫자를 붙이지 않았어요.",
   "chordProgressionNotAnalysed": "이 곡의 코드를 아직 분석하지 않았어요. 분석하면 코드 진행이 표시돼요.",

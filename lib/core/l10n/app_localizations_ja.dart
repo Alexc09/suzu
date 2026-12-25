@@ -9087,6 +9087,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String chordProgressionInKey(String progression, String key) {
+    return '$progression（$key）';
+  }
+
+  @override
+  String chordProgressionOtherKey(String key) {
+    return 'コードは曲のキー（$key）よりもこのキーに合っています。';
+  }
+
+  @override
   String get chordProgressionNone => 'この曲にくり返しのコードは検出されませんでした。';
 
   @override

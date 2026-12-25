@@ -9088,6 +9088,16 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String chordProgressionInKey(String progression, String key) {
+    return '$progression ($key 기준)';
+  }
+
+  @override
+  String chordProgressionOtherKey(String key) {
+    return '코드가 곡의 키($key)보다 이 키에 더 잘 맞아요.';
+  }
+
+  @override
   String get chordProgressionNone => '이 곡에서 반복되는 코드가 감지되지 않았어요.';
 
   @override

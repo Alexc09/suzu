@@ -2281,6 +2281,8 @@
   "progressionYours": "你的",
   "progressionAll": "全部和弦进行",
   "chordProgressionText": "每个数字是 {key} 音阶上的一级，1 即 {note}。",
+  "chordProgressionInKey": "{progression}（{key}）",
+  "chordProgressionOtherKey": "和弦更符合这个调，而不是歌曲的调（{key}）。",
   "chordProgressionNone": "这首歌中未检测到重复的和弦。",
   "chordProgressionOutsideKey": "同样的和弦反复出现，但并非都符合 Suzu 检测到的调（{key}），因此不标级数。",
   "chordProgressionNotAnalysed": "这首歌的和弦尚未分析。分析后会显示它的和弦进行。",

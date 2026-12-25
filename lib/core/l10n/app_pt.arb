@@ -2281,6 +2281,8 @@
   "progressionYours": "Sua",
   "progressionAll": "Todas as progressões de acordes",
   "chordProgressionText": "Cada número é um grau da escala de {key}, então 1 é {note}.",
+  "chordProgressionInKey": "{progression} (em {key})",
+  "chordProgressionOtherKey": "Os acordes cabem melhor neste tom do que no tom da música ({key}).",
   "chordProgressionNone": "Nenhum acorde repetido detectado nesta música.",
   "chordProgressionOutsideKey": "Os mesmos acordes se repetem, mas nem todos cabem no tom que o Suzu detectou ({key}), então não recebem números.",
   "chordProgressionNotAnalysed": "Os acordes desta música ainda não foram analisados. A progressão de acordes aparece quando forem.",

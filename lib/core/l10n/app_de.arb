@@ -2281,6 +2281,8 @@
   "progressionYours": "Deine",
   "progressionAll": "Alle Akkordfolgen",
   "chordProgressionText": "Jede Zahl ist eine Stufe der Tonleiter {key}, 1 ist also {note}.",
+  "chordProgressionInKey": "{progression} (in {key})",
+  "chordProgressionOtherKey": "Die Akkorde passen besser zu dieser Tonart als zur Tonart des Songs ({key}).",
   "chordProgressionNone": "In diesem Song wurden keine sich wiederholenden Akkorde erkannt.",
   "chordProgressionOutsideKey": "Dieselben Akkorde wiederholen sich, aber nicht alle passen zur von Suzu erkannten Tonart ({key}), daher bekommen sie keine Zahlen.",
   "chordProgressionNotAnalysed": "Die Akkorde dieses Songs sind noch nicht analysiert. Die Akkordfolge erscheint, sobald sie es sind.",
