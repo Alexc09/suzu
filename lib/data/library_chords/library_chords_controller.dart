@@ -89,7 +89,8 @@ class LibraryChordsController extends Notifier<LibraryChordsStatus> {
   Future<void> setAllowed(bool isAllowed) =>
       _logged(() => _serial(() => _service.setAllowed(isAllowed)));
 
-  /// Once this is done, no chords of the old files are saved any more ([isSoundSame] false).
+  /// Songs at work start again, also those the user opened. Once this is done, no chords of the old
+  /// files are saved any more ([isSoundSame] false).
   Future<void> songFilesChanged(List<int> mediaStoreIds, {required bool isSoundSame}) =>
       _serial(() => _service.songFilesChanged(mediaStoreIds, isSoundSame: isSoundSame));
 

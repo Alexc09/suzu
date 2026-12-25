@@ -2,7 +2,9 @@ package dev.musicplayer.music_player.bridge
 
 import android.content.Context
 import android.util.Log
+import dev.musicplayer.music_player.analysis.chords.ChordJobs
 import dev.musicplayer.music_player.analysis.chords.ChordModel
+import dev.musicplayer.music_player.analysis.chords.ChordWork
 import dev.musicplayer.music_player.analysis.chords.library.LibraryChordsOthers
 import dev.musicplayer.music_player.analysis.chords.library.LibraryChordsPlan
 import dev.musicplayer.music_player.analysis.chords.library.LibraryChordsRepository
@@ -30,6 +32,8 @@ class LibraryChordsBridge(
     private val events: LibraryChordsEvents,
     private val repository: LibraryChordsRepository = LibraryChordsRepository.get(context),
     analysis: AnalysisJobRepository = AnalysisJobRepository.get(context),
+    /** The songs the user opened: they too must hear of changed files. */
+    private val userSongs: ChordJobs = ChordWork.jobs(context),
 ) : LibraryChordsHostApi {
     private val scheduler = LibraryChordsScheduler(context, repository)
     private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -79,6 +83,7 @@ class LibraryChordsBridge(
     }
 
     override suspend fun songFilesChanged(mediaStoreIds: List<Long>, isSoundSame: Boolean) = onDisk {
+        userSongs.songFilesChanged(mediaStoreIds)
         repository.songFilesChanged(mediaStoreIds, isSoundSame)
         scheduler.apply()
     }

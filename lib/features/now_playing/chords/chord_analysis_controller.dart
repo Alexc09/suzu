@@ -74,8 +74,16 @@ class ChordAnalysisController extends Notifier<Map<ChordJob, ChordJobState>> {
     }
   }
 
-  /// The length of each song when its analysis started.
-  final Map<ChordJob, int> _songDurationsMs = {};
+  /// Each song when its analysis started; its length is 0 when it was not known.
+  final Map<ChordJob, ({int mediaStoreId, int durationMs})> _startedSongs = {};
+
+  /// These files have another sound now (a trim, a song put back), and the phone has already begun
+  /// again with those it works on: their chords are for the length the song has when they come.
+  void songsStartedAgain(List<int> mediaStoreIds) => _startedSongs.updateAll(
+    (_, song) => mediaStoreIds.contains(song.mediaStoreId)
+        ? (mediaStoreId: song.mediaStoreId, durationMs: 0)
+        : song,
+  );
 
   /// Only when the user asks. Does nothing while the same analysis runs. Only [stop] ends it early:
   /// its result is saved also when the user picks the other model.
@@ -90,7 +98,7 @@ class ChordAnalysisController extends Notifier<Map<ChordJob, ChordJobState>> {
       final song = (await ref.read(libraryRepositoryProvider).songsByIds([songId])).single;
       // Stopped before the phone knew of it.
       if (!ref.mounted || state[job] is! ChordJobRunning) return;
-      _songDurationsMs[job] = song.durationMs;
+      _startedSongs[job] = (mediaStoreId: song.mediaStoreId, durationMs: song.durationMs);
       await ref
           .read(chordServiceProvider)
           .analyse(
@@ -158,7 +166,7 @@ class ChordAnalysisController extends Notifier<Map<ChordJob, ChordJobState>> {
 
   /// Returns the length of the song that the chords are for.
   Future<int> _save(ChordJob job, SongChords result) {
-    final startMs = _songDurationsMs.remove(job) ?? 0;
+    final startMs = _startedSongs.remove(job)?.durationMs ?? 0;
     final library = ref.read(libraryRepositoryProvider);
     final chords = ref.read(chordsRepositoryProvider);
     // One transaction, so no trim comes between the look at the length and the save.
@@ -175,7 +183,7 @@ class ChordAnalysisController extends Notifier<Map<ChordJob, ChordJobState>> {
 
   /// The screen says that it failed and offers to try again; the log says why.
   void _fail(ChordJob job, Object error, StackTrace stack) {
-    _songDurationsMs.remove(job);
+    _startedSongs.remove(job);
     debugPrint('Chords of song ${job.songId} (${job.model.name}): $error\n$stack');
     if (ref.mounted) _set(job, const ChordJobFailed());
   }

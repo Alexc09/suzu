@@ -110,7 +110,8 @@ abstract interface class LibraryChordsService {
   /// Songs that are done keep their chords.
   Future<void> stop();
 
-  /// The files of these songs changed. [isSoundSame] false: nothing from the old files is kept.
+  /// The files of these songs changed: work on their chords starts again, also for a song the user
+  /// opened. [isSoundSame] false: nothing from the old files is kept.
   Future<void> songFilesChanged(List<int> mediaStoreIds, {required bool isSoundSame});
 
   /// Up to [maxCount] results, oldest first.

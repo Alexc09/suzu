@@ -407,6 +407,56 @@ class LibraryChordsWorkerTest {
     }
 
     @Test
+    fun aSongWhoseTagsAreEditedWhileItIsWorkedOnIsDoneAgainFromItsStart() {
+        val unfinishedSongs = CopyOnWriteArrayList<UnfinishedSong>()
+        whileWorking = { id, unfinished, isCancelled ->
+            if (id == 2L) {
+                unfinishedSongs += unfinished
+                if (unfinishedSongs.size < 3) {
+                    // Song 1 is done and song 3 waits: only the one at work begins again.
+                    repository.songFilesChanged(listOf(1L, 2L, 3L), isSoundSame = true)
+                    untilCancelled(isCancelled)
+                }
+            }
+        }
+        start(1, 2, 3, model = ChordModel.DETAILED)
+        waitForTheEnd()
+        assertEquals(listOf("1", "2", "2", "2", "3"), begun)
+        assertEquals(3, unfinishedSongs.toSet().size)
+        assertEquals(setOf(1L, 2L, 3L), savedIds())
+        assertEquals(3, repository.state.value.doneCount)
+        repository.songFilesChanged(listOf(1L, 2L, 3L), isSoundSame = true)
+        assertEquals(setOf(1L, 2L, 3L), savedIds())
+        assertEquals(emptyList<LibraryChordsSong>(), repository.state.value.pending)
+    }
+
+    @Test
+    fun chordsThatEndJustAfterATagEditAreNotSaved() {
+        repository.start(songs(7), ChordModel.DETAILED, onlyWhileCharging = false)
+        repository.takeNextOrEnd(pid = 1, nowMs = 1)
+        repository.songFilesChanged(listOf(8L), isSoundSame = true)
+        assertEquals(false, repository.isTakenSongUnwanted)
+        repository.songFilesChanged(listOf(7L), isSoundSame = true)
+        assertEquals(false, repository.saveTaken(chords, null))
+        assertEquals(emptySet<Long>(), savedIds())
+        assertEquals(songs(7), repository.state.value.pending)
+    }
+
+    @Test
+    fun aSongTheUserOpenedAndEditedMeanwhileCountsForTheRunOnlyWithItsNewFile() {
+        repository.start(songs(1), ChordModel.DETAILED, onlyWhileCharging = false)
+        val savedBefore = CopyOnWriteArrayList<Set<Long>>()
+        whileUserSong = {
+            savedBefore += savedIds()
+            if (savedBefore.size == 1) userJobs.songFilesChanged(listOf(1L))
+        }
+        userJobs.add(ChordRequest(70, "content://media/external/audio/media/1", ChordModel.DETAILED))
+        waitForTheEnd()
+        assertEquals(listOf(emptySet<Long>(), emptySet()), savedBefore)
+        assertEquals(setOf(1L), savedIds())
+    }
+
+    @Test
     fun aDeletedSongLeavesTheRunAlsoWhileItIsWorkedOn() {
         val isAtOne = CountDownLatch(1)
         whileWorking = { id, _, isCancelled ->
@@ -472,6 +522,7 @@ class LibraryChordsWorkerTest {
             "Fast chords" to { repository.start(songs(1, 2), ChordModel.FAST, onlyWhileCharging = false) },
             "song deleted" to { repository.follow(songs(2)) },
             "another length" to { repository.follow(listOf(LibraryChordsSong(1, 90_000))) },
+            "tags edited" to { repository.songFilesChanged(listOf(1L), isSoundSame = true) },
             "AI off" to { repository.update { it.copy(isAllowed = false) } },
         )
         for ((name, change) in changes) {
