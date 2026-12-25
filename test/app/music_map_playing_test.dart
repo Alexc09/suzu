@@ -28,7 +28,6 @@ import 'package:music_player/features/music_map/list/map_list_view.dart';
 import 'package:music_player/features/music_map/map_visit_request.dart';
 import 'package:music_player/features/music_map/music_map_provider.dart';
 import 'package:music_player/features/music_map/page/map_cards.dart';
-import 'package:music_player/features/music_map/page/map_song_card.dart';
 import 'package:music_player/features/music_map/page/map_stage.dart';
 import 'package:music_player/features/music_map/page/music_map_route.dart';
 import 'package:music_player/features/music_map/walk/map_walk_card.dart';
@@ -178,24 +177,23 @@ void main() {
   MapKind? openKind(WidgetTester tester) =>
       tester.widgetList<MapInsideBar>(find.byType(MapInsideBar)).firstOrNull?.kind;
 
-  final card = find.descendant(of: find.byType(MapInsideFoot), matching: find.byType(IconButton));
+  /// The bar under an open neighbourhood, by its Play button.
+  Finder bar(String name) => find.text(_l10n.mapListPlayKind(name)).hitTestable();
 
-  testWidgets('a cover plays that song; Play plays the neighbourhood from the start', (
+  testWidgets('Play plays the neighbourhood from the start; a cover plays that song', (
     tester,
   ) async {
     await openApp(tester);
     await openMap(tester, openAt: 'Classical');
+    await tester.tap(bar('Classical'));
+    await settle(tester);
+    expectPlaying(MapKind('Classical'), 'Classical', ids(piano), start: h.songIds[6]);
+
     await tapCover(tester, h.songIds[5]);
     // Without sound data the song plays alone.
     expectPlaying(MapKind('Classical'), 'Classical', ids([5]), start: h.songIds[5]);
     expect(tester.widget<InsideView>(find.byType(InsideView)).currentSongId, h.songIds[5]);
     expect(tester.widget<InsideView>(find.byType(InsideView)).isPlaying, isTrue);
-
-    await tester.tap(find.byTooltip(_l10n.close).hitTestable());
-    await settle(tester);
-    await tester.tap(find.text(_l10n.mapListPlayKind('Classical')).hitTestable());
-    await settle(tester);
-    expectPlaying(MapKind('Classical'), 'Classical', ids(piano), start: h.songIds[6]);
   });
 
   testWidgets('a cover plays 40 songs: it, then songs that sound like it, no long mix', (
@@ -233,11 +231,7 @@ void main() {
     expect(h.session.addedToEndSongIds, isEmpty);
   });
 
-  Finder nextLine() => find.text(_l10n.mapSongCardNext).hitTestable();
-
-  testWidgets('in a small library the songs played last follow too, and the card says so', (
-    tester,
-  ) async {
+  testWidgets('in a small library the songs played last follow too', (tester) async {
     await openApp(tester);
     await tester.runAsync(() async {
       await seedClusterEmbeddings(h, clusterCount: 1);
@@ -252,38 +246,6 @@ void main() {
     }
     expect(h.queue.take(3), unorderedEquals(ids([2, 6, 7])));
     expect(h.queue.skip(3), ids([5, 4, 3, 1, 0]), reason: 'the longest ago first');
-    await settle(tester);
-    expect(nextLine(), findsOneWidget);
-
-    await tester.runAsync(() => h.controller.playSongs(ids(pop), listName: 'Another list'));
-    await settle(tester);
-    expect(nextLine(), findsNothing);
-  });
-
-  testWidgets('the card does not promise similar songs when none follow or another list plays', (
-    tester,
-  ) async {
-    await openApp(tester);
-    await openMap(tester, openAt: 'Classical');
-    // Without sound data the song plays alone.
-    await tapCover(tester, h.songIds[6]);
-    expect(find.byTooltip(_l10n.pause).hitTestable(), findsOneWidget);
-    expect(nextLine(), findsNothing);
-    // The same song starts the whole neighbourhood, which has the same key.
-    await tester.runAsync(
-      () => h.controller.playSongs(
-        ids(piano),
-        listName: 'Music map · Classical',
-        source: ListSource.mapKind,
-        listKey: 'Classical',
-      ),
-    );
-    await settle(tester);
-    expect(find.byTooltip(_l10n.pause).hitTestable(), findsOneWidget);
-    expect(nextLine(), findsNothing);
-    await tester.runAsync(() => h.controller.playSongs(ids([6, 1]), listName: 'Another list'));
-    await settle(tester);
-    expect(nextLine(), findsNothing);
   });
 
   testWidgets('the note opens the list at the songs that are not on the map yet', (tester) async {
@@ -298,38 +260,34 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the song card pauses its song, plays it again later and closes; no cover moves', (
+  testWidgets('while songs of a neighbourhood play, its bar is away and no cover moves', (
     tester,
   ) async {
     await openApp(tester);
     await openMap(tester, openAt: 'Classical');
-    final songId = h.songIds[2];
     final before = tester.getRect(find.byType(InsideView));
-    final title = h.container.read(librarySongsByIdProvider).value![songId]!.title;
-    expect(find.text(title).hitTestable(), findsNothing);
-    await tapCover(tester, songId);
-    expect(find.text(title).hitTestable(), findsOneWidget);
-    expect(find.textContaining('· Classical').hitTestable(), findsOneWidget);
-    expect(find.text(_l10n.mapListPlayKind('Classical')).hitTestable(), findsNothing);
+    expect(bar('Classical'), findsOneWidget);
+    final title = h.container.read(librarySongsByIdProvider).value![h.songIds[2]]!.title;
+    await tapCover(tester, h.songIds[2]);
+    expect(bar('Classical'), findsNothing);
+    expect(find.text(title).hitTestable(), findsNothing, reason: 'no card of the song either');
     expect(tester.getRect(find.byType(InsideView)), before);
 
-    await tester.tap(find.byTooltip(_l10n.pause).hitTestable());
+    await tester.runAsync(h.player.pause);
     await settle(tester);
-    expect(h.player.state.isPlaying, isFalse);
-    await tester.tap(find.byTooltip(_l10n.play).hitTestable());
-    await settle(tester);
-    expect(h.player.state.isPlaying, isTrue);
+    expect(bar('Classical'), findsNothing, reason: 'the mini player still shows the song');
 
-    await tester.runAsync(() => h.controller.playSongs(ids(pop), listName: 'Another list'));
+    // Back in the town and in again: this neighbourhood still plays, another one does not.
+    await tester.binding.handlePopRoute();
     await settle(tester);
-    await tester.tap(find.byTooltip(_l10n.play).hitTestable());
+    expect(openKind(tester), isNull);
+    h.container.read(mapVisitRequestProvider.notifier).request('Classical');
     await settle(tester);
-    expectPlaying(MapKind('Classical'), 'Classical', [songId], start: songId);
-
-    await tester.tap(find.byTooltip(_l10n.close).hitTestable());
+    expect(openKind(tester), MapKind('Classical'));
+    expect(bar('Classical'), findsNothing);
+    h.container.read(mapVisitRequestProvider.notifier).request('Pop');
     await settle(tester);
-    expect(find.text(title).hitTestable(), findsNothing);
-    expect(find.text(_l10n.mapListPlayKind('Classical')).hitTestable(), findsOneWidget);
+    expect(bar('Pop'), findsOneWidget);
   });
 
   testWidgets(
@@ -402,14 +360,13 @@ void main() {
     expect(openKind(tester), isNull);
   });
 
-  testWidgets('a neighbourhood that empties takes the song card along', (tester) async {
+  testWidgets('a neighbourhood that empties while it plays closes', (tester) async {
     await openApp(tester);
     await openMap(tester, openAt: 'Rock---Heavy Metal');
     await tapCover(tester, h.songIds[3]);
-    expect(card.hitTestable(), findsWidgets);
     kinds.change({MapKind('Classical'): piano});
     await settle(tester);
-    expect(find.byType(MapInsideFoot), findsNothing);
+    expect(find.byType(MapInsideBar), findsNothing);
     expect(find.text(_l10n.mapTapHint).hitTestable(), findsOneWidget);
     expect(h.player.state.currentSongId, h.songIds[3], reason: 'the song plays on');
   });
@@ -506,8 +463,7 @@ void main() {
     expect(h.session.source, ListSource.mapWalk);
     expect(h.session.listKey, 'Classical|Pop|Classical');
     expect(h.session.listName, 'Your walk on the map');
-    expect(find.byTooltip(_l10n.pause).hitTestable(), findsOneWidget);
-    expect(nextLine(), findsNothing);
+    expect(bar('Classical'), findsNothing, reason: 'the walk plays from here');
 
     h.container.read(mapVisitRequestProvider.notifier).request('Rock');
     await settle(tester);

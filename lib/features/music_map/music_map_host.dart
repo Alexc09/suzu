@@ -18,9 +18,9 @@ abstract interface class MusicMapHost {
   /// other neighbourhoods. "Playing from" leads back to [kind].
   void playSong(MapKind kind, int songId);
 
-  /// Whether the list that plays is the one [playSong] started for this song, and another song
-  /// follows. Watches both through [ref].
-  bool songsLikeItFollow(WidgetRef ref, MapKind kind, int songId);
+  /// Whether the list that plays was started by [playKind] or [playSong] of this neighbourhood.
+  /// Watches it through [ref].
+  bool isPlayingFrom(WidgetRef ref, MapKind kind);
 
   /// Plays [walk] from song number [startIndex]. "Playing from" leads back to it.
   void playWalk(MapWalk walk, {int startIndex = 0});
@@ -34,9 +34,6 @@ abstract interface class MusicMapHost {
 
   /// Plays the songs under "Not on the map yet", or with [hasFailed] under "Couldn't be analysed".
   void playNotOnMap(List<int> songIds, {required int startIndex, required bool hasFailed});
-
-  /// Pauses the song that is playing, or plays it on.
-  void togglePlaying();
 
   /// The ⋮ menu of a song in the list. [rowContext] is the row's: a delete puts its Undo there.
   void showSongMenu(BuildContext rowContext, WidgetRef ref, LibrarySong song);
@@ -56,7 +53,7 @@ class UnwiredMusicMapHost implements MusicMapHost {
   void playSong(MapKind kind, int songId) => _fail();
 
   @override
-  bool songsLikeItFollow(WidgetRef ref, MapKind kind, int songId) => _fail();
+  bool isPlayingFrom(WidgetRef ref, MapKind kind) => _fail();
 
   @override
   void playWalk(MapWalk walk, {int startIndex = 0}) => _fail();
@@ -70,9 +67,6 @@ class UnwiredMusicMapHost implements MusicMapHost {
   @override
   void playNotOnMap(List<int> songIds, {required int startIndex, required bool hasFailed}) =>
       _fail();
-
-  @override
-  void togglePlaying() => _fail();
 
   @override
   void showSongMenu(BuildContext rowContext, WidgetRef ref, LibrarySong song) => _fail();

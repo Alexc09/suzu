@@ -9,7 +9,6 @@ import 'package:music_player/features/music_map/inside/inside_view.dart';
 import 'package:music_player/features/music_map/inside/round_button.dart';
 import 'package:music_player/features/music_map/music_map_host.dart';
 import 'package:music_player/features/music_map/page/map_cards.dart';
-import 'package:music_player/features/music_map/page/map_song_card.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
 import 'package:music_player/features/music_map/page/town_view.dart';
 import 'package:music_player/features/music_map/town/town_life_painter.dart';
@@ -44,11 +43,13 @@ Offset _patch(WidgetTester tester, MapKind kind) {
 /// In the box of the open neighbourhood, but on no cover.
 Offset _besideCovers(WidgetTester tester) => tester.getRect(_inside).topLeft + const Offset(6, 6);
 
-class _SongsFollow extends UnwiredMusicMapHost {
-  const _SongsFollow();
+class _PlayingFrom extends UnwiredMusicMapHost {
+  const _PlayingFrom(this._kind);
+
+  final String _kind;
 
   @override
-  bool songsLikeItFollow(WidgetRef ref, MapKind kind, int songId) => true;
+  bool isPlayingFrom(WidgetRef ref, MapKind kind) => kind.name == _kind;
 }
 
 void main() {
@@ -98,98 +99,55 @@ void main() {
     expect(_inside, findsOneWidget, reason: 'a tap on a cover closes nothing');
   });
 
-  for (final (size, textScale, brightness) in [
-    (const Size(360, 640), 2.0, Brightness.light),
-    (const Size(411, 800), 1.0, Brightness.dark),
-    (const Size(800, 360), 1.0, Brightness.light),
-    (const Size(800, 360), 2.0, Brightness.light),
+  for (final (size, textScale) in [
+    (const Size(360, 640), 2.0),
+    (const Size(411, 800), 1.0),
+    (const Size(740, 360), 1.0),
+    (const Size(800, 360), 2.0),
   ]) {
-    testWidgets('the card of a tapped song at $size, text x$textScale, ${brightness.name}', (
-      tester,
-    ) async {
-      late VisitedMap page;
-      Future<void> open({int? playing}) async {
-        page = VisitedMap(tester, madeUpMap(madeUpCounts));
-        await page.show(
-          size: size,
-          textScale: textScale,
-          brightness: brightness,
-          playing: playing,
-          host: const _SongsFollow(),
+    testWidgets(
+      'while it plays, the bar is away, does nothing and is not read, $size, x$textScale',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        Future<VisitedMap> open({int? playing}) async {
+          await tester.pumpWidget(const SizedBox());
+          final page = VisitedMap(tester, madeUpMap(madeUpCounts));
+          await page.show(
+            size: size,
+            textScale: textScale,
+            playing: playing,
+            host: const _PlayingFrom('Latin'),
+          );
+          // In view at every size, without scrolling.
+          await tester.tapAt(_patch(tester, MapKind('Latin')));
+          await page.settle();
+          expect(_inside, findsOneWidget);
+          return page;
+        }
+
+        await open();
+        final covers = tester.getRect(_inside);
+        final button = find.descendant(
+          of: find.byType(MapInsideBar),
+          matching: find.byType(PillButton),
         );
-        // In view at every size, without scrolling.
-        await tester.tapAt(_patch(tester, MapKind('Latin')));
-        await page.settle();
-        expect(_inside, findsOneWidget);
-      }
+        final words = tester.widget<PillButton>(button).label;
+        expect(find.semantics.byLabel(words), findsOne);
 
-      await open();
-      final [songId, ...others] = [
-        for (final button in tester.widgetList<RoundButton>(find.byType(RoundButton)))
-          if (button.key case ValueKey<int>(:final value)) value,
-      ];
-      await tester.pumpWidget(const SizedBox());
-      await open(playing: songId);
-      await tester.ensureVisible(find.byKey(ValueKey(songId)));
-      await page.settle();
-      final footBefore = tester.getRect(find.byType(MapInsideFoot));
-      final insideBefore = tester.getRect(_inside);
-      final bar = tester.getRect(find.byType(MapInsideBar));
-      await tester.tap(find.byKey(ValueKey(songId)));
-      await page.settle();
-      expect(tester.takeException(), isNull);
-      expect(tester.getRect(_inside), insideBefore);
-      expect(tester.getRect(find.byType(MapInsideFoot)), footBefore);
-      expect(find.text(mapL10n.mapSongCardNext), findsOneWidget);
-      final close = find.byTooltip(mapL10n.close);
-      expect(close, findsOneWidget);
-      expect(bar.contains(tester.getCenter(close)), isTrue, reason: 'in the room of the bar');
-      expect(find.byTooltip(mapL10n.pause), findsOneWidget);
-
-      final other = find.byKey(ValueKey(others.first));
-      await tester.ensureVisible(other);
-      await page.settle();
-      await tester.tap(other);
-      await page.settle();
-      expect(find.text(mapL10n.mapSongCardNext), findsNothing, reason: 'another song plays');
-      expect(find.byTooltip(mapL10n.play), findsOneWidget);
-    });
-  }
-
-  for (final size in const [Size(411, 800), Size(740, 360)]) {
-    testWidgets('behind the card of a song the bar does nothing and is not read, $size', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      final page = VisitedMap(tester, madeUpMap([30, 20, 10]));
-      await page.show(size: size);
-      tester.semantics.tap(find.semantics.byLabel(RegExp('Visit it')).first);
-      await page.settle();
-      tester.semantics.tap(find.semantics.byLabel(RegExp('^Play .*The Examples')).first);
-      await page.settle();
-      page.taps.clear();
-      expect(find.byType(MapInsideFoot), findsOneWidget);
-      final bar = find.byType(MapInsideBar);
-      final buttons = [
-        find.descendant(of: bar, matching: find.byType(PillButton)),
-        find.descendant(of: bar, matching: find.byType(IconButton)),
-      ];
-
-      for (final button in buttons) {
-        expect(button, findsOneWidget);
+        final page = await open(playing: 1);
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(_inside), covers, reason: 'its room stays, so no cover moves');
+        expect(find.semantics.byLabel(words), findsNothing);
         expect(button.hitTestable(), findsNothing);
-      }
-      final words = tester.widget<PillButton>(buttons.first).label;
-      expect(find.semantics.byLabel(words), findsNothing);
-      expect(find.byTooltip(mapL10n.mapBackToTown).hitTestable(), findsNothing);
-      final play = tester.getRect(buttons.first);
-      for (var y = play.top + 1; y < play.bottom; y += 6) {
-        await tester.tapAt(Offset(play.left + 30, y));
-        await tester.pump();
-      }
-      expect(page.taps.where((tap) => tap.startsWith('play')), isEmpty);
-      handle.dispose();
-    });
+        final play = tester.getRect(button);
+        for (var y = play.top + 1; y < play.bottom; y += 6) {
+          await tester.tapAt(Offset(play.left + 30, y));
+          await tester.pump();
+        }
+        expect(page.taps, isEmpty);
+        handle.dispose();
+      },
+    );
   }
 
   testWidgets('a tap on a sign and a screen reader open it too', (tester) async {

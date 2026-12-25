@@ -11,6 +11,7 @@ import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/map_saved_keys.dart';
 import '../../../data/music_map/music_map.dart';
 import '../../../data/music_map/map_walk.dart';
+import '../../../platform/now_playing_song.dart';
 import '../draw/pinned_foot.dart';
 import '../draw/walk_draw_bar.dart';
 import '../map_kind_look.dart';
@@ -25,7 +26,6 @@ import 'map_cards.dart';
 import 'map_clock.dart';
 import 'map_glide.dart';
 import 'map_inside.dart';
-import 'map_song_card.dart';
 import 'map_stage_layout.dart';
 import 'town_view.dart';
 
@@ -101,8 +101,8 @@ class _MapStageState extends ConsumerState<MapStage>
   /// Its songs; the last number while it goes out because it has none left.
   int _songCount = 0;
 
-  /// The song of the open neighbourhood that was tapped last, while its card shows.
-  int? _tappedSongId;
+  /// Whether a song of the open neighbourhood was played from here since it opened.
+  bool _hasPlayedHere = false;
 
   /// A walk is being drawn over the town, and whether its last line had too few stops.
   bool _isDrawing = false;
@@ -160,7 +160,7 @@ class _MapStageState extends ConsumerState<MapStage>
     _isOpen = true;
     _isDrawing = false;
     _songCount = widget.map.songIdsOf(kind).length;
-    _tappedSongId = null;
+    _hasPlayedHere = false;
     _scrollTo(0);
     _afterFrame(() => _readFrom(_sign));
   }
@@ -194,7 +194,6 @@ class _MapStageState extends ConsumerState<MapStage>
 
   void _startClosing({required bool jumps}) {
     _isOpen = false;
-    _tappedSongId = null;
     _glide.close(jumps: jumps);
     if (jumps) _kind = null;
     _scrollTo(_townOffset);
@@ -413,21 +412,14 @@ class _MapStageState extends ConsumerState<MapStage>
                     insideBar: kind == null
                         ? null
                         : KeepsItsRoom(
-                            isVisible: isOpen,
-                            child: MapInsideFoot(
+                            isVisible: isOpen && !_isPlayingFrom(kind),
+                            child: MapInsideBar(
                               kind: kind,
-                              tappedSongId: _tappedSongId,
-                              isSideways: isSideways,
-                              onPlaySong: (songId) => _playSong(kind, songId),
-                              onCloseCard: () => setState(() => _tappedSongId = null),
-                              bar: MapInsideBar(
-                                kind: kind,
-                                shade: shades[kind] ?? 0,
-                                songCount: _songCount,
-                                hasStylesApart: map.hasStylesOf(kind),
-                                onClose: _close,
-                                onPlay: _callFor(kind, widget.onPlayKind),
-                              ),
+                              shade: shades[kind] ?? 0,
+                              songCount: _songCount,
+                              hasStylesApart: map.hasStylesOf(kind),
+                              onClose: _close,
+                              onPlay: _callFor(kind, widget.onPlayKind),
                             ),
                           ),
                   ),
@@ -448,9 +440,16 @@ class _MapStageState extends ConsumerState<MapStage>
     );
   }
 
+  /// Then the mini player is the only card on the page: a second one looked like a second player
+  /// (user, 2026-12-25). The title bar's arrow, Back and a tap beside the covers still lead out.
+  bool _isPlayingFrom(MapKind kind) {
+    final hasSong = ref.watch(nowPlayingSongProvider.select((now) => now.value?.songId != null));
+    return hasSong && (_hasPlayedHere || ref.watch(musicMapHostProvider).isPlayingFrom(ref, kind));
+  }
+
   /// A song of the walk on the map plays the walk from there.
   void _playSong(MapKind kind, int songId) {
-    setState(() => _tappedSongId = songId);
+    setState(() => _hasPlayedHere = true);
     final walk = ref.read(shownMapWalkProvider);
     final placeInWalk = walk?.songIds.indexOf(songId) ?? -1;
     if (placeInWalk >= 0) {

@@ -15266,18 +15266,6 @@ abstract class AppLocalizations {
   /// **'Show as a map'**
   String get mapShowAsMap;
 
-  /// Music map: under the title of the song that was tapped.
-  ///
-  /// In en, this message translates to:
-  /// **'{artist} · {kind}'**
-  String mapSongCardMeta(String artist, String kind);
-
-  /// Music map: on the card of the song that was tapped, while it plays.
-  ///
-  /// In en, this message translates to:
-  /// **'Next: songs that sound like it'**
-  String get mapSongCardNext;
-
   /// Note over the town while some songs are not analysed. mapOthersJoin follows it.
   ///
   /// In en, this message translates to:
