@@ -279,7 +279,7 @@ void main() {
       play: (h) => h.controller.playSongs(h.songIds, listName: 'Rainy Day Mix'),
     );
     await tester.tap(find.byTooltip('More for Neon Orchard'));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     await tester.tap(find.text('Play next'));
     await settle(tester);
     expect(find.text('“Neon Orchard” plays next'), findsOneWidget);
@@ -435,6 +435,7 @@ void main() {
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
   }
 }

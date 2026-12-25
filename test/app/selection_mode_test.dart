@@ -115,7 +115,7 @@ class _Shell {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
       await tester.pump(const Duration(milliseconds: 100));
     }
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
   }
 }
 
@@ -528,7 +528,7 @@ void main() {
 
     // The nav bar comes back in the action bar's place.
     await doubleTap(tester, find.descendant(of: _actionBar, matching: find.text('Remove')));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     expect(tester.widget<AppBottomNav>(_nav).selectedIndex, 0);
     await shell.settleAsync(tester);
     _expectNotSelecting(shell);

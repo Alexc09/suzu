@@ -87,9 +87,6 @@ abstract final class AppMotion {
 
   static const Duration snackbarVisible = Duration(seconds: 4);
 
-  /// A message whose Undo waits while it is touched.
-  static const Duration undoSnackbarVisible = Duration(seconds: 5);
-
   /// Selection mode (design tonal-select.js): a long-press this long without moving starts it.
   static const Duration selectionLongPress = Duration(milliseconds: 450);
 
@@ -116,7 +113,7 @@ abstract final class AppMotion {
   /// covers nothing, so it stays longer than the floating cards.
   static const Duration deleteUndoInList = Duration(seconds: 10);
 
-  /// The floating cards: 5 s (design 2026-12-10, old 8 s), for one song and for several.
+  /// Every floating message with Undo: 5 s (design 2026-12-10, old 8 s).
   static const Duration deleteUndoCard = Duration(seconds: 5);
 
   /// After a touch or focus that held an Undo, at least this much is left, so it does not vanish

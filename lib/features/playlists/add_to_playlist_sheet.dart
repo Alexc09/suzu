@@ -196,7 +196,7 @@ class AddToPlaylistSheet extends ConsumerWidget {
       showAppSnackBarOn(
         messenger,
         message: addToPlaylistMessage(l10n, changes, state),
-        action: (label: l10n.undo, onPressed: () => writer.undo(saved)),
+        onUndo: () => writer.undo(saved),
       );
     };
   }

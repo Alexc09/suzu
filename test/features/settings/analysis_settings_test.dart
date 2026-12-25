@@ -126,7 +126,7 @@ void main() {
     expect(chargingSwitch(tester), isTrue);
 
     await tester.tap(find.text('Start'));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     expect(savedStart(), AnalysisStart.onlyWhileCharging);
     expect(find.text('Song analysis starts when the phone charges'), findsOneWidget);
     // Like setup, turning analysis on asks for notifications (its progress shows there).
@@ -143,7 +143,7 @@ void main() {
     expect(library.notificationRequestCount, 1);
 
     await tester.tap(find.text('Start'));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     expect(savedStart(), AnalysisStart.now);
     expect(find.text('Song analysis started'), findsOneWidget);
     expect(find.text('Start song analysis'), findsNothing);

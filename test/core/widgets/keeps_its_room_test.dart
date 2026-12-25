@@ -133,7 +133,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('Show'));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     final undo = tester.getCenter(find.text('Undo'));
     ScaffoldMessenger.of(tester.element(find.text('Show'))).hideCurrentSnackBar();
     await tester.pump();

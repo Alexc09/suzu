@@ -328,7 +328,7 @@ void main() {
       expect(find.text(message), findsOneWidget, reason: 'a moment is left after a touch');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(); // It starts to leave.
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 600));
       await tester.pump();
       expect(find.text(message), findsNothing);
       await finish(tester);

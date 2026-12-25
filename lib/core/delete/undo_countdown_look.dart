@@ -6,7 +6,7 @@ import '../glass/glass_values.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 
-/// How the Undo cards after a delete show the time left: the one place for it. The user picked
+/// How every message with Undo shows the time left: the one place for it. The user picked
 /// "Fills up" (design §2 "Undo card after a delete", 2026-12-10): a light wash of the theme
 /// colour fills the card from left to right over the time, behind its words, covers and Undo.
 /// When it is full, the card goes. Drawing only: nothing here is announced.

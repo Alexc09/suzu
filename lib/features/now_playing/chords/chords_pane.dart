@@ -57,8 +57,13 @@ class ChordsPane extends ConsumerWidget {
       showAppSnackBar(
         context,
         message: l10n.chordsDetailedReady,
-        actionLabel: isFastKept ? l10n.chordsShowDetailed : null,
-        onUndo: isFastKept ? () => actions.pick(songId, ChordModel.detailed) : null,
+
+        action: isFastKept
+            ? (
+                label: l10n.chordsShowDetailed,
+                onPressed: () => actions.pick(songId, ChordModel.detailed),
+              )
+            : null,
       );
     });
     return KeepScreenOn(

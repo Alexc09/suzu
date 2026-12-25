@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../delete/undo_countdown.dart';
 import '../glass/glass.dart';
 import '../theme/app_motion.dart';
 
@@ -38,7 +39,8 @@ enum FloatingMessageKind {
 /// Shows [content] on a piece of glass above the bars, in place of the message that shows now.
 ///
 /// Glass must not fade (it would lose what is behind it), so a message moves and grows instead.
-/// Under "Remove animations" it only comes and goes.
+/// Under "Remove animations" it only comes and goes. An [UndoCountdown] in it goes on from [undoTime]
+/// (a message that moves here from a sheet), or starts.
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showFloatingMessage(
   ScaffoldMessengerState messenger, {
   required FloatingMessageKind kind,
@@ -46,6 +48,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showFloatingMessage(
   required Duration duration,
   bool persist = false,
   DismissDirection? dismissDirection,
+  UndoTime? undoTime,
 }) => (messenger..removeCurrentSnackBar()).showSnackBar(
   SnackBar(
     content: MetaData(
@@ -53,7 +56,10 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showFloatingMessage(
       behavior: HitTestBehavior.opaque,
       child: _MessageMotion(
         kind: kind,
-        child: GlassPane(kind: kind.glass, child: content),
+        child: GlassPane(
+          kind: kind.glass,
+          child: UndoTimeScope(time: undoTime ?? UndoTime(), child: content),
+        ),
       ),
     ),
     behavior: SnackBarBehavior.floating,

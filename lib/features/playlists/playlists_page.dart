@@ -166,8 +166,8 @@ class PlaylistsPage extends ConsumerWidget {
     showAppSnackBar(
       context,
       message: l10n.playlistsCreated(name),
-      actionLabel: l10n.playlistsOpen,
-      onUndo: () => openPlaylistPage(context, id),
+
+      action: (label: l10n.playlistsOpen, onPressed: () => openPlaylistPage(context, id)),
     );
   }
 }

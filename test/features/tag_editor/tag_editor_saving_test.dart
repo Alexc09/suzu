@@ -66,7 +66,7 @@ void main() {
     expect(find.text('Discard your changes?'), findsNothing);
 
     gate.complete();
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
     expect(find.byType(TagEditorPage), findsNothing);
     expect(find.text('Undo'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 15));

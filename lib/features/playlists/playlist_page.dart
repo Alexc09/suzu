@@ -181,10 +181,12 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       message: sort == SongSortKey.myOrder
           ? l10n.playlistsFilterIsOn
           : l10n.playlistsSortedBy(sort.label(l10n).toLowerCase()),
-      actionLabel: l10n.playlistsUseMyOrder,
-      onUndo: () {
-        if (mounted) _useMyOrder();
-      },
+      action: (
+        label: l10n.playlistsUseMyOrder,
+        onPressed: () {
+          if (mounted) _useMyOrder();
+        },
+      ),
     );
     return false;
   }

@@ -53,8 +53,8 @@ class _SleepTimerSheetState extends ConsumerState<_SleepTimerSheet> {
       showAppSnackBar(
         pageContext,
         message: message,
-        actionLabel: l10n.sleepTimerCancel,
-        onUndo: canCancel ? controller.turnOff : null,
+
+        action: canCancel ? (label: l10n.sleepTimerCancel, onPressed: controller.turnOff) : null,
       );
     }
 

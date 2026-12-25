@@ -155,7 +155,7 @@ void main() {
     expect(find.text('Re-analyse library'), findsOneWidget);
 
     await tester.tap(find.text('Song analysis and suggestions'));
-    await tester.pumpAndSettle();
+    await pumpMessage(tester);
 
     expect(find.text('Re-analyse library'), findsNothing);
     expect(
