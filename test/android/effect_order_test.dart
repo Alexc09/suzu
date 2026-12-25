@@ -42,7 +42,7 @@ void main() {
   test('each effect arrives in C++ at the place it left Kotlin from', () {
     // What Kotlin sends, against the fields it has: a new effect that is not sent shows here too.
     final fields = kotlinNames(between(kotlin, 'data class EffectTargets(', '\n) {'));
-    final sent = parts(between(kotlin, 'with(targets) {\n        setTargets(', '\n        )'));
+    final sent = parts(between(kotlin, '            setTargets(\n', '\n            )'));
     expect(sent, [
       'handle',
       for (final field in fields)
