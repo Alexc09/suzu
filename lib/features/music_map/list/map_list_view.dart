@@ -153,7 +153,7 @@ class _MapListViewState extends ConsumerState<MapListView> {
           slivers: [
             SliverPadding(
               padding: EdgeInsets.only(top: padding.top),
-              sliver: const SliverToBoxAdapter(child: MapListIntro()),
+              sliver: SliverToBoxAdapter(child: MapListIntro(hasKinds: widget.map.onMapCount > 0)),
             ),
             if (widget.onWalk case final onWalk?)
               SliverToBoxAdapter(child: MapListWalkRow(onTap: onWalk)),

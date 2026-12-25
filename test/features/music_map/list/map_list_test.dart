@@ -231,6 +231,22 @@ void main() {
     expect(await readAll(tester), [const MapListKind(MapKind('Rock')), 1, 2, 3, 4]);
   });
 
+  testWidgets('no song on the map: the text above says so, until the first one is', (tester) async {
+    await pumpList(tester, _map(const {}, notYet: _ids(400, 2), failed: _ids(500, 1), mixes: 3));
+    expect(find.text(_l10n.mapListIntroNoKinds).hitTestable(), findsOneWidget);
+    expect(find.text(_l10n.mapListIntro), findsNothing);
+    expect(await readAll(tester), [
+      const MapListNotYet(), 400, 401, //
+      const MapListFailed(), 500,
+      'mixes',
+    ]);
+
+    map.value = _map({const MapKind('Jazz'): _ids(400, 1)}, notYet: _ids(401, 1));
+    await tester.pump();
+    expect(find.text(_l10n.mapListIntro), findsOneWidget);
+    expect(find.text(_l10n.mapListIntroNoKinds), findsNothing);
+  });
+
   testWidgets('the dots of two styles of a genre have two shades', (tester) async {
     const styles = [MapKind('Pop---J-pop'), MapKind('Pop---K-pop')];
     await pumpList(tester, _map({styles.first: _ids(1, 4), styles.last: _ids(5, 9)}));

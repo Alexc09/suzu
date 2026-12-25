@@ -4119,6 +4119,8 @@
   "@mapKindLineOther": {"description": "Music map: what mapKindOther holds, after its number of songs."},
   "mapListIntro": "The map in words: each kind of music with its songs, biggest first. Songs in one kind sound alike.",
   "@mapListIntro": {"description": "Music map as a list: the text above the kinds."},
+  "mapListIntroNoKinds": "None of your songs are on the map yet. This is why:",
+  "@mapListIntroNoKinds": {"description": "Music map as a list, in place of mapListIntro while no song is on the map: the headings mapListNotYet and mapListFailedTitle and the line mapListMixes follow, each with its reason."},
   "mapListWalkLine": "Pick neighbourhoods in order; their songs play one after another",
   "@mapListWalkLine": {"description": "Music map as a list: under the row mapWalkButton, which opens the sheet for the stops of a walk."},
   "mapListKindMeta": "{songs} · {line}",

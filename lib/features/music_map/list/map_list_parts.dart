@@ -20,20 +20,26 @@ String mapListPlaceName(AppLocalizations l10n, MapListPlace place) => switch (pl
 
 /// The text above the first section (design tonal-map.css `.mp-intro`).
 class MapListIntro extends StatelessWidget {
-  const MapListIntro({super.key});
+  const MapListIntro({super.key, required this.hasKinds});
+
+  /// False while no song is on the map: the list then only says why.
+  final bool hasKinds;
 
   static const _padding = EdgeInsets.fromLTRB(AppSpacing.listSide, 8, AppSpacing.listSide, 12);
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: _padding,
-    child: Text(
-      AppLocalizations.of(context).mapListIntro,
-      style: Theme.of(
-        context,
-      ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: _padding,
+      child: Text(
+        hasKinds ? l10n.mapListIntro : l10n.mapListIntroNoKinds,
+        style: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+      ),
+    );
+  }
 }
 
 /// The way to a walk without drawing, also for a screen reader (design tonal-map.js `listHTML`).
