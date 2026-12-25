@@ -127,10 +127,12 @@ import dev.musicplayer.music_player.zip.UnfinishedZip
 import dev.musicplayer.music_player.zip.ZipFiles
 import android.content.Intent
 import android.os.storage.StorageManager
+import androidx.annotation.VisibleForTesting
 import androidx.work.WorkManager
 import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.BinaryMessenger
 import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 
@@ -205,7 +207,11 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        connectBridges(flutterEngine.dartExecutor.binaryMessenger)
+    }
+
+    @VisibleForTesting
+    internal fun connectBridges(messenger: BinaryMessenger) {
         LibraryHostApi.setUp(
             messenger,
             LibraryBridge(
@@ -388,7 +394,12 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        disconnectBridges(flutterEngine.dartExecutor.binaryMessenger)
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    @VisibleForTesting
+    internal fun disconnectBridges(messenger: BinaryMessenger) {
         LibraryHostApi.setUp(messenger, null)
         PlayerHostApi.setUp(messenger, null)
         SleepTimerHostApi.setUp(messenger, null)
@@ -435,7 +446,6 @@ class MainActivity : FlutterActivity() {
         // Releasing the controller does not stop playback: the service keeps the player.
         playerBridge?.release()
         playerBridge = null
-        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onRequestPermissionsResult(
