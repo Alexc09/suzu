@@ -19,6 +19,9 @@ import java.nio.channels.FileChannel
 /**
  * Writes AAC packets as an M4A into [file], a channel for reading and writing at any place that holds nothing yet. An
  * edit list tells players how much silence to leave out in front; the last packet's length ends where the song ends.
+ *
+ * The index stays in memory until the end and grows with the song, so there is a longest one: [fits] says it before the
+ * start, and [add] throws [Reason.TOO_BIG].
  */
 @OptIn(UnstableApi::class)
 internal class M4aFile(
@@ -29,7 +32,11 @@ internal class M4aFile(
     private val silenceInFront: Int,
 ) : PacketFile {
     // Not streamable: that would keep 400 KB free at the start and rewrite the index every second.
-    private val muxer = Mp4Muxer.Builder(ChannelOutput(file)).setAttemptStreamableOutputEnabled(false).build()
+    // In batches of a second: the index then needs a place for each second, not for each packet, and a third less memory.
+    private val muxer = Mp4Muxer.Builder(ChannelOutput(file))
+        .setAttemptStreamableOutputEnabled(false)
+        .setSampleBatchingEnabled(true)
+        .build()
     private var track = 0
 
     init {
@@ -64,8 +71,15 @@ internal class M4aFile(
 
     override fun framesOf(packet: ByteBuffer) = FRAMES_PER_PACKET
 
-    override fun add(packet: ByteBuffer, startFrame: Long) = asIoFailure {
-        muxer.writeSampleData(track, packet, BufferInfo(timeUs(startFrame), packet.remaining(), C.BUFFER_FLAG_KEY_FRAME))
+    override fun add(packet: ByteBuffer, startFrame: Long) {
+        if (startFrame >= MOST_FRAMES) throw SongEncodeException(Reason.TOO_BIG, "The song is too long for an M4A")
+        // The encoder uses its buffer again before the muxer writes the batch. The muxer's own copies are direct buffers,
+        // which the phone frees late.
+        val copy = ByteBuffer.allocate(packet.remaining()).put(packet)
+        copy.flip()
+        asIoFailure {
+            muxer.writeSampleData(track, copy, BufferInfo(timeUs(startFrame), copy.remaining(), C.BUFFER_FLAG_KEY_FRAME))
+        }
     }
 
     override fun finish(songFrames: Long) {
@@ -111,6 +125,15 @@ internal class M4aFile(
 
     companion object {
         const val FRAMES_PER_PACKET = 1_024
+
+        /**
+         * 3 hours at 48 kHz. Writing the index then takes up to 39 MB more than the app has in use (measured on a Mac:
+         * 11 MB for an hour, 25 for two, 80 for six).
+         */
+        private const val MOST_FRAMES = 3L * 60 * 60 * 48_000
+
+        /** Whether an M4A of [frames] frames can be written without taking too much memory. */
+        fun fits(frames: Long): Boolean = frames <= MOST_FRAMES
 
         /** The profile that every player knows, as the MP4 standard names it. */
         private const val AAC_LC = "mp4a.40.2"

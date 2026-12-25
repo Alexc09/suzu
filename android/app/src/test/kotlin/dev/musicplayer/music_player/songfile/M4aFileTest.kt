@@ -23,6 +23,7 @@ import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -149,8 +150,23 @@ class M4aFileTest {
                 }
             }
             file.finish(frames)
-            // It grows with the length: the muxer keeps about 72 bytes for each of the 166,000 packets until the end.
-            assertTrue("$growth bytes", growth < 16_000_000)
+            println("An M4A of an hour keeps $growth bytes")
+            // It grows with the length: the muxer keeps about 44 bytes for each of the 169,000 packets until the end.
+            assertTrue("$growth bytes", growth < 9_000_000)
+        }
+    }
+
+    @Test
+    fun `a song of more than three hours is refused, also when nobody knew its length`() {
+        val longest = 3L * 3_600 * 48_000
+        assertTrue(M4aFile.fits(longest))
+        assertFalse(M4aFile.fits(longest + 1))
+        write { channel ->
+            val file = M4aFile(channel, 48_000, 2, 256_000, 0)
+            file.start(headerOf(48_000, 2))
+            file.add(ByteBuffer.allocate(PACKET_BYTES), longest - 1)
+            val failure = assertThrows(SongEncodeException::class.java) { file.add(ByteBuffer.allocate(PACKET_BYTES), longest) }
+            assertEquals(Reason.TOO_BIG, failure.reason)
         }
     }
 
