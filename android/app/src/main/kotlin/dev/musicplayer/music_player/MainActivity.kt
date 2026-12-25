@@ -1,65 +1,33 @@
 package dev.musicplayer.music_player
 
-import dev.musicplayer.music_player.backup.AutomaticBackupScheduler
-import dev.musicplayer.music_player.backup.BackgroundBackupGate
-import dev.musicplayer.music_player.bridge.AppLanguageBridge
-import dev.musicplayer.music_player.bridge.AppLanguageHostApi
-import dev.musicplayer.music_player.bridge.AutomaticBackupBridge
-import dev.musicplayer.music_player.bridge.AutomaticBackupHostApi
-import dev.musicplayer.music_player.bridge.BatteryBridge
-import dev.musicplayer.music_player.bridge.BatteryHostApi
-import dev.musicplayer.music_player.bridge.BridgeConnections
-import dev.musicplayer.music_player.bridge.ClosingTurn
-import dev.musicplayer.music_player.bridge.ContrastBridge
-import dev.musicplayer.music_player.bridge.ContrastEvents
-import dev.musicplayer.music_player.bridge.ContrastHostApi
-import dev.musicplayer.music_player.bridge.LibraryBridge
-import dev.musicplayer.music_player.bridge.LibraryHostApi
-import dev.musicplayer.music_player.bridge.PickedFileBridge
-import dev.musicplayer.music_player.bridge.PickedFileHostApi
-import dev.musicplayer.music_player.bridge.BackupFolderBridge
-import dev.musicplayer.music_player.bridge.BackupFolderHostApi
-import dev.musicplayer.music_player.bridge.SystemBridge
-import dev.musicplayer.music_player.bridge.SystemHostApi
-import dev.musicplayer.music_player.analysis.job.AppOnScreen
-import dev.musicplayer.music_player.trash.MediaStoreTrashStore
+import android.content.Intent
 import android.graphics.Rect
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
-import dev.musicplayer.music_player.battery.BatterySettingsOpener
-import dev.musicplayer.music_player.battery.BatteryUseReader
+import androidx.annotation.VisibleForTesting
+import dev.musicplayer.music_player.analysis.job.AppOnScreen
+import dev.musicplayer.music_player.bridge.BridgeConnections
+import dev.musicplayer.music_player.bridge.setup.AnalysisBridges
 import dev.musicplayer.music_player.bridge.setup.PlaybackBridges
 import dev.musicplayer.music_player.bridge.setup.SongFileBridges
-import dev.musicplayer.music_player.bridge.setup.AnalysisBridges
+import dev.musicplayer.music_player.bridge.setup.SystemBridges
 import dev.musicplayer.music_player.extras.OpenRequests
-import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.library.AudioPermission
-import dev.musicplayer.music_player.library.MediaStoreScanner
 import dev.musicplayer.music_player.lyrics.LyricsFolderGrants
 import dev.musicplayer.music_player.lyrics.LyricsFolderPicker
-import dev.musicplayer.music_player.bridge.TimeToActBridge
-import dev.musicplayer.music_player.bridge.TimeToActHostApi
 import dev.musicplayer.music_player.playback.SavedQueueRestoreLink
-import dev.musicplayer.music_player.system.BackupFolderFiles
 import dev.musicplayer.music_player.system.ExportFolderPicker
-import dev.musicplayer.music_player.system.ExportFolderWriter
-import dev.musicplayer.music_player.system.HighContrastText
 import dev.musicplayer.music_player.system.MediaKeys
-import dev.musicplayer.music_player.system.PickedFileCopies
-import dev.musicplayer.music_player.system.TextFileSharer
 import dev.musicplayer.music_player.tageditor.CoverPicker
 import dev.musicplayer.music_player.tageditor.TagWriteAccess
-import android.content.Intent
-import androidx.annotation.VisibleForTesting
-import androidx.work.WorkManager
+import dev.musicplayer.music_player.trash.MediaStoreTrashStore
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.BinaryMessenger
-import kotlin.concurrent.thread
 
-/** Wires the Pigeon bridge to the Kotlin library and playback code. */
+/** The app's screen: its own events, permission questions and pickers. The bridges to Flutter are in `bridge/setup`. */
 class MainActivity : FlutterActivity() {
     private val audioPermission by lazy { AudioPermission(this) }
     private val exportFolderPicker by lazy { ExportFolderPicker(this) }
@@ -116,72 +84,23 @@ class MainActivity : FlutterActivity() {
 
     @VisibleForTesting
     internal fun connectBridges(messenger: BinaryMessenger) {
+        // The groups take turns because the bridges start in a fixed order.
+        val system = SystemBridges(this, messenger, connections, exportFolderPicker)
         val analysis = AnalysisBridges(applicationContext, messenger, connections, audioPermission)
         val songFiles = SongFileBridges(this, messenger, connections, tagWriteAccess)
         val playback = PlaybackBridges(applicationContext, messenger, connections)
-        LibraryHostApi.setUp(
-            messenger,
-            LibraryBridge(
-                audioPermission,
-                MediaStoreScanner(applicationContext.contentResolver),
-                ArtworkLoader(applicationContext),
-                exportFolderPicker,
-            ),
-        )
-        connections.add(ClosingTurn.FIRST) { LibraryHostApi.setUp(messenger, null) }
+        system.connectLibrary(audioPermission)
         playback.connectPlayer()
-        SystemHostApi.setUp(
-            messenger,
-            SystemBridge(
-                this,
-                exportFolderPicker,
-                ExportFolderWriter(applicationContext.contentResolver),
-                TextFileSharer(this),
-            ),
-        )
-        connections.add(ClosingTurn.FIRST) { SystemHostApi.setUp(messenger, null) }
-        val pickedFiles = PickedFileCopies(applicationContext.contentResolver, cacheDir)
-        // Backup folder (milestone 4): backups and other files in the folder picked above.
-        BackupFolderHostApi.setUp(
-            messenger,
-            BackupFolderBridge(BackupFolderFiles(applicationContext.contentResolver, pickedFiles)),
-        )
-        connections.add(ClosingTurn.FIRST) { BackupFolderHostApi.setUp(messenger, null) }
-        thread(name = "picked-file-leftovers") { pickedFiles.deleteLeftovers() }
-        PickedFileHostApi.setUp(messenger, PickedFileBridge(pickedFiles))
-        connections.add(ClosingTurn.FIRST) { PickedFileHostApi.setUp(messenger, null) }
-        // The background backup job skips its runs while this engine lives (BackgroundBackupGate).
-        BackgroundBackupGate.inThisProcess.onScreenEngineStarted()
-        AutomaticBackupHostApi.setUp(
-            messenger,
-            AutomaticBackupBridge(
-                AutomaticBackupScheduler(WorkManager.getInstance(applicationContext)),
-                BackgroundBackupGate.inThisProcess,
-            ),
-        )
-        connections.add(ClosingTurn.FIRST, release = BackgroundBackupGate.inThisProcess::onScreenEngineStopped) {
-            AutomaticBackupHostApi.setUp(messenger, null)
-        }
+        system.connectFilesAndBackups()
         analysis.connectAnalysis()
-        // Battery helper (milestone 2).
-        BatteryHostApi.setUp(
-            messenger,
-            BatteryBridge(BatteryUseReader(applicationContext), BatterySettingsOpener(this)),
-        )
-        connections.add(ClosingTurn.FIRST) { BatteryHostApi.setUp(messenger, null) }
+        system.connectBattery()
         analysis.connectLyrics(lyricsFolderGrants, lyricsFolderPicker)
         playback.connectSoundAndCar()
         songFiles.connectTagEditor(coverPicker)
         songFiles.connectTrim(::setGestureExclusion)
         analysis.connectChords()
         songFiles.connectRescueAndExport()
-        val contrast = ContrastBridge(HighContrastText(applicationContext.contentResolver), ContrastEvents(messenger))
-        ContrastHostApi.setUp(messenger, contrast)
-        connections.add(release = contrast::release) { ContrastHostApi.setUp(messenger, null) }
-        TimeToActHostApi.setUp(messenger, TimeToActBridge(applicationContext))
-        connections.add { TimeToActHostApi.setUp(messenger, null) }
-        AppLanguageHostApi.setUp(messenger, AppLanguageBridge(applicationContext))
-        connections.add { AppLanguageHostApi.setUp(messenger, null) }
+        system.connectDisplayAndLanguage()
         songFiles.connectTrash(trashStore)
     }
 
