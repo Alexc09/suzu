@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../../platform/song_lyrics_service.dart';
 import 'lrc_parser.dart';
@@ -86,8 +89,7 @@ class LyricsRepository {
         ]) {
           final synced = parseLrc(lrcText, source: LyricsSource.lrclib, gaps: _gaps);
           if (synced == null) continue;
-          await _cache.saveFound(track, text: lrcText, isSynced: true);
-          _savedChanges.add(null);
+          await _saveFound(track, lrcText, isSynced: true);
           return OnlineLyricsFound(synced);
         }
         final plainText = _plainText(record);
@@ -95,14 +97,13 @@ class LyricsRepository {
             ? null
             : parsePlainLyrics(plainText, source: LyricsSource.lrclib);
         if (plain != null) {
-          await _cache.saveFound(track, text: plainText!, isSynced: false);
-          _savedChanges.add(null);
+          await _saveFound(track, plainText!, isSynced: false);
           return OnlineLyricsFound(plain);
         }
-        await _cache.saveNotFound(track, isInstrumental: false);
+        await _unlessFull(() => _cache.saveNotFound(track, isInstrumental: false));
         return const OnlineLyricsNotFound();
       case LrclibNothing(:final isInstrumental):
-        await _cache.saveNotFound(track, isInstrumental: isInstrumental);
+        await _unlessFull(() => _cache.saveNotFound(track, isInstrumental: isInstrumental));
         return OnlineLyricsNotFound(isInstrumental: isInstrumental);
       case LrclibTurnedOff():
         return const OnlineLyricsTurnedOff();
@@ -110,6 +111,25 @@ class LyricsRepository {
         return const OnlineLyricsNoInternet();
       case LrclibFailed(failure: LyricsHttpFailure.unreachable, :final reason):
         return OnlineLyricsUnreachable(reason);
+    }
+  }
+
+  Future<void> _saveFound(LyricsTrack track, String text, {required bool isSynced}) async {
+    final isSaved = await _unlessFull(
+      () => _cache.saveFound(track, text: text, isSynced: isSynced),
+    );
+    if (isSaved) _savedChanges.add(null);
+  }
+
+  /// An answer that can't be saved, as on a full phone, still counts: it is only asked for again
+  /// next time. Returns whether it was saved.
+  Future<bool> _unlessFull(Future<void> Function() save) async {
+    try {
+      await save();
+      return true;
+    } on FileSystemException catch (error) {
+      debugPrint('Lyrics: the answer was not saved: $error');
+      return false;
     }
   }
 

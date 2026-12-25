@@ -161,11 +161,12 @@ class LyricsViewModel extends AsyncNotifier<LyricsViewState> {
       // come meanwhile.
       final trackNow = await _track();
       if (!ref.mounted) return;
-      final isAnswerRead =
-          result is OnlineLyricsFound ||
-          state.value is LyricsShown ||
-          trackNow.signature != track.signature;
-      onPhoneNow = isAnswerRead ? await _read(repository, trackNow) : null;
+      final isSameTags = trackNow.signature == track.signature;
+      final isAnswerRead = result is OnlineLyricsFound || state.value is LyricsShown || !isSameTags;
+      final onPhone = isAnswerRead ? await _read(repository, trackNow) : null;
+      // Found, but not saved, as on a full phone: the answer itself is shown.
+      final isOnlyAnswer = onPhone is LyricsMissing && result is OnlineLyricsFound && isSameTags;
+      onPhoneNow = isOnlyAnswer ? null : onPhone;
       _shownTrack = trackNow;
     } on Object catch (error, stack) {
       // Not a network problem (those come back as results): a broken cache folder, say.

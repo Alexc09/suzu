@@ -88,7 +88,8 @@ class EffectsStep(
         startedEngine = engine
         // The settings first: a fresh start begins with them, without a fade.
         apply(song)
-        engine.start(sampleRateHz, isFresh)
+        // A song that skips the effects ends the echo of the one before it: later it would sound into a third song.
+        engine.start(sampleRateHz, isFresh || !isPossible)
     }
 
     /** Audio thread, before each buffer: picks up new settings and a changed song. */

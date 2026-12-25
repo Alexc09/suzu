@@ -310,10 +310,15 @@ class BackupService {
     return (fileName: name, sizeBytes: zip.sizeBytes, madeAt: madeAt);
   }
 
-  /// Notes that a backup could not be saved (the "backup failed" state).
+  /// Notes that a backup could not be saved (the "backup failed" state). On a full phone the note
+  /// lasts only as long as the app runs.
   Future<void> noteBackupFailed() async {
     final settings = await _store.read();
-    await _store.save(settings.copyWith(lastFailedAt: () => _clock()));
+    try {
+      await _store.save(settings.copyWith(lastFailedAt: () => _clock()));
+    } on FileSystemException catch (error) {
+      debugPrint('Backup: the failure was not noted: $error');
+    }
   }
 
   /// A bigger file is no backup, so it is not worth reading.
