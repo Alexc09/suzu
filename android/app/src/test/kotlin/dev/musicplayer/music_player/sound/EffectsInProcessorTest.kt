@@ -178,6 +178,27 @@ class EffectsInProcessorTest {
     }
 
     @Test
+    fun `each effect alone counts as on`() {
+        val fields = EffectTargets::class.java.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }
+        val constructor = EffectTargets::class.java.declaredConstructors.single { it.parameterCount == fields.size }
+        fun targetsWith(changed: String, value: Float): EffectTargets {
+            val values = fields.map { field ->
+                field.isAccessible = true
+                if (field.name == changed) value else field.get(EffectTargets.OFF)
+            }
+            return constructor.newInstance(*values.toTypedArray()) as EffectTargets
+        }
+        // Every number in EffectTargets is an effect's amount, but for these two.
+        val aboutTheSong = setOf("beatSeconds", "level")
+        val amounts = fields.filter { it.type == Float::class.java }.map { it.name } - aboutTheSong
+        assertTrue(amounts.isNotEmpty())
+        assertFalse(EffectTargets.OFF.isAnyOn)
+        for (name in amounts) assertTrue(name, targetsWith(name, 0.5f).isAnyOn)
+        for (name in aboutTheSong) assertFalse(name, targetsWith(name, 0.9f).isAnyOn)
+        assertTrue("mono", EffectTargets(width = -1f).isAnyOn)
+    }
+
+    @Test
     fun `5_1 plays without effects`() {
         val sixChannels = ProcessorHarness.sine(440.0, 0.5, 0.1, channelCount = 6)
         val harness = ProcessorHarness(processor(hall), channelCount = 6)
