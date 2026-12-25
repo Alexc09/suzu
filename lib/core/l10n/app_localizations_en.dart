@@ -11510,22 +11510,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get songFileTryAgain => 'Try again';
 
   @override
-  String get songFileNothingTitle => 'Nothing to save yet';
-
-  @override
-  String songFileNothingSet(String title) {
-    return 'Effects, speed and pitch are all off, so the file would sound the same as “$title”.';
-  }
-
-  @override
-  String songFileNothingEffectsOff(String title) {
-    return 'Effects are switched off, so the file would sound the same as “$title”. Switch them on in EQ & FX first.';
-  }
-
-  @override
-  String get songFileOpenEffects => 'Open EQ & FX';
-
-  @override
   String songFileMegabytes(String amount) {
     return '$amount MB';
   }

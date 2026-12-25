@@ -15728,30 +15728,6 @@ abstract class AppLocalizations {
   /// **'Try again'**
   String get songFileTryAgain;
 
-  /// Sheet Save as a song file: title when no effect, speed or pitch is set.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to save yet'**
-  String get songFileNothingTitle;
-
-  /// Sheet Save as a song file: under songFileNothingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Effects, speed and pitch are all off, so the file would sound the same as “{title}”.'**
-  String songFileNothingSet(String title);
-
-  /// Sheet Save as a song file: under songFileNothingTitle when effects are chosen but switched off.
-  ///
-  /// In en, this message translates to:
-  /// **'Effects are switched off, so the file would sound the same as “{title}”. Switch them on in EQ & FX first.'**
-  String songFileNothingEffectsOff(String title);
-
-  /// Sheet Save as a song file: button under songFileNothingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Open EQ & FX'**
-  String get songFileOpenEffects;
-
   /// A file size below 10 MB, with one decimal: “3.1 MB”.
   ///
   /// In en, this message translates to:
