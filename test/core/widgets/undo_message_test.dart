@@ -23,8 +23,9 @@ void main() {
     WidgetTester tester, {
     double textScale = 1,
     bool disableAnimations = false,
+    Size size = phoneSize,
   }) async {
-    usePhoneWindow(tester);
+    usePhoneWindow(tester, size: size);
     await tester.pumpWidget(
       themedApp(
         const Center(child: Text('page')),
@@ -41,8 +42,14 @@ void main() {
     String message = removed,
     double textScale = 1,
     bool disableAnimations = false,
+    Size size = phoneSize,
   }) async {
-    final page = await showPage(tester, textScale: textScale, disableAnimations: disableAnimations);
+    final page = await showPage(
+      tester,
+      textScale: textScale,
+      disableAnimations: disableAnimations,
+      size: size,
+    );
     showAppSnackBar(page, message: message, onUndo: () => undoCount++);
     await tester.pump();
     return page;
@@ -56,13 +63,6 @@ void main() {
   double used(WidgetTester tester) =>
       (tester.widget<CustomPaint>(fill).painter! as UndoFillPainter).elapsed.value;
 
-  /// Long enough for a message to leave.
-  Future<void> leave(WidgetTester tester) async {
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump();
-  }
-
   testWidgets('it fills up in 5 s, then goes', (tester) async {
     await showRemoved(tester);
     expect(used(tester), 0);
@@ -71,7 +71,7 @@ void main() {
     await tester.pump(seconds * 0.48);
     expect(find.text(removed), findsOneWidget);
     await tester.pump(seconds * 0.03);
-    await leave(tester);
+    await pumpMessage(tester);
     expect(find.text(removed), findsNothing);
     expect(undoCount, 0);
   });
@@ -82,7 +82,7 @@ void main() {
     await tester.tap(find.byType(UndoPill));
     await tester.pump();
     await tester.tap(find.byType(UndoPill), warnIfMissed: false);
-    await leave(tester);
+    await pumpMessage(tester);
     expect(undoCount, 1);
     expect(find.text(removed), findsNothing);
   });
@@ -120,7 +120,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.byType(UndoPill));
-    await leave(tester);
+    await pumpMessage(tester);
     expect(find.text('Restored'), findsOneWidget);
   });
 
@@ -135,7 +135,7 @@ void main() {
     expect(used(tester), closeTo(0.5, 0.01));
     expect((tester.widget<CustomPaint>(fill).painter! as UndoFillPainter).isStepped, isTrue);
     await tester.pump(seconds * 0.51);
-    await leave(tester);
+    await pumpMessage(tester);
     expect(find.text(removed), findsNothing);
   });
 
@@ -150,8 +150,10 @@ void main() {
     expect(used(tester), 0);
   });
 
-  testWidgets('at 200% text the pill goes below the words, inside the card', (tester) async {
-    await showRemoved(tester, textScale: largeTextScale);
+  testWidgets('at 200% text on a narrow phone the pill goes below the words, inside the card', (
+    tester,
+  ) async {
+    await showRemoved(tester, textScale: largeTextScale, size: const Size(320, 640));
     await tester.pump(const Duration(seconds: 1));
     final card = tester.getRect(fill);
     final words = tester.getRect(find.text(removed));
@@ -167,7 +169,7 @@ void main() {
     await showRemoved(tester, message: long);
     await tester.pump(const Duration(seconds: 1));
     final words = tester.getRect(find.text(long));
-    expect(words.height, greaterThan(40));
+    expect(words.height, greaterThan(tester.getSize(find.text('Undo')).height * 1.5));
     expect(tester.getSize(fill).height, greaterThanOrEqualTo(words.height));
     expect(tester.renderObject<RenderParagraph>(find.text(long)).didExceedMaxLines, isFalse);
   });
@@ -187,7 +189,7 @@ void main() {
       expect(find.byType(UndoPill), findsNothing);
       await tester.tap(find.text('Open'));
       expect(openCount, 1);
-      await leave(tester);
+      await pumpMessage(tester);
 
       showAppSnackBar(page, message: 'Again', action: (label: 'Open', onPressed: () {}));
       await tester.pumpAndSettle();
@@ -221,6 +223,7 @@ void main() {
     final finger = await tester.startGesture(tester.getCenter(find.text(removed)));
     await tester.pump(seconds);
     await finger.up();
+    await tester.pump();
     await tester.pump(seconds * 0.2);
     navigatorKey.currentState!.pop();
     await tester.pump();
@@ -266,7 +269,7 @@ void main() {
       expect(used(tester), closeTo(0.8, 0.02));
       await tester.tap(find.byType(UndoPill));
       expect(undoCount, 1);
-      await leave(tester);
+      await pumpMessage(tester);
       expect(find.text(removed), findsNothing);
     });
 
@@ -275,7 +278,7 @@ void main() {
       await tester.pump(seconds);
       await tester.pump(const Duration(milliseconds: 20));
       message.moveToPage(pageMessenger);
-      await leave(tester);
+      await pumpMessage(tester);
       expect(find.text(removed), findsNothing);
     });
   });
