@@ -247,7 +247,7 @@ class PlaybackSessionCallbackTest {
 
     private fun rememberSong(songId: Long, mediaStoreId: Long) = knownSongs.remember(songId, mediaStoreId)
 
-    private fun newCallback(isCarDevice: Boolean = false): PlaybackSessionCallback {
+    private fun newCallback(isRealCarApp: (String) -> Boolean = { true }): PlaybackSessionCallback {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val guard = BluetoothResumeGuard(
             context.getSystemService(AudioManager::class.java),
@@ -257,7 +257,7 @@ class PlaybackSessionCallbackTest {
             onAutoPlay = {},
         )
         val store = CarTestKit.store(knownSongs).also { it.save(CarTestKit.snapshotJson) }
-        return PlaybackSessionCallback(guard, knownSongs::mediaStoreIdOf, CarTestKit.session(store), openedFileUriOf = openedFiles::get, hiddenTitleOf = { songId -> HIDDEN_TITLE.takeIf { songId in hiddenSongIds } }, isCarDevice = isCarDevice) {
+        return PlaybackSessionCallback(guard, knownSongs::mediaStoreIdOf, CarTestKit.session(store), openedFileUriOf = openedFiles::get, hiddenTitleOf = { songId -> HIDDEN_TITLE.takeIf { songId in hiddenSongIds } }, isRealCarApp = isRealCarApp) {
             carGrants += it
         }
     }
@@ -292,15 +292,14 @@ class PlaybackSessionCallbackTest {
     }
 
     @Test
-    fun onAPhoneAnAppNamedLikeACarsMediaCentreGetsPlaybackButtonsOnly() {
-        for (name in listOf("com.android.car.media", "com.android.car.carlauncher")) {
-            val onPhone = callback.onConnectAsync(session, carController(name)).get()
-            assertFalse(name, onPhone.availableSessionCommands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_CHILDREN))
-            assertFalse(name, onPhone.availablePlayerCommands.contains(Player.COMMAND_SET_MEDIA_ITEM))
+    fun anAppThatOnlyHasTheNameOfACarsAppGetsPlaybackButtonsOnly() {
+        val strict = newCallback(isRealCarApp = { false })
+        for (name in listOf("com.google.android.projection.gearhead", "com.android.car.media", "com.android.car.carlauncher")) {
+            val result = strict.onConnectAsync(session, carController(name)).get()
+            assertFalse(name, result.availableSessionCommands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_CHILDREN))
+            assertFalse(name, result.availablePlayerCommands.contains(Player.COMMAND_SET_MEDIA_ITEM))
             assertEquals(name, emptyList<String>(), carGrants)
         }
-        val inCar = newCallback(isCarDevice = true).onConnectAsync(session, carController("com.android.car.media")).get()
-        assertTrue(inCar.availableSessionCommands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_CHILDREN))
     }
 
     @Test

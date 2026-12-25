@@ -3,7 +3,6 @@ package dev.musicplayer.music_player.playback
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -29,6 +28,7 @@ import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.extras.QueueReplacements
 import dev.musicplayer.music_player.language.AppLanguage
 import dev.musicplayer.music_player.openfile.OpenedFiles
+import dev.musicplayer.music_player.car.CarApps
 import dev.musicplayer.music_player.car.CarArtwork
 import dev.musicplayer.music_player.car.CarLibrarySession
 import dev.musicplayer.music_player.car.CarLibraryStore
@@ -199,7 +199,7 @@ class PlaybackService : MediaLibraryService() {
             onCarQueue = { openedFiles.onQueueStarts(emptyList(), openedFileId = null) },
             resumeQueue = queueStarter.resumeQueue,
             onSkipWithoutQueue = { skip -> savedQueueStarter?.goOnWithSavedQueue(skip) },
-            isCarDevice = packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE),
+            isRealCarApp = CarApps(packageManager)::isReal,
             onCarConnected = { packageName -> CarArtwork.grantTo(this, packageName) },
         )
         val cardOfEndedApp = mediaCard.takeOverShownCard()

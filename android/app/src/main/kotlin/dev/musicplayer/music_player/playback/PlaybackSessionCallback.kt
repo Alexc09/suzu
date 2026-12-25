@@ -27,6 +27,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
+import dev.musicplayer.music_player.car.CarApps
 import dev.musicplayer.music_player.car.CarLibrarySession
 import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.SessionButtons
@@ -63,8 +64,8 @@ class PlaybackSessionCallback(
     },
     /** Next or Previous without a queue: the saved queue comes back first. */
     private val onSkipWithoutQueue: (QueueSkip) -> Unit = {},
-    /** This device is a car (Android Automotive), not a phone. */
-    private val isCarDevice: Boolean = false,
+    /** Whether the app with this name of a car's app really is one ([CarApps]). */
+    private val isRealCarApp: (packageName: String) -> Boolean,
     /** Lets a car's own app read the cover URIs of the browse rows. */
     private val onCarConnected: (packageName: String) -> Unit,
 ) : MediaLibrarySession.Callback {
@@ -311,12 +312,13 @@ class PlaybackSessionCallback(
         controller.isTrusted || isCar(session, controller)
 
     /**
-     * Android Auto's phone app, or the media centre of a car running Android Automotive. Media3 knows them by their
-     * package names only. No phone has the media centre, so there any app could have taken its name.
+     * Android Auto's phone app, or the media centre of a car running Android Automotive. Media3 checks that the name
+     * is the caller's own, but not whose app it is.
      */
     @OptIn(UnstableApi::class) // isAutoCompanionController, isAutomotiveController
     private fun isCar(session: MediaSession, controller: MediaSession.ControllerInfo) =
-        session.isAutoCompanionController(controller) || isCarDevice && session.isAutomotiveController(controller)
+        (session.isAutoCompanionController(controller) || session.isAutomotiveController(controller)) &&
+            isRealCarApp(controller.packageName)
 
     private fun logDropped(droppedCount: Int, controller: MediaSession.ControllerInfo) {
         if (droppedCount > 0) {

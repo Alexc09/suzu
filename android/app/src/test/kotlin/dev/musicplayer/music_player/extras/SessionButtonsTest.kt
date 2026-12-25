@@ -173,7 +173,7 @@ class SessionButtonsTest {
         )
         val knownSongs = KnownSongs()
         val store = CarTestKit.store(knownSongs).also { it.save(CarTestKit.snapshotJson) }
-        return PlaybackSessionCallback(guard, knownSongs::mediaStoreIdOf, CarTestKit.session(store), extras = extras, onCarConnected = {})
+        return PlaybackSessionCallback(guard, knownSongs::mediaStoreIdOf, CarTestKit.session(store), extras = extras, isRealCarApp = { true }, onCarConnected = {})
     }
 
     private fun controller(isTrusted: Boolean): MediaSession.ControllerInfo =
