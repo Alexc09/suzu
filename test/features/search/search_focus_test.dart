@@ -92,6 +92,23 @@ void main() {
     expect(fieldHasFocus(tester), isTrue);
   });
 
+  testWidgets('× after the keyboard was closed clears the words and types again', (tester) async {
+    await showSearchTab(tester);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.enterText(find.byType(TextField), 'glass');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await settle(tester);
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await settle(tester);
+    expect(fieldHasFocus(tester), isFalse);
+
+    await tester.tap(find.byTooltip('Clear search'));
+    await settle(tester);
+    expect(find.text('glass'), findsNothing);
+    expect(fieldHasFocus(tester), isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
   testWidgets('Back from a page opened from the results does not focus the field again', (
     tester,
   ) async {

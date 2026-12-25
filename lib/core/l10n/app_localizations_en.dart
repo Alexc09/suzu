@@ -1848,6 +1848,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutSourceOpenCode => 'Open the code';
 
   @override
+  String aboutSourceNotOpened(String address) {
+    return 'No app could open $address';
+  }
+
+  @override
   String aboutWhatsNewHeader(String version) {
     return 'What’s new in $version';
   }
@@ -8171,6 +8176,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupHoldsProgressions => 'Your chord progressions';
 
   @override
+  String backupProgressionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count progressions',
+      one: '1 progression',
+      zero: 'None',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get backupMusicNotCopied => 'Your music files are not copied. They stay where they are.';
 
   @override
@@ -9466,8 +9483,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'The songs go to the phone’s trash and stay there for 30 days.',
-      one: 'The song goes to the phone’s trash and stays there for 30 days.',
+      other: 'They go to the phone’s trash. You can undo it.',
+      one: 'It goes to the phone’s trash. You can undo it.',
     );
     return '$_temp0';
   }
@@ -11499,22 +11516,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get songFileTryAgain => 'Try again';
-
-  @override
-  String get songFileNothingTitle => 'Nothing to save yet';
-
-  @override
-  String songFileNothingSet(String title) {
-    return 'Effects, speed and pitch are all off, so the file would sound the same as “$title”.';
-  }
-
-  @override
-  String songFileNothingEffectsOff(String title) {
-    return 'Effects are switched off, so the file would sound the same as “$title”. Switch them on in EQ & FX first.';
-  }
-
-  @override
-  String get songFileOpenEffects => 'Open EQ & FX';
 
   @override
   String songFileMegabytes(String amount) {

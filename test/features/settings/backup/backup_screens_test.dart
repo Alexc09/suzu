@@ -453,6 +453,7 @@ void main() {
       phone.clock.time = DateTime(2026, 12, 6, 10);
       ScaffoldMessenger.of(tester.element(find.byType(BackupPage))).clearSnackBars();
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Back up now'), 200);
       await tester.ensureVisible(find.text('Back up now'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Back up now'));
@@ -1073,7 +1074,7 @@ void main() {
       expect(row('None'), findsOneWidget);
     });
 
-    testWidgets('own chord progressions: counted where there are any, and named in the warning', (
+    testWidgets('own chord progressions: counted, None without any, and named in the warning', (
       tester,
     ) async {
       OwnProgression own(int number) => OwnProgression(
@@ -1085,7 +1086,8 @@ void main() {
       phone.store.saved = {..._Phone.withFolder};
       for (final (name, count) in [
         ('backup-2026-12-05-0300.zip', 2),
-        ('backup-2026-12-05-0200.zip', 0),
+        ('backup-2026-12-05-0200.zip', 1),
+        ('backup-2026-12-05-0100.zip', 0),
       ]) {
         final document = BackupDocument(
           createdAt: DateTime.utc(2026, 12, 5),
@@ -1096,11 +1098,8 @@ void main() {
       }
       Finder label(Type inside) =>
           find.descendant(of: find.byType(inside), matching: find.text('Your chord progressions'));
-      Finder count(String value) => find.descendant(
-        of: find.ancestor(
-          of: find.text('Your chord progressions'),
-          matching: find.byType(BackupCountRow),
-        ),
+      Finder count(Type inside, String value) => find.descendant(
+        of: find.ancestor(of: label(inside), matching: find.byType(BackupCountRow)),
         matching: find.text(value),
       );
       Future<void> open(String when) async {
@@ -1119,23 +1118,53 @@ void main() {
       }
 
       await show(tester, const BackupPage());
-      expect(label(BackupPage), findsNothing);
-      await open('Yesterday, 2:00 AM');
-      expect(label(RestoreConfirmSheet), findsNothing);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
+      expect(label(BackupPage), findsOneWidget);
+      expect(count(BackupPage, 'None'), findsOneWidget);
+      for (final (made, value) in [
+        ('Yesterday, 1:00 AM', 'None'),
+        ('Yesterday, 2:00 AM', '1 progression'),
+      ]) {
+        await open(made);
+        expect(label(RestoreConfirmSheet), findsOneWidget);
+        expect(count(RestoreConfirmSheet, value), findsOneWidget);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+      }
       await open('Yesterday, 3:00 AM');
       expect(label(RestoreConfirmSheet), findsOneWidget);
-      expect(count('2'), findsOneWidget);
+      expect(count(RestoreConfirmSheet, '2 progressions'), findsOneWidget);
       await tester.ensureVisible(find.text('Restore'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Restore'));
       await tester.pumpAndSettle();
-      expect(label(RestoreDoneSheet), findsOneWidget);
+      expect(count(RestoreDoneSheet, '2 progressions'), findsOneWidget);
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(label(BackupPage), findsOneWidget);
-      expect(count('2'), findsOneWidget);
+      expect(count(BackupPage, '2 progressions'), findsOneWidget);
+    });
+
+    testWidgets('a backup from before own chord progressions has no row for them: the ones on the '
+        'phone stay', (tester) async {
+      phone.store.saved = {..._Phone.withFolder};
+      phone.folder.addFile(
+        _folderUri,
+        'backup-2026-12-05-0300.zip',
+        encodeBackupZip(BackupDocument(createdAt: DateTime.utc(2026, 12, 5), settings: const {})),
+      );
+      await show(tester, const BackupPage());
+      await tester.scrollUntilVisible(find.text('Yesterday, 3:00 AM'), 200);
+      await tester.ensureVisible(find.text('Yesterday, 3:00 AM'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yesterday, 3:00 AM'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(RestoreConfirmSheet),
+          matching: find.text('Your chord progressions'),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('a backup without AI results shows no Song analysis row', (tester) async {

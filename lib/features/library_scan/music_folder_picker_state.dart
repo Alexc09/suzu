@@ -54,6 +54,8 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
   /// Those of Music and Download that the user removed from the places.
   final List<String> removedDefaults;
 
+  bool get isMusicOff => removedDefaults.contains(defaultMusicPlaces.first);
+
   /// The folders in [place], itself included (the folder list holds only places' folders).
   List<MusicFolder> foldersInPlace(String place) => [
     for (final folder in folders)

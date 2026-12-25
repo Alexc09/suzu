@@ -141,7 +141,7 @@ void main() {
       ),
     );
 
-    testWidgets('has no "Open the code" while there is no public link', (tester) async {
+    testWidgets('has no "Open the code" when the app gives no way to open it', (tester) async {
       usePhoneWindow(tester);
       await tester.pumpWidget(host());
       await tester.tap(find.text('Open'));
@@ -154,7 +154,7 @@ void main() {
       expect(find.text('Free and open source'), findsNothing);
     });
 
-    testWidgets('"Open the code" opens the link once there is one', (tester) async {
+    testWidgets('"Open the code" closes the sheet and opens it', (tester) async {
       usePhoneWindow(tester);
       var opened = 0;
       await tester.pumpWidget(host(openCode: () => opened++));

@@ -38,6 +38,7 @@ import 'wiring/lyrics_wiring.dart';
 import 'wiring/opened_files.dart';
 import 'wiring/player_wiring.dart';
 import 'wiring/scan_again.dart';
+import 'wiring/source_code_link.dart';
 
 /// What `main` loads before `runApp`: the settings file, the saved settings, tuning.json, the
 /// known chord progressions, the app version and the not-music folder hints.
@@ -158,6 +159,7 @@ List<Override> appOverrides(StartupValues startup) => [
     ({required bool showLevelling}) => SoundPage(showLevelling: showLevelling),
   ),
   settingsOpenEffectsProvider.overrideWithValue(showEffectsSheet),
+  sourceCodeLinkOverride,
   ...playerOverrides(),
   ...featureActionOverrides(),
   ...analysisOverrides(),

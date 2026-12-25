@@ -102,7 +102,7 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
               ratings: document.ratings?.length ?? 0,
               tagFixes: document.tagFixCount,
               ownSounds: document.ownSoundCount,
-              ownProgressions: document.ownProgressions?.length ?? 0,
+              ownProgressions: document.ownProgressions?.length,
               analysis: switch (document.analysis) {
                 null => null,
                 final analysis => (
@@ -333,7 +333,7 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
             ratings: widget.outcome.shown.ratings,
             tagFixes: widget.outcome.shown.tagFixes,
             ownSounds: restored.ownSoundCount,
-            ownProgressions: restored.ownProgressions?.length ?? 0,
+            ownProgressions: restored.ownProgressions?.length,
             analysis: _analysisThatCameBack(l10n),
             chords: _chordsThatCameBack(l10n),
             hasSettings: restored.settings != null,

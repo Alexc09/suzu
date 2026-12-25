@@ -2792,6 +2792,12 @@ abstract class AppLocalizations {
   /// **'Open the code'**
   String get aboutSourceOpenCode;
 
+  /// Message after Open the code when the phone has no browser.
+  ///
+  /// In en, this message translates to:
+  /// **'No app could open {address}'**
+  String aboutSourceNotOpened(String address);
+
   /// No description provided for @aboutWhatsNewHeader.
   ///
   /// In en, this message translates to:
@@ -11450,11 +11456,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{None} =1{1 sound} other{{count} sounds}}'**
   String backupSoundsCount(int count);
 
-  /// Count row after Your sounds: the chord progressions the user made. Only shown when there are any; the value is their number.
+  /// Count row after Your sounds: the chord progressions the user made. The value is backupProgressionsCount.
   ///
   /// In en, this message translates to:
   /// **'Your chord progressions'**
   String get backupHoldsProgressions;
+
+  /// Value of the Your chord progressions row.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None} =1{1 progression} other{{count} progressions}}'**
+  String backupProgressionsCount(int count);
 
   /// Note under the counts.
   ///
@@ -13166,10 +13178,10 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Delete this song?} other{Delete {count} songs?}}'**
   String deleteConfirmTitleMany(int count);
 
-  /// Text of Suzu's own question before a delete.
+  /// Text of Suzu's own question before a delete. The question only comes on Android 12 or newer (Media management is on), so there is always a trash, and the Undo card follows.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{The song goes to the phone’s trash and stays there for 30 days.} other{The songs go to the phone’s trash and stay there for 30 days.}}'**
+  /// **'{count, plural, =1{It goes to the phone’s trash. You can undo it.} other{They go to the phone’s trash. You can undo it.}}'**
   String deleteConfirmBody(int count);
 
   /// Closes the question; nothing is deleted. The other button is selectionDelete.
@@ -15715,30 +15727,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get songFileTryAgain;
-
-  /// Sheet Save as a song file: title when no effect, speed or pitch is set.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to save yet'**
-  String get songFileNothingTitle;
-
-  /// Sheet Save as a song file: under songFileNothingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Effects, speed and pitch are all off, so the file would sound the same as “{title}”.'**
-  String songFileNothingSet(String title);
-
-  /// Sheet Save as a song file: under songFileNothingTitle when effects are chosen but switched off.
-  ///
-  /// In en, this message translates to:
-  /// **'Effects are switched off, so the file would sound the same as “{title}”. Switch them on in EQ & FX first.'**
-  String songFileNothingEffectsOff(String title);
-
-  /// Sheet Save as a song file: button under songFileNothingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Open EQ & FX'**
-  String get songFileOpenEffects;
 
   /// A file size below 10 MB, with one decimal: “3.1 MB”.
   ///

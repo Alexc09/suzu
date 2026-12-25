@@ -14,8 +14,7 @@ import 'settings_parts.dart';
 Future<void> showOpenSourceSheet(BuildContext context) =>
     showAppBottomSheet<void>(context: context, builder: (_) => const OpenSourceSheet());
 
-/// The licence in two facts, Close and "Open the code". "Open the code" shows only once a public
-/// repository link exists ([openSourceCodeProvider]).
+/// The licence in two facts, Close and "Open the code" ([openSourceCodeProvider]).
 class OpenSourceSheet extends ConsumerWidget {
   const OpenSourceSheet({super.key});
 

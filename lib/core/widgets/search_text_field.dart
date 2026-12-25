@@ -12,8 +12,9 @@ const double _fieldLineHeight = 20;
 const double _fieldClearIconSize = 20;
 
 /// The 56 high pill search field (spec §2 "Search field") with a clear × once text is
-/// typed: Search's own, and the ones in a filter button's list and in Pick labels.
-class SearchTextField extends StatelessWidget {
+/// typed: Search's own, and the ones in a filter button's list, in Pick labels and in the tag
+/// pickers. The × also puts the cursor back and opens the keyboard, ready for other words.
+class SearchTextField extends StatefulWidget {
   const SearchTextField({
     super.key,
     required this.controller,
@@ -35,9 +36,31 @@ class SearchTextField extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback? onSubmitted;
 
+  @override
+  State<SearchTextField> createState() => _SearchTextFieldState();
+}
+
+class _SearchTextFieldState extends State<SearchTextField> {
+  /// For a page that gives no focus node of its own.
+  final FocusNode _ownFocus = FocusNode();
+
+  FocusNode get _focus => widget.focusNode ?? _ownFocus;
+
+  @override
+  void dispose() {
+    _ownFocus.dispose();
+    super.dispose();
+  }
+
   void _clear() {
-    controller.clear();
-    onChanged('');
+    widget.controller.clear();
+    widget.onChanged('');
+    if (_focus.hasFocus) {
+      // Back closes the keyboard but leaves the focus, and asking for it again would not open it.
+      _focus.context!.findAncestorStateOfType<EditableTextState>()!.requestKeyboard();
+    } else {
+      _focus.requestFocus();
+    }
   }
 
   @override
@@ -49,17 +72,17 @@ class SearchTextField extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
       child: Semantics(
-        label: label,
+        label: widget.label,
         child: TextField(
-          controller: controller,
-          focusNode: focusNode,
-          canRequestFocus: canFocus,
-          onChanged: onChanged,
-          onSubmitted: (_) => onSubmitted?.call(),
+          controller: widget.controller,
+          focusNode: _focus,
+          canRequestFocus: widget.canFocus,
+          onChanged: widget.onChanged,
+          onSubmitted: (_) => widget.onSubmitted?.call(),
           textInputAction: TextInputAction.search,
           style: textStyle,
           decoration: InputDecoration(
-            hintText: hint,
+            hintText: widget.hint,
             hintStyle: textStyle.copyWith(color: colors.onSurfaceVariant),
             filled: true,
             fillColor: colors.surfaceContainerHigh,
@@ -73,7 +96,7 @@ class SearchTextField extends StatelessWidget {
             prefixIconConstraints: const BoxConstraints(),
             suffixIconConstraints: const BoxConstraints(),
             suffixIcon: ValueListenableBuilder<TextEditingValue>(
-              valueListenable: controller,
+              valueListenable: widget.controller,
               builder: (context, value, _) => value.text.isEmpty
                   ? const SizedBox.shrink()
                   : Padding(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/song_file/song_file_menu.dart';
+import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
@@ -246,6 +247,18 @@ void main() {
     await settle(tester);
     expect(find.text('Music stops after this song'), findsOneWidget);
     expect(player.state.isPlaying, isTrue);
+
+    // Opened again, the sheet says when the music stops: it does not fade out here.
+    await openMenuItem(tester, 'Sleep timer · on');
+    final sheet = find.byType(BottomSheetFrame);
+    expect(
+      find.descendant(of: sheet, matching: find.text('Music stops after this song')),
+      findsOneWidget,
+    );
+    expect(find.text('Music fades out and stops.'), findsNothing);
+    await tester.tap(find.descendant(of: sheet, matching: find.text('End of this song')));
+    await settle(tester);
+
     await player.skipToNext();
     await settle(tester);
     expect(player.state.isPlaying, isFalse);

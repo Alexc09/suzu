@@ -76,6 +76,5 @@ final automaticBackupScheduleProvider = Provider<Future<void> Function({required
 final settingsRestoredProvider = Provider<void Function()>((ref) => () {});
 
 /// Opens the app's public code in the browser (the "Open the code" button of the open-source
-/// sheet). Null hides the button: there is no public repository link yet, and the design says
-/// the link comes when the code is published. lib/app fills it in then.
+/// sheet), or says that no browser could. Null hides the button. lib/app fills it in.
 final openSourceCodeProvider = Provider<VoidCallback?>((ref) => null);
