@@ -89,6 +89,11 @@ class Id3NestingTest {
     }
 
     @Test
+    fun `nor behind more tag names than are looked at`() {
+        assertUnsafe("many", join(List(100_000) { "ID3".toByteArray() }) + tag(4, nested(4)) + sound)
+    }
+
+    @Test
     fun `the place that the song is read from stays`() {
         val file = temp.newFile().apply { writeBytes(sound) }
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { song ->

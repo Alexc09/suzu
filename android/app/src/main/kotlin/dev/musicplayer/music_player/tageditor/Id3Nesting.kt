@@ -13,8 +13,9 @@ import java.nio.channels.FileChannel
 object Id3Nesting {
     fun isSafe(file: FileChannel): Boolean {
         val places = Id3Places.of(file)
-        if (places.chapters.isEmpty()) return true
+        // First: the search ended there, so what follows is not known.
         if (places.areTooMany) return false
+        if (places.chapters.isEmpty()) return true
         val walk = Id3Walk(file, places)
         return try {
             places.tags.distinct().forEach(walk::lookInto)
