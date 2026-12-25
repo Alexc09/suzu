@@ -392,7 +392,7 @@ SmartRule? smartRuleFromJson(Object? json) {
     final choices = field.choices;
     final values = <String>[
       if (raw is List)
-        for (final value in raw)
+        for (final value in raw.take(maxSmartRuleValues))
           if (value is String && value.isNotEmpty && (choices == null || choices.contains(value)))
             value,
     ];
@@ -418,6 +418,9 @@ List<Map<String, Object?>> smartRulesToJson(Iterable<SmartRule> rules) => [
 /// Most rules read for one playlist. Each is tried on every song, and a backup from somebody else could hold
 /// hundreds of thousands.
 const int maxSmartRules = 1000;
+
+/// Most values read for one rule, such as artists.
+const int maxSmartRuleValues = 10000;
 
 /// Reads a JSON list of rules, dropping the ones this app can't use. Old Sound rules become Mood
 /// and Style rules with the same meaning.

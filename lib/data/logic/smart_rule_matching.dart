@@ -120,9 +120,6 @@ class SmartRuleMatcher {
                 if (styleFamilyName(v) != null) v,
             ]
           : const [],
-      _folders = rule.field == SmartField.folder
-          ? [for (final v in rule.values) _folderPrefix(v)]
-          : const [],
       _ratings = rule.field == SmartField.rating
           ? [for (final v in rule.values) ?SmartRating.values.asNameMap()[v]]
           : const [],
@@ -132,9 +129,19 @@ class SmartRuleMatcher {
             (id) => library.progressions.ownIds.contains(id) && !library.progressions.isCounted(id),
           );
 
+  /// The values as [_hasAnyValue] looks for them.
+  ///
   /// "Sad and Relaxed, all of these" asks for Sad: a song that is both shows only Sad ([aiMoods]).
   static Set<String> _wantedOf(SmartRule rule) {
-    final wanted = rule.values.toSet();
+    final wanted = {
+      for (final value in rule.values)
+        switch (rule.field) {
+          SmartField.artist => smartArtistValue(value),
+          SmartField.album => value.trim(),
+          SmartField.folder => _folderPrefix(value),
+          _ => value,
+        },
+    };
     if (rule.field == SmartField.mood && rule.matchesAll && wanted.contains(SongMood.sad.name)) {
       wanted.remove(SongMood.relaxed.name);
     }
@@ -146,7 +153,6 @@ class SmartRuleMatcher {
   final Set<String> _wanted;
   final Set<String> _wantedStyles;
   final List<String> _wantedFamilies;
-  final List<String> _folders;
   final List<SmartRating> _ratings;
 
   /// The user has just made one of the wanted progressions: the older names of a waiting song can't say
@@ -192,13 +198,11 @@ class SmartRuleMatcher {
       case SmartField.language:
         return _wanted.contains(facts!.languageCode);
       case SmartField.artist:
-        final artist = smartArtistValue(song.artist);
-        return rule.values.any((v) => smartArtistValue(v) == artist);
+        return _wanted.contains(smartArtistValue(song.artist));
       case SmartField.album:
-        return rule.values.any((v) => v.trim() == song.album.trim());
+        return _wanted.contains(song.album.trim());
       case SmartField.folder:
-        final folder = _folderPrefix(song.relativePath);
-        return _folders.any(folder.startsWith);
+        return _withParents(_folderPrefix(song.relativePath)).any(_wanted.contains);
       case SmartField.progression:
         return library.progressions.namesBySongId[song.id]!.any(_wanted.contains);
       case SmartField.liked:
@@ -248,6 +252,13 @@ int? _lengthSecondsOf(LibrarySong song) =>
 /// A folder with exactly one "/" at the end, so "Music/K-Pop" does not take in
 /// "Music/K-Pop Extra/".
 String _folderPrefix(String folder) => folder.endsWith('/') ? folder : '$folder/';
+
+/// "Music/", "Music/K-Pop/" and "Music/K-Pop/Live/" for the last of them.
+Iterable<String> _withParents(String folder) sync* {
+  for (var end = folder.indexOf('/'); end >= 0; end = folder.indexOf('/', end + 1)) {
+    yield folder.substring(0, end + 1);
+  }
+}
 
 /// Whether [song] passes one [rule] (the per-field matching, for reuse).
 bool smartRuleMatches(SmartRule rule, LibrarySong song, SmartLibrary library) =>

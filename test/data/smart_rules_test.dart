@@ -659,6 +659,9 @@ void main() {
     test('a made-up list of endless rules is cut off', () {
       final endless = List.filled(100000, {'field': 'bpm', 'op': 'below', 'number': 90});
       expect(smartRulesFromJson(endless), hasLength(maxSmartRules));
+      final artists = List.generate(50000, (i) => 'Artist $i');
+      final rule = smartRuleFromJson({'field': 'artist', 'op': 'is', 'values': artists});
+      expect(rule!.values, hasLength(maxSmartRuleValues));
     });
 
     test('"All of these" is stored only where it says something', () {
