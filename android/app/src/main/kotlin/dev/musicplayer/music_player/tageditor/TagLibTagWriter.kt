@@ -13,10 +13,12 @@ import java.io.File
  * name, so work copies keep the song's own extension. Pictures go through TagLib's PICTURE
  * property, which covers MP3 (APIC), M4A (`covr`), FLAC and Ogg/Opus (PICTURE blocks), except
  * removing every cover from an MP4, which [Mp4CoverRemover] does. [Id3Comments] saves the texts of an MP3.
+ * A file that could end the app inside TagLib counts as unreadable ([Mp4Nesting]).
  */
 class TagLibTagWriter : TagWriter {
     override fun read(file: File): FileTagSnapshot? =
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+            if (!Mp4Nesting.isSafe(pfd)) return null
             val metadata: Metadata = TagLib.getMetadata(pfd.dup().detachFd(), true) ?: return null
             val audio = TagLib.getAudioProperties(pfd.dup().detachFd(), AudioPropertiesReadStyle.Fast)
                 ?: return null
@@ -29,6 +31,7 @@ class TagLibTagWriter : TagWriter {
 
     override fun write(file: File, properties: Map<String, List<String>>, pictures: List<CoverPicture>?): Boolean =
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_WRITE).use { pfd ->
+            if (!Mp4Nesting.isSafe(pfd)) return false
             val isSaved = if (TagFileRules.isMp3(file.name)) {
                 Id3Comments.save(properties, write = { saveTexts(pfd, it) }, readComments = { readComments(pfd) })
             } else {
@@ -51,6 +54,7 @@ class TagLibTagWriter : TagWriter {
 
     /** The editable tags and the number of pictures of a song read in place (no copy). */
     fun readEditable(pfd: ParcelFileDescriptor): EditableTags? {
+        if (!Mp4Nesting.isSafe(pfd)) return null
         val metadata: Metadata = TagLib.getMetadata(pfd.dup().detachFd(), true) ?: return null
         return EditableTags(
             TagFileRules.editableOnly(metadata.propertyMap.mapValues { it.value.toList() }),
@@ -63,6 +67,7 @@ class TagLibTagWriter : TagWriter {
      * read. No pictures may also mean that TagLib can't read the file, so then the tags are tried.
      */
     fun readPictures(pfd: ParcelFileDescriptor): List<CoverPicture>? {
+        if (!Mp4Nesting.isSafe(pfd)) return null
         val pictures = TagLib.getPictures(pfd.dup().detachFd()).map(::coverOf)
         if (pictures.isEmpty() && TagLib.getMetadata(pfd.dup().detachFd(), false) == null) return null
         return pictures

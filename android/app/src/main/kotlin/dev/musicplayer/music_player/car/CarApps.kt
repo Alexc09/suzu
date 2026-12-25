@@ -13,7 +13,14 @@ import java.security.MessageDigest
  */
 class CarApps(private val packages: PackageManager) {
 
-    fun isReal(packageName: String): Boolean = when {
+    /**
+     * Whether the app that calls with [uid] is the car's app [packageName]. [isNameVerified]: Media3 has checked that
+     * the name is the caller's own; up to Android 12 it can't for a call through Android's own media session.
+     */
+    fun isReal(packageName: String, uid: Int, isNameVerified: Boolean): Boolean =
+        (isNameVerified || packageName in packages.getPackagesForUid(uid).orEmpty()) && isMadeForCars(packageName)
+
+    private fun isMadeForCars(packageName: String): Boolean = when {
         packageName == ANDROID_AUTO -> isPartOfAndroid(packageName) || isSignedByAndroidAuto(packageName)
         // The media centre of a car that runs Android. No phone has it.
         else -> packages.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)

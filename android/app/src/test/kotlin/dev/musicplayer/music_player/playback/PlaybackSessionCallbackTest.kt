@@ -247,7 +247,7 @@ class PlaybackSessionCallbackTest {
 
     private fun rememberSong(songId: Long, mediaStoreId: Long) = knownSongs.remember(songId, mediaStoreId)
 
-    private fun newCallback(isRealCarApp: (String) -> Boolean = { true }): PlaybackSessionCallback {
+    private fun newCallback(isRealCarApp: (String, Int, Boolean) -> Boolean = { _, _, _ -> true }): PlaybackSessionCallback {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val guard = BluetoothResumeGuard(
             context.getSystemService(AudioManager::class.java),
@@ -293,7 +293,7 @@ class PlaybackSessionCallbackTest {
 
     @Test
     fun anAppThatOnlyHasTheNameOfACarsAppGetsPlaybackButtonsOnly() {
-        val strict = newCallback(isRealCarApp = { false })
+        val strict = newCallback(isRealCarApp = { _, _, _ -> false })
         for (name in listOf("com.google.android.projection.gearhead", "com.android.car.media", "com.android.car.carlauncher")) {
             val result = strict.onConnectAsync(session, carController(name)).get()
             assertFalse(name, result.availableSessionCommands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_CHILDREN))

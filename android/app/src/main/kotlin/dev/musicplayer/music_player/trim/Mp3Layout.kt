@@ -139,7 +139,9 @@ class Mp3Layout(
                     }
                     end - floor >= 15 && ascii(bytes, end - 9, "LYRICS200") -> {
                         val digits = (0 until 6).map { bytes.get(end - 15 + it).toInt().toChar() }.joinToString("")
-                        val size = digits.toIntOrNull() ?: return end
+                        // Six digits only: "-00015" is a number too, and would keep this loop here for ever.
+                        if (!digits.all { it in '0'..'9' }) return end
+                        val size = digits.toInt()
                         val start = end - 15 - size
                         if (start < floor || !ascii(bytes, start, "LYRICSBEGIN")) return end
                         start

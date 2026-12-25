@@ -183,4 +183,17 @@ class Mp3CutterTest {
         /** Two plain numbers (8 bytes), with the lists' growing and the last copy; as objects it was over 50. */
         const val MOST_LIST_BYTES_PER_FRAME = 40
     }
+
+    /** A made-up tag whose size is "-00015" sent the search for the end of the sound round and round. */
+    @Test(timeout = 10_000)
+    fun aLyricsTagWithANegativeSizeIsNoTag() {
+        // An APE tag without a header, around "LYRICSBEGIN": the lyrics tag's end is then where that word starts.
+        val apeEnd = ByteBuffer.allocate(32).order(ByteOrder.LITTLE_ENDIAN)
+            .put("APETAGEX".toByteArray()).putInt(2_000).putInt(32 + "LYRICSBEGIN".length).array()
+        val lyrics = ByteArray(2_000) + "-00015LYRICS200".toByteArray()
+        val bytes = ByteBuffer.wrap(lyrics + "LYRICSBEGIN".toByteArray() + apeEnd)
+        assertEquals(lyrics.size, Mp3Layout.trailingTagsStart(bytes, floor = 0))
+        val real = "LYRICSBEGINabcd000015LYRICS200".toByteArray()
+        assertEquals(2_000, Mp3Layout.trailingTagsStart(ByteBuffer.wrap(ByteArray(2_000) + real), floor = 0))
+    }
 }

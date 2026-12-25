@@ -64,8 +64,8 @@ class PlaybackSessionCallback(
     },
     /** Next or Previous without a queue: the saved queue comes back first. */
     private val onSkipWithoutQueue: (QueueSkip) -> Unit = {},
-    /** Whether the app with this name of a car's app really is one ([CarApps]). */
-    private val isRealCarApp: (packageName: String) -> Boolean,
+    /** See [CarApps.isReal]. */
+    private val isRealCarApp: (packageName: String, uid: Int, isNameVerified: Boolean) -> Boolean,
     /** Lets a car's own app read the cover URIs of the browse rows. */
     private val onCarConnected: (packageName: String) -> Unit,
 ) : MediaLibrarySession.Callback {
@@ -312,13 +312,12 @@ class PlaybackSessionCallback(
         controller.isTrusted || isCar(session, controller)
 
     /**
-     * Android Auto's phone app, or the media centre of a car running Android Automotive. Media3 checks that the name
-     * is the caller's own, but not whose app it is.
+     * Android Auto's phone app, or the media centre of a car running Android Automotive. Media3 goes by the name only.
      */
     @OptIn(UnstableApi::class) // isAutoCompanionController, isAutomotiveController
     private fun isCar(session: MediaSession, controller: MediaSession.ControllerInfo) =
         (session.isAutoCompanionController(controller) || session.isAutomotiveController(controller)) &&
-            isRealCarApp(controller.packageName)
+            isRealCarApp(controller.packageName, controller.uid, controller.isPackageNameVerified)
 
     private fun logDropped(droppedCount: Int, controller: MediaSession.ControllerInfo) {
         if (droppedCount > 0) {

@@ -2,11 +2,14 @@ package dev.musicplayer.music_player.sound
 
 import dev.musicplayer.music_player.bridge.EqFilter
 import dev.musicplayer.music_player.bridge.EqFilterType
+import dev.musicplayer.music_player.bridge.EqPoint
+import dev.musicplayer.music_player.bridge.OutputSound
 import dev.musicplayer.music_player.bridge.SoundOutput
 import dev.musicplayer.music_player.bridge.ReverbRoom
 import dev.musicplayer.music_player.bridge.SoundEffects
 import dev.musicplayer.music_player.bridge.SoundOutputKind
 import java.io.IOException
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -285,5 +288,32 @@ class SoundSettingsStoreTest {
         file.resolve("in the way").mkdirs() // A folder of that name with something in it can't be replaced.
         assertThrows(IOException::class.java) { store.replaceAll(other.exportJson(), buds) }
         assertEquals(before, store.exportJson())
+    }
+
+    @Test
+    fun `numbers of a made-up backup stay inside what the sliders can do`() {
+        val wild = OutputSound(
+            isEqOn = true, preset = "custom", bassDb = 1e300, trebleDb = -1e300, points = List(20_000) { EqPoint(-100.0, 60.0, -1.0) },
+            isPreampAuto = false, preampDb = 200.0, autoEqId = null, autoEqFilters = emptyList(), isLevellingOn = true, targetLufs = 0.0,
+            isSofteningOn = false,
+        )
+        val made = SoundSettingsCodec.encode(listOf(KnownOutput("usb", "", SoundOutputKind.USB, false, 1, wild)), SoundSettingsCodec.NO_EFFECTS)
+        store().replaceAll(made, OutputRules.phoneOutput)
+        val read = store().soundOf("usb")
+        assertEquals(listOf(12.0, -12.0, 6.0, -8.0), listOf(read.bassDb, read.trebleDb, read.preampDb, read.targetLufs))
+        assertEquals(List(32) { EqPoint(20.0, 12.0, 0.1) }, read.points)
+    }
+
+    @Test
+    fun `a number that is none drops that output only and leaves nothing behind`() {
+        val changed = DefaultOutputSounds.forOutput("usb").copy(bassDb = 3.0)
+        val good = store().apply { save(SoundOutput("usb", "", SoundOutputKind.USB, false, changed)) }.exportJson()
+        val bad = JSONObject(good).apply {
+            getJSONArray("outputs").let { list -> (0 until list.length()).forEach { list.getJSONObject(it).getJSONObject("sound").put("bassDb", "NaN") } }
+        }
+        val store = store()
+        store.replaceAll(bad.toString(), OutputRules.phoneOutput)
+        assertEquals(DefaultOutputSounds.forOutput("usb"), store.soundOf("usb"))
+        assertEquals(DefaultOutputSounds.forOutput("usb"), store().soundOf("usb"))
     }
 }

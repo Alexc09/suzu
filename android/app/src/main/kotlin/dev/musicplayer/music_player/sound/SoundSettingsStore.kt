@@ -114,7 +114,7 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
         effects = SoundSettingsCodec.decodeEffects(text)
         try {
             write()
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             // Else a later save would write what the caller was told is not there.
             outputs.clear()
             outputs.putAll(outputsBefore)

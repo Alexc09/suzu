@@ -407,7 +407,8 @@ SmartRule? smartRuleFromJson(Object? json) {
   return rule.isReady ? rule : null;
 }
 
-int? _int(Object? value) => value is int ? value : (value is double ? value.round() : null);
+/// `1e999` in a file is read as infinity, which has no whole number.
+int? _int(Object? value) => value is num && value.isFinite ? value.round() : null;
 
 /// [rules] as a JSON list (backups write this list).
 List<Map<String, Object?>> smartRulesToJson(Iterable<SmartRule> rules) => [

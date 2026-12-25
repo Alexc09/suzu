@@ -5,6 +5,7 @@ import com.kyant.taglib.TagLib
 import dev.musicplayer.music_player.tageditor.AndroidAudioReader
 import dev.musicplayer.music_player.tageditor.CoverPicture
 import dev.musicplayer.music_player.tageditor.FileTagSnapshot
+import dev.musicplayer.music_player.tageditor.Mp4Nesting
 import dev.musicplayer.music_player.tageditor.PictureChecksum
 import dev.musicplayer.music_player.tageditor.TagFileRules
 import dev.musicplayer.music_player.tageditor.TagLibTagWriter
@@ -27,7 +28,8 @@ interface SourceTags {
 class TagLibSourceTags(private val open: () -> ParcelFileDescriptor?) : SourceTags {
     override fun texts(): Map<String, List<String>>? = reading { song ->
         // TagLib closes the descriptor it gets.
-        TagLib.getMetadata(song.dup().detachFd(), false)?.propertyMap?.mapValues { it.value.toList() }
+        val tags = if (Mp4Nesting.isSafe(song)) TagLib.getMetadata(song.dup().detachFd(), false) else null
+        tags?.propertyMap?.mapValues { it.value.toList() }
     }
 
     override fun pictures(): List<CoverPicture>? = reading(TagLibTagWriter()::readPictures)

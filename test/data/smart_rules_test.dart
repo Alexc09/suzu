@@ -643,6 +643,7 @@ void main() {
           'values': ['dreamy'],
         }, // nothing known left
         {'field': 'bpm', 'op': 'between', 'from': 100}, // no second number
+        {'field': 'bpm', 'op': 'below', 'number': double.infinity}, // 1e999 in a file
         {
           'field': 'instrument',
           'op': 'is',

@@ -32,6 +32,18 @@ object SoundSettingsCodec {
     private const val FORMAT_VERSION = 1
     private const val FULL_PERCENT = 100L
 
+    // The app's sliders stay inside these. A backup from somebody else may say anything: without limits it could play
+    // quiet music at full loudness, or silence, at every start.
+    private val GAIN_DB = -12.0..12.0
+    private val PREAMP_DB = -15.0..6.0
+    private val FREQUENCY_HZ = 20.0..20_000.0
+    private val TARGET_LUFS = -30.0..-8.0
+
+    /** Wider than the slider: the headphone corrections go further. */
+    private val Q = 0.1..20.0
+    private val HEADPHONE_GAIN_DB = -24.0..24.0
+    private const val MOST_FILTERS = 32
+
     /** A new phone's effects. The room is the design's first one. */
     val NO_EFFECTS = SoundEffects(
         isOn = false, reverb = 0, room = ReverbRoom.STAGE, delay = 0, chorus = 0, flanger = 0, lowerVocals = 0, stereoWidth = 0, lofi = 0,
@@ -180,32 +192,39 @@ object SoundSettingsCodec {
             .put("isSofteningOn", sound.isSofteningOn)
     }
 
+    /** Throws JSONException when it is missing or no real number. */
+    private fun JSONObject.numberIn(name: String, range: ClosedFloatingPointRange<Double>): Double {
+        val number = getDouble(name)
+        if (!number.isFinite()) throw JSONException("$name is not a number")
+        return number.coerceIn(range)
+    }
+
     private fun decodeSound(json: JSONObject): OutputSound {
         val points = json.getJSONArray("points")
         val filters = json.getJSONArray("autoEqFilters")
         return OutputSound(
             isEqOn = json.getBoolean("isEqOn"),
             preset = json.getString("preset"),
-            bassDb = json.getDouble("bassDb"),
-            trebleDb = json.getDouble("trebleDb"),
-            points = (0 until points.length()).map { i ->
+            bassDb = json.numberIn("bassDb", GAIN_DB),
+            trebleDb = json.numberIn("trebleDb", GAIN_DB),
+            points = (0 until minOf(points.length(), MOST_FILTERS)).map { i ->
                 val point = points.getJSONObject(i)
-                EqPoint(point.getDouble("frequencyHz"), point.getDouble("gainDb"), point.getDouble("q"))
+                EqPoint(point.numberIn("frequencyHz", FREQUENCY_HZ), point.numberIn("gainDb", GAIN_DB), point.numberIn("q", Q))
             },
             isPreampAuto = json.getBoolean("isPreampAuto"),
-            preampDb = json.getDouble("preampDb"),
+            preampDb = json.numberIn("preampDb", PREAMP_DB),
             autoEqId = if (json.isNull("autoEqId")) null else json.getString("autoEqId"),
-            autoEqFilters = (0 until filters.length()).map { i ->
+            autoEqFilters = (0 until minOf(filters.length(), MOST_FILTERS)).map { i ->
                 val filter = filters.getJSONObject(i)
                 EqFilter(
                     EqFilterType.valueOf(filter.getString("type")),
-                    filter.getDouble("frequencyHz"),
-                    filter.getDouble("gainDb"),
-                    filter.getDouble("q"),
+                    filter.numberIn("frequencyHz", FREQUENCY_HZ),
+                    filter.numberIn("gainDb", HEADPHONE_GAIN_DB),
+                    filter.numberIn("q", Q),
                 )
             },
             isLevellingOn = json.getBoolean("isLevellingOn"),
-            targetLufs = json.getDouble("targetLufs"),
+            targetLufs = json.numberIn("targetLufs", TARGET_LUFS),
             // Files from before it have no key: off.
             isSofteningOn = json.optBoolean("isSofteningOn", false),
         )

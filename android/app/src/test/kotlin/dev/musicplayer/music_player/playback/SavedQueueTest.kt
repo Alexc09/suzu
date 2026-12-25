@@ -555,7 +555,7 @@ class SavedQueueTest {
         guard.start()
         mainLooper.idle()
         val car = CarTestKit.session(CarTestKit.store())
-        val callback = PlaybackSessionCallback(guard, { null }, car, isRealCarApp = { true }) {}
+        val callback = PlaybackSessionCallback(guard, { null }, car, isRealCarApp = { _, _, _ -> true }) {}
         val session = MediaSession.Builder(context, player).build()
         val sender = MediaSession.ControllerInfo
             .createTestOnlyControllerInfo("com.example", 1, 1, 0, 0, false, Bundle.EMPTY, true)
