@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_dimensions.dart';
 import '../theme/app_theme.dart';
+import 'whole_words.dart';
 
 /// A section heading ("Recently played", "Your library"): Figtree 700 20/25, padding
 /// 8 top, 12 bottom, 20 sides, with an optional small muted text at the end (spec §2, §1.4).
@@ -27,7 +28,9 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(title, style: textTheme.titleLarge?.copyWith(color: colors.onSurface)),
+              child: WholeWords(
+                child: Text(title, style: textTheme.titleLarge?.copyWith(color: colors.onSurface)),
+              ),
             ),
           ),
           if (trailing != null)

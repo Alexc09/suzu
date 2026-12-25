@@ -42,6 +42,32 @@ void main() {
     await expectLayoutHolds(tester, 'Filter playlist');
   });
 
+  testWidgets('Rename playlist, with a name that is taken', (tester) async {
+    await openPlaylist(tester);
+    final names = containerOf(tester).read(playlistRepositoryProvider);
+    await tester.runAsync(() => names.createWithSongs('Evening', const []));
+    void open(BuildContext context) {
+      final l10n = AppLocalizations.of(context);
+      unawaited(
+        showPlaylistNameSheet(
+          context,
+          title: l10n.playlistsNameRenameTitle,
+          subtitle: l10n.playlistsRowSongs(14),
+          initialName: 'Made-up list',
+          confirmLabel: l10n.playlistsRename,
+          renamingPlaylistId: 1,
+        ),
+      );
+    }
+
+    final faults = await menuFaultsOf(tester, 'Rename', () async {
+      open(tester.element(find.byType(PlaylistPage)));
+      await settleLayout(tester);
+      await tester.enterText(find.byType(TextField), 'Evening');
+    });
+    expectNoLayoutFaults(faults);
+  });
+
   testWidgets('Rename playlist', (tester) async {
     await openPlaylist(tester);
     void open(BuildContext context) {

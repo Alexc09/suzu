@@ -69,6 +69,9 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> with OneA
   // Only "empty" waits for a tap on Create; "taken" shows as the user types.
   bool _showEmpty = false;
 
+  /// "You already have a playlist called …" in any language at the largest text.
+  static const int _errorMaxLines = 10;
+
   /// A clash the repository found on Create that the live list had not shown yet.
   String? _clashOnConfirm;
 

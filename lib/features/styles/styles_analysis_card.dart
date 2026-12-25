@@ -78,7 +78,10 @@ class StylesAnalysisCard extends ConsumerWidget {
           ),
           // Large text needs the whole line.
           if (startNow != null && isLargeText)
-            Align(alignment: AlignmentDirectional.centerEnd, child: startNow),
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Align(alignment: AlignmentDirectional.centerEnd, child: startNow),
+            ),
           Padding(
             padding: const EdgeInsetsDirectional.only(start: _iconSize + _iconGap, top: _barTop),
             child: AnalysisProgressBar(state: state, analysedCount: done, songCount: total),

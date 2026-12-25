@@ -30,7 +30,6 @@ class BottomSheetFrame extends StatelessWidget {
     this.pinned,
     this.footer,
     this.keepsEndInView = false,
-    this.subtitleMaxLines,
     this.isSubtitleProminent = false,
     this.isSubtitleBalanced = false,
   });
@@ -40,9 +39,6 @@ class BottomSheetFrame extends StatelessWidget {
   /// Right after the title: a [SheetInfoButton].
   final Widget? titleAction;
   final String? subtitle;
-
-  /// How many lines the subtitle may take before "…" at the normal text size. Null: all it needs.
-  final int? subtitleMaxLines;
 
   /// A longer intro in the normal text colour at 14 / 20 instead of the muted 13 / 18 (design
   /// `.sty-simp`, Fix similar songs: 4 lines).
@@ -70,7 +66,6 @@ class BottomSheetFrame extends StatelessWidget {
       title: title,
       titleAction: titleAction,
       subtitle: subtitle,
-      subtitleMaxLines: subtitleMaxLines,
       isSubtitleProminent: isSubtitleProminent,
       isSubtitleBalanced: isSubtitleBalanced,
     ),
@@ -89,7 +84,6 @@ class SheetHead extends StatelessWidget {
     required this.title,
     this.titleAction,
     this.subtitle,
-    this.subtitleMaxLines,
     this.isSubtitleProminent = false,
     this.isSubtitleBalanced = false,
   });
@@ -99,9 +93,6 @@ class SheetHead extends StatelessWidget {
   /// See [BottomSheetFrame.titleAction].
   final Widget? titleAction;
   final String? subtitle;
-
-  /// See [BottomSheetFrame.subtitleMaxLines].
-  final int? subtitleMaxLines;
 
   /// See [BottomSheetFrame.isSubtitleProminent].
   final bool isSubtitleProminent;
@@ -142,9 +133,6 @@ class SheetHead extends StatelessWidget {
 
   Widget _header(BuildContext context) {
     final colors = context.colors;
-    // The design counts its lines at the normal text size.
-    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1;
-    final maxLines = isLargeText ? null : subtitleMaxLines;
     final subtitleStyle = isSubtitleProminent
         ? Theme.of(context).textTheme.bodyMedium!.copyWith(color: colors.onSurface)
         : context.appText.note.copyWith(color: colors.onSurfaceVariant);
@@ -177,15 +165,7 @@ class SheetHead extends StatelessWidget {
             if (isSubtitleBalanced)
               BalancedText(subtitle!, style: subtitleStyle)
             else
-              WholeWords(
-                isOn: isLargeText,
-                child: Text(
-                  subtitle!,
-                  maxLines: maxLines,
-                  overflow: maxLines == null ? null : TextOverflow.ellipsis,
-                  style: subtitleStyle,
-                ),
-              ),
+              WholeWords(child: Text(subtitle!, style: subtitleStyle)),
           ],
         ],
       ),
