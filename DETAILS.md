@@ -374,7 +374,9 @@ purpose, because a wrong name is worse than none.
 - **Phrases.** Only when no loop or chain shows. A phrase is a progression with a usual name that has 4 or more chords,
   or is a 2-5-1 (also the minor one). A chain and a progression with a fixed number of bars, such as the blues, are
   none. It shows when it comes back at least 4 times whole without a mistake (`phraseMinRounds`) and these rounds cover
-  at least 20% of the time with chords (`phraseMinShare`). At most one shows, and each round has its own mark.
+  enough of the time with chords: 10% for one of 4 or more chords (`longPhraseMinShare`), 20% for a 2-5-1
+  (`phraseMinShare`). The one that covers most shows, but a longer one that contains it wins when it has more than half
+  as many places: 6-2-5-1 with 9 places wins against 2-5-1 with 14. At most one shows, and each round has its own mark.
 - **Names.** `chord_progressions.json` has 27 names in 44 entries, for example the axis progression (1-5-6m-4), the
   turnaround, the canon, the 12-bar blues and stretches of the circle of fifths (at least 5 chords). One loop can have
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
