@@ -46,6 +46,17 @@ class Mp4Boxes(private val bytes: ByteArray) {
         }.also { check(next == sizes.size) { "$next of ${sizes.size} packets are in chunks" } }
     }
 
+    /** How many packets are in the group that says which packets a player has to decode before. Null without one. */
+    val packetsThatNeedOneBefore: Int? = if ("sgpd" !in childNames("trak", "mdia", "minf", "stbl")) null else {
+        val roll = "roll".toByteArray().let { ByteBuffer.wrap(it).getInt() }
+        val description = sampleTable("sgpd")
+        check(description.get(0).toInt() == 1 && description.getInt() == roll && description.getInt() == 2 && description.getInt() == 1)
+        check(description.getShort().toInt() == -1 && !description.hasRemaining())
+        val group = sampleTable("sbgp")
+        check(group.getInt() == roll && group.getInt() == 1)
+        group.getInt().also { check(group.getInt() == 1 && !group.hasRemaining()) }
+    }
+
     private fun assertRate(rate: Int) = check(rate == 0x10000) { "The edit does not play at the usual speed" }
 
     private fun sampleTable(name: String) = box("trak", "mdia", "minf", "stbl", name).apply { position(4) }

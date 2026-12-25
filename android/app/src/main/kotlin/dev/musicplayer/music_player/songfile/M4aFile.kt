@@ -104,6 +104,7 @@ internal class M4aFile(
             muxer.close()
         }
         Mp4MovieTime.countInFrames(file, silenceInFront, songFrames, sampleRateHz)
+        Mp4RollGroup.add(file)
         file.position(file.size())
     }
 

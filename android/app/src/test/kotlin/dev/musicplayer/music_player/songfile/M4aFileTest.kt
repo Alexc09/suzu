@@ -77,6 +77,8 @@ class M4aFileTest {
             assertEquals(what, frames.toLong(), m4a.movieLength)
             assertEquals(what, frames.toLong(), m4a.trackLength)
             assertEquals(what, listOf(frames.toLong() to silence.toLong()), m4a.edits)
+            // Without it Apple's players leave out 2,112 frames in front, whatever the edit list says (seen with afinfo).
+            assertEquals(what, m4a.packets.size, m4a.packetsThatNeedOneBefore)
             val samples = m4a.packets.flatMap { packet -> ByteBuffer.wrap(packet).asShortBuffer().let { s -> List(s.remaining()) { s.get().toInt() } } }
             val heard = samples.subList(silence * channels, (silence + frames) * channels).toIntArray()
             assertArrayEquals(what, roundedOf(soundOf(frames, channels), SampleBits.SIXTEEN), heard)
