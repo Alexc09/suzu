@@ -378,7 +378,7 @@ void main() {
   });
 
   group('shuffle tapped while a new list is on its way', () {
-    test('the list comes with shuffle off', () async {
+    test('the list comes, and is mixed', () async {
       player.setQueueHold = Completer<void>();
       final playing = playB();
       await pumpEventQueue();
@@ -386,11 +386,20 @@ void main() {
       await pumpEventQueue();
       player.setQueueHold!.complete();
       await playing;
-      expect(await shuffling, isFalse);
-      expect(h.queue, listB);
+      expect(await shuffling, isTrue);
       expect(h.session.listName, 'B');
-      expect(h.session.shuffleKind, ShuffleKind.off);
-      expect(calls, ['setQueue 8 9 10', 'save A, random', 'getState', 'save B, off', 'getState']);
+      expect(h.session.shuffleKind, ShuffleKind.random);
+      expect(h.session.listSongIds, listB);
+      expect(h.queue.first, listB.first);
+      expect(h.queue.toSet(), listB.toSet());
+      expect(calls, [
+        'setQueue 8 9 10',
+        'save A, random',
+        'getState',
+        'save B, random',
+        'getState',
+        'replaceUpcoming from 1: 10 9',
+      ]);
     });
 
     test('the list does not start: the queue before is mixed', () async {

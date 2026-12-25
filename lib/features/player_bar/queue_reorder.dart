@@ -63,10 +63,12 @@ class QueueReorder {
     _startingList = list;
     try {
       await fillQueue();
-      showSessionOfQueue(session);
+      // Shuffle tapped while the list was on its way is meant for this list: its reorder goes on.
+      final tapped = _isReorderedSince(list) ? _session.shuffleKind : session.shuffleKind;
+      _queueKind = session.shuffleKind;
+      _session = session.copyWith(shuffleKind: tapped);
     } catch (_) {
-      final isReorderedSince = _pendingReorder != null && _pendingReorderList == list;
-      if (_isMounted() && _startedListCount == list && !isReorderedSince) {
+      if (_isMounted() && _startedListCount == list && !_isReorderedSince(list)) {
         _session = _session.copyWith(shuffleKind: _queueKind);
       }
       rethrow;
@@ -74,6 +76,9 @@ class QueueReorder {
       if (_startingList == list) _startingList = null;
     }
   }
+
+  /// Whether [setShuffle] was called after [list] set out, and its reorder has not ended.
+  bool _isReorderedSince(int list) => _pendingReorder != null && _pendingReorderList == list;
 
   /// The [_startedListCount] of the list that is on its way to the player: the session still is
   /// the one before.
@@ -137,7 +142,8 @@ class QueueReorder {
   /// Returns false when it became obsolete, and then leaves the queue alone.
   Future<bool> _shuffleQueue(ShuffleKind kind, bool Function() isObsolete) async {
     // One reorder runs at a time, so this is the kind the queue has until this one is done.
-    final isWholeList = _queueKind == ShuffleKind.off;
+    // A list that was on its way at the tap can still come in between, so each read asks again.
+    bool isWholeList() => _queueKind == ShuffleKind.off;
     final rows = <int, Song>{};
     late QueueSections queue;
     late SongsAround around;
@@ -145,7 +151,7 @@ class QueueReorder {
       final sections = await _readSections();
       if (sections == null) return null;
       queue = sections;
-      around = isWholeList
+      around = isWholeList()
           ? wholeListToMix(queue, _session.listSongIds)
           : (before: queue.heard, upcoming: queue.upcoming);
       await _addRowsOf(around, rows);
