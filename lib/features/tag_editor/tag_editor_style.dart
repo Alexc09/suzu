@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_dimensions.dart';
@@ -13,6 +15,13 @@ const double tagEditorButtonHeight = 44;
 /// The outlined fields' radius (`.te-box`) and their fixed end gap for the undo button.
 const double tagFieldRadius = 12;
 const double tagFieldEndGap = 52;
+
+/// Half of a field's label stands above the field's line. The gaps above a field hold that at normal
+/// text size; this is what large text needs more.
+double tagFieldLabelRoom(BuildContext context) {
+  const halfLabel = 8.0;
+  return math.max(0, MediaQuery.textScalerOf(context).scale(halfLabel) - halfLabel);
+}
 
 TextStyle _style(String family, double size, double lineHeight, FontWeight weight) => TextStyle(
   fontFamily: family,

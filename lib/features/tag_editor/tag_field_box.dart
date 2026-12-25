@@ -7,6 +7,8 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/dashed_border.dart';
 import '../../core/widgets/page_bar.dart';
+import '../../core/widgets/whole_words.dart';
+import '../../core/widgets/words_and_button.dart';
 import 'tag_editor_style.dart';
 import 'tag_field.dart';
 import 'tag_rules.dart';
@@ -26,7 +28,7 @@ class ChangedMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 16 / TagEditorText.floatingLabelScale,
+    constraints: const BoxConstraints(minHeight: 16 / TagEditorText.floatingLabelScale),
     padding: const EdgeInsets.symmetric(horizontal: 6 / TagEditorText.floatingLabelScale),
     decoration: BoxDecoration(
       color: context.colors.secondaryContainer,
@@ -35,6 +37,29 @@ class ChangedMark extends StatelessWidget {
     child: Text(
       AppLocalizations.of(context).tagEditorChanged,
       style: TagEditorText.changedMark.copyWith(color: context.colors.onSecondaryContainer),
+    ),
+  );
+}
+
+/// A field's label, with the Changed mark while changed. It sits on the field's line, which has
+/// room for one line only, so it gets smaller when it is wider than the field.
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.label, {required this.isChanged});
+
+  final String label;
+  final bool isChanged;
+
+  @override
+  Widget build(BuildContext context) => WholeWords.oneLine(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: Text(label)),
+        if (isChanged) ...[
+          const SizedBox(width: 6 / TagEditorText.floatingLabelScale),
+          const ChangedMark(),
+        ],
+      ],
     ),
   );
 }
@@ -115,6 +140,11 @@ class _TagTextFieldState extends State<TagTextField> {
     final idleColor = widget.hasError ? colors.error : colors.outline;
     final focusColor = widget.hasError ? colors.error : colors.primary;
     final isLyrics = widget.field == TagField.lyrics;
+    final valueStyle = isLyrics ? TagEditorText.lyricsValue : TagEditorText.fieldValue;
+    final hint = Text(
+      widget.hint,
+      style: valueStyle.copyWith(color: colors.onSurfaceVariant, fontStyle: FontStyle.italic),
+    );
     final field = TextField(
       controller: _controller,
       focusNode: _focus,
@@ -133,9 +163,7 @@ class _TagTextFieldState extends State<TagTextField> {
       textAlignVertical: isLyrics ? TextAlignVertical.top : null,
       autocorrect: false,
       enableSuggestions: false,
-      style: (isLyrics ? TagEditorText.lyricsValue : TagEditorText.fieldValue).copyWith(
-        color: colors.onSurface,
-      ),
+      style: valueStyle.copyWith(color: colors.onSurface),
       decoration: InputDecoration(
         floatingLabelBehavior: FloatingLabelBehavior.always,
         labelStyle: TagEditorText.fieldLabel.copyWith(color: colors.onSurfaceVariant),
@@ -147,18 +175,8 @@ class _TagTextFieldState extends State<TagTextField> {
           ),
         ),
         constraints: isLyrics ? const BoxConstraints(minHeight: _lyricsMinHeight) : null,
-        label: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(child: Text(widget.label, overflow: TextOverflow.ellipsis)),
-            if (widget.isChanged) ...[
-              const SizedBox(width: 6 / TagEditorText.floatingLabelScale),
-              const ChangedMark(),
-            ],
-          ],
-        ),
-        hintText: widget.hint,
-        hintStyle: TextStyle(color: colors.onSurfaceVariant, fontStyle: FontStyle.italic),
+        label: _FieldLabel(widget.label, isChanged: widget.isChanged),
+        hint: isLyrics ? hint : WholeWords.oneLine(child: hint),
         enabledBorder: border(idleColor, widget.hasError ? 2 : 1),
         focusedBorder: border(focusColor, 2),
         // A fixed end gap, so the text does not move when the undo button shows.
@@ -216,16 +234,7 @@ class TagNamesField extends StatelessWidget {
       decoration: InputDecoration(
         floatingLabelBehavior: FloatingLabelBehavior.always,
         labelStyle: TagEditorText.fieldLabel.copyWith(color: colors.onSurfaceVariant),
-        label: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-            if (isChanged) ...[
-              const SizedBox(width: 6 / TagEditorText.floatingLabelScale),
-              const ChangedMark(),
-            ],
-          ],
-        ),
+        label: _FieldLabel(label, isChanged: isChanged),
         border: outline,
         enabledBorder: outline,
         contentPadding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
@@ -317,13 +326,15 @@ class TagChips extends StatelessWidget {
 }
 
 /// A suggestion box under a field (`.te-sugg`): icon, text, optional [extra] (chips, a note),
-/// and a button. Stacks when [isColumn] (the split suggestions).
+/// and a button named [actionLabel], below the text when it takes too much of the line. Always
+/// stacks when [isColumn] (the split suggestions).
 class TagSuggestion extends StatelessWidget {
   const TagSuggestion({
     super.key,
     required this.icon,
     required this.text,
     required this.action,
+    required this.actionLabel,
     this.extra = const [],
     this.isColumn = false,
   });
@@ -331,13 +342,18 @@ class TagSuggestion extends StatelessWidget {
   final IconData icon;
   final String text;
   final Widget action;
+  final String actionLabel;
   final List<Widget> extra;
   final bool isColumn;
+
+  /// Left and right inside the button together.
+  static const double _actionPadding = 32;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final message = Text(text, style: Theme.of(context).textTheme.bodyMedium);
+    final textTheme = Theme.of(context).textTheme;
+    final message = Text(text, style: textTheme.bodyMedium);
     final iconWidget = Icon(icon, color: colors.primary, size: 22);
     return Container(
       margin: const EdgeInsets.only(top: AppSpacing.sm),
@@ -365,14 +381,17 @@ class TagSuggestion extends StatelessWidget {
                 action,
               ],
             )
-          : Row(
-              children: [
-                iconWidget,
-                const SizedBox(width: AppSpacing.md),
-                Expanded(child: message),
-                const SizedBox(width: AppSpacing.sm),
-                action,
-              ],
+          : WordsAndButton(
+              words: Row(
+                children: [
+                  iconWidget,
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(child: message),
+                ],
+              ),
+              button: action,
+              buttonWidth:
+                  textWidthIn(context, actionLabel, textTheme.labelLarge!) + _actionPadding,
             ),
     );
   }

@@ -9647,7 +9647,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String trimSongPlayLast(int seconds) {
-    return 'Играть последние $seconds с';
+    return 'Играть последние $seconds с';
   }
 
   @override

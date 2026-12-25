@@ -4,6 +4,7 @@ import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_typography.dart';
+import 'package:music_player/core/widgets/whole_words.dart';
 
 /// "The AI guessed" card at the top of a "Wrong tag?" sheet (design
 /// `.info.sty-guess`): 4 above, padding 12 16, an `auto_awesome` icon 22 in
@@ -144,26 +145,42 @@ class AiGuessLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
+    final nameText = Text(
+      name,
+      style: textTheme.bodyLarge?.copyWith(
+        color: isLow ? colors.onSurfaceVariant : colors.onSurface,
+        fontWeight: isLow ? FontWeight.w400 : FontWeight.w500,
+      ),
+    );
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        Text(
-          name,
-          style: textTheme.bodyLarge?.copyWith(
-            color: isLow ? colors.onSurfaceVariant : colors.onSurface,
-            fontWeight: isLow ? FontWeight.w400 : FontWeight.w500,
+        // Large text has no room for both on one line.
+        if (isLargeText)
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                WholeWords(child: nameText),
+                if (detail case final detail?)
+                  WholeWords(child: Text(detail, style: aiGuessSmallStyle(context))),
+              ],
+            ),
+          )
+        else ...[
+          nameText,
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              detail ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: aiGuessSmallStyle(context),
+            ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            detail ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: aiGuessSmallStyle(context),
-          ),
-        ),
+        ],
         const SizedBox(width: AppSpacing.sm),
         Text(
           percent,

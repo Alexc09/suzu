@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:music_player/core/glass/glass.dart';
@@ -10,6 +12,7 @@ import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/search_text_field.dart';
+import 'package:music_player/core/widgets/whole_words.dart';
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/labels.dart';
 
@@ -316,7 +319,13 @@ class _TempoPickerState extends State<_TempoPicker> {
                 onPressed: () => _set(_value - 1),
               ),
               const SizedBox(width: AppSpacing.md),
-              _BpmBox(controller: _bpm),
+              // Large text: as large as the room between the buttons allows.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _BpmBox(controller: _bpm),
+                ),
+              ),
               const SizedBox(width: AppSpacing.md),
               IconButton(
                 tooltip: l10n.tagFixTempoFaster,
@@ -355,12 +364,12 @@ class _TempoPickerState extends State<_TempoPicker> {
               children: [
                 if (suggestions.half != null)
                   ActionChip(
-                    label: Text(l10n.tagFixHalfTempo(suggestions.half!)),
+                    label: WholeWords(child: Text(l10n.tagFixHalfTempo(suggestions.half!))),
                     onPressed: () => _set(suggestions.half!),
                   ),
                 if (suggestions.double != null)
                   ActionChip(
-                    label: Text(l10n.tagFixDoubleTempo(suggestions.double!)),
+                    label: WholeWords(child: Text(l10n.tagFixDoubleTempo(suggestions.double!))),
                     onPressed: () => _set(suggestions.double!),
                   ),
               ],
@@ -387,7 +396,7 @@ class _BpmBox extends StatelessWidget {
   static const double _sidePadding = 20;
   static const double _gap = 6;
 
-  /// Room for three digits (design `width: 3.2ch`).
+  /// Room for three digits at normal text size (design `width: 3.2ch`).
   static const double _numberWidth = 64;
 
   @override
@@ -395,8 +404,11 @@ class _BpmBox extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
+    final numberStyle = context.appText.tempoNumber.copyWith(color: colors.onSurface);
+    final fontSize = numberStyle.fontSize!;
+    final textScale = MediaQuery.textScalerOf(context).scale(fontSize) / fontSize;
     return Container(
-      height: _height,
+      height: _height * math.max(1, textScale),
       padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
       decoration: BoxDecoration(
         color: colors.surface,
@@ -406,14 +418,14 @@ class _BpmBox extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: _numberWidth,
+            width: _numberWidth * math.max(1, textScale),
             // No visible label in the design; TalkBack still names the field.
             child: TextField(
               controller: controller,
               textAlign: TextAlign.center,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: context.appText.tempoNumber.copyWith(color: colors.onSurface),
+              style: numberStyle,
               decoration: InputDecoration.collapsed(
                 hintText: null,
               ).copyWith(semanticCounterText: l10n.tagFixTempoField),
@@ -498,7 +510,12 @@ class _KeyPickerState extends State<_KeyPicker> {
                         child: FilterChip(
                           label: SizedBox(
                             width: double.infinity,
-                            child: Text(noteText(l10n, keyNote), textAlign: TextAlign.center),
+                            child: Center(
+                              heightFactor: 1,
+                              child: WholeWords(
+                                child: Text(noteText(l10n, keyNote), textAlign: TextAlign.center),
+                              ),
+                            ),
                           ),
                           showCheckmark: false,
                           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),

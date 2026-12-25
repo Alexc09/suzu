@@ -13,6 +13,7 @@ import '../../../core/widgets/action_rows.dart';
 import '../../../core/widgets/option_rows.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/sheet_lock.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../../../data/backup/backup_document.dart';
 import '../../../data/backup/backup_file_exception.dart';
 import '../../../data/backup/backup_service.dart';
@@ -140,22 +141,24 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
                   Icon(AppIcons.warning, size: 22, color: caution.onCautionContainer),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            // Every backup with own progressions says something about sounds too.
-                            text: document.ownProgressions != null
-                                ? l10n.backupRestoreWarningStrongWithProgressions
-                                : document.ownSoundCount == null
-                                ? l10n.backupRestoreWarningStrong
-                                : l10n.backupRestoreWarningStrongWithSounds,
-                            style: const TextStyle(fontWeight: AppFontWeights.semiBoldPlus),
-                          ),
-                          TextSpan(text: ' ${l10n.backupRestoreWarningRest}'),
-                        ],
+                    child: WholeWords(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              // Every backup with own progressions says something about sounds too.
+                              text: document.ownProgressions != null
+                                  ? l10n.backupRestoreWarningStrongWithProgressions
+                                  : document.ownSoundCount == null
+                                  ? l10n.backupRestoreWarningStrong
+                                  : l10n.backupRestoreWarningStrongWithSounds,
+                              style: const TextStyle(fontWeight: AppFontWeights.semiBoldPlus),
+                            ),
+                            TextSpan(text: ' ${l10n.backupRestoreWarningRest}'),
+                          ],
+                        ),
+                        style: textStyle,
                       ),
-                      style: textStyle,
                     ),
                   ),
                 ],

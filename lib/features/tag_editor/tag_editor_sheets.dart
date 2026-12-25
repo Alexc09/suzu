@@ -146,7 +146,7 @@ class TagConfirmSheet extends ConsumerWidget {
             ),
             TagBackupNote(
               title: l10n.tagEditorBackedUpFirst,
-              body: l10n.tagEditorBackedUpTo('${state.backupFolderLabel ?? ''}/$zipName'),
+              body: l10n.tagEditorBackedUpTo(backupPathWords(state.backupFolderLabel, zipName)),
               margin: _sheetNoteMargin,
             ),
             if (progress != null)
@@ -303,7 +303,7 @@ class TagResultSheet extends StatelessWidget {
             TagBackupNote(
               title: l10n.tagEditorResultBackupTitle(savedCount),
               body: l10n.tagEditorResultBackupBody(
-                '${backupFolderLabel ?? ''}/${outcome.backupFileName ?? ''}',
+                backupPathWords(backupFolderLabel, outcome.backupFileName ?? ''),
               ),
               margin: _sheetNoteMargin,
             ),

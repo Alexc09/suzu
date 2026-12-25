@@ -196,13 +196,15 @@ class BackupCountRow extends StatelessWidget {
                           style: rowTitle.copyWith(color: colors.onSurface, height: 21 / 15),
                         ),
                       ),
-                      Text(
-                        value,
-                        style: rowTitle.copyWith(
-                          color: colors.onSurface,
-                          fontWeight: AppFontWeights.semiBoldPlus,
-                          height: 1,
-                          fontFeatures: AppFonts.tabularFigures,
+                      WholeWords(
+                        child: Text(
+                          value,
+                          style: rowTitle.copyWith(
+                            color: colors.onSurface,
+                            fontWeight: AppFontWeights.semiBoldPlus,
+                            height: 1,
+                            fontFeatures: AppFonts.tabularFigures,
+                          ),
                         ),
                       ),
                     ],
