@@ -79,8 +79,9 @@ const int _minRounds = 2;
 /// A stretch of a chain, such as the circle of fifths, has at least this many chords.
 const int minChainSteps = 5;
 
-/// A chain is not written from a shorter first chord: that one only leads into it.
-const double _shortestFirstChordBeats = 2;
+/// A chain is not written from a shorter first chord: that one only leads into it. In whole beats, since
+/// a chord of 2 beats is often heard a little shorter.
+const int _shortestFirstChordBeats = 2;
 
 /// A shorter loop, or one with a name, wins when it covers nearly as much as the best one: the longer
 /// one is then mostly the same loop with a change at the end.
@@ -566,7 +567,7 @@ _Run? _follow(
     matched: matched,
     length: lengths.fold(Duration.zero, (sum, length) => sum + length),
     lengths: lengths,
-    chainStart: firstChordBeats < _shortestFirstChordBeats ? secondPlace ?? start : start,
+    chainStart: firstChordBeats.round() < _shortestFirstChordBeats ? secondPlace ?? start : start,
     again: again,
   );
 }

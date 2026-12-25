@@ -302,18 +302,16 @@ void main() {
     });
 
     test('is not written from a first chord shorter than 2 beats', () {
-      expect(_names(_find('Am:1.5 ${times(6, fromTwo)}')).single.$1, '2-5-1-4-7-3-6');
-      expect(_names(_find('Am:2 ${times(6, fromTwo)}')).single.$1, '6-2-5-1-4-7-3');
+      expect(_names(_find('Am:1.4 ${times(6, fromTwo)}')).single.$1, '2-5-1-4-7-3-6');
+      expect(_names(_find('Am:1.9 ${times(6, fromTwo)}')).single.$1, '6-2-5-1-4-7-3');
       // The next chord that is heard, also when one of the chain is missing.
       expect(_names(_find('Em:1 ${times(6, fromTwo)}')).single.$1, '2-5-1-4-7-3-6');
     });
 
     test('each stretch starts where it is heard, also with a wrong chord in its first round', () {
-      final found = _find(
-        '${times(3, fromTwo)} E♭m D♭ B Am Dm E♭ G ${times(3, 'C F Bdim Em Am Dm G')}',
-      );
+      final found = _find('${times(3, fromTwo)} E♭m D♭ A♭m Em Am E♭ ${times(3, fromTwo)}');
       expect(found.single.numbers, '2-5-1-4-7-3-6');
-      expect(found.single.stretches, [beats(0, 84), beats(96, 196)]);
+      expect(found.single.stretches, [beats(0, 84), beats(96, 192)]);
     });
   });
 
