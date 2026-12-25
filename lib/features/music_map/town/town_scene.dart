@@ -24,12 +24,15 @@ enum HouseWindow { lit, evening, dark }
 
 class TownHouse {
   const TownHouse({
+    required this.songId,
     required this.box,
     required this.windows,
     required this.flickers,
     required this.smokes,
   });
 
+  /// Whose house it is. It stays that song's while the scene is kept, also when the map changes.
+  final int songId;
   final Rect box;
 
   /// Two in the side wall, then two in the front.
@@ -101,6 +104,17 @@ class TownScene {
 
   double get height => layout.height;
 
+  /// The house of a song and where it stands. Null when it has none: only the most played songs of a
+  /// neighbourhood have one.
+  ({Neighbourhood neighbourhood, TownHouse house})? houseOf(int songId) {
+    for (final neighbourhood in neighbourhoods) {
+      for (final house in neighbourhood.houses) {
+        if (house.songId == songId) return (neighbourhood: neighbourhood, house: house);
+      }
+    }
+    return null;
+  }
+
   /// The neighbourhood a finger at [point] means: the closest one whose patch or tap area it is in.
   /// Null on the grass.
   MapKind? kindAt(Offset point) {
@@ -138,6 +152,7 @@ List<TownHouse> _houses(TownPlace place, List<int> songIds, {required bool canSm
 
     houses.add(
       TownHouse(
+        songId: songIds[i],
         box: box,
         windows: [for (var w = 0; w < _windowsPerHouse; w++) window()],
         flickers: flickers,

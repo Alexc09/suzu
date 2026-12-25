@@ -21,6 +21,15 @@ abstract final class HouseShape {
     _shape(const [(47, 60), (59, 60), (59, 71), (47, 71)]),
   ];
 
+  /// The edge of the whole house against the ground.
+  static final Path outline = [
+    front,
+    gable,
+    roof,
+    eave,
+    chimney,
+  ].fold(sideWall, (whole, part) => Path.combine(PathOperation.union, whole, part));
+
   /// The puffs of smoke over the chimney.
   static const List<({Offset centre, double radius})> smoke = [
     (centre: Offset(80, 6), radius: 4),

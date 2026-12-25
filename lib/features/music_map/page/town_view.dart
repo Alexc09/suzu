@@ -16,6 +16,7 @@ import '../draw/walk_drawing_painter.dart';
 import '../draw/walk_drawing_touch.dart';
 import '../layout/town_layout.dart' show TownPlace;
 import '../map_kind_names.dart';
+import '../town/playing_house.dart';
 import '../town/town_life_painter.dart';
 import '../town/town_painter.dart';
 import '../town/town_scene.dart';
@@ -331,6 +332,10 @@ class _TownViewState extends State<TownView> with SingleTickerProviderStateMixin
                       ),
                     ),
                   ),
+                // Over the small movements: a window that flickers stays lit in this house.
+                Positioned.fill(
+                  child: PlayingHouse(scene: scene, walk: walk, offWalkOpacity: _offWalkOpacity),
+                ),
                 if (walk != null) ...[
                   _fading(_lineOpacity, TownWalkPainter(walk: walk, colors: colors)),
                   Positioned.fill(

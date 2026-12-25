@@ -229,6 +229,11 @@ void paintTree(
 }
 
 /// Lets [HouseShape]'s box of 100 × 100 fall on [house].
-void moveToHouse(Canvas canvas, TownHouse house) => canvas
-  ..translate(house.box.left, house.box.top)
-  ..scale(house.box.width / HouseShape.boxSize);
+void moveToHouse(Canvas canvas, TownHouse house) => canvas.transform(houseTransform(house).storage);
+
+/// From [HouseShape]'s box to the place of [house] in the town.
+Matrix4 houseTransform(TownHouse house) {
+  final scale = house.box.width / HouseShape.boxSize;
+  return Matrix4.translationValues(house.box.left, house.box.top, 0)
+    ..scaleByDouble(scale, scale, 1, 1);
+}
