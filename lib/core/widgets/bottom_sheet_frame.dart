@@ -15,6 +15,7 @@ import 'min_touch_target.dart';
 import 'sheet_layout.dart';
 import 'sheet_message.dart';
 import 'sheet_lock.dart';
+import 'whole_words.dart';
 
 /// The inside of every sheet (spec §2 "Bottom sheet"): a 32 × 4 drag handle in a 36 high area,
 /// a title with a 1–2 line muted subtitle, then [child]. The sheet itself, its glass and its place
@@ -157,11 +158,13 @@ class SheetHead extends StatelessWidget {
               Flexible(
                 child: Semantics(
                   header: true,
-                  child: Text(
-                    title,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.headlineSmall?.copyWith(color: colors.onSurface),
+                  child: WholeWords(
+                    child: Text(
+                      title,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.headlineSmall?.copyWith(color: colors.onSurface),
+                    ),
                   ),
                 ),
               ),

@@ -15,6 +15,9 @@ class BatterySteps extends StatelessWidget {
   final PhoneMaker shownMaker;
   final ValueChanged<PhoneMaker> onPickMaker;
 
+  /// The room of a step's number at the normal text size.
+  static const double _numberWidth = 24;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -80,7 +83,10 @@ class BatterySteps extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(width: 24, child: Text('${index + 1}.', style: numberStyle)),
+                      SizedBox(
+                        width: MediaQuery.textScalerOf(context).scale(_numberWidth),
+                        child: Text('${index + 1}.', style: numberStyle),
+                      ),
                       Expanded(child: Text(step, style: stepStyle)),
                     ],
                   ),

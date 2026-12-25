@@ -12,6 +12,7 @@ import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/settings_group.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/page_bar.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../../../data/backup/backup_file_names.dart';
 import '../../../data/providers.dart' show tuningProvider;
 import '../../../data/settings/backup_settings_store.dart';
@@ -191,11 +192,13 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                 AppSpacing.textSide,
                 AppSpacing.lg,
               ),
-              child: Text(
-                l10n.backupRecentNone(backupFileName(now)),
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+              child: WholeWords(
+                child: Text(
+                  l10n.backupRecentNone(backupFileName(now)),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                ),
               ),
             ),
           ],

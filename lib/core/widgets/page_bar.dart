@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import 'app_top_bar.dart';
 import 'glass_top_buttons.dart';
 import 'keeps_its_room.dart';
+import 'whole_words.dart';
 
 /// The layout of a pushed page that is not a list of the shell (Playback, Sound, a mix, the Queue):
 /// its content fills the screen, and a bar with Back, the title and [actions] floats over it.
@@ -150,11 +151,20 @@ class PageBar extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text(
-                      title,
-                      maxLines: _maxTitleLines,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.appText.pageBarTitle.copyWith(color: context.colors.onSurface),
+                    child: WholeWords(
+                      child: Text(
+                        title,
+                        // Whole at large text: the bar grows.
+                        maxLines: MediaQuery.textScalerOf(context).scale(1) > 1
+                            ? null
+                            : _maxTitleLines,
+                        overflow: MediaQuery.textScalerOf(context).scale(1) > 1
+                            ? null
+                            : TextOverflow.ellipsis,
+                        style: context.appText.pageBarTitle.copyWith(
+                          color: context.colors.onSurface,
+                        ),
+                      ),
                     ),
                   ),
                 ),
