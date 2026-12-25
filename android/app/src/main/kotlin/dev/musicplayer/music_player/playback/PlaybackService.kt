@@ -1,6 +1,5 @@
 package dev.musicplayer.music_player.playback
 
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Intent
@@ -8,7 +7,6 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -19,10 +17,8 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CacheBitmapLoader
-import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.PlaybackPendingIntentBuilder
 import com.google.common.util.concurrent.ListeningExecutorService
 import com.google.common.util.concurrent.MoreExecutors
 import androidx.core.content.ContextCompat
@@ -87,7 +83,8 @@ class PlaybackService : MediaLibraryService() {
     private var queueKeeper: SavedQueueKeeper? = null
     private var savedQueueStarter: SavedQueueStarter? = null
     private val foregroundPromise = ForegroundPromise(this)
-    private var notificationId = NOTIFICATION_IDS.first()
+    @OptIn(UnstableApi::class) // triggerNotificationUpdate
+    private val mediaCard = MediaCard(this, { session }, ::triggerNotificationUpdate)
 
     private var nowPlayingSurfaces: NowPlayingSurfaces? = null
     private val scope = MainScope()
@@ -203,15 +200,14 @@ class PlaybackService : MediaLibraryService() {
             onSkipWithoutQueue = { skip -> savedQueueStarter?.goOnWithSavedQueue(skip) },
             onCarConnected = { packageName -> CarArtwork.grantTo(this, packageName) },
         )
-        val cardOfEndedApp = shownCard()
-        notificationId = cardOfEndedApp?.id ?: NOTIFICATION_IDS.first()
-        useBellNotificationIcon()
+        val cardOfEndedApp = mediaCard.takeOverShownCard()
+        setMediaNotificationProvider(mediaCard.bellNotificationProvider())
         session = MediaLibrarySession.Builder(this, startPlaybackExtras(player, playbackChoices, addresses), callback)
             .setSessionActivity(openAppIntent())
             .setBitmapLoader(CacheBitmapLoader(SongArtworkBitmapLoader(ArtworkLoader(this), executor)))
             .build()
         nowPlayingSurfaces = NowPlayingSurfaces(this, { session }, mainHandler).also { it.start(player) }
-        cardOfEndedApp?.let(::correctCard)
+        cardOfEndedApp?.let(mediaCard::correct)
         val languages = AppLanguage.inThisProcess(this).changes()
         scope.launch { languages.collect { onLanguageChanged() } }
     }
@@ -222,16 +218,6 @@ class PlaybackService : MediaLibraryService() {
         nowPlayingSurfaces?.refreshButtons()
         triggerNotificationUpdate()
         session?.let { carLibrary?.reloadChangedLists(it) }
-    }
-
-    /** The music notification shows Suzu's bell, as the analysis and chords notifications do. */
-    @OptIn(UnstableApi::class) // DefaultMediaNotificationProvider.setSmallIcon
-    private fun useBellNotificationIcon() {
-        setMediaNotificationProvider(
-            DefaultMediaNotificationProvider.Builder(AppLanguage.inThisProcess(this).contextFor(this))
-                .setNotificationIdProvider { notificationId }.build()
-                .apply { setSmallIcon(R.drawable.ic_notification) },
-        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -275,42 +261,11 @@ class PlaybackService : MediaLibraryService() {
         AndroidShowAgainAlarm(this),
         SelfBoundService(applicationContext, ComponentName(this, PlaybackService::class.java)),
         SystemClock::elapsedRealtime,
-        showAgain = ::showNotificationAgain,
+        showAgain = mediaCard::showAgain,
     ).also {
         player.addListener(it)
         pausedControls = it
         PausedControlsReceiver.running = it
-    }
-
-    /**
-     * Android hides the card of a notification it knows for good; only a new one shows again. So the
-     * notification changes its id. That also works in the first minutes after a pause, while the
-     * service is in the foreground and its notification can't be cancelled: Android takes the old one
-     * away itself when the new one replaces it. Later, the cancel does.
-     */
-    @OptIn(UnstableApi::class) // triggerNotificationUpdate
-    private fun showNotificationAgain() {
-        val oldId = notificationId
-        notificationId = NOTIFICATION_IDS.first { it != oldId }
-        triggerNotificationUpdate()
-        getSystemService(NotificationManager::class.java).cancel(oldId)
-    }
-
-    /** The card from before Android ended the app may still show: the music goes on in that one. */
-    private fun shownCard(): StatusBarNotification? =
-        getSystemService(NotificationManager::class.java).activeNotifications
-            .firstOrNull { it.id in NOTIFICATION_IDS }
-
-    /** Nothing plays yet and the app is not open, so some buttons on that card are wrong ([EndedAppCard]). */
-    @OptIn(UnstableApi::class) // PlaybackPendingIntentBuilder
-    private fun correctCard(card: StatusBarNotification) {
-        // As Media3 makes it for paused music.
-        val play = PlaybackPendingIntentBuilder(this, Player.COMMAND_PLAY_PAUSE, javaClass)
-            .setSessionId(session?.id)
-            .setStartAsForegroundService(true)
-            .build()
-        if (!EndedAppCard.keepWhatWorks(this, card.notification, play)) return
-        getSystemService(NotificationManager::class.java).notify(card.id, card.notification)
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -476,10 +431,6 @@ class PlaybackService : MediaLibraryService() {
 
     private companion object {
         const val TAG = "PlaybackService"
-
-        /** The music notification has one of these at a time ([showNotificationAgain]). */
-        @OptIn(UnstableApi::class) // DEFAULT_NOTIFICATION_ID
-        val NOTIFICATION_IDS = listOf(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, 1002)
 
         /** Freezes the playback thread on purpose; only in builds made with the freezeSwitch Gradle property. */
         const val ACTION_FREEZE_FOR_TEST = "dev.musicplayer.music_player.FREEZE_FOR_TEST"
