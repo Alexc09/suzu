@@ -10,6 +10,7 @@ import '../../core/widgets/whole_words.dart';
 import '../../features/onboarding/onboarding_step_layout.dart';
 import '../../features/onboarding/progress_dot.dart';
 import 'all_features_page.dart';
+import 'effects_picture.dart';
 import 'tour_pictures.dart';
 
 typedef _TourFeature = ({String title, String text, Widget picture});

@@ -28,10 +28,7 @@ const _dart = _SizeRule(
   folder: 'lib',
   extension: '.dart',
   maxLines: 600,
-  oversized: {
-    'lib/app/feature_tour/tour_pictures.dart': 766,
-    'lib/platform/fake_player_service.dart': 655,
-  },
+  oversized: {'lib/platform/fake_player_service.dart': 655},
 );
 
 const _kotlinFolder = 'android/app/src/main/kotlin/dev/musicplayer/music_player';
