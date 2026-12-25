@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.playback
 
 import android.os.SystemClock
 import android.util.Log
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -15,11 +16,11 @@ import dev.musicplayer.music_player.sound.PlaybackUnfrozenException
 /**
  * What happens when the player stops with an error: the song goes on from the same place, its new
  * file is opened, or it is skipped and the app tells the user ([PlaybackFailures]). The rules are
- * [FailedSongRule] and [SecondFreezeRule]. A listener of [player]; the answers go through the
+ * [FailedSongRule] and [SecondFreezeRule]. A listener of [exoPlayer]; the answers go through the
  * session's player. Runs on the main thread.
  */
 class PlaybackErrors(
-    player: Player,
+    private val exoPlayer: ExoPlayer,
     private val session: () -> MediaLibrarySession?,
     private val fileStamps: SongFileStamps,
     private val placeInNewFile: PlaceInNewFile,
@@ -33,7 +34,7 @@ class PlaybackErrors(
 
     /** The player's speed and pitch, for the watchdog's thread (the player is the main thread's). */
     @Volatile
-    var playerParameters: PlaybackParameters = player.playbackParameters
+    var playerParameters: PlaybackParameters = exoPlayer.playbackParameters
         private set
 
     override fun onPlayerError(error: PlaybackException) {
@@ -79,7 +80,10 @@ class PlaybackErrors(
     private fun onSongFailed(player: Player, error: PlaybackException) {
         val failedIndex = player.currentMediaItemIndex
         val songId = player.currentMediaItem?.mediaId?.toLongOrNull()
-        val format = (player as? ExoPlayer)?.audioFormat
+        // The player has cleared its audioFormat by now. None: the song's file could not be read at all.
+        val format = exoPlayer.currentTracks.groups
+            .firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
+            ?.getTrackFormat(0)
         Log.e(
             TAG,
             "Song $songId could not be played (${error.errorCodeName}) at ${player.currentPosition} of " +
