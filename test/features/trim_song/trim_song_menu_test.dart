@@ -3,17 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/song_file/song_file_menu.dart';
 import 'package:music_player/core/song_file/song_file_seam.dart';
+import 'package:music_player/core/widgets/app_menu.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/library/library_page.dart';
-import 'package:music_player/features/search/search_actions.dart';
-import 'package:music_player/features/search/search_engine.dart';
-import 'package:music_player/features/search/search_song_menu.dart';
 import 'package:music_player/features/styles/styles_tab.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
 import 'package:music_player/shared/song_menu/song_actions.dart';
+import 'package:music_player/shared/song_menu/song_menu.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
@@ -96,31 +95,29 @@ void main() {
     expect(opened, [(await tester.runAsync(() => db.select(db.songs).getSingle()))!.id]);
   });
 
-  testWidgets('Search: ⋮ › Trim song after Edit tags, with the song id', (tester) async {
+  testWidgets('Outside a song list: ⋮ › Trim song after Edit tags, with the song id', (
+    tester,
+  ) async {
     final opened = <int>[];
-    late BuildContext pageContext;
+    late List<AppMenuItem> items;
     await tester.pumpWidget(
-      themedApp(
-        Builder(
-          builder: (context) {
-            pageContext = context;
-            return const SizedBox();
-          },
+      ProviderScope(
+        overrides: [
+          songActionsProvider.overrideWithValue(
+            SongActions(
+              editTags: (_, _, {listName}) {},
+              trimSong: (_, songId) => opened.add(songId),
+            ),
+          ),
+        ],
+        child: themedApp(
+          Consumer(
+            builder: (context, ref, _) {
+              items = songMenuItems(context, ref, songId: 7, album: '', artist: '');
+              return const SizedBox();
+            },
+          ),
         ),
-      ),
-    );
-    final items = searchSongMenuItems(
-      pageContext: pageContext,
-      actions: SearchActions(onEditTags: (_, _) {}, onTrimSong: (_, songId) => opened.add(songId)),
-      deleteSongs: (_, _, {place}) async {},
-      openSongFile: null,
-      song: const SearchSong(
-        id: 7,
-        title: 'Blue Static',
-        artist: '',
-        album: '',
-        albumId: 0,
-        durationMs: 1000,
       ),
     );
     final labels = [for (final item in items) item.label];
