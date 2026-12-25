@@ -12,6 +12,7 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/selection/selectable_song_list.dart';
 import 'package:music_player/core/selection/song_selection.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
+import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
@@ -142,7 +143,7 @@ void main() {
     const folder = 'Test Folder';
     const folderKey = ('folder', folder);
     // Review R1-B04 saw the second strip go after about 3 s on a phone; not reproduced here.
-    testWidgets('a second delete replaces the first strip, and its own strip stays 10 s', (
+    testWidgets('a second delete replaces the first strip, and its own strip stays 5 s', (
       tester,
     ) async {
       await start(tester);
@@ -169,7 +170,6 @@ void main() {
       await delete(tester, [ids[1]], place: SongListPlace(folderKey, ids));
       await settle(tester);
       expect(find.byType(InListUndoStrip), findsOneWidget);
-      await tester.pump(const Duration(seconds: 5));
 
       final left = [
         for (final id in ids)
@@ -180,10 +180,11 @@ void main() {
       expect(find.byType(InListUndoStrip), findsOneWidget);
       expect(h.container.read(inListUndoProvider)!.songId, ids[3]);
 
-      // The strip came in at most 3 s ago (the two settles); 6 s more stays under its 10 s.
-      await tester.pump(const Duration(seconds: 6));
-      expect(find.byType(InListUndoStrip), findsOneWidget, reason: 'its own 10 s are not up');
-      await tester.pump(const Duration(seconds: 4));
+      final time = h.container.read(inListUndoProvider)!.time;
+      expect(time.used, lessThan(0.7), reason: 'its own 5 s, not what the first had left');
+      await tester.pump(AppMotion.deleteUndoCard * (0.95 - time.used));
+      expect(find.byType(InListUndoStrip), findsOneWidget, reason: 'its own 5 s are not up');
+      await tester.pump(AppMotion.deleteUndoCard * 0.1);
       await tester.pump();
       expect(find.byType(InListUndoStrip), findsNothing);
     });

@@ -7,6 +7,7 @@ import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../widgets/double_tap_guard.dart';
 import '../widgets/song_cover.dart';
+import '../widgets/words_and_button.dart';
 import 'undo_countdown.dart';
 import 'undo_countdown_look.dart';
 
@@ -246,7 +247,15 @@ class UndoPill extends StatelessWidget {
   final VoidCallback onPressed;
 
   static const double _height = 44;
-  static const double sidePadding = 20;
+  static const double _sidePadding = 20;
+
+  static double widthIn(BuildContext context) =>
+      textWidthIn(
+        context,
+        AppLocalizations.of(context).undo,
+        Theme.of(context).textTheme.labelLarge!,
+      ) +
+      2 * _sidePadding;
 
   @override
   Widget build(BuildContext context) {
@@ -261,7 +270,7 @@ class UndoPill extends StatelessWidget {
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
         minimumSize: const Size(0, _height),
-        padding: const EdgeInsets.symmetric(horizontal: sidePadding),
+        padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
         shape: const StadiumBorder(),
         textStyle: Theme.of(context).textTheme.labelLarge,
         // The design's pill is 44 high (it sits in a slim card); no invisible 48 dp margin.

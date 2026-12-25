@@ -15,12 +15,16 @@ class UndoCountdownLook extends StatelessWidget {
     super.key,
     required this.elapsed,
     required this.duration,
+    this.cardRadius,
     required this.child,
   });
 
   /// 0 → 1 as the time runs out ([UndoCountdown]).
   final Animation<double> elapsed;
   final Duration duration;
+
+  /// The corners of what it fills; null for the floating card's.
+  final double? cardRadius;
 
   /// The card's content.
   final Widget child;
@@ -32,7 +36,7 @@ class UndoCountdownLook extends StatelessWidget {
       seconds: duration.inSeconds,
       isStepped: AppMotion.isReduced(context),
       color: context.colors.primary.withValues(alpha: UndoFillPainter.opacity),
-      cardRadius: GlassKind.undoCard.radius,
+      cardRadius: cardRadius ?? GlassKind.undoCard.radius,
     ),
     child: child,
   );
