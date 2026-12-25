@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../../core/selection/selectable_song_list.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/widgets/app_top_bar.dart';
 import '../../../core/widgets/list_skeleton.dart';
+import '../../../core/widgets/song_row.dart';
 import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/music_map.dart';
 import '../../../data/queries/library_song.dart';
@@ -60,23 +62,44 @@ class MapListView extends ConsumerStatefulWidget {
   ConsumerState<MapListView> createState() => _MapListViewState();
 }
 
+/// The steps of opening the list at [MapListView.openAt], a frame each. The list is not shown before
+/// the last one. No step makes real songs of all the rows above the place: that takes far longer than a
+/// frame.
+enum _Opening {
+  /// Everything above the place is laid out, with empty boxes for the songs. Then the list goes there.
+  measuring,
+
+  /// Still boxes: the list lets go of those that are far from the place.
+  letGo,
+
+  /// The songs around the place. A title of two lines makes its row higher than the box was, so the
+  /// list goes to the place again.
+  settling,
+  shown,
+}
+
 class _MapListViewState extends ConsumerState<MapListView> {
   static const _sectionGap = 18.0;
 
-  /// While the list looks for its first place it builds everything above that place: about a
+  /// While [_Opening.measuring], the list lays out everything above its first place: about a
   /// dozen short sections, which this many dp hold also with very large text.
-  static const _searchExtent = ScrollCacheExtent.pixels(20000);
+  static const _measuringExtent = ScrollCacheExtent.pixels(20000);
 
   /// The rows of an open section meanwhile: enough to fill the tallest screen under its heading.
-  static const _searchRows = 24;
+  static const _measuringRows = 24;
+
+  /// After this many corrections of the place the list is shown in any case.
+  static const _mostCorrections = 3;
 
   final _scroll = ScrollController();
   final _order = MapListOrder();
   final _sliverKeys = <MapListPlace, GlobalKey>{};
   late final Set<MapListPlace> _open = {?widget.openAt};
 
-  /// The first frame with [MapListView.openAt] is not shown: only its layout says how far to scroll.
-  late bool _isFindingPlace = widget.openAt != null;
+  late _Opening _opening = widget.openAt == null ? _Opening.shown : _Opening.measuring;
+  int _corrections = 0;
+
+  bool get _hasBoxes => _opening == _Opening.measuring || _opening == _Opening.letGo;
 
   @override
   void initState() {
@@ -96,12 +119,30 @@ class _MapListViewState extends ConsumerState<MapListView> {
     super.dispose();
   }
 
-  void _goToFirstPlace(Duration _) {
-    if (!mounted || !_isFindingPlace) return;
-    if (_startOf(widget.openAt!) case final start?) {
-      _scroll.jumpTo(math.min(start, _scroll.position.maxScrollExtent));
+  void _goOnOpening(Duration _) {
+    if (!mounted) return;
+    switch (_opening) {
+      case _Opening.measuring:
+        _goToFirstPlace();
+        setState(() => _opening = _Opening.letGo);
+      case _Opening.letGo:
+        setState(() => _opening = _Opening.settling);
+      case _Opening.settling:
+        final isThere = !_goToFirstPlace() || _corrections++ == _mostCorrections;
+        setState(() => _opening = isThere ? _Opening.shown : _Opening.settling);
+      case _Opening.shown:
     }
-    setState(() => _isFindingPlace = false);
+  }
+
+  /// Whether the list had to move for it.
+  bool _goToFirstPlace() {
+    final start = _startOf(widget.openAt!);
+    if (start == null) return false;
+    final position = _scroll.position;
+    final target = math.min(start, position.maxScrollExtent);
+    if ((target - position.pixels).abs() < precisionErrorTolerance) return false;
+    position.jumpTo(target);
+    return true;
   }
 
   /// How far to scroll to have the heading of [place] right under the bar's veil; null when it is not laid
@@ -140,16 +181,17 @@ class _MapListViewState extends ConsumerState<MapListView> {
         ? null
         : _order.placeOf(undo.songId);
     final sections = _order.sections(isPresent: songsById.containsKey, open: _open);
-    if (_isFindingPlace) WidgetsBinding.instance.addPostFrameCallback(_goToFirstPlace);
+    if (_opening != _Opening.shown) WidgetsBinding.instance.addPostFrameCallback(_goOnOpening);
+    final boxHeight = _hasBoxes ? SongRow.leastHeightOf(context) : null;
     return SelectableSongList(
       listKey: MapListView.listKey,
       // Only the rows on the page: Select all must not take songs behind "Show all".
       songIds: [for (final section in sections) ...section.shownSongIds],
       child: Opacity(
-        opacity: _isFindingPlace ? 0 : 1,
+        opacity: _opening == _Opening.shown ? 1 : 0,
         child: CustomScrollView(
           controller: _scroll,
-          scrollCacheExtent: _isFindingPlace ? _searchExtent : null,
+          scrollCacheExtent: _opening == _Opening.measuring ? _measuringExtent : null,
           slivers: [
             SliverPadding(
               padding: EdgeInsets.only(top: padding.top),
@@ -158,7 +200,12 @@ class _MapListViewState extends ConsumerState<MapListView> {
             if (widget.onWalk case final onWalk?)
               SliverToBoxAdapter(child: MapListWalkRow(onTap: onWalk)),
             for (final section in sections)
-              _section(section, songsById, undo: section.place == undoPlace ? undo : null),
+              _section(
+                section,
+                songsById,
+                undo: section.place == undoPlace ? undo : null,
+                boxHeight: boxHeight,
+              ),
             if (widget.map.mixSongIds.length case final count when count > 0)
               SliverToBoxAdapter(child: MapListMixesLine(count: count)),
             SliverToBoxAdapter(child: SizedBox(height: padding.bottom + AppSizes.scrollEndGap)),
@@ -169,13 +216,20 @@ class _MapListViewState extends ConsumerState<MapListView> {
   }
 
   /// Heading, songs, button. [undo] is the strip of a song deleted from this section; it stays when
-  /// that was the last one.
-  Widget _section(MapListSection section, Map<int, LibrarySong> songsById, {InListUndo? undo}) {
+  /// that was the last one. With a [boxHeight] each song is an empty box of that height.
+  Widget _section(
+    MapListSection section,
+    Map<int, LibrarySong> songsById, {
+    InListUndo? undo,
+    double? boxHeight,
+  }) {
     final place = section.place;
     final allIds = section.songIds;
     final shownIds = section.shownSongIds;
     final rows = SongListWithStrip.from(undo, MapListView.listKey, shownIds);
-    final rowCount = _isFindingPlace ? math.min(rows.itemCount, _searchRows) : rows.itemCount;
+    final rowCount = _opening == _Opening.measuring
+        ? math.min(rows.itemCount, _measuringRows)
+        : rows.itemCount;
     final kind = switch (place) {
       MapListKind(:final kind) => kind,
       MapListNotYet() || MapListFailed() => null,
@@ -208,6 +262,7 @@ class _MapListViewState extends ConsumerState<MapListView> {
             );
           }
           if (rows.isStrip(rowIndex)) return InListUndoStrip(undo: undo!);
+          if (boxHeight != null) return SizedBox(height: boxHeight);
           final songIndex = rows.songIndex(rowIndex);
           final song = songsById[shownIds[songIndex]]!;
           return Builder(

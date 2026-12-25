@@ -19,6 +19,7 @@ import 'package:music_player/features/music_map/list/map_list_place.dart';
 import 'package:music_player/features/music_map/list/map_list_view.dart';
 import 'package:music_player/platform/artwork_cache.dart';
 import 'package:music_player/platform/now_playing_song.dart';
+import 'package:music_player/shared/song_lists/library_song_row.dart';
 import 'package:music_player/shared/song_lists/library_songs.dart';
 
 import '../../../core/ui_test_kit.dart';
@@ -36,10 +37,13 @@ const _artists = ['Night Bus', 'The Tin Kites', 'Mara Fell', 'Low Tide Club'];
 String _titleOf(int id) =>
     '${_firstWords[id % _firstWords.length]} ${_lastWords[id % _lastWords.length]} $id';
 
-LibrarySong _song(int id) => LibrarySong(
+/// Two lines on a phone, also at the smallest text.
+String _longTitleOf(int id) => '${_titleOf(id)} and the ${_titleOf(id + 1)} of the Evening Tide';
+
+LibrarySong _song(int id, String Function(int id) titleOf) => LibrarySong(
   id: id,
   mediaStoreId: id,
-  title: _titleOf(id),
+  title: titleOf(id),
   artist: _artists[id % _artists.length],
   album: 'Made-up album',
   relativePath: 'Music/',
@@ -79,6 +83,14 @@ final _big = MusicMap(
   mixSongIds: _ids(20000, 15),
 );
 
+/// A town of 20,000 made-up songs in 14 neighbourhoods, from big to small, and 3 songs that failed.
+final _city = _map({
+  for (var i = 0; i < 14; i++) MapKind('Rock---Style $i'): _ids(100000 * i + 1, 2470 - i * 160),
+}, failed: _ids(5000000, 3));
+
+/// Frames the list may stay hidden while it opens at a place.
+const _mostHiddenFrames = 6;
+
 const _statusBar = 24.0;
 const _shellBars = 140.0;
 
@@ -99,6 +111,7 @@ void main() {
     double textScale = 1,
     Brightness brightness = Brightness.light,
     int? nowPlaying,
+    String Function(int id) titleOf = _titleOf,
   }) async {
     const pixelRatio = 3.0;
     usePhoneWindow(tester, size: size, pixelRatio: pixelRatio);
@@ -114,7 +127,7 @@ void main() {
     walkTaps = 0;
     final songs = [
       for (final ids in [...shown.songIdsByKind.values, shown.notYetSongIds, shown.failedSongIds])
-        for (final id in ids) _song(id),
+        for (final id in ids) _song(id, titleOf),
     ];
     await tester.pumpWidget(
       ProviderScope(
@@ -148,6 +161,12 @@ void main() {
       ),
     );
     await tester.pump();
+    var hiddenFrames = 0;
+    while (tester.widget<Opacity>(find.byType(Opacity).first).opacity == 0) {
+      expect(++hiddenFrames, lessThanOrEqualTo(_mostHiddenFrames));
+      await tester.pump();
+    }
+    if (openAt != null) return;
     await tester.pump();
     await tester.pump();
   }
@@ -312,6 +331,93 @@ void main() {
           expect(find.text(_titleOf(ids.last)), findsOneWidget);
         });
       }
+    }
+
+    Finder headingOf(MapListPlace place) =>
+        find.byWidgetPredicate((w) => w is MapListHeading && w.place == place);
+
+    double barEnd(WidgetTester tester) =>
+        tester.getBottomLeft(find.byType(PageBar)).dy + AppTopBar.veilOverhang;
+
+    testWidgets('the last of 14 neighbourhoods with 20,000 songs: few rows are built', (
+      tester,
+    ) async {
+      var built = 0;
+      debugOnRebuildDirtyWidget = (element, _) {
+        if (element.widget is LibrarySongRow) built++;
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      final place = MapListKind(_city.songIdsByKind.keys.last);
+      await pumpList(tester, _city, openAt: place);
+      debugOnRebuildDirtyWidget = null;
+      expect(tester.getTopLeft(headingOf(place)).dy, moreOrLessEquals(barEnd(tester), epsilon: 1));
+      expect(built, lessThan(40));
+      expect(find.byType(LibrarySongRow, skipOffstage: false).evaluate().length, lessThan(20));
+    });
+
+    for (final textScale in [1.0, 1.3, 2.0]) {
+      testWidgets(
+        'titles of two lines above it, text $textScale: the place is right, and scrolling '
+        'up never jumps',
+        (tester) async {
+          const place = MapListKind(MapKind('Blues'));
+          await pumpList(tester, _big, openAt: place, textScale: textScale, titleOf: _longTitleOf);
+          final top = tester.getTopLeft(headingOf(place)).dy;
+          expect(top, moreOrLessEquals(barEnd(tester), epsilon: 1));
+          await tester.pump();
+          expect(
+            tester.getTopLeft(headingOf(place)).dy,
+            top,
+            reason: 'it stays where it was shown',
+          );
+
+          // Whatever is on the screen moves as far as the finger does.
+          final gesture = await tester.startGesture(const Offset(200, 400));
+          await gesture.moveBy(const Offset(0, 30));
+          await tester.pump();
+          const step = 40.0;
+          final list = position(tester);
+          while (list.pixels > step) {
+            final before = {
+              for (final e in find.byType(SongRow).evaluate())
+                (e.widget as SongRow).songId!: tester.getTopLeft(find.byWidget(e.widget)).dy,
+            };
+            await gesture.moveBy(const Offset(0, step));
+            await tester.pump();
+            var compared = 0;
+            for (final e in find.byType(SongRow).evaluate()) {
+              final was = before[(e.widget as SongRow).songId];
+              if (was == null) continue;
+              compared++;
+              expect(
+                tester.getTopLeft(find.byWidget(e.widget)).dy,
+                moreOrLessEquals(was + step, epsilon: 0.1),
+              );
+            }
+            expect(compared, greaterThan(0));
+          }
+          await gesture.up();
+        },
+      );
+
+      testWidgets('a short last section, text $textScale: at the bar, or as far as the list goes', (
+        tester,
+      ) async {
+        const place = MapListFailed();
+        await pumpList(tester, _big, openAt: place, textScale: textScale, titleOf: _longTitleOf);
+        final list = position(tester);
+        final top = tester.getTopLeft(headingOf(place)).dy;
+        // At the largest text the section fills the screen by itself.
+        if (textScale == 2) {
+          expect(top, moreOrLessEquals(barEnd(tester), epsilon: 1));
+        } else {
+          expect(top, greaterThan(barEnd(tester)));
+          expect(list.pixels, moreOrLessEquals(list.maxScrollExtent, epsilon: 0.1));
+        }
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(headingOf(place)).dy, top);
+        expect(list.pixels, lessThanOrEqualTo(list.maxScrollExtent));
+      });
     }
 
     testWidgets('a neighbourhood that is empty by now: the top', (tester) async {
