@@ -10,6 +10,7 @@ class Mp4Boxes(private val bytes: ByteArray) {
     private val moov = childrenOf(0, bytes.size).single { it.name == "moov" }
 
     val sampleRateHz = box("trak", "mdia", "mdhd").getInt(4 + 8).also { check(box("trak", "mdia", "mdhd").get(0).toInt() == 0) }
+    val mediaLength = box("trak", "mdia", "mdhd").getInt(4 + 12).toLong()
     val movieTimescale = box("mvhd").also { check(it.get(0).toInt() == 0) }.getInt(4 + 8)
     val movieLength = box("mvhd").getInt(4 + 12).toLong()
     val trackLength = box("trak", "tkhd").also { check(it.get(0).toInt() == 0) }.getInt(4 + 16).toLong()
@@ -43,6 +44,17 @@ class Mp4Boxes(private val bytes: ByteArray) {
             var at = offset.toInt()
             List(runs.last { it.first <= chunk + 1 }.second) { bytes.copyOfRange(at, at + sizes[next]).also { at += sizes[next++] } }
         }.also { check(next == sizes.size) { "$next of ${sizes.size} packets are in chunks" } }
+    }
+
+    /** How many packets are in the group that says which packets a player has to decode before. Null without one. */
+    val packetsThatNeedOneBefore: Int? = if ("sgpd" !in childNames("trak", "mdia", "minf", "stbl")) null else {
+        val roll = "roll".toByteArray().let { ByteBuffer.wrap(it).getInt() }
+        val description = sampleTable("sgpd")
+        check(description.get(0).toInt() == 1 && description.getInt() == roll && description.getInt() == 2 && description.getInt() == 1)
+        check(description.getShort().toInt() == -1 && !description.hasRemaining())
+        val group = sampleTable("sbgp")
+        check(group.getInt() == roll && group.getInt() == 1)
+        group.getInt().also { check(group.getInt() == 1 && !group.hasRemaining()) }
     }
 
     private fun assertRate(rate: Int) = check(rate == 0x10000) { "The edit does not play at the usual speed" }

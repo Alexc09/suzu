@@ -14,8 +14,17 @@ import java.nio.ByteOrder
 /**
  * What a file says about its audio track before any of it is decoded; null when it does not say.
  * [isMp4]: the file is known to be an MP4 (M4A); only [MediaCodecReader.facts] looks.
+ * [hiddenUs]: what the decoder leaves out at both ends, as the file says. Up to Android 15 [durationUs] counts it for an
+ * M4A, on newer ones it does not.
  */
-internal class TrackFacts(val mime: String, val durationUs: Long?, val sampleRate: Int?, val channels: Int?, val isMp4: Boolean = false)
+internal class TrackFacts(
+    val mime: String,
+    val durationUs: Long?,
+    val sampleRate: Int?,
+    val channels: Int?,
+    val isMp4: Boolean = false,
+    val hiddenUs: Long = 0,
+)
 
 /** One chunk from the platform decoder: its time and its interleaved samples, which are reused for the next chunk. */
 internal class DecodedChunk(val timeUs: Long, val samples: FloatArray, val frames: Int, val channels: Int, val sampleRate: Int)
@@ -72,7 +81,15 @@ internal class MediaCodecReader(
         if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) format.getInteger(MediaFormat.KEY_SAMPLE_RATE) else null,
         if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) format.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else null,
         isMp4,
+        hiddenUsOf(format),
     )
+
+    private fun hiddenUsOf(format: MediaFormat): Long {
+        fun framesOf(key: String) = if (format.containsKey(key)) format.getInteger(key).toLong() else 0L
+        val frames = framesOf(MediaFormat.KEY_ENCODER_DELAY) + framesOf(MediaFormat.KEY_ENCODER_PADDING)
+        // Counted at the track's own rate, which is half the decoder's for HE-AAC.
+        return if (frames == 0L) 0 else frames * MICROS_PER_SECOND / format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+    }
 
     private fun <T> withTrack(uri: Uri, use: (MediaExtractor, MediaFormat) -> T): T {
         val extractor = MediaExtractor()
@@ -156,6 +173,7 @@ internal class MediaCodecReader(
 
     companion object {
         private const val AUDIO_MIME_PREFIX = "audio/"
+        private const val MICROS_PER_SECOND = 1_000_000L
 
         /** An MP4 begins with the box "ftyp": four bytes of length, then the name. */
         private const val MP4_FIRST_BOX = "ftyp"

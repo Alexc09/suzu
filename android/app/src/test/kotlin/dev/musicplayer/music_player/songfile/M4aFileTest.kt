@@ -60,39 +60,42 @@ class M4aFileTest {
         assertEquals("the place behind the file", channel.size(), channel.position())
     }
 
-    private fun soundOf(frames: Int, channels: Int) = SongFileSounds.stereoSong(2.0).copyOf(frames * channels)
+    private val song = SongFileSounds.stereoSong(7.0)
+
+    private fun soundOf(frames: Int, channels: Int) = song.copyOf(frames * channels)
 
     @Test
-    fun `the edit list and the last packet leave exactly the song, and every packet is whole`() {
-        for (rate in listOf(32_000, 44_100, 48_000)) for (channels in 1..2) for (silence in listOf(0, 1_024, 1_600, 2_112)) {
-            for (frames in listOf(1, 1_023, 1_024, 1_025, 50_001)) {
-                val what = "$frames frames, $rate Hz, $channels channels, $silence in front"
-                val m4a = Mp4Boxes(m4aOf(frames, rate, channels, silence).readBytes())
-                assertEquals(what, rate, m4a.sampleRateHz)
-                assertEquals(what, silence + frames, m4a.lengths.sum())
-                assertTrue(what, m4a.lengths.dropLast(1).all { it == M4aFile.FRAMES_PER_PACKET })
-                assertEquals(what, rate, m4a.movieTimescale)
-                assertEquals(what, frames.toLong(), m4a.movieLength)
-                assertEquals(what, frames.toLong(), m4a.trackLength)
-                // Without silence there is nothing to leave out, and no edit list.
-                assertEquals(what, if (silence == 0) 0 else 1, m4a.edits.size)
-                for ((length, start) in m4a.edits) {
-                    assertEquals(what, silence.toLong(), start)
-                    assertEquals(what, frames.toLong(), length)
-                }
-                val samples = m4a.packets.flatMap { packet -> ByteBuffer.wrap(packet).asShortBuffer().let { s -> List(s.remaining()) { s.get().toInt() } } }
-                val heard = samples.subList(silence * channels, (silence + frames) * channels).toIntArray()
-                assertArrayEquals(what, roundedOf(soundOf(frames, channels), SampleBits.SIXTEEN), heard)
-            }
+    fun `the edit list leaves exactly the song, and every packet is whole`() {
+        for (rate in listOf(32_000, 44_100, 48_000)) for (channels in 1..2) for (silence in SILENCES) for (frames in LENGTHS) {
+            val what = "$frames frames, $rate Hz, $channels channels, $silence in front"
+            val m4a = Mp4Boxes(m4aOf(frames, rate, channels, silence).readBytes())
+            assertEquals(what, rate, m4a.sampleRateHz)
+            assertTrue(what, m4a.lengths.all { it == M4aFile.FRAMES_PER_PACKET })
+            assertEquals(what, m4a.lengths.size, m4a.packets.size)
+            assertEquals(what, m4a.lengths.sum().toLong(), m4a.mediaLength)
+            assertEquals(what, rate, m4a.movieTimescale)
+            assertEquals(what, frames.toLong(), m4a.movieLength)
+            assertEquals(what, frames.toLong(), m4a.trackLength)
+            assertEquals(what, listOf(frames.toLong() to silence.toLong()), m4a.edits)
+            // Without it Apple's players leave out 2,112 frames in front, whatever the edit list says (seen with afinfo).
+            assertEquals(what, m4a.packets.size, m4a.packetsThatNeedOneBefore)
+            val samples = m4a.packets.flatMap { packet -> ByteBuffer.wrap(packet).asShortBuffer().let { s -> List(s.remaining()) { s.get().toInt() } } }
+            val heard = samples.subList(silence * channels, (silence + frames) * channels).toIntArray()
+            assertArrayEquals(what, roundedOf(soundOf(frames, channels), SampleBits.SIXTEEN), heard)
         }
     }
 
     @Test
-    fun `the player's own reader leaves the silence out`() {
-        for (rate in listOf(44_100, 48_000)) for (silence in listOf(1_024, 1_600, 2_112)) {
-            val format = readByPlayer(m4aOf(50_001, rate, 2, silence))
-            assertEquals(silence, format.encoderDelay)
-            assertEquals(0, format.encoderPadding)
+    fun `the player's own reader leaves exactly the song`() {
+        for (rate in listOf(32_000, 44_100, 48_000)) for (silence in SILENCES) for (frames in LENGTHS) {
+            val what = "$frames frames, $rate Hz, $silence in front"
+            val path = m4aOf(frames, rate, 2, silence)
+            val format = readByPlayer(path)
+            // The reader gives no numbers when there is nothing to leave out.
+            val delay = if (format.encoderDelay == Format.NO_VALUE) 0 else format.encoderDelay
+            val padding = if (format.encoderPadding == Format.NO_VALUE) 0 else format.encoderPadding
+            assertEquals(what, silence, delay)
+            assertEquals(what, frames, Mp4Boxes(path.readBytes()).packets.size * M4aFile.FRAMES_PER_PACKET - delay - padding)
             assertEquals("mp4a.40.2", format.codecs)
             assertEquals(rate, format.sampleRate)
             assertEquals(2, format.channelCount)
@@ -204,6 +207,9 @@ class M4aFileTest {
     }
 
     private companion object {
+        val SILENCES = listOf(0, 1_024, 1_600, 2_112)
+        val LENGTHS = listOf(1, 1_023, 1_024, 1_025, 50_001, 200_003)
+
         /** As 256 kbps at 48 kHz make them. */
         const val PACKET_BYTES = 683
     }

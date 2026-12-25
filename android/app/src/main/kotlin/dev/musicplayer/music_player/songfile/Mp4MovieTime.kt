@@ -18,19 +18,22 @@ internal object Mp4MovieTime {
     private const val EDIT_COUNT_BYTES = 4
     private const val MOST_SHORT_LENGTH = 0xFFFFFFFFL
 
-    /** [file] has one track and at most one edit. */
-    fun countInFrames(file: FileChannel, songFrames: Long, sampleRateHz: Int) {
+    /** [file] has one track with one edit, which gets the song: [songFrames] from [silenceInFront] on. */
+    fun countInFrames(file: FileChannel, silenceInFront: Int, songFrames: Long, sampleRateHz: Int) {
         val movie = Mp4Box.whole(file).needed("moov")
         val track = movie.needed("trak")
         val movieHeader = movie.needed("mvhd")
         val trackHeader = track.needed("tkhd")
-        val edits = track.child("edts")?.needed("elst")
+        val edits = track.needed("edts").needed("elst")
         val unitAt = movieHeader.start + VERSION_BYTES + 2 * lengthBytes(movieHeader)
-        val lengths = listOfNotNull(
+        val editAt = edits.start + VERSION_BYTES + EDIT_COUNT_BYTES
+        val lengths = listOf(
             movieHeader to unitAt + Int.SIZE_BYTES,
             trackHeader to trackHeader.start + VERSION_BYTES + 2 * lengthBytes(trackHeader) + TRACK_NUMBER_BYTES,
-            edits?.let { it to it.start + VERSION_BYTES + EDIT_COUNT_BYTES },
+            edits to editAt,
         )
+        // Counted in the track's time, which is in frames already.
+        file.overwrite(numberOf(silenceInFront.toLong(), lengthBytes(edits)), editAt + lengthBytes(edits))
         // Over a day of sound: the muxer's own units still fit, and are right but for a few frames.
         if (songFrames > MOST_SHORT_LENGTH && lengths.any { (box, _) -> lengthBytes(box) == Int.SIZE_BYTES }) return
         file.overwrite(numberOf(sampleRateHz.toLong(), Int.SIZE_BYTES), unitAt)

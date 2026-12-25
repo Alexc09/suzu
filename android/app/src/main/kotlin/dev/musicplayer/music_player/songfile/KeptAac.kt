@@ -24,11 +24,15 @@ internal class KeptAac(private val sampleRateHz: Int, private val channels: Int)
 
     override fun finish(songFrames: Long) = Unit
 
-    /** The sound of all packets with the phone's decoder, silence and all. Interleaved. */
-    fun decoded(): ShortArray {
+    /** Interleaved, for as many [channels] as the decoder gives. */
+    class Decoded(val samples: ShortArray, val channels: Int)
+
+    /** The sound of all packets with the phone's decoder, silence and all. */
+    fun decoded(): Decoded {
         val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, sampleRateHz, channels)
         format.setByteBuffer(HEADER_KEY, ByteBuffer.wrap(header))
-        val samples = ShortArray(packets.size * M4aFile.FRAMES_PER_PACKET * channels)
+        val samples = ShortArray(packets.size * M4aFile.FRAMES_PER_PACKET * MOST_DECODED_CHANNELS)
+        var decodedChannels = channels
         var count = 0
         val info = MediaCodec.BufferInfo()
         val codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
@@ -47,6 +51,7 @@ internal class KeptAac(private val sampleRateHz: Int, private val channels: Int)
                 val output = codec.dequeueOutputBuffer(info, WAIT_US)
                 idleWaits = if (output == MediaCodec.INFO_TRY_AGAIN_LATER && input < 0) idleWaits + 1 else 0
                 if (idleWaits > MOST_IDLE_WAITS) throw IOException("The AAC decoder hangs")
+                if (output == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) decodedChannels = codec.outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                 if (output < 0) continue
                 val sound = codec.getOutputBuffer(output)!!.order(ByteOrder.nativeOrder())
                 sound.limit(info.offset + info.size).position(info.offset)
@@ -54,7 +59,9 @@ internal class KeptAac(private val sampleRateHz: Int, private val channels: Int)
                 sound.asShortBuffer().get(samples, count, taken)
                 count += taken
                 codec.releaseOutputBuffer(output, false)
-                if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return samples.copyOf(count)
+                if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
+                    return Decoded(samples.copyOf(count), decodedChannels)
+                }
             }
         } finally {
             codec.release()
@@ -64,6 +71,9 @@ internal class KeptAac(private val sampleRateHz: Int, private val channels: Int)
     private companion object {
         const val HEADER_KEY = "csd-0"
         const val WAIT_US = 10_000L
+
+        /** Some decoders give two channels of a mono song, as mono AAC may carry the second one in few extra bytes. */
+        const val MOST_DECODED_CHANNELS = 2
 
         /** Of [WAIT_US]: a decoder that gives nothing for 2 s fails. */
         const val MOST_IDLE_WAITS = 200
