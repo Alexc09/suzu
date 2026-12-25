@@ -5,6 +5,7 @@ import 'own_progression.dart' show isSameLoop;
 import 'progression_steps.dart';
 
 part 'own_progression_finder.dart';
+part 'progression_phrases.dart';
 
 /// Raise it when a change can give a song other names: the stored ones are then worked out again
 /// (`library_progressions.dart`). Besides this file, these decide the names:
@@ -15,7 +16,7 @@ part 'own_progression_finder.dart';
 ///
 /// `progression_names_test.dart` fails when one of them gives its made-up songs other names. The known
 /// progressions and the numbers in tuning.json need nothing: they are part of `progressionRulesKey`.
-const int progressionFinderVersion = 3;
+const int progressionFinderVersion = 4;
 
 /// A part of the song, from its time [start] to [end].
 typedef SongStretch = ({Duration start, Duration end});
@@ -28,6 +29,7 @@ class FoundProgression {
     required this.share,
     required this.stretches,
     this.isWellKnown = false,
+    this.isPhrase = false,
     this.commonLoopId,
   });
 
@@ -39,6 +41,9 @@ class FoundProgression {
 
   /// It has a usual name, also when it is not sure which.
   final bool isWellKnown;
+
+  /// It comes back with other chords in between. Each of its [stretches] is then one whole round.
+  final bool isPhrase;
 
   /// For one of the user's own: the id of the common loop without a name that it is too. Rules and
   /// filters on that one keep their songs.
@@ -60,6 +65,7 @@ class FoundProgression {
     share: share,
     stretches: stretches,
     isWellKnown: isWellKnown,
+    isPhrase: isPhrase,
     commonLoopId: commonLoopId,
   );
 }
@@ -73,6 +79,10 @@ const int _minRounds = 2;
 /// A stretch of a chain, such as the circle of fifths, has at least this many chords.
 const int minChainSteps = 5;
 
+/// A chain is not written from a shorter first chord: that one only leads into it. In whole beats, since
+/// a chord of 2 beats is often heard a little shorter.
+const int _shortestFirstChordBeats = 2;
+
 /// A shorter loop, or one with a name, wins when it covers nearly as much as the best one: the longer
 /// one is then mostly the same loop with a change at the end.
 const double _nearlyAsMuch = 0.85;
@@ -85,8 +95,9 @@ const double _aboutAsLikely = 0.7;
 const double _barsTolerance = 0.07;
 
 /// The progressions of a song, the one that covers most of it first; at most two, and none when they
-/// do not cover enough of the song or its key is not known. [known] in the order of preference; the user's
-/// own only name what the others leave without a usual name.
+/// do not cover enough of the song or its key is not known. When there are none, a phrase may show
+/// (`progression_phrases.dart`). [known] in the order of preference; the user's own only name what the
+/// others leave without a usual name.
 List<FoundProgression> findProgressions(
   ChordTimeline timeline, {
   required List<KnownProgression> known,
@@ -94,10 +105,11 @@ List<FoundProgression> findProgressions(
 }) {
   final own = known.where((progression) => progression.isOwn).toList();
   final others = known.where((progression) => !progression.isOwn).toList();
-  final found = _progressionsOf(timeline, known: others, tuning: tuning, keepsOutsideKey: false);
-  return own.isEmpty
-      ? found
-      : withOwnProgressions(timeline, found: found, own: own, others: others, tuning: tuning);
+  final usual = _progressionsOf(timeline, known: others, tuning: tuning, keepsOutsideKey: false);
+  final found = own.isEmpty
+      ? usual
+      : withOwnProgressions(timeline, found: usual, own: own, others: others, tuning: tuning);
+  return found.isEmpty ? _phrasesIn(timeline, known: others, tuning: tuning) : found;
 }
 
 /// The loops that repeat often enough to show, but that [findProgressions] leaves out because not all
@@ -158,18 +170,29 @@ List<FoundProgression> _progressionsOf(
       name: shown.name,
       share: share,
       isWellKnown: shown.isKnown,
-      stretches: _stretchesOf(parts, best.runs, first: best.stepOf(shown.steps)),
+      stretches: _stretchesOf(
+        parts,
+        best.runs,
+        first: best.isChain ? null : best.stepOf(shown.steps),
+      ),
     ),
     rest: _without(parts, best.runs),
   );
 }
 
-/// [first]: the step of the loop that it is written from.
-List<SongStretch> _stretchesOf(List<List<SongStep>> parts, List<_Run> runs, {required int first}) =>
-    [
-      for (final run in runs)
-        (start: parts[run.part][_startOf(run, first)].start, end: parts[run.part][run.end - 1].end),
-    ];
+/// [first]: the step of the loop that it is written from. Null for a chain: it can begin at any step, so
+/// a stretch starts where it is heard.
+List<SongStretch> _stretchesOf(
+  List<List<SongStep>> parts,
+  List<_Run> runs, {
+  required int? first,
+}) => [
+  for (final run in runs)
+    (
+      start: parts[run.part][first == null ? run.from : _startOf(run, first)].start,
+      end: parts[run.part][run.end - 1].end,
+    ),
+];
 
 /// The last chords of another loop can fit this one, up to the wrong chord that a run may have. It then
 /// begins after that one, where this loop comes from its [first] step.
@@ -194,9 +217,23 @@ typedef _Run = ({
   Duration length,
   List<Duration> lengths,
 
+  /// The step of the loop to write a chain from: [loopStart], or the next one that is heard when that
+  /// chord is shorter than [_shortestFirstChordBeats].
+  int chainStart,
+
   /// Where it goes on after a mistake in its first round.
   ({int step, int place})? again,
 });
+
+/// A step that may be major or minor is written as in the scale.
+List<ProgressionStep> _asSteps(List<KnownStep> loop) => [
+  for (final (:semitones, :isMinor) in loop)
+    (semitones: semitones, isMinor: isMinor ?? isMinorInScale(semitones)),
+];
+
+bool _isStep(ProgressionStep heard, KnownStep wanted) =>
+    heard.semitones == wanted.semitones &&
+    (wanted.isMinor == null || heard.isMinor == wanted.isMinor);
 
 /// A loop laid over the song.
 class _Cover {
@@ -211,6 +248,15 @@ class _Cover {
   /// It has a usual name, also when it is not sure which.
   bool get isKnown => shown?.isKnown ?? false;
 
+  late final KnownProgression? _chain = _known
+      .where(
+        (progression) =>
+            progression.hasUsualName && progression.isChain && identical(progression.steps, loop),
+      )
+      .firstOrNull;
+
+  bool get isChain => _chain != null;
+
   /// Null: not a loop to show, because it has no name and does not fit the key. Often the key is wrong
   /// then, and so are the numbers.
   late final ({List<ProgressionStep> steps, String? name, bool isKnown})? shown = _shown();
@@ -222,10 +268,10 @@ class _Cover {
   ({List<ProgressionStep> steps, String? name, bool isKnown})? _shown() {
     final count = loop.length;
     final withName = _known.where((progression) => progression.hasUsualName);
-    final chain = withName
-        .where((progression) => progression.isChain && identical(progression.steps, loop))
-        .firstOrNull;
-    if (chain != null) return (steps: _stepsFrom(0), name: chain.name, isKnown: true);
+    if (_chain case final chain?) {
+      final start = (runs.firstOrNull?.chainStart ?? 0) % count;
+      return (steps: _stepsFrom(start), name: chain.name, isKnown: true);
+    }
     final starts = _startTimes();
     final names = {
       for (var start = 0; start < count; start++)
@@ -263,13 +309,8 @@ class _Cover {
       .firstOrNull
       ?.name;
 
-  List<ProgressionStep> _stepsFrom(int start) => [
-    for (final (semitones: semitones, isMinor: isMinor) in [
-      ...loop.skip(start),
-      ...loop.take(start),
-    ])
-      (semitones: semitones, isMinor: isMinor ?? isMinorInScale(semitones)),
-  ];
+  List<ProgressionStep> _stepsFrom(int start) =>
+      _asSteps([...loop.skip(start), ...loop.take(start)]);
 
   /// The step of [loop] that [shown] begins with.
   int stepOf(List<ProgressionStep> shown) =>
@@ -464,13 +505,8 @@ _Run? _follow(
   int roundsPerMistake,
 ) {
   final count = loop.length;
-  bool fits(int step, int place) {
-    if (step >= part.length) return false;
-    final wanted = loop[place % count];
-    final heard = part[step].step;
-    return heard.semitones == wanted.semitones &&
-        (wanted.isMinor == null || heard.isMinor == wanted.isMinor);
-  }
+  bool fits(int step, int place) =>
+      step < part.length && _isStep(part[step].step, loop[place % count]);
 
   /// Back in the loop, and not by chance.
   bool goesOn(int step, int place) =>
@@ -484,11 +520,15 @@ _Run? _follow(
   var end = from;
   var loopEnd = start;
   var sinceMistake = count * roundsPerMistake;
+  var firstChordBeats = 0.0;
+  int? secondPlace;
   ({int step, int place})? again;
   while (step < part.length) {
     if (fits(step, place)) {
       lengths[place % count] += part[step].length;
       matched++;
+      if (matched == 1) firstChordBeats = part[step].beats;
+      if (matched == 2) secondPlace = place;
       sinceMistake++;
       step++;
       place++;
@@ -499,6 +539,7 @@ _Run? _follow(
     // The same root, once major and once minor, is one chord of the loop.
     if (step > from && end == step && part[step].step.semitones == part[step - 1].step.semitones) {
       lengths[(place - 1) % count] += part[step].length;
+      if (matched == 1) firstChordBeats += part[step].beats;
       step++;
       end = step;
       continue;
@@ -526,6 +567,7 @@ _Run? _follow(
     matched: matched,
     length: lengths.fold(Duration.zero, (sum, length) => sum + length),
     lengths: lengths,
+    chainStart: firstChordBeats.round() < _shortestFirstChordBeats ? secondPlace ?? start : start,
     again: again,
   );
 }

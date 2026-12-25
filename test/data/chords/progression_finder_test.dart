@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/chords/known_progressions.dart';
 import 'package:music_player/data/chords/progression_finder.dart';
 import 'package:music_player/data/config/tuning.dart';
 
@@ -28,7 +29,7 @@ void main() {
       ('C A7 D7 G7', '1-6-2-5', 'turnaround'),
       ('Dm G C Am', '2-5-1-6', 'turnaround'),
       ('Am Dm G C', '6-2-5-1', 'circleOfFifths'),
-      ('Am7 Dm7 G7 CM7 FM7 Bm7-5 E7', '1-4-7-3-6-2-5', 'circleOfFifths'),
+      ('Am7 Dm7 G7 CM7 FM7 Bm7-5 E7', '6-2-5-1-4-7-3', 'circleOfFifths'),
       ('Dm7 G7 CM7', '2-5-1', 'twoFiveOne'),
       ('C F G', '1-4-5', 'threeChords'),
       ('FM7 G7 Em7 Am', '4-5-3-6', 'royalRoad'),
@@ -288,6 +289,119 @@ void main() {
     SongStretch beats(int from, int to) => (start: testBeat * from, end: testBeat * to);
     expect(found.first.stretches, [beats(0, 48), beats(80, 128)]);
     expect(found.last.stretches, [beats(48, 80)]);
+  });
+
+  group('a chain', () {
+    SongStretch beats(num from, num to) => (start: testBeat * from, end: testBeat * to);
+    const fromTwo = 'Dm G C F Bdim Em Am';
+
+    test('is written from the chord it starts with, and plays from there', () {
+      final found = _find(times(6, fromTwo));
+      expect(_names(found), [('2-5-1-4-7-3-6', 'circleOfFifths')]);
+      expect(found.single.stretches, [beats(0, 168)]);
+    });
+
+    test('is not written from a first chord shorter than 2 beats', () {
+      expect(_names(_find('Am:1.4 ${times(6, fromTwo)}')).single.$1, '2-5-1-4-7-3-6');
+      expect(_names(_find('Am:1.9 ${times(6, fromTwo)}')).single.$1, '6-2-5-1-4-7-3');
+      // The next chord that is heard, also when one of the chain is missing.
+      expect(_names(_find('Em:1 ${times(6, fromTwo)}')).single.$1, '2-5-1-4-7-3-6');
+    });
+
+    test('each stretch starts where it is heard, also with a wrong chord in its first round', () {
+      final found = _find('${times(3, fromTwo)} E♭m D♭ A♭m Em Am E♭ ${times(3, fromTwo)}');
+      expect(found.single.numbers, '2-5-1-4-7-3-6');
+      expect(found.single.stretches, [beats(0, 84), beats(96, 192)]);
+    });
+  });
+
+  test('doubled, held and now and then wrong chords leave a loop its name', () {
+    for (final chords in [
+      times(8, 'Dm Dm G G C C'),
+      times(8, 'Dm G Dm G C'),
+      times(8, 'Dm G C:16'),
+      times(4, '${times(3, 'Dm G C')} Dm G B♭ C'),
+    ]) {
+      expect(_names(_find(chords)), [('2-5-1', 'twoFiveOne')], reason: chords);
+    }
+  });
+
+  group('a phrase that comes back with other chords in between', () {
+    SongStretch beats(int from, int to) => (start: testBeat * from, end: testBeat * to);
+    // Without 3-6 before the 2, which would be a stretch of the circle of fifths.
+    const between = 'Am C Em F C F';
+    const phrase = 'Dm G C';
+
+    test('shows, with each whole round as its own place', () {
+      final found = _find(times(4, '$between $phrase')).single;
+      expect((found.numbers, found.name, found.isPhrase), ('2-5-1', 'twoFiveOne', true));
+      expect(found.share, closeTo(1 / 3, 1e-9));
+      expect(found.stretches, [for (var i = 0; i < 4; i++) beats(36 * i + 24, 36 * i + 36)]);
+    });
+
+    test('two rounds in a row are two places, also over a short hole', () {
+      final found = _find('${times(3, '$between $phrase')} -:0.5 $phrase $between').single;
+      expect(found.isPhrase, isTrue);
+      expect(found.stretches, hasLength(4));
+      expect(found.stretches[2].end, found.stretches[3].start);
+    });
+
+    test('not with 3 rounds, and not when they cover less than 20%', () {
+      expect(_find(times(3, '$between $phrase')), isEmpty);
+      String song(int restBeats) => times(4, 'Am:$restBeats C Em:8 F C:8 F:8 $phrase');
+      expect(_find(song(16)).single.share, 0.2);
+      expect(_find(song(17)), isEmpty);
+    });
+
+    test('a round with a wrong chord does not count', () {
+      expect(_find('${times(3, '$between $phrase')} $between Dm E♭ G C'), isEmpty);
+    });
+
+    test('three common chords are none', () {
+      expect(_find(times(6, 'Am C F G Em C Em F Am G')), isEmpty);
+    });
+
+    test('only when nothing else shows, one of the user included', () {
+      expect(_find('${times(8, 'C G Am F')} ${times(4, '$between $phrase')}').map((f) => f.name), [
+        'axis',
+      ]);
+      // Outside the key, so only the user's own rule finds this loop; 2-5-1 is a part of it.
+      final song = timelineOf(times(8, '$phrase B♭m'));
+      expect(findIn(song).single.name, 'twoFiveOne');
+      final withOwn = findProgressions(
+        song,
+        known: [
+          ...realKnownProgressions,
+          const KnownProgression(
+            name: 'own-1',
+            group: null,
+            steps: [
+              (semitones: 2, isMinor: true),
+              (semitones: 7, isMinor: false),
+              (semitones: 0, isMinor: false),
+              (semitones: 10, isMinor: true),
+            ],
+            hasUsualName: false,
+            ownName: 'Mine',
+          ),
+        ],
+        tuning: const ChordProgressionTuning(),
+      );
+      expect(withOwn.map((found) => found.name), ['own-1']);
+    });
+  });
+
+  test('chords of a key in any order get no usual name', () {
+    const chords = ['C', 'F', 'G', 'Am', 'Dm', 'Em'];
+    for (var seed = 0; seed < 100; seed++) {
+      final random = Random(seed);
+      final song = <String>[];
+      while (song.length < 80) {
+        final chord = chords[random.nextInt(chords.length)];
+        if (song.isEmpty || song.last != chord) song.add(chord);
+      }
+      expect(_find(song.join(' ')).where((found) => found.isWellKnown), isEmpty, reason: '$seed');
+    }
   });
 
   group('a progression begins at its first chord', () {

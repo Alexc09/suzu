@@ -205,6 +205,12 @@ void main() {
     final key = progressionRulesKey(realKnownProgressions, _tuning);
     expect(progressionRulesKey(regrouped, _tuning), key);
     expect(progressionRulesKey(realKnownProgressions.skip(1).toList(), _tuning), isNot(key));
+    for (final other in const [
+      ChordProgressionTuning(phraseMinRounds: 5),
+      ChordProgressionTuning(phraseMinShare: 0.3),
+    ]) {
+      expect(progressionRulesKey(realKnownProgressions, other), isNot(key));
+    }
   });
 
   test('names of chords that were replaced meanwhile are not saved', () async {

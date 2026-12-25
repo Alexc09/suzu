@@ -4,7 +4,13 @@ import 'known_progressions.dart';
 
 /// One chord of the song as a step of the scale, with its time in the song.
 class SongStep {
-  const SongStep(this.step, {required this.start, required this.end, required this.length});
+  const SongStep(
+    this.step, {
+    required this.start,
+    required this.end,
+    required this.length,
+    required this.beats,
+  });
 
   final ProgressionStep step;
   final Duration start;
@@ -12,6 +18,9 @@ class SongStep {
 
   /// Without a short hole inside it.
   final Duration length;
+
+  /// [length] in beats.
+  final double beats;
 }
 
 const int _minorThird = 3;
@@ -58,9 +67,18 @@ List<List<SongStep>> songStepsOf(ChordTimeline timeline, {required double shorte
         start: part.last.start,
         end: item.chord.end,
         length: part.last.length + length,
+        beats: part.last.beats + item.beats,
       );
     } else if (!isShort) {
-      part.add(SongStep(step, start: item.chord.start, end: item.chord.end, length: length));
+      part.add(
+        SongStep(
+          step,
+          start: item.chord.start,
+          end: item.chord.end,
+          length: length,
+          beats: item.beats,
+        ),
+      );
     }
   }
   return [
