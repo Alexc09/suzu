@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.ActivityManager
 import android.app.Application
 import android.app.ApplicationExitInfo
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
@@ -33,6 +35,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -216,20 +220,37 @@ class AnalysisWorkerTest {
         repository.state.value.pending.isEmpty() && openEngines.get() == 0 && work().all { it.state.isFinished }
     }
 
+    /** Android keeps each start of WorkManager's service and gives them all to the next process if it ends this one. */
     @Test
-    fun quickSongsDoNotFloodTheNotifications() {
+    fun theServiceStartsOnceAndTheNotificationGoesOn() {
         change { it.copy(onlyWhileCharging = false) }
-        val started = System.nanoTime()
-        whileAnalysing = { Thread.sleep(2) }
-        addSongs(*LongArray(200) { it + 1L })
+        val notifications = shadowOf(context.getSystemService(NotificationManager::class.java))
+        fun shown(): Notification? = notifications.getNotification(WorkNotification.LIBRARY_ID)
+        val firstBar = AtomicInteger(-1)
+        val laterBar = AtomicInteger(-1)
+        whileAnalysing = { id ->
+            // Robolectric's service is not started, so the first notification is the one after the start.
+            if (id == 1L) Thread.sleep(300)
+            if (id == 3L) Thread.sleep(1_500).also { firstBar.set(shown()?.extras?.getInt(Notification.EXTRA_PROGRESS) ?: -1) }
+            if (id == 6L) Thread.sleep(1_500).also { laterBar.set(shown()?.extras?.getInt(Notification.EXTRA_PROGRESS) ?: -1) }
+        }
+        addSongs(1L, 2L, 3L, 4L, 5L, 6L)
         waitForTheEnd()
-        val seconds = (System.nanoTime() - started) / 1_000_000_000
 
-        // Each update of the notification is a start of WorkManager's service.
-        val updates = generateSequence { shadowOf(context as Application).nextStartedService }
-            .count { it.action == "ACTION_START_FOREGROUND" || it.action == "ACTION_NOTIFY" }
-        assertEquals(200, analysed.size)
-        assertTrue("$updates updates in $seconds s", updates in 1..2 * (seconds.toInt() + 2))
+        val starts = generateSequence { shadowOf(context as Application).nextStartedService }.count { it.action == "ACTION_START_FOREGROUND" }
+        assertEquals(1, starts)
+        assertTrue("${firstBar.get()}, then ${laterBar.get()}", firstBar.get() in 0 until laterBar.get())
+    }
+
+    @Test
+    fun quickChangesAreShownAtMostOnceASecond() {
+        val updates = AtomicInteger()
+        val started = System.nanoTime()
+        val values = MutableStateFlow<Int?>(null)
+        val showing = threads.submit { runBlocking { withTimeoutOrNull(2_500) { WorkNotification.showEach(values) { updates.incrementAndGet() } } } }
+        while (System.nanoTime() - started < 2_000_000_000) values.value = (values.value ?: 0) + 1
+        showing.get()
+        assertTrue("${updates.get()} updates", updates.get() in 2..4)
     }
 
     @Test

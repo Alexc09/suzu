@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * The small, silent notification Android requires while a worker runs as a foreground service
  * (so it is not stopped after 10 minutes). Type mediaProcessing on Android 15+, dataSync before
- * (its documented uses include local file processing).
+ * (its documented uses include local file processing). One for each run of a worker.
  */
 class WorkNotification(private val context: Context, private val notificationId: Int) {
 
@@ -38,7 +38,7 @@ class WorkNotification(private val context: Context, private val notificationId:
         fill: (NotificationCompat.Builder) -> Unit,
     ): Boolean =
         try {
-            worker.setForeground(info(open, fill))
+            if (shown == null) worker.setForeground(info(open, fill)) else update(worker, open, fill)
             shown = Shown(open, fill)
             true
         } catch (e: CancellationException) {
@@ -48,6 +48,17 @@ class WorkNotification(private val context: Context, private val notificationId:
             lastRefusal = e.message
             false
         }
+
+    /**
+     * Not with setForeground: WorkManager starts its service again for each call, and Android keeps all those starts.
+     * When it ends the app, the next process gets them all at once, one notification for each: hundreds after a long
+     * analysis, and Android then drops updates, the music card's too.
+     */
+    private fun update(worker: CoroutineWorker, open: String?, fill: (NotificationCompat.Builder) -> Unit) {
+        // WorkManager has taken a stopped worker's notification away: this would bring it back for good.
+        if (worker.isStopped) return
+        context.getSystemService(NotificationManager::class.java).notify(notificationId, notification(open, fill))
+    }
 
     private class Shown(val open: String?, val fill: (NotificationCompat.Builder) -> Unit)
 
@@ -63,9 +74,9 @@ class WorkNotification(private val context: Context, private val notificationId:
     var lastRefusal: String? = null
         private set
 
-    private fun info(open: String?, fill: (NotificationCompat.Builder) -> Unit): ForegroundInfo {
+    private fun notification(open: String?, fill: (NotificationCompat.Builder) -> Unit): Notification {
         createChannel()
-        val notification: Notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .also(fill)
             .setContentIntent(openApp(open))
@@ -74,6 +85,10 @@ class WorkNotification(private val context: Context, private val notificationId:
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
+    }
+
+    private fun info(open: String?, fill: (NotificationCompat.Builder) -> Unit): ForegroundInfo {
+        val notification = notification(open, fill)
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
         } else {
