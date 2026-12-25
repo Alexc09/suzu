@@ -12,7 +12,6 @@ import 'package:music_player/data/library_chords/library_chords_controller.dart'
 import 'package:music_player/data/library_chords/library_chords_plan.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/queries/library_chords_queries.dart';
-import 'package:music_player/data/queries/progression_queries.dart';
 import 'package:music_player/platform/fake_library_chords_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
@@ -163,7 +162,8 @@ void main() {
     await run().start(ChordModel.detailed, onlyWhileCharging: false);
     final rulesKey = progressionRulesKey(realKnownProgressions, tuning.chordProgressions);
     Future<Map<int, bool>> ready() async => {
-      for (final saved in await db.savedProgressions(rulesKey)) saved.songId: saved.isReady,
+      for (final saved in await db.select(db.songProgressionResults).get())
+        saved.songId: saved.rulesKey == rulesKey,
     };
     service
       ..finishNext(chordsOf('C G Am F C G Am F', model: ChordModel.detailed))
@@ -182,9 +182,10 @@ void main() {
     await container.read(progressionsUpdaterProvider.notifier).bringUpToDate();
     expect(await ready(), {ids[0]: true, ids[1]: true});
     final names = {
-      for (final saved in await db.savedProgressions(rulesKey)) saved.songId: saved.names,
+      for (final saved in await db.select(db.songProgressionResults).get())
+        saved.songId: saved.namesJson,
     };
-    expect(names[ids[0]], {'mark'});
+    expect(names[ids[0]], '["mark"]');
   });
 
   test('the run follows the library: new, deleted and trimmed songs', () async {

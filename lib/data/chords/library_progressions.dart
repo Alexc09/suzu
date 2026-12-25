@@ -65,77 +65,69 @@ class LibraryProgressions {
       if (names.contains(id)) songId,
   ];
 
-  static const _equality = DeepCollectionEquality();
+  static const _hash = DeepCollectionEquality();
 
   @override
   bool operator ==(Object other) =>
       other is LibraryProgressions &&
-      _equality.equals(other.namesBySongId, namesBySongId) &&
+      _hasNames(other.namesBySongId) &&
       setEquals(other.waitingSongIds, waitingSongIds) &&
       setEquals(other.ownIds, ownIds);
 
+  /// Songs share their sets, also with those of the last read, so few are looked through.
+  bool _hasNames(Map<int, Set<String>> other) =>
+      other.length == namesBySongId.length &&
+      other.entries.every((entry) => setEquals(entry.value, namesBySongId[entry.key]));
+
   @override
   int get hashCode => Object.hash(
-    _equality.hash(namesBySongId),
+    _hash.hash(namesBySongId),
     Object.hashAllUnordered(waitingSongIds),
     Object.hashAllUnordered(ownIds),
   );
 }
 
-/// One saved chord result of a song on the phone, that the app can show.
-typedef SavedProgressions = ({
-  int songId,
-  ChordModel model,
+/// Songs on the phone whose shown chords have the same progressions.
+typedef SongsWithProgressions = ({
+  List<int> songIds,
 
-  /// The user's pick for the song; null: it follows the setting.
-  ChordModel? pick,
-
-  /// Its progressions are worked out with today's rules.
-  bool isReady,
-
-  /// Those of older rules when it is not ready. Null: not worked out yet, no chords were detected, or they
-  /// can't be worked through.
+  /// Those of older rules when they are not ready. Null: not worked out yet, no chords were detected, or
+  /// they can't be worked through.
   Set<String>? names,
+
+  /// Their progressions are worked out with today's rules.
+  bool isReady,
 });
 
-/// The chord result that each song shows, by its id; see [libraryProgressionsOf].
-Map<int, SavedProgressions> shownChordsOf(
-  Iterable<SavedProgressions> saved, {
-  required ChordModel setting,
-}) {
-  final shown = <int, SavedProgressions>{};
-  for (final result in saved) {
-    if (!shown.containsKey(result.songId) || result.model == (result.pick ?? setting)) {
-      shown[result.songId] = result;
-    }
-  }
-  return shown;
-}
+/// Which progressions the songs have, without the songs. [ids] may hold own ones that the user deleted
+/// since.
+typedef DetectedProgressions = ({Set<String> ids, bool hasWaitingSongs});
 
-/// The progressions of the chords each song shows: of its own pick, else of [setting], else of the
-/// other model (as `SongChordChoice.shown`).
 LibraryProgressions libraryProgressionsOf(
-  Iterable<SavedProgressions> saved, {
-  required ChordModel setting,
+  Iterable<SongsWithProgressions> groups, {
   Set<String> ownIds = const {},
 }) {
-  final shown = shownChordsOf(saved, setting: setting);
+  final namesBySongId = <int, Set<String>>{};
+  final waitingSongIds = <int>{};
+  for (final (:songIds, :names, :isReady) in groups) {
+    if (!isReady) waitingSongIds.addAll(songIds);
+    if (names == null) continue;
+    final hasDeleted =
+        !isReady && names.any((id) => isOwnProgressionId(id) && !ownIds.contains(id));
+    final shownNames = hasDeleted
+        ? {
+            for (final id in names)
+              if (!isOwnProgressionId(id) || ownIds.contains(id)) id,
+          }
+        : names;
+    for (final songId in songIds) {
+      namesBySongId[songId] = shownNames;
+    }
+  }
   return LibraryProgressions(
     ownIds: ownIds,
-    namesBySongId: {
-      for (final result in shown.values)
-        if (result.isReady)
-          result.songId: ?result.names
-        else if (result.names case final oldNames?)
-          result.songId: {
-            for (final id in oldNames)
-              if (!isOwnProgressionId(id) || ownIds.contains(id)) id,
-          },
-    },
-    waitingSongIds: {
-      for (final result in shown.values)
-        if (!result.isReady) result.songId,
-    },
+    namesBySongId: namesBySongId,
+    waitingSongIds: waitingSongIds,
   );
 }
 
