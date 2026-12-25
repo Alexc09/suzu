@@ -35,6 +35,9 @@ abstract final class _HeroSizes {
 
   static const double emptyIcon = 84;
   static const double emptyIconTop = 110;
+
+  /// Kept free between the icon and the name at large text.
+  static const double emptyIconGap = 12;
 }
 
 /// The top of a playlist's page (design "Backdrop"): its covers behind the clock and the top bar,
@@ -136,33 +139,36 @@ class _Picture extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    return Stack(
-      fit: StackFit.expand,
+    return CustomMultiChildLayout(
+      delegate: _PictureLayout(
+        iconMinTop: MediaQuery.paddingOf(context).top + AppSizes.topBarHeight,
+        isLargeText: MediaQuery.textScalerOf(context).scale(1) > 1,
+      ),
       children: [
-        ExcludeSemantics(
-          child: songs.isEmpty
-              ? ColoredBox(
-                  color: colors.secondaryContainer,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: _HeroSizes.emptyIconTop),
-                      child: Icon(
-                        emptyIcon,
-                        size: _HeroSizes.emptyIcon,
-                        color: colors.onSecondaryContainer,
-                      ),
-                    ),
-                  ),
-                )
-              : _Covers(songs: songs),
+        LayoutId(
+          id: _PicturePart.background,
+          child: ExcludeSemantics(
+            child: songs.isEmpty
+                ? ColoredBox(color: colors.secondaryContainer)
+                : _Covers(songs: songs),
+          ),
         ),
-        const _Shade(),
-        PositionedDirectional(
-          start: AppSpacing.textSide,
-          end: AppSpacing.textSide,
-          bottom: _HeroSizes.wordsBottom,
+        if (songs.isEmpty)
+          LayoutId(
+            id: _PicturePart.icon,
+            child: ExcludeSemantics(
+              child: Icon(
+                emptyIcon,
+                size: _HeroSizes.emptyIcon,
+                color: colors.onSecondaryContainer,
+              ),
+            ),
+          ),
+        LayoutId(id: _PicturePart.shade, child: const _Shade()),
+        LayoutId(
+          id: _PicturePart.words,
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Semantics(
@@ -202,6 +208,45 @@ class _Picture extends StatelessWidget {
       ],
     );
   }
+}
+
+enum _PicturePart { background, icon, shade, words }
+
+/// The words stand at the bottom. The icon of an empty playlist keeps its place at normal text; at
+/// large text it moves up when the name needs its room, and is left out when there is none.
+class _PictureLayout extends MultiChildLayoutDelegate {
+  _PictureLayout({required this.iconMinTop, required this.isLargeText});
+
+  /// The lower edge of the top bar.
+  final double iconMinTop;
+  final bool isLargeText;
+
+  @override
+  void performLayout(Size size) {
+    layoutChild(_PicturePart.background, BoxConstraints.tight(size));
+    layoutChild(_PicturePart.shade, BoxConstraints.tight(size));
+    final wordsWidth = math.max(0.0, size.width - 2 * AppSpacing.textSide);
+    final words = layoutChild(_PicturePart.words, BoxConstraints.tightFor(width: wordsWidth));
+    final wordsTop = size.height - _HeroSizes.wordsBottom - words.height;
+    positionChild(_PicturePart.words, Offset(AppSpacing.textSide, wordsTop));
+
+    if (!hasChild(_PicturePart.icon)) return;
+    final icon = layoutChild(_PicturePart.icon, BoxConstraints.loose(size));
+    final lowestTop = wordsTop - _HeroSizes.emptyIconGap - icon.height;
+    final top = isLargeText
+        ? math.min(_HeroSizes.emptyIconTop, lowestTop)
+        : _HeroSizes.emptyIconTop;
+    final isLeftOut = isLargeText && top < iconMinTop;
+    positionChild(
+      _PicturePart.icon,
+      // Past the edge, where the picture is clipped.
+      isLeftOut ? Offset(0, -2 * size.height) : Offset((size.width - icon.width) / 2, top),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_PictureLayout oldDelegate) =>
+      iconMinTop != oldDelegate.iconMinTop || isLargeText != oldDelegate.isLargeText;
 }
 
 /// Dark at the top (clock, buttons) and at the bottom (name), so light words stay readable on a
