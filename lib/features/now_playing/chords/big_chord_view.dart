@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/chords/chord_shapes.dart';
+import 'big_chord_moment.dart';
+import 'big_chord_next.dart';
 import 'chord_colors.dart';
 import 'chord_moment.dart';
 import 'chord_shape_view.dart';
 import 'chord_strip.dart';
 import 'chords_frame.dart';
 import 'chords_note.dart';
-import 'next_chord_count.dart';
 import 'shown_chords.dart';
 import 'song_follower.dart';
 
@@ -51,26 +51,26 @@ class BigChordView extends StatelessWidget {
       final isLow = height < (isPiano ? _lowPianoBelow : _lowBelow);
       final sizes = isLandscape
           ? (height < ChordsRoom.lowestLandscapeBelow && !isLargeText
-                ? _Sizes.lowestLandscape
+                ? BigChordSizes.lowestLandscape
                 : height < ChordsRoom.lowLandscapeBelow && !isLargeText
-                ? (isLetters ? _Sizes.lowLandscapeLetters : _Sizes.lowLandscape)
+                ? (isLetters ? BigChordSizes.lowLandscapeLetters : BigChordSizes.lowLandscape)
                 : isLetters
-                ? _Sizes.landscapeLetters
-                : _Sizes.landscape)
+                ? BigChordSizes.landscapeLetters
+                : BigChordSizes.landscape)
           : isLargeText
-          ? (isLetters ? _Sizes.largeTextLetters : _Sizes.largeText)
+          ? (isLetters ? BigChordSizes.largeTextLetters : BigChordSizes.largeText)
           : isLetters
-          ? (isLow ? _Sizes.lowLetters : _Sizes.letters)
+          ? (isLow ? BigChordSizes.lowLetters : BigChordSizes.letters)
           : !isLow
-          ? _Sizes.normal
+          ? BigChordSizes.normal
           : isPiano
-          ? _Sizes.lowPiano
-          : _Sizes.low;
+          ? BigChordSizes.lowPiano
+          : BigChordSizes.low;
       final strip = ChordStrip(chords: chords, song: song, isLargeText: isLargeText);
       return ValueListenableBuilder<int>(
         valueListenable: song.chordIndex,
         builder: (context, index, _) {
-          final parts = _Parts(chords: chords, song: song, index: index, sizes: sizes);
+          final parts = BigChordMoment(chords: chords, song: song, index: index, sizes: sizes);
           if (isLandscape) return _landscape(parts, strip, isLargeText: isLargeText);
           if (isLargeText || height < _compactBelow) {
             return _compact(parts, strip, scrollsWhole: height < _scrollsWholeBelow);
@@ -83,11 +83,11 @@ class BigChordView extends StatelessWidget {
                 Expanded(child: _side(Center(child: _NowName(parts)))),
                 gap,
                 _side(
-                  _LettersNextTile(
+                  LettersNextChordTile(
                     parts,
                     minHeight: isLow
-                        ? _LettersNextTile.lowMinHeight
-                        : _LettersNextTile.usualMinHeight,
+                        ? LettersNextChordTile.lowMinHeight
+                        : LettersNextChordTile.usualMinHeight,
                   ),
                 ),
               ] else if (isPiano) ...[
@@ -96,7 +96,7 @@ class BigChordView extends StatelessWidget {
                     child: _columns(
                       constraints.maxWidth,
                       now: Center(child: _NowName(parts)),
-                      next: _NextTile(parts, hasShape: !isLow, fillsHeight: false),
+                      next: NextChordTile(parts, hasShape: !isLow, fillsHeight: false),
                     ),
                   ),
                 ),
@@ -114,7 +114,7 @@ class BigChordView extends StatelessWidget {
                           Expanded(child: _NowShape(parts)),
                         ],
                       ),
-                      next: _NextTile(parts),
+                      next: NextChordTile(parts),
                     ),
                   ),
                 ),
@@ -153,7 +153,7 @@ class BigChordView extends StatelessWidget {
   static const double _compactShapeHeight = 124;
   static const double _compactKeysHeight = 96;
 
-  Widget _compact(_Parts parts, Widget strip, {required bool scrollsWhole}) {
+  Widget _compact(BigChordMoment parts, Widget strip, {required bool scrollsWhole}) {
     final now = _side(
       chords.settings.isOverview
           ? _NowName(parts)
@@ -188,7 +188,7 @@ class BigChordView extends StatelessWidget {
             ),
     );
     final rest = [
-      _side(_WideNextTile(parts)),
+      _side(WideNextChordTile(parts)),
       const SizedBox(height: _rowGap),
       strip,
       const SizedBox(height: _rowGap),
@@ -221,7 +221,7 @@ class BigChordView extends StatelessWidget {
   /// Now and next across the width, the strip below. On a very low phone the next chord stands on one
   /// line, without its shape: else the note under it would be out of sight. With large text the note gets the whole width under
   /// it: beside the chord it would be out of sight, and Stop with it.
-  Widget _landscape(_Parts parts, Widget strip, {required bool isLargeText}) {
+  Widget _landscape(BigChordMoment parts, Widget strip, {required bool isLargeText}) {
     int flex(double share) => (share * 10).round();
     final now = chords.settings.isOverview
         ? Center(child: _NowName(parts))
@@ -263,9 +263,9 @@ class BigChordView extends StatelessWidget {
                   child: ScrollIfNeeded(
                     children: [
                       Expanded(
-                        child: parts.sizes == _Sizes.lowestLandscape
-                            ? _LettersNextTile(parts, minHeight: 0)
-                            : _LandscapeNextTile(parts),
+                        child: parts.sizes == BigChordSizes.lowestLandscape
+                            ? LettersNextChordTile(parts, minHeight: 0)
+                            : LandscapeNextChordTile(parts),
                       ),
                       if (!isLargeText) ...[gap, _note],
                     ],
@@ -283,52 +283,10 @@ class BigChordView extends StatelessWidget {
   }
 }
 
-/// Sizes of the names, and of the next chord's tile.
-enum _Sizes {
-  normal(now: 96, nowHeight: 104, next: 44, nextHeight: 48),
-  low(now: 80, nowHeight: 84, next: 44, nextHeight: 48),
-  lowPiano(now: 80, nowHeight: 84, next: 32, nextHeight: 34, isNextTight: true),
-  largeText(now: 112, nowHeight: 122, next: 56, nextHeight: 60),
-  letters(now: 144, nowHeight: 156, next: 64, nextHeight: 70),
-  lowLetters(now: 104, nowHeight: 113, next: 64, nextHeight: 70),
-  largeTextLetters(now: 120, nowHeight: 130, next: 56, nextHeight: 60),
-  landscape(now: 96, nowHeight: 104, next: 56, nextHeight: 60),
-  lowLandscape(now: 96, nowHeight: 104, next: 44, nextHeight: 48, isNextTight: true),
-  lowestLandscape(now: 80, nowHeight: 84, next: 44, nextHeight: 48),
-  landscapeLetters(now: 144, nowHeight: 156, next: 56, nextHeight: 60),
-  lowLandscapeLetters(now: 144, nowHeight: 156, next: 44, nextHeight: 48, isNextTight: true);
-
-  const _Sizes({
-    required this.now,
-    required this.nowHeight,
-    required this.next,
-    required this.nextHeight,
-    this.isNextTight = false,
-  });
-
-  final double now;
-  final double nowHeight;
-  final double next;
-  final double nextHeight;
-  final bool isNextTight;
-}
-
-/// What the parts of this view show at one moment, and how large.
-class _Parts extends ChordMoment {
-  const _Parts({
-    required super.chords,
-    required super.song,
-    required super.index,
-    required this.sizes,
-  });
-
-  final _Sizes sizes;
-}
-
 class _NowName extends StatelessWidget {
   const _NowName(this.parts);
 
-  final _Parts parts;
+  final BigChordMoment parts;
 
   @override
   Widget build(BuildContext context) => ArrivingChord(
@@ -349,7 +307,7 @@ class _NowName extends StatelessWidget {
 class _NowShape extends StatelessWidget {
   const _NowShape(this.parts);
 
-  final _Parts parts;
+  final BigChordMoment parts;
 
   @override
   Widget build(BuildContext context) {
@@ -358,254 +316,4 @@ class _NowShape extends StatelessWidget {
     if (parts.chords.instrument == ChordInstrument.piano) return shape;
     return ArrivingChord(moment: parts, child: shape);
   }
-}
-
-class _NextName extends StatelessWidget {
-  const _NextName(this.parts, {this.alignment = Alignment.center});
-
-  final _Parts parts;
-  final Alignment alignment;
-
-  @override
-  Widget build(BuildContext context) => ItemName(
-    chords: parts.chords,
-    item: parts.next!,
-    size: parts.sizes.next,
-    height: parts.sizes.nextHeight,
-    noChordStyle: AppChordsText.nextNoChord,
-    color: ChordColors.of(context).pale,
-    alignment: alignment,
-    canShorten: true,
-  );
-}
-
-class _NextTile extends StatelessWidget {
-  const _NextTile(this.parts, {this.hasShape = true, this.fillsHeight = true});
-
-  final _Parts parts;
-  final bool hasShape;
-
-  /// False beside the piano's name: as high as its parts.
-  final bool fillsHeight;
-
-  static const double _shapeMaxHeight = 130;
-  static const double _keysHeight = 32;
-  static const EdgeInsets _padding = EdgeInsets.symmetric(vertical: 10, horizontal: 8);
-  static const EdgeInsets _tightPadding = EdgeInsets.symmetric(vertical: 6, horizontal: 8);
-  static const double _tightCountGap = 2;
-
-  @override
-  Widget build(BuildContext context) {
-    final tile = _tile(context);
-    final first = _Parts(chords: parts.chords, song: parts.song, index: 0, sizes: parts.sizes);
-    if (fillsHeight || parts.next != null || first.next == null) return tile;
-    // At the end of the song the tile keeps its height, so that the keys below don't move.
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Visibility.maintain(
-          visible: false,
-          child: _NextTile(first, hasShape: hasShape, fillsHeight: false),
-        ),
-        tile,
-      ],
-    );
-  }
-
-  Widget _tile(BuildContext context) {
-    final next = parts.next;
-    final isTight = parts.sizes.isNextTight;
-    final small = AppChordsText.note;
-    return NextChordFrame(
-      moment: parts,
-      padding: isTight ? _tightPadding : _padding,
-      child: next == null
-          ? const SizedBox.shrink()
-          : Column(
-              mainAxisSize: fillsHeight ? MainAxisSize.max : MainAxisSize.min,
-              spacing: isTight ? 1 : AppSpacing.xs,
-              children: [
-                Text(
-                  AppLocalizations.of(context).chordsNext,
-                  style: (isTight ? small : AppChordsText.label).copyWith(
-                    color: ChordColors.of(context).pale,
-                  ),
-                ),
-                _NextName(parts),
-                if (fillsHeight)
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: _shapeMaxHeight),
-                        child: HeldShape(
-                          chords: parts.chords,
-                          item: next,
-                          size: ChordShapeSize.small,
-                        ),
-                      ),
-                    ),
-                  )
-                else if (hasShape)
-                  SizedBox(
-                    height: _keysHeight,
-                    width: double.infinity,
-                    child: HeldShape(chords: parts.chords, item: next, size: ChordShapeSize.small),
-                  ),
-                NextChordCount(
-                  timeline: parts.chords.timeline,
-                  song: parts.song,
-                  index: parts.index,
-                  gap: isTight ? _tightCountGap : 6,
-                  style: isTight ? small.copyWith(fontWeight: FontWeight.w600) : null,
-                ),
-              ],
-            ),
-    );
-  }
-}
-
-/// With large text: the next chord across the width.
-class _WideNextTile extends StatelessWidget {
-  const _WideNextTile(this.parts);
-
-  final _Parts parts;
-
-  static const double _shapeWidth = 64;
-  static const double _shapeHeight = 76;
-  static const double _gap = 10;
-
-  @override
-  Widget build(BuildContext context) {
-    final next = parts.next;
-    return NextChordFrame(
-      moment: parts,
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm, horizontal: AppSpacing.md),
-      child: next == null
-          ? const SizedBox.shrink()
-          : Row(
-              spacing: _gap,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const _NextLabel(),
-                      _NextName(parts, alignment: Alignment.centerLeft),
-                    ],
-                  ),
-                ),
-                Flexible(
-                  child: NextChordCount(
-                    timeline: parts.chords.timeline,
-                    song: parts.song,
-                    index: parts.index,
-                  ),
-                ),
-                if (!parts.chords.settings.isOverview)
-                  SizedBox(
-                    width: _shapeWidth,
-                    height: _shapeHeight,
-                    child: HeldShape(chords: parts.chords, item: next, size: ChordShapeSize.small),
-                  ),
-              ],
-            ),
-    );
-  }
-}
-
-/// Big letters: the next chord across the width, in large letters too. Also in landscape on a very low
-/// phone.
-class _LettersNextTile extends StatelessWidget {
-  const _LettersNextTile(this.parts, {required this.minHeight});
-
-  final _Parts parts;
-  final double minHeight;
-
-  static const double usualMinHeight = 88;
-  static const double lowMinHeight = 64;
-  static const double _gap = 12;
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(minHeight: minHeight),
-    child: NextChordFrame(
-      moment: parts,
-      padding: EdgeInsets.symmetric(
-        vertical: minHeight < usualMinHeight ? AppSpacing.xs : AppSpacing.sm,
-        horizontal: AppSpacing.lg,
-      ),
-      child: parts.next == null
-          ? const SizedBox.shrink()
-          : Row(
-              spacing: _gap,
-              children: [
-                const _NextLabel(),
-                Expanded(child: _NextName(parts, alignment: Alignment.centerLeft)),
-                NextChordCount(
-                  timeline: parts.chords.timeline,
-                  song: parts.song,
-                  index: parts.index,
-                ),
-              ],
-            ),
-    ),
-  );
-}
-
-/// Landscape: the words at the left, the shape at the right.
-class _LandscapeNextTile extends StatelessWidget {
-  const _LandscapeNextTile(this.parts);
-
-  final _Parts parts;
-
-  static const double _gap = 12;
-
-  @override
-  Widget build(BuildContext context) {
-    final next = parts.next;
-    return NextChordFrame(
-      moment: parts,
-      padding: EdgeInsets.symmetric(
-        vertical: parts.sizes.isNextTight ? AppSpacing.xs : AppSpacing.sm,
-        horizontal: AppSpacing.lg,
-      ),
-      child: next == null
-          ? const SizedBox.shrink()
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: _gap,
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const _NextLabel(),
-                      _NextName(parts),
-                      NextChordCount(
-                        timeline: parts.chords.timeline,
-                        song: parts.song,
-                        index: parts.index,
-                      ),
-                    ],
-                  ),
-                ),
-                if (!parts.chords.settings.isOverview)
-                  Expanded(
-                    child: HeldShape(chords: parts.chords, item: next, size: ChordShapeSize.small),
-                  ),
-              ],
-            ),
-    );
-  }
-}
-
-class _NextLabel extends StatelessWidget {
-  const _NextLabel();
-
-  @override
-  Widget build(BuildContext context) => Text(
-    AppLocalizations.of(context).chordsNext,
-    style: AppChordsText.label.copyWith(color: ChordColors.of(context).pale),
-  );
 }
