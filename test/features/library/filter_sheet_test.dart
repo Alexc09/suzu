@@ -106,6 +106,10 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Open'));
     await settle(tester);
+    // The groups come from the database, which takes longer while the computer is busy.
+    for (var i = 0; i < 20 && !tester.any(find.text('Voice', skipOffstage: false)); i++) {
+      await settle(tester);
+    }
   }
 
   /// A chip by its name and small count, written "Ambient  3".
