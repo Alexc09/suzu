@@ -18,7 +18,8 @@ import java.nio.channels.FileChannel
 
 /**
  * Writes AAC packets as an M4A into [file], a channel for reading and writing at any place that holds nothing yet. An
- * edit list tells players how much silence to leave out in front; the last packet's length ends where the song ends.
+ * edit list tells players how much to leave out at both ends; all packets count with their whole length, as Media3 and
+ * Android take what is behind the edit for the padding to cut.
  *
  * The index stays in memory until the end and grows with the song, so there is a longest one: [fits] says it before the
  * start, and [add] throws [Reason.TOO_BIG].
@@ -38,6 +39,11 @@ internal class M4aFile(
         .setSampleBatchingEnabled(true)
         .build()
     private var track = 0
+
+    /** Without silence the muxer writes no edit list, so it is told of one frame, and [Mp4MovieTime] puts in the real number. */
+    private val muxerSilence = maxOf(silenceInFront, 1)
+    private var lastPacket = ByteBuffer.allocate(0)
+    private var lastStart = 0L
 
     init {
         require(file.size() == 0L) { "An M4A needs a file of its own" }
@@ -77,22 +83,35 @@ internal class M4aFile(
         // which the phone frees late.
         val copy = ByteBuffer.allocate(packet.remaining()).put(packet)
         copy.flip()
+        write(copy, startFrame)
+    }
+
+    private fun write(packet: ByteBuffer, startFrame: Long) {
+        lastPacket = packet.duplicate()
+        lastStart = startFrame
         asIoFailure {
-            muxer.writeSampleData(track, copy, BufferInfo(timeUs(startFrame), copy.remaining(), C.BUFFER_FLAG_KEY_FRAME))
+            muxer.writeSampleData(track, packet, BufferInfo(timeUs(startFrame), packet.remaining(), C.BUFFER_FLAG_KEY_FRAME))
         }
     }
 
     override fun finish(songFrames: Long) {
+        // Media3 follows the edit list only when a packet starts after the silence. A very short song has none: its last
+        // packet comes once more, behind the song, where nobody hears it.
+        if (lastStart <= 0) write(lastPacket.duplicate(), lastStart + FRAMES_PER_PACKET)
         asIoFailure {
-            muxer.writeSampleData(track, ByteBuffer.allocate(0), BufferInfo(timeUs(songFrames), 0, C.BUFFER_FLAG_END_OF_STREAM))
+            val end = BufferInfo(timeUs(lastStart + FRAMES_PER_PACKET), 0, C.BUFFER_FLAG_END_OF_STREAM)
+            muxer.writeSampleData(track, ByteBuffer.allocate(0), end)
             muxer.close()
         }
-        Mp4MovieTime.countInFrames(file, songFrames, sampleRateHz)
+        Mp4MovieTime.countInFrames(file, silenceInFront, songFrames, sampleRateHz)
         file.position(file.size())
     }
 
-    /** Rounded to the nearest, so that the muxer gets the exact frame back from it. */
-    private fun timeUs(frame: Long): Long = Math.floorDiv(frame * C.MICROS_PER_SECOND + sampleRateHz / 2, sampleRateHz.toLong())
+    /** For the muxer. Rounded to the nearest, so that it gets the exact frame back from it. */
+    private fun timeUs(startFrame: Long): Long {
+        val frame = startFrame + silenceInFront - muxerSilence
+        return Math.floorDiv(frame * C.MICROS_PER_SECOND + sampleRateHz / 2, sampleRateHz.toLong())
+    }
 
     /** The disk's own errors must come out: the save tells a full disk from the rest. */
     private inline fun <T> asIoFailure(write: () -> T): T = try {

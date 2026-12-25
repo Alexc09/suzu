@@ -10,6 +10,7 @@ class Mp4Boxes(private val bytes: ByteArray) {
     private val moov = childrenOf(0, bytes.size).single { it.name == "moov" }
 
     val sampleRateHz = box("trak", "mdia", "mdhd").getInt(4 + 8).also { check(box("trak", "mdia", "mdhd").get(0).toInt() == 0) }
+    val mediaLength = box("trak", "mdia", "mdhd").getInt(4 + 12).toLong()
     val movieTimescale = box("mvhd").also { check(it.get(0).toInt() == 0) }.getInt(4 + 8)
     val movieLength = box("mvhd").getInt(4 + 12).toLong()
     val trackLength = box("trak", "tkhd").also { check(it.get(0).toInt() == 0) }.getInt(4 + 16).toLong()
