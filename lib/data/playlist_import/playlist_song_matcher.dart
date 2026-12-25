@@ -46,7 +46,8 @@ class PlaylistMatch {
 ///    length is within [durationToleranceSeconds] of the line's `#EXTINF` length.
 /// Anything else is missing. Names compare without case, Latin accents or Unicode composition
 /// ([fileMatchKey]; Dart has no Unicode normalisation, and files copied from a Mac keep
-/// decomposed names). A song listed twice is added twice, as playlists
+/// decomposed names); of several songs that are alike so ("カ.mp3" and "ガ.mp3"), one written
+/// exactly like the line wins. A song listed twice is added twice, as playlists
 /// and backups keep it.
 PlaylistMatch matchPlaylistEntries(
   List<PlaylistFileEntry> entries,
@@ -97,24 +98,45 @@ class _SongIndex {
     final location = playlistLocationOf(entry.location);
     if (location == null) return null;
     if (location.isAbsolute) {
-      final exact = _byFullPath[_key(location.absolutePath)];
-      if (exact != null && exact.length == 1) return exact.single.songId;
+      final path = location.absolutePath.replaceAll('\\', '/');
+      final alike = _exactFirst(_byFullPath[_key(path)], (song) => song.path == path);
+      if (alike.length == 1) return alike.single.songId;
     }
     final segments = location.segments.map(fileMatchKey).toList();
     for (var start = 0; start <= segments.length - _minTrailingSegments; start++) {
-      final candidates = _byTrailingPath[segments.sublist(start).join('/')];
-      if (candidates == null) continue;
+      final end = '/${location.segments.sublist(start).join('/')}';
+      final candidates = _exactFirst(
+        _byTrailingPath[segments.sublist(start).join('/')],
+        (song) => song.path.endsWith(end),
+      );
+      if (candidates.isEmpty) continue;
       // Longer runs found nothing, and shorter runs only add songs, so several here means
       // the path can't tell them apart: the file name and length decide below.
       if (candidates.length == 1) return candidates.single.songId;
       break;
     }
-    return _byNameAndLength(segments.last, entry.durationSeconds, durationToleranceSeconds);
+    return _byNameAndLength(
+      location.segments.last,
+      entry.durationSeconds,
+      durationToleranceSeconds,
+    );
   }
 
-  int? _byNameAndLength(String fileNameKey, int? durationSeconds, double toleranceSeconds) {
-    final candidates = _byFileName[fileNameKey];
-    if (candidates == null) return null;
+  /// Those of [songs] that are written exactly so; all of them when none is.
+  static List<ImportableSong> _exactFirst(
+    List<ImportableSong>? songs,
+    bool Function(ImportableSong song) isExact,
+  ) {
+    if (songs == null || songs.length == 1) return songs ?? const [];
+    final exact = songs.where(isExact).toList();
+    return exact.isEmpty ? songs : exact;
+  }
+
+  int? _byNameAndLength(String fileName, int? durationSeconds, double toleranceSeconds) {
+    final candidates = _exactFirst(
+      _byFileName[fileMatchKey(fileName)],
+      (song) => song.fileName == fileName,
+    );
     if (candidates.length == 1) return candidates.single.songId;
     if (durationSeconds == null) return null;
     final close = [

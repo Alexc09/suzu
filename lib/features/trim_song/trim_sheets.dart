@@ -7,6 +7,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/sheet_lock.dart';
 import '../../platform/trim_service.dart';
 import 'flex_wrap.dart';
 import 'trim_parts.dart';
@@ -54,8 +55,8 @@ class TrimConfirmSheet extends ConsumerWidget {
     final song = ref.watch(provider.select((state) => state.song!));
     final selection = ref.watch(provider.select((state) => state.selection!));
     String lengthOf(int ms) => formatSongDuration(Duration(milliseconds: ms));
-    return PopScope(
-      canPop: !isSaving,
+    return SheetLock(
+      isLocked: isSaving,
       child: BottomSheetFrame(
         title: l10n.trimSongConfirmTitle(song.title, lengthOf(selection.keptMs)),
         subtitle: l10n.trimSongConfirmBody,

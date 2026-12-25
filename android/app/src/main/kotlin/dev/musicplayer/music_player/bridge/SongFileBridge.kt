@@ -121,7 +121,7 @@ class SongFileBridge(
             plan.problem?.let { throw errorOf(it, "The song can't be saved now") }
             val ending = checkNotNull(plan.kind) { "A plan without a problem has a kind" }.ending
             val fileName = "${request.nameWithoutExtension}.$ending"
-            val started = if (jobs.hasFinishedFileOf(song, request.withEqualizer, ending)) {
+            val started = if (jobs.hasFinishedFileOf(song, sound, request.withEqualizer, ending)) {
                 jobs.tryAgain(fileName, treeUri)
             } else {
                 jobs.start(SongFileOrder(song, fileName, treeUri, sound, request.withEqualizer), request.songId, request.title)

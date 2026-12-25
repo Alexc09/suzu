@@ -125,9 +125,11 @@ class SongFileJobs(
     }
 
     /** Whether [tryAgain] would only copy the finished file, and that file is what is asked for now. */
-    fun hasFinishedFileOf(song: Uri, withEqualizer: Boolean, ending: String): Boolean = synchronized(lock) {
+    fun hasFinishedFileOf(song: Uri, sound: SongFileSound, withEqualizer: Boolean, ending: String): Boolean = synchronized(lock) {
         val last = failed ?: return false
-        last.made != null && last.order.song == song && last.order.withEqualizer == withEqualizer && endingOf(last.order.fileName) == ending
+        val order = last.order
+        last.made != null && order.song == song && order.sound == sound && order.withEqualizer == withEqualizer &&
+            endingOf(order.fileName) == ending
     }
 
     private fun startUnlessBusy(newJob: () -> Job): SongFileStart {

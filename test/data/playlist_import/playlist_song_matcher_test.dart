@@ -56,6 +56,31 @@ void main() {
     expect(found([line('/sdcard/Music/Classic/reves.flac')]), [3]);
   });
 
+  test('two names that are alike: the one written exactly like the line', () {
+    final alike = [
+      song(1, 'Music/Test/', 'カ.mp3'),
+      song(2, 'Music/Test/', 'ガ.mp3'),
+      song(3, 'Music/Other/', 'Cafe.mp3'),
+      song(4, 'Music/Other/', 'Café.mp3'),
+    ];
+    List<int> found(List<String> lines) => matchPlaylistEntries(
+      [for (final location in lines) line(location, seconds: 200)],
+      alike,
+      durationToleranceSeconds: 2,
+    ).songIds;
+    expect(
+      found([
+        '/storage/emulated/0/Music/Test/ガ.mp3',
+        '/storage/emulated/0/Music/Test/カ.mp3',
+        '../Other/Café.mp3',
+        r'D:\Other\Cafe.mp3',
+        'ガ.mp3',
+      ]),
+      [2, 1, 4, 3, 2],
+    );
+    expect(found(['../Other/CAFE.mp3']), isEmpty, reason: 'could be either');
+  });
+
   test('3. a file name alone: the one song with that name', () {
     expect(found([line('Paper Lanterns.mp3')]), [1]);
     expect(found([line('Elsewhere/Glass River.mp3')]), [2]);

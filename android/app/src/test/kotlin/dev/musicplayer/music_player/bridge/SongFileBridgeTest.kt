@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.bridge
 
 import android.net.Uri
 import android.os.Looper
+import androidx.media3.common.PlaybackParameters
 import dev.musicplayer.music_player.songfile.HalfFile
 import dev.musicplayer.music_player.songfile.MakerKit
 import dev.musicplayer.music_player.songfile.SongFileFailedException
@@ -57,10 +58,11 @@ class SongFileBridgeTest {
 
         /** Whether each sound that was taken had the equalizer. */
         val sounds = ArrayList<Boolean>()
+        var now = MakerKit.PLAIN
 
         override fun soundNow(mediaStoreId: Long, withEqualizer: Boolean): SongFileSound {
             sounds += withEqualizer
-            return MakerKit.PLAIN
+            return now
         }
 
         override fun plan(song: Uri, treeUri: Uri?, sound: SongFileSound) = plan
@@ -247,6 +249,23 @@ class SongFileBridgeTest {
         val next = ArrayList<SongFileStatusData>()
         ask { open(next).getStatus() }
         assertEquals(emptyList<SongFileStatusData>(), next)
+    }
+
+    @Test
+    fun `after a failed save, a sound that changed meanwhile is made anew`() {
+        val slowed = MakerKit.PLAIN.copy(playback = PlaybackParameters(0.8f))
+        kit.work = { _, _ -> SongFileJobsKit.failed(MADE) }
+        phone.now = slowed
+        start()
+        kit.run()
+        idle()
+        phone.now = MakerKit.PLAIN
+        start()
+        kit.run()
+        idle()
+        start()
+        kit.run()
+        assertEquals(listOf("save Mine.mp3", "save Mine.mp3", "copy Mine.mp3"), saves.filter { !it.startsWith("forget") })
     }
 
     @Test

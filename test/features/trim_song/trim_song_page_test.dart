@@ -320,7 +320,9 @@ void main() {
     await tester.tap(find.text('Cut and save'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Trimming…'), findsOneWidget);
+    await tester.fling(find.text('Cut “Song 1” to 3:18?'), const Offset(0, 500), 3000);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Trimming…'), findsOneWidget, reason: 'can not be dragged shut');
     files.trimGate!.complete();
     await tester.pumpAndSettle();
     expect(files.trims, [(mediaStoreId: 1, startMs: 1000, endMs: 199000, shownMs: 200000)]);

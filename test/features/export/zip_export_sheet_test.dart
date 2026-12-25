@@ -119,6 +119,8 @@ void main() {
     expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, 0.5);
     await tester.binding.handlePopRoute();
     await settle(tester);
+    await tester.fling(find.text('Save “Long drive.zip”'), const Offset(0, 500), 3000);
+    await settle(tester);
     expect(find.text('Save “Long drive.zip”'), findsOneWidget);
     expect(zips.cancelCount, 0);
 

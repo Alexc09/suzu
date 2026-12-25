@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/option_rows.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/sheet_lock.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../platform/song_zip_service.dart';
 import 'export_parts.dart';
@@ -52,9 +53,9 @@ class ZipExportSheet extends ConsumerWidget {
     final moreSongs = contents.songs.length - _shownSongFiles;
     final problem = state.problem;
     final copied = state.copiedBytes;
-    return PopScope(
+    return SheetLock(
       // Only Cancel stops a zip that is being written.
-      canPop: !state.isSaving,
+      isLocked: state.isSaving,
       child: BottomSheetFrame(
         title: l10n.exportZipTitle(contents.zipName),
         subtitle: l10n.exportZipSubtitle(contents.fileCount, size),
