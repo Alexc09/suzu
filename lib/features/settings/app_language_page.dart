@@ -8,6 +8,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_bar.dart';
+import '../../core/widgets/whole_words.dart';
 import 'app_languages.dart';
 import 'app_settings_view_model.dart';
 
@@ -65,7 +66,14 @@ class _AppLanguagePageState extends ConsumerState<AppLanguagePage> {
                   onChanged: (query) => setState(() => _query = query),
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: l10n.appLanguageSearchHint,
+                    hint: WholeWords.oneLine(
+                      child: Text(
+                        l10n.appLanguageSearchHint,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
+                      ),
+                    ),
                     filled: true,
                     fillColor: context.colors.surfaceContainerHigh,
                     prefixIcon: const Icon(AppIcons.search),

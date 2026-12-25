@@ -5,6 +5,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/page_bar.dart';
 import '../../core/widgets/settings_group.dart';
+import '../../core/widgets/whole_words.dart';
 import 'feature_list.dart';
 
 /// "All features": one short card per feature, in groups. Opens from the feature tour's last page
@@ -84,16 +85,20 @@ class _FeatureCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: _textGap,
                 children: [
-                  Text(
-                    feature.name,
-                    style: context.appText.rowTitle.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colors.onSurface,
+                  WholeWords(
+                    child: Text(
+                      feature.name,
+                      style: context.appText.rowTitle.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: colors.onSurface,
+                      ),
                     ),
                   ),
-                  Text(
-                    feature.line,
-                    style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                  WholeWords(
+                    child: Text(
+                      feature.line,
+                      style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                    ),
                   ),
                 ],
               ),

@@ -10,7 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// only once per widget.
 
 /// The made-up songs of the tests: a song's own name may end in "…".
-final RegExp _songWords = RegExp(r'Made-up|Test Ar|Test Al|Song \d|\.mp3|/storage/');
+final RegExp _songWords = RegExp(
+  r'Made-up|Test Ar|Test Al|Artist A|Album A|Song \d|\.mp3|/storage/',
+);
 
 /// Letters of scripts that may break a line anywhere, or that the test fonts draw as boxes.
 final RegExp _breaksAnywhere = RegExp(r'[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]');

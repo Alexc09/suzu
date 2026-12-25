@@ -2,15 +2,18 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/app.dart';
+import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/repositories/favourites_repository.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/data/repositories/play_history_repository.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
+import 'package:music_player/features/home/home_page.dart';
 import 'package:music_player/features/player_bar/player_controller.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';
 
@@ -32,6 +35,8 @@ const List<double> layoutTextScales = [1, largeTextScale];
 
 const int _songCount = 14;
 
+const int _mostWaits = 20;
+
 /// Styles, languages and moods of the made-up songs, in turn.
 const List<({String style, String language, double happy, double bpm})> _songKinds = [
   (style: 'Pop---K-pop', language: 'ko', happy: 0.9, bpm: 128),
@@ -41,13 +46,24 @@ const List<({String style, String language, double happy, double bpm})> _songKin
 ];
 
 /// The whole app on a narrow phone, with songs that have tags, chords, plays, hearts and
-/// playlists. The first song plays, so the mini player shows.
-Future<TestApp> pumpLayoutApp(WidgetTester tester) async {
+/// playlists. The first song plays, so the mini player shows. [seedMore] adds to the database
+/// before the app starts.
+Future<TestApp> pumpLayoutApp(
+  WidgetTester tester, {
+  Future<void> Function(AppDatabase db, List<int> songIds)? seedMore,
+}) async {
+  // What an earlier test loaded answers only in that test's own time.
+  rootBundle.clear();
   final app = TestApp(
     isOnboardingFinished: true,
     moreSongs: [for (var id = 3; id <= _songCount; id++) songRecord(id, albumId: id)],
+    knownProgressions: realKnownProgressions,
   );
-  final ids = (await tester.runAsync(() => _seedLibrary(app.db)))!;
+  final ids = (await tester.runAsync(() async {
+    final ids = await _seedLibrary(app.db);
+    await seedMore?.call(app.db, ids);
+    return ids;
+  }))!;
   await app.start(tester, size: narrowPhone);
   await settleLayout(tester);
   // Not awaited: it waits for frames.
@@ -56,6 +72,16 @@ Future<TestApp> pumpLayoutApp(WidgetTester tester) async {
       tester,
     ).read(playerControllerProvider.notifier).playSongs(ids, listName: 'Made-up list'),
   );
+  await settleLayout(tester);
+  return app;
+}
+
+/// The app on a phone without any song.
+Future<TestApp> pumpEmptyLayoutApp(WidgetTester tester) async {
+  // What an earlier test loaded answers only in that test's own time.
+  rootBundle.clear();
+  final app = TestApp(isOnboardingFinished: true, hasSongs: false);
+  await app.start(tester, size: narrowPhone);
   await settleLayout(tester);
   return app;
 }
@@ -98,15 +124,33 @@ Future<List<int>> _seedLibrary(AppDatabase db) async {
   return ids;
 }
 
+/// The context of Home's navigator, to open pages and sheets with.
+BuildContext layoutContext(WidgetTester tester) => tester.element(find.byType(HomePage));
+
+/// Runs [open], which opens a page or a sheet, and shows it.
+Future<void> openLayout(WidgetTester tester, void Function(BuildContext context) open) async {
+  open(layoutContext(tester));
+  await settleLayout(tester);
+}
+
 ProviderContainer containerOf(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(MusicPlayerApp)));
 
-/// Scrolls [page] through in every language and text size, and fails with a list of all faults.
-/// [before] runs after each change of language or size.
+/// Fails with a list of all faults of [page] ([layoutFaultsOf]).
 Future<void> expectLayoutHolds(
   WidgetTester tester,
   String page, {
-  List<String> languages = layoutLanguages,
+  Future<void> Function()? before,
+}) async => expectNoLayoutFaults(await layoutFaultsOf(tester, page, before: before));
+
+void expectNoLayoutFaults(Set<String> faults) => expect(faults, isEmpty, reason: faults.join('\n'));
+
+/// Scrolls [page] through in every language and text size, and gives all its faults. For a test
+/// that shows several pages in turn: a fault on the first must not hide those of the next.
+/// [before] runs after each change of language or size.
+Future<Set<String>> layoutFaultsOf(
+  WidgetTester tester,
+  String page, {
   Future<void> Function()? before,
 }) async {
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -114,10 +158,15 @@ Future<void> expectLayoutHolds(
   final faults = <String>{};
   for (final textScale in layoutTextScales) {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
-    for (final language in languages) {
+    for (final language in layoutLanguages) {
       await tester.runAsync(() => settings.setAppLanguage(language));
       await _pumpFrames(tester);
       await before?.call();
+      // Search loads anew in every language. Grey bars instead of words would hide every fault.
+      for (var i = 0; i < _mostWaits && find.byType(ListSkeleton).evaluate().isNotEmpty; i++) {
+        await settleLayout(tester);
+      }
+      expect(find.byType(ListSkeleton), findsNothing, reason: '$page $language still loads');
       final name = '$page $language ${(textScale * 100).round()}%';
       for (final fault in await _faultsWhileScrolling(tester, name)) {
         faults.add('$name $fault');
@@ -132,7 +181,7 @@ Future<void> expectLayoutHolds(
     }
     error = tester.takeException();
   }
-  expect(faults, isEmpty, reason: faults.join('\n'));
+  return faults;
 }
 
 /// Lets the database answer in real time, then shows it. Never "until nothing moves": the playing

@@ -146,17 +146,21 @@ class _GlassChoiceState<T> extends State<GlassChoice<T>> {
   }
 
   /// Room in step with the word's own width. With equal shares a long word ("Last page") breaks
-  /// into lines while the short ones next to it leave room over.
+  /// into lines while the short ones next to it leave room over. Large text breaks it anyway: then
+  /// its longest part counts, or the single words next to it would shrink until nobody can read them.
   int _looseShare(String word) {
     final painter = TextPainter(
       text: TextSpan(text: word, style: _wordStyle),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
-    final width = painter.width + 2 * _looseWordSidePadding;
+    final text = _isLargeText ? painter.minIntrinsicWidth : painter.width;
+    final width = text + 2 * _looseWordSidePadding;
     painter.dispose();
     return math.max(width, _looseWordMinWidth).ceil();
   }
+
+  bool get _isLargeText => MediaQuery.textScalerOf(context).scale(1) > _oneLineMaxScale;
 
   // The same weight picked or not, so the words never move.
   TextStyle get _wordStyle => Theme.of(context).textTheme.labelLarge!.copyWith(
@@ -223,15 +227,14 @@ class _GlassChoiceState<T> extends State<GlassChoice<T>> {
         ),
       );
     }
-    // On one line the number would leave the word too little room.
-    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > _oneLineMaxScale;
     final text = Text.rich(
       TextSpan(
         text: word,
         children: [
           if (detail != null)
             TextSpan(
-              text: isLargeText ? '\n$detail' : ' $detail',
+              // On one line the number would leave the word too little room.
+              text: _isLargeText ? '\n$detail' : ' $detail',
               style: TextStyle(color: color.withValues(alpha: _detailOpacity)),
             ),
         ],
