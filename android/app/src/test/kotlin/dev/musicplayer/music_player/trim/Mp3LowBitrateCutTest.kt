@@ -13,8 +13,9 @@ import java.nio.ByteBuffer
 import kotlin.random.Random
 
 /**
- * Small MP3 frames, whose sound begins many frames back (the bit reservoir). The made-up frames
- * hold random bytes and reach back as far as they may, as encoders do at low bitrates.
+ * MP3 frames whose sound begins in the frames before them (the bit reservoir): many frames back
+ * where the frames are small. The made-up frames hold random bytes and reach back as far as they
+ * may, as encoders do at low bitrates.
  */
 class Mp3LowBitrateCutTest {
     @get:Rule
@@ -37,10 +38,11 @@ class Mp3LowBitrateCutTest {
     private val at32kbps = Kind(headerOf(0xFF, 0xFB, 0x10, 0x00), 32, 44_100, 1152, 511)
     private val at32kbpsMono = Kind(headerOf(0xFF, 0xFB, 0x10, 0xC0), 17, 44_100, 1152, 511)
     private val at128kbps = Kind(headerOf(0xFF, 0xFB, 0x90, 0x00), 32, 44_100, 1152, 511)
+    private val at192kbps = Kind(headerOf(0xFF, 0xFB, 0xB0, 0x00), 32, 44_100, 1152, 511)
     private val at16kbps16kHz = Kind(headerOf(0xFF, 0xF3, 0x28, 0x00), 17, 16_000, 576, 255)
     private val at8kbps8kHz = Kind(headerOf(0xFF, 0xE3, 0x18, 0xC0), 9, 8_000, 576, 255)
 
-    private fun frames(kind: Kind, count: Int): ByteArray {
+    private fun frames(kind: Kind, count: Int, longestReach: Int = kind.longestReach): ByteArray {
         val random = Random(7)
         return ByteArrayOutputStream().apply {
             for (number in 0 until count) {
@@ -48,7 +50,7 @@ class Mp3LowBitrateCutTest {
                 // No 0xFF, which could look like a frame header.
                 for (i in frame.indices) if (frame[i].toInt() == -1) frame[i] = 0
                 kind.header.copyInto(frame)
-                val reach = minOf(number * kind.soundBytes, kind.longestReach)
+                val reach = minOf(number * kind.soundBytes, longestReach)
                 if (kind.longestReach == 511) {
                     frame[4] = (reach shr 1).toByte()
                     frame[5] = ((reach and 1) shl 7).toByte()
@@ -125,7 +127,7 @@ class Mp3LowBitrateCutTest {
 
     @Test
     fun everyKeptFrameGetsTheSoundThatBeganInTheFramesBefore() {
-        for (kind in listOf(at32kbps, at32kbpsMono, at16kbps16kHz, at8kbps8kHz)) {
+        for (kind in listOf(at32kbps, at32kbpsMono, at128kbps, at16kbps16kHz, at8kbps8kHz)) {
             val song = frames(kind, 400)
             val old = soundOfFrames(song, Mp3Layout.read(ByteBuffer.wrap(song)))
             val result = cut(song, 3000, 8000)
@@ -173,12 +175,31 @@ class Mp3LowBitrateCutTest {
     }
 
     @Test
-    fun ordinaryBitratesAreCutWithoutAnExtraFrame() {
-        val song = frames(at128kbps, 400)
+    fun aStartThatNeedsNoBytesBeforeItIsCutWithoutAnExtraFrame() {
+        val song = frames(at128kbps, 400, longestReach = 0)
         val startFrame = TestMp3.framesFor(3000)
         val result = cut(song, 3000, null)
         val kept = song.copyOfRange(startFrame * at128kbps.frameBytes, song.size)
         assertArrayEquals(kept, result.bytes)
+    }
+
+    /** Even one byte: without it, FFmpeg can play noise for half a frame. */
+    @Test
+    fun aSilentFrameOfTheSongsBitrateIsAddedForAnyMissingByte() {
+        for (reach in listOf(1, 511)) {
+            val song = frames(at192kbps, 400, longestReach = reach)
+            val startFrame = TestMp3.framesFor(3000)
+            val kept = song.copyOfRange(startFrame * at192kbps.frameBytes, song.size)
+            val result = cut(song, 3000, null)
+            // The bitrate stays one, so there is no need for a header frame either.
+            assertEquals(null, result.layout.headerFrame)
+            val silentFrame = result.bytes.copyOf(at192kbps.frameBytes)
+            assertArrayEquals(silentFrame + kept, result.bytes)
+            assertArrayEquals(at192kbps.header, silentFrame.copyOf(4))
+            assertArrayEquals(ByteArray(at192kbps.sideBytes), silentFrame.copyOfRange(4, 4 + at192kbps.sideBytes))
+            val before = song.copyOfRange(startFrame * at192kbps.frameBytes - reach, startFrame * at192kbps.frameBytes)
+            assertArrayEquals(before, silentFrame.copyOfRange(silentFrame.size - reach, silentFrame.size))
+        }
     }
 
     @Test
@@ -200,9 +221,9 @@ class Mp3LowBitrateCutTest {
         val again = cut(result.bytes, 2000, 5000)
         assertEquals("Xing", markOf(again))
         assertEquals(again.layout.frameCount, xingFrames(again))
-        // Without that frame the mark stays.
+        // Without that frame, or with one of the song's bitrate, the mark stays.
         assertEquals("Info", markOf(cut(low, 0, 5000)))
-        val ordinary = TestMp3.infoFrame(400) + frames(at128kbps, 400)
+        val ordinary = TestMp3.infoFrame(400) + frames(at192kbps, 400)
         assertEquals("Info", markOf(cut(ordinary, 3000, null)))
     }
 

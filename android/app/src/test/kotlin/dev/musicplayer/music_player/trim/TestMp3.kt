@@ -6,12 +6,14 @@ import java.nio.ByteOrder
 
 /**
  * Made-up MP3 files for the cutter tests: MPEG-1 Layer III, 44.1 kHz, 128 kbps, stereo frames of
- * 417 bytes (1152 samples, about 26.1 ms) whose body bytes all hold the frame's number, so a test
- * can tell which frames were kept. Not playable audio; the cutter never decodes.
+ * 417 bytes (1152 samples, about 26.1 ms) whose body bytes from [NUMBER_AT] on all hold the frame's
+ * number, so a test can tell which frames were kept. The bytes before that say that the frame needs
+ * no bytes of the frames before it. Not playable audio; the cutter never decodes.
  */
 object TestMp3 {
     const val FRAME_BYTES = 417
     val FRAME_HEADER = byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x90.toByte(), 0x00)
+    const val NUMBER_AT = 6
     const val ENCODER_DELAY = 576
     const val END_PADDING = 1000
 
@@ -20,13 +22,13 @@ object TestMp3 {
 
     fun frame(number: Int): ByteArray = ByteArray(FRAME_BYTES).also {
         FRAME_HEADER.copyInto(it)
-        it.fill((number % 200 + 1).toByte(), 4, FRAME_BYTES)
+        it.fill((number % 200 + 1).toByte(), NUMBER_AT, FRAME_BYTES)
     }
 
     /** [count] frames at 48 kHz (384 bytes each), as when another song was joined on. */
     fun framesAt48Khz(count: Int): ByteArray = file(
         *Array(count) {
-            ByteArray(384) { 1 }.also { byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x94.toByte(), 0x00).copyInto(it) }
+            ByteArray(384) { if (it < NUMBER_AT) 0 else 1 }.also { byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x94.toByte(), 0x00).copyInto(it) }
         },
     )
 

@@ -18,10 +18,10 @@ import java.nio.channels.FileChannel
  * - LAME's music length and both CRCs are recomputed.
  * A VBRI header (Fraunhofer) is replaced by a Xing header of the same size, or dropped when the
  * frame is too small for one. The first kept frames may borrow bits from a cut frame (the bit
- * reservoir), so decoders play them as silence: at most 60 ms. Where it would be longer, as at
- * 32 kbps, one silent frame with the borrowed bits goes before them ([Mp3Reservoir]). It has
- * another bitrate, so a file without a header frame then gets one: players would take the length
- * from it. For the same reason an "Info" mark (one bitrate) then becomes "Xing".
+ * reservoir): one silent frame with the borrowed bits then goes before them ([Mp3Reservoir]).
+ * Where the bits don't fit in a frame of the song's bitrate, it has another one, so a file without a
+ * header frame then gets one: players would take the length from it. For the same reason an "Info"
+ * mark (one bitrate) then becomes "Xing".
  */
 class Mp3Cutter : SongCutter {
 
@@ -159,7 +159,7 @@ class Mp3Cutter : SongCutter {
                 ByteArray(old.frameBytes).also {
                     for (i in 0 until 4) it[i] = bytes.get(old.offset + i)
                 }
-            carrier != null ->
+            carrier != null && hasOtherBitrate(bytes, layout, startFrame, carrier) ->
                 Mp3Reservoir.silentFrame(bytes, layout.frameOffsets[0], emptyXingBytes)
             else -> null
         } ?: return null
@@ -176,6 +176,7 @@ class Mp3Cutter : SongCutter {
             isStartCut = startFrame > 0,
             isEndCut = endFrame < layout.frameCount,
             carrierSamples = carrierFrames * layout.samplesPerFrame,
+            isCarrierOfOtherBitrate = carrier != null && hasOtherBitrate(bytes, layout, startFrame, carrier),
             totalBytes = frame.size + keptBytes,
             toc = { percent ->
                 val index = percent * keptFrames / 100 - carrierFrames
@@ -198,6 +199,12 @@ class Mp3Cutter : SongCutter {
         return frame
     }
 
+    /** Whether the [carrier] has another bitrate than the frame after it. */
+    private fun hasOtherBitrate(bytes: ByteBuffer, layout: Mp3Layout, startFrame: Int, carrier: ByteArray): Boolean {
+        val next = Mp3FrameHeader.parse(bytes, layout.frameOffsets[startFrame])!!
+        return Mp3FrameHeader.parse(ByteBuffer.wrap(carrier), 0)!!.bitrateKbps != next.bitrateKbps
+    }
+
     private class Cut(
         val keptFrames: Int,
         val removedFrames: Int,
@@ -206,6 +213,7 @@ class Mp3Cutter : SongCutter {
         val isEndCut: Boolean,
         /** Silent samples at the start that only carry bits (0 without a carrier frame). */
         val carrierSamples: Int,
+        val isCarrierOfOtherBitrate: Boolean,
         val totalBytes: Int,
         /** Byte offset (from the header frame's start) of the frame at [percent] of the song. */
         val toc: (percent: Int) -> Int,
@@ -214,8 +222,8 @@ class Mp3Cutter : SongCutter {
 
     private fun updateXing(frame: ByteArray, tagOffset: Int, cut: Cut) {
         val buffer = ByteBuffer.wrap(frame).order(ByteOrder.BIG_ENDIAN)
-        // "Info" says one bitrate, and the carrier has another: Apple's decoder would stop early.
-        if (cut.carrierSamples > 0) writeXingMark(frame, tagOffset)
+        // "Info" says one bitrate: with a carrier of another, Apple's decoder would stop early.
+        if (cut.isCarrierOfOtherBitrate) writeXingMark(frame, tagOffset)
         val flags = buffer.getInt(tagOffset + 4)
         var position = tagOffset + 8
         if (flags and XING_FRAMES != 0) {
