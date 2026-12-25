@@ -33,14 +33,9 @@ import androidx.core.content.ContextCompat
 import dev.musicplayer.music_player.BuildConfig
 import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.R
-import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.QueueReplacements
-import dev.musicplayer.music_player.extras.ResourceSessionButtonWords
-import dev.musicplayer.music_player.extras.SessionButtons
 import dev.musicplayer.music_player.language.AppLanguage
 import dev.musicplayer.music_player.openfile.OpenedFiles
-import dev.musicplayer.music_player.widget.PlayerSnapshot
-import dev.musicplayer.music_player.widget.PlayerWidgetUpdater
 import dev.musicplayer.music_player.widget.WidgetShuffleAll
 import dev.musicplayer.music_player.widget.WidgetStartToken
 import dev.musicplayer.music_player.widget.WidgetActionReceiver
@@ -83,7 +78,7 @@ class PlaybackService : MediaLibraryService() {
             val session = session ?: return@execute
             carLibrary?.reloadChangedLists(session)
             queueAddresses?.refresh()
-            pushToWidgets()
+            nowPlayingSurfaces?.pushToWidgets()
         }
     }
     private var queueAddresses: QueueAddresses? = null
@@ -101,25 +96,9 @@ class PlaybackService : MediaLibraryService() {
     private val foregroundPromise = ForegroundPromise(this)
     private var notificationId = NOTIFICATION_IDS.first()
 
-    private var widgetUpdater: PlayerWidgetUpdater? = null
-    private var sessionButtonWords: ResourceSessionButtonWords? = null
+    private var nowPlayingSurfaces: NowPlayingSurfaces? = null
     private val scope = MainScope()
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val widgetProgressTick = Runnable { pushToWidgets() }
-    private val extrasPlayerListener = object : Player.Listener {
-        override fun onEvents(player: Player, events: Player.Events) {
-            if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) refreshSessionButtons()
-            pushToWidgets()
-        }
-    }
-
-    /** Flutter sent a new heart, shuffle state or colours (from any thread). */
-    private val extrasChanged: () -> Unit = {
-        ContextCompat.getMainExecutor(this).execute {
-            refreshSessionButtons()
-            pushToWidgets()
-        }
-    }
     private val playStatsListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             playStats?.onPlayingChanged(isPlaying)
@@ -229,7 +208,7 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(openAppIntent())
             .setBitmapLoader(CacheBitmapLoader(SongArtworkBitmapLoader(ArtworkLoader(this), executor)))
             .build()
-        startNowPlayingExtras(player)
+        nowPlayingSurfaces = NowPlayingSurfaces(this, { session }, mainHandler).also { it.start(player) }
         cardOfEndedApp?.let(::correctCard)
         val languages = AppLanguage.inThisProcess(this).changes()
         scope.launch { languages.collect { onLanguageChanged() } }
@@ -238,7 +217,7 @@ class PlaybackService : MediaLibraryService() {
     /** The app shows another language: the buttons, the notification and the car's lists too. */
     @OptIn(UnstableApi::class) // triggerNotificationUpdate
     private fun onLanguageChanged() {
-        refreshSessionButtons()
+        nowPlayingSurfaces?.refreshButtons()
         triggerNotificationUpdate()
         session?.let { carLibrary?.reloadChangedLists(it) }
     }
@@ -262,7 +241,7 @@ class PlaybackService : MediaLibraryService() {
                 player.repeatMode = repeatMode
                 // With a headset key Media3 may not know the session yet (startFromWidget).
                 session?.let(::addSession)
-            }.also { it.onFailure { widgetUpdater?.redraw() } } // Without the last song.
+            }.also { it.onFailure { nowPlayingSurfaces?.redrawWidgets() } } // Without the last song.
         }
     }
 
@@ -314,63 +293,6 @@ class PlaybackService : MediaLibraryService() {
             return START_NOT_STICKY
         }
         return super.onStartCommand(intent, flags, startId)
-    }
-
-    /**
-     * Like and Shuffle on the notification and lock screen ([SessionButtons]) and the home-screen
-     * widgets ([PlayerWidgetUpdater]): both follow the player and what Flutter says about the song.
-     */
-    private fun startNowPlayingExtras(player: Player) {
-        val widgets = PlayerWidgetUpdater.inThisProcess(this)
-        widgetUpdater = widgets
-        sessionButtonWords = ResourceSessionButtonWords(AppLanguage.inThisProcess(this))
-        player.addListener(extrasPlayerListener)
-        NowPlayingExtras.inThisProcess.addListener(extrasChanged)
-        refreshSessionButtons()
-        widgets.push(widgetSnapshotOf(player))
-    }
-
-    private fun stopNowPlayingExtras(player: Player) {
-        player.removeListener(extrasPlayerListener)
-        NowPlayingExtras.inThisProcess.removeListener(extrasChanged)
-        mainHandler.removeCallbacks(widgetProgressTick)
-        // No service, no song: the widgets offer Shuffle all (their buttons could not reach a player).
-        widgetUpdater?.push(null)
-        widgetUpdater = null
-    }
-
-    private fun refreshSessionButtons() {
-        val session = session ?: return
-        val words = sessionButtonWords ?: return
-        val songId = session.player.currentMediaItem?.let(::songIdOf)
-        session.setMediaButtonPreferences(SessionButtons.preferences(NowPlayingExtras.inThisProcess, songId, words))
-        // The line above sends the buttons to every controller; the car and untrusted ones get none.
-        session.connectedControllers
-            .filter { SessionButtons.isHiddenFrom(session, it) }
-            .forEach { session.setMediaButtonPreferences(it, emptyList()) }
-    }
-
-    private fun widgetSnapshotOf(player: Player): PlayerSnapshot? {
-        val item = player.currentMediaItem ?: return null
-        val songId = songIdOf(item) ?: return null
-        // The widgets are the app's own: they name the song also when the session does not.
-        val ownDetails = item.localConfiguration?.tag as? OwnSongDetails
-        return PlayerSnapshot(
-            songId = songId,
-            mediaStoreId = songId.takeIf(OpenedFiles::isOpenedFile) ?: KnownSongs.inThisProcess.mediaStoreIdOf(songId),
-            title = ownDetails?.title ?: item.mediaMetadata.title?.toString().orEmpty(),
-            artist = ownDetails?.artist ?: item.mediaMetadata.artist?.toString().orEmpty(),
-            isPlaying = player.showsPause,
-            positionMs = player.currentPosition,
-            durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L,
-        )
-    }
-
-    private fun pushToWidgets() {
-        val player = session?.player ?: return
-        widgetUpdater?.push(widgetSnapshotOf(player))
-        mainHandler.removeCallbacks(widgetProgressTick)
-        if (player.isPlaying) mainHandler.postDelayed(widgetProgressTick, WIDGET_PROGRESS_TICK_MS)
     }
 
     /**
@@ -575,7 +497,8 @@ class PlaybackService : MediaLibraryService() {
         queueKeeper = null
         SavedQueueRestoreLink.inThisProcess.unlink(restoreForApp)
         resumeQueue = null
-        session?.player?.let(::stopNowPlayingExtras)
+        session?.player?.let { nowPlayingSurfaces?.stop(it) }
+        nowPlayingSurfaces = null
         fileHold?.let(PlayingFileHoldLink.inThisProcess::unlink)
         fileHold = null
         stopPlaybackExtras()
@@ -676,9 +599,6 @@ class PlaybackService : MediaLibraryService() {
 
         /** Freezes the playback thread on purpose; only in builds made with the freezeSwitch Gradle property. */
         const val ACTION_FREEZE_FOR_TEST = "dev.musicplayer.music_player.FREEZE_FOR_TEST"
-
-        /** How often the 4×2 widget's progress bar moves while playing (each move redraws it). */
-        const val WIDGET_PROGRESS_TICK_MS = 10_000L
 
         /** Unsaved plays read for the car's Recently played; the app saves them often. */
         const val WAITING_PLAYS_FOR_RECENT = 200
