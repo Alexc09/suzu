@@ -7,10 +7,10 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/song_cover.dart';
+import '../../core/widgets/whole_words.dart';
 import '../../platform/artwork_cache.dart';
 import 'home_state.dart';
 import 'home_view_model.dart';
-import '../../core/widgets/whole_words.dart';
 
 /// A horizontal strip of song items (spec §2 "Song strip item"): 196 wide, cover 44, title and a
 /// second line. Short (20 songs at most), so it is built at once.
