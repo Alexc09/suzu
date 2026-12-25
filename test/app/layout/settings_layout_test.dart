@@ -26,18 +26,6 @@ import 'layout_test_kit.dart';
 const String _batteryChannel =
     'dev.flutter.pigeon.music_player.BatteryHostApi.getBatteryHelperInfo';
 
-/// Off until the title of a page's bar, the title of a sheet and the words of a GlassChoice stay
-/// whole at 200% (page_bar.dart, bottom_sheet_frame.dart, glass_choice.dart); then delete this.
-const Set<String> _waitsForSharedWidgets = {
-  'Playback',
-  'Backup',
-  'Restore',
-  'All features',
-  'About',
-  'Reanalyse sheet',
-  'Leave folders sheet',
-};
-
 /// Every page and sheet under Settings holds its words in every language, at normal and at large
 /// text.
 void main() {
@@ -75,7 +63,7 @@ void main() {
       ).push(MaterialPageRoute<void>(builder: (_) => page));
       await settleLayout(tester);
       await expectLayoutHolds(tester, name);
-    }, skip: _waitsForSharedWidgets.contains(name));
+    });
   }
 
   final sheets = <String, Widget>{
@@ -106,6 +94,6 @@ void main() {
       );
       await settleLayout(tester);
       await expectLayoutHolds(tester, name);
-    }, skip: _waitsForSharedWidgets.contains(name));
+    });
   }
 }
