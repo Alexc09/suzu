@@ -7,6 +7,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/map_colors.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../../../data/music_map/map_kind.dart';
 import '../map_kind_look.dart';
 import '../map_kind_names.dart';
@@ -194,6 +195,9 @@ class MapInsideBar extends StatelessWidget {
   static const _badgeIconSize = 22.0;
   static const _playHeight = 52.0;
 
+  /// "Play" and a long name at large text.
+  static const _playLines = 4;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -224,9 +228,11 @@ class MapInsideBar extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          name,
-                          style: context.appText.mapKindTitle.copyWith(color: colors.onSurface),
+                        WholeWords(
+                          child: Text(
+                            name,
+                            style: context.appText.mapKindTitle.copyWith(color: colors.onSurface),
+                          ),
                         ),
                         const SizedBox(height: _nameGap),
                         Text(
@@ -264,7 +270,7 @@ class MapInsideBar extends StatelessWidget {
                   icon: AppIcons.playArrow,
                   isIconFilled: true,
                   height: _playHeight,
-                  maxLines: _barButtonLines,
+                  maxLines: _playLines,
                   onPressed: onPlay,
                 ),
               ],

@@ -24,8 +24,10 @@ import 'layout_test_kit.dart';
 
 const Size _sideways = Size(780, 360);
 
-/// The made-up songs of [VisitedMap].
-final RegExp _songNames = RegExp('Paper Lanterns|Night Bus|Glass Harbour|Slow Orchard|Tin Kites');
+/// The made-up songs of [VisitedMap] and their artist.
+final RegExp _songNames = RegExp(
+  'The Examples|Paper Lanterns|Night Bus|Glass Harbour|Slow Orchard|Tin Kites',
+);
 
 /// Places whose names are the longest in one language or another, the one opened first.
 const _places = [
@@ -107,13 +109,17 @@ Future<void> _check(
 }
 
 Future<Set<String>> _faultsToTheEnd(WidgetTester tester, String where) async {
-  final faults = layoutFaults(tester);
-  await takeLayoutPicture(tester, '$where 0');
   final list = tester
       .stateList<ScrollableState>(find.byType(Scrollable).hitTestable())
       .where((list) => list.position.axis == Axis.vertical && list.position.maxScrollExtent > 0)
       .lastOrNull
       ?.position;
+  // Opening a state may have scrolled it.
+  list?.jumpTo(0);
+  await tester.pump();
+  await tester.pump();
+  final faults = layoutFaults(tester);
+  await takeLayoutPicture(tester, '$where 0');
   if (list == null) return faults;
   for (var step = 1; list.pixels < list.maxScrollExtent - 1 && step < 60; step++) {
     list.jumpTo((list.pixels + list.viewportDimension * 0.6).clamp(0, list.maxScrollExtent));
@@ -163,15 +169,18 @@ void main() {
     );
   });
 
-  testWidgets('Inside a neighbourhood', (tester) async {
-    await _check(
-      tester,
-      'Map inside',
-      map: _town(),
-      shows: find.byType(MoreButton),
-      route: () => musicMapRoute(openAt: _places.first.name),
-    );
-  });
+  // The second has the widest words of the bar's title.
+  for (final place in [_places.first, _places[3], _places[6]]) {
+    testWidgets('Inside a neighbourhood: ${place.name}', (tester) async {
+      await _check(
+        tester,
+        'Map inside ${place.name}',
+        map: _town(),
+        shows: find.byType(MoreButton),
+        route: () => musicMapRoute(openAt: place.name),
+      );
+    });
+  }
 
   testWidgets('List', (tester) async {
     await _check(

@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/map_colors.dart';
 import '../../../core/widgets/option_rows.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../map_kind_look.dart';
 import '../map_kind_names.dart';
 import 'map_list_place.dart';
@@ -133,9 +134,11 @@ class MapListHeading extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: context.appText.groupHeading.copyWith(color: colors.onSurface),
+                    WholeWords(
+                      child: Text(
+                        title,
+                        style: context.appText.groupHeading.copyWith(color: colors.onSurface),
+                      ),
                     ),
                     const SizedBox(height: _lineGap),
                     Text(
