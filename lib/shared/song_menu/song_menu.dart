@@ -20,9 +20,10 @@ import 'song_actions.dart';
 /// [context] opens the pages. The row's own, inside its list, lets the Undo of a delete sit where
 /// the row was. Once its widget is gone, the items that open something do nothing.
 ///
-/// [album] and [artist] are the names their pages go by. [leading] is the page's own item, at the
-/// top. With [deletesOnlyWhileMounted], Delete from phone also does nothing once the widget of
-/// [context] is gone.
+/// [album] and [artist] are the names their pages go by. [leading] and [beforeDelete] are the
+/// page's own items. [onAddToPlaylist] is for the page that has the sheet itself. With
+/// [deletesOnlyWhileMounted], Delete from phone also does nothing once the widget of [context] is
+/// gone.
 List<AppMenuItem> songMenuItems(
   BuildContext context,
   WidgetRef ref, {
@@ -31,18 +32,28 @@ List<AppMenuItem> songMenuItems(
   required String artist,
   ListSource? openedFrom,
   AppMenuItem? leading,
+  AppMenuItem? beforeDelete,
+  VoidCallback? onAddToPlaylist,
+  IconData artistIcon = AppIcons.person,
+  bool hidesUnknown = true,
   bool deletesOnlyWhileMounted = false,
 }) {
   final l10n = AppLocalizations.of(context);
   final actions = ref.read(songActionsProvider);
   final deleteSongs = ref.read(deleteSongsProvider);
   final place = SelectableSongList.readPlaceOf(context);
-  final hasAlbum = !isUnknownAlbum(album) && openedFrom != ListSource.album;
-  final hasArtist = !isUnknownArtist(artist) && openedFrom != ListSource.artist;
+  final hasAlbum = !(hidesUnknown && isUnknownAlbum(album)) && openedFrom != ListSource.album;
+  final hasArtist = !(hidesUnknown && isUnknownArtist(artist)) && openedFrom != ListSource.artist;
   VoidCallback whileMounted(VoidCallback open) => () {
     if (context.mounted) open();
   };
 
+  final addToPlaylist =
+      onAddToPlaylist ??
+      switch (actions.addToPlaylist) {
+        final openSheet? => () => openSheet(context, [songId]),
+        null => null,
+      };
   void delete() => deleteSongs(context, [songId], place: place);
 
   return [
@@ -59,11 +70,11 @@ List<AppMenuItem> songMenuItems(
         label: l10n.libraryAddToEndOfQueue,
         onSelected: () => addToEndOfQueue([songId]),
       ),
-    if (actions.addToPlaylist case final addToPlaylist?)
+    if (addToPlaylist != null)
       AppMenuItem(
         icon: AppIcons.playlistAdd,
         label: l10n.libraryAddToPlaylist,
-        onSelected: whileMounted(() => addToPlaylist(context, [songId])),
+        onSelected: whileMounted(addToPlaylist),
       ),
     if (actions.openAlbum case final openAlbum? when hasAlbum)
       AppMenuItem(
@@ -73,7 +84,7 @@ List<AppMenuItem> songMenuItems(
       ),
     if (actions.openArtist case final openArtist? when hasArtist)
       AppMenuItem(
-        icon: AppIcons.person,
+        icon: artistIcon,
         label: l10n.libraryGoToArtist,
         onSelected: whileMounted(() => openArtist(context, artist)),
       ),
@@ -90,6 +101,7 @@ List<AppMenuItem> songMenuItems(
         onSelected: whileMounted(() => trimSong(context, songId)),
       ),
     ?songFileMenuItem(context, ref.read(songFileMenuProvider), songId),
+    ?beforeDelete,
     AppMenuItem(
       icon: AppIcons.delete,
       label: l10n.deleteFromPhone,

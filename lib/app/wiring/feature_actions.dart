@@ -128,13 +128,6 @@ Future<void> _addToPlaylist(Ref ref, BuildContext context, List<int> songIds) as
   await showAddToPlaylistSheet(context, songId: songs.single.id, songTitle: songs.single.title);
 }
 
-Future<void> _goToSongGroup(Ref ref, BuildContext context, int songId, SongListKind kind) async {
-  final songs = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
-  if (songs.isEmpty || !context.mounted) return;
-  final song = songs.single;
-  await openSongGroup(context, kind, kind == SongListKind.album ? song.album : song.artist);
-}
-
 Future<void> _openTagEditor(BuildContext context, List<int> songIds, {String? listName}) =>
     openTagEditorOn(
       Navigator.of(context, rootNavigator: true),
@@ -227,8 +220,6 @@ List<Override> featureActionOverrides() => [
     (ref) => PlaylistsActions(
       onPlaySongs: _playAs(ref, (l10n) => l10n.navPlaylists),
       onShuffleSongs: _shuffleAs(ref, (l10n) => l10n.navPlaylists),
-      onPlayNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
-      onAddToEnd: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
       onExportPlaylist: (context, id) => showExportSheet(context, ExportOnePlaylist(id)),
       onExportSmartPlaylist: (context, id) => showExportSheet(context, ExportSmartPlaylist(id)),
       onExportFavourites: (context) => showExportSheet(
@@ -237,10 +228,6 @@ List<Override> featureActionOverrides() => [
       ),
       onExportAllPlaylists: (context) => showExportSheet(context, const ExportAllPlaylists()),
       onGoToSongs: (context) => ref.read(currentTabProvider.notifier).select(MainTab.library),
-      onGoToAlbum: (context, songId) => _goToSongGroup(ref, context, songId, SongListKind.album),
-      onGoToArtist: (context, songId) => _goToSongGroup(ref, context, songId, SongListKind.artist),
-      onEditTags: _openTagEditor,
-      onTrimSong: _openTrimSong,
     ),
   ),
   searchActionsProvider.overrideWith(
