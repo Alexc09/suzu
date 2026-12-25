@@ -409,7 +409,7 @@
   "featureTourSimilarText": "Toque músicas que soam parecidas com a que você adora, ou use o aleatório para uma música levar à outra.",
   "featureTourSampleSong": "{song, select, a{Lanternas de Papel} b{Porto Calmo} c{Guarda-chuva de Lata} d{Bonde da Manhã} e{Órbita Serena} other{Jardim de Vidro}}",
   "featureTourSampleArtist": "{song, select, a{Mira Vale} other{The Low Tides}}",
-  "featureTourSampleStyle": "Dream Pop",
+  "featureTourSampleStyle": "Dream pop",
   "featureTourSampleSound": "Volta de madrugada",
   "featureTourRuleMood": "Clima é {mood}",
   "featureTourRuleTempo": "Andamento abaixo de {tempo}",

@@ -409,7 +409,7 @@
   "featureTourSimilarText": "अपने पसंदीदा गाने जैसे गाने चलाएँ, या ऐसे शफ़ल करें कि हर गाना अगले में घुलता जाए।",
   "featureTourSampleSong": "{song, select, a{Paper Lanterns} b{Slow Harbour} c{Tin Umbrella} d{Morning Tram} e{Quiet Orbit} other{Glass Garden}}",
   "featureTourSampleArtist": "{song, select, a{Mira Vale} other{The Low Tides}}",
-  "featureTourSampleStyle": "Dream Pop",
+  "featureTourSampleStyle": "Dream pop",
   "featureTourSampleSound": "देर रात की ड्राइव",
   "featureTourRuleMood": "मूड {mood} है",
   "featureTourRuleTempo": "टेम्पो {tempo} से कम",

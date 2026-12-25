@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../../core/queue/song_copies.dart';
+import '../../core/shuffle/list_source.dart';
+import '../../data/logic/labels.dart' show shownStyleName;
 import '../../data/settings/playback_session_store.dart';
 import '../../platform/models.dart';
 import 'playback_session.dart';
@@ -52,7 +54,7 @@ class SessionSaver {
     if (!playerState.queueSongIds.any(savedSongIds.contains)) return null;
     final upcoming = copiesIn(playerState.queueSongIds).skip(playerState.currentIndex + 1).toList();
     return PlaybackSession(
-      listName: saved.listName,
+      listName: _nameOf(saved),
       shuffleKind: saved.shuffleKind,
       isWholeLibrary: saved.isWholeLibrary,
       listSongIds: saved.listSongIds,
@@ -74,4 +76,10 @@ class SessionSaver {
       listKey: saved.listKey,
     );
   }
+
+  /// A style's name as the app shows it now: an older version saved it with the AI's own capitals.
+  static String _nameOf(SavedPlaybackSession saved) => switch (saved) {
+    SavedPlaybackSession(source: ListSource.style, :final listKey?) => shownStyleName(listKey),
+    _ => saved.listName,
+  };
 }

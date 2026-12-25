@@ -409,7 +409,7 @@
   "featureTourSimilarText": "Spiel Songs, die ähnlich klingen wie dein Liebling, oder mische so, dass ein Song in den nächsten führt.",
   "featureTourSampleSong": "{song, select, a{Paper Lanterns} b{Slow Harbour} c{Tin Umbrella} d{Morning Tram} e{Quiet Orbit} other{Glass Garden}}",
   "featureTourSampleArtist": "{song, select, a{Mira Vale} other{The Low Tides}}",
-  "featureTourSampleStyle": "Dream Pop",
+  "featureTourSampleStyle": "Dream pop",
   "featureTourSampleSound": "Späte Fahrt",
   "featureTourRuleMood": "Stimmung ist {mood}",
   "featureTourRuleTempo": "Tempo unter {tempo}",

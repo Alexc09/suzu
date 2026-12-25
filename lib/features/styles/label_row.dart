@@ -18,7 +18,7 @@ String labelSongCountText(AppLocalizations l10n, int count, {required bool isAna
 /// "K-pop", "Japanese", or the translated Mood or Instrument name ("Party",
 /// "Piano").
 String labelName(AppLocalizations l10n, LabelKey key) => switch (key.kind) {
-  LabelKind.style => shortStyleName(key.label),
+  LabelKind.style => shownStyleName(key.label),
   LabelKind.language => languageName(key.label, l10n),
   LabelKind.mood => l10n.moodName(key.label),
   LabelKind.instrument => l10n.instrumentTagName(key.label),

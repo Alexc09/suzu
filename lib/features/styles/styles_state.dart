@@ -168,7 +168,8 @@ int _compareNames(LabelKey a, LabelKey b) {
   final aFamily = a.family;
   final bFamily = b.family;
   if (aFamily == null && bFamily == null) {
-    final byName = labelDisplayName(a.kind, a.label).compareTo(labelDisplayName(b.kind, b.label));
+    String nameOf(LabelKey key) => labelDisplayName(key.kind, key.label).toLowerCase();
+    final byName = nameOf(a).compareTo(nameOf(b));
     return byName != 0 ? byName : a.label.compareTo(b.label);
   }
   if (aFamily == null) return -1;

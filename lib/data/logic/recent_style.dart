@@ -1,5 +1,4 @@
-import '../database/enums.dart' show LabelKind;
-import 'labels.dart' show labelDisplayName;
+import 'labels.dart' show shownStyleName, styleIdentity;
 
 /// The style most of the last played songs share ("K-pop" in "your last K-pop songs"), or null
 /// when no style covers more than half of them. [recentSongIds] are the last songs the mixes were
@@ -12,7 +11,7 @@ String? recentStyleName(List<int> recentSongIds, Map<int, Set<String>> stylesByS
     final styles = stylesBySongId[id];
     if (styles == null || styles.isEmpty) continue;
     taggedCount++;
-    for (final name in {for (final s in styles) labelDisplayName(LabelKind.style, s)}) {
+    for (final name in {for (final s in styles) styleIdentity(s)}) {
       counts[name] = (counts[name] ?? 0) + 1;
     }
   }
@@ -20,5 +19,5 @@ String? recentStyleName(List<int> recentSongIds, Map<int, Set<String>> stylesByS
   final ranked = counts.entries.toList()
     ..sort((a, b) => b.value != a.value ? b.value - a.value : a.key.compareTo(b.key));
   final top = ranked.firstOrNull;
-  return top != null && top.value * 2 > taggedCount ? top.key : null;
+  return top != null && top.value * 2 > taggedCount ? shownStyleName(top.key) : null;
 }

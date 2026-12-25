@@ -185,7 +185,7 @@ class _SearchPickerState extends State<_SearchPicker> {
       shown: [
         for (final option in options.shown)
           ChoiceRow(
-            title: shortStyleName(option.label),
+            title: shownStyleName(option.label),
             subtitle: [
               if (styleGroupName(option.label) case final group?) genreName(l10n, group),
               if (option.aiScore != null) l10n.tagFixAiGuessPercent(percentOf(option.aiScore!)),

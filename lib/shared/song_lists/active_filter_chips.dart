@@ -15,6 +15,7 @@ import '../../core/widgets/soft_buttons.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/chords/library_progressions_repository.dart';
 import '../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
+import '../../data/logic/labels.dart' show shownStyleName;
 import '../../data/logic/song_filter.dart';
 import 'filter_sheet.dart';
 import 'filter_words.dart';
@@ -74,7 +75,7 @@ class ActiveFilterChips extends ConsumerWidget {
       for (final year in selection.addedYears)
         (year.chipLabel(l10n, thisYear: thisYear), () => notifier.toggleAddedYear(year)),
       if (selection.minStars case final stars?) (starsOrMoreText(l10n, stars), notifier.clearStars),
-      for (final s in selection.styles) (s, () => notifier.toggleStyle(s)),
+      for (final s in selection.styles) (shownStyleName(s), () => notifier.toggleStyle(s)),
       for (final l in selection.languages)
         (languageName(l, l10n), () => notifier.toggleLanguage(l)),
       for (final v in selection.voices) (v.label(l10n), () => notifier.toggleVoice(v)),

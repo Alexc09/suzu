@@ -2571,7 +2571,7 @@ abstract class AppLocalizations {
   /// A style tag in a picture of the feature tour.
   ///
   /// In en, this message translates to:
-  /// **'Dream Pop'**
+  /// **'Dream pop'**
   String get featureTourSampleStyle;
 
   /// The name of an own sound in a picture of the feature tour.

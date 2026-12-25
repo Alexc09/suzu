@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/settings/ai_enabled.dart';
 import '../../data/analysis/analysis_running.dart';
-import '../../data/logic/labels.dart' show LabelCount, shortStyleName;
+import '../../data/logic/labels.dart' show LabelCount, shownStyleName;
 import '../../data/logic/mood_instrument_tags.dart' show FamilyLabelCount;
 import '../../data/providers.dart';
 
@@ -81,7 +81,7 @@ final statsLibraryProvider = FutureProvider.autoDispose<StatsLibrary>((ref) asyn
     moods: facts.labels.families.moodCounts,
     topStyles: [
       for (final count in facts.labels.styleCounts.take(statsTopStyleCount))
-        (name: shortStyleName(count.label), songCount: count.songCount),
+        (name: shownStyleName(count.label), songCount: count.songCount),
     ],
     topLanguages: facts.labels.languageCounts.take(statsTopLanguageCount).toList(),
   );

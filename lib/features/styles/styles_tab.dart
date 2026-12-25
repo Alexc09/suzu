@@ -135,7 +135,9 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
         ...state.visible(kind).where((l) => !state.isPinned(l.key)),
     ];
     final hidden = state.hiddenFixIdsByLabel.keys.toList()
-      ..sort((a, b) => labelName(l10n, a).compareTo(labelName(l10n, b)));
+      ..sort(
+        (a, b) => labelName(l10n, a).toLowerCase().compareTo(labelName(l10n, b).toLowerCase()),
+      );
     void open(LabelKey key) => openLabelPage(context, key);
 
     return SliverMainAxisGroup(

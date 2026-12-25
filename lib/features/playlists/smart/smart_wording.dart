@@ -12,9 +12,10 @@ import '../../../core/widgets/chords_icon.dart';
 import '../../../data/chords/known_progressions.dart';
 import '../../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
 import '../../../data/config/tuning.dart' show SongTagTuning;
-import '../../../data/logic/labels.dart' show shortStyleName, styleFamilyName, styleGroupSeparator;
+import '../../../data/logic/labels.dart' show shownStyleName, styleFamilyName, styleGroupSeparator;
 import '../../../data/smart_playlist_providers.dart';
 import '../../../shared/song_lists/progression_words.dart';
+import '../../../shared/song_lists/style_search_names.dart';
 
 /// Each field's icon (design `tonal-rules.js` FIELDS).
 Widget smartFieldIcon(SmartField field) => switch (field) {
@@ -82,7 +83,7 @@ class SmartWording {
   String valueLabel(SmartField field, String value) => switch (field) {
     SmartField.style => switch (styleFamilyName(value)) {
       final genre? => genreName(l10n, genre),
-      null => shortStyleName(value),
+      null => shownStyleName(value),
     },
     SmartField.mood => l10n.moodName(value),
     SmartField.energy => l10n.smartEnergyValue(value),
@@ -122,11 +123,14 @@ class SmartWording {
     return trimmed.isEmpty || trimmed == '.' ? l10n.smartTopFolder : trimmed;
   }
 
-  /// What the rule sheet's search finds [value] by, besides its [valueLabel]: for a style and a
-  /// whole family the genre, by its name on the screen and the AI's own.
-  List<String> otherNames(SmartField field, String value) => field == SmartField.style
-      ? genreSearchNames(l10n, styleFamilyName(value) ?? styleGroup(value))
-      : const [];
+  /// What the rule sheet's search finds [value] by, besides its [valueLabel]: for a style
+  /// [styleSearchNames], for a whole family the genre by its name on the screen and the AI's own.
+  List<String> otherNames(SmartField field, String value) => field != SmartField.style
+      ? const []
+      : switch (styleFamilyName(value)) {
+          final genre? => genreSearchNames(l10n, genre),
+          null => styleSearchNames(l10n, value),
+        };
 
   /// The style group a style sits in ("Electronic" for "Electronic---House"), or null. A whole
   /// family ("Electronic---") sits in none. Show it with [genreName].

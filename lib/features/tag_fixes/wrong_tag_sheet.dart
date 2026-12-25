@@ -139,7 +139,7 @@ class _GuessBlock extends StatelessWidget {
             lines: [
               for (final guess in data.styleGuesses)
                 AiGuessLine(
-                  name: shortStyleName(guess.label),
+                  name: shownStyleName(guess.label),
                   detail: switch (styleGroupName(guess.label)) {
                     final group? => genreName(l10n, group),
                     null => null,

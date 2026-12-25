@@ -1,9 +1,9 @@
 import '../../core/l10n/app_localizations.dart';
-import '../../core/l10n/genre_name.dart';
 import '../../core/l10n/language_name.dart';
 import '../../core/l10n/word_in_sentence.dart';
 import '../../data/database/enums.dart';
 import '../../data/logic/labels.dart';
+import '../../shared/song_lists/style_search_names.dart';
 import 'search_blocks.dart';
 
 /// Words for building blocks (design tonal-search-query.js), so every place names a block the
@@ -20,9 +20,8 @@ extension SearchBlockWords on AppLocalizations {
   };
 
   /// What finds a block besides its name: a style's genre.
-  List<String> searchBlockOtherNames(SearchBlockKey key) => key.kind == SearchBlockKind.style
-      ? genreSearchNames(this, styleGroupName(key.value))
-      : const [];
+  List<String> searchBlockOtherNames(SearchBlockKey key) =>
+      key.kind == SearchBlockKind.style ? styleSearchNames(this, key.value) : const [];
 
   /// "style", "language", "voice", "mood", "instrument".
   String searchBlockKindWord(SearchBlockKind kind) => searchBlockKind(kind.name);

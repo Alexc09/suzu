@@ -409,7 +409,7 @@
   "featureTourSimilarText": "Putar lagu yang bunyinya mirip dengan favoritmu, atau acak agar tiap lagu mengalir ke lagu berikutnya.",
   "featureTourSampleSong": "{song, select, a{Paper Lanterns} b{Slow Harbour} c{Tin Umbrella} d{Morning Tram} e{Quiet Orbit} other{Glass Garden}}",
   "featureTourSampleArtist": "{song, select, a{Mira Vale} other{The Low Tides}}",
-  "featureTourSampleStyle": "Dream Pop",
+  "featureTourSampleStyle": "Dream pop",
   "featureTourSampleSound": "Nyetir malam",
   "featureTourRuleMood": "Suasana {mood}",
   "featureTourRuleTempo": "Tempo di bawah {tempo}",

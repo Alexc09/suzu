@@ -409,7 +409,7 @@
   "featureTourSimilarText": "좋아하는 곡과 비슷한 곡을 재생하거나, 곡이 자연스럽게 이어지게 셔플하세요.",
   "featureTourSampleSong": "{song, select, a{Paper Lanterns} b{Slow Harbour} c{Tin Umbrella} d{Morning Tram} e{Quiet Orbit} other{Glass Garden}}",
   "featureTourSampleArtist": "{song, select, a{Mira Vale} other{The Low Tides}}",
-  "featureTourSampleStyle": "Dream Pop",
+  "featureTourSampleStyle": "Dream pop",
   "featureTourSampleSound": "밤 드라이브",
   "featureTourRuleMood": "분위기: {mood}",
   "featureTourRuleTempo": "템포 {tempo} 미만",

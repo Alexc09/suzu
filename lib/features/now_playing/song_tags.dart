@@ -246,7 +246,7 @@ SongTags songTags(
     styleConfidence: confidence,
     // A style under two groups is named once.
     styleNames: {
-      for (final label in orderedStyles) shortStyleName(label),
+      for (final label in orderedStyles) shownStyleName(label),
     }.take(shownStyleCount).toList(),
     hasVocals: !isInstrumental,
     isVocalsFixed: vocalsFixes.isNotEmpty,
@@ -269,7 +269,7 @@ SongTags songTags(
     isKeyFixed: keyFix != null,
     longFile: longFileState,
     ai: SongAiGuess(
-      styleName: present.isEmpty ? null : shortStyleName(present.first.$1),
+      styleName: present.isEmpty ? null : shownStyleName(present.first.$1),
       hasVocals: analysis.hasVocals,
       languageCode: guess,
       bpm: aiBpm,

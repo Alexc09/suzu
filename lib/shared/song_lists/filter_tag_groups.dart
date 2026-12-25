@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_localizations.dart';
-import '../../core/l10n/genre_name.dart';
 import '../../core/l10n/language_name.dart';
 import '../../data/logic/labels.dart';
 import '../../data/logic/search.dart';
@@ -12,6 +11,7 @@ import 'filter_words.dart';
 import 'library_tags.dart';
 import 'song_filter_scope.dart';
 import 'style_chip_order.dart';
+import 'style_search_names.dart';
 
 /// Style chips shown with an empty search, and at most while typing
 /// (spec §4.28).
@@ -159,17 +159,16 @@ class _FilterTagGroupsState extends State<FilterTagGroups> {
       }
     } else {
       // Picked styles stay among the matches, so picking one does not move it.
-      final genreOf = {
-        for (final style in tags.labels.styleCounts)
-          shortStyleName(style.label): styleGroupName(style.label),
+      final labelOf = {
+        for (final style in tags.labels.styleCounts) shortStyleName(style.label): style.label,
       };
       final index = SearchIndex([
         for (final style in allStyles)
           SearchItem(
             kind: SearchKind.label,
             key: style,
-            text: style,
-            otherNames: genreSearchNames(l10n, genreOf[style]),
+            text: shownStyleName(style),
+            otherNames: styleSearchNames(l10n, labelOf[style]!),
             count: counts[style] ?? 0,
           ),
       ]);
@@ -186,7 +185,7 @@ class _FilterTagGroupsState extends State<FilterTagGroups> {
       children: [
         for (final style in styleChipsShown(shown, selection.styles))
           FilterCountChip(
-            label: style,
+            label: shownStyleName(style),
             count: counts[style] ?? 0,
             mostCount: widget.countsWithoutPicks.styleCounts[style] ?? 0,
             isSelected: selection.styles.contains(style),

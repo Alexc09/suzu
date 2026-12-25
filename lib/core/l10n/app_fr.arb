@@ -409,7 +409,7 @@
   "featureTourSimilarText": "Écoutez des morceaux proches de votre préféré, ou mélangez pour que chacun mène au suivant.",
   "featureTourSampleSong": "{song, select, a{Lanternes de papier} b{Port tranquille} c{Parapluie de fer} d{Tram du matin} e{Orbite calme} other{Jardin de verre}}",
   "featureTourSampleArtist": "{song, select, a{Mira Vale} other{The Low Tides}}",
-  "featureTourSampleStyle": "Dream Pop",
+  "featureTourSampleStyle": "Dream pop",
   "featureTourSampleSound": "Route de nuit",
   "featureTourRuleMood": "Ambiance : {mood}",
   "featureTourRuleTempo": "Tempo sous {tempo}",

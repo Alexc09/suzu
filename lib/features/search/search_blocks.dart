@@ -323,7 +323,7 @@ List<SearchLabelOffer> searchLabelSuggestions({
   matches.sort((a, b) {
     if (a.$3 != b.$3) return a.$3.compareTo(b.$3);
     final byCount = b.$1.songCount.compareTo(a.$1.songCount);
-    return byCount != 0 ? byCount : a.$2.compareTo(b.$2);
+    return byCount != 0 ? byCount : a.$2.toLowerCase().compareTo(b.$2.toLowerCase());
   });
   return [for (final m in matches.take(limit)) m.$1];
 }

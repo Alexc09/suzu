@@ -11,7 +11,9 @@ import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/core/widgets/search_text_field.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
+import 'package:music_player/data/database/enums.dart' show LabelKind;
 import 'package:music_player/data/logic/search.dart';
+import 'package:music_player/shared/song_lists/style_search_names.dart';
 
 import 'label_row.dart';
 import 'styles_providers.dart';
@@ -34,7 +36,7 @@ List<LabelWithCount> searchLabels(StylesState state, String query, AppLocalizati
         kind: SearchKind.label,
         key: '${key.kind.name}:${key.label}',
         text: labelName(l10n, key),
-        otherNames: genreSearchNames(l10n, key.styleGroup),
+        otherNames: key.kind == LabelKind.style ? styleSearchNames(l10n, key.label) : const [],
         count: count,
       ),
   ]);

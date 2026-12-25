@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/l10n/genre_name.dart';
 import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/logic/search.dart';
 import 'package:music_player/data/logic/whisper_languages.dart';
+import 'package:music_player/shared/song_lists/style_search_names.dart';
 
 import 'wrong_tag_data.dart';
 
@@ -93,8 +93,8 @@ Options<StyleOption> styleOptions(WrongTagData data, String query, AppLocalizati
       SearchItem(
         kind: SearchKind.label,
         key: label,
-        text: shortStyleName(label),
-        otherNames: genreSearchNames(l10n, styleGroupName(label)),
+        text: shownStyleName(label),
+        otherNames: styleSearchNames(l10n, label),
         count: songCountOf(label),
       ),
   ]);

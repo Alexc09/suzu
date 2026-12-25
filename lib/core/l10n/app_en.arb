@@ -564,7 +564,7 @@
   "@featureTourSampleSong": {"description": "Made-up songs in the pictures of the feature tour.", "placeholders": {"song": {"type": "String"}}},
   "featureTourSampleArtist": "{song, select, a{Mira Vale} other{The Low Tides}}",
   "@featureTourSampleArtist": {"description": "Made-up artists in the pictures of the feature tour.", "placeholders": {"song": {"type": "String"}}},
-  "featureTourSampleStyle": "Dream Pop",
+  "featureTourSampleStyle": "Dream pop",
   "@featureTourSampleStyle": {"description": "A style tag in a picture of the feature tour."},
   "featureTourSampleSound": "Late drive",
   "@featureTourSampleSound": {"description": "The name of an own sound in a picture of the feature tour."},

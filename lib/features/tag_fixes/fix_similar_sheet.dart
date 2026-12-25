@@ -99,7 +99,7 @@ class _FixSimilarSheetState extends ConsumerState<FixSimilarSheet> {
           final code => sentencesWithLanguage(l10n, code, textWith),
         };
     return switch (request.choice) {
-      StyleChoice() => l10n.tagFixSimilarStyle(count, shortStyleName(request.aiTopStyle ?? '')),
+      StyleChoice() => l10n.tagFixSimilarStyle(count, shownStyleName(request.aiTopStyle ?? '')),
       VoiceChoice() => withLanguage((language) => l10n.tagFixSimilarVoice(count, language)),
       _ => withLanguage((language) => l10n.tagFixSimilarLanguage(count, language)),
     };
@@ -129,7 +129,7 @@ class _SimilarRow extends ConsumerWidget {
         .value;
     final language = song.aiLanguageCode;
     final tagged = choice is StyleChoice
-        ? l10n.tagFixTaggedStyle(shortStyleName(song.aiTopStyle ?? ''))
+        ? l10n.tagFixTaggedStyle(shownStyleName(song.aiTopStyle ?? ''))
         : l10n.tagFixTaggedLanguage(
             language == null ? '' : languageNameInSentence(language, l10n),
             percentOf(song.aiLanguageProbability ?? 0),

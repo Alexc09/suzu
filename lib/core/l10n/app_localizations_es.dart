@@ -1730,7 +1730,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get featureTourSampleStyle => 'Dream Pop';
+  String get featureTourSampleStyle => 'Dream pop';
 
   @override
   String get featureTourSampleSound => 'Viaje nocturno';

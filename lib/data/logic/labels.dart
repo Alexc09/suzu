@@ -405,11 +405,11 @@ String? styleFamilyName(String value) => value.endsWith(styleGroupSeparator)
     ? value.substring(0, value.length - styleGroupSeparator.length)
     : null;
 
-/// The name shown for a label: the short style name, or the language name.
+/// The name shown for a label: the style in sentence case ([shownStyleName]), or the language name.
 /// Mood and Instrument names are translated, so only the UI words them
 /// (ARB `moodName` / `instrumentTagName`).
 String labelDisplayName(LabelKind kind, String label) => switch (kind) {
-  LabelKind.style => shortStyleName(label),
+  LabelKind.style => shownStyleName(label),
   LabelKind.language => whisperLanguageName(label),
   LabelKind.mood || LabelKind.instrument => throw ArgumentError(
     'Mood and Instrument labels are worded in the UI, not by '

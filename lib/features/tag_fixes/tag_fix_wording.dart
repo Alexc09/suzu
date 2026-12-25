@@ -41,7 +41,7 @@ String aiGuessText(AppLocalizations l10n, WrongTagData data, LabelField field) {
   switch (field) {
     case LabelField.style:
       final best = data.styleGuesses.firstOrNull;
-      return best == null ? l10n.tagFixUnknown : shortStyleName(best.label);
+      return best == null ? l10n.tagFixUnknown : shownStyleName(best.label);
     case LabelField.language:
       if (!data.aiHasVocals) return l10n.tagFixNoSinging;
       final code = data.aiLanguageCode;
@@ -65,7 +65,7 @@ String aiGuessText(AppLocalizations l10n, WrongTagData data, LabelField field) {
 String fixDoneText(AppLocalizations l10n, TagChoice choice, {required bool hadLanguage}) {
   String removed() => l10n.tagFixTagRemoved(choice.field.name);
   return switch (choice) {
-    StyleChoice(:final styleLabel?) => l10n.tagFixStyleSet(shortStyleName(styleLabel)),
+    StyleChoice(:final styleLabel?) => l10n.tagFixStyleSet(shownStyleName(styleLabel)),
     LanguageChoice(:final languageCode?) => l10n.tagFixLanguageSet(
       languageNameInSentence(languageCode, l10n),
     ),

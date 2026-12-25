@@ -409,7 +409,7 @@
   "featureTourSimilarText": "Escucha canciones que suenan parecido a tu favorita, o usa el aleatorio para que cada una lleve a la siguiente.",
   "featureTourSampleSong": "{song, select, a{Faroles de papel} b{Puerto en calma} c{Paraguas de lata} d{Tranvía matutino} e{Órbita serena} other{Jardín de cristal}}",
   "featureTourSampleArtist": "{song, select, a{Mira Vale} other{The Low Tides}}",
-  "featureTourSampleStyle": "Dream Pop",
+  "featureTourSampleStyle": "Dream pop",
   "featureTourSampleSound": "Viaje nocturno",
   "featureTourRuleMood": "El ánimo es {mood}",
   "featureTourRuleTempo": "Tempo menor que {tempo}",
