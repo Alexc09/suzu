@@ -505,6 +505,33 @@ void main() {
     expect(shell.selection.selectedIds, hasLength(2), reason: 'the new ticks');
   });
 
+  testWidgets(
+    'Add to playlist leaves selection mode, also when the list was sorted anew meanwhile',
+    (tester) async {
+      final shell = _Shell();
+      await shell.pump(tester);
+      await _longPress(tester, 1);
+      await _tap(tester, _row(3));
+      await tester.tap(find.descendant(of: _actionBar, matching: find.text('Add to playlist')));
+      await shell.settleAsync(tester);
+      await tester.tap(find.text('Favourites'));
+      await tester.pump();
+      // As SelectableSongList does when its list is sorted anew.
+      shell.h.container
+          .read(songSelectionProvider.notifier)
+          .updateList(shell.selection.listKey!, shell.songIds.reversed.toList());
+      await tester.pump();
+      await tester.tap(find.text('Add to 1 playlist'));
+      await shell.settleAsync(tester);
+      expect(find.textContaining('Added'), findsOneWidget);
+      expect(
+        shell.selection.isActive,
+        isFalse,
+        reason: 'selection ends after the songs were added',
+      );
+    },
+  );
+
   testWidgets('switching tab leaves', (tester) async {
     final shell = _Shell();
     await shell.pump(tester);

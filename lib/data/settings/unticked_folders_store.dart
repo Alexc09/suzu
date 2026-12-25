@@ -21,5 +21,5 @@ class UntickedFoldersStore {
   }
 
   Future<void> write(Set<String> folderPaths) =>
-      _settings.write(untickedKey, folderPaths.toList()..sort());
+      _settings.write(untickedKey, folderPaths.toList()..sort(), orTakeBack: true);
 }

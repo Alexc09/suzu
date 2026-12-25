@@ -21,6 +21,9 @@ class SheetMessage {
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   _ShownMessage? _shown;
 
+  /// What the messages lie over: the sheet, for as long as it is open.
+  BuildContext? _sheet;
+
   /// Where messages go once the sheet has closed.
   ScaffoldMessengerState? _page;
 
@@ -36,6 +39,7 @@ class SheetMessage {
       if (page.mounted) showAppSnackBarOn(page, message: message, onUndo: onUndo, action: action);
       return;
     }
+    _sheet = context.getElementForInheritedWidgetOfExactType<SheetMessageScope>() ?? context;
     final shown = (message: message, onUndo: onUndo, action: action, undoTime: UndoTime());
     _shown = shown;
     if (_entry == null) {
@@ -86,7 +90,7 @@ class SheetMessage {
           : () {
               _shown = null;
               // A failure is told here: over the sheet, or on the page once it has closed.
-              return undoOrTell(_SheetMessagePlace(this, messenger.context), onUndo);
+              return undoOrTell(_SheetMessagePlace(this, _sheet!), onUndo);
             },
       action: action == null ? null : (label: action.label, onPressed: pressed(action.onPressed)),
       undoTime: undoTime,

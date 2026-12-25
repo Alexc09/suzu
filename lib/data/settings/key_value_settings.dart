@@ -8,7 +8,8 @@ const Set<String> retiredSettingsKeys = {'nowPlaying.style', 'colourSource'};
 /// Typed keys on top of one [SettingsStore]. The store is read once, on the
 /// first use; every change writes the whole map, one write at a time, and
 /// keeps keys it does not know (so several stores can share one file). A change
-/// whose write fails is taken back, so that no later write saves it after all.
+/// whose write fails stays, and the next write saves it, unless it is to be
+/// taken back.
 class KeyValueSettings {
   KeyValueSettings(this._store);
 
@@ -17,6 +18,10 @@ class KeyValueSettings {
 
   /// What the last write that worked saved, or what was read.
   Map<String, Object?> _saved = const {};
+
+  /// The number of the newest change of each key.
+  final Map<String, int> _changes = {};
+  int _changeCount = 0;
   Future<void> _lastWrite = Future.value();
 
   Future<Map<String, Object?>> _loaded() => _values ??= _store.read().then((read) {
@@ -46,14 +51,20 @@ class KeyValueSettings {
   }
 
   /// Saves [value] under [key]; null removes the key.
-  Future<void> write(String key, Object? value) => writeAll({key: value});
+  Future<void> write(String key, Object? value, {bool orTakeBack = false}) =>
+      writeAll({key: value}, orTakeBack: orTakeBack);
 
   /// Saves several keys in one write; a null value removes its key. Keys not
   /// in [entries] stay as they are.
-  Future<void> writeAll(Map<String, Object?> entries) async {
+  ///
+  /// With [orTakeBack], a change that can't be saved is not kept in memory
+  /// either: for whoever tells the user that nothing was changed.
+  Future<void> writeAll(Map<String, Object?> entries, {bool orTakeBack = false}) async {
     final values = await _loaded();
+    final change = ++_changeCount;
     for (final MapEntry(:key, :value) in entries.entries) {
       value == null ? values.remove(key) : values[key] = value;
+      _changes[key] = change;
     }
     final previous = _lastWrite;
     final write = () async {
@@ -68,9 +79,9 @@ class KeyValueSettings {
         await _store.write(snapshot);
         _saved = snapshot;
       } on Object {
-        for (final MapEntry(:key, :value) in entries.entries) {
+        for (final key in orTakeBack ? entries.keys : const <String>[]) {
           // A newer change of the same key has its own write.
-          if (!identical(values[key], value)) continue;
+          if (_changes[key] != change) continue;
           _saved.containsKey(key) ? values[key] = _saved[key] : values.remove(key);
         }
         rethrow;

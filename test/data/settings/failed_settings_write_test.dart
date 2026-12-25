@@ -22,13 +22,35 @@ class _Store extends InMemorySettingsStore {
   }
 }
 
-/// A change that could not be saved is not kept in memory either: the app says "Nothing was changed".
+/// A change that could not be saved: the next write saves it, or it is taken back.
 void main() {
-  test('a failed change is taken back, and a later write does not save it', () async {
+  test('a failed change stays, and the next write of any setting saves it', () async {
+    final store = _Store({'theme': 'light'}, failing: {1});
+    final settings = KeyValueSettings(store);
+    await expectLater(settings.write('theme', 'sky'), throwsA(isA<FileSystemException>()));
+    await settings.write('other', 2);
+    expect(store.saved, {'theme': 'sky', 'other': 2});
+  });
+
+  test('taking back: a newer change with the same value stays', () async {
+    final store = _Store({'isOn': false}, failing: {1})..gate = Completer();
+    final settings = KeyValueSettings(store);
+    final fails = expectLater(
+      settings.write('isOn', true, orTakeBack: true),
+      throwsA(isA<FileSystemException>()),
+    );
+    final second = settings.write('isOn', true);
+    store.gate!.complete();
+    await fails;
+    await second;
+    expect(store.saved, {'isOn': true});
+  });
+
+  test('taken back, a later write does not save it', () async {
     final store = _Store({'sort': 'title', 'gone': 1}, failing: {1});
     final settings = KeyValueSettings(store);
     await expectLater(
-      settings.writeAll({'sort': 'artist', 'gone': null, 'new': true}),
+      settings.writeAll({'sort': 'artist', 'gone': null, 'new': true}, orTakeBack: true),
       throwsA(isA<FileSystemException>()),
     );
     expect(await settings.readAll(), {'sort': 'title', 'gone': 1});
@@ -39,7 +61,7 @@ void main() {
   test('a newer change of the same key stays when the one before it fails', () async {
     final store = _Store({'sort': 'title'}, failing: {1})..gate = Completer();
     final settings = KeyValueSettings(store);
-    final first = settings.write('sort', 'artist');
+    final first = settings.write('sort', 'artist', orTakeBack: true);
     final second = settings.write('sort', 'album');
     final firstFails = expectLater(first, throwsA(isA<FileSystemException>()));
     store.gate!.complete();
@@ -54,7 +76,10 @@ void main() {
     final settings = KeyValueSettings(store);
     final fails = [
       for (final value in ['artist', 'album'])
-        expectLater(settings.write('sort', value), throwsA(isA<FileSystemException>())),
+        expectLater(
+          settings.write('sort', value, orTakeBack: true),
+          throwsA(isA<FileSystemException>()),
+        ),
     ];
     store.gate!.complete();
     await Future.wait(fails);

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -54,7 +54,7 @@ class SelectionActions {
       songTitles: [for (final id in foundIds) titleById[id]!],
     );
     // Other songs may be ticked by now: saving can take a while.
-    if (isAdded && const ListEquality<int>().equals(songIds, _pickedSongIds)) _selection.exit();
+    if (isAdded && setEquals(songIds.toSet(), _pickedSongIds.toSet())) _selection.exit();
   }
 
   /// Deletes the ticked songs from the phone. The delete flow leaves selection mode itself. A

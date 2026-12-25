@@ -14,12 +14,13 @@ class MusicPlacesStore {
 
   Future<List<String>?> read() => _placesAt(addedKey);
 
-  Future<void> write(List<String> places) => _settings.write(addedKey, places);
+  Future<void> write(List<String> places) => _settings.write(addedKey, places, orTakeBack: true);
 
   /// Those of Music and Download that the user removed.
   Future<List<String>> readRemoved() async => await _placesAt(removedKey) ?? const [];
 
-  Future<void> writeRemoved(List<String> places) => _settings.write(removedKey, places);
+  Future<void> writeRemoved(List<String> places) =>
+      _settings.write(removedKey, places, orTakeBack: true);
 
   Future<List<String>?> _placesAt(String key) async {
     final saved = await _settings.read(key);

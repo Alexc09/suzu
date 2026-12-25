@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/save_or_tell.dart';
 import 'package:music_player/core/widgets/sheet_message.dart';
 
@@ -113,5 +114,36 @@ void main() {
     await settle(t);
     expect(find.text('Couldn’t save. Nothing was changed.'), findsOneWidget);
     await t.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('another sheet opens over it while the Undo is written, which fails', (t) async {
+    await openWithMessage(t);
+    unawaited(
+      showAppBottomSheet<void>(
+        context: t.element(find.text('sheet')),
+        builder: (_) => const SizedBox(height: 200, child: Text('second')),
+      ),
+    );
+    await settle(t);
+    expect(find.text('second'), findsOneWidget);
+    write.completeError(full);
+    await settle(t);
+    expect(t.takeException(), isNull);
+    expect(find.text('Couldn’t undo.'), findsOneWidget);
+    await t.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('Try again on the page after the sheet closed, failing twice', (t) async {
+    await openWithMessage(t);
+    write.completeError(full);
+    await settle(t);
+    nav.currentState!.pop();
+    await settle(t);
+    await t.tap(find.text('Try again'));
+    await settle(t);
+    expect(undoCalls, 2);
+    expect(find.text('Couldn’t undo.'), findsNothing);
+    expect(find.byType(ScaffoldMessenger), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 }
