@@ -18,8 +18,8 @@ class SongFileWords {
   static const double _wholeMegabytesFrom = 10;
   static const double _smallestMegabytes = 0.1;
 
-  /// The types a song can be saved in.
-  static const Set<String> _types = {'mp3', 'flac', 'wav', songFileM4a};
+  /// The types of songs that can be saved, as far as the phone can. An Ogg song is saved as Opus.
+  static const Set<String> _types = {'mp3', 'flac', 'wav', songFileM4a, 'ogg', 'opus'};
 
   /// "3.1 MB", "14 MB", "21.4 GB".
   String size(int bytes) {

@@ -231,7 +231,8 @@ void main() {
     const notSupported = SongFileProblem.notSupported;
     for (final (extension, problem, message) in [
       ('wma', notSupported, 'WMA songs can’t be saved as a new file.'),
-      ('ogg', notSupported, 'OGG songs can’t be saved as a new file.'),
+      ('ogg', notSupported, 'This song can’t be saved as a new file.'),
+      ('opus', notSupported, 'This song can’t be saved as a new file.'),
       ('m4a', notSupported, 'This song can’t be saved as a new file.'),
       ('flac', notSupported, 'This song can’t be saved as a new file.'),
       ('m4a', SongFileProblem.tooLarge, 'This song is too long to save as an M4A.'),
