@@ -6,6 +6,9 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.storage.StorageManager
 import dev.musicplayer.music_player.analysis.AudioDecoder
+import dev.musicplayer.music_player.analysis.chords.ChordWork
+import dev.musicplayer.music_player.analysis.chords.library.LibraryChordsRepository
+import dev.musicplayer.music_player.analysis.job.AnalysisJobRepository
 import dev.musicplayer.music_player.bridge.BridgeConnections
 import dev.musicplayer.music_player.bridge.ClosingTurn
 import dev.musicplayer.music_player.bridge.SongFileBridge
@@ -29,6 +32,7 @@ import dev.musicplayer.music_player.songwrite.MediaStoreRescuedSongs
 import dev.musicplayer.music_player.songwrite.SafeSongWrite
 import dev.musicplayer.music_player.songwrite.SongWriteNotes
 import dev.musicplayer.music_player.songwrite.TellAppFirst
+import dev.musicplayer.music_player.songwrite.TellSongWork
 import dev.musicplayer.music_player.tageditor.CoverPicker
 import dev.musicplayer.music_player.tageditor.MediaExtractorAudioReader
 import dev.musicplayer.music_player.tageditor.MediaRescan
@@ -73,6 +77,17 @@ class SongFileBridges(
         )
     }
 
+    /** The player, and all work that reads whole songs. */
+    private val songUsers by lazy {
+        TellSongWork(PlayingFileHoldLink.inThisProcess) { mediaStoreId ->
+            val ids = listOf(mediaStoreId)
+            ChordWork.jobs(context).songFilesChanged(ids)
+            // What another sound means for finished results, the app says after the write.
+            LibraryChordsRepository.get(context).songFilesChanged(ids, isSoundSame = true)
+            AnalysisJobRepository.get(context).songFilesChanged(ids, isSoundSame = true)
+        }
+    }
+
     /** Tag editor (milestone 4): TagLib writes through a checked copy of each file. */
     fun connectTagEditor(coverPicker: CoverPicker) {
         TagEditorHostApi.setUp(messenger, tagEditorBridge(coverPicker))
@@ -94,7 +109,7 @@ class SongFileBridges(
                 songWrite,
                 tagWriteAccess,
                 MediaRescan(context),
-                TellAppFirst(PlayingFileHoldLink.inThisProcess, tell = SongRescueEvents(messenger)::onBeforePutBack),
+                TellAppFirst(songUsers, tell = SongRescueEvents(messenger)::onBeforePutBack),
             ),
         )
         connections.add(ClosingTurn.SONG_RESCUE) { SongRescueHostApi.setUp(messenger, null) }
@@ -126,7 +141,7 @@ class SongFileBridges(
             MediaExtractorAudioReader(),
             songWrite,
             workDir,
-            PlayingFileHoldLink.inThisProcess,
+            songUsers,
         ) { cacheDir.usableSpace }
         val pictureFiles = PictureFiles(File(cacheDir, "tag-pictures"))
         thread(name = "tag-picture-leftovers") { pictureFiles.deleteLeftovers() }
@@ -159,7 +174,7 @@ class SongFileBridges(
             audio,
             songWrite,
             File(cacheDir, "trim"),
-            TellAppFirst(PlayingFileHoldLink.inThisProcess, tell = events::onBeforeWrite),
+            TellAppFirst(songUsers, tell = events::onBeforeWrite),
         ) { cacheDir.usableSpace }
         return TrimBridge(resolver, audio, safeTrim, tagWriteAccess, MediaRescan(context), events, setGestureExclusion) {
             listener -> TrimPreview(context, listener)

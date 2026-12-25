@@ -12,7 +12,10 @@ import 'package:music_player/data/analysis/phone_analysis_writer.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
+import 'package:music_player/features/now_playing/chords/chord_analysis_controller.dart';
 import 'package:music_player/platform/fake_analysis_job_service.dart';
+import 'package:music_player/platform/fake_chord_service.dart';
+import 'package:music_player/platform/fake_library_chords_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_song_rescue_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
@@ -45,6 +48,7 @@ void main() {
   late FakeAnalysisJobService job;
   late FakeSongRescueService rescue;
   late FakeSoundService sound;
+  late FakeChordService chords;
   late ProviderContainer container;
   late AnalysisJobController controller;
   late _SlowWriter writer;
@@ -70,6 +74,7 @@ void main() {
       ..versions = const AnalysisPartVersions(language: 1, tempoKey: 1, loudness: 1);
     rescue = FakeSongRescueService();
     sound = FakeSoundService();
+    chords = FakeChordService();
     writer = _SlowWriter(db, FixedClock(DateTime(2026, 12, 5)).asClock);
     controller = AnalysisJobController(
       service: job,
@@ -85,6 +90,8 @@ void main() {
         databaseProvider.overrideWithValue(db),
         playerServiceProvider.overrideWithValue(FakePlayerService()),
         soundServiceProvider.overrideWithValue(sound),
+        chordServiceProvider.overrideWithValue(chords),
+        libraryChordsServiceProvider.overrideWithValue(FakeLibraryChordsService()),
         analysisJobControllerProvider.overrideWithValue(controller),
         ...analysisOverrides(),
       ],
@@ -201,6 +208,30 @@ void main() {
       expect((row.bpm, row.loudnessLufs), (120, -9));
     });
   }
+
+  test('chords the user asked for go on after a trim and are saved for the new length', () async {
+    final ids = await seedSongs(db, [scannedSong(1), scannedSong(2)]);
+    final jobs = container.read(chordAnalysisProvider.notifier);
+    for (final id in ids) {
+      await jobs.analyse(id, ChordModel.detailed);
+    }
+    chords.sendProgress(ids[0], .6, model: ChordModel.detailed);
+    await container.read(songTrimStepsProvider).afterTrim(ids[0], trimmed);
+    // The phone has begun again.
+    chords.sendProgress(ids[0], .1, model: ChordModel.detailed);
+    final job = (songId: ids[0], model: ChordModel.detailed);
+    expect((container.read(chordAnalysisProvider)[job]! as ChordJobRunning).progress, .1);
+    const result = SongChords(model: ChordModel.detailed, chords: []);
+    chords
+      ..finish(ids[0], result)
+      ..finish(ids[1], result);
+    await settle();
+    final saved = await db.select(db.songChordResults).get();
+    expect(
+      {for (final row in saved) row.songId: row.songDurationMs},
+      {ids[0]: trimmed.durationMs, ids[1]: scannedSong(2).durationMs},
+    );
+  });
 
   test('a result that waits while its song is replaced is not saved for the new song', () async {
     final ids = await startAfterTwoSongs();

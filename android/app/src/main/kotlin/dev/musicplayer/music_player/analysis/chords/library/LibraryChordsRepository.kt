@@ -197,14 +197,17 @@ class LibraryChordsRepository(
         update { LibraryChordsPlan.finished(it, song.mediaStoreId, hasFailed = false, measured = measured) }
     }
 
-    /** With another sound ([isSoundSame] false) nothing from the old files is kept, and the songs are done again. */
+    /**
+     * The song at work starts again, also when only its tags changed: they move the sound in the file under the decoder.
+     * With another sound ([isSoundSame] false) finished chords are dropped too, and those songs are done again.
+     */
     @Synchronized
     fun songFilesChanged(mediaStoreIds: List<Long>, isSoundSame: Boolean) {
         storage.songAtWork?.song?.songId?.let { if (it in mediaStoreIds && it != taken?.song?.mediaStoreId) storage.songAtWork = null }
         update { LibraryChordsPlan.songFilesChanged(it, mediaStoreIds) }
-        if (isSoundSame) return
         if (taken?.song?.mediaStoreId in mediaStoreIds) isTakenSongUnwanted = true
         if (setAside?.song?.mediaStoreId in mediaStoreIds) setAside = null
+        if (isSoundSame) return
         val dropped = results(mediaStoreIds.size, only = mediaStoreIds.toSet())
         confirmResults(mediaStoreIds)
         for ((id, result) in dropped) {

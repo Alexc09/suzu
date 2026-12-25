@@ -41,8 +41,7 @@ class UserSongAnalysis(
 ) {
     fun analyse(request: ChordRequest, unfinished: UnfinishedSong, onProgress: (Double) -> Unit, isCancelled: () -> Boolean): SongChords =
         turn.take(isCancelled) {
-            // A song of the library: its uri ends with its MediaStore id.
-            val mediaStoreId = request.uri.substringAfterLast('/').toLongOrNull()
+            val mediaStoreId = request.mediaStoreId
             if (mediaStoreId != null && unfinished.rhythm == null) {
                 library().giveUnfinished(mediaStoreId, request.model)?.let { known ->
                     unfinished.rhythm = known.rhythm
@@ -51,7 +50,7 @@ class UserSongAnalysis(
                 }
             }
             val chords = analyseChords(request.uri, request.model, unfinished, onProgress, isCancelled)
-            if (mediaStoreId != null) {
+            if (mediaStoreId != null && !unfinished.isOutdated) {
                 try {
                     library().saveOfUser(mediaStoreId, request.model, chords)
                 } catch (e: IOException) {

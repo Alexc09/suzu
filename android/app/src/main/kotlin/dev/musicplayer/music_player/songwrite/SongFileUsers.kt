@@ -19,6 +19,22 @@ interface SongFileUsers {
 }
 
 /**
+ * [then], and [startAgain] for who works something out from the song: it gets the song's MediaStore id before the write,
+ * so that nothing read from now on is kept, and after it, for work that began again while the file was half written.
+ * The app itself hears of the change only later, for many songs only after the last one.
+ */
+class TellSongWork(private val then: SongFileUsers, private val startAgain: (Long) -> Unit) : SongFileUsers {
+    override fun <T> whileOff(mediaStoreId: Long, write: () -> T): T {
+        startAgain(mediaStoreId)
+        try {
+            return then.whileOff(mediaStoreId, write)
+        } finally {
+            startAgain(mediaStoreId)
+        }
+    }
+}
+
+/**
  * [then], after the app was told that the write comes now ([tell], a call to Flutter), so that it
  * can move the player to another song first. Without an answer (the screen closed) the write goes
  * on: [then] keeps the player off the file in any case. Not on the main thread.

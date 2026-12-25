@@ -9,6 +9,7 @@ import '../../data/analysis/analysis_running.dart';
 import '../../data/analysis/phone_analysis_writer.dart';
 import '../../data/library_chords/library_chords_controller.dart';
 import '../../data/providers.dart';
+import '../../features/now_playing/chords/chord_analysis_controller.dart';
 import '../../features/settings/app_settings.dart';
 import '../../features/settings/app_settings_view_model.dart';
 import '../../platform/providers.dart';
@@ -83,14 +84,12 @@ class _AppAnalysisControls implements AnalysisControls {
   final Ref _ref;
 
   @override
-  Future<void> startWithoutCharging() => _ref
-      .read(appSettingsProvider.notifier)
-      .setAnalysisStart(AnalysisStart.now);
+  Future<void> startWithoutCharging() =>
+      _ref.read(appSettingsProvider.notifier).setAnalysisStart(AnalysisStart.now);
 
   @override
-  Future<void> waitForCharging() => _ref
-      .read(appSettingsProvider.notifier)
-      .setAnalysisStart(AnalysisStart.onlyWhileCharging);
+  Future<void> waitForCharging() =>
+      _ref.read(appSettingsProvider.notifier).setAnalysisStart(AnalysisStart.onlyWhileCharging);
 
   @override
   Future<void> pause() => _ref.read(analysisJobControllerProvider).pause();
@@ -103,8 +102,7 @@ class _AppAnalysisControls implements AnalysisControls {
       _ref.read(analysisJobControllerProvider).reanalysableSongCount();
 
   @override
-  Future<bool> reanalyseAll() =>
-      _ref.read(analysisJobControllerProvider).reanalyseAll();
+  Future<bool> reanalyseAll() => _ref.read(analysisJobControllerProvider).reanalyseAll();
 
   @override
   Future<void> stopReanalysis({required bool isPausedAgain}) =>
@@ -120,6 +118,9 @@ class _AppAnalysisControls implements AnalysisControls {
       await _ref
           .read(libraryChordsProvider.notifier)
           .songFilesChanged(mediaStoreIds, isSoundSame: isSoundSame);
+      if (!isSoundSame) {
+        _ref.read(chordAnalysisProvider.notifier).songsStartedAgain(mediaStoreIds);
+      }
     } on Object catch (error) {
       // As below.
       debugPrint('Chords of all songs: could not tell the run about changed songs: $error');
@@ -141,8 +142,6 @@ class _AppAnalysisControls implements AnalysisControls {
 }
 
 List<Override> analysisOverrides() => [
-  analysisProgressSourceProvider.overrideWith(
-    (ref) => ref.watch(analysisJobControllerProvider),
-  ),
+  analysisProgressSourceProvider.overrideWith((ref) => ref.watch(analysisJobControllerProvider)),
   analysisControlsProvider.overrideWith(_AppAnalysisControls.new),
 ];

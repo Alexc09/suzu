@@ -12,6 +12,11 @@ class UnfinishedSong {
     internal var rhythm: SongRhythm? = null
     internal var detailed: DetailedChords? = null
     internal var songMs = 0L
+
+    /** The song's file changed since: this, and chords that are worked out with it, are of the old file. */
+    @Volatile
+    var isOutdated = false
+        internal set
 }
 
 /**

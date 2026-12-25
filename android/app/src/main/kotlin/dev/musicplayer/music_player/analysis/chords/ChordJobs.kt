@@ -8,7 +8,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** [title] names the song in the notification. */
-data class ChordRequest(val songId: Long, val uri: String, val model: ChordModel, val title: String = "")
+data class ChordRequest(val songId: Long, val uri: String, val model: ChordModel, val title: String = "") {
+    /** A song of the library: its uri ends with its MediaStore id. */
+    val mediaStoreId: Long? get() = uri.substringAfterLast('/').toLongOrNull()
+}
 
 /** Where one song's chords with one model stand. */
 enum class ChordJobState {
@@ -67,7 +70,7 @@ class ChordJobs(
         @Volatile var hasRun = false
 
         /** Goes away with the job, so a cancelled or finished song keeps no memory. */
-        val unfinished = UnfinishedSong()
+        @Volatile var unfinished = UnfinishedSong()
     }
 
     private val lock = Any()
@@ -135,19 +138,37 @@ class ChordJobs(
         updateBusy()
     }
 
+    /**
+     * The files of these songs changed, their tags too: a song that is begun starts again from the new file, and what
+     * comes out of the old one is dropped. Results that are out already stay.
+     */
+    fun songFilesChanged(mediaStoreIds: Collection<Long>) = synchronized(lock) {
+        allJobs().filter { it.request.mediaStoreId in mediaStoreIds }.forEach { it.unfinished.isOutdated = true }
+    }
+
     /** Works until no song waits. [isStopped]: Android wants the work to stop; the song stays first in line. */
     fun runAll(isStopped: () -> Boolean) {
         while (!isStopped()) {
             val job = synchronized(lock) {
                 if (running != null) return
-                waiting.removeFirstOrNull()?.also { it.hasRun = true; running = it; updateBusy() }
+                waiting.removeFirstOrNull()?.also {
+                    it.hasRun = true
+                    if (it.unfinished.isOutdated) {
+                        it.unfinished = UnfinishedSong()
+                        it.lastPercent = -1
+                    }
+                    running = it
+                    updateBusy()
+                }
             } ?: return
-            val result = run(job, isStopped)
-            synchronized(lock) {
+            val outcome = run(job, isStopped)
+            val result = synchronized(lock) {
                 running = null
+                val result = outcome.takeUnless { job.unfinished.isOutdated }
                 if (result != null && !job.isCancelled) doneInRun++
                 if (result == null && !job.isCancelled) waiting.add(if (job.request.model == ChordModel.FAST) 0 else waitingFast(), job)
                 updateBusy()
+                result
             }
             if (result != null && !job.isCancelled) send(result)
         }
@@ -162,13 +183,13 @@ class ChordJobs(
                 job.unfinished,
                 { done ->
                     val percent = (done * 100).toInt()
-                    if (percent > job.lastPercent && !job.isCancelled) {
+                    if (percent > job.lastPercent && !job.isCancelled && !job.unfinished.isOutdated) {
                         job.lastPercent = percent
                         synchronized(lock) { updateStatus() }
                         send(ChordEvent.Progress(request, done))
                     }
                 },
-                { job.isCancelled || isStopped() || (request.model == ChordModel.DETAILED && isFastWaiting) },
+                { job.isCancelled || job.unfinished.isOutdated || isStopped() || (request.model == ChordModel.DETAILED && isFastWaiting) },
             )
             ChordEvent.Finished(request, chords)
         } catch (e: CancellationException) {

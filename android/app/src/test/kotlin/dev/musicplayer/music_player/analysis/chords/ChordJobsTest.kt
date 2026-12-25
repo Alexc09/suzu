@@ -326,4 +326,81 @@ class ChordJobsTest {
         jobs.add(song(4))
         assertEquals(0, jobs.status.value.done)
     }
+
+    /** Song [id] with the address the app gives it. */
+    private fun librarySong(id: Long, model: ChordModel) = ChordRequest(id + 100, "content://media/external/audio/media/$id", model)
+
+    @Test
+    fun aSongWhoseFileChangesTwiceStartsAgainEachTimeAndOnlyTheLastResultCounts() {
+        for (model in ChordModel.entries) {
+            events.clear()
+            val given = ArrayList<UnfinishedSong>()
+            val results = List(3) { SongChords(emptyList(), listOf(it.toLong()), null, false) }
+            lateinit var jobs: ChordJobs
+            jobs = ChordJobs({}, { _, unfinished, onProgress, isCancelled ->
+                given += unfinished
+                onProgress(0.5)
+                if (given.size < 3) jobs.songFilesChanged(listOf(7))
+                assertEquals(given.size < 3, isCancelled())
+                onProgress(0.6)
+                // The second try got to its end before it was told to stop.
+                if (given.size == 1) throw CancellationException()
+                results[given.size - 1]
+            })
+            jobs.listener = { events += it }
+            jobs.add(librarySong(7, model))
+            jobs.runAll { false }
+            assertEquals(3, given.toSet().size)
+            assertEquals(listOf(0.5, 0.5, 0.5, 0.6), events.filterIsInstance<ChordEvent.Progress>().map { it.done })
+            assertEquals(listOf(results[2]), events.filterIsInstance<ChordEvent.Finished>().map { it.chords })
+            assertFalse(jobs.isBusy.value)
+        }
+    }
+
+    @Test
+    fun aSongThatCannotBeReadWhileItIsWrittenOverHasNotFailed() {
+        work = { _, _, _ ->
+            if (analysed.size == 1) {
+                jobs.songFilesChanged(listOf(7))
+                throw IllegalStateException("half a file")
+            }
+            none
+        }
+        jobs.add(librarySong(7, ChordModel.FAST))
+        jobs.runAll { false }
+        assertEquals(listOf<ChordEvent>(ChordEvent.Finished(librarySong(7, ChordModel.FAST), none)), events)
+    }
+
+    @Test
+    fun aPausedSongWhoseFileChangesForgetsWhatItHad() {
+        val given = ArrayList<UnfinishedSong>()
+        val jobs = ChordJobs({}, { _, unfinished, _, isCancelled ->
+            given += unfinished
+            if (isCancelled()) throw CancellationException()
+            none
+        })
+        jobs.add(librarySong(7, ChordModel.DETAILED))
+        var asked = 0
+        // Stopped once the song has begun.
+        jobs.runAll { asked++ > 0 }
+        jobs.songFilesChanged(listOf(7))
+        jobs.runAll { false }
+        assertEquals(2, given.toSet().size)
+    }
+
+    @Test
+    fun aChangeAfterTheEndOrOfAnotherSongDisturbsNothing() {
+        work = { _, _, isCancelled ->
+            jobs.songFilesChanged(listOf(8, 107))
+            assertFalse(isCancelled())
+            none
+        }
+        jobs.add(librarySong(7, ChordModel.DETAILED))
+        jobs.runAll { false }
+        jobs.songFilesChanged(listOf(7))
+        jobs.runAll { false }
+        assertEquals(1, analysed.size)
+        assertEquals(1, events.size)
+        assertFalse(jobs.isBusy.value)
+    }
 }
