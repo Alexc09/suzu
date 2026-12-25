@@ -11,6 +11,7 @@ import 'package:music_player/platform/fake_song_trash_service.dart';
 import 'package:music_player/platform/playback_settings_service.dart';
 import 'package:music_player/platform/fake_app_language_service.dart';
 import 'package:music_player/platform/fake_car_service.dart';
+import 'package:music_player/data/chords/known_progressions.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/lyrics/lyrics_providers.dart';
@@ -50,18 +51,23 @@ class SlowScanLibrary extends FakeLibraryService {
 /// behind fakes: an in-memory database and settings file, and a fake library, player and
 /// analysis job.
 class TestApp {
-  TestApp({required bool isOnboardingFinished, List<SongRecord> moreSongs = const []})
-    : library = SlowScanLibrary(
-        songs: [songRecord(1), songRecord(2), ...moreSongs],
-        isPermissionGranted: true,
-      ),
-      store = InMemorySettingsStore({'onboardingFinished': isOnboardingFinished}),
-      settings = AppSettings(isOnboardingFinished: isOnboardingFinished);
+  TestApp({
+    required bool isOnboardingFinished,
+    List<SongRecord> moreSongs = const [],
+    bool hasSongs = true,
+    this.knownProgressions = const [],
+  }) : library = SlowScanLibrary(
+         songs: hasSongs ? [songRecord(1), songRecord(2), ...moreSongs] : [],
+         isPermissionGranted: true,
+       ),
+       store = InMemorySettingsStore({'onboardingFinished': isOnboardingFinished}),
+       settings = AppSettings(isOnboardingFinished: isOnboardingFinished);
 
   final AppDatabase db = inMemoryDatabase();
   final Directory lyricsCacheFolder = Directory.systemTemp.createTempSync('lyrics_cache');
   final InMemorySettingsStore store;
   final AppSettings settings;
+  final List<KnownProgression> knownProgressions;
   final FakePlayerService player = FakePlayerService(periodicTimer: ManualTimers().create);
 
   /// Two made-up songs in one folder (plus [moreSongs]), with music access already on.
@@ -100,7 +106,14 @@ class TestApp {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          ...appOverrides(StartupValues(store: store, settings: settings, tuning: const Tuning())),
+          ...appOverrides(
+            StartupValues(
+              store: store,
+              settings: settings,
+              tuning: const Tuning(),
+              knownProgressions: knownProgressions,
+            ),
+          ),
           databaseProvider.overrideWithValue(db),
           libraryServiceProvider.overrideWithValue(library),
           playerServiceProvider.overrideWithValue(player),
