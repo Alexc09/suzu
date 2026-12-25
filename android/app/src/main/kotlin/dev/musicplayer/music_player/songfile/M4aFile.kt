@@ -4,11 +4,14 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.ParserException
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.extractor.AacUtil
 import androidx.media3.muxer.BufferInfo
 import androidx.media3.muxer.Mp4Muxer
 import androidx.media3.muxer.MuxerException
 import androidx.media3.muxer.SeekableMuxerOutput
+import dev.musicplayer.music_player.songfile.SongEncodeException.Reason
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -34,6 +37,7 @@ internal class M4aFile(
     }
 
     override fun start(header: ByteArray): Int {
+        checkHeader(header)
         val format = Format.Builder()
             .setSampleMimeType(MimeTypes.AUDIO_AAC)
             .setSampleRate(sampleRateHz)
@@ -43,6 +47,19 @@ internal class M4aFile(
             .build()
         track = asIoFailure { muxer.addTrack(format) }
         return silenceInFront
+    }
+
+    /** An encoder may choose another profile or rate than it was asked for; players would then play it wrongly. */
+    private fun checkHeader(header: ByteArray) {
+        val config = try {
+            AacUtil.parseAudioSpecificConfig(header)
+        } catch (e: ParserException) {
+            throw SongEncodeException(Reason.ENCODER_FAILED, "The AAC encoder's header is not one of AAC", e)
+        }
+        if (config.codecs != AAC_LC || config.sampleRateHz != sampleRateHz || config.channelCount != channels) {
+            val given = "${config.codecs} with ${config.sampleRateHz} Hz and ${config.channelCount} channels"
+            throw SongEncodeException(Reason.FORMAT_NOT_TAKEN, "The AAC encoder writes $given, not $AAC_LC with $sampleRateHz Hz and $channels")
+        }
     }
 
     override fun framesOf(packet: ByteBuffer) = FRAMES_PER_PACKET
@@ -56,6 +73,7 @@ internal class M4aFile(
             muxer.writeSampleData(track, ByteBuffer.allocate(0), BufferInfo(timeUs(songFrames), 0, C.BUFFER_FLAG_END_OF_STREAM))
             muxer.close()
         }
+        Mp4MovieTime.countInFrames(file, songFrames, sampleRateHz)
         file.position(file.size())
     }
 
@@ -93,5 +111,8 @@ internal class M4aFile(
 
     companion object {
         const val FRAMES_PER_PACKET = 1_024
+
+        /** The profile that every player knows, as the MP4 standard names it. */
+        private const val AAC_LC = "mp4a.40.2"
     }
 }
