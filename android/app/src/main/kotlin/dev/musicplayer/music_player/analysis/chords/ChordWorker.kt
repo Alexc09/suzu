@@ -11,6 +11,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dev.musicplayer.music_player.analysis.AudioDecoder
 import dev.musicplayer.music_player.analysis.chords.library.LibraryChordsRepository
+import dev.musicplayer.music_player.analysis.job.WorkNotification
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
@@ -55,7 +56,7 @@ class ChordWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 Log.i(TAG, if (isPromoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
                 wasPromoted = isPromoted
             }
-            delay(MIN_UPDATE_MS)
+            delay(WorkNotification.MIN_UPDATE_MS)
         }
     }
 
@@ -72,9 +73,6 @@ class ChordWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
     private companion object {
         const val TAG = "ChordWorker"
-
-        /** Android drops notification updates that come faster than a few each second. */
-        const val MIN_UPDATE_MS = 1_000L
     }
 }
 

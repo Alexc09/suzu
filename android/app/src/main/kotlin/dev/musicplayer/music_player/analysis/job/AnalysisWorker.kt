@@ -19,6 +19,7 @@ import dev.musicplayer.music_player.sound.SongLoudnessStore
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -55,6 +56,9 @@ class AnalysisWorker @JvmOverloads constructor(
     private val notification = AnalysisNotification(context)
     private val loudnessStore = SongLoudnessStore.inThisProcess(context)
 
+    /** What the notification shows: the queue as it was when the song at work began. */
+    private val stateAtWork = MutableStateFlow<AnalysisJobState?>(null)
+
     override suspend fun doWork(): Result {
         if (!AudioPermission.isGranted(applicationContext)) {
             Log.w(TAG, "No audio permission: songs stay queued until the app runs again")
@@ -64,8 +68,23 @@ class AnalysisWorker @JvmOverloads constructor(
         // it would analyse the same song beside it with a second set of models.
         return oneAtATime.withLock {
             coroutineScope {
-                val following = launch { notification.followLanguage(this@AnalysisWorker) }
-                analyseQueue().also { following.cancel() }
+                val notifying = launch {
+                    launch { notification.followLanguage(this@AnalysisWorker) }
+                    launch { showEachSong() }
+                }
+                analyseQueue().also { notifying.cancel() }
+            }
+        }
+    }
+
+    /** The songs before the one at work; the next one asks for the foreground service again if Android refused it. */
+    private suspend fun showEachSong() {
+        var isForeground: Boolean? = null
+        WorkNotification.showEach(stateAtWork) { state ->
+            val promoted = notification.tryPromote(this, state) { repository.musicLeftMs(state) }
+            if (promoted != isForeground) {
+                Log.i(TAG, if (promoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
+                isForeground = promoted
             }
         }
     }
@@ -75,7 +94,6 @@ class AnalysisWorker @JvmOverloads constructor(
         repository.countDeathOnSong(processEnds)?.let { (id, end) ->
             Log.w(TAG, "The app ended ($end) during song $id: ${repository.state.value.deaths[id] ?: 0} counted, failed: ${id in repository.state.value.failed}")
         }
-        var isForeground: Boolean? = null
         val thread = Executors.newSingleThreadExecutor { work -> Thread(work, THREAD_NAME) }
         val dispatcher = thread.asCoroutineDispatcher()
         var openEngine: SongEngine? = null
@@ -96,11 +114,7 @@ class AnalysisWorker @JvmOverloads constructor(
                 val id = AnalysisJobPlan.next(state)!!
                 val parts = AnalysisJobPlan.partsOf(state, id)
                 // Before each song, so the notification names the song being analysed now.
-                val promoted = notification.tryPromote(this, state) { repository.musicLeftMs(state) }
-                if (promoted != isForeground) {
-                    Log.i(TAG, if (promoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
-                    isForeground = promoted
-                }
+                stateAtWork.value = state
                 priority = LibraryWorkPriority.now(applicationContext)
                 val engine = openEngine ?: engines.create(applicationContext) { priority }.also { openEngine = it }
                 try {

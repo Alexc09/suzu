@@ -15,6 +15,9 @@ import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.extras.OpenRequests
 import dev.musicplayer.music_player.language.AppLanguage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The small, silent notification Android requires while a worker runs as a foreground service
@@ -38,6 +41,9 @@ class WorkNotification(private val context: Context, private val notificationId:
             worker.setForeground(info(open, fill))
             shown = Shown(open, fill)
             true
+        } catch (e: CancellationException) {
+            // An IllegalStateException too, but not Android's refusal.
+            throw e
         } catch (e: IllegalStateException) {
             lastRefusal = e.message
             false
@@ -99,6 +105,22 @@ class WorkNotification(private val context: Context, private val notificationId:
 
     companion object {
         const val CHANNEL_ID = "song-analysis"
+
+        /**
+         * Android drops an app's notification updates that come faster than about five each second, whichever
+         * notification they are for: the music card's too.
+         */
+        const val MIN_UPDATE_MS = 1_000L
+
+        /** Gives [show] the newest value, then again after each change, at most once in [MIN_UPDATE_MS]. Never returns. */
+        suspend fun <T : Any> showEach(values: StateFlow<T?>, pause: suspend (Long) -> Unit = { delay(it) }, show: suspend (T) -> Unit): Nothing =
+            values.collect { value ->
+                // A StateFlow keeps only the newest value while this waits.
+                if (value != null) {
+                    show(value)
+                    pause(MIN_UPDATE_MS)
+                }
+            }
 
         /** One number per worker, as they can run at once. Media3's playback notification uses 1001. */
         const val LIBRARY_ID = 2001

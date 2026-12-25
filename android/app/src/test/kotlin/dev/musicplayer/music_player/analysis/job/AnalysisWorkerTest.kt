@@ -217,6 +217,22 @@ class AnalysisWorkerTest {
     }
 
     @Test
+    fun quickSongsDoNotFloodTheNotifications() {
+        change { it.copy(onlyWhileCharging = false) }
+        val started = System.nanoTime()
+        whileAnalysing = { Thread.sleep(2) }
+        addSongs(*LongArray(200) { it + 1L })
+        waitForTheEnd()
+        val seconds = (System.nanoTime() - started) / 1_000_000_000
+
+        // Each update of the notification is a start of WorkManager's service.
+        val updates = generateSequence { shadowOf(context as Application).nextStartedService }
+            .count { it.action == "ACTION_START_FOREGROUND" || it.action == "ACTION_NOTIFY" }
+        assertEquals(200, analysed.size)
+        assertTrue("$updates updates in $seconds s", updates in 1..2 * (seconds.toInt() + 2))
+    }
+
+    @Test
     fun songsThatArriveWhileTheWorkerEndsAreAnalysed() {
         change { it.copy(onlyWhileCharging = false) }
         val isClosing = CountDownLatch(1)

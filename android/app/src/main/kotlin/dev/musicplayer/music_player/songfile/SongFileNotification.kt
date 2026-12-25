@@ -39,9 +39,6 @@ class SongFileNotification(private val context: Context) {
     companion object {
         private const val BAR_MAX = 100
 
-        /** Android drops notification updates that come faster than a few each second. */
-        const val MIN_UPDATE_MS = 1_000L
-
         /** Null when no save is at work. */
         fun lookOf(state: SongFileState?): SongFileNotificationLook? {
             if (state !is SongFileState.Running) return null
@@ -53,7 +50,7 @@ class SongFileNotification(private val context: Context) {
             return SongFileNotificationLook(title, state.percent)
         }
 
-        /** Gives [show] the newest look, then again after each change, at most once in [MIN_UPDATE_MS]. Never returns. */
+        /** Gives [show] the newest look, then again after each change, at most once in [WorkNotification.MIN_UPDATE_MS]. Never returns. */
         suspend fun showEach(
             states: StateFlow<SongFileState?>,
             pause: suspend (Long) -> Unit = { delay(it) },
@@ -62,7 +59,7 @@ class SongFileNotification(private val context: Context) {
             // A StateFlow keeps only the newest state while this waits.
             lookOf(state)?.let { look ->
                 show(look)
-                pause(MIN_UPDATE_MS)
+                pause(WorkNotification.MIN_UPDATE_MS)
             }
         }
 

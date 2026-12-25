@@ -19,15 +19,18 @@ import dev.musicplayer.music_player.analysis.job.AnalysisJobScheduler
 import dev.musicplayer.music_player.analysis.job.LibraryWorkPriority
 import dev.musicplayer.music_player.analysis.job.MeasuredSong
 import dev.musicplayer.music_player.analysis.job.ProcessEnds
+import dev.musicplayer.music_player.analysis.job.WorkNotification
 import dev.musicplayer.music_player.library.AudioPermission
 import java.io.IOException
 import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -104,12 +107,14 @@ class LibraryChordsWorker @JvmOverloads constructor(
         var wasPromoted: Boolean? = null
         combine(repository.state, isSongAnalysisAtWork) { state, isAfter -> LibraryChordsNotification.lookOf(state, isAfter == true) }
             .distinctUntilChanged()
+            .conflate()
             .collect { look ->
                 val isPromoted = notification.tryPromote(this@LibraryChordsWorker, look ?: return@collect)
                 if (isPromoted != wasPromoted) {
                     Log.i(TAG, if (isPromoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
                     wasPromoted = isPromoted
                 }
+                delay(WorkNotification.MIN_UPDATE_MS)
             }
     }
 
