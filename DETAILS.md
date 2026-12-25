@@ -356,7 +356,8 @@ purpose, because a wrong name is worse than none.
   When a song has no progression in its own key and at least 10% more of the chord time fits that other key, a
   progression with a usual name there shows. The progressions, their numbers and the sentence "Each
   number is a step of the … scale" use it. Example: a song that repeats Gm–C–F–Dm and was detected as C major gets
-  2-5-1-6 in F major. The key shown for the song stays C major, and a key with other notes in Song info always counts.
+  2-5-1-6 in F major. The key is named in brackets ("2-5-1-6 · Turnaround (in F major)"), and the sheet says why. The key
+  shown for the song stays C major, and a key with other notes in Song info always counts.
 - **Numbers on the screen** (`progression_numbers.dart`). They count from the key that Song info shows, also after the
   user corrected it; without one, from the key found with the chords. In a minor key 1 is its own first note and the
   steps are those of the natural minor scale: Cm–A♭–E♭–B♭ in C minor is 1-6-3-7, and an A major chord there is ♯6. In a
