@@ -4,6 +4,7 @@ import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/sheet_layout.dart';
+import 'package:music_player/core/widgets/whole_words.dart';
 
 /// The inside of the Song info sheet while a tag is being fixed (spec §2 "Bottom sheet"), with a
 /// back arrow to Song info before the title and optional buttons pinned at the end. `BottomSheetFrame` has no leading slot yet (screen report), so the
@@ -82,9 +83,11 @@ class WrongTagFrame extends StatelessWidget {
                     children: [
                       Semantics(
                         header: true,
-                        child: Text(
-                          title,
-                          style: textTheme.headlineSmall?.copyWith(color: colors.onSurface),
+                        child: WholeWords(
+                          child: Text(
+                            title,
+                            style: textTheme.headlineSmall?.copyWith(color: colors.onSurface),
+                          ),
                         ),
                       ),
                       if (subtitle != null) const SizedBox(height: AppSpacing.xs),

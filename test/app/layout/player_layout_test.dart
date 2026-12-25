@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/mini_player.dart';
+import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/chords/chord_shapes.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/features/now_playing/chords/chord_progression_sheet.dart';
@@ -121,6 +122,22 @@ Future<Set<String>> _faultsAt(WidgetTester tester, Size size, String view) async
     await takeLayoutPicture(tester, name);
     faults.addAll([for (final fault in layoutFaults(tester)) '$name $fault']);
     final hasQuickActions = view != 'Chords' || size.height > size.width;
+    if (view == 'No lyrics' && size.width > size.height) {
+      final pane = tester.getRect(
+        find
+            .ancestor(
+              of: find.byIcon(AppIcons.travelExplore),
+              matching: find.byType(SingleChildScrollView),
+            )
+            .first,
+      );
+      final pill = tester.getRect(
+        find.ancestor(of: find.byIcon(AppIcons.travelExplore), matching: find.byType(PillButton)),
+      );
+      if (pill.bottom > pane.bottom + 0.5) {
+        faults.add('$name below the pane: the online button (?)');
+      }
+    }
     for (final button in [AppIcons.pause, if (hasQuickActions) AppIcons.queueMusic]) {
       if (find.byIcon(button).hitTestable().evaluate().isEmpty) {
         faults.add('$name out of reach: "$button" (?)');

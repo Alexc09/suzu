@@ -89,21 +89,24 @@ class EqPointDot extends StatelessWidget {
                   curve: AppMotion.bouncy.curve,
                   width: size,
                   height: size,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isRemoving
-                        ? colors.error.withValues(alpha: _removingOpacity)
-                        : line,
-                    boxShadow: [
-                      if (isSelected && !isRemoving)
-                        BoxShadow(
-                          color: line.withValues(alpha: _ringOpacity),
-                          spreadRadius: _ring,
-                        )
-                      else
-                        _shadow,
-                      BoxShadow(color: colors.surfaceContainer, spreadRadius: _edge),
-                    ],
+                  // The size may swing past its end; a shadow must not, or its blur falls below zero.
+                  child: AnimatedContainer(
+                    duration: isReduced ? Duration.zero : AppMotion.bouncy.settleDuration,
+                    curve: Curves.easeOutCubic,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isRemoving ? colors.error.withValues(alpha: _removingOpacity) : line,
+                      boxShadow: [
+                        if (isSelected && !isRemoving)
+                          BoxShadow(
+                            color: line.withValues(alpha: _ringOpacity),
+                            spreadRadius: _ring,
+                          )
+                        else
+                          _shadow,
+                        BoxShadow(color: colors.surfaceContainer, spreadRadius: _edge),
+                      ],
+                    ),
                   ),
                 ),
               ),

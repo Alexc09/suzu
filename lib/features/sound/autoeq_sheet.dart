@@ -7,6 +7,8 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/search_hint.dart';
+import '../../core/widgets/whole_words.dart';
 import '../../data/providers.dart';
 import '../../data/sound/autoeq_index.dart';
 import '../../data/sound/autoeq_loader.dart';
@@ -64,7 +66,10 @@ class _AutoEqSheetState extends ConsumerState<AutoEqSheet> {
                 enableSuggestions: false,
                 // The app's search field (A.css `.sfield`): 56 high, pill, filled, no line.
                 decoration: InputDecoration(
-                  hintText: l10n.autoEqSearchHint,
+                  hint: Padding(
+                    padding: const EdgeInsetsDirectional.only(end: AppSpacing.lg),
+                    child: SearchHint(l10n.autoEqSearchHint),
+                  ),
                   filled: true,
                   fillColor: colors.surfaceContainerHigh,
                   constraints: const BoxConstraints.tightFor(height: _searchHeight),
@@ -253,13 +258,15 @@ class _ModelRow extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 1),
-                    Text(
-                      l10n.autoEqRowSubtitle(
-                        format.fitName(model.fit),
-                        model.source,
-                        model.filters.length,
+                    WholeWords(
+                      child: Text(
+                        l10n.autoEqRowSubtitle(
+                          format.fitName(model.fit),
+                          model.source,
+                          model.filters.length,
+                        ),
+                        style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                       ),
-                      style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                     ),
                   ],
                 ),

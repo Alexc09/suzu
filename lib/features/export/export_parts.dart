@@ -6,6 +6,8 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/option_rows.dart';
+import '../../core/widgets/whole_words.dart';
+import '../../core/widgets/words_and_button.dart';
 import '../../shared/song_lists/progression_words.dart';
 import 'export_sources.dart';
 
@@ -72,31 +74,6 @@ class ExportGroupLabel extends StatelessWidget {
           fontWeight: FontWeight.w600,
           color: context.colors.onSurfaceVariant,
         ),
-      ),
-    ),
-  );
-}
-
-/// An option row whose small line stands above the big one ("Save to").
-class _CardRow extends StatelessWidget {
-  const _CardRow({required this.icon, required this.main, this.trailing});
-
-  final IconData icon;
-  final Widget main;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: OptionRow.defaultMinHeight),
-    child: Padding(
-      padding: OptionRow.padding,
-      child: Row(
-        children: [
-          OptionIconTile(child: Icon(icon)),
-          const SizedBox(width: OptionRow.gap),
-          Expanded(child: main),
-          if (trailing != null) ...[const SizedBox(width: OptionRow.gap), trailing!],
-        ],
       ),
     ),
   );
@@ -194,31 +171,73 @@ class ExportPreview extends StatelessWidget {
   }
 }
 
-/// Design `.xp-dest`: folder icon, a small "Save to" over the folder's name, and
-/// [trailing].
+/// Design `.xp-dest`: folder icon, a small "Save to" over the folder's name, and [button] after
+/// them, or below them at large text.
 class ExportFolderRow extends StatelessWidget {
-  const ExportFolderRow({super.key, required this.label, this.trailing});
+  const ExportFolderRow({super.key, required this.label, this.button});
 
   final String label;
-  final Widget? trailing;
+  final ({Widget button, double width})? button;
+
+  /// A long path goes on in the next line after a "/", not in the middle of a folder's name.
+  static String pathWords(String path) => path.replaceAll('/', '/\u200b');
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return _CardRow(
-      icon: AppIcons.folder,
-      main: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            AppLocalizations.of(context).exportSaveTo,
-            style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+    final pathStyle = context.appText.rowTitle.copyWith(color: colors.onSurface);
+    final words = Row(
+      children: [
+        const OptionIconTile(child: Icon(AppIcons.folder)),
+        const SizedBox(width: OptionRow.gap),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              WholeWords(
+                child: Text(
+                  AppLocalizations.of(context).exportSaveTo,
+                  style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(pathWords(label), semanticsLabel: label, style: pathStyle),
+            ],
           ),
-          const SizedBox(height: 2),
-          Text(label, style: context.appText.rowTitle.copyWith(color: colors.onSurface)),
-        ],
+        ),
+      ],
+    );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: OptionRow.defaultMinHeight),
+      child: Padding(
+        padding: OptionRow.padding,
+        child: switch (button) {
+          null => words,
+          (:final button, :final width) => LayoutBuilder(
+            builder: (context, constraints) {
+              final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1;
+              final wordsWidth =
+                  OptionIconTile.size + OptionRow.gap + textWidthIn(context, label, pathStyle);
+              if (isLargeText && wordsWidth + OptionRow.gap + width > constraints.maxWidth) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    words,
+                    Align(alignment: AlignmentDirectional.centerEnd, child: button),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: words),
+                  const SizedBox(width: OptionRow.gap),
+                  button,
+                ],
+              );
+            },
+          ),
+        },
       ),
-      trailing: trailing,
     );
   }
 }

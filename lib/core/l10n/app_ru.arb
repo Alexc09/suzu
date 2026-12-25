@@ -2129,7 +2129,7 @@
   "trimSongNewLength": "Новая длительность",
   "trimSongOldLength": "было {length}",
   "trimSongPlay": "Играть",
-  "trimSongPlayLast": "Играть последние {seconds} с",
+  "trimSongPlayLast": "Играть последние {seconds} с",
   "trimSongStop": "Стоп",
   "trimSongTapTip": "Нажмите внутри оставляемой части, чтобы играть с этого места.",
   "trimSongFineTune": "Точная настройка",
