@@ -12,6 +12,7 @@ import '../../core/widgets/settings_group.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/chords/library_progressions_repository.dart';
 import '../../data/chords/own_progression.dart';
+import '../../data/chords/own_progressions_repository.dart';
 import '../discard_sheet.dart';
 import '../song_lists/progression_words.dart' show progressionsWaitMessage;
 import 'loop_check_line.dart';
@@ -23,7 +24,8 @@ import 'step_number_pad.dart';
 /// How the editor closed; the opener shows the message.
 enum OwnProgressionOutcome { saved, deleted }
 
-typedef OwnProgressionResult = ({OwnProgressionOutcome outcome, String name});
+/// [undo] of a change that was saved.
+typedef OwnProgressionResult = ({OwnProgressionOutcome outcome, String name, UndoOwnChange? undo});
 
 /// "New progression", or "Edit progression" for [edited] (prototype `tonal-progs-own.js`, "Number pad").
 /// Back with unsaved changes asks first.
@@ -76,10 +78,11 @@ class _OwnProgressionEditorPageState extends ConsumerState<OwnProgressionEditorP
 
   Future<void> _save() async {
     final name = ref.read(_provider).name.trim();
-    final isSaved = await ref.read(_provider.notifier).save();
-    _close(isSaved, (
+    final saved = await ref.read(_provider.notifier).save();
+    _close(saved != null, (
       outcome: OwnProgressionOutcome.saved,
       name: name,
+      undo: saved?.undo,
     ), failure: (l10n) => l10n.ownProgressionFailed(name));
   }
 
@@ -89,6 +92,7 @@ class _OwnProgressionEditorPageState extends ConsumerState<OwnProgressionEditorP
     _close(isDeleted, (
       outcome: OwnProgressionOutcome.deleted,
       name: name,
+      undo: null,
     ), failure: (l10n) => l10n.ownProgressionDeleteFailed(name));
   }
 

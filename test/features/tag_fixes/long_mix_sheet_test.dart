@@ -165,6 +165,9 @@ void main() {
     await settle(tester);
     expect(await fixesOf(tester, ids[1]), isEmpty);
     expect(find.text('Back to the app’s guess'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect((await fixesOf(tester, ids[1])).single.value, LongFileValue.mix);
   });
 
   testWidgets('"Mix or one piece?" works before the song is analysed', (tester) async {

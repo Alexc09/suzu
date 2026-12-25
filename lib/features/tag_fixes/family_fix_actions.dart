@@ -48,18 +48,33 @@ class FamilyFixActions {
   /// "Undo" on the "Fixed by you" mark: takes the sheet fixes of [family]
   /// away, so the AI's tags show again ([marksAsFixed] says which). "Not Piano" from a
   /// label page stays.
-  /// The returned undo puts them back.
-  Future<AsyncCallback> backToAiGuess(int songId, TagFamily family) async {
-    final removed = [
-      for (final fix in await _songFixes(songId, family))
-        if (marksAsFixed(tagFamilyFixOf(fix))) fix,
-    ];
-    await _db.transaction(() async {
+  /// The returned undo puts them back as they were, unless the family was fixed anew since.
+  /// Null when there was nothing to take away (a second fast tap).
+  Future<AsyncCallback?> backToAiGuess(int songId, TagFamily family) async {
+    final (:removed, :keptIds) = await _db.transaction(() async {
+      final removed = <TagFamilyFixRow>[];
+      final keptIds = <int>{};
+      for (final fix in await _songFixes(songId, family)) {
+        if (marksAsFixed(tagFamilyFixOf(fix))) {
+          await _labels.removeTagFamilyFix(fix.id);
+          removed.add(fix);
+        } else {
+          keptIds.add(fix.id);
+        }
+      }
+      return (removed: removed, keptIds: keptIds);
+    });
+    if (removed.isEmpty) return null;
+    return () => _db.transaction(() async {
+      final isFixedAnew = (await _songFixes(
+        songId,
+        family,
+      )).any((fix) => !keptIds.contains(fix.id));
+      if (isFixedAnew) return;
       for (final fix in removed) {
-        await _labels.removeTagFamilyFix(fix.id);
+        await _labels.putTagFamilyFixBack(fix);
       }
     });
-    return () => _db.transaction(() => _restore(removed));
   }
 
   Future<List<TagFamilyFixRow>> _songFixes(

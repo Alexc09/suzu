@@ -106,6 +106,9 @@ class OwnProgression {
   final List<OwnStep> steps;
   final DateTime createdAt;
 
+  /// Without case, as playlist names are compared.
+  bool hasNameOf(OwnProgression other) => name.toLowerCase() == other.name.toLowerCase();
+
   /// "1-♭7-♭6-5".
   String get numbers => steps.map((step) => step.text).join('-');
 

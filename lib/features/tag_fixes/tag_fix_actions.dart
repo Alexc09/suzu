@@ -67,23 +67,29 @@ class TagFixActions {
 
   /// "Undo" on a "Fixed by you" mark: takes the song's fixes of [field] (and
   /// their linked fix) away, so the AI's guess shows again. The returned undo
-  /// puts them back.
-  Future<AsyncCallback> backToAiGuess(int songId, LabelField field) async {
+  /// puts them back as they were, unless one of their fields was fixed anew since.
+  /// Null when there was nothing to take away (a second fast tap).
+  Future<AsyncCallback?> backToAiGuess(int songId, LabelField field) async {
     final analysis = await _db.analysisQueries.analysisFor(songId);
     final aiHasVocals = analysis?.hasVocals ?? true;
-    final removed = fixesUndoneWithField(
-      field,
-      await _labels.fixesForSong(songId),
-      aiHasVocals: aiHasVocals,
-    );
-    await _db.transaction(() async {
+    final (:removed, :keptIds) = await _db.transaction(() async {
+      final fixes = await _labels.fixesForSong(songId);
+      final removed = fixesUndoneWithField(field, fixes, aiHasVocals: aiHasVocals);
       for (final fix in removed) {
         await _labels.removeFix(fix.id);
       }
+      final keptIds = {for (final fix in fixes) fix.id}..removeAll(removed.map((fix) => fix.id));
+      return (removed: removed, keptIds: keptIds);
     });
+    if (removed.isEmpty) return null;
+    final fields = {for (final fix in removed) fix.field};
     return () => _db.transaction(() async {
+      final isFixedAnew = (await _labels.fixesForSong(
+        songId,
+      )).any((fix) => fields.contains(fix.field) && !keptIds.contains(fix.id));
+      if (isFixedAnew) return;
       for (final fix in removed) {
-        await _labels.addFix(_asUserFix(fix));
+        await _labels.putFixBack(fix);
       }
     });
   }

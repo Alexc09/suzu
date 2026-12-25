@@ -81,6 +81,9 @@ class OwnProgressionDraft {
   );
 }
 
+/// [undo] is null for a new one, and when nothing changed.
+typedef SavedOwnProgression = ({UndoOwnChange? undo});
+
 /// The page "New progression", or "Edit progression" for [edited].
 class OwnProgressionEditor extends Notifier<OwnProgressionDraft> {
   OwnProgressionEditor(this.edited);
@@ -195,17 +198,21 @@ class OwnProgressionEditor extends Notifier<OwnProgressionDraft> {
     if (ref.mounted && thisCount == _lastCount) state = state.copyWith(songs: songs);
   }
 
-  /// False when it did not work; the draft stays.
-  Future<bool> save() => _store((own) async {
-    final edited = this.edited;
-    if (edited == null) {
-      await own.add(state.name, state.steps);
-    } else {
-      await own.change(edited, state.name, state.steps);
-    }
-  });
+  /// Null when it did not work; the draft stays.
+  Future<SavedOwnProgression?> save() async {
+    UndoOwnChange? undo;
+    final isSaved = await _store((own) async {
+      final edited = this.edited;
+      if (edited == null) {
+        await own.add(state.name, state.steps);
+      } else {
+        undo = await own.change(edited, state.name, state.steps);
+      }
+    });
+    return isSaved ? (undo: undo) : null;
+  }
 
-  /// As [save].
+  /// False when it did not work; the draft stays.
   Future<bool> delete() => _store((own) => own.delete(edited!));
 
   Future<bool> _store(Future<void> Function(OwnProgressionsRepository own) change) async {

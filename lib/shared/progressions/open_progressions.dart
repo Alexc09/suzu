@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/sheet_message.dart';
+import '../../core/widgets/undo_snackbar.dart';
 import '../../data/chords/own_progression.dart';
 import '../../data/chords/own_progressions_repository.dart';
 import 'chord_progressions_page.dart';
@@ -31,13 +32,14 @@ final openAllChordsSheetProvider = Provider<void Function(BuildContext context, 
 );
 
 /// Opens "New progression", or "Edit progression" for [edited]. When it closes, says what happened,
-/// with Undo after a delete.
+/// with Undo after a change and a delete.
 Future<void> openOwnProgressionEditor(BuildContext context, {OwnProgression? edited}) async {
   final repository = ProviderScope.containerOf(
     context,
     listen: false,
   ).read(ownProgressionsRepositoryProvider);
-  final result = await Navigator.of(context, rootNavigator: true).push<OwnProgressionResult>(
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final result = await navigator.push<OwnProgressionResult>(
     MaterialPageRoute(builder: (_) => OwnProgressionEditorPage(edited: edited)),
   );
   if (result == null || !context.mounted) return;
@@ -49,6 +51,10 @@ Future<void> openOwnProgressionEditor(BuildContext context, {OwnProgression? edi
         edited == null
             ? l10n.ownProgressionSaved(result.name)
             : l10n.ownProgressionChanged(result.name),
+        onUndo: switch (result.undo) {
+          final undo? => () => unawaited(_undoChange(context, navigator, edited!, undo)),
+          null => null,
+        },
       );
     case OwnProgressionOutcome.deleted:
       _showMessage(
@@ -56,6 +62,27 @@ Future<void> openOwnProgressionEditor(BuildContext context, {OwnProgression? edi
         l10n.ownProgressionDeleted(result.name),
         onUndo: () => unawaited(repository.putBack(edited!)),
       );
+  }
+}
+
+/// Says so when another progression has the name or the numbers of [edited] by now. The page or sheet of
+/// [context] may be gone.
+Future<void> _undoChange(
+  BuildContext context,
+  NavigatorState navigator,
+  OwnProgression edited,
+  UndoOwnChange undo,
+) async {
+  final clashing = await undo();
+  if (clashing == null || !navigator.mounted) return;
+  final l10n = AppLocalizations.of(navigator.context);
+  final message = clashing.hasNameOf(edited)
+      ? l10n.ownProgressionUndoNameTaken(edited.name)
+      : l10n.ownProgressionUndoLoopTaken(clashing.name);
+  if (context.mounted) {
+    _showMessage(context, message);
+  } else {
+    showAppSnackBar(navigator.context, message: message);
   }
 }
 

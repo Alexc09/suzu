@@ -131,6 +131,58 @@ void main() {
       expect((await factsOf()).moods, {SongMood.happy, SongMood.party});
     });
 
+    group('Undo of "Back to the AI\'s guess"', () {
+      test('brings back the same fixes in the same order', () async {
+        await actions.apply(songId, TagFamily.mood, ['sad', 'acoustic']);
+        final before = await labels.tagFamilyFixesForSong(songId);
+        final undo = await actions.backToAiGuess(songId, TagFamily.mood);
+        expect(await labels.tagFamilyFixesForSong(songId), isEmpty);
+        await undo!();
+        expect(await labels.tagFamilyFixesForSong(songId), before);
+      });
+
+      test('leaves a family alone that was fixed anew since', () async {
+        await actions.apply(songId, TagFamily.mood, ['sad']);
+        final undo = await actions.backToAiGuess(songId, TagFamily.mood);
+        await actions.apply(songId, TagFamily.mood, ['acoustic']);
+        final fixedAnew = await labels.tagFamilyFixesForSong(songId);
+        await undo!();
+        expect(await labels.tagFamilyFixesForSong(songId), fixedAnew);
+      });
+
+      test('works with a "Not Violin" that stayed, and a new fix of the other family', () async {
+        await actions.apply(songId, TagFamily.instrument, ['guitar']);
+        await labels.addTagFamilyFix(
+          TagFamilyFix(
+            songId: songId,
+            family: TagFamily.instrument,
+            action: LabelFixAction.remove,
+            value: 'violin',
+          ),
+        );
+        final before = await labels.tagFamilyFixesForSong(songId);
+        final undo = await actions.backToAiGuess(songId, TagFamily.instrument);
+        expect(await labels.tagFamilyFixesForSong(songId), [before.last]);
+        await actions.apply(songId, TagFamily.mood, ['sad']);
+        await undo!();
+        expect(
+          (await labels.tagFamilyFixesForSong(songId)).take(before.length),
+          before,
+        );
+      });
+
+      test('a second fast tap has none, the first one still has', () async {
+        await actions.apply(songId, TagFamily.mood, ['sad']);
+        final undos = await Future.wait([
+          actions.backToAiGuess(songId, TagFamily.mood),
+          actions.backToAiGuess(songId, TagFamily.mood),
+        ]);
+        expect(undos.nonNulls, hasLength(1));
+        await undos.nonNulls.single();
+        expect((await factsOf()).moods, {SongMood.sad});
+      });
+    });
+
     test('a second fix replaces the first; Undo puts the first back', () async {
       await actions.apply(songId, TagFamily.instrument, ['piano']);
       final undo = await actions.apply(songId, TagFamily.instrument, const []);
@@ -181,9 +233,8 @@ void main() {
         TagFamily.instrument,
       );
       expect((await factsOf()).instruments, {InstrumentTag.piano});
-      await undoInstruments();
-
-      await undoMoods();
+      expect(undoInstruments, isNull, reason: 'nothing was taken away');
+      await undoMoods!();
       expect((await factsOf()).moods, isEmpty);
     });
   });

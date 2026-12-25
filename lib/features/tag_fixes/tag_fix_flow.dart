@@ -70,8 +70,8 @@ Future<void> _saveTagFix(BuildContext context, int songId, WrongTagPick pick) as
 }
 
 /// "Undo" on a fixed Song info row (Style, Voice, Language, Tempo,
-/// Key): the AI's guess shows again, with "Back to the AI’s guess" and no
-/// Undo action (design). This is the seam Song info uses; `lib/app` passes
+/// Key): the AI's guess shows again, with "Back to the AI’s guess" and Undo,
+/// which brings the fix back. This is the seam Song info uses; `lib/app` passes
 /// it to Now playing.
 Future<void> backToTagAiGuess(
   BuildContext context, {
@@ -80,9 +80,9 @@ Future<void> backToTagAiGuess(
 }) async {
   final actions = ProviderScope.containerOf(context, listen: false).read(tagFixActionsProvider);
   final l10n = AppLocalizations.of(context);
-  await actions.backToAiGuess(songId, field);
-  if (!context.mounted) return;
+  final undo = await actions.backToAiGuess(songId, field);
+  if (undo == null || !context.mounted) return;
   // "Mix or one piece?" was the app's rule's guess, not the AI's (design §1k).
   final message = field == LabelField.longFile ? l10n.tagFixBackToApp : l10n.tagFixBackToAi;
-  showSnackBarOverSheet(context, message: message);
+  showSnackBarOverSheet(context, message: message, onUndo: undo);
 }
