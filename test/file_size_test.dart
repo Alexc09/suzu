@@ -35,12 +35,7 @@ const _dart = _SizeRule(
 );
 
 const _kotlinFolder = 'android/app/src/main/kotlin/dev/musicplayer/music_player';
-const _kotlin = _SizeRule(
-  folder: _kotlinFolder,
-  extension: '.kt',
-  maxLines: 480,
-  oversized: {'$_kotlinFolder/playback/PlaybackService.kt': 805},
-);
+const _kotlin = _SizeRule(folder: _kotlinFolder, extension: '.kt', maxLines: 480, oversized: {});
 
 /// Pigeon and drift write `*.g.*`, `flutter gen-l10n` writes `app_localizations*.dart`.
 bool _isGenerated(String path) =>
