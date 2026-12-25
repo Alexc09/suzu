@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/balanced_lines.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../../../data/chords/chord_names.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
@@ -429,7 +430,7 @@ class _AllProgressionsLink extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: _arrowGap,
           children: [
-            Flexible(child: Text(AppLocalizations.of(context).progressionAll)),
+            Flexible(child: WholeWords(child: Text(AppLocalizations.of(context).progressionAll))),
             const Icon(AppIcons.chevronRight, size: _arrowSize),
           ],
         ),

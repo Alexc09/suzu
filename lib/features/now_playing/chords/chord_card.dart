@@ -4,6 +4,7 @@ import '../../../core/format/duration_format.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../../../data/chords/chord_shapes.dart';
 import 'chord_colors.dart';
 import 'chord_moment.dart';
@@ -123,12 +124,16 @@ class ChordCard extends StatelessWidget {
                     hasDots: !isLowest,
                   ),
                 ] else
-                  Text(
-                    length,
-                    maxLines: 1,
-                    style:
-                        (isLandscape ? AppChordsText.landscapeCardLength : AppChordsText.cardLength)
-                            .copyWith(color: ink),
+                  WholeWords.oneLine(
+                    child: Text(
+                      length,
+                      maxLines: 1,
+                      style:
+                          (isLandscape
+                                  ? AppChordsText.landscapeCardLength
+                                  : AppChordsText.cardLength)
+                              .copyWith(color: ink),
+                    ),
                   ),
               ],
             ),
