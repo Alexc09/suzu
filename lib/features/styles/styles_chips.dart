@@ -8,6 +8,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/widgets/min_touch_target.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
+import 'package:music_player/core/widgets/whole_words.dart';
 
 import 'label_row.dart';
 import 'styles_providers.dart';
@@ -101,7 +102,7 @@ class _ChipFace extends StatelessWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     return Container(
-      height: AppSizes.chipHeight,
+      constraints: const BoxConstraints(minHeight: AppSizes.chipHeight),
       padding: EdgeInsetsDirectional.only(
         start: icon == null ? _ChipSizes.sidePadding : _ChipSizes.iconStartPadding,
         end: _ChipSizes.sidePadding,
@@ -118,7 +119,11 @@ class _ChipFace extends StatelessWidget {
             Icon(icon, size: _ChipSizes.icon, color: colors.onSurfaceVariant),
             const SizedBox(width: _ChipSizes.gap),
           ],
-          Text(name, style: textTheme.bodyMedium?.copyWith(color: colors.onSurface)),
+          Flexible(
+            child: WholeWords(
+              child: Text(name, style: textTheme.bodyMedium?.copyWith(color: colors.onSurface)),
+            ),
+          ),
           const SizedBox(width: _ChipSizes.gap),
           Text(
             '$count',

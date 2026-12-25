@@ -9,6 +9,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/card_text.dart';
 import '../../core/theme/oklch.dart';
+import '../../core/widgets/whole_words.dart';
 import 'stats_column_chart.dart';
 import 'stats_format.dart';
 import 'stats_listening_pictures.dart';
@@ -329,9 +330,11 @@ class _ListeningCardState extends ConsumerState<ListeningCard> with SingleTicker
               },
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: _sentenceMinHeight),
-                child: Text(
-                  content.sentence,
-                  style: StatsCardText.sentence.copyWith(color: textColor),
+                child: WholeWords(
+                  child: Text(
+                    content.sentence,
+                    style: StatsCardText.sentence.copyWith(color: textColor),
+                  ),
                 ),
               ),
             ],

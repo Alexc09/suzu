@@ -161,7 +161,12 @@ class SearchResultRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: _subtitleGap),
-                  HighlightedText(text: subtitle, ranges: subtitleRanges, style: subtitleStyle),
+                  HighlightedText(
+                    text: subtitle,
+                    ranges: subtitleRanges,
+                    maxLines: MediaQuery.textScalerOf(context).scale(1) > 1 ? 2 : 1,
+                    style: subtitleStyle,
+                  ),
                 ],
               ),
             ),

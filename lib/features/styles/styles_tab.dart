@@ -16,6 +16,7 @@ import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/enums.dart';
 
 import '../../core/widgets/double_tap_guard.dart';
+import '../../core/widgets/whole_words.dart';
 import '../../shared/analysis_start.dart';
 import 'label_page.dart';
 import 'label_picker_sheet.dart';
@@ -25,6 +26,7 @@ import 'styles_analysis_card.dart';
 import 'styles_chips.dart';
 import 'styles_providers.dart';
 import 'styles_state.dart';
+import 'title_with_count.dart';
 
 /// Styles tab spacing from the design (tonal-app.css `.tab-panel`, `.list-head`, `.sec-title`;
 /// tonal-styles.css `.sty-head`, `.sty-sec`, `.sty-hid`, `.sty-empty`).
@@ -147,15 +149,15 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
         SliverToBoxAdapter(
           child: Padding(
             padding: _TabSizes.pinnedHeaderPadding,
-            child: Row(
+            // Below each other when they don't fit side by side.
+            child: OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      l10n.stylesPinned,
-                      style: context.appText.groupLabel.copyWith(color: context.colors.primary),
-                    ),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.stylesPinned,
+                    style: context.appText.groupLabel.copyWith(color: context.colors.primary),
                   ),
                 ),
                 PillButton(
@@ -370,28 +372,22 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final titleStyle = Theme.of(context).textTheme.titleLarge!.copyWith(color: colors.onSurface);
+    final subtitle = this.subtitle;
     return Padding(
       padding: padding,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Expanded(
-            child: Semantics(
+      child: subtitle == null
+          ? Semantics(
               header: true,
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(color: colors.onSurface),
-              ),
+              child: WholeWords(child: Text(title, style: titleStyle)),
+            )
+          : TitleWithCount(
+              title: title,
+              titleStyle: titleStyle,
+              count: subtitle,
+              countStyle: context.appText.tagChip.copyWith(color: colors.onSurfaceVariant),
+              fillsWidth: true,
             ),
-          ),
-          if (subtitle != null)
-            Text(
-              subtitle!,
-              style: context.appText.tagChip.copyWith(color: colors.onSurfaceVariant),
-            ),
-        ],
-      ),
     );
   }
 }

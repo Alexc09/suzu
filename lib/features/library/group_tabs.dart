@@ -7,6 +7,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/album_card.dart';
 import 'package:music_player/core/widgets/pressable.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
+import 'package:music_player/core/widgets/whole_words.dart';
 import 'package:music_player/platform/artwork_cache.dart';
 
 import 'library_groups.dart';
@@ -147,6 +148,7 @@ class ArtistsTabSliver extends StatelessWidget {
             isRound: true,
             title: name,
             isMuted: artist.isUnknown,
+            isTitleOurs: artist.isUnknown,
             subtitle: l10n.songCount(artist.songCount),
             onTap: () =>
                 pushSongList(context, kind: SongListKind.artist, title: name, group: artist),
@@ -191,6 +193,7 @@ class FoldersTabSliver extends StatelessWidget {
             return GroupRow(
               icon: AppIcons.folder,
               title: name,
+              isTitleOurs: folder.name.isEmpty,
               subtitle: l10n.songCount(folder.songCount),
               onTap: () =>
                   pushSongList(context, kind: SongListKind.folder, title: name, group: folder),
@@ -214,6 +217,7 @@ class GroupRow extends StatelessWidget {
     this.letter,
     this.isRound = false,
     this.isMuted = false,
+    this.isTitleOurs = false,
   });
 
   final IconData? icon;
@@ -224,6 +228,9 @@ class GroupRow extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool isMuted;
+
+  /// [title] is the app's own words, not a name.
+  final bool isTitleOurs;
   final VoidCallback onTap;
 
   @override
@@ -269,12 +276,16 @@ class GroupRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.rowTitle.copyWith(
-                        color: isMuted ? colors.onSurfaceVariant : colors.onSurface,
+                    WholeWords(
+                      // Off for a name.
+                      isOn: isTitleOurs,
+                      child: Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.rowTitle.copyWith(
+                          color: isMuted ? colors.onSurfaceVariant : colors.onSurface,
+                        ),
                       ),
                     ),
                     const SizedBox(height: _subtitleTop),

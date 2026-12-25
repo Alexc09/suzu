@@ -5,6 +5,7 @@ import '../../core/l10n/word_in_sentence.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/whole_words.dart';
 import '../../data/chords/known_progressions.dart';
 import '../../data/chords/own_progression.dart';
 import 'own_progression_editor_view_model.dart';
@@ -59,7 +60,9 @@ class LoopCheckLine extends StatelessWidget {
         Expanded(
           child: Semantics(
             liveRegion: true,
-            child: Text(text, style: style.copyWith(color: textColor)),
+            child: WholeWords(
+              child: Text(text, style: style.copyWith(color: textColor)),
+            ),
           ),
         ),
       ],
