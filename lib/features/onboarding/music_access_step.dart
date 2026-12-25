@@ -125,6 +125,8 @@ class _NumberedSteps extends StatelessWidget {
   final List<TextSpan> steps;
 
   static const double _stepGap = 6;
+
+  /// The room of a step's number at the normal text size.
   static const double _numberWidth = 24;
 
   @override
@@ -155,7 +157,7 @@ class _NumberedSteps extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(
-                      width: _numberWidth,
+                      width: MediaQuery.textScalerOf(context).scale(_numberWidth),
                       child: Text(
                         l10n.onboardingStepNumber(index + 1),
                         style: style?.copyWith(

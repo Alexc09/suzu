@@ -6,6 +6,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/balanced_text.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/whole_words.dart';
 import '../../features/onboarding/onboarding_step_layout.dart';
 import '../../features/onboarding/progress_dot.dart';
 import 'all_features_page.dart';
@@ -285,7 +286,7 @@ class _TourBar extends StatelessWidget {
                         minimumSize: const Size(_skipMinWidth, AppSizes.minTouchTarget),
                         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                       ),
-                      child: Text(l10n.featureTourSkip, maxLines: 1, softWrap: false),
+                      child: WholeWords.oneLine(child: Text(l10n.featureTourSkip)),
                     ),
                   ),
           ),
@@ -337,6 +338,10 @@ class _FeatureView extends StatelessWidget {
   Widget _words(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
+    final titleStyle = textTheme.headlineMedium!.copyWith(
+      color: colors.onSurface,
+      letterSpacing: _titleLetterSpacing,
+    );
     return Padding(
       padding: _textPadding,
       child: Column(
@@ -349,13 +354,10 @@ class _FeatureView extends StatelessWidget {
             liveRegion: true,
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: _largestTitleScale,
-              child: BalancedText(
-                feature.title,
-                style: textTheme.headlineMedium!.copyWith(
-                  color: colors.onSurface,
-                  letterSpacing: _titleLetterSpacing,
-                ),
-              ),
+              // Large words leave no lines to balance, only words to keep whole.
+              child: MediaQuery.textScalerOf(context).scale(1) > 1
+                  ? WholeWords(child: Text(feature.title, style: titleStyle))
+                  : BalancedText(feature.title, style: titleStyle),
             ),
           ),
           Text(

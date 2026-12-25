@@ -18,6 +18,10 @@ import 'layout_test_kit.dart';
 /// Every step of the first start, and the feature tour after it, holds its words in every
 /// language, at normal and at large text.
 void main() {
+  // The names under the small covers of "Similar songs", the last page: a song's name may end in
+  // "…". Every other text there wraps.
+  final sampleSongCut = RegExp(r'^Tour 5 \w+ \d+% cut: .*tour_pictures\.dart');
+
   setUpAll(loadAppFonts);
 
   Future<TestApp> pumpFirstStart(WidgetTester tester) async {
@@ -92,7 +96,7 @@ void main() {
       await tapLayout(tester, find.byType(ProgressDot).at(page));
       faults.addAll(await layoutFaultsOf(tester, 'Tour ${page + 1}'));
     }
-    expectNoLayoutFaults(faults);
+    expectNoLayoutFaults(faults..removeWhere(sampleSongCut.hasMatch));
   });
 
   testWidgets('Feature tour with the last message of the setup', (tester) async {
