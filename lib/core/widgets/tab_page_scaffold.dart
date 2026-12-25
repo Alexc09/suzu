@@ -15,6 +15,7 @@ import 'overhang.dart';
 import 'route_opening_builder.dart';
 import 'tab_change.dart';
 import 'top_bar_done.dart';
+import 'whole_words.dart';
 
 export 'app_top_bar.dart' show TopBarButtons;
 export 'top_bar_done.dart' show TopBarDone;
@@ -362,11 +363,13 @@ class LargePageTitle extends StatelessWidget {
     final colors = context.colors;
     final titleText = Semantics(
       header: true,
-      child: Text(
-        title,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.displaySmall?.copyWith(color: colors.onSurface),
+      child: WholeWords(
+        child: Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.displaySmall?.copyWith(color: colors.onSurface),
+        ),
       ),
     );
     final sub = subtitle;

@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/playing_indicator.dart';
 import '../../core/widgets/row_highlight.dart';
+import '../../core/widgets/whole_words.dart';
 
 /// Opacity of the matched-letters highlight (`primary` at 20%, spec §4.9).
 const double _highlightOpacity = 0.2;
@@ -265,32 +266,44 @@ class SearchSectionHeader extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: minHeight - AppSpacing.sm),
         child: Row(
           children: [
-            Semantics(
-              header: true,
-              child: Text(title, style: textTheme.titleMedium?.copyWith(color: colors.onSurface)),
-            ),
-            if (count != null) ...[
-              const SizedBox(width: AppSpacing.sm),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: _pillPaddingX,
-                  vertical: _pillPaddingY,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainer,
-                  borderRadius: AppRadii.pillRadius,
-                ),
-                child: Text(
-                  '${count!}',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                    height: 1,
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Semantics(
+                      header: true,
+                      child: WholeWords(
+                        child: Text(
+                          title,
+                          style: textTheme.titleMedium?.copyWith(color: colors.onSurface),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  if (count != null) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: _pillPaddingX,
+                        vertical: _pillPaddingY,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainer,
+                        borderRadius: AppRadii.pillRadius,
+                      ),
+                      child: Text(
+                        '${count!}',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                          height: 1,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ],
-            const Spacer(),
+            ),
             ?action,
           ],
         ),

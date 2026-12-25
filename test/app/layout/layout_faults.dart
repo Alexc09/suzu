@@ -41,14 +41,18 @@ void _visit(RenderObject object, Set<String> faults, {required bool isBox}) {
   final isHiddenFromReaders =
       object is RenderExcludeSemantics || object is RenderSemanticsAnnotations;
   void visitChild(RenderObject child) => _visit(child, faults, isBox: isBox);
-  isHiddenFromReaders ? object.visitChildren(visitChild) : object.visitChildrenForSemantics(visitChild);
+  isHiddenFromReaders
+      ? object.visitChildren(visitChild)
+      : object.visitChildrenForSemantics(visitChild);
 }
 
 String? _paragraphFault(RenderParagraph paragraph) {
   final text = paragraph.text.toPlainText(includePlaceholders: false).trim();
   if (text.isEmpty || _songWords.hasMatch(text) || paragraph.size.isEmpty) return null;
   // Icons are text too, in a private part of Unicode.
-  if (text.runes.every((rune) => rune >= 0xe000 && rune <= 0x10ffff && !(rune >= 0x1f000 && rune < 0x20000))) {
+  if (text.runes.every(
+    (rune) => rune >= 0xe000 && rune <= 0x10ffff && !(rune >= 0x1f000 && rune < 0x20000),
+  )) {
     return null;
   }
   final shown = '"${text.replaceAll('\n', ' / ')}"';
@@ -110,7 +114,9 @@ Future<void> takeLayoutPicture(WidgetTester tester, String name) async {
   final view = tester.binding.renderViews.first;
   final layer = view.debugLayer! as OffsetLayer;
   await tester.runAsync(() async {
-    final image = await layer.toImage(Offset.zero & (view.size * view.flutterView.devicePixelRatio));
+    final image = await layer.toImage(
+      Offset.zero & (view.size * view.flutterView.devicePixelRatio),
+    );
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     File('$folder/${name.replaceAll(RegExp('[ /]'), '_')}.png')
