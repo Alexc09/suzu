@@ -340,13 +340,13 @@ then takes its frets off what the hand holds (`shown_chords.dart`, `chords_setti
 
 ### Chord progressions
 
-Where in the code: `lib/data/chords/progression_finder.dart`, `progression_steps.dart`, `progression_times.dart`,
-`known_progressions.dart`; the names in `assets/config/chord_progressions.json`; the numbers under `chordProgressions`
-in `tuning.json`.
+Where in the code: `lib/data/chords/progression_finder.dart`, `progression_phrases.dart`, `progression_steps.dart`,
+`progression_times.dart`, `progression_numbers.dart`, `known_progressions.dart`; the names in
+`assets/config/chord_progressions.json`; the numbers under `chordProgressions` in `tuning.json`.
 
-The chords view names the loop of chords that a song repeats, for example "1-6-2-5 · Turnaround". It is worked out from
-the song's saved chords when they are shown; no analysis starts. The rules are strict on purpose, because a wrong name
-is worse than none.
+The chords view names the chord progression that a song repeats, for example "1-6-2-5 · Turnaround": a loop, a chain or
+a phrase. It is worked out from the song's saved chords when they are shown; no analysis starts. The rules are strict on
+purpose, because a wrong name is worse than none.
 
 - **Steps of the scale.** Each chord is counted as a step of the major scale. A minor key is counted from the major key
   with the same notes (A minor as C major), because the key finder often mixes the two up; this way the names stay
@@ -355,13 +355,21 @@ is worse than none.
 - **Numbers on the screen** (`progression_numbers.dart`). They count from the key that Song info shows, also after the
   user corrected it; without one, from the key found with the chords. In a minor key 1 is its own first note and the
   steps are those of the natural minor scale: Cm–A♭–E♭–B♭ in C minor is 1-6-3-7, and an A major chord there is ♯6. In a
-  minor key a loop is written from 1 where its name allows that start. A corrected key changes neither the names nor
-  which loops show. Lists that belong to no song (Filter songs, smart playlist rules) keep the major numbers.
+  minor key a loop is written from 1 where its name allows that start; a chain, a phrase and a loop without a usual name
+  keep their order. A corrected key changes neither the names nor which loops show. Lists that belong to no song (Filter
+  songs, smart playlist rules) keep the major numbers.
 - **Loops.** A loop has 3 to 8 chords. It counts where it goes round at least twice in a row, with at most one wrong,
   missing or extra chord a round.
+- **Chains.** A stretch of a chain, such as the circle of fifths, has at least 5 chords. The chain is written from the
+  first chord of its first stretch. A first chord under 2 beats (rounded to whole beats) is skipped for the numbers;
+  the mark still includes it.
 - **Enough of the song.** One loop shows when it covers at least 45% of the song's time with chords (`minShare`). When
   none does, two loops (a verse and a chorus) show when each covers at least 25% (`minSecondShare`) and both together at
   least 65% (`minShareTogether`). At most two show.
+- **Phrases.** Only when no loop or chain shows. A phrase is a progression with a usual name that has 4 or more chords,
+  or is a 2-5-1 (also the minor one). A chain and a progression with a fixed number of bars, such as the blues, are
+  none. It shows when it comes back at least 4 times whole without a mistake (`phraseMinRounds`) and these rounds cover
+  at least 20% of the time with chords (`phraseMinShare`). At most one shows, and each round has its own mark.
 - **Names.** `chord_progressions.json` has 27 names in 44 entries, for example the axis progression (1-5-6m-4), the
   turnaround, the canon, the 12-bar blues and stretches of the circle of fifths (at least 5 chords). One loop can have
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
@@ -373,31 +381,33 @@ is worse than none.
   one that Filter songs and smart playlists can find.
 - **Outside the key.** A loop without a name shows only when all its chords fit the song's key. When they don't, the key
   is often wrong, and so would the numbers be. The sheet "Chord progression" then shows the chords without numbers, and
-  says that not all of them fit the key.
+  says that not all of them fit the key. A phrase shows instead of these chords.
 
 The progression shows on one line between the two times under the seek bar, where nothing else moves for it. A tap on
-the line opens the sheet "Chord progression", and Song info has a card with the same content: of two loops, the one heard
-first is on top. Each loop has a thin line of the whole song with a mark for each place where it plays. A tap on a mark,
-or near it, plays the song from the start of that place, also when it is paused. If another song plays, the tap starts
-this one there: at its nearest copy in the queue, or alone when it is not in the queue. The loop that plays has "Playing
-now"; a song with one loop in one place has only "Playing from 0:00" under the line. The card also says that nothing repeats or that the chords are
-not analysed yet, when there is no line to tap. It reads the saved chords once the sheet has stopped moving and never
-starts an analysis. Where the line does not fit, the
-name goes first, then the whole line. It follows the song (`ProgressionTimes`): other chords for up to 12 beats
-(`longestBreakBeats`) keep the progression before them (at the start of the song, the one after them); a longer part
-with other chords shows none. The chords view tells the line which chord plays now, so the two change in the same frame.
+the line opens the sheet "Chord progression", and Song info has a card with the same content: of two loops, the one
+heard first is on top. Each loop has a thin line of the whole song with a mark for each place where it plays. A tap on a
+mark, or near it, plays the song from the start of that place, also when it is paused. If another song plays, the tap
+starts this one there: at its nearest copy in the queue, or alone when it is not in the queue. The loop that plays has
+"Playing now"; where there is only one card, only the words under the line say it, such as "Playing from 0:00". The card
+also says that nothing repeats or that the chords are not analysed yet, when there is no line to tap. It reads the saved
+chords once the sheet has stopped moving and never starts an analysis. Where the line does not fit, the name goes first,
+then the whole line. It follows the song (`ProgressionTimes`): other chords for up to 12 beats (`longestBreakBeats`)
+keep the progression before them (at the start of the song, the one after them); a longer part with other chords shows
+none. No break around a phrase is filled: it shows only while one of its rounds plays. The chords view tells the line
+which chord plays now, so the two change in the same frame.
 
 **The user's own progressions** (table `own_progressions`; `own_progression.dart`, `own_progression_finder.dart`,
-`own_progressions_repository.dart`) are a name and 3 to 8 steps, each major, minor or either, counted on the major scale.
-They are looked for only in what the progressions with a usual name leave of a song, so they never take a song away from
-one. They may have chords outside the key. The same chord twice in a row is one step. A loop with a usual name can't be
-added, from any starting chord. A common loop without a name can: the song then has both ids, so older rules on that loop
-keep their songs. A change of the steps works all songs out again, as a change of the known progressions does; a new name
-does not. A rule or filter that only holds deleted ones matches no song, also with "is not", and says why. They show by
-their name everywhere, with "Yours" on a song; a deleted one that a rule or filter still holds is "Deleted progression".
-The page "Chord progressions" (`lib/shared/progressions/`) lists them before all that Suzu knows, with their numbers and
-how many songs have each. The editor checks the loop at each tap and counts the songs that would repeat it; the next tap
-cancels that count. While songs still wait for their progressions, no page says that none has one.
+`own_progressions_repository.dart`) are a name and 3 to 8 steps, each major, minor or either, counted on the major
+scale. They are looked for only in what the progressions with a usual name leave of a song, so they never take a song
+away from one. They are looked for before phrases. They may have chords outside the key. The same chord twice in a row
+is one step. A loop with a usual name can't be added, from any starting chord. A common loop without a name can: the
+song then has both ids, so older rules on that loop keep their songs. A change of the steps works all songs out again,
+as a change of the known progressions does; a new name does not. A rule or filter that only holds deleted ones matches
+no song, also with "is not", and says why. They show by their name everywhere, with "Yours" on a song; a deleted one
+that a rule or filter still holds is "Deleted progression". The page "Chord progressions" (`lib/shared/progressions/`)
+lists them before all that Suzu knows, with their numbers and how many songs have each. The editor checks the loop at
+each tap and counts the songs that would repeat it; the next tap cancels that count. While songs still wait for their
+progressions, no page says that none has one.
 Home's tile "Chord progressions" opens the page without a song. The tile and the page show the same number, how many
 progressions with a usual name the songs have (`detectedProgressionCountProvider`), and the tile stays without one until
 it is known. Home asks for it only after its first picture. While no song has chords, the page has a row that opens
