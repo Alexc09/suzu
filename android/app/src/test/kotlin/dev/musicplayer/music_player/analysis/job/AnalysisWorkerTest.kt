@@ -7,8 +7,6 @@ import android.app.ApplicationExitInfo
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
-import android.content.ContextWrapper
-import android.content.res.Resources
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
@@ -48,20 +46,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowActivityManager
-
-/** Unit tests have none of the app's own resources: every word of the notification is empty here. */
-internal class WordlessContext(base: Context) : ContextWrapper(base) {
-    @Suppress("DEPRECATION")
-    private val wordless = object : Resources(base.assets, base.resources.displayMetrics, base.resources.configuration) {
-        override fun getText(id: Int): CharSequence = ""
-        override fun getString(id: Int): String = ""
-        override fun getString(id: Int, vararg formatArgs: Any?): String = ""
-        override fun getQuantityString(id: Int, quantity: Int, vararg formatArgs: Any?): String = ""
-    }
-
-    override fun getApplicationContext(): Context = this
-    override fun getResources(): Resources = wordless
-}
 
 /** The files of all songs but song 1. Android finds no length in songs from [FIRST_WITHOUT_LENGTH] on. */
 class OneSongMissing : ContentProvider() {
@@ -152,7 +136,7 @@ class AnalysisWorkerTest {
         repository = startOfTheApp()
         val factory = object : WorkerFactory() {
             override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
-                AnalysisWorker(WordlessContext(appContext), workerParameters, repository, engines = { _, _ -> FakeEngine() }, isChordsWanted = isChordsWanted)
+                AnalysisWorker(appContext, workerParameters, repository, engines = { _, _ -> FakeEngine() }, isChordsWanted = isChordsWanted)
         }
         WorkManagerTestInitHelper.initializeTestWorkManager(
             context,
