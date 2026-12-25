@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
+import 'whole_words.dart';
 
 /// The field's sizes (design `.sfield`): 56 high, the icon 16 from the start and 8 before the
 /// text, the × button 4 from the end; text 400 16.
@@ -82,8 +83,14 @@ class _SearchTextFieldState extends State<SearchTextField> {
           textInputAction: TextInputAction.search,
           style: textStyle,
           decoration: InputDecoration(
-            hintText: widget.hint,
-            hintStyle: textStyle.copyWith(color: colors.onSurfaceVariant),
+            // Smaller when it is wider than the field: a field of two lines would jump back to one
+            // at the first letter typed.
+            hint: Padding(
+              padding: const EdgeInsetsDirectional.only(end: AppSpacing.lg),
+              child: WholeWords.oneLine(
+                child: Text(widget.hint, style: textStyle.copyWith(color: colors.onSurfaceVariant)),
+              ),
+            ),
             filled: true,
             fillColor: colors.surfaceContainerHigh,
             contentPadding: const EdgeInsets.symmetric(

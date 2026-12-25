@@ -5,6 +5,7 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
+import 'whole_words.dart';
 
 /// Sizes of the "Soft" buttons above a song list (design tonal-buttons.css): filled, no outline.
 abstract final class SoftButtonSizes {
@@ -108,17 +109,21 @@ class SoftSortButton extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: nameStyle,
+                          WholeWords(
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: nameStyle,
+                            ),
                           ),
-                          Text(
-                            order,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: orderStyle,
+                          WholeWords(
+                            child: Text(
+                              order,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: orderStyle,
+                            ),
                           ),
                         ],
                       );

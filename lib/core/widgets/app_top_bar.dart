@@ -14,6 +14,7 @@ import 'keeps_its_room.dart';
 import 'overhang.dart';
 import 'suzu_wordmark.dart';
 import 'top_bar_done.dart';
+import 'whole_words.dart';
 
 /// Puts a list page in the frame it needs over the whole shell.
 typedef FrameOverShell = Route<void> Function(MaterialPageRoute<void> page);
@@ -262,12 +263,15 @@ class AppTopBar extends StatelessWidget {
             alignment: AlignmentDirectional.centerStart,
             child: SuzuWordmark(style: context.appText.wordmarkTopBar),
           )
-        : Text(
-            this.title ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: (onBack == null ? context.appText.mainTabTitle : context.appText.topBarTitle)
-                .copyWith(color: context.colors.onSurface),
+        : WholeWords(
+            isOn: onBack == null,
+            child: Text(
+              this.title ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: (onBack == null ? context.appText.mainTabTitle : context.appText.topBarTitle)
+                  .copyWith(color: context.colors.onSurface),
+            ),
           );
     if (_isTitleFixed) return Semantics(header: true, child: title);
     return AnimatedOpacity(

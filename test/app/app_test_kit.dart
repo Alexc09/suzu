@@ -82,7 +82,14 @@ class TestApp {
   final FakeAppLanguageService appLanguage = FakeAppLanguageService();
 
   Future<void> pump(WidgetTester tester) async {
-    usePhoneWindow(tester);
+    await start(tester);
+    await settle(tester);
+  }
+
+  /// [pump] without waiting until nothing moves any more: with many songs on Home something always
+  /// does.
+  Future<void> start(WidgetTester tester, {Size size = phoneSize}) async {
+    usePhoneWindow(tester, size: size);
     addTearDown(() async {
       // Unmounts the app first, so no page still reads the database while it closes.
       await tester.pumpWidget(const SizedBox.shrink());
@@ -115,7 +122,6 @@ class TestApp {
         child: const MusicPlayerApp(),
       ),
     );
-    await settle(tester);
   }
 
   /// Lets drift, the scan and the settings writes finish in real time, then settles frames.

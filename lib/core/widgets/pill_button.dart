@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_theme.dart';
 import 'soft_buttons.dart';
+import 'whole_words.dart';
 
 enum PillButtonStyle {
   filled,
@@ -28,7 +29,7 @@ class PillButton extends StatelessWidget {
     this.isSmall = false,
     this.height,
     this.isSoft = false,
-    this.maxLines = 1,
+    this.maxLines = 3,
   });
 
   final String label;
@@ -46,8 +47,11 @@ class PillButton extends StatelessWidget {
   /// Beside Shuffle above a song list (Play, Edit tags): small, 44 high, 16 corners.
   final bool isSoft;
 
-  /// More for a long label on a full-width button: large text then wraps instead of being cut.
+  /// A label that does not fit on one line (large text, a long translation) wraps.
   final int maxLines;
+
+  /// Above and below a label of several lines. One line leaves more room than this.
+  static const double _wrappedSide = 4;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +68,7 @@ class PillButton extends StatelessWidget {
       // Small buttons still get a 48 dp touch target.
       tapTargetSize: MaterialTapTargetSize.padded,
       padding: WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: isSmall || isSoft ? 16 : 20),
+        EdgeInsets.symmetric(horizontal: isSmall || isSoft ? 16 : 20, vertical: _wrappedSide),
       ),
       shape: isSoft
           ? const WidgetStatePropertyAll(
@@ -74,11 +78,13 @@ class PillButton extends StatelessWidget {
             )
           : null,
     );
-    final child = Text(
-      label,
-      maxLines: maxLines,
-      overflow: TextOverflow.ellipsis,
-      textAlign: maxLines > 1 ? TextAlign.center : null,
+    final child = WholeWords(
+      child: Text(
+        label,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+      ),
     );
     final iconWidget = icon == null ? null : Icon(icon, size: 20, fill: isIconFilled ? 1 : 0);
 

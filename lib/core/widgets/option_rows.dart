@@ -4,6 +4,7 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
+import 'whole_words.dart';
 
 /// A list of [OptionRow]s (design tonal-cards.css "Icon tiles"): no card and no lines, 8 from the
 /// sides, rows 2 apart.
@@ -178,37 +179,45 @@ class OptionRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                semanticsLabel: spokenTitle,
-                locale: titleLocale,
-                maxLines: maxLines,
-                overflow: overflow,
-                style: context.appText.rowTitle.copyWith(
-                  color: (isAction ? colors.primary : colors.onSurface).withValues(alpha: strength),
-                  fontWeight: isPicked || isTitleStrong
-                      ? AppFontWeights.semiBoldPlus
-                      : isAction
-                      ? FontWeight.w600
-                      : null,
+              WholeWords(
+                isOn: !isOneLine,
+                child: Text(
+                  title,
+                  semanticsLabel: spokenTitle,
+                  locale: titleLocale,
+                  maxLines: maxLines,
+                  overflow: overflow,
+                  style: context.appText.rowTitle.copyWith(
+                    color: (isAction ? colors.primary : colors.onSurface).withValues(
+                      alpha: strength,
+                    ),
+                    fontWeight: isPicked || isTitleStrong
+                        ? AppFontWeights.semiBoldPlus
+                        : isAction
+                        ? FontWeight.w600
+                        : null,
+                  ),
                 ),
               ),
               if (subtitleSpan != null) ...[
                 const SizedBox(height: 2),
-                Stack(
-                  children: [
-                    for (final text in subtitleRoomFor)
-                      Visibility.maintain(
-                        visible: false,
-                        child: Text(text, style: context.appText.rowSubtitle),
+                WholeWords(
+                  isOn: !isOneLine,
+                  child: Stack(
+                    children: [
+                      for (final text in subtitleRoomFor)
+                        Visibility.maintain(
+                          visible: false,
+                          child: Text(text, style: context.appText.rowSubtitle),
+                        ),
+                      Text.rich(
+                        subtitleSpan,
+                        maxLines: maxLines,
+                        overflow: overflow,
+                        style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                       ),
-                    Text.rich(
-                      subtitleSpan,
-                      maxLines: maxLines,
-                      overflow: overflow,
-                      style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
               if (below != null) ...[const SizedBox(height: AppSpacing.md), below],

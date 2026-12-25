@@ -10,6 +10,7 @@ import '../../core/widgets/song_cover.dart';
 import '../../platform/artwork_cache.dart';
 import 'home_state.dart';
 import 'home_view_model.dart';
+import '../../core/widgets/whole_words.dart';
 
 /// A horizontal strip of song items (spec §2 "Song strip item"): 196 wide, cover 44, title and a
 /// second line. Short (20 songs at most), so it is built at once.
@@ -114,11 +115,15 @@ class _StripItem extends ConsumerWidget {
                             color: colors.onSurface,
                           ),
                         ),
-                        Text(
-                          secondLine ?? artist,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                        WholeWords(
+                          isOn: secondLine != null,
+                          child: Text(
+                            secondLine ?? artist,
+                            // The app's own words ("1 play") wrap at large text; a name ends in "…".
+                            maxLines: secondLine == null ? 1 : 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                          ),
                         ),
                       ],
                     ),

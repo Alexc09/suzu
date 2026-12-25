@@ -9,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pressable.dart';
 import 'home_song_strip.dart';
 import 'home_state.dart';
+import '../../core/widgets/whole_words.dart';
 
 /// An AI row on Home (spec §2 "AI row"): sparkle, title and one muted line, a collapse chevron
 /// and ⋮ (Hide this row), then a strip of songs.
@@ -55,6 +56,9 @@ class HomeAiRow extends StatelessWidget {
     6,
   );
 
+  /// Large text and long translations wrap instead of being cut.
+  static const int _titleMaxLines = 3;
+
   /// `gap: 2` between the text, the chevron and ⋮; their icons are 20 (`.icon-btn.sm`).
   static const double _headerGap = 2;
   static const double _buttonIconSize = 20;
@@ -78,11 +82,13 @@ class HomeAiRow extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(
-                  title,
-                  maxLines: titleMaxLines,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleSmall?.copyWith(color: colors.onSurface),
+                child: WholeWords(
+                  child: Text(
+                    title,
+                    maxLines: _titleMaxLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(color: colors.onSurface),
+                  ),
                 ),
               ),
               Text(
