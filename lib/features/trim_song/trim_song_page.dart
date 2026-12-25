@@ -70,8 +70,17 @@ class _Body extends ConsumerWidget {
   static const int _leftShare = 135;
   static const int _rightShare = 100;
 
-  /// The types that trimSongUnsupportedBody names.
-  static const Set<String> _trimmedTypes = {'mp3', 'wav', 'm4a', 'flac', 'ogg', 'oga', 'opus'};
+  /// The types that trimSongUnsupportedBody names, by every file ending they have.
+  static const Set<String> _trimmedTypes = {
+    'mp3',
+    'wav',
+    'm4a',
+    'mp4',
+    'flac',
+    'ogg',
+    'oga',
+    'opus',
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
