@@ -28,17 +28,20 @@ String? playingListNameIn(
   final shown = session.listName;
   if (shown == null) return null;
   final wordings = _wordingsOf(session, progressions);
-  final all = [
-    l10n,
-    for (final locale in AppLocalizations.supportedLocales) lookupAppLocalizations(locale),
-  ];
-  for (final old in all) {
+  String? nameFrom(AppLocalizations old) {
     for (final wording in wordings) {
       final own = _ownPartOf(shown, wording(old, _mark));
-      if (own == null) continue;
-      final name = wording(l10n, own);
-      return name == shown ? null : name;
+      if (own != null) return wording(l10n, own);
     }
+    return null;
+  }
+
+  // Nearly always so: the other languages' texts are made only when they are needed.
+  if (wordings.isEmpty || nameFrom(l10n) != null) return null;
+  for (final locale in AppLocalizations.supportedLocales) {
+    if (locale.toLanguageTag() == l10n.localeName) continue;
+    final name = nameFrom(lookupAppLocalizations(locale));
+    if (name != null) return name == shown ? null : name;
   }
   return null;
 }

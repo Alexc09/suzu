@@ -69,6 +69,8 @@ void main() {
     };
     expect(makers, {
       'lib/app/car/car_library_sync.dart', // The picked language, for the car.
+      // "Playing from", only when it is not in the language shown: which one was it?
+      'lib/app/wiring/playing_list_words.dart',
       'lib/features/settings/app_languages.dart', // Each language's own name, on its page.
     });
   });
