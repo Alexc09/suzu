@@ -5,6 +5,7 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import 'dashed_border.dart';
+import 'whole_words.dart';
 
 /// How sure the AI is about a song's style (spec §2 "AI tag chip"). Which score gives which
 /// level is decided by the caller (spec §6.2), not here.
@@ -78,13 +79,13 @@ class AiTagChip extends StatelessWidget {
           Icon(icon, size: 16, fill: isFilled ? 1 : 0, color: foreground),
           const SizedBox(width: 6),
           Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.appText.tagChip.copyWith(
-                fontWeight: FontWeight.w400,
-                color: foreground,
+            child: WholeWords(
+              child: Text(
+                label,
+                style: context.appText.tagChip.copyWith(
+                  fontWeight: FontWeight.w400,
+                  color: foreground,
+                ),
               ),
             ),
           ),

@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/balanced_lines.dart';
 import '../../../core/widgets/sheet_message.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../../../data/chords/progression_finder.dart' show SongStretch;
 import '../../../data/chords/progression_marks.dart';
 import '../now_playing_view_model.dart';
@@ -71,11 +72,13 @@ class ProgressionMarksLine extends ConsumerWidget {
               Text(formatSongDuration(Duration.zero), style: endStyle),
               Expanded(
                 child: Center(
-                  child: BalancedLines(
-                    child: Text(
-                      words,
-                      textAlign: TextAlign.center,
-                      style: AppChordsText.progressionLineWords.copyWith(color: colors.onSurface),
+                  child: WholeWords(
+                    child: BalancedLines(
+                      child: Text(
+                        words,
+                        textAlign: TextAlign.center,
+                        style: AppChordsText.progressionLineWords.copyWith(color: colors.onSurface),
+                      ),
                     ),
                   ),
                 ),

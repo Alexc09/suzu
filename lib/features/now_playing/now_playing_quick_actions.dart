@@ -7,6 +7,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/chords_icon.dart';
+import '../../core/widgets/whole_words.dart';
 import '../../data/sound/effects_controller.dart';
 import '../../platform/models.dart';
 import 'now_playing_menu_seams.dart';
@@ -105,6 +106,7 @@ class _QuickAction extends StatelessWidget {
   static const double _minHeight = 52;
   static const double _iconSize = 22;
   static const double _labelGap = 2;
+  static const double _labelSide = 2;
 
   /// Five words side by side touch above this.
   static const double _largestLabelScale = 1.6;
@@ -159,18 +161,24 @@ class _QuickAction extends StatelessWidget {
                     child: icon,
                   ),
                   const SizedBox(height: _labelGap),
-                  Text(
-                    label,
-                    textScaler: MediaQuery.textScalerOf(
-                      context,
-                    ).clamp(maxScaleFactor: _largestLabelScale),
-                    style: NowPlayingText.quickLabel.copyWith(
-                      color: isOn
-                          ? colors.onSecondaryContainer
-                          : isHighlighted
-                          ? colors.onSurface
-                          : colors.onSurfaceVariant,
-                      fontWeight: isHighlighted ? FontWeight.w600 : null,
+                  // A long word (German "Warteschlange") gets smaller: five stand side by side.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: _labelSide),
+                    child: WholeWords.oneLine(
+                      child: Text(
+                        label,
+                        textScaler: MediaQuery.textScalerOf(
+                          context,
+                        ).clamp(maxScaleFactor: _largestLabelScale),
+                        style: NowPlayingText.quickLabel.copyWith(
+                          color: isOn
+                              ? colors.onSecondaryContainer
+                              : isHighlighted
+                              ? colors.onSurface
+                              : colors.onSurfaceVariant,
+                          fontWeight: isHighlighted ? FontWeight.w600 : null,
+                        ),
+                      ),
                     ),
                   ),
                 ],

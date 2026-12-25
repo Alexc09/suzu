@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import 'dashed_border.dart';
 import 'pill_button.dart';
 import 'pressable.dart';
+import 'whole_words.dart';
 
 /// Actions never look like the things in a list (design 2026-12-21, "The rule"). A thing (folder,
 /// backup, playlist, time) is a row of its card; an action sits outside the card in one of two
@@ -148,18 +149,22 @@ class _ActionRowButtonState extends State<ActionRowButton> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        widget.title,
-                        style: text.rowTitle.copyWith(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w600,
+                      WholeWords(
+                        child: Text(
+                          widget.title,
+                          style: text.rowTitle.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                       if (subtitle != null) ...[
                         const SizedBox(height: ActionRowButton._subtitleGap),
-                        Text(
-                          subtitle,
-                          style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                        WholeWords(
+                          child: Text(
+                            subtitle,
+                            style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                          ),
                         ),
                       ],
                     ],

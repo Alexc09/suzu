@@ -243,8 +243,8 @@ class _GlassChoiceState<T> extends State<GlassChoice<T>> {
       textAlign: TextAlign.center,
       style: _wordStyle.copyWith(fontSize: detail == null ? null : _detailedFontSize, color: color),
     );
-    // Several words may break into lines. A single word that is too wide (large text) shrinks
-    // instead of breaking in the middle.
+    // Several words may break into lines, never in the middle of one. A single word that is too wide
+    // (large text) shrinks.
     final canBreak = detail == null && word.contains(' ');
     return canBreak ? WholeWords(child: text) : FittedBox(fit: BoxFit.scaleDown, child: text);
   }

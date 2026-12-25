@@ -10,6 +10,8 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/settings_group.dart';
+import '../../core/widgets/whole_words.dart';
+import '../../core/widgets/words_and_button.dart' show textWidthIn;
 import '../../data/config/tuning.dart';
 import '../../data/providers.dart';
 
@@ -94,6 +96,7 @@ class SpeedPitchBlock extends ConsumerWidget {
             icon: AppIcons.speed,
             name: l10n.speedPitchSpeed,
             valueText: format.speed(speed),
+            widestValueText: format.speed(tuning.minSpeed + tuning.speedStep),
             isChanged: isSpeedChanged,
             resetLabel: l10n.speedPitchResetSpeed,
             onReset: onResetSpeed,
@@ -131,6 +134,7 @@ class SpeedPitchBlock extends ConsumerWidget {
             icon: AppIcons.graphicEq,
             name: l10n.speedPitchPitch,
             valueText: format.pitch(pitchHeard),
+            widestValueText: format.pitch(tuning.minPitchSemitones - 0.1),
             isChanged: isPitchChanged,
             isEnabled: !pitchFollowsSpeed,
             resetLabel: l10n.speedPitchResetPitch,
@@ -170,6 +174,7 @@ class SpeedPitchSliderBlock extends StatelessWidget {
     required this.icon,
     required this.name,
     required this.valueText,
+    required this.widestValueText,
     required this.isChanged,
     this.isEnabled = true,
     required this.resetLabel,
@@ -180,6 +185,10 @@ class SpeedPitchSliderBlock extends StatelessWidget {
   final IconData icon;
   final String name;
   final String valueText;
+
+  /// About the widest value the slider can show: the top line is laid out for it, so nothing jumps
+  /// while the finger slides.
+  final String widestValueText;
   final bool isChanged;
   final bool isEnabled;
   final String resetLabel;
@@ -191,6 +200,11 @@ class SpeedPitchSliderBlock extends StatelessWidget {
 
   /// The width, at 100% text, under which the top line has no room for Reset.
   static const double _oneLineMinWidth = 180;
+
+  static const double _iconSize = 24;
+
+  /// The icon and the side paddings of the small Reset button.
+  static const double _resetRoom = 48;
 
   @override
   Widget build(BuildContext context) {
@@ -220,33 +234,53 @@ class SpeedPitchSliderBlock extends StatelessWidget {
           // With large text on a narrow screen Reset goes under the value, so nothing is cut.
           LayoutBuilder(
             builder: (context, constraints) {
+              // `.spp-v`: Figtree 700 20px, line height 1.
+              final valueStyle = textTheme.titleLarge!.copyWith(
+                height: 1,
+                color: canReset ? colors.primary : colors.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              );
+              final nameStyle = textTheme.bodyLarge!.copyWith(color: colors.onSurface);
+              final wordsWidth =
+                  _iconSize +
+                  AppSpacing.md +
+                  textWidthIn(context, name, nameStyle) +
+                  AppSpacing.xs +
+                  textWidthIn(context, widestValueText, valueStyle) +
+                  AppSpacing.xs;
+              final resetWidth =
+                  textWidthIn(context, l10n.speedPitchReset, textTheme.labelLarge!) + _resetRoom;
               final isNarrow =
                   constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1) <
-                  _oneLineMinWidth;
+                      _oneLineMinWidth ||
+                  wordsWidth + resetWidth > constraints.maxWidth;
+              final value = Padding(
+                padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
+                child: Text(valueText, textAlign: TextAlign.end, style: valueStyle),
+              );
+              final nameText = Text(name, style: nameStyle);
+              final hasValueBelow = wordsWidth > constraints.maxWidth;
               final head = Row(
                 children: [
-                  Icon(icon, color: colors.onSurfaceVariant),
+                  Icon(icon, size: _iconSize, color: colors.onSurfaceVariant),
                   const SizedBox(width: AppSpacing.md),
-                  Text(name, style: textTheme.bodyLarge?.copyWith(color: colors.onSurface)),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
-                      child: Text(
-                        valueText,
-                        textAlign: TextAlign.end,
-                        // `.spp-v`: Figtree 700 20px, line height 1.
-                        style: textTheme.titleLarge?.copyWith(
-                          height: 1,
-                          color: canReset ? colors.primary : colors.onSurfaceVariant,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                  ),
+                  if (hasValueBelow)
+                    Expanded(child: WholeWords(child: nameText))
+                  else ...[
+                    nameText,
+                    Expanded(child: value),
+                  ],
                   if (!isNarrow) reset,
                 ],
               );
               if (!isNarrow) return head;
+              if (hasValueBelow) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: AppSpacing.xs,
+                  children: [head, value, reset],
+                );
+              }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 spacing: AppSpacing.xs,

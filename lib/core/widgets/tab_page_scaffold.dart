@@ -352,6 +352,7 @@ class LargePageTitle extends StatelessWidget {
   /// the title and 18 above the next part (design `.large-sub { margin: -14px 20px 18px }`).
   final String? subtitle;
 
+  static const int _maxTitleLines = 2;
   static const double _titleBottom = 20;
   static const double _subtitleTop = 6;
   static const double _subtitleBottom = 18;
@@ -361,13 +362,15 @@ class LargePageTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    // Whole at large text, like the title of a [PageScaffold].
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1;
     final titleText = Semantics(
       header: true,
       child: WholeWords(
         child: Text(
           title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+          maxLines: isLargeText ? null : _maxTitleLines,
+          overflow: isLargeText ? null : TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.displaySmall?.copyWith(color: colors.onSurface),
         ),
       ),

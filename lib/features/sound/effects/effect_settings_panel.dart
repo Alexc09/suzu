@@ -12,12 +12,13 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/whole_words.dart';
 import '../../../data/config/tuning.dart';
 import '../../../data/providers.dart';
 import '../../../data/sound/effects_controller.dart';
 import '../../../platform/models.dart';
 import '../../../shared/effects/effects_wording.dart';
-import '../sound_styles.dart';
+import '../slider_name_line.dart';
 import 'effect_settings_control.dart';
 import 'effect_settings_wording.dart';
 import 'effects_bar.dart';
@@ -301,7 +302,6 @@ class _SettingSliderState extends ConsumerState<_SettingSlider> {
 
   static const double _topPadding = 10;
   static const double _bottomPadding = 2;
-  static const double _valueMinWidth = 64;
 
   EffectSetting get _setting => widget.setting;
 
@@ -342,22 +342,12 @@ class _SettingSliderState extends ConsumerState<_SettingSlider> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  name,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: colors.onSurface),
-                ),
-              ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: _valueMinWidth),
-                child: Text(
-                  wording.valueOf(_setting, value),
-                  textAlign: TextAlign.end,
-                  style: SoundText.sliderValue(context).copyWith(color: colors.primary),
-                ),
-              ),
+          SliderNameLine(
+            name: name,
+            valueText: wording.valueOf(_setting, value),
+            endValueTexts: [
+              wording.valueOf(_setting, tuning.min),
+              wording.valueOf(_setting, tuning.max),
             ],
           ),
           Text(hint, style: AppEffectsText.settingsNote.copyWith(color: colors.onSurfaceVariant)),
@@ -455,9 +445,11 @@ class _SettingToggle extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          wording.nameOf(setting),
-                          style: AppEffectsText.settingsLabel.copyWith(color: colors.onSurface),
+                        WholeWords(
+                          child: Text(
+                            wording.nameOf(setting),
+                            style: AppEffectsText.settingsLabel.copyWith(color: colors.onSurface),
+                          ),
                         ),
                         Text(
                           hint,

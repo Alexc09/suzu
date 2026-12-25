@@ -10,7 +10,9 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
+import '../../../core/widgets/chip_label.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/search_hint.dart';
 import '../../../data/analysis/analysis_running.dart';
 import '../../../data/chords/library_progressions_repository.dart'
     show hasProgressionsFailedProvider;
@@ -173,10 +175,10 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
                   runSpacing: AppSpacing.sm,
                   children: [
                     for (final op in _field.ops)
-                      FilterChip(
-                        label: Text(wording.opChip(_field, op)),
-                        selected: _draft.rule.op == op,
-                        onSelected: (_) => _setOp(op),
+                      _OpChip(
+                        label: wording.opChip(_field, op),
+                        isPicked: _draft.rule.op == op,
+                        onPicked: () => _setOp(op),
                       ),
                   ],
                 ),
@@ -386,6 +388,46 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
   }
 }
 
+/// How a rule matches ("is", "is not"). At large text the tick is part of the label: the chip measures
+/// a label without room for its own tick, so a label that wraps would be cut.
+class _OpChip extends StatelessWidget {
+  const _OpChip({required this.label, required this.isPicked, required this.onPicked});
+
+  final String label;
+  final bool isPicked;
+  final VoidCallback onPicked;
+
+  static const double _tickSize = 18;
+
+  /// The chip's own padding and its label's, on both sides.
+  static const double _sides = 32;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1;
+    return LayoutBuilder(
+      builder: (context, constraints) => FilterChip(
+        label: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: constraints.maxWidth - _sides),
+          child: isLargeText
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    if (isPicked) const Icon(AppIcons.check, size: _tickSize),
+                    Flexible(child: ChipLabel(label)),
+                  ],
+                )
+              : ChipLabel(label),
+        ),
+        showCheckmark: !isLargeText,
+        selected: isPicked,
+        onSelected: (_) => onPicked(),
+      ),
+    );
+  }
+}
+
 /// "Songs with [Any of these | All of these]" under the moods (design `.sp-join`: padding
 /// 14 24 2). Dimmed while [onChanged] is null.
 class _AnyOrAll extends StatelessWidget {
@@ -459,7 +501,7 @@ class _SearchBox extends StatelessWidget {
               onChanged: onChanged,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText: hint,
+                hint: SearchHint(hint),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,

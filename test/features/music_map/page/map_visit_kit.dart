@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
 import 'package:music_player/data/queries/library_song.dart';
@@ -79,6 +80,8 @@ class VisitedMap {
     SettingsStore? settings,
     MusicMapHost host = const UnwiredMusicMapHost(),
     Route<void>? route,
+    Locale? locale,
+    AnalysisProgress? analysis,
   }) async {
     turn(size);
     await tester.pumpWidget(
@@ -105,6 +108,8 @@ class VisitedMap {
             (ref) => Stream.value((songId: playing, isPlaying: playing != null)),
           ),
           artworkProvider.overrideWith((ref, request) => null),
+          if (analysis != null)
+            analysisProgressProvider.overrideWith((ref) => Stream.value(analysis)),
         ],
         child: RepaintBoundary(
           child: themedApp(
@@ -129,6 +134,7 @@ class VisitedMap {
             textScale: textScale,
             disableAnimations: disableAnimations,
             brightness: brightness,
+            locale: locale,
           ),
         ),
       ),
