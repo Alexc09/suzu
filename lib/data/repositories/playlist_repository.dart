@@ -4,6 +4,7 @@ import '../clock.dart';
 import '../database/app_database.dart';
 import '../logic/entry_order.dart';
 import '../logic/song_sort.dart';
+import '../queries/playlist_names.dart';
 import '../queries/playlist_queries.dart';
 
 export '../queries/playlist_queries.dart'
@@ -39,6 +40,19 @@ class PlaylistRepository {
     if (updated == 0) throw StateError('No playlist with id $playlistId.');
   }
 
+  /// Undo of [rename], which made [oldName] into [newName]. False when another playlist, normal or
+  /// smart, has [oldName] now: this one then keeps its name. One that is deleted or has a third
+  /// name by now stays as it is.
+  Future<bool> undoRename(int playlistId, {required String oldName, required String newName}) =>
+      _db.transaction(() async {
+        final playlist = await _queries.playlistById(playlistId);
+        if (playlist?.name != newName) return true;
+        final otherNames = await _db.playlistNames(exceptPlaylistId: playlistId);
+        if (isPlaylistNameIn(otherNames, oldName)) return false;
+        await rename(playlistId, oldName);
+        return true;
+      });
+
   /// Remembers how the playlist's page is sorted. The playlist's own order stays as it is.
   Future<void> saveSort(int playlistId, SongSortChoice sort) => _queries.saveSort(playlistId, sort);
 
@@ -64,10 +78,7 @@ class PlaylistRepository {
 
   /// Every playlist's name, smart ones too: names are unique across both kinds (Import playlist
   /// picks a name not taken yet).
-  Future<List<String>> allNames() async => [
-    for (final playlist in await _queries.allPlaylists()) playlist.name,
-    for (final playlist in await _db.smartPlaylistQueries.all()) playlist.name,
-  ];
+  Future<List<String>> allNames() => _db.playlistNames();
 
   /// Creates a playlist holding [songIds] in order, in one transaction, and returns its id.
   Future<int> createWithSongs(String name, List<int> songIds) => _db.transaction(() async {

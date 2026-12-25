@@ -8,20 +8,18 @@ import '../database/app_database.dart';
 import '../logic/smart_rule_matching.dart';
 import '../logic/smart_rules.dart';
 import '../logic/song_sort.dart';
+import '../queries/playlist_names.dart';
 import 'song_facts_repository.dart';
 
 export '../logic/smart_rule_matching.dart';
 export '../logic/smart_rules.dart';
+export '../queries/playlist_names.dart' show playlistNameKey;
 
 /// Why a typed playlist name can't be saved.
 enum AnyPlaylistNameProblem { empty, taken }
 
 /// The result of [SmartPlaylistRepository.checkName]: no [problem] means the name can be saved.
 typedef AnyPlaylistNameCheck = ({AnyPlaylistNameProblem? problem, String? clashingName});
-
-/// A playlist name as names are compared: without case and outer spaces (the same rule as the
-/// normal playlists' name sheet).
-String playlistNameKey(String name) => name.trim().toLowerCase();
 
 /// Smart playlists: saving them, and loading what their rules look at.
 class SmartPlaylistRepository {
@@ -97,7 +95,7 @@ class SmartPlaylistRepository {
   });
 
   /// Puts [playlist] back exactly as it was: same id, name, rules, times and sort, so it returns to
-  /// its place. Undo of Delete, and of "Saved" after editing (it replaces the edited one).
+  /// its place. Undo of [delete].
   Future<void> restore(SmartPlaylist playlist) => _db
       .into(_db.smartPlaylists)
       .insert(
@@ -113,15 +111,25 @@ class SmartPlaylistRepository {
         mode: InsertMode.insertOrReplace,
       );
 
+  /// Undo of "Save changes" in the rule builder: name and rules are as in [before] again. False when
+  /// another playlist, normal or smart, has the old name now: nothing changes then. One that was
+  /// deleted since stays deleted.
+  Future<bool> undoEdit(SmartPlaylist before) => _db.transaction(() async {
+    if (await byId(before.id) == null) return true;
+    final otherNames = await takenNames(exceptSmartPlaylistId: before.id);
+    if (isPlaylistNameIn(otherNames, before.name)) return false;
+    await restore(before);
+    return true;
+  });
+
   /// Every playlist name in use, normal and smart playlists alike (user decision 2026-12-06:
   /// names are unique across both kinds). Leave out the playlist being renamed with
   /// [exceptSmartPlaylistId] or [exceptPlaylistId].
-  Future<List<String>> takenNames({int? exceptSmartPlaylistId, int? exceptPlaylistId}) async => [
-    for (final p in await _db.playlistQueries.allPlaylists())
-      if (p.id != exceptPlaylistId) p.name,
-    for (final p in await _db.smartPlaylistQueries.all())
-      if (p.id != exceptSmartPlaylistId) p.name,
-  ];
+  Future<List<String>> takenNames({int? exceptSmartPlaylistId, int? exceptPlaylistId}) =>
+      _db.playlistNames(
+        exceptSmartPlaylistId: exceptSmartPlaylistId,
+        exceptPlaylistId: exceptPlaylistId,
+      );
 
   /// Checks [typed] against every other playlist of either kind, plus [alsoTaken] (pass the
   /// built-in Favourites list's on-screen name). Keeping a playlist's own name, or changing only

@@ -7,6 +7,7 @@ import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/providers.dart';
 import '../../../data/smart_playlist_providers.dart';
 import '../playlist_routes.dart';
+import '../undo_name.dart';
 import 'smart_builder_page.dart';
 
 /// Pushes a smart playlist's song page in the current tab.
@@ -81,7 +82,8 @@ Future<void> openSmartBuilder(
       showAppSnackBar(
         hostContext,
         message: l10n.smartSaved(outcome.name),
-        onUndo: () => repository.restore(before),
+        onUndo: () =>
+            undoUnlessNameTaken(hostContext, before.name, () => repository.undoEdit(before)),
       );
     case SmartBuilderDeleted(:final playlist):
       showSmartDeletedSnackBar(hostContext, repository, playlist);
