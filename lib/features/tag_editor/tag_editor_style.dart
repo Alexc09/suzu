@@ -16,7 +16,7 @@ const double tagFieldEndGap = 52;
 
 TextStyle _style(String family, double size, double lineHeight, FontWeight weight) => TextStyle(
   fontFamily: family,
-  fontFamilyFallback: AppFonts.cjkFallback,
+  fontFamilyFallback: AppFonts.displayFallback,
   fontSize: size,
   height: lineHeight / size,
   fontWeight: weight,

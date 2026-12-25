@@ -173,7 +173,7 @@ class DefaultCover extends StatelessWidget {
                     textScaler: TextScaler.noScaling,
                     style: TextStyle(
                       fontFamily: AppFonts.display,
-                      fontFamilyFallback: AppFonts.cjkFallback,
+                      fontFamilyFallback: AppFonts.displayFallback,
                       fontWeight: FontWeight.w700,
                       fontSize: side * _letterSize,
                       height: 1,

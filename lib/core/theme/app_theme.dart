@@ -120,7 +120,6 @@ ThemeData buildAppThemeFromPalette(AppPalette palette) {
     scaffoldBackgroundColor: palette.surface,
     canvasColor: palette.surface,
     fontFamily: AppFonts.body,
-    fontFamilyFallback: AppFonts.cjkFallback,
     textTheme: textTheme,
     dividerColor: palette.divider,
     splashFactory: NoSplash.splashFactory,

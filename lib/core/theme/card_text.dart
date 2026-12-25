@@ -5,7 +5,7 @@ import 'app_typography.dart';
 TextStyle _display(double size, double lineHeight, FontWeight weight, {double letterSpacing = 0}) =>
     TextStyle(
       fontFamily: AppFonts.display,
-      fontFamilyFallback: AppFonts.cjkFallback,
+      fontFamilyFallback: AppFonts.displayFallback,
       fontSize: size,
       height: lineHeight / size,
       fontWeight: weight,
@@ -20,7 +20,6 @@ abstract final class RecentRowText {
 
 TextStyle _body(double size, double lineHeight, FontWeight weight) => TextStyle(
   fontFamily: AppFonts.body,
-  fontFamilyFallback: AppFonts.cjkFallback,
   fontSize: size,
   height: lineHeight / size,
   fontWeight: weight,
