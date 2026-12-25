@@ -87,7 +87,48 @@ class _SlowBridgePlayer extends FakePlayerService {
   );
 }
 
+/// The next song begins just before a song is moved: the queue was read a moment ago.
+class _NextSongPlayer extends FakePlayerService {
+  _NextSongPlayer({super.periodicTimer});
+
+  int songsThatBegin = 0;
+
+  @override
+  Future<void> moveItem(int from, int to) async {
+    for (; songsThatBegin > 0; songsThatBegin--) {
+      await skipToNext();
+    }
+    return super.moveItem(from, to);
+  }
+}
+
 void main() {
+  test(
+    'Play next while the next song begins: right after the song that plays now, with Undo',
+    () async {
+      for (final begun in [0, 1, 2]) {
+        late _NextSongPlayer player;
+        final h = await PlayerHarness.start(
+          songCount: 9,
+          player: (timers) => player = _NextSongPlayer(periodicTimer: timers),
+        );
+        await h.controller.restored;
+        final list = h.songIds.sublist(0, 9);
+        await h.controller.playSongs(list, listName: 'Road trip');
+        player.songsThatBegin = begun;
+        final undo = await h.controller.playNext(list[7]);
+        final current = player.state.currentIndex;
+        expect(h.queue[current], list[begun], reason: 'still plays');
+        expect(h.queue[current + 1], list[7]);
+        expect(h.session.addedByYouSongIds, {list[7]});
+        await undo();
+        expect(h.queue, list);
+        expect(h.queue[player.state.currentIndex], list[begun]);
+        await h.dispose();
+      }
+    },
+  );
+
   test('edits run one after another, also after one that failed', () async {
     final edits = QueueEdits();
     final log = <String>[];

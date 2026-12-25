@@ -1,19 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/database/app_database.dart' show PlaylistSong;
 import '../../data/providers.dart';
 import '../../data/repositories/playlist_repository.dart';
-
-/// A song taken out of a playlist, kept for "Undo".
-@immutable
-class RemovedEntry {
-  const RemovedEntry({required this.playlistId, required this.songId, required this.position});
-  final int playlistId;
-  final int songId;
-
-  /// Where the song was (0 = first), so Undo puts it back in the same place.
-  final int position;
-}
 
 /// Playlist changes that several screens share (Playlists, a playlist page, Add to playlist),
 /// each with its Undo (spec §6.23).
@@ -26,47 +15,16 @@ class PlaylistEditor {
 
   Future<void> rename(int playlistId, String name) => _playlists.rename(playlistId, name);
 
-  /// Removes the entry at [index] (in the playlist's order).
-  Future<RemovedEntry> removeAt(int playlistId, int index) async {
-    final entries = await _playlists.entries(playlistId);
-    RangeError.checkValidIndex(index, entries, 'index');
-    final entry = entries[index];
-    await _playlists.removeEntry(playlistId, entry.id);
-    return RemovedEntry(playlistId: playlistId, songId: entry.songId, position: index);
-  }
+  /// Removes the entry at [index] (in the playlist's order). [restore] is its Undo.
+  Future<List<PlaylistSong>> removeAt(int playlistId, int index) =>
+      _playlists.takeEntryOut(playlistId, index);
 
-  /// Removes every entry of [songIds] (Remove from playlist on ticked songs). The entries come
-  /// back in [restoreEntries]' order.
-  Future<List<RemovedEntry>> removeSongs(int playlistId, Set<int> songIds) async {
-    final entries = await _playlists.entries(playlistId);
-    final removed = <RemovedEntry>[];
-    // From the end, so the places of the entries still to remove do not move.
-    for (var index = entries.length - 1; index >= 0; index--) {
-      final entry = entries[index];
-      if (!songIds.contains(entry.songId)) continue;
-      await _playlists.removeEntry(playlistId, entry.id);
-      removed.add(RemovedEntry(playlistId: playlistId, songId: entry.songId, position: index));
-    }
-    return removed;
-  }
+  /// Removes every entry of [songIds] (Remove from playlist on ticked songs). [restore] is its Undo.
+  Future<List<PlaylistSong>> removeSongs(int playlistId, Set<int> songIds) =>
+      _playlists.takeSongsOut(playlistId, songIds);
 
-  /// Undo of [removeSongs]: every song goes back to its old place.
-  Future<void> restoreEntries(List<RemovedEntry> removed) async {
-    final firstPlaceFirst = [...removed]..sort((a, b) => a.position.compareTo(b.position));
-    for (final entry in firstPlaceFirst) {
-      await restoreEntry(entry);
-    }
-  }
-
-  /// Undo of a removal: the song goes back to its old place.
-  Future<void> restoreEntry(RemovedEntry removed) async {
-    await _playlists.addSongs(removed.playlistId, [removed.songId]);
-    final count = (await _playlists.entries(removed.playlistId)).length;
-    final target = removed.position.clamp(0, count - 1);
-    if (target != count - 1) {
-      await _playlists.moveEntry(removed.playlistId, count - 1, target);
-    }
-  }
+  /// Undo of a removal: every song goes back to its old place.
+  Future<void> restore(List<PlaylistSong> removed) => _playlists.putEntriesBack(removed);
 }
 
 final playlistEditorProvider = Provider<PlaylistEditor>(

@@ -7,6 +7,16 @@ String playlistNameKey(String name) => name.trim().toLowerCase();
 bool isPlaylistNameIn(Iterable<String> names, String wanted) =>
     names.map(playlistNameKey).contains(playlistNameKey(wanted));
 
+/// [wanted], or with a number behind it when one of [names] is called so: "Road trip 2".
+String freePlaylistName(Iterable<String> names, String wanted) {
+  final taken = names.map(playlistNameKey).toSet();
+  var name = wanted;
+  for (var number = 2; taken.contains(playlistNameKey(name)); number++) {
+    name = '$wanted $number';
+  }
+  return name;
+}
+
 extension PlaylistNames on AppDatabase {
   /// The names of the normal and the smart playlists: a name is unique across both kinds.
   Future<List<String>> playlistNames({int? exceptPlaylistId, int? exceptSmartPlaylistId}) async => [

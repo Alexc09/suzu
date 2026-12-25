@@ -44,11 +44,12 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
     if (playerState.currentSongId == songId) {
       throw const SongIsPlayingException();
     }
-    final target = playerState.hasQueue ? playerState.currentIndex + 1 : 0;
+    var target = playerState.hasQueue ? playerState.currentIndex + 1 : 0;
     final queue = playerState.queueSongIds;
     final existing = queue.indexOf(songId, target);
     if (existing >= 0) {
       await player.moveItem(existing, target);
+      target = await _afterCurrent(songId, target);
     } else {
       final songs = await playableSongs(ref.read(libraryRepositoryProvider), [songId]);
       if (songs.isEmpty) throw StateError('Song $songId is not on the phone.');
@@ -79,6 +80,17 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
       });
     });
   });
+
+  /// [songId] was moved to [place], right after the song that played when the queue was read. When
+  /// the next song has begun meanwhile, it stands before that one: it moves on. Returns its place.
+  Future<int> _afterCurrent(int songId, int place) async {
+    final now = await player.getState();
+    final isPassed = now.currentIndex > place && now.queueSongIds.elementAtOrNull(place) == songId;
+    if (!isPassed) return place;
+    // Taking it out moves the current song one place back, so this is right after it.
+    await player.moveItem(place, now.currentIndex);
+    return now.currentIndex;
+  }
 
   /// Whether the queue still starts with [after], as an edit left it (songs may have been added
   /// at its end), with playback not yet in the part [from] that place on. In a queue that was empty before, the first song added is current.

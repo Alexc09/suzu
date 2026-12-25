@@ -258,7 +258,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     showAppSnackBar(
       hostContext,
       message: l10n.playlistsRemoved(song.title),
-      onUndo: () => editor.restoreEntry(removed),
+      onUndo: () => editor.restore(removed),
     );
   }
 }

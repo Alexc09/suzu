@@ -122,6 +122,69 @@ void main() {
     },
   );
 
+  test('Undo of a delete whose name is taken by now: it comes back with a number', () async {
+    final playlists = container.read(playlistRepositoryProvider);
+    final smart = container.read(smartPlaylistRepositoryProvider);
+    final id = await playlists.create('Road trip');
+    final smartId = await smart.create('Quiet focus', const []);
+    final deleted = await playlists.delete(id);
+    final deletedSmart = await smart.delete(smartId);
+    await playlists.create('road trip');
+    await playlists.create('Road trip 2');
+    await playlists.create('Quiet focus');
+    await playlists.restore(deleted!);
+    await smart.restore(deletedSmart!);
+    expect((await playlists.playlistById(id))!.name, 'Road trip 3');
+    expect((await smart.byId(smartId))!.name, 'Quiet focus 2');
+  });
+
+  test('many songs leave a playlist, and come back, in one step each', () async {
+    final playlists = container.read(playlistRepositoryProvider);
+    final editor = container.read(playlistEditorProvider);
+    final id = await playlists.create('Road trip');
+    // A song twice, and places at both ends.
+    final before = [songIds[0], songIds[1], songIds[2], songIds[0]];
+    await playlists.addSongs(id, before);
+    final seen = <List<int>>[];
+    final sub = playlists
+        .watchEntrySongs(id)
+        .listen((e) => seen.add([for (final s in e) s.songId]));
+    addTearDown(sub.cancel);
+    await _settle();
+    final removed = await editor.removeSongs(id, {songIds[0], songIds[2]});
+    await _settle();
+    // A song added meanwhile stays last.
+    await playlists.addSongs(id, [songIds[1]]);
+    await _settle();
+    await editor.restore(removed);
+    await _settle();
+    expect(seen, [
+      before,
+      [songIds[1]],
+      [songIds[1], songIds[1]],
+      [...before, songIds[1]],
+    ]);
+    expect([for (final e in await playlists.entries(id)) e.position], [0, 1, 2, 3, 4]);
+  });
+
+  test(
+    'Undo of a removal: a song that is gone stays out, and a deleted playlist stays deleted',
+    () async {
+      final playlists = container.read(playlistRepositoryProvider);
+      final editor = container.read(playlistEditorProvider);
+      final id = await playlists.create('Road trip');
+      await playlists.addSongs(id, [songIds[0], songIds[1], songIds[2]]);
+      final removed = await editor.removeSongs(id, {songIds[0], songIds[1]});
+      await (db.delete(db.songs)..where((s) => s.id.equals(songIds[0]))).go();
+      await editor.restore(removed);
+      expect([for (final e in await playlists.entries(id)) e.songId], [songIds[1], songIds[2]]);
+      final again = await editor.removeAt(id, 0);
+      await playlists.delete(id);
+      await editor.restore(again);
+      expect(await playlists.entries(id), isEmpty);
+    },
+  );
+
   test('Undo of a delete leaves out a song that left the library since', () async {
     final playlists = container.read(playlistRepositoryProvider);
     final id = await playlists.create('Road trip');
@@ -156,7 +219,7 @@ void main() {
     final removed = await viewModel.removeAt(1);
     await _settle();
     expect([for (final s in sub.read().songs) s.id], [songIds[1], songIds[2]]);
-    await container.read(playlistEditorProvider).restoreEntry(removed);
+    await container.read(playlistEditorProvider).restore(removed);
     await _settle();
     expect([for (final s in sub.read().songs) s.id], [songIds[1], songIds[0], songIds[2]]);
   });

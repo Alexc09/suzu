@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/queries/library_song.dart';
 
 import '../../data/logic/song_sort.dart';
+import '../../data/database/app_database.dart' show PlaylistSong;
 import '../../data/providers.dart';
 import '../../data/repositories/playlist_repository.dart';
 import 'playlist_editor.dart';
@@ -152,9 +153,9 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
 
   void _onError(Object error) => state = state.copyWith(isLoading: false, loadError: error);
 
-  /// Removes the entry of row [index]. `PlaylistEditor.restoreEntry` puts it back in the same
+  /// Removes the entry of row [index]. `PlaylistEditor.restore` puts it back in the same
   /// place, also after the page has closed.
-  Future<RemovedEntry> removeAt(int index) =>
+  Future<List<PlaylistSong>> removeAt(int index) =>
       _editor.removeAt(playlistId, state.entryPositions[index]);
 }
 

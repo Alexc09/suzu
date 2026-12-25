@@ -95,21 +95,25 @@ class SmartPlaylistRepository {
   });
 
   /// Puts [playlist] back exactly as it was: same id, name, rules, times and sort, so it returns to
-  /// its place. Undo of [delete].
-  Future<void> restore(SmartPlaylist playlist) => _db
-      .into(_db.smartPlaylists)
-      .insert(
-        SmartPlaylistsCompanion.insert(
-          id: Value(playlist.id),
-          name: playlist.name,
-          rulesJson: smartRulesToJsonText(playlist.rules),
-          createdAt: playlist.createdAt,
-          updatedAt: playlist.updatedAt,
-          sortKey: Value(playlist.sort?.key.name),
-          isSortDescending: Value(playlist.sort?.isDescending),
-        ),
-        mode: InsertMode.insertOrReplace,
-      );
+  /// its place. Undo of [delete]. When another playlist has taken its name since, it gets a number
+  /// behind it.
+  Future<void> restore(SmartPlaylist playlist) => _db.transaction(() async {
+    final otherNames = await _db.playlistNames(exceptSmartPlaylistId: playlist.id);
+    await _db
+        .into(_db.smartPlaylists)
+        .insert(
+          SmartPlaylistsCompanion.insert(
+            id: Value(playlist.id),
+            name: freePlaylistName(otherNames, playlist.name),
+            rulesJson: smartRulesToJsonText(playlist.rules),
+            createdAt: playlist.createdAt,
+            updatedAt: playlist.updatedAt,
+            sortKey: Value(playlist.sort?.key.name),
+            isSortDescending: Value(playlist.sort?.isDescending),
+          ),
+          mode: InsertMode.insertOrReplace,
+        );
+  });
 
   /// Undo of "Save changes" in the rule builder: name and rules are as in [before] again. False when
   /// another playlist, normal or smart, has the old name now: nothing changes then. One that was

@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/artist_name.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../data/chords/known_progressions.dart';
 import '../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
 import '../../data/music_map/map_kind.dart';
+import '../../data/providers.dart';
 import '../../features/music_map/map_kind_names.dart';
 import '../../features/player_bar/player_controller.dart';
 import '../../features/search/search_block_words.dart';
@@ -115,6 +117,15 @@ Future<void> wordPlayingListIn(WidgetRef ref, AppLocalizations l10n) async {
   await controller.restored;
   if (!ref.context.mounted) return;
   final session = ref.read(playerControllerProvider);
+  if (session.source == ListSource.artist && !await _isUnknownArtist(ref, session)) return;
+  if (!ref.context.mounted || ref.read(playerControllerProvider) != session) return;
   final name = playingListNameIn(l10n, session, ref.read(allProgressionsProvider));
   if (name != null) controller.renameList(name);
+}
+
+/// Whether [session] plays the songs without an artist. An artist's tag can be the same words in
+/// another language ("Artiste inconnu"): that name stays as it is.
+Future<bool> _isUnknownArtist(WidgetRef ref, PlaybackSession session) async {
+  final songs = await ref.read(libraryRepositoryProvider).songsByIds(session.listSongIds.take(1));
+  return songs.isNotEmpty && isUnknownArtist(songs.first.artist);
 }

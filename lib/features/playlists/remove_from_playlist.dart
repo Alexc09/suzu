@@ -31,6 +31,6 @@ Future<void> removeSongsFromPlaylist(
     context,
     // How many, like "Added 2 songs to …" (review R2-F07).
     message: l10n.playlistsRemovedSongsFrom(songIds.toSet().length, playlistName),
-    onUndo: () => editor.restoreEntries(removed),
+    onUndo: () => editor.restore(removed),
   );
 }

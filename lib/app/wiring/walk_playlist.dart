@@ -46,7 +46,12 @@ Future<void> saveWalkAsNewPlaylist(BuildContext context, Ref ref, MapWalk walk) 
   if (!messenger.mounted) return;
   showAppSnackBarOn(
     messenger,
-    message: addToPlaylistMessage(l10n, changes, AddToPlaylistState(songCount: songIds.length)),
+    // Not the words from before the sheet: the app's language can have changed meanwhile.
+    message: addToPlaylistMessage(
+      AppLocalizations.of(messenger.context),
+      changes,
+      AddToPlaylistState(songCount: songIds.length),
+    ),
     onUndo: () => writer.undo(saved),
   );
 }

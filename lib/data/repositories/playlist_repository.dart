@@ -66,9 +66,12 @@ class PlaylistRepository {
   });
 
   /// Undo of [delete]: everything comes back as it was, with the same id, so whatever pointed to
-  /// the playlist still does. Songs that left the library since stay out.
+  /// the playlist still does. Songs that left the library since stay out. When another playlist has
+  /// taken its name since, it gets a number behind it.
   Future<void> restore(DeletedPlaylist deleted) => _db.transaction(() async {
-    await _queries.restorePlaylist(deleted.playlist);
+    final otherNames = await _db.playlistNames(exceptPlaylistId: deleted.playlist.id);
+    final name = freePlaylistName(otherNames, deleted.playlist.name);
+    await _queries.restorePlaylist(deleted.playlist.copyWith(name: name));
     final known = await _queries.existingSongIds({for (final e in deleted.entries) e.songId});
     await _queries.insertEntries([
       for (final entry in deleted.entries)
@@ -144,27 +147,43 @@ class PlaylistRepository {
     });
   }
 
-  /// Takes [songId] out, however often it is in, and returns its entries as they were (for
-  /// [putSongBack]).
-  Future<List<PlaylistSong>> takeSongOut(int playlistId, int songId) => _db.transaction(() async {
+  /// Takes [songIds] out, however often each is in, and returns their entries as they were, in
+  /// order (for [putEntriesBack]).
+  Future<List<PlaylistSong>> takeSongsOut(int playlistId, Set<int> songIds) =>
+      _takeOut(playlistId, (index, entry) => songIds.contains(entry.songId));
+
+  /// Takes out the entry at [index] of the playlist's order (for [putEntriesBack]).
+  Future<List<PlaylistSong>> takeEntryOut(int playlistId, int index) =>
+      _takeOut(playlistId, (at, entry) => at == index);
+
+  Future<List<PlaylistSong>> _takeOut(
+    int playlistId,
+    bool Function(int index, PlaylistSong entry) isTaken,
+  ) => _db.transaction(() async {
     final taken = [
-      for (final entry in await _queries.entries(playlistId))
-        if (entry.songId == songId) entry,
+      for (final (index, entry) in (await _queries.entries(playlistId)).indexed)
+        if (isTaken(index, entry)) entry.copyWith(position: index),
     ];
-    await removeEntries(playlistId, [for (final entry in taken) entry.id]);
+    if (taken.isNotEmpty) await removeEntries(playlistId, [for (final entry in taken) entry.id]);
     return taken;
   });
 
-  /// Undo of [takeSongOut]: the song goes back to its old places. Nothing happens when the
-  /// playlist or the song is gone.
-  Future<void> putSongBack(List<PlaylistSong> taken) => _db.transaction(() async {
+  /// Undo of [takeSongsOut] and [takeEntryOut]: the songs go back to their old places, all or none.
+  /// A song that is gone stays out; nothing happens when the playlist is gone.
+  Future<void> putEntriesBack(List<PlaylistSong> taken) => _db.transaction(() async {
     if (taken.isEmpty) return;
-    final PlaylistSong(:playlistId, :songId) = taken.first;
+    final playlistId = taken.first.playlistId;
     if (await _queries.playlistById(playlistId) == null) return;
-    if ((await _queries.existingSongIds({songId})).isEmpty) return;
-    final order = [for (final entry in await _queries.entries(playlistId)) entry.id];
-    final newIds = await addSongsReturningEntryIds(playlistId, [for (final _ in taken) songId]);
+    final known = await _queries.existingSongIds({for (final entry in taken) entry.songId});
+    // The places count without the songs that are gone.
+    final back = <PlaylistSong>[];
     for (final (index, entry) in taken.indexed) {
+      if (!known.contains(entry.songId)) continue;
+      back.add(entry.copyWith(position: entry.position - (index - back.length)));
+    }
+    final order = [for (final entry in await _queries.entries(playlistId)) entry.id];
+    final newIds = await addSongsReturningEntryIds(playlistId, [for (final e in back) e.songId]);
+    for (final (index, entry) in back.indexed) {
       order.insert(entry.position.clamp(0, order.length), newIds[index]);
     }
     await _queries.writePositions(order);

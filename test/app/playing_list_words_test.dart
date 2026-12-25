@@ -1,20 +1,25 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/playing_list_words.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
+import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/features/player_bar/playback_session.dart';
 import 'package:music_player/features/search/search_block_words.dart';
 import 'package:music_player/shared/song_lists/progression_words.dart';
 
 import '../data/chords/library_progressions_kit.dart' show realKnownProgressions;
+import '../features/player_bar/player_test_kit.dart';
 
 /// "Playing from" after a change of the app's language.
 void main() {
   final en = lookupAppLocalizations(const Locale('en'));
   final de = lookupAppLocalizations(const Locale('de'));
   final ja = lookupAppLocalizations(const Locale('ja'));
+  final fr = lookupAppLocalizations(const Locale('fr'));
   final List<KnownProgression> progressions = realKnownProgressions;
 
   String? inWords(AppLocalizations l10n, PlaybackSession session) =>
@@ -107,5 +112,40 @@ void main() {
         progressionHeading(l10n, id, progressions).title,
       );
     }
+  });
+
+  testWidgets('an artist whose tag is "Unknown artist" in another language keeps its name', (
+    tester,
+  ) async {
+    final h = (await tester.runAsync(PlayerHarness.start))!;
+    late WidgetRef ref;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: h.container,
+        child: Consumer(
+          builder: (_, r, _) {
+            ref = r;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    for (final (tag, name) in [
+      (fr.unknownArtist, fr.unknownArtist),
+      ('<unknown>', en.unknownArtist),
+    ]) {
+      await tester.runAsync(() async {
+        await h.db.update(h.db.songs).write(SongsCompanion(artist: Value(tag)));
+        await h.controller.playSongs(
+          h.songIds.sublist(0, 2),
+          listName: fr.unknownArtist,
+          source: ListSource.artist,
+        );
+        await wordPlayingListIn(ref, en);
+      });
+      expect(h.session.listName, name, reason: tag);
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(h.dispose);
   });
 }

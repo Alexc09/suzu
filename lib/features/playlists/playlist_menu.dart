@@ -141,7 +141,7 @@ Future<void> _rename(
   if (!hostContext.mounted) return;
   showAppSnackBar(
     hostContext,
-    message: l10n.playlistsRenamed(newName),
+    message: AppLocalizations.of(hostContext).playlistsRenamed(newName),
     onUndo: () => undoUnlessNameTaken(
       hostContext,
       name,

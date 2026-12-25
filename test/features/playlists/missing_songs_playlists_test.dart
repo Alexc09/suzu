@@ -149,7 +149,7 @@ void main() {
       expect(await entrySongIds(playlistId), [ids[0], ids[1], ids[3]]);
       expect([for (final s in sub.read().songs) s.id], [ids[0], ids[3]]);
 
-      await container.read(playlistEditorProvider).restoreEntry(removed);
+      await container.read(playlistEditorProvider).restore(removed);
       await settle();
       expect(await entrySongIds(playlistId), ids);
     });

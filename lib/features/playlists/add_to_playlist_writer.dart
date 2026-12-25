@@ -61,7 +61,7 @@ class AddToPlaylistWriter {
     for (final target in changes.takeOutOf) {
       for (final songId in changes.songIds) {
         if (target != null) {
-          saved._takenEntries.add(await _playlists.takeSongOut(target, songId));
+          saved._takenEntries.add(await _playlists.takeSongsOut(target, {songId}));
         } else if (await _favourites.takeOut(songId) case final addedAt?) {
           saved._takenFavourites[songId] = addedAt;
         }
@@ -100,7 +100,7 @@ class AddToPlaylistWriter {
       await _favourites.removeFavourite(id);
     }
     for (final taken in saved._takenEntries) {
-      await _playlists.putSongBack(taken);
+      await _playlists.putEntriesBack(taken);
     }
     for (final MapEntry(key: songId, value: addedAt) in saved._takenFavourites.entries) {
       await _favourites.putBack(songId, addedAt);
