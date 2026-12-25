@@ -66,9 +66,10 @@ class AacEncoderOnDeviceTest {
         var at = from
         while (at < to) {
             file.seek(at)
-            val size = file.readInt().toLong() and 0xFFFFFFFFL
+            val shortSize = file.readInt().toLong() and 0xFFFFFFFFL
             val name = String(ByteArray(4).also(file::readFully), Charsets.ISO_8859_1)
-            // 0 and 1 stand for "to the end" and a longer size: too large for these files.
+            // Android's writer gives the sound's box its size in the 8 bytes behind the name, and 1 here.
+            val size = if (shortSize == 1L) file.readLong() else shortSize
             check(size >= BOX_HEADER_BYTES) { "$names, then $name with a size of $size" }
             names += if (name == "moov") "moov(${boxesIn(file, at + BOX_HEADER_BYTES, at + size)})" else "$name $size"
             at += size

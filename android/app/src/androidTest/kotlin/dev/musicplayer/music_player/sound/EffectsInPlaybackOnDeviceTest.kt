@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.ContentUris
 import android.content.ContentValues
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
 import androidx.media3.common.MediaItem
@@ -71,11 +72,13 @@ class EffectsInPlaybackOnDeviceTest {
             Thread.sleep(16)
         }
         onMain { engine.setSoundEffects(all) }
-        playsFor(player, 1_000)
+        playsFor(player, 3_000)
         logUnderruns("after switching on and the drag")
         onMain { player.seekTo(SONG_SECONDS * 1_000L - 2_000) }
-        playsFor(player, 4_000)
+        val latest = SystemClock.elapsedRealtime() + NEXT_SONG_WITHIN_MS
+        while (onMain { player.currentMediaItemIndex } == 0 && SystemClock.elapsedRealtime() < latest) Thread.sleep(LOOK_EVERY_MS)
         assertEquals("the next song by itself", 1, onMain { player.currentMediaItemIndex })
+        playsFor(player, 2_000)
         onMain { player.playbackParameters = PlaybackParameters(0.85f, 2f.pow(-3 / 12f)) }
         playsFor(player, 5_000)
         logUnderruns("after next song, seek and speed")
@@ -91,12 +94,25 @@ class EffectsInPlaybackOnDeviceTest {
 
     private fun playsFor(player: Player, milliseconds: Long) {
         Thread.sleep(START_MS)
-        val (indexBefore, positionBefore) = onMain { player.currentMediaItemIndex to player.currentPosition }
-        Thread.sleep(milliseconds)
+        // The way of the position says, when this fails, whether the song stood still or only went slowly.
+        val positions = ArrayList<Pair<Int, Long>>()
+        val end = SystemClock.elapsedRealtime() + milliseconds
+        do {
+            positions += onMain { player.currentMediaItemIndex to player.currentPosition }
+            Thread.sleep(LOOK_EVERY_MS)
+        } while (SystemClock.elapsedRealtime() < end)
         onMain {
+            val way = "$milliseconds ms: " + (positions + (player.currentMediaItemIndex to player.currentPosition)).joinToString { "${it.first}:${it.second}" }
+            Log.i(TAG, way)
             assertNull(player.playerError)
-            assertTrue("plays", player.isPlaying)
-            assertTrue("moves on", player.currentMediaItemIndex != indexBefore || player.currentPosition > positionBefore + milliseconds / 2)
+            // Not isPlaying: the emulator takes the sound in more slowly than the clock runs, so the player's guess of
+            // the position runs ahead. It then "buffers" for a moment, with the song loaded, also with every effect off.
+            assertTrue("plays, $way", player.playWhenReady && player.playbackState in listOf(Player.STATE_READY, Player.STATE_BUFFERING))
+            // From the lowest one: the position goes back by up to a second when the player hears of the real one.
+            val lowest = positions.indices.minWith(compareBy({ positions[it].first }, { positions[it].second }))
+            val (indexBefore, positionBefore) = positions[lowest]
+            val moved = positions.drop(lowest).any { it.first != indexBefore || it.second > positionBefore + milliseconds / SLOWEST_PLAYING }
+            assertTrue("moves on, $way", moved)
         }
     }
 
@@ -141,5 +157,12 @@ class EffectsInPlaybackOnDeviceTest {
         const val TAG = "EffectsTest"
         const val SONG_SECONDS = 30
         const val START_MS = 700L
+        const val LOOK_EVERY_MS = 250L
+
+        /** For the last two seconds of a song, on a slow emulator. */
+        const val NEXT_SONG_WITHIN_MS = 15_000L
+
+        /** The emulator plays only about half as fast as the clock: this asks whether the song goes on, not how fast. */
+        const val SLOWEST_PLAYING = 4
     }
 }
