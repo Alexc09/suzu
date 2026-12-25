@@ -66,14 +66,16 @@ void main() {
     usePhoneWindow(tester);
     final visited = <MapKind>[];
     await tester.pumpWidget(
-      themedApp(
-        SizedBox(
-          height: 500,
-          child: TownView(
-            map: _map(madeUpCounts),
-            label: 'the town',
-            time: null,
-            onVisit: visited.add,
+      ProviderScope(
+        child: themedApp(
+          SizedBox(
+            height: 500,
+            child: TownView(
+              map: _map(madeUpCounts),
+              label: 'the town',
+              time: null,
+              onVisit: visited.add,
+            ),
           ),
         ),
       ),
@@ -120,10 +122,17 @@ void main() {
     final visited = <MapKind>[];
     Future<List<TownSign>> show(List<int> counts) async {
       await tester.pumpWidget(
-        themedApp(
-          SizedBox(
-            height: 500,
-            child: TownView(map: _map(counts), label: 'the town', time: null, onVisit: visited.add),
+        ProviderScope(
+          child: themedApp(
+            SizedBox(
+              height: 500,
+              child: TownView(
+                map: _map(counts),
+                label: 'the town',
+                time: null,
+                onVisit: visited.add,
+              ),
+            ),
           ),
         ),
       );

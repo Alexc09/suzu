@@ -108,8 +108,6 @@ class _MapStageState extends ConsumerState<MapStage>
   bool _isDrawing = false;
   bool _hasTooFewStops = false;
 
-  bool get _hasPlacesToWalk => widget.map.songIdsByKind.length > 1;
-
   bool get _isNoteShown => widget.map.notYetSongIds.isNotEmpty;
 
   @override
@@ -129,7 +127,7 @@ class _MapStageState extends ConsumerState<MapStage>
   void didUpdateWidget(MapStage oldWidget) {
     super.didUpdateWidget(oldWidget);
     _hasShownNote = _hasShownNote || _isNoteShown;
-    _isDrawing = _isDrawing && _hasPlacesToWalk;
+    _isDrawing = _isDrawing && widget.map.hasPlacesToWalk;
     final kind = _kind;
     if (kind == null) return;
     final songCount = widget.map.songIdsOf(kind).length;
@@ -234,6 +232,15 @@ class _MapStageState extends ConsumerState<MapStage>
     if (before == null && now != null && !_isDrawing) _showFoot();
   }
 
+  /// A walk chosen in the list shows in the town, also when the list was opened from inside a
+  /// neighbourhood. One that Undo brings back leaves the user where they are.
+  void _onMadeWalk(MapWalkState? before, MapWalkState now) {
+    final walk = now.walk;
+    if (walk == null || walk == before?.walk || walk == before?.cleared || _isDrawing) return;
+    if (_isOpen) setState(() => _startClosing(jumps: true));
+    _showFoot();
+  }
+
   /// Scrolls to the bar, or the card of a walk: it hangs at the top beside the town, and is at the
   /// end under it.
   void _showFoot() {
@@ -283,7 +290,8 @@ class _MapStageState extends ConsumerState<MapStage>
   Widget build(BuildContext context) {
     ref
       ..listen(mapVisitRequestProvider, (_, listKey) => _goTo(listKey))
-      ..listen<MapWalk?>(shownMapWalkProvider, _onWalk);
+      ..listen<MapWalk?>(shownMapWalkProvider, _onWalk)
+      ..listen(mapWalkProvider, _onMadeWalk);
     final walk = ref.watch(shownMapWalkProvider);
     final walkCard = walk == null ? null : _walkCard(walk);
     final l10n = AppLocalizations.of(context);
@@ -393,9 +401,9 @@ class _MapStageState extends ConsumerState<MapStage>
                             newParts: map.newParts,
                             isInTown: !isOpen,
                             isSideways: isSideways,
-                            bar: MapTownBar(onWalk: _hasPlacesToWalk ? _startDrawing : null),
+                            bar: MapTownBar(onWalk: map.hasPlacesToWalk ? _startDrawing : null),
                           ),
-                          drawBar: _hasPlacesToWalk
+                          drawBar: map.hasPlacesToWalk
                               ? WalkDrawBar(
                                   hasTooFewStops: _hasTooFewStops,
                                   onChooseFromList: widget.onChooseFromList == null

@@ -21,15 +21,19 @@ class MusicMapHomeCard extends StatelessWidget {
   static const double _textGap = 3;
   static const _pictureRadius = BorderRadius.all(Radius.circular(14));
 
-  /// With larger text the words go under the picture: beside it a long word would break.
-  static const double _besidePictureMaxScale = 1.3;
+  // With large text (tonal-map.css `.ch-big .mp-entry`).
+  static const double _underPictureGap = 10;
+  static const double _chevronGap = 8;
+
+  /// From 130% text on the words stand under the picture: beside it a long word would break. A
+  /// little less, because Android keeps 130% as 1.29999995.
+  static const double _underPictureFromScale = 1.299;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final line = hasAnalysedSongs ? l10n.homeMapLine : l10n.homeMapNotYetLine;
-    const picture = ClipRRect(borderRadius: _pictureRadius, child: SmallTownPicture());
     final chevron = Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant);
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -43,7 +47,7 @@ class MusicMapHomeCard extends StatelessWidget {
         Text(line, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),
       ],
     );
-    final isBeside = MediaQuery.textScalerOf(context).scale(1) <= _besidePictureMaxScale;
+    final isUnderPicture = MediaQuery.textScalerOf(context).scale(1) >= _underPictureFromScale;
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.listSide),
       child: Material(
@@ -61,22 +65,34 @@ class MusicMapHomeCard extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: _minHeight),
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.md),
-                  child: isBeside
-                      ? Row(
+                  child: isUnderPicture
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            picture,
+                            const ClipRRect(
+                              borderRadius: _pictureRadius,
+                              child: SmallTownPicture.wide(),
+                            ),
+                            const SizedBox(height: _underPictureGap),
+                            Row(
+                              children: [
+                                Expanded(child: words),
+                                const SizedBox(width: _chevronGap),
+                                chevron,
+                              ],
+                            ),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            const ClipRRect(
+                              borderRadius: _pictureRadius,
+                              child: SmallTownPicture(),
+                            ),
                             const SizedBox(width: _gap),
                             Expanded(child: words),
                             const SizedBox(width: _gap),
                             chevron,
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(children: [picture, const Spacer(), chevron]),
-                            const SizedBox(height: _gap),
-                            words,
                           ],
                         ),
                 ),

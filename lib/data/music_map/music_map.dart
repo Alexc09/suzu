@@ -37,6 +37,9 @@ class MusicMap {
   /// long mixes and those that could not be analysed.
   int get mappableCount => onMapCount + notYetSongIds.length;
 
+  /// A walk needs two neighbourhoods to go between.
+  bool get hasPlacesToWalk => songIdsByKind.length > 1;
+
   List<int> songIdsOf(MapKind kind) => songIdsByKind[kind] ?? const [];
 
   /// Whether a style of the genre [kind] has a neighbourhood of its own.

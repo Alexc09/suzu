@@ -5,6 +5,7 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/map_colors.dart';
+import '../../../core/widgets/option_rows.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../map_kind_look.dart';
 import '../map_kind_names.dart';
@@ -19,20 +20,53 @@ String mapListPlaceName(AppLocalizations l10n, MapListPlace place) => switch (pl
 
 /// The text above the first section (design tonal-map.css `.mp-intro`).
 class MapListIntro extends StatelessWidget {
-  const MapListIntro({super.key});
+  const MapListIntro({super.key, required this.hasKinds});
+
+  /// False while no song is on the map: the list then only says why.
+  final bool hasKinds;
 
   static const _padding = EdgeInsets.fromLTRB(AppSpacing.listSide, 8, AppSpacing.listSide, 12);
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: _padding,
-    child: Text(
-      AppLocalizations.of(context).mapListIntro,
-      style: Theme.of(
-        context,
-      ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: _padding,
+      child: Text(
+        hasKinds ? l10n.mapListIntro : l10n.mapListIntroNoKinds,
+        style: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+/// The way to a walk without drawing, also for a screen reader (design tonal-map.js `listHTML`).
+class MapListWalkRow extends StatelessWidget {
+  const MapListWalkRow({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return OptionList(
+      children: [
+        MergeSemantics(
+          child: Semantics(
+            button: true,
+            child: OptionRow(
+              icon: AppIcons.directionsWalk,
+              title: l10n.mapWalkButton,
+              subtitle: l10n.mapListWalkLine,
+              onTap: onTap,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// The kind's colour, its name, "127 songs · All your Rock songs" and Play (design `.mp-area-h`).

@@ -28,6 +28,7 @@ class MapListView extends ConsumerStatefulWidget {
     super.key,
     required this.map,
     this.openAt,
+    this.onWalk,
     required this.onPlayKind,
     required this.onPlaySong,
     required this.onSongMenu,
@@ -38,6 +39,9 @@ class MapListView extends ConsumerStatefulWidget {
   /// The section the list starts at, with all its songs shown. Read once, when the list appears.
   /// Null, or a section without songs: the list starts at its top.
   final MapListPlace? openAt;
+
+  /// "Walk between neighbourhoods". Null hides the row.
+  final VoidCallback? onWalk;
 
   /// Play on a neighbourhood: all its songs in the map's order.
   final void Function(MapKind kind, List<int> songIds) onPlayKind;
@@ -149,8 +153,10 @@ class _MapListViewState extends ConsumerState<MapListView> {
           slivers: [
             SliverPadding(
               padding: EdgeInsets.only(top: padding.top),
-              sliver: const SliverToBoxAdapter(child: MapListIntro()),
+              sliver: SliverToBoxAdapter(child: MapListIntro(hasKinds: widget.map.onMapCount > 0)),
             ),
+            if (widget.onWalk case final onWalk?)
+              SliverToBoxAdapter(child: MapListWalkRow(onTap: onWalk)),
             for (final section in sections)
               _section(section, songsById, undo: section.place == undoPlace ? undo : null),
             if (widget.map.mixSongIds.length case final count when count > 0)
