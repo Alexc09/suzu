@@ -93,9 +93,9 @@ void main() {
       'old Android',
       const TrimFileInfo(
         fileType: 'mp3',
-        isSupported: false,
+        isSupported: true,
         durationMs: lengthMs,
-        problem: TrimProblem.androidTooOld,
+        canChangeFiles: false,
         androidVersion: '10',
       ),
     ),

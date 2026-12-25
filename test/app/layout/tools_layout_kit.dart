@@ -27,8 +27,7 @@ class ToolsStage {
         overrides: overrides,
         child: ValueListenableBuilder(
           valueListenable: _look,
-          builder: (_, look, page) =>
-              themedApp(page!, locale: Locale(look.$1), textScale: look.$2),
+          builder: (_, look, page) => themedApp(page!, locale: Locale(look.$1), textScale: look.$2),
           child: Builder(
             builder: (context) {
               _context = context;
@@ -79,9 +78,7 @@ class ToolsStage {
         await tester.pump();
         await _lookAt(look, 0);
         for (var step = 1; list.pixels < list.maxScrollExtent - 1; step++) {
-          list.jumpTo(
-            (list.pixels + list.viewportDimension * 0.6).clamp(0, list.maxScrollExtent),
-          );
+          list.jumpTo((list.pixels + list.viewportDimension * 0.6).clamp(0, list.maxScrollExtent));
           await tester.pump();
           await _lookAt(look, step);
         }

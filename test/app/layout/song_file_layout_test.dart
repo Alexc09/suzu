@@ -76,12 +76,7 @@ void main() {
         null: ['$taken.flac'],
       },
     );
-    final stage = await openSheet(
-      tester,
-      files,
-      isEqualizerOn: false,
-      isInLibrary: (_) => false,
-    );
+    final stage = await openSheet(tester, files, isEqualizerOn: false, isInLibrary: (_) => false);
     await stage.type(find.byType(TextField), taken);
     await stage.check('Song file name taken');
     for (final (name, page) in [
