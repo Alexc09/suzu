@@ -90,7 +90,7 @@ class Id3NestingTest {
 
     @Test
     fun `nor behind more tag names than are looked at`() {
-        assertUnsafe("many", join(List(100_000) { "ID3".toByteArray() }) + tag(4, nested(4)) + sound)
+        assertUnsafe("many", join(List(200_000) { "ID3".toByteArray() }) + tag(4, nested(4)) + sound)
     }
 
     @Test
