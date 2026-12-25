@@ -42,25 +42,25 @@ object SongFileType {
             }
         }
         return when {
-            head.hasAscii(0, "fLaC") -> "flac"
-            head.isMpegSync() -> "mp3"
+            head.hasAscii(0, "fLaC") -> SongFormat.FLAC.usualExtension
+            head.isMpegSync() -> SongFormat.MP3.usualExtension
             else -> named
         }
     }
 
     private fun byHead(named: String, head: ByteArray): String {
         val real = when {
-            head.hasAscii(4, "ftyp") -> MP4
-            head.hasAscii(0, "fLaC") -> "flac"
-            head.hasAscii(0, "OggS") -> OGG
-            head.hasAscii(0, "RIFF") && head.hasAscii(8, "WAVE") -> "wav"
-            head.isMpegSync() -> "mp3"
+            head.hasAscii(4, "ftyp") -> SongFormat.M4A
+            head.hasAscii(0, "fLaC") -> SongFormat.FLAC
+            head.hasAscii(0, "OggS") -> SongFormat.OGG
+            head.hasAscii(0, "RIFF") && head.hasAscii(8, "WAVE") -> SongFormat.WAV
+            head.isMpegSync() -> SongFormat.MP3
             else -> return named
         }
         return when {
-            real == MP4 && (named in MP4_NAMES || named in OTHER_MP4_NAMES) -> named
-            real == OGG && named in OGG_NAMES -> named
-            else -> real
+            named in real.extensions -> named
+            real == SongFormat.M4A && named in OTHER_MP4_NAMES -> named
+            else -> real.usualExtension
         }
     }
 
@@ -99,10 +99,6 @@ object SongFileType {
     private fun ByteArray.isMpegSync(): Boolean =
         size >= 2 && this[0] == 0xFF.toByte() && (this[1].toInt() and 0xE0) == 0xE0 && (this[1].toInt() and 0x06) != 0
 
-    private const val MP4 = "m4a"
-    private const val OGG = "ogg"
-    private val MP4_NAMES = setOf("m4a", "mp4")
-
     /**
      * MP4 files whose name says they are more than a song: audiobooks (a cut would drop their
      * chapter list), protected and ringtone files, phone recordings, video. They keep their name,
@@ -110,5 +106,4 @@ object SongFileType {
      * `.mp3`) is a wrong name.
      */
     private val OTHER_MP4_NAMES = setOf("m4b", "m4p", "m4r", "m4v", "3gp", "3g2", "3ga", "mov", "qt", "f4a", "f4b", "f4v")
-    private val OGG_NAMES = setOf("ogg", "oga", "opus")
 }

@@ -553,6 +553,15 @@ void main() {
     expect(find.textContaining('isn’t available'), findsNothing);
   });
 
+  testWidgets('an MP4 that can not be cut: only this file can’t, as other MP4s can', (
+    tester,
+  ) async {
+    files.files[1] = const TrimFileInfo(fileType: 'mp4', isSupported: false, durationMs: 200000);
+    await openPage(tester);
+    expect(find.text('This MP4 file can’t be trimmed.'), findsOneWidget);
+    expect(find.textContaining('isn’t available'), findsNothing);
+  });
+
   testWidgets('Android 10 says that trimming needs Android 11', (tester) async {
     files.files[1] = const TrimFileInfo(
       fileType: 'mp3',
