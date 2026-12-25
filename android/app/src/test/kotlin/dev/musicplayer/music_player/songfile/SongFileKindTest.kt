@@ -15,9 +15,9 @@ class SongFileKindTest {
         assertEquals(SongFileKind.MP3, kindOf("mp3"))
         assertEquals(SongFileKind.FLAC, kindOf("flac"))
         assertEquals(SongFileKind.WAV, kindOf("wav", channels = 1))
-        assertEquals(listOf("mp3", "flac", "wav", "m4a"), SongFileKind.entries.map { it.ending })
-        assertEquals(listOf(320, null, null, 256), SongFileKind.entries.map { it.kbpsFor(2) })
-        assertEquals(listOf(320, null, null, 128), SongFileKind.entries.map { it.kbpsFor(1) })
+        assertEquals(listOf("mp3", "flac", "wav", "m4a", "opus"), SongFileKind.entries.map { it.ending })
+        assertEquals(listOf(320, null, null, 256, 192), SongFileKind.entries.map { it.kbpsFor(2) })
+        assertEquals(listOf(320, null, null, 128, 96), SongFileKind.entries.map { it.kbpsFor(1) })
     }
 
     @Test
@@ -51,8 +51,37 @@ class SongFileKindTest {
     }
 
     @Test
+    fun `ogg vorbis and opus become opus, from Android 10`() {
+        for (sound in listOf(VORBIS, OPUS)) {
+            assertEquals(sound, SongFileKind.OPUS, kindOf("ogg", trackMimeType = sound, sdkInt = 29))
+            assertNull(sound, kindOf("ogg", trackMimeType = sound, sdkInt = 28))
+        }
+        for (other in listOf("", "audio/flac", AAC)) assertNull(other, kindOf("ogg", trackMimeType = other))
+    }
+
+    @Test
+    fun `an opus file needs an encoder, also for the two channels that 8D makes`() {
+        val asked = ArrayList<Pair<Int, Int>>()
+        codecs.encodesOpus = { channels, bitsPerSecond ->
+            asked += channels to bitsPerSecond
+            channels == 1
+        }
+        assertNull(kindOf("ogg", channels = 1, trackMimeType = VORBIS))
+        assertEquals(listOf(1 to 96_000, 2 to 192_000), asked)
+        asked.clear()
+        assertNull(kindOf("ogg", trackMimeType = OPUS))
+        assertEquals(listOf(2 to 192_000), asked)
+    }
+
+    @Test
+    fun `an opus file always has 48 kHz`() {
+        for (rate in listOf(8_000, 22_050, 32_000, 44_100, 48_000, 96_000)) assertEquals(48_000, SongFileKind.OPUS.sampleRateFor(rate))
+    }
+
+    @Test
     fun `other songs are not supported`() {
-        for (type in listOf("ogg", "")) assertNull(type, kindOf(type))
+        assertNull(kindOf(""))
+        for (channels in listOf(0, 3, 6)) assertNull("$channels", kindOf("ogg", channels = channels, trackMimeType = OPUS))
         for (kind in SongFileKind.entries) {
             assertNull(kindOf(kind.ending, channels = 3, trackMimeType = AAC))
             assertNull(kindOf(kind.ending, channels = 0, trackMimeType = AAC))
@@ -83,6 +112,8 @@ class SongFileKindTest {
 
     private companion object {
         const val AAC = "audio/mp4a-latm"
+        const val VORBIS = "audio/vorbis"
+        const val OPUS = "audio/opus"
         const val ALAC = "audio/alac"
     }
 }

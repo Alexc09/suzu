@@ -61,7 +61,7 @@ class SongFileMakerFailureTest {
         val cases = listOf<Triple<String, SongFileProblem, MakerKit.() -> Unit>>(
             Triple("the song can't be looked at", SONG_UNREADABLE) { song.onStamp = { throw ErrnoException("fstat", OsConstants.EIO) } },
             Triple("the header can't be read", SONG_UNREADABLE) { song.onHeader = { throw IllegalArgumentException() } },
-            Triple("a kind without an encoder", NOT_SUPPORTED) { song.type = "ogg" },
+            Triple("a kind without an encoder", NOT_SUPPORTED) { song.type = "" },
             Triple("a phone without an encoder for the kind", NOT_SUPPORTED) {
                 song.type = "m4a"
                 song.trackMimeType = "audio/mp4a-latm"

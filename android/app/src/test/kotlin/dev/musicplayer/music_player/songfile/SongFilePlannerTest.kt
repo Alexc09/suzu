@@ -117,6 +117,17 @@ class SongFilePlannerTest {
     }
 
     @Test
+    fun `an ogg song is planned as an opus of 192 kbps, 96 with one channel, and is never too long`() {
+        header = SongHeader("ogg", "audio/vorbis", 44_100, 2, lengthUs = 200_000_000)
+        assertEquals(Triple(SongFileKind.OPUS, 192, 4_800_000L), plan().run { Triple(kind, kbps, bytes) })
+        header = header.copy(channels = 1)
+        assertEquals(96 to 2_400_000L, plan().run { kbps to bytes })
+        assertEquals(192, plan(plain.copy(targets = EffectTargets(eightD = 1f))).kbps)
+        header = header.copy(lengthUs = 10L * 3_600_000_000)
+        assertNull(plan().problem)
+    }
+
+    @Test
     fun `an alac is planned as a flac`() {
         header = header.copy(type = "m4a", trackMimeType = "audio/alac")
         songBytes = 20_000_000
@@ -150,7 +161,7 @@ class SongFilePlannerTest {
             assertEquals(SongFilePlan(problem = SongFileProblem.SONG_UNREADABLE), plan())
         }
         open = { song }
-        header = header.copy(type = "ogg")
+        header = header.copy(type = "")
         assertEquals(SongFilePlan(problem = SongFileProblem.NOT_SUPPORTED), plan())
     }
 }

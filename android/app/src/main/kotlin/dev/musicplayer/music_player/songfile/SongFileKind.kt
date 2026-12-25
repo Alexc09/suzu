@@ -13,20 +13,24 @@ enum class SongFileKind(
     FLAC("flac"),
     WAV("wav"),
     M4A("m4a"),
+    OPUS("opus"),
     ;
 
     /** Null for a kind that loses nothing: its size depends on the sound. */
     fun kbpsFor(channels: Int): Int? = when (this) {
         MP3 -> MP3_KBPS
         M4A -> if (channels == 1) M4A_MONO_KBPS else M4A_STEREO_KBPS
+        OPUS -> if (channels == 1) OPUS_MONO_KBPS else OPUS_STEREO_KBPS
         FLAC, WAV -> null
     }
 
     /**
      * The rate the new file gets. An MP3 has 320 kbps at 32, 44.1 and 48 kHz only, and AAC has no room for its kbps at
      * lower rates. So a song with another rate gets 44.1 kHz if that is a whole multiple of its own, else 48 kHz.
+     * Opus knows only 48 kHz.
      */
     fun sampleRateFor(songRateHz: Int): Int = when {
+        this == OPUS -> OpusEncoder.RATE_HZ
         this == FLAC || this == WAV || songRateHz in LOSSY_RATES_HZ -> songRateHz
         CD_RATE_HZ % songRateHz == 0 -> CD_RATE_HZ
         else -> VIDEO_RATE_HZ
@@ -38,6 +42,7 @@ enum class SongFileKind(
         FLAC -> FlacEncoder(file, sampleRateHz, channels, BITS)
         WAV -> WavEncoder(file, sampleRateHz, channels, BITS)
         M4A -> AacEncoder.open(file, sampleRateHz, channels, bitsPerSecondFor(channels))
+        OPUS -> OpusEncoder.open(file, channels, bitsPerSecondFor(channels))
     }
 
     private fun bitsPerSecondFor(channels: Int) = checkNotNull(kbpsFor(channels)) { "A $name has no fixed kbps" } * BITS_PER_KILOBIT
@@ -49,6 +54,8 @@ enum class SongFileKind(
         private const val MP3_KBPS = 320
         private const val M4A_STEREO_KBPS = 256
         private const val M4A_MONO_KBPS = 128
+        private const val OPUS_STEREO_KBPS = 192
+        private const val OPUS_MONO_KBPS = 96
         private const val BITS_PER_KILOBIT = 1_000
         private const val CD_RATE_HZ = 44_100
         private const val VIDEO_RATE_HZ = 48_000
@@ -72,15 +79,25 @@ enum class SongFileKind(
                     ALAC_MIME_TYPE -> flac?.takeIf { codecs.canDecode(ALAC_MIME_TYPE) }
                     else -> null
                 }
-                // Opus and Vorbis ("ogg") get their kind here, once there is an encoder for them.
+                // Android has no Vorbis encoder, so an Ogg Vorbis song becomes an Opus file too.
+                "ogg" -> when (song.trackMimeType) {
+                    MediaFormat.MIMETYPE_AUDIO_OPUS, MediaFormat.MIMETYPE_AUDIO_VORBIS ->
+                        OPUS.takeIf { sdkInt >= Build.VERSION_CODES.Q && canEncodeOpus(song, codecs) }
+                    else -> null
+                }
                 else -> null
             }
         }
 
-        /** Also with two channels for a song of one, as 8D makes two of it. */
+        /** Also two channels for a song of one, as 8D makes two of it. */
+        private fun channelsOfNewFile(song: SongHeader) = song.channels..MOST_CHANNELS
+
         private fun canEncodeAac(song: SongHeader, codecs: PhoneCodecs): Boolean =
-            (song.channels..MOST_CHANNELS).all { channels ->
+            channelsOfNewFile(song).all { channels ->
                 codecs.canEncodeAac(M4A.sampleRateFor(song.sampleRateHz), channels, M4A.bitsPerSecondFor(channels))
             }
+
+        private fun canEncodeOpus(song: SongHeader, codecs: PhoneCodecs): Boolean =
+            channelsOfNewFile(song).all { channels -> codecs.canEncodeOpus(channels, OPUS.bitsPerSecondFor(channels)) }
     }
 }
