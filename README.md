@@ -126,7 +126,8 @@ The "EQ & FX" sheet has eleven effects: Reverb (Small room, Stage or Hall), Dela
 The same sheet sets speed and pitch. Save what you have set as your own sound, then change it, rename it or delete it whenever you like.
 
 Want your slowed version outside Suzu too? "Save as a song file" makes a new file with your effects, speed and pitch in it,
-and your equalizer if you like. It works for MP3, FLAC and WAV songs, and the original song stays as it is.
+and your equalizer if you like. It works for
+MP3, M4A, FLAC, WAV, Ogg and Opus songs (Ogg and Opus from Android 10 on), and the original song stays as it is.
 
 <img src="docs/images/effects.webp" alt="EQ & FX sheet with effect tiles and a ready-made sound picked, and one effect's settings with their sliders.">
 
