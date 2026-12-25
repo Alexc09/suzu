@@ -3,17 +3,16 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../widgets/double_tap_guard.dart';
 import '../widgets/song_cover.dart';
+import '../widgets/words_and_button.dart';
 import 'undo_countdown.dart';
 import 'undo_countdown_look.dart';
 
 /// The floating Undo cards after "Delete from phone" (design tonal-select.js `showUndo`,
 /// tonal-select.css `.ut-1`, `.ut-2`). The user's pick: one song whose row is not on screen gets
-/// the [DeleteUndoSlimCard]; several songs get the [DeleteUndoTimerCard]. Both stay
-/// [AppMotion.deleteUndoCard], show the time left with [UndoCountdownLook], wait while touched
+/// the [DeleteUndoSlimCard]; several songs get the [DeleteUndoTimerCard]. Both show the time left with [UndoCountdownLook], wait while touched
 /// or focused ([UndoCountdown]) and then call [onTimeout]. The app shows them on
 /// glass with `showFloatingMessage`, where a sideways swipe closes them.
 
@@ -51,11 +50,9 @@ class DeleteUndoSlimCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final what = _what(l10n, title, count);
     return UndoCountdown(
-      duration: AppMotion.deleteUndoCard,
       onTimeout: onTimeout,
       builder: (context, elapsed) => UndoCountdownLook(
         elapsed: elapsed,
-        duration: AppMotion.deleteUndoCard,
         child: Padding(
           padding: _padding,
           child: Row(
@@ -121,11 +118,9 @@ class DeleteUndoTimerCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final what = _what(l10n, title, count);
     return UndoCountdown(
-      duration: AppMotion.deleteUndoCard,
       onTimeout: onTimeout,
       builder: (context, elapsed) => UndoCountdownLook(
         elapsed: elapsed,
-        duration: AppMotion.deleteUndoCard,
         child: Padding(
           padding: _padding,
           child: Row(
@@ -246,7 +241,15 @@ class UndoPill extends StatelessWidget {
   final VoidCallback onPressed;
 
   static const double _height = 44;
-  static const double sidePadding = 20;
+  static const double _sidePadding = 20;
+
+  static double widthIn(BuildContext context) =>
+      textWidthIn(
+        context,
+        AppLocalizations.of(context).undo,
+        Theme.of(context).textTheme.labelLarge!,
+      ) +
+      2 * _sidePadding;
 
   @override
   Widget build(BuildContext context) {
@@ -261,7 +264,7 @@ class UndoPill extends StatelessWidget {
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
         minimumSize: const Size(0, _height),
-        padding: const EdgeInsets.symmetric(horizontal: sidePadding),
+        padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
         shape: const StadiumBorder(),
         textStyle: Theme.of(context).textTheme.labelLarge,
         // The design's pill is 44 high (it sits in a slim card); no invisible 48 dp margin.

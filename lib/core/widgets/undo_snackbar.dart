@@ -11,6 +11,7 @@ import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import 'double_tap_guard.dart';
 import 'floating_message.dart';
+import 'words_and_button.dart';
 
 /// A button of a message that is not Undo: "Open", "Play", "Try again".
 typedef MessageAction = ({String label, VoidCallback onPressed});
@@ -81,11 +82,9 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _showUndoMessage(
     messenger,
     kind: FloatingMessageKind.undoCard,
     content: UndoCountdown(
-      duration: AppMotion.deleteUndoCard,
       onTimeout: () => close(SnackBarClosedReason.timeout),
       builder: (_, elapsed) => UndoCountdownLook(
         elapsed: elapsed,
-        duration: AppMotion.deleteUndoCard,
         child: _MessageContent(
           message: message,
           button: _UndoButton(
@@ -119,18 +118,6 @@ abstract class _MessageButton extends StatelessWidget {
   double widthIn(BuildContext context);
 }
 
-double _textWidth(BuildContext context, String text, TextStyle style) {
-  final painter = TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    maxLines: 1,
-  )..layout();
-  final width = painter.width;
-  painter.dispose();
-  return width;
-}
-
 class _UndoButton extends _MessageButton {
   const _UndoButton({required this.onPressed});
 
@@ -141,13 +128,7 @@ class _UndoButton extends _MessageButton {
   EdgeInsetsDirectional get messagePadding => const EdgeInsetsDirectional.fromSTEB(20, 6, 6, 6);
 
   @override
-  double widthIn(BuildContext context) =>
-      _textWidth(
-        context,
-        AppLocalizations.of(context).undo,
-        Theme.of(context).textTheme.labelLarge!,
-      ) +
-      2 * UndoPill.sidePadding;
+  double widthIn(BuildContext context) => UndoPill.widthIn(context);
 
   @override
   Widget build(BuildContext context) => UndoPill(onPressed: onPressed);
@@ -175,7 +156,7 @@ class _ActionButton extends _MessageButton {
 
   @override
   double widthIn(BuildContext context) =>
-      _textWidth(context, action.label, _style(context)) + 2 * _sidePadding;
+      textWidthIn(context, action.label, _style(context)) + 2 * _sidePadding;
 
   @override
   Widget build(BuildContext context) {
@@ -209,10 +190,6 @@ class _MessageContent extends StatelessWidget {
 
   static const double start = 16;
   static const double _minHeight = 48;
-  static const double _gap = 8;
-
-  /// A button wider than this share of the message goes on a line of its own (large text).
-  static const double _widestButtonShare = 0.4;
 
   @override
   Widget build(BuildContext context) {
@@ -235,30 +212,7 @@ class _MessageContent extends StatelessWidget {
     }
     return Padding(
       padding: button.messagePadding,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isButtonWide = button.widthIn(context) > constraints.maxWidth * _widestButtonShare;
-          if (!isButtonWide) {
-            return Row(
-              children: [
-                Expanded(child: text),
-                const SizedBox(width: _gap),
-                button,
-              ],
-            );
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.only(top: AppSpacing.sm, end: _gap),
-                child: text,
-              ),
-              Align(alignment: AlignmentDirectional.centerEnd, child: button),
-            ],
-          );
-        },
-      ),
+      child: WordsAndButton(words: text, button: button, buttonWidth: button.widthIn(context)),
     );
   }
 }

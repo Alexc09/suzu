@@ -20,6 +20,7 @@ import 'package:music_player/app/shell/main_tab.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
 import 'package:music_player/core/widgets/double_tap_guard.dart';
+import 'package:music_player/core/delete/undo_countdown.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -44,6 +45,7 @@ import 'package:music_player/platform/fake_library_chords_service.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_system_service.dart';
+import 'package:music_player/platform/fake_time_to_act_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -97,6 +99,8 @@ class _App {
 
   final FakeContrastService contrast = FakeContrastService();
 
+  final FakeTimeToActService timeToAct = FakeTimeToActService();
+
   Future<void> pump(WidgetTester tester) async {
     usePhoneWindow(tester);
     addTearDown(() async {
@@ -115,6 +119,7 @@ class _App {
           playerServiceProvider.overrideWithValue(player),
           systemServiceProvider.overrideWithValue(FakeSystemService()),
           contrastServiceProvider.overrideWithValue(contrast),
+          timeToActServiceProvider.overrideWithValue(timeToAct),
           carServiceProvider.overrideWithValue(car),
           chordServiceProvider.overrideWithValue(chords),
           songTrashServiceProvider.overrideWithValue(FakeSongTrashService()),
@@ -170,6 +175,28 @@ void main() {
     app.contrast.turn(isOn: true);
     await app.settle(tester);
     expect(isSolid(), isTrue);
+  });
+
+  testWidgets('"Time to take action" makes every Undo stay longer, read again when the app comes '
+      'back to the front', (tester) async {
+    final app = _App(isOnboardingFinished: true);
+    await app.pump(tester);
+    Duration stay() => UndoStay.of(tester.element(_shell));
+    expect(stay(), const Duration(seconds: 5));
+
+    app.timeToAct.longerTime = const Duration(seconds: 30);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await app.settle(tester);
+    expect(stay(), const Duration(seconds: 30));
   });
 
   testWidgets('the whole app can ignore the second tap of a double tap', (tester) async {

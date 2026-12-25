@@ -6,14 +6,17 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
-import '../widgets/double_tap_guard.dart';
+import '../widgets/words_and_button.dart';
+import 'delete_undo_card.dart';
+import 'runs_while_in_sight.dart';
 import 'undo_countdown.dart';
+import 'undo_countdown_look.dart';
 
 /// The Undo of a single deleted song, shown as a strip where its row was (design style 4
 /// "In list"). The list the row was in draws it (see [inListUndoIndex] and [InListUndoStrip]).
 @immutable
 class InListUndo {
-  const InListUndo({
+  InListUndo({
     required this.listKey,
     required this.songIdsBefore,
     required this.songId,
@@ -28,6 +31,9 @@ class InListUndo {
   final int songId;
   final String title;
   final VoidCallback onUndo;
+
+  /// Kept here, as the list drops the strip when it scrolls away: the fill goes on from there.
+  final UndoTime time = UndoTime();
 }
 
 class InListUndoNotifier extends Notifier<InListUndo?> {
@@ -112,8 +118,9 @@ class SongListWithStrip {
   }
 }
 
-/// The strip: "Deleted “Title”" · Undo, 10 s, waits while touched or focused. It grows from
-/// the row's height (unless animations are off in Android's settings).
+/// The strip: "Deleted “Title”" · Undo. It looks and behaves as the Undo cards do: it fills up in
+/// 5 s and waits while touched or focused. Its time also waits while it is scrolled out of sight.
+/// It grows from the row's height (unless animations are off in Android's settings).
 class InListUndoStrip extends ConsumerWidget {
   const InListUndoStrip({super.key, required this.undo});
 
@@ -122,65 +129,80 @@ class InListUndoStrip extends ConsumerWidget {
   static const double _height = 52;
   static const double _radius = 14;
   static const double _iconSize = 20;
+  static const EdgeInsets _margin = EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 2);
+
+  /// The pill is as far from the strip's end as from its top and bottom.
+  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(14, 2, 2, 2);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    final isReduced = AppMotion.isReduced(context);
-    final strip = UndoCountdown(
-      duration: AppMotion.deleteUndoInList,
-      onTimeout: () => ref.read(inListUndoProvider.notifier).hide(only: undo),
-      builder: (context, _) => Container(
-        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 2),
-        padding: const EdgeInsetsDirectional.only(start: 14, end: AppSpacing.xs),
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(_radius),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Row(
-          children: [
-            Icon(AppIcons.delete, size: _iconSize, color: colors.onSurfaceVariant),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Text.rich(
-                _stripSpan(l10n.deleteUndoStrip(undo.title), undo.title, colors),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                DoubleTapGuard.ignoreSecondTap(context);
-                ref.read(inListUndoProvider.notifier).hide(only: undo);
-                undo.onUndo();
-              },
-              child: Text(l10n.undo, semanticsLabel: l10n.deleteUndoButtonLabel(undo.title)),
-            ),
-          ],
-        ),
-      ),
-    );
+    // Back in sight, it has its own height already.
+    final growsIn = !AppMotion.isReduced(context) && undo.time.used == 0;
     return TweenAnimationBuilder<double>(
       key: ObjectKey(undo),
-      tween: Tween(begin: isReduced ? _height : AppSizes.songRowMinHeight, end: _height),
-      duration: isReduced ? Duration.zero : AppMotion.standard.settleDuration,
+      tween: Tween(begin: growsIn ? AppSizes.songRowMinHeight : _height, end: _height),
+      duration: growsIn ? AppMotion.standard.settleDuration : Duration.zero,
       curve: AppMotion.standard.curve,
       builder: (context, height, child) => ConstrainedBox(
         constraints: BoxConstraints(minHeight: height),
         child: child,
       ),
-      child: strip,
+      child: RunsWhileInSight(
+        child: UndoTimeScope(
+          time: undo.time,
+          child: UndoCountdown(
+            onTimeout: () => ref.read(inListUndoProvider.notifier).hide(only: undo),
+            builder: (context, elapsed) => Container(
+              margin: _margin,
+              decoration: BoxDecoration(
+                color: context.colors.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(_radius),
+              ),
+              child: UndoCountdownLook(
+                elapsed: elapsed,
+                cardRadius: _radius,
+                child: Padding(padding: _padding, child: _content(context, ref)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1;
+    return WordsAndButton(
+      words: Row(
+        children: [
+          Icon(AppIcons.delete, size: _iconSize, color: colors.onSurfaceVariant),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text.rich(
+              _stripSpan(l10n.deleteUndoStrip(undo.title), undo.title),
+              maxLines: isLargeText ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface),
+            ),
+          ),
+        ],
+      ),
+      buttonWidth: UndoPill.widthIn(context),
+      button: UndoPill(
+        label: l10n.deleteUndoButtonLabel(undo.title),
+        onPressed: () {
+          ref.read(inListUndoProvider.notifier).hide(only: undo);
+          undo.onUndo();
+        },
+      ),
     );
   }
 }
 
-/// "Deleted “Title”" with the title in the normal text colour at weight 500 (design `.ut-strip b`).
-TextSpan _stripSpan(String full, String title, ColorScheme colors) {
+/// "Deleted “Title”" with the title at weight 500 (design `.ut-strip b`).
+TextSpan _stripSpan(String full, String title) {
   final start = full.indexOf(title);
   if (start < 0) return TextSpan(text: full);
   return TextSpan(
@@ -188,7 +210,7 @@ TextSpan _stripSpan(String full, String title, ColorScheme colors) {
       TextSpan(text: full.substring(0, start)),
       TextSpan(
         text: title,
-        style: TextStyle(fontWeight: FontWeight.w500, color: colors.onSurface),
+        style: const TextStyle(fontWeight: FontWeight.w500),
       ),
       TextSpan(text: full.substring(start + title.length)),
     ],

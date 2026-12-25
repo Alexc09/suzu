@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/delete/undo_countdown.dart';
 import '../core/glass/glass.dart';
 import '../core/l10n/app_localizations.dart';
 import '../core/settings/ai_enabled.dart';
@@ -16,6 +17,7 @@ import 'theme_settings.dart';
 import 'wiring/app_navigation.dart';
 import 'wiring/now_playing_front.dart';
 import 'wiring/shuffle_wiring.dart';
+import 'wiring/undo_stay_wiring.dart';
 
 /// Kept while the app rebuilds, as a navigator's observers are compared one by one.
 final rootDoubleTapObserverProvider = Provider<DoubleTapRouteObserver>(
@@ -55,7 +57,10 @@ class MusicPlayerApp extends ConsumerWidget {
       locale: pickedAppLanguage(appLanguage),
       builder: (context, child) => AppStatusBarStyle(
         child: DoubleTapGuard(
-          child: GlassHost(isTransparencyReduced: isHighContrastText, child: child!),
+          child: UndoStay(
+            duration: ref.watch(undoStayProvider),
+            child: GlassHost(isTransparencyReduced: isHighContrastText, child: child!),
+          ),
         ),
       ),
       home: const AppGate(),

@@ -5,22 +5,20 @@ import 'package:flutter/material.dart';
 import '../glass/glass_values.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import 'undo_countdown.dart';
 
 /// How every message with Undo shows the time left: the one place for it. The user picked
 /// "Fills up" (design §2 "Undo card after a delete", 2026-12-10): a light wash of the theme
 /// colour fills the card from left to right over the time, behind its words, covers and Undo.
 /// When it is full, the card goes. Drawing only: nothing here is announced.
 class UndoCountdownLook extends StatelessWidget {
-  const UndoCountdownLook({
-    super.key,
-    required this.elapsed,
-    required this.duration,
-    required this.child,
-  });
+  const UndoCountdownLook({super.key, required this.elapsed, this.cardRadius, required this.child});
 
   /// 0 → 1 as the time runs out ([UndoCountdown]).
   final Animation<double> elapsed;
-  final Duration duration;
+
+  /// The corners of what it fills; null for the floating card's.
+  final double? cardRadius;
 
   /// The card's content.
   final Widget child;
@@ -29,10 +27,10 @@ class UndoCountdownLook extends StatelessWidget {
   Widget build(BuildContext context) => CustomPaint(
     painter: UndoFillPainter(
       elapsed: elapsed,
-      seconds: duration.inSeconds,
+      seconds: UndoStay.of(context).inSeconds,
       isStepped: AppMotion.isReduced(context),
       color: context.colors.primary.withValues(alpha: UndoFillPainter.opacity),
-      cardRadius: GlassKind.undoCard.radius,
+      cardRadius: cardRadius ?? GlassKind.undoCard.radius,
     ),
     child: child,
   );

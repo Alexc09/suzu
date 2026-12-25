@@ -1816,6 +1816,17 @@ abstract class ContrastEvents {
 }
 
 // ---------------------------------------------------------------------------
+// Android's "Time to take action" (Settings › Accessibility), for people who need messages with a
+// button to stay longer.
+
+@HostApi()
+abstract class TimeToActHostApi {
+  /// How long a message with a button that normally stays [normalMs] should stay: [normalMs] or
+  /// longer.
+  int recommendedMs(int normalMs);
+}
+
+// ---------------------------------------------------------------------------
 // Chords to play along: one song's chords, beats and key, found on the phone when the user asks.
 // Kotlin `analysis/chords/` and `bridge/ChordBridge`, docs/architecture.md › "Chords".
 

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
-import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
 import '../widgets/floating_message.dart';
@@ -43,11 +42,9 @@ class IconUndoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return UndoCountdown(
-      duration: AppMotion.deleteUndoCard,
       onTimeout: onTimeout,
       builder: (context, elapsed) => UndoCountdownLook(
         elapsed: elapsed,
-        duration: AppMotion.deleteUndoCard,
         child: Padding(
           padding: _padding,
           child: Row(
@@ -69,9 +66,7 @@ class IconUndoCard extends StatelessWidget {
                   message,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: colors.onSurface),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface),
                 ),
               ),
               const SizedBox(width: _gap),

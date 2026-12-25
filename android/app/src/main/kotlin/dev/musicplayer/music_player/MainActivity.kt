@@ -91,6 +91,8 @@ import dev.musicplayer.music_player.lyrics.PickedFolderLrcFileSource
 import dev.musicplayer.music_player.lyrics.SongLyricsReader
 import dev.musicplayer.music_player.playback.BluetoothAutoPlaySetting
 import dev.musicplayer.music_player.bridge.PlaybackSettingsHostApi
+import dev.musicplayer.music_player.bridge.TimeToActBridge
+import dev.musicplayer.music_player.bridge.TimeToActHostApi
 import dev.musicplayer.music_player.playback.PlaybackChoicesStore
 import dev.musicplayer.music_player.playback.PlaybackSettingsBridge
 import dev.musicplayer.music_player.playback.PlayingFileHoldLink
@@ -319,6 +321,7 @@ class MainActivity : FlutterActivity() {
         val contrast = ContrastBridge(HighContrastText(applicationContext.contentResolver), ContrastEvents(messenger))
         ContrastHostApi.setUp(messenger, contrast)
         contrastBridge = contrast
+        TimeToActHostApi.setUp(messenger, TimeToActBridge(applicationContext))
         // Delete songs: files go to Android's trash and back (Undo).
         SongTrashHostApi.setUp(
             messenger,
@@ -421,6 +424,7 @@ class MainActivity : FlutterActivity() {
         ContrastHostApi.setUp(messenger, null)
         contrastBridge?.release()
         contrastBridge = null
+        TimeToActHostApi.setUp(messenger, null)
         QueueEditHostApi.setUp(messenger, null)
         analysisBridge?.release()
         analysisBridge = null

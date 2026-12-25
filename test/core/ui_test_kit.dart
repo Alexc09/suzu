@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/delete/undo_countdown.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/double_tap_guard.dart';
@@ -42,7 +44,8 @@ void usePhoneWindow(WidgetTester tester, {Size size = phoneSize, double pixelRat
   addTearDown(tester.view.reset);
 }
 
-/// Wraps [child] in a themed, localized app at [brightness] and [textScale].
+/// Wraps [child] in a themed, localized app at [brightness] and [textScale], where every Undo stays
+/// [undoStay].
 Widget themedApp(
   Widget child, {
   Brightness brightness = Brightness.light,
@@ -51,6 +54,7 @@ Widget themedApp(
   bool disableAnimations = false,
   TextDirection? textDirection,
   GlobalKey<NavigatorState>? navigatorKey,
+  Duration undoStay = AppMotion.deleteUndoCard,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   navigatorKey: navigatorKey,
@@ -62,10 +66,13 @@ Widget themedApp(
     data: MediaQuery.of(
       context,
     ).copyWith(textScaler: TextScaler.linear(textScale), disableAnimations: disableAnimations),
-    child: DoubleTapGuard(
-      child: textDirection == null
-          ? app!
-          : Directionality(textDirection: textDirection, child: app!),
+    child: UndoStay(
+      duration: undoStay,
+      child: DoubleTapGuard(
+        child: textDirection == null
+            ? app!
+            : Directionality(textDirection: textDirection, child: app!),
+      ),
     ),
   ),
   home: Scaffold(body: child),
