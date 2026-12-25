@@ -16,7 +16,6 @@ import '../../data/smart_playlist_providers.dart';
 import '../../features/export/export_choice_sheet.dart';
 import '../../features/export/export_sources.dart';
 import '../../features/home/home_library_links.dart';
-import '../../features/library/library_groups.dart';
 import '../../features/library/library_page.dart' show LibraryTab, libraryTabRequestProvider;
 import '../../features/library/library_seams.dart';
 import '../../features/library/progression_songs_page.dart';
@@ -222,15 +221,6 @@ List<Override> featureActionOverrides() => [
     (ref) => StylesSongActions(
       playSongs: _playAs(ref, (l10n) => l10n.navLibrary),
       shuffleSongs: _shuffleAs(ref, (l10n) => l10n.navLibrary),
-      playNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
-      addToEndOfQueue: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
-      addToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
-      openAlbum: (context, album) => openSongGroup(context, SongListKind.album, album),
-      openArtist: (context, artist) => openSongGroup(context, SongListKind.artist, artist),
-      editTags: _openTagEditor,
-      trimSong: _openTrimSong,
-      isUnknownAlbum: isUnknownAlbum,
-      isUnknownArtist: isUnknownArtist,
     ),
   ),
   playlistsActionsProvider.overrideWith(

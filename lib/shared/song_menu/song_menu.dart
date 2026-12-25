@@ -20,7 +20,9 @@ import 'song_actions.dart';
 /// [context] opens the pages. The row's own, inside its list, lets the Undo of a delete sit where
 /// the row was. Once its widget is gone, the items that open something do nothing.
 ///
-/// [album] and [artist] are the names their pages go by.
+/// [album] and [artist] are the names their pages go by. [leading] is the page's own item, at the
+/// top. With [deletesOnlyWhileMounted], Delete from phone also does nothing once the widget of
+/// [context] is gone.
 List<AppMenuItem> songMenuItems(
   BuildContext context,
   WidgetRef ref, {
@@ -28,6 +30,8 @@ List<AppMenuItem> songMenuItems(
   required String album,
   required String artist,
   ListSource? openedFrom,
+  AppMenuItem? leading,
+  bool deletesOnlyWhileMounted = false,
 }) {
   final l10n = AppLocalizations.of(context);
   final actions = ref.read(songActionsProvider);
@@ -39,7 +43,10 @@ List<AppMenuItem> songMenuItems(
     if (context.mounted) open();
   };
 
+  void delete() => deleteSongs(context, [songId], place: place);
+
   return [
+    ?leading,
     if (actions.playNext case final playNext?)
       AppMenuItem(
         icon: AppIcons.playlistPlay,
@@ -86,7 +93,7 @@ List<AppMenuItem> songMenuItems(
     AppMenuItem(
       icon: AppIcons.delete,
       label: l10n.deleteFromPhone,
-      onSelected: () => deleteSongs(context, [songId], place: place),
+      onSelected: deletesOnlyWhileMounted ? whileMounted(delete) : delete,
     ),
   ];
 }
