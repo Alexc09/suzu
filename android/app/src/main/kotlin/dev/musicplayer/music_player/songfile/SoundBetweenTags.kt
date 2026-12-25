@@ -3,6 +3,7 @@ package dev.musicplayer.music_player.songfile
 import dev.musicplayer.music_player.trim.FlacBlock
 import dev.musicplayer.music_player.trim.FlacMetadata
 import dev.musicplayer.music_player.trim.Mp3Layout
+import dev.musicplayer.music_player.trim.OggPageFields
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
@@ -12,7 +13,7 @@ import java.nio.ByteBuffer
  * ID3v1 tag at the end, or the file's end. The rest may grow and shrink, also in a file that had tags before.
  *
  * In an M4A it is what the sound's box holds, together with [index], which says where in the file each packet is. Both
- * must stay as they are, and the sound at its place.
+ * must stay as they are, and the sound at its place. An Ogg file has its own check: [OggSound].
  */
 internal class SoundBetweenTags private constructor(
     private val file: RandomAccessFile,
@@ -56,8 +57,9 @@ internal class SoundBetweenTags private constructor(
          * the end is missing or was never written. True for a kind of [song] that is not known here.
          */
         fun isSame(song: File, tagged: File): Boolean = RandomAccessFile(song, "r").use { songFile ->
-            val expected = find(songFile) ?: return true
             RandomAccessFile(tagged, "r").use { taggedFile ->
+                if (songFile.hasAscii(0, OggPageFields.MARK)) return OggSound.isSame(songFile, taggedFile)
+                val expected = find(songFile) ?: return true
                 find(taggedFile)?.isSameAs(expected) == true
             }
         }
