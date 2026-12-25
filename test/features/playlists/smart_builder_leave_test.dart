@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/clock.dart';
@@ -135,6 +136,23 @@ void main() {
       await closeDatabase(tester, db);
     });
   }
+
+  testWidgets('what is wrong with the name is said in a language picked meanwhile', (tester) async {
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    final german = lookupAppLocalizations(const Locale('de'));
+    final db = await open(tester, isSaved: true);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+    await tester.tap(find.text(l10n.smartSaveChanges));
+    await settle(tester);
+    expect(find.text(l10n.playlistsNameEmpty), findsOneWidget);
+
+    tester.platformDispatcher.localesTestValue = const [Locale('de')];
+    await settle(tester);
+    expect(find.text(german.playlistsNameEmpty), findsOneWidget);
+    expect(find.text(l10n.playlistsNameEmpty), findsNothing);
+    await closeDatabase(tester, db);
+  });
 
   testWidgets('Save closes the page without a question', (tester) async {
     final db = await open(tester, isSaved: true);

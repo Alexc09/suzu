@@ -49,7 +49,9 @@ class SmartBuilderPage extends ConsumerStatefulWidget {
 class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneActionAtATime {
   final TextEditingController _name = TextEditingController();
   final FocusNode _nameFocus = FocusNode();
-  String? _nameError;
+
+  /// Worded when it is shown, so it follows a change of language.
+  String Function(AppLocalizations l10n)? _nameError;
   bool _isSaving = false;
 
   /// `.sp-name { margin-top: 12px }` inside `.pl-field`'s 24 sides.
@@ -162,7 +164,7 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
                           border: const OutlineInputBorder(
                             borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
                           ),
-                          errorText: _nameError,
+                          errorText: _nameError?.call(l10n),
                           errorMaxLines: 3,
                           contentPadding: _nameInside,
                           // The design has no counter; the name just stops at its longest.
@@ -312,10 +314,10 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
     setState(() => _isSaving = false);
     switch (result) {
       case SmartSaveNeedsName():
-        setState(() => _nameError = l10n.playlistsNameEmpty);
+        setState(() => _nameError = (l10n) => l10n.playlistsNameEmpty);
         _nameFocus.requestFocus();
       case SmartSaveNameTaken(:final clashingName):
-        setState(() => _nameError = l10n.playlistsNameTaken(clashingName));
+        setState(() => _nameError = (l10n) => l10n.playlistsNameTaken(clashingName));
         _nameFocus.requestFocus();
       case SmartSaveNeedsRule():
         showAppSnackBar(context, message: l10n.smartNeedRule);

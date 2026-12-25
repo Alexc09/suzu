@@ -81,6 +81,32 @@ void main() {
     );
   });
 
+  test(
+    'Share after Save shares the saved file, also when Save asked for the folder first',
+    () async {
+      final repo = container.read(playlistRepositoryProvider);
+      final id = await repo.create('Road trip');
+      await repo.addSongs(id, [songIds[0]]);
+      final provider = exportViewModelProvider(request(ExportOnePlaylist(id)));
+      final sub = container.listen(provider, (_, _) {});
+      await _settle();
+      final viewModel = container.read(provider.notifier)..setTarget(ExportTarget.computer);
+      final before = sub.read().files.single.text;
+
+      // As the sheet does it: it closes before Share is pressed.
+      exporter.pickedFolder = _pickedMusicRoot;
+      final shareLater = viewModel.shareAfterClose();
+      expect(await viewModel.save(), ExportOutcome.done);
+      sub.close();
+      await _settle();
+      expect(await shareLater(), ExportOutcome.done);
+
+      final saved = exporter.saved.single.files.single.text;
+      expect(saved, isNot(before), reason: 'the paths start at the picked folder');
+      expect(exporter.shared.single.single.text, saved);
+    },
+  );
+
   test('Favourites and export all (empty playlists left out)', () async {
     final favourites = container.read(favouritesRepositoryProvider);
     await favourites.addFavourite(songIds[0]);
@@ -333,6 +359,13 @@ const _pickedPlaylists = ExportFolder(
   storageRoot: primaryStorageRoot,
   relativePath: 'Music/Playlists',
   platformUri: 'content://test/tree/primary%3AMusic%2FPlaylists',
+);
+
+const _pickedMusicRoot = ExportFolder(
+  label: 'Music',
+  storageRoot: primaryStorageRoot,
+  relativePath: 'Music',
+  platformUri: 'content://test/tree/primary%3AMusic',
 );
 
 const _pickedExports = ExportFolder(

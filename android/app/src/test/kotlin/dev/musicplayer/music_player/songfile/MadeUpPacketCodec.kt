@@ -17,6 +17,8 @@ class MadeUpPacketCodec(
     private val header: ByteArray,
     private val fault: PacketFault = PacketFault.NONE,
     private val keepsEnd: Boolean = false,
+    /** Now and then a minute passes inside a wait, as when Android freezes the app. */
+    private val isFrozenAtTimes: Boolean = false,
 ) : SoundCodec {
     private val input = ByteBuffer.allocateDirect(INPUT_FRAMES * channels * Short.SIZE_BYTES).order(ByteOrder.nativeOrder())
     private val output = ByteBuffer.allocate(PACKET_FRAMES * channels * Short.SIZE_BYTES)
@@ -24,6 +26,7 @@ class MadeUpPacketCodec(
     private var isHeaderGiven = fault == PacketFault.NO_HEADER
     private var isEndQueued = false
     private var packets = 0
+    private var inputCalls = 0
     var closed = 0
         private set
 
@@ -35,6 +38,10 @@ class MadeUpPacketCodec(
         check(closed == 0 && !isEndQueued) { "Input after the end" }
         if (fault == PacketFault.HANGS || isPacketFull()) {
             nowNs += waitUs * 1_000
+            return null
+        }
+        if (isFrozenAtTimes && ++inputCalls % 5 == 0) {
+            nowNs += 60_000_000_000
             return null
         }
         return input.apply { clear() }

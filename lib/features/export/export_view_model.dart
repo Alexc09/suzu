@@ -196,8 +196,9 @@ class ExportViewModel extends Notifier<ExportState> {
       final picked = await changeFolder();
       if (picked != ExportOutcome.done) return picked;
     }
+    _savedFiles = state.files;
     try {
-      await _exporter.saveFiles(state.folder, state.files);
+      await _exporter.saveFiles(state.folder, _savedFiles);
     } catch (_) {
       await _folderStore.forget();
       if (ref.mounted) state = _withFiles(state.copyWith(folder: ExportFolder.musicPlaylists));
@@ -211,13 +212,15 @@ class ExportViewModel extends Notifier<ExportState> {
     return ExportOutcome.done;
   });
 
-  /// "Share" on the snackbar after saving. The sheet (and this view model) has closed by then,
-  /// so the returned function holds the files and the exporter itself.
+  /// The files of the last [save]. Not those of before it: the folder picked there changes the paths in them.
+  List<PlaylistFile> _savedFiles = const [];
+
+  /// "Share" on the snackbar after saving: shares the files that were saved. The sheet (and this view
+  /// model) has closed by then, so the returned function holds the exporter itself.
   Future<ExportOutcome> Function() shareAfterClose() {
     final exporter = _exporter;
-    final files = state.files;
     return () => _attempt(() async {
-      await exporter.shareFiles(files);
+      await exporter.shareFiles(_savedFiles);
       return ExportOutcome.done;
     });
   }

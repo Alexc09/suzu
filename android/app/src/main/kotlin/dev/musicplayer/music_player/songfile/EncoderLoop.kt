@@ -24,8 +24,9 @@ internal class EncoderLoop(
     private var openCodec: SoundCodec? = codec
     private var hasEnded = false
 
-    /** When the encoder last took or gave something. */
-    private var lastMoveNs = 0L
+    /** How long the encoder has done nothing, and when that was last looked at. */
+    private var idleNs = 0L
+    private var lastLookNs = 0L
 
     var framesIn = 0L
         private set
@@ -52,7 +53,7 @@ internal class EncoderLoop(
     fun end() = closeOnFailure { codec ->
         waitForInput(codec)
         codec.queue(0, timeUs(), isEnd = true)
-        lastMoveNs = nanoTime()
+        hasMoved()
         while (!hasEnded) {
             take(codec, OUTPUT_WAIT_US)
             failWhenHung()
@@ -89,7 +90,7 @@ internal class EncoderLoop(
      * to 10 stops the phone's media service when it has only one free place at the start).
      */
     private fun waitForInput(codec: SoundCodec): ByteBuffer {
-        lastMoveNs = nanoTime()
+        hasMoved()
         while (true) {
             while (take(codec, waitUs = 0) != SoundCodec.Output.NOTHING_YET) {
                 if (hasEnded) throw failed("The $name encoder ended before the song")
@@ -106,15 +107,25 @@ internal class EncoderLoop(
                 onHeader(bytes)
             } else {
                 onPacket(bytes)
-                lastMoveNs = nanoTime()
+                hasMoved()
             }
         }
         if (output == SoundCodec.Output.END) hasEnded = true
         return output
     }
 
+    /** The encoder took or gave something. */
+    private fun hasMoved() {
+        idleNs = 0
+        lastLookNs = nanoTime()
+    }
+
+    /** The clock goes on while Android sleeps or freezes the app between two looks: that is not an encoder that hangs. */
     private fun failWhenHung() {
-        if (nanoTime() - lastMoveNs > MOST_WAIT_NS) throw failed("The $name encoder did nothing for ${MOST_WAIT_NS / 1_000_000_000} s")
+        val now = nanoTime()
+        idleNs += minOf(now - lastLookNs, MOST_BETWEEN_LOOKS_NS)
+        lastLookNs = now
+        if (idleNs > MOST_WAIT_NS) throw failed("The $name encoder did nothing for ${MOST_WAIT_NS / 1_000_000_000} s")
     }
 
     private fun failed(message: String) = SongEncodeException(Reason.ENCODER_FAILED, message)
@@ -128,5 +139,8 @@ internal class EncoderLoop(
 
         /** An encoder that does nothing for so long hangs; a busy phone needs milliseconds. */
         const val MOST_WAIT_NS = 10_000_000_000L
+
+        /** Each wait takes milliseconds, so more than this between two looks is the app's own standstill. */
+        const val MOST_BETWEEN_LOOKS_NS = 1_000_000_000L
     }
 }

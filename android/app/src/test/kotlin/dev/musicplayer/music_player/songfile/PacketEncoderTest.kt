@@ -81,6 +81,16 @@ class PacketEncoderTest {
     }
 
     @Test
+    fun `a phone that freezes the app for a minute, again and again, is not an encoder that hangs`() {
+        val sound = soundOf(20_001, 2)
+        val file = HeardPackets(2, 1_024)
+        val codec = MadeUpPacketCodec(2, 1_024, HEADER, isFrozenAtTimes = true)
+        PacketEncoder("made-up", 44_100, 2, file, { codec.nowNs }) { codec }.apply { writeAll(sound, 2, 777) }.finish()
+        assertTrue("${codec.nowNs}", codec.nowNs > 120_000_000_000)
+        assertArrayEquals(roundedOf(sound, SampleBits.SIXTEEN), file.heard())
+    }
+
+    @Test
     fun `without sound there is no file`() {
         assertThrows(SongEncodeException::class.java) { encoder(HeardPackets(2, 0)).finish() }
         assertEquals(1, codec.closed)
