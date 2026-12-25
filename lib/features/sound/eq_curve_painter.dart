@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../data/sound/eq_math.dart';
+import 'eq_axis_labels.dart';
 import 'eq_curve_geometry.dart';
 
 /// The colours and words the painter needs, from the theme and the ARB file.
@@ -293,9 +294,24 @@ class EqCurvePainter extends CustomPainter {
     }
     final baseline = plot.bottom + _axisBaselineBelowPlot;
     _text(canvas, style.hertzLabel, Offset(wordsEnd, baseline), style.labelStyle, alignEnd: true);
-    for (final (hz, text) in style.axisLabels) {
-      _text(canvas, text, Offset(geometry.xOf(hz), baseline), style.labelStyle, center: true);
+    final centers = [for (final (hz, _) in style.axisLabels) geometry.xOf(hz)];
+    final widths = [for (final (_, text) in style.axisLabels) _widthOf(text, style.labelStyle)];
+    final middle = style.axisLabels.indexWhere((label) => label.$1 == EqAxisLabels.anchorHz);
+    for (final index in EqAxisLabels.shown(centers, widths, anchor: middle)) {
+      final text = style.axisLabels[index].$2;
+      _text(canvas, text, Offset(centers[index], baseline), style.labelStyle, center: true);
     }
+  }
+
+  static double _widthOf(String text, TextStyle textStyle) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: textStyle),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
   }
 
   /// The fill from the curve to 0 dB: it grows stronger away from 0 dB, up and down.
