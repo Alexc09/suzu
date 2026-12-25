@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analysis_notification_channel">곡 분석</string>
+    <string name="analysis_notification_title">곡 분석 중</string>
+    <string name="analysis_notification_percent_count">%1$d%% · %2$s</string>
+    <plurals name="analysis_notification_songs">
+        <item quantity="other">%2$d곡 중 %1$d곡</item>
+    </plurals>
+    <string name="analysis_notification_time_and">%1$s · %2$s</string>
+    <string name="analysis_notification_left_under_a_minute">1분 미만 남음</string>
+    <string name="analysis_notification_left_minutes">%1$d분 남음</string>
+    <string name="analysis_notification_left_hours">%1$d시간 남음</string>
+    <string name="analysis_notification_left_hours_minutes">%1$d시간 %2$d분 남음</string>
+    <string name="analysis_notification_running">곡을 분석 중이에요. 앱을 열어 두면 더 빨라요.</string>
+    <string name="analysis_notification_working_out">곡을 분석 중이에요. 남은 시간을 계산하고 있어요.</string>
+    <string name="analysis_notification_fill_in">곡을 업데이트하는 중이에요.</string>
+    <string name="chords_notification_title">%1$d%% · %2$s</string>
+    <string name="chords_notification_text_fast">고속으로 코드를 분석 중이에요.</string>
+    <string name="chords_notification_text_detailed">상세 코드로 분석 중이에요.</string>
+    <string name="chords_notification_text_after_analysis">코드 분석은 곡 분석이 끝난 뒤에 계속돼요.</string>
+    <plurals name="chords_notification_run_title">
+        <item quantity="other">%1$d%% · %3$d곡 중 %2$d곡</item>
+    </plurals>
+    <string name="chords_notification_line_working">%1$d%% · %2$s · %3$s</string>
+    <string name="chords_notification_line_waiting">대기 중 · %1$s · %2$s</string>
+    <string name="chords_model_fast">고속</string>
+    <string name="chords_model_detailed">상세</string>
+    <plurals name="chords_notification_more_waiting">
+        <item quantity="other">%1$d개 더 대기 중</item>
+    </plurals>
+    <string name="song_file_notification_title">‘%1$s’ 저장 중 · %2$d%%</string>
+    <string name="song_file_notification_title_no_percent">‘%1$s’ 저장 중</string>
+    <string name="song_file_notification_cancel">취소</string>
+    <string name="car_recently_played">최근 재생</string>
+    <string name="car_playlists">재생목록</string>
+    <string name="car_sound_mixes">사운드 믹스</string>
+    <string name="car_library">라이브러리</string>
+    <string name="car_shuffle_all">전체 셔플</string>
+    <string name="car_folders">폴더</string>
+    <string name="car_artists">아티스트</string>
+    <string name="car_favourites">즐겨찾기</string>
+    <string name="car_favourites_subtitle">하트를 누른 곡</string>
+    <string name="car_smart_playlist_subtitle">내가 정한 규칙으로 만들어요</string>
+    <string name="car_unknown_artist">알 수 없는 아티스트</string>
+    <string name="unknown_artist">알 수 없는 아티스트</string>
+    <string name="car_no_history">재생한 곡이 여기에 나타나요</string>
+    <string name="car_open_app_first">휴대전화에서 앱을 열어 음악을 선택하세요</string>
+    <string name="car_search_songs">곡</string>
+    <string name="car_search_artists">아티스트</string>
+    <string name="car_search_playlists">재생목록</string>
+    <string name="car_folder_root">%s 바로 아래의 곡</string>
+    <string name="car_folder_separator">" › "</string>
+    <plurals name="car_song_count">
+        <item quantity="other">%d곡</item>
+    </plurals>
+    <plurals name="car_folder_count">
+        <item quantity="other">폴더 %d개</item>
+    </plurals>
+    <plurals name="car_artist_count">
+        <item quantity="other">아티스트 %d명</item>
+    </plurals>
+    <string name="extras_add_to_favourites">즐겨찾기에 추가</string>
+    <string name="extras_remove_from_favourites">즐겨찾기에서 삭제</string>
+    <string name="extras_turn_shuffle_on">셔플 켜기</string>
+    <string name="extras_shuffle_by_similarity">비슷한 곡 셔플</string>
+    <string name="extras_turn_shuffle_off">셔플 끄기</string>
+    <string name="widget_small_label">플레이어, 4x1</string>
+    <string name="widget_small_description">작은 위젯, 4x1</string>
+    <string name="widget_large_label">플레이어, 4x2</string>
+    <string name="widget_large_description">큰 위젯, 4x2</string>
+    <string name="widget_preview_title">곡 제목</string>
+    <string name="widget_preview_artist">아티스트</string>
+    <string name="widget_play">재생</string>
+    <string name="widget_pause">일시정지</string>
+    <string name="widget_previous">이전</string>
+    <string name="widget_next">다음</string>
+    <string name="widget_shuffle_all">전체 셔플</string>
+    <plurals name="widget_song_count">
+        <item quantity="other">%d곡</item>
+    </plurals>
+    <string name="open_file_not_possible">Suzu가 이 파일을 열 수 없어요.</string>
+    <string name="opened_file_hidden_title">연 파일</string>
+</resources>

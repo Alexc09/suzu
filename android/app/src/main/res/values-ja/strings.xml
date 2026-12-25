@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analysis_notification_channel">曲の解析</string>
+    <string name="analysis_notification_title">曲を解析中</string>
+    <string name="analysis_notification_percent_count">%1$d%% · %2$s</string>
+    <plurals name="analysis_notification_songs">
+        <item quantity="other">%2$d曲中%1$d曲</item>
+    </plurals>
+    <string name="analysis_notification_time_and">%1$s · %2$s</string>
+    <string name="analysis_notification_left_under_a_minute">残り1分未満</string>
+    <string name="analysis_notification_left_minutes">残り%1$d分</string>
+    <string name="analysis_notification_left_hours">残り%1$d時間</string>
+    <string name="analysis_notification_left_hours_minutes">残り%1$d時間%2$d分</string>
+    <string name="analysis_notification_running">曲を解析中です。アプリを開いていると速く進みます。</string>
+    <string name="analysis_notification_working_out">曲を解析中です。残り時間を計算しています。</string>
+    <string name="analysis_notification_fill_in">曲を更新中です。</string>
+    <string name="chords_notification_title">%1$d%% · %2$s</string>
+    <string name="chords_notification_text_fast">「高速」でコードを解析中です。</string>
+    <string name="chords_notification_text_detailed">「詳細」でコードを解析中です。</string>
+    <string name="chords_notification_text_after_analysis">コードの解析は、曲の解析の後に続行します。</string>
+    <plurals name="chords_notification_run_title">
+        <item quantity="other">%1$d%% · %3$d曲中%2$d曲</item>
+    </plurals>
+    <string name="chords_notification_line_working">%1$d%% · %2$s · %3$s</string>
+    <string name="chords_notification_line_waiting">待機中 · %1$s · %2$s</string>
+    <string name="chords_model_fast">高速</string>
+    <string name="chords_model_detailed">詳細</string>
+    <plurals name="chords_notification_more_waiting">
+        <item quantity="other">ほか%1$d件が待機中</item>
+    </plurals>
+    <string name="song_file_notification_title">「%1$s」を保存中 · %2$d%%</string>
+    <string name="song_file_notification_title_no_percent">「%1$s」を保存中</string>
+    <string name="song_file_notification_cancel">キャンセル</string>
+    <string name="car_recently_played">最近再生した曲</string>
+    <string name="car_playlists">プレイリスト</string>
+    <string name="car_sound_mixes">サウンドミックス</string>
+    <string name="car_library">ライブラリ</string>
+    <string name="car_shuffle_all">全曲シャッフル</string>
+    <string name="car_folders">フォルダ</string>
+    <string name="car_artists">アーティスト</string>
+    <string name="car_favourites">お気に入り</string>
+    <string name="car_favourites_subtitle">ハートを付けた曲</string>
+    <string name="car_smart_playlist_subtitle">設定した条件で作成</string>
+    <string name="car_unknown_artist">不明なアーティスト</string>
+    <string name="unknown_artist">不明なアーティスト</string>
+    <string name="car_no_history">再生した曲がここに表示されます</string>
+    <string name="car_open_app_first">スマホでアプリを開いて音楽を選んでください</string>
+    <string name="car_search_songs">曲</string>
+    <string name="car_search_artists">アーティスト</string>
+    <string name="car_search_playlists">プレイリスト</string>
+    <string name="car_folder_root">%s直下の曲</string>
+    <string name="car_folder_separator">" › "</string>
+    <plurals name="car_song_count">
+        <item quantity="other">%d曲</item>
+    </plurals>
+    <plurals name="car_folder_count">
+        <item quantity="other">%dフォルダ</item>
+    </plurals>
+    <plurals name="car_artist_count">
+        <item quantity="other">アーティスト%d組</item>
+    </plurals>
+    <string name="extras_add_to_favourites">お気に入りに追加</string>
+    <string name="extras_remove_from_favourites">お気に入りから削除</string>
+    <string name="extras_turn_shuffle_on">シャッフルをオンにする</string>
+    <string name="extras_shuffle_by_similarity">似た曲順シャッフル</string>
+    <string name="extras_turn_shuffle_off">シャッフルをオフにする</string>
+    <string name="widget_small_label">プレーヤー 4×1</string>
+    <string name="widget_small_description">小ウィジェット 4×1</string>
+    <string name="widget_large_label">プレーヤー 4×2</string>
+    <string name="widget_large_description">大ウィジェット 4×2</string>
+    <string name="widget_preview_title">曲のタイトル</string>
+    <string name="widget_preview_artist">アーティスト</string>
+    <string name="widget_play">再生</string>
+    <string name="widget_pause">一時停止</string>
+    <string name="widget_previous">前へ</string>
+    <string name="widget_next">次へ</string>
+    <string name="widget_shuffle_all">全曲シャッフル</string>
+    <plurals name="widget_song_count">
+        <item quantity="other">%d曲</item>
+    </plurals>
+    <string name="open_file_not_possible">Suzuはこのファイルを開けません。</string>
+    <string name="opened_file_hidden_title">開いたファイル</string>
+</resources>

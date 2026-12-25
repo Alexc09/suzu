@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analysis_notification_channel">歌曲分析</string>
+    <string name="analysis_notification_title">正在分析歌曲</string>
+    <string name="analysis_notification_percent_count">%1$d%% · %2$s</string>
+    <plurals name="analysis_notification_songs">
+        <item quantity="other">%1$d / %2$d 首歌曲</item>
+    </plurals>
+    <string name="analysis_notification_time_and">%1$s · %2$s</string>
+    <string name="analysis_notification_left_under_a_minute">剩余不到 1 分钟</string>
+    <string name="analysis_notification_left_minutes">剩余 %1$d 分钟</string>
+    <string name="analysis_notification_left_hours">剩余 %1$d 小时</string>
+    <string name="analysis_notification_left_hours_minutes">剩余 %1$d 小时 %2$d 分钟</string>
+    <string name="analysis_notification_running">正在分析歌曲。应用打开时会更快。</string>
+    <string name="analysis_notification_working_out">正在分析歌曲。正在估算剩余时间。</string>
+    <string name="analysis_notification_fill_in">正在更新歌曲。</string>
+    <string name="chords_notification_title">%1$d%% · %2$s</string>
+    <string name="chords_notification_text_fast">正在用“快速”分析和弦。</string>
+    <string name="chords_notification_text_detailed">正在用“详细”分析和弦。</string>
+    <string name="chords_notification_text_after_analysis">和弦分析将在歌曲分析完成后继续。</string>
+    <plurals name="chords_notification_run_title">
+        <item quantity="other">%1$d%% · %2$d / %3$d 首歌曲</item>
+    </plurals>
+    <string name="chords_notification_line_working">%1$d%% · %2$s · %3$s</string>
+    <string name="chords_notification_line_waiting">等待中 · %1$s · %2$s</string>
+    <string name="chords_model_fast">快速</string>
+    <string name="chords_model_detailed">详细</string>
+    <plurals name="chords_notification_more_waiting">
+        <item quantity="other">还有 %1$d 个在等待</item>
+    </plurals>
+    <string name="song_file_notification_title">正在保存“%1$s” · %2$d%%</string>
+    <string name="song_file_notification_title_no_percent">正在保存“%1$s”</string>
+    <string name="song_file_notification_cancel">取消</string>
+    <string name="car_recently_played">最近播放</string>
+    <string name="car_playlists">歌单</string>
+    <string name="car_sound_mixes">听感合辑</string>
+    <string name="car_library">音乐库</string>
+    <string name="car_shuffle_all">全部随机播放</string>
+    <string name="car_folders">文件夹</string>
+    <string name="car_artists">艺人</string>
+    <string name="car_favourites">收藏</string>
+    <string name="car_favourites_subtitle">点过爱心的歌曲</string>
+    <string name="car_smart_playlist_subtitle">按你设定的规则生成</string>
+    <string name="car_unknown_artist">未知艺人</string>
+    <string name="unknown_artist">未知艺人</string>
+    <string name="car_no_history">播放过的歌曲会显示在这里</string>
+    <string name="car_open_app_first">请在手机上打开应用选择音乐</string>
+    <string name="car_search_songs">歌曲</string>
+    <string name="car_search_artists">艺人</string>
+    <string name="car_search_playlists">歌单</string>
+    <string name="car_folder_root">直接位于 %s 中的歌曲</string>
+    <string name="car_folder_separator">" › "</string>
+    <plurals name="car_song_count">
+        <item quantity="other">%d 首歌曲</item>
+    </plurals>
+    <plurals name="car_folder_count">
+        <item quantity="other">%d 个文件夹</item>
+    </plurals>
+    <plurals name="car_artist_count">
+        <item quantity="other">%d 位艺人</item>
+    </plurals>
+    <string name="extras_add_to_favourites">添加到收藏</string>
+    <string name="extras_remove_from_favourites">从收藏中移除</string>
+    <string name="extras_turn_shuffle_on">开启随机播放</string>
+    <string name="extras_shuffle_by_similarity">按相似度随机播放</string>
+    <string name="extras_turn_shuffle_off">关闭随机播放</string>
+    <string name="widget_small_label">播放器，4×1</string>
+    <string name="widget_small_description">小号小组件，4×1</string>
+    <string name="widget_large_label">播放器，4×2</string>
+    <string name="widget_large_description">大号小组件，4×2</string>
+    <string name="widget_preview_title">歌曲标题</string>
+    <string name="widget_preview_artist">艺人</string>
+    <string name="widget_play">播放</string>
+    <string name="widget_pause">暂停</string>
+    <string name="widget_previous">上一首</string>
+    <string name="widget_next">下一首</string>
+    <string name="widget_shuffle_all">全部随机播放</string>
+    <plurals name="widget_song_count">
+        <item quantity="other">%d 首歌曲</item>
+    </plurals>
+    <string name="open_file_not_possible">Suzu 无法打开此文件。</string>
+    <string name="opened_file_hidden_title">打开的文件</string>
+</resources>

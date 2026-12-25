@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analysis_notification_channel">Análisis de canciones</string>
+    <string name="analysis_notification_title">Analizando canciones</string>
+    <string name="analysis_notification_percent_count">%1$d%% · %2$s</string>
+    <plurals name="analysis_notification_songs">
+        <item quantity="one">%1$d de %2$d canción</item>
+        <item quantity="other">%1$d de %2$d canciones</item>
+    </plurals>
+    <string name="analysis_notification_time_and">%1$s · %2$s</string>
+    <string name="analysis_notification_left_under_a_minute">Queda menos de 1 min</string>
+    <string name="analysis_notification_left_minutes">Quedan %1$d min</string>
+    <string name="analysis_notification_left_hours">Quedan %1$d h</string>
+    <string name="analysis_notification_left_hours_minutes">Quedan %1$d h %2$d min</string>
+    <string name="analysis_notification_running">Analizando canciones. Va más rápido con la app abierta.</string>
+    <string name="analysis_notification_working_out">Analizando canciones. Calculando el tiempo restante.</string>
+    <string name="analysis_notification_fill_in">Actualizando canciones.</string>
+    <string name="chords_notification_title">%1$d%% · %2$s</string>
+    <string name="chords_notification_text_fast">Analizando acordes con Rápidos.</string>
+    <string name="chords_notification_text_detailed">Analizando acordes con Detallados.</string>
+    <string name="chords_notification_text_after_analysis">El análisis de acordes continúa después del análisis de canciones.</string>
+    <plurals name="chords_notification_run_title">
+        <item quantity="one">%1$d%% · %2$d de %3$d canción</item>
+        <item quantity="other">%1$d%% · %2$d de %3$d canciones</item>
+    </plurals>
+    <string name="chords_notification_line_working">%1$d%% · %2$s · %3$s</string>
+    <string name="chords_notification_line_waiting">En espera · %1$s · %2$s</string>
+    <string name="chords_model_fast">Rápidos</string>
+    <string name="chords_model_detailed">Detallados</string>
+    <plurals name="chords_notification_more_waiting">
+        <item quantity="one">y %1$d más en espera</item>
+        <item quantity="other">y %1$d más en espera</item>
+    </plurals>
+    <string name="song_file_notification_title">Guardando “%1$s” · %2$d%%</string>
+    <string name="song_file_notification_title_no_percent">Guardando “%1$s”</string>
+    <string name="song_file_notification_cancel">Cancelar</string>
+    <string name="car_recently_played">Escuchadas recientemente</string>
+    <string name="car_playlists">Playlists</string>
+    <string name="car_sound_mixes">Mezclas por sonido</string>
+    <string name="car_library">Biblioteca</string>
+    <string name="car_shuffle_all">Todo en aleatorio</string>
+    <string name="car_folders">Carpetas</string>
+    <string name="car_artists">Artistas</string>
+    <string name="car_favourites">Favoritos</string>
+    <string name="car_favourites_subtitle">Canciones con corazón</string>
+    <string name="car_smart_playlist_subtitle">Creadas con las reglas que definas</string>
+    <string name="car_unknown_artist">Artista desconocido</string>
+    <string name="unknown_artist">Artista desconocido</string>
+    <string name="car_no_history">Las canciones que reproduzcas aparecen aquí</string>
+    <string name="car_open_app_first">Abre la app en tu teléfono para elegir tu música</string>
+    <string name="car_search_songs">Canciones</string>
+    <string name="car_search_artists">Artistas</string>
+    <string name="car_search_playlists">Playlists</string>
+    <string name="car_folder_root">Canciones directamente en %s</string>
+    <string name="car_folder_separator">" › "</string>
+    <plurals name="car_song_count">
+        <item quantity="one">%d canción</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
+    <plurals name="car_folder_count">
+        <item quantity="one">%d carpeta</item>
+        <item quantity="other">%d carpetas</item>
+    </plurals>
+    <plurals name="car_artist_count">
+        <item quantity="one">%d artista</item>
+        <item quantity="other">%d artistas</item>
+    </plurals>
+    <string name="extras_add_to_favourites">Añadir a Favoritos</string>
+    <string name="extras_remove_from_favourites">Quitar de Favoritos</string>
+    <string name="extras_turn_shuffle_on">Activar aleatorio</string>
+    <string name="extras_shuffle_by_similarity">Aleatorio por similitud</string>
+    <string name="extras_turn_shuffle_off">Desactivar aleatorio</string>
+    <string name="widget_small_label">Reproductor, 4 por 1</string>
+    <string name="widget_small_description">Widget pequeño, 4 por 1</string>
+    <string name="widget_large_label">Reproductor, 4 por 2</string>
+    <string name="widget_large_description">Widget grande, 4 por 2</string>
+    <string name="widget_preview_title">Título de la canción</string>
+    <string name="widget_preview_artist">Artista</string>
+    <string name="widget_play">Reproducir</string>
+    <string name="widget_pause">Pausar</string>
+    <string name="widget_previous">Anterior</string>
+    <string name="widget_next">Siguiente</string>
+    <string name="widget_shuffle_all">Todo en aleatorio</string>
+    <plurals name="widget_song_count">
+        <item quantity="one">%d canción</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
+    <string name="open_file_not_possible">Suzu no puede abrir este archivo.</string>
+    <string name="opened_file_hidden_title">Archivo abierto</string>
+</resources>

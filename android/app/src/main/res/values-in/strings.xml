@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analysis_notification_channel">Analisis lagu</string>
+    <string name="analysis_notification_title">Menganalisis lagu</string>
+    <string name="analysis_notification_percent_count">%1$d%% · %2$s</string>
+    <plurals name="analysis_notification_songs">
+        <item quantity="other">%1$d dari %2$d lagu</item>
+    </plurals>
+    <string name="analysis_notification_time_and">%1$s · %2$s</string>
+    <string name="analysis_notification_left_under_a_minute">Kurang dari 1 mnt lagi</string>
+    <string name="analysis_notification_left_minutes">%1$d mnt lagi</string>
+    <string name="analysis_notification_left_hours">%1$d j lagi</string>
+    <string name="analysis_notification_left_hours_minutes">%1$d j %2$d mnt lagi</string>
+    <string name="analysis_notification_running">Menganalisis lagu. Lebih cepat saat aplikasi terbuka.</string>
+    <string name="analysis_notification_working_out">Menganalisis lagu. Menghitung sisa waktu.</string>
+    <string name="analysis_notification_fill_in">Memperbarui lagu.</string>
+    <string name="chords_notification_title">%1$d%% · %2$s</string>
+    <string name="chords_notification_text_fast">Menganalisis chord dengan Cepat.</string>
+    <string name="chords_notification_text_detailed">Menganalisis chord dengan Terperinci.</string>
+    <string name="chords_notification_text_after_analysis">Analisis chord berlanjut setelah analisis lagu.</string>
+    <plurals name="chords_notification_run_title">
+        <item quantity="other">%1$d%% · %2$d dari %3$d lagu</item>
+    </plurals>
+    <string name="chords_notification_line_working">%1$d%% · %2$s · %3$s</string>
+    <string name="chords_notification_line_waiting">Menunggu · %1$s · %2$s</string>
+    <string name="chords_model_fast">Cepat</string>
+    <string name="chords_model_detailed">Terperinci</string>
+    <plurals name="chords_notification_more_waiting">
+        <item quantity="other">dan %1$d lagi menunggu</item>
+    </plurals>
+    <string name="song_file_notification_title">Menyimpan “%1$s” · %2$d%%</string>
+    <string name="song_file_notification_title_no_percent">Menyimpan “%1$s”</string>
+    <string name="song_file_notification_cancel">Batal</string>
+    <string name="car_recently_played">Baru diputar</string>
+    <string name="car_playlists">Playlist</string>
+    <string name="car_sound_mixes">Mix bunyi</string>
+    <string name="car_library">Koleksi</string>
+    <string name="car_shuffle_all">Acak semua</string>
+    <string name="car_folders">Folder</string>
+    <string name="car_artists">Artis</string>
+    <string name="car_favourites">Favorit</string>
+    <string name="car_favourites_subtitle">Lagu dengan hati</string>
+    <string name="car_smart_playlist_subtitle">Dibuat dari syarat yang kamu atur</string>
+    <string name="car_unknown_artist">Artis tidak dikenal</string>
+    <string name="unknown_artist">Artis tidak dikenal</string>
+    <string name="car_no_history">Lagu yang kamu putar muncul di sini</string>
+    <string name="car_open_app_first">Buka aplikasi di ponsel untuk memilih musikmu</string>
+    <string name="car_search_songs">Lagu</string>
+    <string name="car_search_artists">Artis</string>
+    <string name="car_search_playlists">Playlist</string>
+    <string name="car_folder_root">Lagu langsung di %s</string>
+    <string name="car_folder_separator">" › "</string>
+    <plurals name="car_song_count">
+        <item quantity="other">%d lagu</item>
+    </plurals>
+    <plurals name="car_folder_count">
+        <item quantity="other">%d folder</item>
+    </plurals>
+    <plurals name="car_artist_count">
+        <item quantity="other">%d artis</item>
+    </plurals>
+    <string name="extras_add_to_favourites">Tambahkan ke Favorit</string>
+    <string name="extras_remove_from_favourites">Hapus dari Favorit</string>
+    <string name="extras_turn_shuffle_on">Nyalakan acak</string>
+    <string name="extras_shuffle_by_similarity">Acak berdasarkan kemiripan</string>
+    <string name="extras_turn_shuffle_off">Matikan acak</string>
+    <string name="widget_small_label">Pemutar, 4 x 1</string>
+    <string name="widget_small_description">Widget kecil, 4 x 1</string>
+    <string name="widget_large_label">Pemutar, 4 x 2</string>
+    <string name="widget_large_description">Widget besar, 4 x 2</string>
+    <string name="widget_preview_title">Judul lagu</string>
+    <string name="widget_preview_artist">Artis</string>
+    <string name="widget_play">Putar</string>
+    <string name="widget_pause">Jeda</string>
+    <string name="widget_previous">Sebelumnya</string>
+    <string name="widget_next">Berikutnya</string>
+    <string name="widget_shuffle_all">Acak semua</string>
+    <plurals name="widget_song_count">
+        <item quantity="other">%d lagu</item>
+    </plurals>
+    <string name="open_file_not_possible">Suzu tidak bisa membuka file ini.</string>
+    <string name="opened_file_hidden_title">File yang dibuka</string>
+</resources>

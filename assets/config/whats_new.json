@@ -5,171 +5,451 @@
       "version": "1.4.0",
       "changes": [
         {
-          "en": "Music map on Home: your music as a little town, where each neighbourhood is one of your styles or genres"
+          "en": "Music map on Home: your music as a little town, where each neighbourhood is one of your styles or genres",
+          "de": "Musikkarte auf der Startseite: deine Musik als kleine Stadt, jedes Viertel ein Stil oder Genre von dir",
+          "es": "Mapa musical en Inicio: tu música como un pueblito, donde cada barrio es uno de tus estilos o géneros",
+          "fr": "Carte musicale sur l’accueil : votre musique en petite ville, chaque quartier étant un de vos styles ou genres",
+          "hi": "होम पर म्यूज़िक मैप: आपका म्यूज़िक एक छोटे शहर के रूप में, जहाँ हर मोहल्ला आपका एक स्टाइल या शैली है",
+          "id": "Peta musik di Beranda: musikmu sebagai kota kecil, tiap kawasan adalah salah satu gaya atau genremu",
+          "ja": "ホームにミュージックマップ：音楽が小さな町になり、各街区があなたのスタイルやジャンルです",
+          "ko": "홈의 음악 지도: 내 음악이 작은 마을이 되고, 동네마다 스타일이나 장르 하나예요",
+          "pt": "Mapa musical no Início: sua música como uma pequena cidade, onde cada bairro é um dos seus estilos ou gêneros",
+          "ru": "Музыкальная карта на главной: ваша музыка как городок, где каждый район — ваш стиль или жанр",
+          "zh": "首页新增音乐地图：你的音乐变成一座小镇，每个街区是你的一种风格或流派"
         },
         {
-          "en": "Visit a neighbourhood on the map and tap a cover: that song plays, then songs that sound like it"
+          "en": "Visit a neighbourhood on the map and tap a cover: that song plays, then songs that sound like it",
+          "de": "Besuch ein Viertel auf der Karte und tippe auf ein Cover: Der Song spielt, danach ähnlich klingende",
+          "es": "Visita un barrio del mapa y toca una carátula: suena esa canción y luego otras que suenan parecido",
+          "fr": "Visitez un quartier sur la carte et touchez une pochette : ce morceau se lance, puis des morceaux proches",
+          "hi": "मैप पर किसी मोहल्ले में जाएँ और कवर पर टैप करें: वह गाना चलता है, फिर उस जैसे गाने",
+          "id": "Kunjungi kawasan di peta dan ketuk sampul: lagu itu diputar, lalu lagu yang bunyinya mirip",
+          "ja": "マップの街区を訪れてジャケットをタップすると、その曲に続いて似た響きの曲が流れます",
+          "ko": "지도에서 동네를 방문해 커버를 누르면 그 곡이 재생되고 비슷한 곡이 이어져요",
+          "pt": "Visite um bairro no mapa e toque em uma capa: essa música toca, depois músicas que soam como ela",
+          "ru": "Загляните в район на карте и нажмите на обложку: сыграет эта песня, а затем похожие по звучанию",
+          "zh": "前往地图上的街区，点按封面：先播放那首歌，然后播放听感相近的歌曲"
         },
         {
-          "en": "Draw a walk across the map and hear your music change along the way. You can save the walk as a playlist."
+          "en": "Draw a walk across the map and hear your music change along the way. You can save the walk as a playlist.",
+          "de": "Zeichne einen Spaziergang über die Karte und hör, wie sich deine Musik unterwegs ändert. Du kannst ihn als Playlist speichern.",
+          "es": "Dibuja un paseo por el mapa y escucha cómo cambia tu música por el camino. Puedes guardar el paseo como playlist.",
+          "fr": "Tracez une balade sur la carte et écoutez votre musique changer en route. Vous pouvez l’enregistrer en playlist.",
+          "hi": "मैप पर सैर की रेखा खींचें और रास्ते में अपना म्यूज़िक बदलता सुनें। आप सैर को प्लेलिस्ट के रूप में सेव कर सकते हैं।",
+          "id": "Gambar jalan-jalan melintasi peta dan dengar musikmu berubah sepanjang jalan. Jalan-jalan bisa disimpan sebagai playlist.",
+          "ja": "マップにさんぽの線を描くと、道のりに沿って音楽が変わります。さんぽはプレイリストとして保存できます。",
+          "ko": "지도를 가로질러 산책을 그리고 가는 길에 음악이 바뀌는 것을 들어 보세요. 산책은 재생목록으로 저장할 수 있어요.",
+          "pt": "Desenhe um passeio pelo mapa e ouça sua música mudar pelo caminho. Dá para salvar o passeio como playlist.",
+          "ru": "Проведите прогулку по карте и слушайте, как по пути меняется музыка. Прогулку можно сохранить как плейлист.",
+          "zh": "在地图上画一条漫步路线，一路听你的音乐渐渐变化。可将漫步保存为歌单。"
         },
         {
-          "en": "Chord progressions of a song show where they play. Tap a mark to play the song from there."
+          "en": "Chord progressions of a song show where they play. Tap a mark to play the song from there.",
+          "de": "Die Akkordfolgen eines Songs zeigen, wo sie laufen. Tippe auf eine Markierung, um ab dort zu spielen.",
+          "es": "Las progresiones de acordes de una canción muestran dónde suenan. Toca una marca para reproducir la canción desde ahí.",
+          "fr": "Les suites d’accords d’un morceau montrent où elles apparaissent. Touchez un repère pour lire à partir de là.",
+          "hi": "गाने के कॉर्ड प्रोग्रेशन दिखाते हैं कि वे कहाँ बजते हैं। वहाँ से गाना चलाने के लिए निशान पर टैप करें।",
+          "id": "Progresi chord lagu menunjukkan di mana ia dimainkan. Ketuk tanda untuk memutar lagu dari sana.",
+          "ja": "曲のコード進行が、どこで鳴るかを表示します。印をタップするとそこから再生します。",
+          "ko": "곡의 코드 진행이 나오는 위치를 보여 줘요. 표시를 누르면 거기부터 재생돼요.",
+          "pt": "As progressões de acordes de uma música mostram onde tocam. Toque em uma marca para ouvir a música a partir dali.",
+          "ru": "Последовательности аккордов показывают, где они звучат в песне. Нажмите на отметку, чтобы играть оттуда.",
+          "zh": "歌曲的和弦进行会显示出现的位置。点按标记即可从那里播放。"
         },
         {
-          "en": "Save as a song file: makes a new file of a song with your effects, speed and pitch. Your original song stays the same."
+          "en": "Save as a song file: makes a new file of a song with your effects, speed and pitch. Your original song stays the same.",
+          "de": "Als Songdatei speichern: erstellt eine neue Datei eines Songs mit deinen Effekten, Geschwindigkeit und Tonhöhe. Dein Originalsong bleibt gleich.",
+          "es": "Guardar como archivo de canción: crea un archivo nuevo de una canción con tus efectos, velocidad y tono. Tu canción original no cambia.",
+          "fr": "Enregistrer en fichier audio : crée un nouveau fichier avec vos effets, vitesse et hauteur. L’original reste intact.",
+          "hi": "गाने की फ़ाइल के रूप में सेव करें: आपके इफ़ेक्ट, स्पीड और पिच के साथ गाने की नई फ़ाइल बनाता है। आपका असली गाना जैसा है वैसा रहता है।",
+          "id": "Simpan sebagai file lagu: membuat file baru dari lagu dengan efek, kecepatan, dan tinggi nadamu. Lagu aslimu tetap sama.",
+          "ja": "曲ファイルとして保存：エフェクト、速度、ピッチを反映した新しいファイルを作ります。元の曲は変わりません。",
+          "ko": "곡 파일로 저장: 효과, 속도, 음정을 적용한 새 곡 파일을 만들어요. 원본 곡은 그대로예요.",
+          "pt": "Salvar como arquivo de música: cria um novo arquivo de uma música com seus efeitos, velocidade e afinação. A música original continua igual.",
+          "ru": "Сохранить как файл песни: новый файл с вашими эффектами, скоростью и высотой тона. Оригинал не меняется.",
+          "zh": "另存为歌曲文件：按你的音效、速度和音高生成歌曲的新文件。原歌曲保持不变。"
         },
         {
-          "en": "Find songs by their chord progression, in Filter songs and in smart playlists"
+          "en": "Find songs by their chord progression, in Filter songs and in smart playlists",
+          "de": "Songs nach ihrer Akkordfolge finden, in „Songs filtern“ und in smarten Playlists",
+          "es": "Busca canciones por su progresión de acordes, en Filtrar canciones y en las playlists inteligentes",
+          "fr": "Trouvez des morceaux par suite d’accords, dans Filtrer les morceaux et les playlists intelligentes",
+          "hi": "गाने उनके कॉर्ड प्रोग्रेशन से खोजें, “गाने फ़िल्टर करें” में और स्मार्ट प्लेलिस्ट में",
+          "id": "Cari lagu menurut progresi chord-nya, di Filter lagu dan di playlist pintar",
+          "ja": "「曲を絞り込む」とスマートプレイリストで、コード進行から曲を探せます",
+          "ko": "곡 필터와 스마트 재생목록에서 코드 진행으로 곡을 찾아요",
+          "pt": "Encontre músicas pela progressão de acordes, em Filtrar músicas e nas playlists inteligentes",
+          "ru": "Поиск песен по последовательности аккордов в фильтре песен и умных плейлистах",
+          "zh": "在“筛选歌曲”和智能歌单中按和弦进行查找歌曲"
         },
         {
-          "en": "A page with all chord progressions Suzu knows, such as Royal road, and your own: type the numbers and give them a name"
+          "en": "A page with all chord progressions Suzu knows, such as Royal road, and your own: type the numbers and give them a name",
+          "de": "Eine Seite mit allen Akkordfolgen, die Suzu kennt, z. B. Royal road, und deinen eigenen: Zahlen eintippen und benennen",
+          "es": "Una página con todas las progresiones de acordes que Suzu conoce, como Royal road, y las tuyas: escribe los números y ponles nombre",
+          "fr": "Une page avec toutes les suites d’accords connues de Suzu, comme Royal road, et les vôtres : saisissez les chiffres et nommez-les",
+          "hi": "Suzu के जाने सभी कॉर्ड प्रोग्रेशन का एक पेज, जैसे Royal road, और आपके अपने: संख्याएँ लिखें और नाम दें",
+          "id": "Halaman berisi semua progresi chord yang dikenal Suzu, seperti Royal road, dan milikmu: ketik angkanya dan beri nama",
+          "ja": "王道進行などSuzuが知るすべてのコード進行と、自分の進行のページ：数字を入力して名前を付けます",
+          "ko": "왕도 진행처럼 Suzu가 아는 모든 코드 진행과 내 진행을 담은 페이지: 숫자를 입력하고 이름을 붙이세요",
+          "pt": "Uma página com todas as progressões de acordes que o Suzu conhece, como Royal road, e as suas: digite os números e dê um nome",
+          "ru": "Страница со всеми последовательностями аккордов, известными Suzu, например Royal road, и с вашими: введите числа и дайте название",
+          "zh": "一个页面列出 Suzu 认识的全部和弦进行（如王道进行）以及你自己的：输入数字并命名"
         },
         {
-          "en": "Tap a chord progression on that page to see and play your songs that have it. Home has a tile for the page."
+          "en": "Tap a chord progression on that page to see and play your songs that have it. Home has a tile for the page.",
+          "de": "Tippe dort auf eine Akkordfolge, um deine Songs damit zu sehen und zu spielen. Die Startseite hat eine Kachel für die Seite.",
+          "es": "Toca una progresión de acordes en esa página para ver y reproducir tus canciones que la tienen. Inicio tiene un acceso a la página.",
+          "fr": "Touchez une suite d’accords sur cette page pour voir et lire vos morceaux qui l’ont. Une tuile est sur l’accueil.",
+          "hi": "उस पेज पर किसी कॉर्ड प्रोग्रेशन पर टैप करें और उस प्रोग्रेशन वाले अपने गाने देखें और चलाएँ। होम पर इस पेज की एक टाइल है।",
+          "id": "Ketuk progresi chord di halaman itu untuk melihat dan memutar lagumu yang memilikinya. Beranda punya ubin untuk halaman ini.",
+          "ja": "そのページでコード進行をタップすると、含まれる曲を確認して再生できます。ホームにもタイルがあります。",
+          "ko": "그 페이지에서 코드 진행을 누르면 그 진행이 있는 곡을 보고 재생할 수 있어요. 홈에 이 페이지의 타일이 있어요.",
+          "pt": "Toque em uma progressão de acordes nessa página para ver e tocar suas músicas que a têm. O Início tem um atalho para a página.",
+          "ru": "Нажмите на последовательность на этой странице, чтобы увидеть и сыграть свои песни с ней. На главной есть плитка этой страницы.",
+          "zh": "在该页面点按和弦进行，查看并播放含有它的歌曲。首页有进入该页面的方块。"
         },
         {
-          "en": "Tap the chord progression under the seek bar to see its chords. Song info shows it too."
+          "en": "Tap the chord progression under the seek bar to see its chords. Song info shows it too.",
+          "de": "Tippe auf die Akkordfolge unter der Suchleiste, um ihre Akkorde zu sehen. Auch die Songinfos zeigen sie.",
+          "es": "Toca la progresión de acordes bajo la barra de avance para ver sus acordes. Información de la canción también la muestra.",
+          "fr": "Touchez la suite d’accords sous la barre de lecture pour voir ses accords. Les infos du morceau l’affichent aussi.",
+          "hi": "सीक बार के नीचे कॉर्ड प्रोग्रेशन पर टैप करके उसके कॉर्ड देखें। गाने की जानकारी में भी यह दिखता है।",
+          "id": "Ketuk progresi chord di bawah bilah posisi untuk melihat chord-nya. Info lagu juga menampilkannya.",
+          "ja": "シークバー下のコード進行をタップするとコードを表示します。「曲の情報」にも表示します。",
+          "ko": "재생 막대 아래의 코드 진행을 누르면 코드를 볼 수 있어요. 곡 정보에도 표시돼요.",
+          "pt": "Toque na progressão de acordes abaixo da barra de posição para ver os acordes. As informações da música também a mostram.",
+          "ru": "Нажмите на последовательность под полосой перемотки, чтобы увидеть её аккорды. Она есть и в «О песне».",
+          "zh": "点按进度条下的和弦进行查看其和弦。歌曲信息中也有显示。"
         },
         {
-          "en": "Analyse the chords of all your songs in one go, in Settings"
+          "en": "Analyse the chords of all your songs in one go, in Settings",
+          "de": "Analysiere die Akkorde aller Songs auf einmal, in den Einstellungen",
+          "es": "Analiza los acordes de todas tus canciones de una vez, en Ajustes",
+          "fr": "Analysez les accords de tous vos morceaux d’un coup, dans les paramètres",
+          "hi": "सेटिंग में अपने सभी गानों के कॉर्ड का विश्लेषण एक साथ करें",
+          "id": "Analisis chord semua lagumu sekaligus, di Setelan",
+          "ja": "設定で全曲のコードをまとめて解析",
+          "ko": "설정에서 모든 곡의 코드를 한 번에 분석해요",
+          "pt": "Analise os acordes de todas as músicas de uma vez, em Configurações",
+          "ru": "Анализ аккордов всех песен сразу — в настройках",
+          "zh": "在设置中一次分析所有歌曲的和弦"
         },
         {
-          "en": "Chords of one song: see how far the work is, and stop it"
+          "en": "Chords of one song: see how far the work is, and stop it",
+          "de": "Akkorde eines Songs: sieh, wie weit die Arbeit ist, und stoppe sie",
+          "es": "Acordes de una canción: mira cuánto lleva el trabajo y detenlo",
+          "fr": "Accords d’un morceau : voyez l’avancement et arrêtez-le",
+          "hi": "एक गाने के कॉर्ड: देखें कि कितना काम हुआ, और उसे रोकें",
+          "id": "Chord satu lagu: lihat sejauh mana prosesnya, dan hentikan",
+          "ja": "1曲のコード解析の進み具合を確認して、中止できます",
+          "ko": "한 곡의 코드: 진행 상황을 보고 중지할 수 있어요",
+          "pt": "Acordes de uma música: veja o andamento do trabalho e pare quando quiser",
+          "ru": "Аккорды одной песни: видно, сколько сделано, и можно остановить",
+          "zh": "单首歌曲的和弦：查看处理进度，也可停止"
         },
         {
-          "en": "Chord boxes keep an even beat in more songs"
+          "en": "Chord boxes keep an even beat in more songs",
+          "de": "Akkordfelder halten bei mehr Songs einen gleichmäßigen Takt",
+          "es": "Las casillas de acordes llevan un pulso regular en más canciones",
+          "fr": "Les cases d’accords gardent un rythme régulier sur plus de morceaux",
+          "hi": "ज़्यादा गानों में कॉर्ड बॉक्स एक बराबर बीट रखते हैं",
+          "id": "Kotak chord menjaga ketukan yang rata di lebih banyak lagu",
+          "ja": "より多くの曲で、コードの枠が一定のビートを保ちます",
+          "ko": "더 많은 곡에서 코드 칸의 박자가 고르게 맞아요",
+          "pt": "As caixas de acordes mantêm uma batida regular em mais músicas",
+          "ru": "Клетки аккордов идут ровно в такт в большем числе песен",
+          "zh": "更多歌曲的和弦方格保持均匀节拍"
         },
         {
-          "en": "A smart playlist rule for the length of a song"
+          "en": "A smart playlist rule for the length of a song",
+          "de": "Eine smarte Playlist-Regel für die Länge eines Songs",
+          "es": "Una regla de playlist inteligente para la duración de una canción",
+          "fr": "Une règle de playlist intelligente sur la durée d’un morceau",
+          "hi": "गाने की अवधि के लिए स्मार्ट प्लेलिस्ट नियम",
+          "id": "Syarat playlist pintar untuk durasi lagu",
+          "ja": "曲の長さのスマートプレイリスト条件",
+          "ko": "곡 길이에 대한 스마트 재생목록 규칙",
+          "pt": "Uma regra de playlist inteligente para a duração da música",
+          "ru": "Правило умного плейлиста по длительности песни",
+          "zh": "智能歌单新增按歌曲时长的规则"
         },
         {
-          "en": "Soften loud parts, under Loudness levelling: turns down the loud parts inside a song"
+          "en": "Soften loud parts, under Loudness levelling: turns down the loud parts inside a song",
+          "de": "„Laute Stellen dämpfen“ unter „Lautstärkeangleichung“: senkt die lauten Stellen in einem Song",
+          "es": "Suavizar partes fuertes, en Nivelación de volumen: baja las partes fuertes dentro de una canción",
+          "fr": "Adoucir les passages forts, sous Égalisation du volume : baisse les passages forts dans un morceau",
+          "hi": "“आवाज़ बराबर रखना” के नीचे “तेज़ हिस्से नरम करें”: गाने के अंदर के तेज़ हिस्से धीमे करता है",
+          "id": "Lembutkan bagian keras, di bawah Penyetaraan kenyaringan: menurunkan bagian keras di dalam lagu",
+          "ja": "「音量の均一化」の下に「大きな音を抑える」：曲の中の大きな部分を下げます",
+          "ko": "음량 평준화 아래의 큰 소리 부드럽게: 곡 안에서 소리가 큰 부분을 낮춰요",
+          "pt": "Suavizar partes altas, em Nivelamento de volume: abaixa as partes altas dentro de uma música",
+          "ru": "«Приглушать громкие места» под выравниванием громкости убавляет громкие фрагменты внутри песни",
+          "zh": "“音量平衡”下的“压低过响部分”：调低歌曲内部过响的部分"
         },
         {
-          "en": "Song info shows how loud a song is and what loudness levelling does to it"
+          "en": "Song info shows how loud a song is and what loudness levelling does to it",
+          "de": "Die Songinfos zeigen, wie laut ein Song ist und was die Lautstärkeangleichung mit ihm macht",
+          "es": "Información de la canción muestra lo fuerte que suena y lo que hace la nivelación de volumen",
+          "fr": "Les infos du morceau montrent son volume et l’effet de l’égalisation du volume",
+          "hi": "गाने की जानकारी दिखाती है कि गाना कितना तेज़ है और आवाज़ बराबर रखना उसके साथ क्या करता है",
+          "id": "Info lagu menunjukkan seberapa nyaring sebuah lagu dan apa pengaruh penyetaraan kenyaringan padanya",
+          "ja": "「曲の情報」に曲の音量と、音量の均一化による変化を表示",
+          "ko": "곡 정보에서 곡의 음량과 음량 평준화가 하는 일을 보여 줘요",
+          "pt": "As informações da música mostram o volume dela e o que o nivelamento de volume faz com ele",
+          "ru": "«О песне» показывает, насколько громкая песня и что с ней делает выравнивание громкости",
+          "zh": "歌曲信息显示歌曲有多响，以及音量平衡对它的处理"
         },
         {
-          "en": "Swipe the mini player to see the next or previous song come in"
+          "en": "Swipe the mini player to see the next or previous song come in",
+          "de": "Wisch den Miniplayer, um den nächsten oder vorigen Song hereinkommen zu sehen",
+          "es": "Desliza el minirreproductor para ver entrar la canción siguiente o anterior",
+          "fr": "Balayez le mini-lecteur pour voir arriver le morceau suivant ou précédent",
+          "hi": "मिनी प्लेयर को स्वाइप करके अगले या पिछले गाने को आते देखें",
+          "id": "Geser pemutar mini untuk melihat lagu berikutnya atau sebelumnya masuk",
+          "ja": "ミニプレーヤーをスワイプすると、次や前の曲が入ってきます",
+          "ko": "미니 플레이어를 밀면 다음 곡이나 이전 곡이 들어오는 것이 보여요",
+          "pt": "Deslize o mini player para ver a próxima música ou a anterior entrar",
+          "ru": "Смахните мини-плеер, чтобы увидеть, как появляется следующая или предыдущая песня",
+          "zh": "滑动迷你播放器即可看到下一首或上一首滑入"
         },
         {
-          "en": "Every Undo looks the same: a bar fills up while you can still undo"
+          "en": "Every Undo looks the same: a bar fills up while you can still undo",
+          "de": "Jedes „Rückgängig“ sieht gleich aus: Ein Balken füllt sich, solange du noch zurück kannst",
+          "es": "Todos los Deshacer se ven igual: una barra se llena mientras aún puedes deshacer",
+          "fr": "Tous les « Annuler » se ressemblent : une barre se remplit tant que c’est possible",
+          "hi": "हर अनडू एक जैसा दिखता है: जब तक आप अनडू कर सकते हैं, एक पट्टी भरती रहती है",
+          "id": "Semua Urungkan tampil sama: bilah terisi selama kamu masih bisa mengurungkan",
+          "ja": "すべての「元に戻す」が同じ見た目に：戻せる間はバーが進みます",
+          "ko": "모든 실행취소가 같은 모양이에요: 되돌릴 수 있는 동안 막대가 차올라요",
+          "pt": "Todo Desfazer tem o mesmo visual: uma barra enche enquanto ainda dá para desfazer",
+          "ru": "Все «Отменить» выглядят одинаково: полоса заполняется, пока ещё можно отменить",
+          "zh": "所有撤销提示样式统一：可撤销期间进度条逐渐填满"
         },
         {
-          "en": "Leaving a smart playlist’s rules without saving asks you first"
+          "en": "Leaving a smart playlist’s rules without saving asks you first",
+          "de": "Verlässt du die Regeln einer smarten Playlist ohne zu speichern, wirst du erst gefragt",
+          "es": "Salir de las reglas de una playlist inteligente sin guardar ahora pregunta antes",
+          "fr": "Quitter les règles d’une playlist intelligente sans enregistrer demande d’abord confirmation",
+          "hi": "स्मार्ट प्लेलिस्ट के नियम सेव किए बिना छोड़ने पर पहले पूछा जाता है",
+          "id": "Meninggalkan syarat playlist pintar tanpa menyimpan akan bertanya dulu",
+          "ja": "保存せずにスマートプレイリストの条件を閉じるときは確認します",
+          "ko": "스마트 재생목록 규칙을 저장하지 않고 나가면 먼저 물어봐요",
+          "pt": "Ao sair das regras de uma playlist inteligente sem salvar, o app pergunta antes",
+          "ru": "Если выйти из правил умного плейлиста без сохранения, приложение сначала спросит",
+          "zh": "未保存就离开智能歌单的规则页面时，会先询问你"
         },
         {
-          "en": "A short tour of the main features, and a list of all of them in About"
+          "en": "A short tour of the main features, and a list of all of them in About",
+          "de": "Eine kurze Tour durch die wichtigsten Funktionen und eine Liste aller Funktionen in den App-Infos",
+          "es": "Un breve recorrido por las funciones principales y una lista de todas en Acerca de",
+          "fr": "Une courte visite des principales fonctions, et leur liste complète dans À propos",
+          "hi": "मुख्य फ़ीचर का छोटा सा टूर, और “ऐप के बारे में” पेज पर सभी फ़ीचर की सूची",
+          "id": "Tur singkat fitur utama, dan daftar semuanya di Tentang",
+          "ja": "主な機能の短いツアーと、アプリについてに全機能の一覧",
+          "ko": "주요 기능 둘러보기와 정보 화면의 전체 기능 목록",
+          "pt": "Um tour rápido pelos principais recursos e uma lista de todos eles em Sobre",
+          "ru": "Короткий тур по главным функциям и список всех в разделе «О приложении»",
+          "zh": "主要功能的简短导览，以及“关于”中的全部功能列表"
         },
         {
-          "en": "Shuffle by similarity stays smooth to the end of the list, and shuffle no longer repeats the song that plays"
+          "en": "Shuffle by similarity stays smooth to the end of the list, and shuffle no longer repeats the song that plays",
+          "de": "„Zufall nach Ähnlichkeit“ bleibt bis zum Listenende stimmig, und die Zufallswiedergabe wiederholt den laufenden Song nicht mehr",
+          "es": "Aleatorio por similitud se mantiene fluido hasta el final de la lista, y el aleatorio ya no repite la canción que suena",
+          "fr": "L’aléatoire par ressemblance reste fluide jusqu’au bout, et l’aléatoire ne répète plus le morceau en cours",
+          "hi": "मिलते-जुलते क्रम में शफ़ल सूची के अंत तक सहज रहता है, और शफ़ल अब चल रहे गाने को नहीं दोहराता",
+          "id": "Acak berdasarkan kemiripan tetap mulus sampai akhir daftar, dan acak tidak lagi mengulang lagu yang sedang diputar",
+          "ja": "似た曲順シャッフルがリストの最後までなめらかになり、再生中の曲をくり返さなくなりました",
+          "ko": "비슷한 곡 셔플이 목록 끝까지 자연스럽게 이어지고, 셔플이 재생 중인 곡을 반복하지 않아요",
+          "pt": "O aleatório por semelhança continua suave até o fim da lista, e o aleatório não repete mais a música que está tocando",
+          "ru": "Перемешивание по похожести остаётся плавным до конца списка и больше не повторяет играющую песню",
+          "zh": "按相似度随机播放到列表末尾仍保持流畅，随机播放不再重复正在播放的歌"
         },
         {
-          "en": "Shuffle switched on in the middle of a list mixes the whole list"
+          "en": "Shuffle switched on in the middle of a list mixes the whole list",
+          "de": "Mitten in einer Liste eingeschaltet, mischt die Zufallswiedergabe die ganze Liste",
+          "es": "Activar el aleatorio a mitad de una lista mezcla toda la lista",
+          "fr": "Activer l’aléatoire au milieu d’une liste mélange toute la liste",
+          "hi": "सूची के बीच में शफ़ल चालू करने पर पूरी सूची शफ़ल हो जाती है",
+          "id": "Acak yang dinyalakan di tengah daftar mengacak seluruh daftar",
+          "ja": "リストの途中でシャッフルをオンにすると、リスト全体を混ぜます",
+          "ko": "목록 중간에 셔플을 켜면 목록 전체를 섞어요",
+          "pt": "O aleatório ativado no meio de uma lista mistura a lista inteira",
+          "ru": "Перемешивание, включённое посреди списка, перемешивает весь список",
+          "zh": "在列表中途开启随机播放，会打乱整个列表"
         },
         {
-          "en": "Albums play in track order"
+          "en": "Albums play in track order",
+          "de": "Alben spielen in Titelreihenfolge",
+          "es": "Los álbumes suenan en el orden de las pistas",
+          "fr": "Les albums se lisent dans l’ordre des pistes",
+          "hi": "एल्बम ट्रैक क्रम में चलते हैं",
+          "id": "Album diputar sesuai urutan trek",
+          "ja": "アルバムはトラック順に再生",
+          "ko": "앨범이 트랙 순서대로 재생돼요",
+          "pt": "Álbuns tocam na ordem das faixas",
+          "ru": "Альбомы играют по порядку треков",
+          "zh": "专辑按音轨顺序播放"
         },
         {
-          "en": "A song that is both Sad and Relaxed now shows only Sad"
+          "en": "A song that is both Sad and Relaxed now shows only Sad",
+          "de": "Ein Song, der Traurig und Entspannt ist, zeigt jetzt nur Traurig",
+          "es": "Una canción que es Triste y Relajada ahora solo muestra Triste",
+          "fr": "Un morceau à la fois Triste et Détendu n’affiche plus que Triste",
+          "hi": "जो गाना उदास और सुकून भरा दोनों है, उसमें अब सिर्फ़ उदास दिखता है",
+          "id": "Lagu yang Sedih sekaligus Santai sekarang hanya menampilkan Sedih",
+          "ja": "悲しいとリラックスの両方の曲は、悲しいだけを表示",
+          "ko": "슬픔과 편안함이 모두 해당하는 곡은 이제 슬픔만 표시해요",
+          "pt": "Uma música Triste e Relaxada agora mostra só Triste",
+          "ru": "Песня, которая и грустная, и спокойная, теперь показывает только «Грустное»",
+          "zh": "同时为伤感和放松的歌曲现在只显示伤感"
         },
         {
-          "en": "Turning off “Pitch follows speed” keeps the pitch you hear"
+          "en": "Turning off “Pitch follows speed” keeps the pitch you hear",
+          "de": "„Tonhöhe folgt Geschwindigkeit“ auszuschalten behält die Tonhöhe, die du hörst",
+          "es": "Desactivar “El tono sigue a la velocidad” conserva el tono que oyes",
+          "fr": "Désactiver « La hauteur suit la vitesse » conserve la hauteur entendue",
+          "hi": "“पिच स्पीड के साथ बदले” बंद करने पर सुनाई दे रही पिच बनी रहती है",
+          "id": "Mematikan “Tinggi nada ikut kecepatan” mempertahankan tinggi nada yang kamu dengar",
+          "ja": "「ピッチを速度に連動」をオフにしても、聞こえるピッチを保ちます",
+          "ko": "“음정이 속도를 따라감”을 꺼도 들리는 음정이 유지돼요",
+          "pt": "Desativar “Afinação segue a velocidade” mantém a afinação que você ouve",
+          "ru": "Выключение «Высота следует за скоростью» сохраняет высоту тона, которую вы слышите",
+          "zh": "关闭“音高随速度变化”时保留你听到的音高"
         },
         {
-          "en": "“Skip silence” no longer skips soft music"
+          "en": "“Skip silence” no longer skips soft music",
+          "de": "„Stille überspringen“ überspringt keine leise Musik mehr",
+          "es": "“Saltar silencios” ya no salta música suave",
+          "fr": "« Passer les silences » ne saute plus la musique douce",
+          "hi": "“खामोशी छोड़ें” अब धीमे म्यूज़िक को नहीं छोड़ता",
+          "id": "“Lewati keheningan” tidak lagi melewati musik yang pelan",
+          "ja": "「無音をスキップ」が静かな音楽を飛ばさなくなりました",
+          "ko": "“무음 건너뛰기”가 더 이상 조용한 음악을 건너뛰지 않아요",
+          "pt": "“Pular silêncio” não pula mais músicas suaves",
+          "ru": "«Пропуск тишины» больше не пропускает тихую музыку",
+          "zh": "“跳过静音”不再跳过轻柔的音乐"
         },
         {
-          "en": "Find lyrics online finds lyrics for more songs"
+          "en": "Find lyrics online finds lyrics for more songs",
+          "de": "„Songtexte online suchen“ findet Texte für mehr Songs",
+          "es": "Buscar letra en línea encuentra letras para más canciones",
+          "fr": "Chercher les paroles en ligne trouve les paroles de plus de morceaux",
+          "hi": "“लिरिक्स ऑनलाइन खोजें” अब ज़्यादा गानों के लिरिक्स ढूँढता है",
+          "id": "Cari lirik online menemukan lirik untuk lebih banyak lagu",
+          "ja": "歌詞のオンライン検索で、より多くの曲の歌詞が見つかります",
+          "ko": "온라인에서 가사 찾기가 더 많은 곡의 가사를 찾아요",
+          "pt": "Buscar letra online encontra letras para mais músicas",
+          "ru": "«Найти текст в интернете» находит тексты для большего числа песен",
+          "zh": "“在线查找歌词”能为更多歌曲找到歌词"
         },
         {
-          "en": "A FLAC file with several pictures shows its front cover"
+          "en": "A FLAC file with several pictures shows its front cover",
+          "de": "Eine FLAC-Datei mit mehreren Bildern zeigt ihr Frontcover",
+          "es": "Un archivo FLAC con varias imágenes muestra su carátula frontal",
+          "fr": "Un fichier FLAC à plusieurs images affiche sa pochette avant",
+          "hi": "कई तस्वीरों वाली FLAC फ़ाइल अपना सामने का कवर दिखाती है",
+          "id": "File FLAC dengan beberapa gambar menampilkan sampul depannya",
+          "ja": "複数の画像を持つFLACファイルは、表紙の画像を表示",
+          "ko": "그림이 여러 장인 FLAC 파일은 앞면 커버를 보여 줘요",
+          "pt": "Um arquivo FLAC com várias imagens mostra a capa frontal",
+          "ru": "FLAC с несколькими картинками показывает переднюю обложку",
+          "zh": "带多张图片的 FLAC 文件显示其正面封面"
         },
         {
-          "en": "Song analysis and backups of big libraries need less memory"
+          "en": "Song analysis and backups of big libraries need less memory",
+          "de": "Songanalyse und Sicherungen großer Bibliotheken brauchen weniger Speicher",
+          "es": "El análisis de canciones y las copias de bibliotecas grandes necesitan menos memoria",
+          "fr": "L’analyse et la sauvegarde de grandes bibliothèques demandent moins de mémoire",
+          "hi": "बड़ी लाइब्रेरी के गानों के विश्लेषण और बैकअप में कम मेमोरी लगती है",
+          "id": "Analisis lagu dan cadangan koleksi besar butuh lebih sedikit memori",
+          "ja": "大きなライブラリの曲の解析とバックアップに必要なメモリを削減",
+          "ko": "큰 라이브러리의 곡 분석과 백업이 메모리를 덜 써요",
+          "pt": "A análise de músicas e os backups de bibliotecas grandes precisam de menos memória",
+          "ru": "Анализ песен и копии больших медиатек требуют меньше памяти",
+          "zh": "大型音乐库的歌曲分析和备份占用更少内存"
         }
       ]
     },
     {
       "version": "1.3.0",
       "changes": [
-        {"en": "Make your own sounds in EQ & FX: save them, rename them, or copy a ready-made one and change it"},
-        {"en": "Speed and pitch are now in EQ & FX, next to the effects"},
-        {"en": "Find lyrics online finds many more songs, also when the file name has extra words or brackets"},
-        {"en": "Open audio files from other apps, such as a file manager, in Suzu"},
-        {"en": "The large home screen widget now loads and works"},
-        {"en": "Play on the home screen widget goes on with the song it shows, also after Android closed the app"},
-        {"en": "Your stats shows the moods of your songs, and how many songs have each"},
-        {"en": "Chords names the chord progression that is playing, such as 1-6-2-5 (Turnaround), and follows the song from verse to chorus"},
-        {"en": "After a long pause, the controls stay on the lock screen and the sound comes back when you press Play"},
-        {"en": "Trim song now also works with FLAC, OGG and Opus files"},
-        {"en": "Tap the playlist name at the top of the player to open that playlist"},
-        {"en": "You can now remove Music and Download in Music folders"},
-        {"en": "Shuffle and Repeat in the player no longer have a circle around them"},
-        {"en": "Home, Library and Playlists no longer show a rectangle when you hold them"}
+        {"en": "Make your own sounds in EQ & FX: save them, rename them, or copy a ready-made one and change it", "de": "Eigene Klänge in EQ & FX: speichern, umbenennen oder einen fertigen kopieren und ändern", "es": "Crea tus propios sonidos en EQ & FX: guárdalos, renómbralos o copia uno preparado y cámbialo", "fr": "Créez vos sons dans EQ & FX : enregistrez-les, renommez-les, ou copiez-en un prêt à l’emploi et modifiez-le", "hi": "EQ & FX में अपने साउंड बनाएँ: उन्हें सेव करें, नाम बदलें, या किसी तैयार साउंड को कॉपी करके बदलें", "id": "Buat suaramu sendiri di EQ & FX: simpan, ganti nama, atau salin suara siap pakai lalu ubah", "ja": "EQ & FXで自分のサウンドを作成：保存、名前変更、プリセットをコピーして調整できます", "ko": "EQ & FX에서 내 사운드를 만드세요: 저장하고 이름을 바꾸거나, 기본 제공 사운드를 복사해 바꿔요", "pt": "Crie seus próprios sons no EQ & FX: salve, renomeie ou copie um som pronto e altere", "ru": "Создавайте свои звуки в EQ & FX: сохраняйте, переименовывайте или копируйте готовый и меняйте его", "zh": "在 EQ & FX 中制作自己的声音方案：保存、重命名，或复制现成方案后修改"},
+        {"en": "Speed and pitch are now in EQ & FX, next to the effects", "de": "Geschwindigkeit und Tonhöhe sind jetzt in EQ & FX, neben den Effekten", "es": "Velocidad y tono ahora están en EQ & FX, junto a los efectos", "fr": "La vitesse et la hauteur sont maintenant dans EQ & FX, à côté des effets", "hi": "स्पीड और पिच अब EQ & FX में, इफ़ेक्ट के साथ हैं", "id": "Kecepatan dan tinggi nada sekarang ada di EQ & FX, di samping efek", "ja": "速度とピッチがEQ & FXのエフェクトの隣に移動", "ko": "속도와 음정이 이제 EQ & FX의 효과 옆에 있어요", "pt": "Velocidade e afinação agora ficam no EQ & FX, ao lado dos efeitos", "ru": "Скорость и высота тона теперь в EQ & FX, рядом с эффектами", "zh": "速度和音高现在位于 EQ & FX 中，与音效放在一起"},
+        {"en": "Find lyrics online finds many more songs, also when the file name has extra words or brackets", "de": "„Songtexte online suchen“ findet viel mehr Songs, auch wenn der Dateiname Zusatzwörter oder Klammern hat", "es": "Buscar letra en línea encuentra muchas más canciones, también cuando el nombre del archivo tiene palabras o paréntesis de más", "fr": "Chercher les paroles en ligne trouve bien plus de morceaux, même avec des mots ou des parenthèses en trop dans le nom", "hi": "“लिरिक्स ऑनलाइन खोजें” अब कई और गाने ढूँढता है, तब भी जब फ़ाइल के नाम में अतिरिक्त शब्द या ब्रैकेट हों", "id": "Cari lirik online menemukan jauh lebih banyak lagu, juga saat nama file punya kata tambahan atau kurung", "ja": "歌詞のオンライン検索が、ファイル名に余分な言葉やかっこがある曲も多く見つけます", "ko": "온라인에서 가사 찾기가 파일 이름에 불필요한 단어나 괄호가 있어도 훨씬 많은 곡을 찾아요", "pt": "Buscar letra online encontra muito mais músicas, mesmo quando o nome do arquivo tem palavras a mais ou colchetes", "ru": "Поиск текстов находит гораздо больше песен, даже если в имени файла есть лишние слова или скобки", "zh": "“在线查找歌词”能找到多得多的歌曲，即使文件名带有多余的词或括号"},
+        {"en": "Open audio files from other apps, such as a file manager, in Suzu", "de": "Audiodateien aus anderen Apps, z. B. einem Dateimanager, in Suzu öffnen", "es": "Abre en Suzu archivos de audio desde otras apps, como un explorador de archivos", "fr": "Ouvrez dans Suzu des fichiers audio depuis d’autres applis, comme un gestionnaire de fichiers", "hi": "फ़ाइल मैनेजर जैसे दूसरे ऐप की ऑडियो फ़ाइलें Suzu में खोलें", "id": "Buka file audio dari aplikasi lain, seperti pengelola file, di Suzu", "ja": "ファイルマネージャーなど他のアプリから音声ファイルをSuzuで開けます", "ko": "파일 관리자 같은 다른 앱에서 오디오 파일을 Suzu로 열어요", "pt": "Abra arquivos de áudio de outros apps, como um gerenciador de arquivos, no Suzu", "ru": "Открывайте в Suzu аудиофайлы из других приложений, например из файлового менеджера", "zh": "在 Suzu 中打开来自其他应用（如文件管理器）的音频文件"},
+        {"en": "The large home screen widget now loads and works", "de": "Das große Startbildschirm-Widget lädt und funktioniert jetzt", "es": "El widget grande de la pantalla de inicio ahora carga y funciona", "fr": "Le grand widget d’accueil se charge et fonctionne", "hi": "बड़ा होम स्क्रीन विजेट अब लोड होता है और काम करता है", "id": "Widget besar layar utama sekarang termuat dan berfungsi", "ja": "大きいホーム画面ウィジェットが読み込まれ、動作するようになりました", "ko": "큰 홈 화면 위젯이 이제 로드되고 작동해요", "pt": "O widget grande da tela inicial agora carrega e funciona", "ru": "Большой виджет главного экрана теперь загружается и работает", "zh": "大号主屏幕小组件现在可以正常加载和使用"},
+        {"en": "Play on the home screen widget goes on with the song it shows, also after Android closed the app", "de": "„Abspielen“ im Widget setzt den angezeigten Song fort, auch nachdem Android die App geschlossen hat", "es": "Reproducir en el widget sigue con la canción que muestra, también después de que Android cierre la app", "fr": "« Lire » sur le widget reprend le morceau affiché, même après la fermeture de l’appli par Android", "hi": "होम स्क्रीन विजेट पर “चलाएँ” दिख रहे गाने को जारी रखता है, Android के ऐप बंद करने के बाद भी", "id": "Putar di widget layar utama melanjutkan lagu yang ditampilkan, juga setelah Android menutup aplikasi", "ja": "ホーム画面ウィジェットの再生は、Androidがアプリを終了した後も表示中の曲を続けます", "ko": "홈 화면 위젯의 재생이 Android가 앱을 닫은 뒤에도 표시된 곡을 이어서 재생해요", "pt": "Tocar no widget da tela inicial continua a música que ele mostra, mesmo depois de o Android fechar o app", "ru": "Кнопка «Играть» на виджете продолжает показанную песню, даже после того как Android закрыл приложение", "zh": "主屏幕小组件上的播放键会继续播放它显示的歌曲，即使 Android 已关闭应用"},
+        {"en": "Your stats shows the moods of your songs, and how many songs have each", "de": "„Deine Statistiken“ zeigt die Stimmungen deiner Songs und wie viele Songs jede haben", "es": "Tus estadísticas muestra los ánimos de tus canciones y cuántas canciones tiene cada uno", "fr": "Vos statistiques montrent les ambiances de vos morceaux et leur nombre", "hi": "आपके आँकड़े आपके गानों के मूड दिखाते हैं, और हर एक के कितने गाने हैं", "id": "Statistikmu menunjukkan suasana lagumu, dan jumlah lagu di tiap suasana", "ja": "「あなたの統計」に曲のムードと、それぞれの曲数を表示", "ko": "내 통계에서 곡의 분위기와 분위기별 곡 수를 보여 줘요", "pt": "Suas estatísticas mostram os climas das suas músicas e quantas músicas têm cada um", "ru": "Статистика показывает настроения ваших песен и сколько песен у каждого", "zh": "“你的统计”显示歌曲的心情，以及每种心情有多少首歌"},
+        {"en": "Chords names the chord progression that is playing, such as 1-6-2-5 (Turnaround), and follows the song from verse to chorus", "de": "„Akkorde“ benennt die laufende Akkordfolge, z. B. 1-6-2-5 (Turnaround), und folgt dem Song von Strophe zu Refrain", "es": "Acordes nombra la progresión que está sonando, como 1-6-2-5 (Turnaround), y sigue la canción de la estrofa al estribillo", "fr": "Accords nomme la suite d’accords en cours, comme 1-6-2-5 (Turnaround), et suit le morceau du couplet au refrain", "hi": "कॉर्ड चल रहे कॉर्ड प्रोग्रेशन का नाम बताता है, जैसे 1-6-2-5 (Turnaround), और गाने के साथ अंतरे से कोरस तक चलता है", "id": "Chord menyebut progresi chord yang sedang dimainkan, seperti 1-6-2-5 (Turnaround), dan mengikuti lagu dari verse ke chorus", "ja": "「コード」に再生中のコード進行名（1-6-2-5（循環進行）など）を表示し、Aメロからサビまで追います", "ko": "코드가 재생 중인 코드 진행의 이름(예: 1-6-2-5(턴어라운드))을 알려 주고 벌스에서 코러스까지 곡을 따라가요", "pt": "Acordes mostra o nome da progressão de acordes que está tocando, como 1-6-2-5 (Turnaround), e acompanha a música da estrofe ao refrão", "ru": "«Аккорды» называют играющую последовательность, например 1-6-2-5 (Тёрнэраунд), и следят за песней от куплета к припеву", "zh": "“和弦”会标出正在播放的和弦进行名称，如 1-6-2-5（Turnaround），并随歌曲从主歌到副歌变化"},
+        {"en": "After a long pause, the controls stay on the lock screen and the sound comes back when you press Play", "de": "Nach langer Pause bleiben die Steuerelemente auf dem Sperrbildschirm, und der Ton kommt bei „Abspielen“ zurück", "es": "Tras una pausa larga, los controles siguen en la pantalla de bloqueo y el sonido vuelve al pulsar Reproducir", "fr": "Après une longue pause, les commandes restent sur l’écran verrouillé et le son revient avec « Lire »", "hi": "लंबे विराम के बाद भी कंट्रोल लॉक स्क्रीन पर रहते हैं और चलाएँ दबाने पर आवाज़ लौट आती है", "id": "Setelah jeda lama, kontrol tetap di layar kunci dan suara kembali saat kamu menekan Putar", "ja": "長い一時停止の後も操作がロック画面に残り、「再生」を押すと音が戻ります", "ko": "오래 일시정지해도 잠금 화면의 컨트롤이 남고, 재생을 누르면 소리가 다시 나와요", "pt": "Depois de uma longa pausa, os controles continuam na tela de bloqueio e o som volta ao tocar", "ru": "После долгой паузы управление остаётся на экране блокировки, а по нажатию «Играть» звук возвращается", "zh": "长时间暂停后，锁屏上仍保留控制按钮，按播放即可恢复声音"},
+        {"en": "Trim song now also works with FLAC, OGG and Opus files", "de": "„Song zuschneiden“ geht jetzt auch mit FLAC-, OGG- und Opus-Dateien", "es": "Recortar canción ahora también funciona con archivos FLAC, OGG y Opus", "fr": "Découper le morceau fonctionne aussi avec les fichiers FLAC, OGG et Opus", "hi": "“गाना ट्रिम करें” अब FLAC, OGG और Opus फ़ाइलों पर भी काम करता है", "id": "Potong lagu sekarang juga bisa untuk file FLAC, OGG, dan Opus", "ja": "「曲をトリミング」がFLAC、OGG、Opusに対応", "ko": "곡 자르기가 이제 FLAC, OGG, Opus 파일에서도 작동해요", "pt": "Cortar música agora também funciona com arquivos FLAC, OGG e Opus", "ru": "Обрезка песни теперь работает и с FLAC, OGG и Opus", "zh": "裁剪歌曲现在也支持 FLAC、OGG 和 Opus 文件"},
+        {"en": "Tap the playlist name at the top of the player to open that playlist", "de": "Tippe oben im Player auf den Playlist-Namen, um die Playlist zu öffnen", "es": "Toca el nombre de la playlist arriba del reproductor para abrir esa playlist", "fr": "Touchez le nom de la playlist en haut du lecteur pour l’ouvrir", "hi": "उस प्लेलिस्ट को खोलने के लिए प्लेयर के ऊपर उसके नाम पर टैप करें", "id": "Ketuk nama playlist di atas pemutar untuk membuka playlist itu", "ja": "プレーヤー上部のプレイリスト名をタップして開けます", "ko": "플레이어 위의 재생목록 이름을 누르면 그 재생목록이 열려요", "pt": "Toque no nome da playlist no topo do player para abri-la", "ru": "Нажмите на название плейлиста вверху плеера, чтобы открыть его", "zh": "点按播放器顶部的歌单名称即可打开该歌单"},
+        {"en": "You can now remove Music and Download in Music folders", "de": "Du kannst „Music“ und „Download“ jetzt unter „Musikordner“ entfernen", "es": "Ahora puedes quitar Music y Download en Carpetas de música", "fr": "Vous pouvez retirer Music et Download dans les dossiers de musique", "hi": "अब आप म्यूज़िक फ़ोल्डर में Music और Download हटा सकते हैं", "id": "Kamu sekarang bisa menghapus Music dan Download di Folder musik", "ja": "「音楽フォルダ」でMusicとDownloadを外せるようになりました", "ko": "이제 음악 폴더에서 Music과 Download를 뺄 수 있어요", "pt": "Agora dá para remover Music e Download em Pastas de música", "ru": "Теперь на странице «Папки с музыкой» можно убрать Music и Download", "zh": "现在可以在音乐文件夹中移除 Music 和 Download"},
+        {"en": "Shuffle and Repeat in the player no longer have a circle around them", "de": "Zufall und Wiederholen im Player haben keinen Kreis mehr", "es": "Aleatorio y Repetir en el reproductor ya no tienen un círculo alrededor", "fr": "Aléatoire et Répéter n’ont plus de cercle dans le lecteur", "hi": "प्लेयर में शफ़ल और दोहराएँ के चारों ओर अब गोला नहीं है", "id": "Acak dan Ulangi di pemutar tidak lagi dilingkari", "ja": "プレーヤーのシャッフルとリピートの丸囲みをなくしました", "ko": "플레이어의 셔플과 반복에 더 이상 원이 없어요", "pt": "Aleatório e Repetir no player não têm mais um círculo ao redor", "ru": "У кнопок перемешивания и повтора в плеере больше нет кружка", "zh": "播放器中的随机和循环按钮不再带圆圈"},
+        {"en": "Home, Library and Playlists no longer show a rectangle when you hold them", "de": "Start, Bibliothek und Playlists zeigen beim Gedrückthalten kein Rechteck mehr", "es": "Inicio, Biblioteca y Playlists ya no muestran un rectángulo al mantenerlos pulsados", "fr": "Accueil, Bibliothèque et Playlists n’affichent plus de rectangle quand vous les maintenez", "hi": "होम, लाइब्रेरी और प्लेलिस्ट को दबाए रखने पर अब आयत नहीं दिखता", "id": "Beranda, Koleksi, dan Playlist tidak lagi menampilkan kotak saat ditahan", "ja": "ホーム、ライブラリ、プレイリストを長押ししても四角が出なくなりました", "ko": "홈, 라이브러리, 재생목록에서 길게 눌러도 사각형이 나타나지 않아요", "pt": "Início, Biblioteca e Playlists não mostram mais um retângulo quando você os segura", "ru": "На главной, в медиатеке и плейлистах при удержании больше нет прямоугольника", "zh": "长按首页、音乐库和歌单时不再出现矩形框"}
       ]
     },
     {
       "version": "1.2.3",
       "changes": [
-        {"en": "Chords is always there. You no longer have to turn it on."},
-        {"en": "Speed and pitch is now in the player’s ⋮ menu. The chords view has a speed button too."},
-        {"en": "Suzu installs as a new app next to version 1.2.2 or older. A backup moves your data over."}
+        {"en": "Chords is always there. You no longer have to turn it on.", "de": "„Akkorde“ ist immer da. Du musst sie nicht mehr aktivieren.", "es": "Acordes está siempre disponible. Ya no hace falta activarlo.", "fr": "Accords est toujours là. Plus besoin de l’activer.", "hi": "कॉर्ड हमेशा मौजूद है। अब उसे चालू नहीं करना पड़ता।", "id": "Chord selalu ada. Kamu tidak perlu lagi menyalakannya.", "ja": "「コード」は常に利用できます。オンにする必要はありません。", "ko": "코드는 항상 켜져 있어요. 더 이상 켤 필요가 없어요.", "pt": "Acordes está sempre disponível. Não é mais preciso ativar.", "ru": "Аккорды всегда на месте. Включать их больше не нужно.", "zh": "“和弦”始终可用，不再需要手动开启。"},
+        {"en": "Speed and pitch is now in the player’s ⋮ menu. The chords view has a speed button too.", "de": "Geschwindigkeit und Tonhöhe sind jetzt im ⋮-Menü des Players. Die Akkordansicht hat auch einen Geschwindigkeitsknopf.", "es": "Velocidad y tono ahora están en el menú ⋮ del reproductor. La vista de acordes también tiene un botón de velocidad.", "fr": "Vitesse et hauteur est dans le menu ⋮ du lecteur. La vue des accords a aussi un bouton de vitesse.", "hi": "स्पीड और पिच अब प्लेयर के ⋮ मेन्यू में है। कॉर्ड व्यू में भी स्पीड बटन है।", "id": "Kecepatan dan tinggi nada sekarang ada di menu ⋮ pemutar. Tampilan chord juga punya tombol kecepatan.", "ja": "速度とピッチはプレーヤーの⋮メニューに。コード画面にも速度ボタンがあります。", "ko": "속도와 음정이 이제 플레이어의 ⋮ 메뉴에 있어요. 코드 화면에도 속도 버튼이 있어요.", "pt": "Velocidade e afinação agora fica no menu ⋮ do player. A visualização dos acordes também tem um botão de velocidade.", "ru": "Скорость и высота тона теперь в меню ⋮ плеера. В виде аккордов тоже есть кнопка скорости.", "zh": "速度和音高现在位于播放器的 ⋮ 菜单中。和弦视图也有速度按钮。"},
+        {"en": "Suzu installs as a new app next to version 1.2.2 or older. A backup moves your data over.", "de": "Suzu wird neben Version 1.2.2 oder älter als neue App installiert. Eine Sicherung überträgt deine Daten.", "es": "Suzu se instala como app nueva junto a la versión 1.2.2 o anterior. Una copia de seguridad pasa tus datos.", "fr": "Suzu s’installe comme nouvelle appli à côté de la version 1.2.2 ou antérieure. Une sauvegarde transfère vos données.", "hi": "Suzu वर्शन 1.2.2 या पुराने के साथ नए ऐप के रूप में इंस्टॉल होता है। बैकअप आपका डेटा ले आता है।", "id": "Suzu dipasang sebagai aplikasi baru di samping versi 1.2.2 atau lebih lama. Cadangan memindahkan datamu.", "ja": "Suzuはバージョン1.2.2以前とは別の新しいアプリとしてインストールされます。データはバックアップで移せます。", "ko": "Suzu는 1.2.2 이하 버전 옆에 새 앱으로 설치돼요. 백업으로 데이터를 옮길 수 있어요.", "pt": "O Suzu é instalado como um app novo ao lado da versão 1.2.2 ou anterior. Um backup leva seus dados.", "ru": "Suzu устанавливается как новое приложение рядом с версией 1.2.2 или старее. Данные переносит резервная копия.", "zh": "Suzu 会作为新应用与 1.2.2 或更早版本并存安装。可通过备份迁移数据。"}
       ]
     },
     {
       "version": "1.2.2",
       "changes": [
-        {"en": "Suzu opens with a plain page in your theme’s colour, not with an icon"},
-        {"en": "In smart playlist rules, a value you tick stays in its place in the list"}
+        {"en": "Suzu opens with a plain page in your theme’s colour, not with an icon", "de": "Suzu öffnet mit einer schlichten Seite in der Farbe deines Designs, nicht mit einem Symbol", "es": "Suzu se abre con una página lisa del color de tu tema, no con un icono", "fr": "Suzu s’ouvre sur une page unie de la couleur du thème, sans icône", "hi": "Suzu आपकी थीम के रंग के सादे पेज से खुलता है, आइकन से नहीं", "id": "Suzu terbuka dengan halaman polos sewarna temamu, bukan dengan ikon", "ja": "Suzuはアイコンではなく、テーマの色の無地画面で起動します", "ko": "Suzu가 아이콘 대신 테마 색의 빈 화면으로 열려요", "pt": "O Suzu abre com uma página lisa na cor do seu tema, sem ícone", "ru": "Suzu открывается простой страницей в цвете темы, без значка", "zh": "Suzu 启动时显示主题颜色的纯色页面，不再显示图标"},
+        {"en": "In smart playlist rules, a value you tick stays in its place in the list", "de": "In Regeln smarter Playlists bleibt ein angehakter Wert an seinem Platz in der Liste", "es": "En las reglas de playlists inteligentes, un valor que marcas se queda en su sitio de la lista", "fr": "Dans les règles de playlists intelligentes, une valeur cochée reste à sa place dans la liste", "hi": "स्मार्ट प्लेलिस्ट नियमों में, टिक की गई वैल्यू सूची में अपनी जगह रहती है", "id": "Di syarat playlist pintar, nilai yang kamu centang tetap di tempatnya di daftar", "ja": "スマートプレイリストの条件で、選んだ値はリストの元の位置に残ります", "ko": "스마트 재생목록 규칙에서 체크한 값이 목록의 제자리에 있어요", "pt": "Nas regras de playlist inteligente, um valor marcado continua no mesmo lugar da lista", "ru": "В правилах умного плейлиста отмеченное значение остаётся на своём месте в списке", "zh": "在智能歌单规则中，勾选的值会留在列表中的原位置"}
       ]
     },
     {
       "version": "1.2.1",
       "changes": [
-        {"en": "New app icon: an orange bell on white"},
-        {"en": "Chord boxes move evenly, also in songs whose tempo changes"},
-        {"en": "Chords and karaoke words no longer speed up and slow down while a song plays"}
+        {"en": "New app icon: an orange bell on white", "de": "Neues App-Symbol: eine orange Glocke auf Weiß", "es": "Nuevo icono de la app: una campana naranja sobre blanco", "fr": "Nouvelle icône : une cloche orange sur fond blanc", "hi": "नया ऐप आइकन: सफ़ेद पर नारंगी घंटी", "id": "Ikon aplikasi baru: lonceng oranye di atas putih", "ja": "新しいアプリアイコン：白地にオレンジの鈴", "ko": "새 앱 아이콘: 흰 바탕의 주황색 종", "pt": "Novo ícone do app: um sino laranja sobre branco", "ru": "Новый значок приложения: оранжевый колокольчик на белом", "zh": "全新应用图标：白底橙色铃铛"},
+        {"en": "Chord boxes move evenly, also in songs whose tempo changes", "de": "Akkordfelder bewegen sich gleichmäßig, auch bei Songs mit wechselndem Tempo", "es": "Las casillas de acordes avanzan de forma regular, también en canciones cuyo tempo cambia", "fr": "Les cases d’accords avancent régulièrement, même quand le tempo change", "hi": "कॉर्ड बॉक्स बराबर चाल से चलते हैं, टेम्पो बदलने वाले गानों में भी", "id": "Kotak chord bergerak rata, juga di lagu yang temponya berubah", "ja": "テンポが変わる曲でも、コードの枠が均一に動きます", "ko": "템포가 바뀌는 곡에서도 코드 칸이 고르게 움직여요", "pt": "As caixas de acordes se movem de forma regular, mesmo em músicas com andamento variável", "ru": "Клетки аккордов движутся ровно, даже когда темп песни меняется", "zh": "和弦方格移动均匀，节奏变化的歌曲也是如此"},
+        {"en": "Chords and karaoke words no longer speed up and slow down while a song plays", "de": "Akkorde und Karaoke-Wörter werden beim Abspielen nicht mehr schneller und langsamer", "es": "Los acordes y las palabras del karaoke ya no se aceleran ni se frenan mientras suena una canción", "fr": "Les accords et les mots du karaoké n’accélèrent ni ne ralentissent plus pendant la lecture", "hi": "गाना चलते समय कॉर्ड और कराओके के शब्द अब तेज़-धीमे नहीं होते", "id": "Chord dan kata karaoke tidak lagi mempercepat dan melambat saat lagu diputar", "ja": "再生中にコードやカラオケの単語が速くなったり遅くなったりしなくなりました", "ko": "곡이 재생되는 동안 코드와 노래방 단어가 더 이상 빨라지거나 느려지지 않아요", "pt": "Acordes e palavras do karaokê não aceleram nem desaceleram mais enquanto a música toca", "ru": "Аккорды и слова караоке больше не ускоряются и не замедляются во время песни", "zh": "歌曲播放时，和弦和卡拉 OK 歌词不再忽快忽慢"}
       ]
     },
     {
       "version": "1.2.0",
       "changes": [
-        {"en": "A new app icon with a bell, also on Suzu’s notifications"},
-        {"en": "A new theme, Fox, with apricot pages and orange buttons"},
-        {"en": "The name Suzu shows at the top of Home"},
-        {"en": "New installs start in the Light theme"}
+        {"en": "A new app icon with a bell, also on Suzu’s notifications", "de": "Neues App-Symbol mit Glocke, auch in den Benachrichtigungen von Suzu", "es": "Un nuevo icono con una campana, también en las notificaciones de Suzu", "fr": "Nouvelle icône avec une cloche, aussi sur les notifications de Suzu", "hi": "घंटी वाला नया ऐप आइकन, Suzu की सूचनाओं पर भी", "id": "Ikon aplikasi baru bergambar lonceng, juga di notifikasi Suzu", "ja": "鈴の新しいアプリアイコン。Suzuの通知にも表示", "ko": "종 모양의 새 앱 아이콘을 Suzu 알림에도 써요", "pt": "Um novo ícone do app com um sino, também nas notificações do Suzu", "ru": "Новый значок приложения с колокольчиком, также в уведомлениях Suzu", "zh": "带铃铛的全新应用图标，也用于 Suzu 的通知"},
+        {"en": "A new theme, Fox, with apricot pages and orange buttons", "de": "Ein neues Design, Fox, mit aprikosenfarbenen Seiten und orangen Buttons", "es": "Un tema nuevo, Zorro, con páginas color albaricoque y botones naranjas", "fr": "Un nouveau thème, Renard, avec des pages abricot et des boutons orange", "hi": "एक नई थीम, Fox, खुबानी रंग के पेज और नारंगी बटन के साथ", "id": "Tema baru, Fox, dengan halaman warna aprikot dan tombol oranye", "ja": "新テーマ「フォックス」：アプリコット色の画面とオレンジのボタン", "ko": "새 테마 폭스: 살구색 화면과 주황색 버튼", "pt": "Um novo tema, Raposa, com páginas em damasco e botões laranja", "ru": "Новая тема «Лиса» с абрикосовыми страницами и оранжевыми кнопками", "zh": "新主题“狐狸”：杏色页面和橙色按钮"},
+        {"en": "The name Suzu shows at the top of Home", "de": "Der Name Suzu steht oben auf der Startseite", "es": "El nombre Suzu aparece arriba de Inicio", "fr": "Le nom Suzu s’affiche en haut de l’accueil", "hi": "होम के ऊपर Suzu नाम दिखता है", "id": "Nama Suzu tampil di bagian atas Beranda", "ja": "ホーム上部にSuzuの名前を表示", "ko": "홈 상단에 Suzu 이름이 표시돼요", "pt": "O nome Suzu aparece no topo do Início", "ru": "Название Suzu вверху главной", "zh": "首页顶部显示 Suzu 名称"},
+        {"en": "New installs start in the Light theme", "de": "Neue Installationen starten mit dem Design „Hell“", "es": "Las instalaciones nuevas empiezan con el tema Claro", "fr": "Les nouvelles installations démarrent avec le thème Clair", "hi": "नए इंस्टॉल लाइट थीम में शुरू होते हैं", "id": "Pemasangan baru dimulai dengan tema Terang", "ja": "新規インストールはライトテーマで開始", "ko": "새로 설치하면 라이트 테마로 시작해요", "pt": "Novas instalações começam no tema Claro", "ru": "Новые установки начинают со светлой темы", "zh": "新安装默认使用浅色主题"}
       ]
     },
     {
       "version": "1.1.0",
       "changes": [
-        {"en": "The app is now called Suzu"},
-        {"en": "Chords while a song plays, with shapes for guitar, ukulele, bass and piano"},
-        {"en": "Lyrics can show the chords above the words"},
-        {"en": "Eleven sound effects, such as Reverb, Delay and 8D, and eight ready-made sounds, such as Nightcore"},
-        {"en": "Pitch can follow the speed, like a record"},
-        {"en": "Long mixes show “Mix of many songs”, not one tempo and key"},
-        {"en": "Dragging the speed no longer freezes the music"}
+        {"en": "The app is now called Suzu", "de": "Die App heißt jetzt Suzu", "es": "La app ahora se llama Suzu", "fr": "L’appli s’appelle maintenant Suzu", "hi": "ऐप का नाम अब Suzu है", "id": "Aplikasi sekarang bernama Suzu", "ja": "アプリ名がSuzuになりました", "ko": "앱 이름이 이제 Suzu예요", "pt": "O app agora se chama Suzu", "ru": "Приложение теперь называется Suzu", "zh": "应用现更名为 Suzu"},
+        {"en": "Chords while a song plays, with shapes for guitar, ukulele, bass and piano", "de": "Akkorde beim Abspielen, mit Griffen für Gitarre, Ukulele, Bass und Klavier", "es": "Acordes mientras suena la canción, con posiciones para guitarra, ukelele, bajo y piano", "fr": "Les accords pendant la lecture, avec positions pour guitare, ukulélé, basse et piano", "hi": "गाना चलते समय कॉर्ड, गिटार, यूकुलेले, बेस और पियानो के शेप के साथ", "id": "Chord saat lagu diputar, dengan posisi jari untuk gitar, ukulele, bass, dan piano", "ja": "曲の再生中にコードを表示。ギター、ウクレレ、ベース、ピアノの押さえ方付き", "ko": "곡 재생 중 코드 표시, 기타·우쿨렐레·베이스·피아노 운지 포함", "pt": "Acordes enquanto a música toca, com posições para violão, ukulele, baixo e piano", "ru": "Аккорды по ходу песни с аппликатурами для гитары, укулеле, баса и пианино", "zh": "歌曲播放时显示和弦，附吉他、尤克里里、贝斯和钢琴指法图"},
+        {"en": "Lyrics can show the chords above the words", "de": "Der Songtext kann die Akkorde über den Wörtern zeigen", "es": "La letra puede mostrar los acordes sobre las palabras", "fr": "Les paroles peuvent afficher les accords au-dessus des mots", "hi": "लिरिक्स शब्दों के ऊपर कॉर्ड दिखा सकते हैं", "id": "Lirik bisa menampilkan chord di atas kata-katanya", "ja": "歌詞の単語の上にコードを表示できます", "ko": "가사에 단어 위로 코드를 표시할 수 있어요", "pt": "A letra pode mostrar os acordes acima das palavras", "ru": "Текст может показывать аккорды над словами", "zh": "歌词可在文字上方显示和弦"},
+        {"en": "Eleven sound effects, such as Reverb, Delay and 8D, and eight ready-made sounds, such as Nightcore", "de": "Elf Klangeffekte, z. B. Hall, Delay und 8D, und acht fertige Klänge, z. B. Nightcore", "es": "Once efectos de sonido, como Reverberación, Delay y 8D, y ocho sonidos preparados, como Nightcore", "fr": "Onze effets sonores, comme Réverb, Delay et 8D, et huit sons prêts à l’emploi, comme Nightcore", "hi": "ग्यारह साउंड इफ़ेक्ट, जैसे रिवर्ब, डिले और 8D, और आठ तैयार साउंड, जैसे Nightcore", "id": "Sebelas efek suara, seperti Reverb, Delay, dan 8D, serta delapan suara siap pakai, seperti Nightcore", "ja": "リバーブ、ディレイ、8Dなど11種類のエフェクトと、ナイトコアなど8種類のプリセット", "ko": "리버브, 딜레이, 8D 같은 사운드 효과 11가지와 나이트코어 같은 기본 제공 사운드 8가지", "pt": "Onze efeitos sonoros, como Reverb, Delay e 8D, e oito sons prontos, como Nightcore", "ru": "Одиннадцать звуковых эффектов, например реверберация, задержка и 8D, и восемь готовых звуков, например Nightcore", "zh": "十一种音效（如混响、延迟和 8D）和八种现成声音方案（如 Nightcore）"},
+        {"en": "Pitch can follow the speed, like a record", "de": "Die Tonhöhe kann der Geschwindigkeit folgen, wie bei einer Schallplatte", "es": "El tono puede seguir a la velocidad, como un disco", "fr": "La hauteur peut suivre la vitesse, comme un disque", "hi": "पिच रिकॉर्ड की तरह स्पीड के साथ बदल सकती है", "id": "Tinggi nada bisa ikut kecepatan, seperti piringan hitam", "ja": "レコードのように、ピッチを速度に連動できます", "ko": "레코드처럼 음정이 속도를 따라갈 수 있어요", "pt": "A afinação pode seguir a velocidade, como em um disco de vinil", "ru": "Высота тона может следовать за скоростью, как на пластинке", "zh": "音高可像唱片一样随速度变化"},
+        {"en": "Long mixes show “Mix of many songs”, not one tempo and key", "de": "Lange Mixe zeigen „Mix aus vielen Songs“ statt eines Tempos und einer Tonart", "es": "Las mezclas largas muestran “Mezcla de muchas canciones”, no un tempo y una tonalidad", "fr": "Les longs mix affichent « Mix de nombreux morceaux », pas un seul tempo et une seule tonalité", "hi": "लंबे मिक्स एक टेम्पो और स्केल की जगह “कई गानों का मिक्स” दिखाते हैं", "id": "Mix panjang menampilkan “Mix banyak lagu”, bukan satu tempo dan nada dasar", "ja": "長いミックスは1つのテンポとキーではなく「複数曲のミックス」と表示", "ko": "긴 믹스는 템포와 키 대신 “여러 곡을 이은 믹스”를 표시해요", "pt": "Mixes longos mostram “Mix de várias músicas”, em vez de um só andamento e tom", "ru": "Длинные миксы показывают «Микс из многих песен», а не один темп и тональность", "zh": "长串烧显示“多首歌曲串烧”，而不是单一的节奏和调"},
+        {"en": "Dragging the speed no longer freezes the music", "de": "Das Ziehen am Geschwindigkeitsregler friert die Musik nicht mehr ein", "es": "Arrastrar la velocidad ya no congela la música", "fr": "Faire glisser la vitesse ne fige plus la musique", "hi": "स्पीड खींचने पर अब म्यूज़िक नहीं अटकता", "id": "Menyeret kecepatan tidak lagi membekukan musik", "ja": "速度をドラッグしても音楽が止まらなくなりました", "ko": "속도를 끌어도 음악이 멈추지 않아요", "pt": "Arrastar a velocidade não trava mais a música", "ru": "Перетаскивание скорости больше не замораживает музыку", "zh": "拖动速度滑块不再使音乐卡住"}
       ]
     },
     {
       "version": "1.0",
       "changes": [
-        {"en": "Plays the music on your phone. No ads, no account."},
-        {"en": "AI tags for style, language, mood, sound and instruments, made on your phone"},
-        {"en": "Tempo and key for every song, worked out on your phone"},
-        {"en": "Fix any AI tag in two taps. Your fixes are kept and backed up."},
-        {"en": "Mixes picked by how songs sound, and “More like this”"},
-        {"en": "Shuffle, or shuffle by similarity: each next song sounds like the last one"},
-        {"en": "Favourites, star ratings and listening stats"},
-        {"en": "Speed and pitch control"},
-        {"en": "Equalizer with headphone correction (AutoEq) and loudness levelling, set for each output"},
-        {"en": "Search that forgives typos, also in lyrics"},
-        {"en": "Lyrics from .lrc files and song tags, with karaoke. Online lyrics only if you turn them on."},
-        {"en": "Import and export playlists (M3U)"},
-        {"en": "Safe tag editor: a backup is kept, and you can undo"},
-        {"en": "Backup and restore of playlists, favourites, ratings, tag fixes and settings"}
+        {"en": "Plays the music on your phone. No ads, no account.", "de": "Spielt die Musik auf deinem Handy. Keine Werbung, kein Konto.", "es": "Reproduce la música de tu teléfono. Sin anuncios ni cuenta.", "fr": "Lit la musique de votre téléphone. Sans pub ni compte.", "hi": "आपके फ़ोन का म्यूज़िक चलाता है। न विज्ञापन, न अकाउंट।", "id": "Memutar musik di ponselmu. Tanpa iklan, tanpa akun.", "ja": "スマホの音楽を再生。広告もアカウントもありません。", "ko": "휴대전화의 음악을 재생해요. 광고도, 계정도 없어요.", "pt": "Toca a música do seu celular. Sem anúncios, sem conta.", "ru": "Играет музыку на вашем телефоне. Без рекламы и аккаунта.", "zh": "播放手机上的音乐。无广告，无需账号。"},
+        {"en": "AI tags for style, language, mood, sound and instruments, made on your phone", "de": "KI-Tags für Stil, Sprache, Stimmung, Klang und Instrumente, auf deinem Handy erstellt", "es": "Etiquetas de IA para estilo, idioma, ánimo, sonido e instrumentos, creadas en tu teléfono", "fr": "Tags IA de style, langue, ambiance, son et instruments, créés sur votre téléphone", "hi": "स्टाइल, भाषा, मूड, साउंड और वाद्य के AI टैग, आपके फ़ोन पर ही बने", "id": "Tag AI untuk gaya, bahasa, suasana, bunyi, dan instrumen, dibuat di ponselmu", "ja": "スタイル、言語、ムード、音、楽器のAIタグをスマホ上で作成", "ko": "휴대전화에서 만드는 스타일, 언어, 분위기, 사운드, 악기 AI 태그", "pt": "Tags de IA para estilo, idioma, clima, som e instrumentos, feitas no seu celular", "ru": "ИИ-теги стиля, языка, настроения, звучания и инструментов, созданные на телефоне", "zh": "在手机上生成风格、语言、心情、声音和乐器的 AI 标签"},
+        {"en": "Tempo and key for every song, worked out on your phone", "de": "Tempo und Tonart für jeden Song, auf deinem Handy berechnet", "es": "Tempo y tonalidad de cada canción, calculados en tu teléfono", "fr": "Tempo et tonalité de chaque morceau, calculés sur votre téléphone", "hi": "हर गाने का टेम्पो और स्केल, आपके फ़ोन पर ही निकाला गया", "id": "Tempo dan nada dasar tiap lagu, dihitung di ponselmu", "ja": "全曲のテンポとキーをスマホ上で計算", "ko": "휴대전화에서 계산하는 모든 곡의 템포와 키", "pt": "Andamento e tom de cada música, calculados no seu celular", "ru": "Темп и тональность каждой песни, определённые на телефоне", "zh": "每首歌的节奏和调，在手机上计算"},
+        {"en": "Fix any AI tag in two taps. Your fixes are kept and backed up.", "de": "Jeden KI-Tag mit zweimal Tippen korrigieren. Deine Korrekturen bleiben und werden gesichert.", "es": "Corrige cualquier etiqueta de IA con dos toques. Tus correcciones se conservan y se copian.", "fr": "Corrigez un tag IA en deux gestes. Vos corrections sont conservées et sauvegardées.", "hi": "कोई भी AI टैग दो टैप में सुधारें। आपके सुधार बने रहते हैं और उनका बैकअप होता है।", "id": "Perbaiki tag AI apa pun dengan dua ketukan. Perbaikanmu disimpan dan dicadangkan.", "ja": "AIタグは2回のタップで修正。修正は保持され、バックアップされます。", "ko": "두 번만 눌러 AI 태그를 고쳐요. 고친 내용은 유지되고 백업돼요.", "pt": "Corrija qualquer tag de IA em dois toques. Suas correções são mantidas e entram no backup.", "ru": "Исправьте любой ИИ-тег в два касания. Исправления сохраняются и копируются.", "zh": "两次点按即可修正任何 AI 标签。修正会保留并备份。"},
+        {"en": "Mixes picked by how songs sound, and “More like this”", "de": "Nach Klang gewählte Mixe und „Ähnliche Songs“", "es": "Mezclas elegidas según cómo suenan las canciones, y “Más como esta”", "fr": "Des mix choisis au son, et « Dans le même style »", "hi": "गानों की आवाज़ के हिसाब से चुने मिक्स, और “इसके जैसे और”", "id": "Mix yang dipilih dari bunyi lagu, dan “Yang mirip dengan ini”", "ja": "響きで選んだミックスと「似た曲」", "ko": "곡의 소리로 고른 믹스와 “비슷한 곡”", "pt": "Mixes escolhidos pelo jeito que as músicas soam, e “Mais como esta”", "ru": "Миксы по звучанию и «Похожие песни»", "zh": "按歌曲听感挑选的合辑，以及“相似歌曲”"},
+        {"en": "Shuffle, or shuffle by similarity: each next song sounds like the last one", "de": "Zufall oder Zufall nach Ähnlichkeit: Jeder nächste Song klingt wie der letzte", "es": "Aleatorio, o aleatorio por similitud: cada canción siguiente suena como la anterior", "fr": "Aléatoire, ou par ressemblance : chaque morceau ressemble au précédent", "hi": "शफ़ल, या मिलते-जुलते क्रम में शफ़ल: हर अगला गाना पिछले जैसा सुनाई देता है", "id": "Acak, atau acak berdasarkan kemiripan: tiap lagu berikutnya bunyinya mirip yang sebelumnya", "ja": "シャッフル、または似た曲順シャッフル：次の曲はいつも前の曲に似た響きです", "ko": "셔플 또는 비슷한 곡 셔플: 다음 곡이 앞 곡과 비슷한 소리로 이어져요", "pt": "Aleatório ou aleatório por semelhança: cada próxima música soa como a anterior", "ru": "Перемешивание или перемешивание по похожести: каждая следующая песня похожа на предыдущую", "zh": "随机播放，或按相似度随机播放：下一首总是和上一首听感相近"},
+        {"en": "Favourites, star ratings and listening stats", "de": "Favoriten, Sternbewertungen und Hörstatistiken", "es": "Favoritos, valoraciones con estrellas y estadísticas de escucha", "fr": "Favoris, notes en étoiles et statistiques d’écoute", "hi": "पसंदीदा, स्टार रेटिंग और सुनने के आँकड़े", "id": "Favorit, rating bintang, dan statistik mendengarkan", "ja": "お気に入り、星の評価、再生の統計", "ko": "즐겨찾기, 별점, 청취 통계", "pt": "Favoritas, avaliações com estrelas e estatísticas do que você ouve", "ru": "Избранное, оценки и статистика прослушиваний", "zh": "收藏、星级评分和收听统计"},
+        {"en": "Speed and pitch control", "de": "Steuerung von Geschwindigkeit und Tonhöhe", "es": "Control de velocidad y tono", "fr": "Contrôle de la vitesse et de la hauteur", "hi": "स्पीड और पिच कंट्रोल", "id": "Kontrol kecepatan dan tinggi nada", "ja": "速度とピッチの調整", "ko": "속도와 음정 조절", "pt": "Controle de velocidade e afinação", "ru": "Управление скоростью и высотой тона", "zh": "速度和音高控制"},
+        {"en": "Equalizer with headphone correction (AutoEq) and loudness levelling, set for each output", "de": "Equalizer mit Kopfhörerkorrektur (AutoEq) und Lautstärkeangleichung, je Ausgabe einstellbar", "es": "Ecualizador con corrección de auriculares (AutoEq) y nivelación de volumen, por separado para cada salida", "fr": "Égaliseur avec correction du casque (AutoEq) et égalisation du volume, réglés par sortie", "hi": "हेडफ़ोन करेक्शन (AutoEq) वाला इक्वलाइज़र और आवाज़ बराबर रखना, हर आउटपुट के लिए अलग", "id": "Ekualiser dengan koreksi headphone (AutoEq) dan penyetaraan kenyaringan, diatur per output", "ja": "ヘッドホン補正（AutoEq）と音量の均一化を備えたイコライザー。出力先ごとに設定", "ko": "헤드폰 보정(AutoEq)과 음량 평준화가 있는 이퀄라이저, 출력 장치마다 설정", "pt": "Equalizador com correção de fone (AutoEq) e nivelamento de volume, definido para cada saída", "ru": "Эквалайзер с коррекцией наушников (AutoEq) и выравниванием громкости, отдельно для каждого выхода", "zh": "带耳机校正（AutoEq）的均衡器和音量平衡，按输出设备分别设置"},
+        {"en": "Search that forgives typos, also in lyrics", "de": "Suche, die Tippfehler verzeiht, auch in Songtexten", "es": "Búsqueda que perdona erratas, también en las letras", "fr": "Recherche tolérante aux fautes, aussi dans les paroles", "hi": "टाइपो माफ़ करने वाली खोज, लिरिक्स में भी", "id": "Pencarian yang memaafkan salah ketik, juga di lirik", "ja": "入力ミスに強い検索。歌詞も対象", "ko": "오타를 봐주는 검색, 가사에서도 가능", "pt": "Busca que perdoa erros de digitação, também nas letras", "ru": "Поиск, прощающий опечатки, в том числе в текстах", "zh": "容忍拼写错误的搜索，也可搜索歌词"},
+        {"en": "Lyrics from .lrc files and song tags, with karaoke. Online lyrics only if you turn them on.", "de": "Songtexte aus .lrc-Dateien und Song-Tags, mit Karaoke. Online-Songtexte nur, wenn du sie aktivierst.", "es": "Letras de archivos .lrc y etiquetas de las canciones, con karaoke. Letras en línea solo si las activas.", "fr": "Paroles depuis les fichiers .lrc et les tags, avec karaoké. Paroles en ligne seulement si vous les activez.", "hi": ".lrc फ़ाइलों और गाने के टैग से लिरिक्स, कराओके के साथ। ऑनलाइन लिरिक्स सिर्फ़ तब, जब आप चालू करें।", "id": "Lirik dari file .lrc dan tag lagu, dengan karaoke. Lirik online hanya jika kamu nyalakan.", "ja": ".lrcファイルと曲のタグの歌詞、カラオケ対応。オンライン歌詞はオンにした場合のみ。", "ko": ".lrc 파일과 곡 태그의 가사, 노래방 모드. 온라인 가사는 직접 켤 때만 써요.", "pt": "Letras de arquivos .lrc e das tags das músicas, com karaokê. Letras online só se você ativar.", "ru": "Тексты из файлов .lrc и тегов, с караоке. Тексты из интернета — только если включить.", "zh": "读取 .lrc 文件和歌曲标签中的歌词，支持卡拉 OK。在线歌词仅在你开启时使用。"},
+        {"en": "Import and export playlists (M3U)", "de": "Playlists importieren und exportieren (M3U)", "es": "Importar y exportar playlists (M3U)", "fr": "Importer et exporter des playlists (M3U)", "hi": "प्लेलिस्ट इम्पोर्ट और एक्सपोर्ट करें (M3U)", "id": "Impor dan ekspor playlist (M3U)", "ja": "プレイリストの読み込みと書き出し（M3U）", "ko": "재생목록 가져오기 및 내보내기(M3U)", "pt": "Importar e exportar playlists (M3U)", "ru": "Импорт и экспорт плейлистов (M3U)", "zh": "导入和导出歌单（M3U）"},
+        {"en": "Safe tag editor: a backup is kept, and you can undo", "de": "Sicherer Tag-Editor: Eine Sicherung bleibt, und du kannst rückgängig machen", "es": "Editor de etiquetas seguro: se guarda una copia y puedes deshacer", "fr": "Éditeur de tags sûr : une sauvegarde est gardée et vous pouvez annuler", "hi": "सुरक्षित टैग एडिटर: बैकअप रखा जाता है, और आप अनडू कर सकते हैं", "id": "Editor tag yang aman: cadangan disimpan, dan bisa diurungkan", "ja": "安全なタグ編集：バックアップが残り、元に戻せます", "ko": "안전한 태그 편집기: 백업을 남기고 실행취소할 수 있어요", "pt": "Editor de tags seguro: um backup é guardado, e você pode desfazer", "ru": "Безопасный редактор тегов: копия сохраняется, и можно отменить", "zh": "安全的标签编辑器：保留备份，并可撤销"},
+        {"en": "Backup and restore of playlists, favourites, ratings, tag fixes and settings", "de": "Sicherung und Wiederherstellung von Playlists, Favoriten, Bewertungen, Tag-Korrekturen und Einstellungen", "es": "Copia y restauración de playlists, favoritos, valoraciones, correcciones de etiquetas y ajustes", "fr": "Sauvegarde et restauration des playlists, favoris, notes, corrections de tags et paramètres", "hi": "प्लेलिस्ट, पसंदीदा, रेटिंग, टैग सुधार और सेटिंग का बैकअप और रीस्टोर", "id": "Cadangkan dan pulihkan playlist, favorit, rating, perbaikan tag, dan setelan", "ja": "プレイリスト、お気に入り、評価、タグの修正、設定のバックアップと復元", "ko": "재생목록, 즐겨찾기, 평점, 태그 수정, 설정의 백업과 복원", "pt": "Backup e restauração de playlists, favoritas, avaliações, correções de tags e configurações", "ru": "Резервная копия и восстановление плейлистов, избранного, оценок, исправлений тегов и настроек", "zh": "歌单、收藏、评分、标签修正和设置的备份与恢复"}
       ]
     }
   ]

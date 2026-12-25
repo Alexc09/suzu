@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analysis_notification_channel">Анализ песен</string>
+    <string name="analysis_notification_title">Анализ песен</string>
+    <string name="analysis_notification_percent_count">%1$d%% · %2$s</string>
+    <plurals name="analysis_notification_songs">
+        <item quantity="one">%1$d из %2$d песни</item>
+        <item quantity="few">%1$d из %2$d песен</item>
+        <item quantity="many">%1$d из %2$d песен</item>
+        <item quantity="other">%1$d из %2$d песен</item>
+    </plurals>
+    <string name="analysis_notification_time_and">%1$s · %2$s</string>
+    <string name="analysis_notification_left_under_a_minute">Меньше 1 мин</string>
+    <string name="analysis_notification_left_minutes">Осталось %1$d мин</string>
+    <string name="analysis_notification_left_hours">Осталось %1$d ч</string>
+    <string name="analysis_notification_left_hours_minutes">Осталось %1$d ч %2$d мин</string>
+    <string name="analysis_notification_running">Анализируем песни. С открытым приложением быстрее.</string>
+    <string name="analysis_notification_working_out">Анализируем песни. Считаем оставшееся время.</string>
+    <string name="analysis_notification_fill_in">Обновляем песни.</string>
+    <string name="chords_notification_title">%1$d%% · %2$s</string>
+    <string name="chords_notification_text_fast">Анализ аккордов: «Быстрые».</string>
+    <string name="chords_notification_text_detailed">Анализ аккордов: «Подробные».</string>
+    <string name="chords_notification_text_after_analysis">Анализ аккордов продолжится после анализа песен.</string>
+    <plurals name="chords_notification_run_title">
+        <item quantity="one">%1$d%% · %2$d из %3$d песни</item>
+        <item quantity="few">%1$d%% · %2$d из %3$d песен</item>
+        <item quantity="many">%1$d%% · %2$d из %3$d песен</item>
+        <item quantity="other">%1$d%% · %2$d из %3$d песен</item>
+    </plurals>
+    <string name="chords_notification_line_working">%1$d%% · %2$s · %3$s</string>
+    <string name="chords_notification_line_waiting">Ожидает · %1$s · %2$s</string>
+    <string name="chords_model_fast">Быстрые</string>
+    <string name="chords_model_detailed">Подробные</string>
+    <plurals name="chords_notification_more_waiting">
+        <item quantity="one">и ещё %1$d в очереди</item>
+        <item quantity="few">и ещё %1$d в очереди</item>
+        <item quantity="many">и ещё %1$d в очереди</item>
+        <item quantity="other">и ещё %1$d в очереди</item>
+    </plurals>
+    <string name="song_file_notification_title">Сохранение «%1$s» · %2$d%%</string>
+    <string name="song_file_notification_title_no_percent">Сохранение «%1$s»</string>
+    <string name="song_file_notification_cancel">Отмена</string>
+    <string name="car_recently_played">Недавно прослушанное</string>
+    <string name="car_playlists">Плейлисты</string>
+    <string name="car_sound_mixes">Миксы по звучанию</string>
+    <string name="car_library">Медиатека</string>
+    <string name="car_shuffle_all">Всё вперемешку</string>
+    <string name="car_folders">Папки</string>
+    <string name="car_artists">Исполнители</string>
+    <string name="car_favourites">Избранное</string>
+    <string name="car_favourites_subtitle">Песни с сердечком</string>
+    <string name="car_smart_playlist_subtitle">Собраны по вашим правилам</string>
+    <string name="car_unknown_artist">Неизвестный исполнитель</string>
+    <string name="unknown_artist">Неизвестный исполнитель</string>
+    <string name="car_no_history">Здесь будут песни, которые вы слушаете</string>
+    <string name="car_open_app_first">Откройте приложение на телефоне, чтобы выбрать музыку</string>
+    <string name="car_search_songs">Песни</string>
+    <string name="car_search_artists">Исполнители</string>
+    <string name="car_search_playlists">Плейлисты</string>
+    <string name="car_folder_root">Песни прямо в «%s»</string>
+    <string name="car_folder_separator">" › "</string>
+    <plurals name="car_song_count">
+        <item quantity="one">%d песня</item>
+        <item quantity="few">%d песни</item>
+        <item quantity="many">%d песен</item>
+        <item quantity="other">%d песни</item>
+    </plurals>
+    <plurals name="car_folder_count">
+        <item quantity="one">%d папка</item>
+        <item quantity="few">%d папки</item>
+        <item quantity="many">%d папок</item>
+        <item quantity="other">%d папки</item>
+    </plurals>
+    <plurals name="car_artist_count">
+        <item quantity="one">%d исполнитель</item>
+        <item quantity="few">%d исполнителя</item>
+        <item quantity="many">%d исполнителей</item>
+        <item quantity="other">%d исполнителя</item>
+    </plurals>
+    <string name="extras_add_to_favourites">Добавить в избранное</string>
+    <string name="extras_remove_from_favourites">Убрать из избранного</string>
+    <string name="extras_turn_shuffle_on">Включить перемешивание</string>
+    <string name="extras_shuffle_by_similarity">Перемешать по похожести</string>
+    <string name="extras_turn_shuffle_off">Выключить перемешивание</string>
+    <string name="widget_small_label">Плеер, 4 на 1</string>
+    <string name="widget_small_description">Маленький виджет, 4 на 1</string>
+    <string name="widget_large_label">Плеер, 4 на 2</string>
+    <string name="widget_large_description">Большой виджет, 4 на 2</string>
+    <string name="widget_preview_title">Название песни</string>
+    <string name="widget_preview_artist">Исполнитель</string>
+    <string name="widget_play">Играть</string>
+    <string name="widget_pause">Пауза</string>
+    <string name="widget_previous">Назад</string>
+    <string name="widget_next">Далее</string>
+    <string name="widget_shuffle_all">Всё вперемешку</string>
+    <plurals name="widget_song_count">
+        <item quantity="one">%d песня</item>
+        <item quantity="few">%d песни</item>
+        <item quantity="many">%d песен</item>
+        <item quantity="other">%d песни</item>
+    </plurals>
+    <string name="open_file_not_possible">Suzu не может открыть этот файл.</string>
+    <string name="opened_file_hidden_title">Открытый файл</string>
+</resources>
