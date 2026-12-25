@@ -30,7 +30,6 @@ const _dart = _SizeRule(
   maxLines: 600,
   oversized: {
     'lib/app/feature_tour/tour_pictures.dart': 766,
-    'lib/core/widgets/mini_player.dart': 607,
     'lib/features/now_playing/chords/big_chord_view.dart': 611,
     'lib/platform/fake_player_service.dart': 655,
   },
