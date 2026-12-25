@@ -11,6 +11,7 @@ import '../../core/widgets/own_route.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/sheet_message.dart';
 import '../../core/widgets/undo_snackbar.dart';
+import '../../core/widgets/words_and_button.dart';
 import 'export_parts.dart';
 import 'export_sources.dart';
 import 'export_view_model.dart';
@@ -137,9 +138,12 @@ class ExportSheet extends ConsumerWidget {
             children: [
               ExportFolderRow(
                 label: state.folder.label,
-                trailing: _ChangeFolderButton(
-                  folder: state.folder.label,
-                  onPressed: state.isWorking ? null : () => _changeFolder(context, viewModel),
+                button: (
+                  button: _ChangeFolderButton(
+                    folder: state.folder.label,
+                    onPressed: state.isWorking ? null : () => _changeFolder(context, viewModel),
+                  ),
+                  width: _ChangeFolderButton.widthIn(context),
                 ),
               ),
             ],
@@ -289,6 +293,17 @@ class _ChangeFolderButton extends StatelessWidget {
 
   final String folder;
   final VoidCallback? onPressed;
+
+  /// Left and right of the word, with the outline.
+  static const double _sides = 34;
+
+  static double widthIn(BuildContext context) =>
+      textWidthIn(
+        context,
+        AppLocalizations.of(context).exportChange,
+        Theme.of(context).textTheme.labelLarge!,
+      ) +
+      _sides;
 
   @override
   Widget build(BuildContext context) {

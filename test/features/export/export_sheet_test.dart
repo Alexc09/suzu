@@ -5,6 +5,7 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
 import 'package:music_player/features/export/export_choice_sheet.dart';
+import 'package:music_player/features/export/export_parts.dart';
 import 'package:music_player/features/export/export_sheet.dart';
 import 'package:music_player/features/export/export_sources.dart';
 import 'package:music_player/features/export/m3u8_builder.dart';
@@ -80,7 +81,7 @@ void main() {
       expect(find.text('“Road trip” · 3 songs'), findsOneWidget);
       expect(find.text('Road trip.m3u8'), findsOneWidget);
       expect(find.text('…and 1 more song'), findsOneWidget);
-      expect(find.text('Music/Playlists'), findsOneWidget);
+      expect(find.text(ExportFolderRow.pathWords('Music/Playlists')), findsOneWidget);
       await expectAccessibleTapTargets(tester);
       expect(tester.takeException(), isNull);
       await closeDatabase(tester, db);
