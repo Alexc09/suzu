@@ -60,12 +60,6 @@ void _showMessage(BuildContext context, String message, {VoidCallback? onUndo}) 
     return;
   }
   final page = ScaffoldMessenger.of(context);
-  final overSheet = SheetMessage()
-    ..show(
-      context,
-      message: message,
-      actionLabel: onUndo == null ? null : AppLocalizations.of(context).undo,
-      onAction: onUndo,
-    );
+  final overSheet = SheetMessage()..show(context, message: message, onUndo: onUndo);
   unawaited(route.popped.then((_) => overSheet.moveToPage(page)));
 }

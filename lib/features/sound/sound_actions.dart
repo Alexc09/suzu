@@ -66,7 +66,7 @@ class SoundActions {
     final before = _state.selectedOutput?.sound.preset;
     final undo = _viewModel.choosePreset(presetId);
     if (undo == null || before == null || !SoundTuning.isCustom(before)) return;
-    showWaitingUndoSnackBar(
+    showAppSnackBar(
       context,
       message: _l10n.soundPresetReplacedCustom(_format.presetName(presetId)),
       onUndo: () => _undo(undo),
@@ -140,8 +140,11 @@ class SoundActions {
     final message = showAppSnackBar(
       context,
       message: _l10n.soundNewDevice(_format.outputName(output)),
-      actionLabel: _l10n.soundCopySettings,
-      onUndo: () => copying = openCopySettings(output.id),
+
+      action: (
+        label: _l10n.soundCopySettings,
+        onPressed: () => copying = openCopySettings(output.id),
+      ),
     );
     try {
       await message.closed;

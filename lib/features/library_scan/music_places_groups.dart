@@ -269,8 +269,8 @@ class _PlaceActions {
   void _sayPickAgain(String message) => showAppSnackBar(
     _hostContext,
     message: message,
-    actionLabel: AppLocalizations.of(_hostContext).musicPlacesPickAgain,
-    onUndo: add,
+
+    action: (label: AppLocalizations.of(_hostContext).musicPlacesPickAgain, onPressed: add),
   );
 
   /// Stops looking in [place], with the Undo card that fills up (design 2026-12-21).

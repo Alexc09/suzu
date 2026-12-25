@@ -215,8 +215,7 @@ class _SongFileEndMessages {
       return over.show(
         sheet,
         message: message,
-        actionLabel: action?.label,
-        onAction: action?.onPressed,
+        action: action,
         onClosed: () {
           over.hide();
           onClosed?.call();

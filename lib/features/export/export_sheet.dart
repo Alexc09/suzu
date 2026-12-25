@@ -191,11 +191,13 @@ class ExportSheet extends ConsumerWidget {
     showAppSnackBar(
       pageContext,
       message: message,
-      actionLabel: l10n.exportShare,
-      onUndo: () async {
-        final shareOutcome = await shareLater();
-        _reportProblem(null, shareOutcome);
-      },
+      action: (
+        label: l10n.exportShare,
+        onPressed: () async {
+          final shareOutcome = await shareLater();
+          _reportProblem(null, shareOutcome);
+        },
+      ),
     );
   }
 

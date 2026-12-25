@@ -30,11 +30,13 @@ Future<void> importPlaylist(
     showAppSnackBar(
       context,
       message: l10n.playlistImportFailed,
-      actionLabel: l10n.playlistImportTryAgain,
-      onUndo: () {
-        if (!context.mounted) return;
-        importPlaylist(context, ref, openPlaylist: openPlaylist, again: outcome.failedFile);
-      },
+      action: (
+        label: l10n.playlistImportTryAgain,
+        onPressed: () {
+          if (!context.mounted) return;
+          importPlaylist(context, ref, openPlaylist: openPlaylist, again: outcome.failedFile);
+        },
+      ),
     );
     return;
   }

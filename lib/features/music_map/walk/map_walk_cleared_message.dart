@@ -37,7 +37,7 @@ class _MapWalkClearedMessageState extends ConsumerState<MapWalkClearedMessage> {
   }
 
   void _show() {
-    final message = showWaitingUndoSnackBar(
+    final message = showAppSnackBar(
       context,
       message: AppLocalizations.of(context).mapWalkCleared,
       onUndo: ref.read(mapWalkProvider.notifier).undo,
