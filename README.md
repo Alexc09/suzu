@@ -51,7 +51,7 @@ each named Calm or Energetic, often with a style its songs share. When a tag is 
 
 ## Your music as a little town.
 
-The music map turns your library into a town. Each neighbourhood is one of your own styles, such as Trance or J-pop, so
+The music map turns your library into a town. Each neighbourhood is one of your own styles or genres, such as Trance or Pop, so
 everyone's town looks different. Step into one and its songs float around as covers: tap one to play it, followed by songs
 that sound like it. Or draw a line with your finger from one neighbourhood to another, and Suzu plays you a walk along the
 way. Like the walk? Save it as a playlist.
@@ -78,7 +78,7 @@ Want to play a song but don't know its chords? See the chords as the song plays,
 When a song keeps repeating the same few chords, Suzu shows them as numbers that work in any key, with a name when it is a
 well-known one, such as "1-5-6-4 · Axis progression". It shows under the seek bar and in "Song info". Suzu
 knows 27 by name, from pop, jazz, blues, gospel and Japanese pop, and 13 more common pop loops. You can add your own by
-typing its numbers, such as "1-3-7-4", and giving it a name. Marks on a line show where in the song a progression plays:
+tapping its numbers, such as "1-3-7-4", and giving it a name. Marks on a line show where in the song a progression plays:
 tap one to jump there. Filter songs and build smart playlists by any of them,
 among the songs whose chords have been worked out.
 
@@ -126,8 +126,8 @@ The "EQ & FX" sheet has eleven effects: Reverb (Small room, Stage or Hall), Dela
 The same sheet sets speed and pitch. Save what you have set as your own sound, then change it, rename it or delete it whenever you like.
 
 Want your slowed version outside Suzu too? "Save as a song file" makes a new file with your effects, speed and pitch in it,
-and your equalizer if you like. It works for
-MP3, M4A, FLAC, WAV, Ogg and Opus songs (Ogg and Opus from Android 10 on), and the original song stays as it is.
+and your equalizer if you like. It works for MP3, M4A, FLAC, WAV, Ogg and Opus songs (FLAC from Android 9 on; Ogg and
+Opus from Android 10 on, saved as Opus), and the original song stays as it is.
 
 <img src="docs/images/effects.webp" alt="EQ & FX sheet with effect tiles and a ready-made sound picked, and one effect's settings with their sliders.">
 
