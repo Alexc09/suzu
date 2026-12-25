@@ -47,11 +47,25 @@ void main() {
 
   test('Spanish "y" becomes "e" before the sound of "i"', () {
     final spanish = wordsIn('es');
-    expect(withFittingAnd(spanish, 'acústicas y instrumentales'), 'acústicas e instrumentales');
-    expect(withFittingAnd(spanish, 'J-pop, y (Indie pop o K-pop)'), 'J-pop, e (Indie pop o K-pop)');
-    expect(withFittingAnd(spanish, 'Rock y Hip Hop'), 'Rock y Hip Hop');
-    expect(withFittingAnd(spanish, 'Rock y Jazz'), 'Rock y Jazz');
-    expect(withFittingAnd(wordsIn('pt'), 'a y i'), 'a y i');
+    expect(withFittingAndOr(spanish, 'acústicas y instrumentales'), 'acústicas e instrumentales');
+    expect(
+      withFittingAndOr(spanish, 'J-pop, y (Indie pop o K-pop)'),
+      'J-pop, e (Indie pop o K-pop)',
+    );
+    expect(withFittingAndOr(spanish, 'Rock y Hip Hop'), 'Rock y Hip Hop');
+    expect(withFittingAndOr(spanish, 'Rock y Jazz'), 'Rock y Jazz');
+    expect(withFittingAndOr(wordsIn('pt'), 'a y i'), 'a y i');
+  });
+
+  test('Spanish "o" becomes "u" before the sound of "o"', () {
+    final spanish = wordsIn('es');
+    expect(withFittingAndOr(spanish, 'con piano o órgano'), 'con piano u órgano');
+    expect(withFittingAndOr(spanish, 'Rock o (Opera y Jazz)'), 'Rock u (Opera y Jazz)');
+    expect(withFittingAndOr(spanish, 'ayer o hoy'), 'ayer u hoy');
+    expect(withFittingAndOr(spanish, 'Techno o House'), 'Techno o House');
+    expect(withFittingAndOr(spanish, 'Pop o Rock'), 'Pop o Rock');
+    expect(withFittingAndOr(spanish, 'frío órgano'), 'frío órgano');
+    expect(withFittingAndOr(wordsIn('pt'), 'piano o órgano'), 'piano o órgano');
   });
 
   test('sentences follow each other without a space in Chinese and Japanese only', () {
