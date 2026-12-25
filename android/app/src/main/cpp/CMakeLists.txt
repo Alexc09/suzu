@@ -8,6 +8,10 @@ cmake_minimum_required(VERSION 3.22.1)
 project(language_detector C CXX)
 set(CMAKE_CXX_STANDARD 17)
 
+# Error texts name their source file: from the repository on, not with the folders of whoever builds the app.
+get_filename_component(REPOSITORY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../.." ABSOLUTE)
+add_compile_options("-ffile-prefix-map=${REPOSITORY_DIR}=.")
+
 include(FetchContent)
 # v1.9.6 is the newest whisper.cpp release (checked on GitHub, 2026-12-06).
 FetchContent_Declare(

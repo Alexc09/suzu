@@ -5,11 +5,7 @@ import 'dart:typed_data';
 
 /// An answer from the lyrics server.
 class LyricsHttpResponse {
-  const LyricsHttpResponse({
-    required this.statusCode,
-    required this.body,
-    this.retryAfterSec,
-  });
+  const LyricsHttpResponse({required this.statusCode, required this.body, this.retryAfterSec});
 
   final int statusCode;
   final String body;
@@ -40,7 +36,7 @@ class LyricsHttpException implements Exception {
 /// The one way lyrics code reaches the network: plain GET requests. Tests use a fake; the app
 /// uses [IoLyricsHttp]. Only LRCLIB lyrics lookups call it.
 abstract interface class LyricsHttp {
-  /// Sends a GET to [uri] (https only). Throws [LyricsHttpException] when no answer came; any
+  /// Sends a GET to [uri] (https only), and follows no redirect. Throws [LyricsHttpException] when no answer came; any
   /// answer, error statuses included, is returned.
   Future<LyricsHttpResponse> get(
     Uri uri, {
@@ -73,15 +69,20 @@ class IoLyricsHttp implements LyricsHttp {
       throw const LyricsHttpException(LyricsHttpFailure.unreachable, 'timed out');
     } on SocketException catch (e) {
       throw LyricsHttpException(socketFailure(e), e.message);
-    } on HandshakeException catch (e) {
+    } on TlsException catch (e) {
       throw LyricsHttpException(LyricsHttpFailure.unreachable, e.message);
     } on HttpException catch (e) {
+      throw LyricsHttpException(LyricsHttpFailure.unreachable, e.message);
+    } on FormatException catch (e) {
+      // A body that is not the gzip it says it is.
       throw LyricsHttpException(LyricsHttpFailure.unreachable, e.message);
     }
   }
 
   Future<LyricsHttpResponse> _send(Uri uri, Map<String, String> headers) async {
     final request = await _client.getUrl(uri);
+    // A redirect could lead to another server, or off https; it counts as an answer without lyrics.
+    request.followRedirects = false;
     headers.forEach(request.headers.set);
     final response = await request.close();
     return LyricsHttpResponse(

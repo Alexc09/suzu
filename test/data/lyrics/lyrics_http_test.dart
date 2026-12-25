@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -47,4 +48,71 @@ void main() {
     expect(isCancelled, isTrue);
     expect(sent, lessThan(40));
   });
+
+  Future<LyricsHttpResponse> lookUpWith(_Client client) => HttpOverrides.runZoned(
+    () => IoLyricsHttp(connectTimeout: const Duration(seconds: 1)).get(
+      Uri.https('lyrics.example', '/get', {'track_name': 'Made up'}),
+      headers: const {},
+      timeout: const Duration(seconds: 5),
+    ),
+    createHttpClient: (_) => client,
+  );
+
+  test(
+    'a redirect is not followed: it could lead off https, with the song in the address',
+    () async {
+      final client = _Client(statusCode: 302);
+      expect((await lookUpWith(client)).statusCode, 302);
+      expect(client.request.followRedirects, isFalse);
+    },
+  );
+
+  test('a body that can not be unpacked is a failed answer', () async {
+    final client = _Client(statusCode: 200, error: const FormatException('Filter error, bad data'));
+    await expectLater(lookUpWith(client), throwsA(isA<LyricsHttpException>()));
+  });
+}
+
+class _Client extends Fake implements HttpClient {
+  _Client({required int statusCode, Object? error}) : request = _Request(statusCode, error);
+
+  final _Request request;
+
+  @override
+  Duration? connectionTimeout;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async => request;
+}
+
+class _Request extends Fake implements HttpClientRequest {
+  _Request(this._statusCode, this._error);
+
+  final int _statusCode;
+  final Object? _error;
+
+  @override
+  bool followRedirects = true;
+
+  @override
+  final HttpHeaders headers = _Headers();
+
+  @override
+  Future<HttpClientResponse> close() async => _Response(_statusCode, _error);
+}
+
+class _Headers extends Fake implements HttpHeaders {
+  @override
+  String? value(String name) => null;
+}
+
+class _Response extends StreamView<List<int>> with Fake implements HttpClientResponse {
+  _Response(this.statusCode, Object? error)
+    : super(error == null ? const Stream.empty() : Stream.error(error));
+
+  @override
+  final int statusCode;
+
+  @override
+  final HttpHeaders headers = _Headers();
 }
