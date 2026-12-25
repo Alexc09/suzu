@@ -56,7 +56,7 @@ internal class AndroidSoundCodec private constructor(private val codec: MediaCod
             val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_FLAC, sampleRateHz, channels)
             val encoding = if (bits == SampleBits.SIXTEEN) AudioFormat.ENCODING_PCM_16BIT else AudioFormat.ENCODING_PCM_FLOAT
             format.setInteger(MediaFormat.KEY_PCM_ENCODING, encoding)
-            return open(format, "FLAC") { taken ->
+            return open(format, codecName = null, name = "FLAC") { taken ->
                 // An encoder without float ignores the wish and would read the floats as 16-bit samples: noise.
                 val takenEncoding =
                     if (taken.containsKey(MediaFormat.KEY_PCM_ENCODING)) taken.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
@@ -64,10 +64,26 @@ internal class AndroidSoundCodec private constructor(private val codec: MediaCod
             }
         }
 
-        /** The encoder for the MIME type of [format]. [name] is for messages; [isRight] looks at the input that it takes. */
-        fun open(format: MediaFormat, name: String, isRight: (taken: MediaFormat) -> Boolean = { true }): SoundCodec {
+        /**
+         * The encoder called [codecName], as [AndroidPhoneCodecs.encoderFor] found it for [format]. Without a name the
+         * phone's first one for the MIME type, which may not take this format.
+         */
+        fun open(format: MediaFormat, codecName: String? = null): SoundCodec =
+            open(format, codecName, checkNotNull(format.getString(MediaFormat.KEY_MIME)))
+
+        /** [name] is for messages; [isRight] looks at the input that the encoder takes. */
+        private fun open(
+            format: MediaFormat,
+            codecName: String?,
+            name: String,
+            isRight: (taken: MediaFormat) -> Boolean = { true },
+        ): SoundCodec {
             val codec = try {
-                MediaCodec.createEncoderByType(checkNotNull(format.getString(MediaFormat.KEY_MIME)))
+                if (codecName != null) {
+                    MediaCodec.createByCodecName(codecName)
+                } else {
+                    MediaCodec.createEncoderByType(checkNotNull(format.getString(MediaFormat.KEY_MIME)))
+                }
             } catch (e: IOException) {
                 throw SongEncodeException(Reason.NO_ENCODER, "This phone has no $name encoder", e)
             } catch (e: IllegalArgumentException) {
