@@ -52,11 +52,13 @@ private class AndroidSong(private val context: Context, private val address: Uri
                 .firstOrNull { it.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/") }
                 ?: throw AudioDecodeException("The file has no audio track")
             // An MP3 with other bytes in front of its first frame is known only to Android.
-            val type = typeByContent.ifEmpty { if (track.getString(MediaFormat.KEY_MIME) == NativeMp3.MP3_MIME) MP3 else "" }
+            val trackMimeType = track.getString(MediaFormat.KEY_MIME).orEmpty()
+            val type = typeByContent.ifEmpty { if (trackMimeType == NativeMp3.MP3_MIME) MP3 else "" }
             val sampleRateHz = track.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             if (sampleRateHz <= 0) throw AudioDecodeException("Bad sample rate $sampleRateHz")
             return SongHeader(
                 type,
+                trackMimeType,
                 sampleRateHz,
                 track.getInteger(MediaFormat.KEY_CHANNEL_COUNT),
                 if (track.containsKey(MediaFormat.KEY_DURATION)) track.getLong(MediaFormat.KEY_DURATION) else null,

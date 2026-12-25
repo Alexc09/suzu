@@ -41,10 +41,14 @@ internal object AacEncoder {
         return measured ?: USUAL_SILENCE_FRAMES
     }
 
-    private fun openCodec(sampleRateHz: Int, channels: Int, bitsPerSecond: Int): SoundCodec {
+    private fun openCodec(sampleRateHz: Int, channels: Int, bitsPerSecond: Int): SoundCodec =
+        AndroidSoundCodec.open(formatOf(sampleRateHz, channels, bitsPerSecond), NAME)
+
+    /** What the phone's encoder is asked for. */
+    fun formatOf(sampleRateHz: Int, channels: Int, bitsPerSecond: Int): MediaFormat {
         val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, sampleRateHz, channels)
         format.setInteger(MediaFormat.KEY_AAC_PROFILE, CodecProfileLevel.AACObjectLC)
         format.setInteger(MediaFormat.KEY_BIT_RATE, bitsPerSecond)
-        return AndroidSoundCodec.open(format, NAME)
+        return format
     }
 }

@@ -62,6 +62,7 @@ class SongFileMaker(
     private val openEncoder: (SongFileKind, FileChannel, Int, Int) -> SongEncoder = SongFileKind::openEncoder,
     private val syncToDisk: (FileChannel) -> Unit = { it.force(true) },
     private val freeBytes: () -> Long = { unfinished.privateFolder.usableSpace },
+    private val codecs: PhoneCodecs = AndroidPhoneCodecs,
     private val sdkInt: Int = Build.VERSION.SDK_INT,
 ) {
     fun save(order: SongFileOrder, isCancelled: () -> Boolean = { false }, onProgress: (Int?) -> Unit = {}): SongFileOutcome {
@@ -111,7 +112,7 @@ class SongFileMaker(
 
         private fun make(order: SongFileOrder, song: OpenSong): MadeSongFile {
             val stamp = fromSong(song::stamp)
-            val kind = SongFileKind.of(fromSong(song::header), sdkInt)
+            val kind = SongFileKind.of(fromSong(song::header), codecs, sdkInt)
                 ?: throw SongFileFailedException(SongFileProblem.NOT_SUPPORTED, "No new file can be made of this kind of song")
             // The name was made for the kind that the song had then.
             if (endingOf(order.fileName) != kind.ending) throw songChanged()

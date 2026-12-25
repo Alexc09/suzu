@@ -9,8 +9,10 @@ import kotlin.math.ceil
  * read or saved, the length and the size for one that does not say how long it is.
  */
 data class SongFilePlan(
-    /** Has the new file's ending and kbps. */
+    /** Has the new file's ending. */
     val kind: SongFileKind? = null,
+    /** Null for a kind that loses nothing. */
+    val kbps: Int? = null,
     /** With the longest time the echoes may take to ring out, so a few seconds too long at most. */
     val lengthMs: Long? = null,
     /** Without the cover. Exact for a WAV, but for the echoes; a guess for a FLAC. */
@@ -26,6 +28,7 @@ class SongFilePlanner(
     private val songs: SongOpener,
     /** [SongFileRoom.check]. */
     private val roomFor: (expectedBytes: Long, treeUri: Uri?) -> SongFileRoomCheck,
+    private val codecs: PhoneCodecs = AndroidPhoneCodecs,
     private val sdkInt: Int = Build.VERSION.SDK_INT,
 ) {
     /** For a file in the picked folder, or in Music/Suzu for null. */
@@ -36,33 +39,36 @@ class SongFilePlanner(
             // Whatever it was, the song can't be read, and saving it would end the same way.
             return SongFilePlan(problem = SongFileProblem.SONG_UNREADABLE)
         }
-        val kind = SongFileKind.of(header, sdkInt) ?: return SongFilePlan(problem = SongFileProblem.NOT_SUPPORTED)
-        val size = header.lengthUs?.takeIf { it > 0 }?.let { NewFile(kind, header, it, songBytes, sound) }
+        val kind = SongFileKind.of(header, codecs, sdkInt) ?: return SongFilePlan(problem = SongFileProblem.NOT_SUPPORTED)
+        // 8D needs two ears, so it makes two channels of one.
+        val channels = if (sound.targets.eightD > 0) STEREO else header.channels
+        val size = header.lengthUs?.takeIf { it > 0 }?.let { NewFile(kind, header, it, songBytes, sound, channels) }
         // A song that does not say its length: its own size is the best guess for the room.
         val room = roomFor(size?.bytes ?: songBytes, treeUri)
         val problem = if (size?.isTooLarge == true) SongFileProblem.TOO_LARGE else room.problem
-        return SongFilePlan(kind, size?.lengthMs, size?.bytes, room.neededBytes, room.freeBytes, problem)
+        return SongFilePlan(kind, kind.kbpsFor(channels), size?.lengthMs, size?.bytes, room.neededBytes, room.freeBytes, problem)
     }
 
-    private class NewFile(kind: SongFileKind, song: SongHeader, songUs: Long, songBytes: Long, sound: SongFileSound) {
+    private class NewFile(kind: SongFileKind, song: SongHeader, songUs: Long, songBytes: Long, sound: SongFileSound, channels: Int) {
         private val songSeconds = songUs / MICROS_PER_SECOND
         private val tailSeconds = SongFileTailLength.of(sound)?.let { it.ringSeconds + SongFileTailLength.FADE_SECONDS } ?: 0.0
         private val seconds = songSeconds / sound.playback.speed + tailSeconds
         private val frames = ceil(seconds * kind.sampleRateFor(song.sampleRateHz)).toLong()
 
-        /** 8D needs two ears, so it makes two channels of one. */
-        private val channels = if (sound.targets.eightD > 0) STEREO else song.channels
-
         val lengthMs = (seconds * MILLIS_PER_SECOND).toLong()
 
         val bytes: Long = when (kind) {
-            SongFileKind.MP3 -> (seconds * checkNotNull(kind.kbps) * BYTES_PER_SECOND_PER_KBPS).toLong()
+            SongFileKind.MP3, SongFileKind.M4A -> (seconds * checkNotNull(kind.kbpsFor(channels)) * BYTES_PER_SECOND_PER_KBPS).toLong()
             // As many bytes a second and channel as the song itself.
             SongFileKind.FLAC -> (songBytes * (seconds / songSeconds) * channels / song.channels).toLong()
             SongFileKind.WAV -> WavEncoder.bytesFor(frames, channels, SongFileKind.BITS)
         }
 
-        val isTooLarge = kind == SongFileKind.WAV && !WavEncoder.fits(frames, channels, SongFileKind.BITS)
+        val isTooLarge = when (kind) {
+            SongFileKind.WAV -> !WavEncoder.fits(frames, channels, SongFileKind.BITS)
+            SongFileKind.M4A -> !M4aFile.fits(frames)
+            SongFileKind.MP3, SongFileKind.FLAC -> false
+        }
     }
 
     private companion object {

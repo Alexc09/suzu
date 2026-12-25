@@ -50,7 +50,7 @@ class SongFileBridgeTest {
     }
 
     private class FakePhone : SongFilePhone {
-        var plan = SongFilePlan(SongFileKind.MP3, lengthMs = 1_000, bytes = 40_000, neededBytes = 90_000, freeBytes = 500_000)
+        var plan = SongFilePlan(SongFileKind.MP3, kbps = 320, lengthMs = 1_000, bytes = 40_000, neededBytes = 90_000, freeBytes = 500_000)
         var facts = SongFileFacts("Song.mp3", 7_000)
         var musicSuzu: SongFileTarget? = FakeTarget(listOf("Old.mp3"))
         var picked: SongFileTarget? = FakeTarget(listOf("Live.mp3"))
