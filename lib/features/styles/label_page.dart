@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/widgets/soft_buttons.dart';
-import 'package:music_player/core/delete/delete_songs_seam.dart';
 import 'package:music_player/core/delete/in_list_undo.dart';
 import 'package:music_player/core/selection/selectable_song_list.dart';
-import 'package:music_player/core/song_file/song_file_menu.dart';
 import 'package:music_player/data/queries/library_song.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
@@ -29,6 +27,7 @@ import 'styles_state.dart';
 import '../../core/navigation/list_place.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../core/widgets/own_route.dart';
+import '../../shared/song_menu/song_menu.dart';
 
 /// Label page sizes from the design (tonal-app.css `.large-sub`, `.sec-title`, `.why`;
 /// tonal-styles.css `.sty-actions`, `.sty-pinchip`, `.sty-tip`, `.sty-removed`).
@@ -249,83 +248,30 @@ class LabelPage extends ConsumerWidget {
     ];
   }
 
-  /// The song menu on a style page (spec §3): Not K-pop, then the Library's song menu (Play next ·
-  /// Add to end of queue · Add to playlist… · Go to album · Go to artist · Edit tags · Delete
-  /// from phone), in the shared menu that opens on the top navigator. Items whose action the app
-  /// has not wired in, and Go to items for unknown tags, are left out.
+  /// The song menu on a style page: Not K-pop, then the items every page has.
   Future<void> _showSongMenu(BuildContext rowContext, WidgetRef ref, LibrarySong song) {
     final l10n = AppLocalizations.of(rowContext);
-    final songActions = ref.read(stylesSongActionsProvider);
     final name = labelName(l10n, labelKey);
-    final deleteSongs = ref.read(deleteSongsProvider);
-    final place = SelectableSongList.readPlaceOf(rowContext);
-    final addToPlaylist = songActions.addToPlaylist;
-    final openAlbum = songActions.openAlbum;
-    final openArtist = songActions.openArtist;
-    final editTags = songActions.editTags;
-    final trimSong = songActions.trimSong;
-    void whileMounted(void Function() action) {
-      if (rowContext.mounted) action();
-    }
-
-    return showRowMenu(rowContext, [
-      AppMenuItem(
-        icon: AppIcons.block,
-        label: l10n.stylesNotLabel(name),
-        onSelected: () async {
-          final undo = await ref.read(stylesActionsProvider).removeSong(song.id, labelKey);
-          if (rowContext.mounted) {
-            showAppSnackBar(rowContext, message: l10n.stylesRemovedFrom(name), onUndo: undo);
-          }
-        },
+    return showRowMenu(
+      rowContext,
+      songMenuItems(
+        rowContext,
+        ref,
+        songId: song.id,
+        album: song.album.trim(),
+        artist: song.artist.trim(),
+        leading: AppMenuItem(
+          icon: AppIcons.block,
+          label: l10n.stylesNotLabel(name),
+          onSelected: () async {
+            final undo = await ref.read(stylesActionsProvider).removeSong(song.id, labelKey);
+            if (rowContext.mounted) {
+              showAppSnackBar(rowContext, message: l10n.stylesRemovedFrom(name), onUndo: undo);
+            }
+          },
+        ),
       ),
-      AppMenuItem(
-        icon: AppIcons.playlistPlay,
-        label: l10n.libraryPlayNext,
-        onSelected: () => songActions.playNext([song.id]),
-      ),
-      AppMenuItem(
-        icon: AppIcons.queueMusic,
-        label: l10n.libraryAddToEndOfQueue,
-        onSelected: () => songActions.addToEndOfQueue([song.id]),
-      ),
-      if (addToPlaylist != null)
-        AppMenuItem(
-          icon: AppIcons.playlistAdd,
-          label: l10n.libraryAddToPlaylist,
-          onSelected: () => whileMounted(() => addToPlaylist(rowContext, [song.id])),
-        ),
-      if (openAlbum != null && !songActions.isUnknownAlbum(song.album))
-        AppMenuItem(
-          icon: AppIcons.album,
-          label: l10n.libraryGoToAlbum,
-          onSelected: () => whileMounted(() => openAlbum(rowContext, song.album.trim())),
-        ),
-      if (openArtist != null && !songActions.isUnknownArtist(song.artist))
-        AppMenuItem(
-          icon: AppIcons.person,
-          label: l10n.libraryGoToArtist,
-          onSelected: () => whileMounted(() => openArtist(rowContext, song.artist.trim())),
-        ),
-      if (editTags != null)
-        AppMenuItem(
-          icon: AppIcons.edit,
-          label: l10n.tagEditorMenuItem,
-          onSelected: () => whileMounted(() => editTags(rowContext, [song.id])),
-        ),
-      if (trimSong != null)
-        AppMenuItem(
-          icon: AppIcons.contentCut,
-          label: l10n.trimSongMenu,
-          onSelected: () => whileMounted(() => trimSong(rowContext, song.id)),
-        ),
-      ?songFileMenuItem(rowContext, ref.read(songFileMenuProvider), song.id),
-      AppMenuItem(
-        icon: AppIcons.delete,
-        label: l10n.deleteFromPhone,
-        onSelected: () => whileMounted(() => deleteSongs(rowContext, [song.id], place: place)),
-      ),
-    ]);
+    );
   }
 }
 

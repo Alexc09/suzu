@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/l10n/language_name.dart';
+import 'package:music_player/core/l10n/word_in_sentence.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -93,13 +93,15 @@ class _FixSimilarSheetState extends ConsumerState<FixSimilarSheet> {
 
   /// "3 songs that sound like this are also tagged Khmer. …" (spec §4.13).
   String _intro(AppLocalizations l10n, SimilarFixRequest request, int count) {
-    final language = request.aiLanguageCode == null
-        ? ''
-        : languageName(request.aiLanguageCode!, l10n);
+    String withLanguage(String Function(String language) textWith) =>
+        switch (request.aiLanguageCode) {
+          null => textWith(''),
+          final code => sentencesWithLanguage(l10n, code, textWith),
+        };
     return switch (request.choice) {
       StyleChoice() => l10n.tagFixSimilarStyle(count, shortStyleName(request.aiTopStyle ?? '')),
-      VoiceChoice() => l10n.tagFixSimilarVoice(count, language),
-      _ => l10n.tagFixSimilarLanguage(count, language),
+      VoiceChoice() => withLanguage((language) => l10n.tagFixSimilarVoice(count, language)),
+      _ => withLanguage((language) => l10n.tagFixSimilarLanguage(count, language)),
     };
   }
 }
@@ -129,7 +131,7 @@ class _SimilarRow extends ConsumerWidget {
     final tagged = choice is StyleChoice
         ? l10n.tagFixTaggedStyle(shortStyleName(song.aiTopStyle ?? ''))
         : l10n.tagFixTaggedLanguage(
-            language == null ? '' : languageName(language, l10n),
+            language == null ? '' : languageNameInSentence(language, l10n),
             percentOf(song.aiLanguageProbability ?? 0),
           );
     // Unticked rows fade to 55% (design `.sty-cand[aria-checked="false"]`).

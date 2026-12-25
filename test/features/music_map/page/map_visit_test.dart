@@ -18,6 +18,7 @@ import 'package:music_player/features/music_map/town/town_signs.dart';
 
 import '../../../data/music_map/map_test_kit.dart';
 import '../../../core/ui_test_kit.dart';
+import '../inside_kit.dart' show stepsInASecond;
 import '../town/town_test_kit.dart';
 import 'map_visit_kit.dart';
 
@@ -378,7 +379,7 @@ void main() {
       expect(birds(), findsNothing);
       await page.settle(const Duration(seconds: 2));
       expect(time.value, stoppedAt);
-      expect(tester.binding.transientCallbackCount, isPositive, reason: 'the covers float');
+      expect(await stepsInASecond(tester), 25, reason: 'the covers float');
 
       await page.back();
       await page.settle();

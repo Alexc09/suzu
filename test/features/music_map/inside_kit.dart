@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/features/music_map/bubbles/bubble_tuning.dart';
+import 'package:music_player/features/music_map/inside/inside_motion.dart';
 import 'package:music_player/features/music_map/inside/inside_song.dart';
 import 'package:music_player/features/music_map/inside/inside_view.dart';
 import 'package:music_player/features/music_map/inside/round_button.dart';
@@ -102,4 +103,18 @@ Future<void> pumpFrames(WidgetTester tester, Duration time) async {
   for (var passed = Duration.zero; passed < time; passed += frame) {
     await tester.pump(frame);
   }
+}
+
+/// How often the covers move in a second on a display of 125 Hz. [motion] is needed while the view
+/// is covered and can't be found.
+Future<int> stepsInASecond(WidgetTester tester, [InsideMotion? motion]) async {
+  final watched = motion ?? tester.widget<RingedCover>(find.byType(RingedCover).first).motion;
+  var steps = 0;
+  void count() => steps++;
+  watched.addListener(count);
+  for (var frame = 0; frame < 125; frame++) {
+    await tester.pump(const Duration(milliseconds: 8));
+  }
+  watched.removeListener(count);
+  return steps;
 }

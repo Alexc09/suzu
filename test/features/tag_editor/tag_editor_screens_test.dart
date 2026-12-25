@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/lyrics/lyrics_providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
-import 'package:music_player/features/library/library_seams.dart';
 import 'package:music_player/features/library/library_groups.dart';
 import 'package:music_player/features/library/song_list_page.dart';
 import 'package:music_player/features/tag_editor/tag_editor_page.dart';
@@ -18,6 +17,7 @@ import 'package:music_player/platform/fake_song_lyrics_service.dart';
 import 'package:music_player/platform/providers.dart';
 import 'package:music_player/platform/song_lyrics_service.dart';
 import 'package:music_player/platform/tag_editor_service.dart';
+import 'package:music_player/shared/song_menu/song_actions.dart';
 
 import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
@@ -734,10 +734,8 @@ void main() {
         overrides: [
           ...phone.overrides,
           libraryServiceProvider.overrideWithValue(FakeLibraryService()),
-          librarySongActionsProvider.overrideWithValue(
-            LibrarySongActions(
-              editTags: (context, songIds, {listName}) => calls.add((songIds, listName)),
-            ),
+          songActionsProvider.overrideWithValue(
+            SongActions(editTags: (context, songIds, {listName}) => calls.add((songIds, listName))),
           ),
         ],
         child: themedApp(

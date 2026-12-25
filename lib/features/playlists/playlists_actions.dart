@@ -16,9 +16,6 @@ typedef PlaySongsCallback =
       int? listId,
     });
 
-/// Queues songs (Play next, Add to end of queue; spec §6.10).
-typedef QueueSongsCallback = void Function(List<int> songIds);
-
 /// Opens a page or sheet that belongs to another feature, from [context].
 typedef OpenFromContext = void Function(BuildContext context);
 
@@ -41,17 +38,11 @@ class PlaylistsActions {
   const PlaylistsActions({
     this.onPlaySongs = _playNothing,
     this.onShuffleSongs,
-    this.onPlayNext,
-    this.onAddToEnd,
     this.onExportPlaylist,
     this.onExportSmartPlaylist,
     this.onExportFavourites,
     this.onExportAllPlaylists,
     this.onGoToSongs,
-    this.onGoToAlbum,
-    this.onGoToArtist,
-    this.onEditTags,
-    this.onTrimSong,
   });
 
   /// The player (`PlayerController` in features/player_bar).
@@ -59,8 +50,6 @@ class PlaylistsActions {
 
   /// The Shuffle button: a plain Shuffle of the playlist, or the Shuffle sheet first.
   final ShuffleSongsCallback? onShuffleSongs;
-  final QueueSongsCallback? onPlayNext;
-  final QueueSongsCallback? onAddToEnd;
 
   /// Export sheets (features/export: `showExportSheet` with `ExportOnePlaylist`,
   /// `ExportFavourites` or `ExportAllPlaylists`).
@@ -71,17 +60,6 @@ class PlaylistsActions {
 
   /// "Go to your songs" on an empty playlist: Library › Songs.
   final OpenFromContext? onGoToSongs;
-
-  /// Song ⋮ › Go to album / Go to artist (Library's song list pages).
-  final void Function(BuildContext context, int songId)? onGoToAlbum;
-  final void Function(BuildContext context, int songId)? onGoToArtist;
-
-  /// Song ⋮ › Edit tags (features/tag_editor), as in the Library and on album and style pages
-  /// (review R3-B05).
-  final void Function(BuildContext context, List<int> songIds)? onEditTags;
-
-  /// Song ⋮ › Trim song: opens the Trim song page for one song. Null hides the item.
-  final void Function(BuildContext context, int songId)? onTrimSong;
 }
 
 final playlistsActionsProvider = Provider<PlaylistsActions>((ref) => const PlaylistsActions());

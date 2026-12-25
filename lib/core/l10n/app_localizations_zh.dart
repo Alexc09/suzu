@@ -2303,21 +2303,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playlistsFavouritesEmptyText => '点按任意歌曲的爱心即可保存在这里。';
 
   @override
-  String get playlistsPlayNext => '下一首播放';
-
-  @override
-  String get playlistsAddToEnd => '添加到播放队列末尾';
-
-  @override
-  String get playlistsAddToPlaylist => '添加到歌单…';
-
-  @override
-  String get playlistsGoToAlbum => '查看专辑';
-
-  @override
-  String get playlistsGoToArtist => '查看艺人';
-
-  @override
   String get playlistsLoadFailed => '无法加载你的歌单';
 
   @override
@@ -2496,6 +2481,21 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String smartOpChip(String field, String op) {
     return '$field$op';
+  }
+
+  @override
+  String smartRule(String name, String op, String value) {
+    return '$name $op $value';
+  }
+
+  @override
+  String smartRuleWithoutName(String op, String value) {
+    return '$op $value';
+  }
+
+  @override
+  String smartRuleWithoutOp(String name, String value) {
+    return '$name $value';
   }
 
   @override

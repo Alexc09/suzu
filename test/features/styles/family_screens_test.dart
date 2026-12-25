@@ -83,6 +83,16 @@ void main() {
     }
   }
 
+  /// Lets the database and the page work until [finder] finds something, however long that takes on
+  /// a busy computer.
+  Future<void> pumpUntil(WidgetTester tester, Finder finder) async {
+    for (var i = 0; i < 300 && finder.evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(finder, findsWidgets);
+  }
+
   Future<void> show(WidgetTester tester, Widget widget) async {
     usePhoneWindow(tester);
     await tester.runAsync(seed);
@@ -215,9 +225,11 @@ void main() {
         ),
       );
       await tester.tap(find.text('Open'));
-      await settle(tester);
       Finder shown(String text) =>
           text.contains('  ') ? chipLabelled(text, FilterChip) : find.text(text);
+      // The groups come once the songs and their tags are read.
+      await pumpUntil(tester, find.byWidgetPredicate((widget) => widget is FilterChip));
+      await tester.pump(const Duration(seconds: 1)); // The sheet's way up ends.
       for (final text in ['Mood', 'Instruments', 'Party  1', 'Piano  2']) {
         await tester.scrollUntilVisible(shown(text), 100, scrollable: find.byType(Scrollable).last);
         expect(shown(text), findsOneWidget);

@@ -2543,21 +2543,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get playlistsFavouritesEmptyText => 'किसी गाने को यहाँ रखने के लिए उसके दिल पर टैप करें।';
 
   @override
-  String get playlistsPlayNext => 'अगला चलाएँ';
-
-  @override
-  String get playlistsAddToEnd => 'कतार के आखिर में जोड़ें';
-
-  @override
-  String get playlistsAddToPlaylist => 'प्लेलिस्ट में जोड़ें…';
-
-  @override
-  String get playlistsGoToAlbum => 'एल्बम पर जाएँ';
-
-  @override
-  String get playlistsGoToArtist => 'कलाकार पर जाएँ';
-
-  @override
   String get playlistsLoadFailed => 'आपकी प्लेलिस्ट लोड नहीं हो सकीं';
 
   @override
@@ -2724,26 +2709,41 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(op, {
       'is': 'है',
       'isNot': 'नहीं है',
-      'has': 'में है',
-      'hasNo': 'में नहीं है',
-      'isIn': 'इनमें है',
-      'isNotIn': 'इनमें नहीं है',
-      'below': 'इससे कम',
+      'has': 'शामिल है',
+      'hasNo': 'शामिल नहीं है',
+      'isIn': 'में है',
+      'isNotIn': 'में नहीं है',
+      'below': 'से कम',
       'orMore': 'या ज़्यादा',
-      'between': 'इनके बीच',
-      'before': 'इससे पहले',
-      'from': 'इस साल से',
-      'moreThan': 'इससे ज़्यादा',
-      'longerThan': 'इससे लंबा',
-      'shorterThan': 'इससे छोटा',
-      'other': 'इससे कम',
+      'between': 'के बीच',
+      'before': 'से पहले',
+      'from': 'या उसके बाद',
+      'moreThan': 'से ज़्यादा',
+      'longerThan': 'से लंबा',
+      'shorterThan': 'से छोटा',
+      'other': 'से कम',
     });
     return '$_temp0';
   }
 
   @override
   String smartOpChip(String field, String op) {
-    return '$field $op';
+    return '$field … $op';
+  }
+
+  @override
+  String smartRule(String name, String op, String value) {
+    return '$name $value $op';
+  }
+
+  @override
+  String smartRuleWithoutName(String op, String value) {
+    return '$value $op';
+  }
+
+  @override
+  String smartRuleWithoutOp(String name, String value) {
+    return '$name $value';
   }
 
   @override

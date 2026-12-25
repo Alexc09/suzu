@@ -4,17 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 /// Layering rules from docs/architecture.md › Layers, checked on every import line under lib/:
-/// - lib/core/ never imports lib/data/, lib/platform/ or lib/features/;
-/// - no feature imports another feature;
-/// - lib/shared/ never imports lib/features/ or lib/app/, and lib/core/, lib/data/ and
-///   lib/platform/ never import lib/shared/.
+/// a folder never imports a folder that [_forbidden] lists for it, and no feature imports another
+/// feature. Only lib/app/ may import everything.
 /// Allowed exceptions are old debt: none so far. Never add one without a reason in the commit.
 const _packagePrefix = 'package:music_player/';
 const _forbidden = {
-  'core': ['data', 'platform', 'shared', 'features'],
-  'data': ['shared'],
-  'platform': ['shared'],
+  'core': ['data', 'platform', 'shared', 'features', 'app'],
+  'platform': ['data', 'shared', 'features', 'app'],
+  'data': ['shared', 'features', 'app'],
   'shared': ['features', 'app'],
+  'features': ['app'],
 };
 
 final _importLine = RegExp(r'''^\s*(?:import|export|part)\s+['"]([^'"]+)['"]''', multiLine: true);
@@ -49,11 +48,15 @@ String? _featureOf(String libPath) {
 List<String> layeringViolations(List<({String file, String target})> imports) => [
   for (final import in imports)
     if (_forbidden[import.file.split('/').first]?.contains(import.target.split('/').first) ?? false)
-      '${import.file} imports ${import.target} (a layer it must not import)'
+      '${import.file} imports ${import.target}: lib/${import.file.split('/').first}/ must not '
+          'import lib/${import.target.split('/').first}/. Move what both need to a folder both may '
+          'import, or pass it in through a provider that lib/app/ fills in.'
     else if (_featureOf(import.file) != null &&
         _featureOf(import.target) != null &&
         _featureOf(import.file) != _featureOf(import.target))
-      '${import.file} imports ${import.target} (features must not import each other)',
+      '${import.file} imports ${import.target}: a feature must not import another feature. Move '
+          'what both need to lib/shared/ or lib/core/, or pass it in through a provider that '
+          'lib/app/ fills in.',
 ];
 
 void main() {
@@ -64,7 +67,8 @@ void main() {
       isNotEmpty,
       reason: 'the scan found no imports; is the working directory the project root?',
     );
-    expect(layeringViolations(imports), isEmpty);
+    final violations = layeringViolations(imports);
+    expect(violations, isEmpty, reason: violations.join('\n'));
   });
 
   test('the rule catches every kind of bad import, relative or package', () {
@@ -89,6 +93,32 @@ void main() {
         (file: 'app/g.dart', target: 'features/home/c.dart'),
       ]),
       hasLength(5),
+    );
+  });
+
+  for (final MapEntry(key: folder, value: forbiddenFolders) in _forbidden.entries) {
+    for (final forbidden in forbiddenFolders) {
+      test('lib/$folder/ must not import lib/$forbidden/', () {
+        final file = '$folder/a/b.dart';
+        for (final uri in ['../../$forbidden/c/d.dart', '$_packagePrefix$forbidden/c/d.dart']) {
+          expect(layeringViolations([(file: file, target: _libTarget(file, uri)!)]), [
+            contains('lib/$folder/ must not import lib/$forbidden/'),
+          ], reason: uri);
+        }
+      });
+    }
+  }
+
+  test('imports the layers allow are fine', () {
+    expect(
+      layeringViolations([
+        (file: 'platform/a.dart', target: 'core/b.dart'),
+        (file: 'data/a.dart', target: 'platform/models.dart'),
+        (file: 'shared/song_lists/a.dart', target: 'data/b.dart'),
+        (file: 'features/home/a.dart', target: 'platform/providers.dart'),
+        (file: 'app/a.dart', target: 'data/b.dart'),
+      ]),
+      isEmpty,
     );
   });
 }

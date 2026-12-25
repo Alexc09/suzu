@@ -2377,21 +2377,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get playlistsFavouritesEmptyText => 'Ketuk hati pada lagu untuk menyimpannya di sini.';
 
   @override
-  String get playlistsPlayNext => 'Putar berikutnya';
-
-  @override
-  String get playlistsAddToEnd => 'Tambahkan ke akhir antrean';
-
-  @override
-  String get playlistsAddToPlaylist => 'Tambahkan ke playlist…';
-
-  @override
-  String get playlistsGoToAlbum => 'Buka album';
-
-  @override
-  String get playlistsGoToArtist => 'Buka artis';
-
-  @override
   String get playlistsLoadFailed => 'Tidak bisa memuat playlist-mu';
 
   @override
@@ -2571,6 +2556,21 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String smartOpChip(String field, String op) {
     return '$field $op';
+  }
+
+  @override
+  String smartRule(String name, String op, String value) {
+    return '$name $op $value';
+  }
+
+  @override
+  String smartRuleWithoutName(String op, String value) {
+    return '$op $value';
+  }
+
+  @override
+  String smartRuleWithoutOp(String name, String value) {
+    return '$name $value';
   }
 
   @override

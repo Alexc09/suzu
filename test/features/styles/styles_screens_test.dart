@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -26,6 +27,7 @@ import 'package:music_player/features/styles/styles_tab.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/shared/song_menu/song_actions.dart';
 
 import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
@@ -388,11 +390,13 @@ void main() {
     tester,
   ) async {
     final calls = <String>[];
-    final actions = StylesSongActions(
+    final actions = SongActions(
+      playNext: (_) {},
+      addToEndOfQueue: (_) {},
       addToPlaylist: (context, ids) => calls.add('add to playlist $ids'),
       openAlbum: (context, album) => calls.add('album $album'),
       openArtist: (context, artist) => calls.add('artist $artist'),
-      editTags: (context, ids) => calls.add('edit tags $ids'),
+      editTags: (context, ids, {listName}) => calls.add('edit tags $ids'),
       trimSong: (context, id) => calls.add('trim $id'),
     );
     await show(
@@ -400,7 +404,7 @@ void main() {
       app(
         const LabelPage(labelKey: kpop),
         overrides: [
-          stylesSongActionsProvider.overrideWithValue(actions),
+          songActionsProvider.overrideWithValue(actions),
           songFileMenuProvider.overrideWithValue((_, id) => calls.add('song file $id')),
         ],
       ),
@@ -447,18 +451,25 @@ void main() {
   testWidgets('label page: ⋮ leaves out Go to artist for an unknown artist, and unwired items', (
     tester,
   ) async {
-    final actions = StylesSongActions(
+    final actions = SongActions(
+      playNext: (_) {},
+      addToEndOfQueue: (_) {},
       openAlbum: (context, album) {},
       openArtist: (context, artist) {},
-      isUnknownArtist: (artist) => artist == 'Made-up Band',
     );
     await show(
       tester,
       app(
         const LabelPage(labelKey: kpop),
-        overrides: [stylesSongActionsProvider.overrideWithValue(actions)],
+        overrides: [songActionsProvider.overrideWithValue(actions)],
       ),
     );
+    await tester.runAsync(
+      () => (db.update(db.songs)..where((s) => s.id.equals(seededIds[0]))).write(
+        const SongsCompanion(artist: Value('<unknown>')),
+      ),
+    );
+    await settle(tester);
     await tester.tap(find.byTooltip('More for Paper Lanterns'));
     await settle(tester);
     expect(openMenuLabels(), [

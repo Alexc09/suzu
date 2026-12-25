@@ -14,11 +14,11 @@ import org.robolectric.Shadows.shadowOf
  * Robolectric's own output all sound counts as played as soon as it is written, also while paused: a
  * player that then finds nothing left to hear can stay in "buffering" for good, now and then.
  */
-fun pacedPlayer(context: Context): ExoPlayer {
+fun pacedPlayer(context: Context, outputs: PacedAudioOutputs = PacedAudioOutputs(context)): ExoPlayer {
     val renderers = object : DefaultRenderersFactory(context) {
         override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
             super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)!!
-                .apply { setAudioOutputProvider(PacedAudioOutputs(context)) }
+                .apply { setAudioOutputProvider(outputs) }
     }
     return ExoPlayer.Builder(context, renderers).build()
 }

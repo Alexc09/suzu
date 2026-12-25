@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:isolate';
-import 'dart:math';
 
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart' show TableUpdateQuery;
@@ -44,8 +43,7 @@ class LibraryProgressionsRepository {
   Future<LibraryProgressions> load(ChordModel setting) async {
     final own = await _db.readOwnProgressions();
     return libraryProgressionsOf(
-      await _db.savedProgressions(_rulesKeyOf(own)),
-      setting: setting,
+      await _db.songsByProgressions(setting, _rulesKeyOf(own)),
       ownIds: {for (final progression in own) progression.id},
     );
   }
@@ -55,10 +53,13 @@ class LibraryProgressionsRepository {
   Stream<LibraryProgressions> watch(ChordModel setting, List<OwnProgression> own) {
     final ownIds = {for (final progression in own) progression.id};
     return _db
-        .watchSavedProgressions(_rulesKeyOf(own))
-        .map((saved) => libraryProgressionsOf(saved, setting: setting, ownIds: ownIds))
-        .distinct();
+        .watchSongsByProgressions(setting, _rulesKeyOf(own))
+        .map((groups) => libraryProgressionsOf(groups, ownIds: ownIds));
   }
+
+  /// Only which progressions the songs have, for what shows no songs; otherwise as [watch].
+  Stream<DetectedProgressions> watchDetected(ChordModel setting, List<OwnProgression> own) =>
+      _db.watchDetectedProgressions(setting, _rulesKeyOf(own));
 
   /// How many songs would repeat a loop that the user is typing, as they would count once it is saved.
   /// Null when [isCancelled] says that nobody waits for it any more. [replacesId]: the own progression
@@ -77,24 +78,23 @@ class LibraryProgressionsRepository {
     );
     final others = (await _db.readOwnProgressions()).where((own) => own.id != replacesId);
     final known = _withOwn([...others, draft]);
-    // The key does not matter: only which chords each song shows.
-    final shown = shownChordsOf(await _db.savedProgressions(''), setting: setting);
-    final songIds = shown.keys.toList();
     var count = 0;
-    for (var start = 0; start < songIds.length; start += _songsPerStep) {
-      if (isCancelled?.call() ?? false) return null;
-      final chords = await _db.savedChordTexts(
-        songIds.sublist(start, min(start + _songsPerStep, songIds.length)),
-      );
-      final names = await progressionNamesInBackground(
-        [
-          for (final song in chords)
-            if (song.model == shown[song.songId]!.model) song,
-        ],
-        known,
-        _tuning,
-      );
-      count += names.where((ids) => ids?.contains(draft.id) ?? false).length;
+    for (final MapEntry(key: model, value: songIds) in (await _db.songIdsByShownModel(
+      setting,
+    )).entries) {
+      for (final step in songIds.slices(_songsPerStep)) {
+        if (isCancelled?.call() ?? false) return null;
+        final chords = await _db.savedChordTexts(step);
+        final names = await progressionNamesInBackground(
+          [
+            for (final song in chords)
+              if (song.model == model) song,
+          ],
+          known,
+          _tuning,
+        );
+        count += names.where((ids) => ids?.contains(draft.id) ?? false).length;
+      }
     }
     return isCancelled?.call() ?? false ? null : count;
   }
@@ -106,15 +106,16 @@ class LibraryProgressionsRepository {
     final own = await _db.readOwnProgressions();
     final known = _withOwn(own);
     final rulesKey = _rulesKeyOf(own);
-    final songIds = {
-      for (final saved in await _db.savedProgressions(rulesKey))
-        if (!saved.isReady) saved.songId,
-    }.toList();
-    for (var start = 0; start < songIds.length; start += _songsPerStep) {
-      if (_rulesKeyOf(await _db.readOwnProgressions()) != rulesKey) return;
-      final chords = await _db.savedChordTexts(
-        songIds.sublist(start, min(start + _songsPerStep, songIds.length)),
+    var lastSongId = 0;
+    while (true) {
+      final songIds = await _db.songIdsToWorkOut(
+        rulesKey,
+        afterSongId: lastSongId,
+        limit: _songsPerStep,
       );
+      if (songIds.isEmpty || _rulesKeyOf(await _db.readOwnProgressions()) != rulesKey) return;
+      lastSongId = songIds.last;
+      final chords = await _db.savedChordTexts(songIds);
       final names = await progressionNamesInBackground(chords, known, _tuning);
       await _db.saveProgressions([
         for (final (index, song) in chords.indexed) (song, names[index]),
@@ -165,7 +166,7 @@ enum ProgressionsWork {
 
 /// Keeps the stored progressions up to date from its first use on: after new, replaced and restored
 /// chords, after a change of the user's own progressions, and once after an update of the app that
-/// changed the rules.
+/// changed the rules. While all that listens is hidden, new changes wait until it shows again.
 class ProgressionsUpdater extends Notifier<ProgressionsWork> {
   Future<void>? _running;
   bool _hasNewChords = false;
@@ -174,13 +175,24 @@ class ProgressionsUpdater extends Notifier<ProgressionsWork> {
   ProgressionsWork build() {
     final db = ref.watch(databaseProvider);
     ref.watch(libraryProgressionsRepositoryProvider);
+    var isHidden = false;
     // Songs too: a song whose file comes back shows its chords again.
     final updates = db
         .tableUpdates(
           TableUpdateQuery.onAllTables([db.songs, db.songChordResults, db.ownProgressions]),
         )
-        .listen((_) => bringUpToDate());
-    ref.onDispose(updates.cancel);
+        .listen((_) {
+          _hasNewChords = true;
+          if (!isHidden) bringUpToDate();
+        });
+    ref
+      ..onDispose(updates.cancel)
+      ..onCancel(() => isHidden = true)
+      ..onResume(() {
+        isHidden = false;
+        // Not at once: it changes the state, and widgets may be building.
+        if (_hasNewChords) scheduleMicrotask(bringUpToDate);
+      });
     scheduleMicrotask(bringUpToDate);
     return ProgressionsWork.working;
   }
@@ -216,11 +228,30 @@ final hasProgressionsFailedProvider = Provider<bool>(
   (ref) => ref.watch(progressionsUpdaterProvider) == ProgressionsWork.failed,
 );
 
-/// The progressions of all songs with chords, live; equal ones are not sent again. The first use
-/// starts the updater but does not wait for it: names it has still to work out come in later.
-final libraryProgressionsProvider = StreamProvider<LibraryProgressions>((ref) async* {
+/// The progressions of all songs with chords, live; equal ones are not sent again. For what shows or
+/// picks songs by them: it takes a moment in a large library, [detectedProgressionsProvider] does not.
+final libraryProgressionsProvider = StreamProvider<LibraryProgressions>(
+  (ref) => _live(ref, (repository, setting, own) => repository.watch(setting, own)),
+);
+
+/// Which progressions the songs have, live, for a number of them.
+final detectedProgressionsProvider = StreamProvider<DetectedProgressions>(
+  (ref) => _live(ref, (repository, setting, own) => repository.watchDetected(setting, own)),
+);
+
+/// The first use starts the updater but does not wait for it: names it has still to work out come in
+/// later.
+Stream<T> _live<T>(
+  Ref ref,
+  Stream<T> Function(
+    LibraryProgressionsRepository repository,
+    ChordModel setting,
+    List<OwnProgression> own,
+  )
+  watch,
+) async* {
   ref.listen(progressionsUpdaterProvider, (_, _) {});
   final setting = ref.watch(chordsSettingsProvider.select((settings) => settings.model));
   final repository = ref.watch(libraryProgressionsRepositoryProvider);
-  yield* repository.watch(setting, await ref.watch(ownProgressionsProvider.future));
-});
+  yield* watch(repository, setting, await ref.watch(ownProgressionsProvider.future));
+}

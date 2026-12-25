@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.songfile
 
 import android.media.MediaFormat
 import android.os.Build
+import dev.musicplayer.music_player.songwrite.SongFormat
 import java.nio.channels.FileChannel
 
 /** What a song becomes when it is saved as a new file. */
@@ -76,22 +77,22 @@ enum class SongFileKind(
             if (song.channels !in 1..MOST_CHANNELS) return null
             // Android's own FLAC encoder loses the last block before Android 9.
             val flac = FLAC.takeIf { sdkInt >= Build.VERSION_CODES.P }
-            return when (song.type) {
-                "mp3" -> MP3
-                "flac" -> flac
-                "wav" -> WAV
-                "m4a" -> when (song.trackMimeType) {
+            return when (SongFormat.ofExtension(song.type)) {
+                SongFormat.MP3 -> MP3
+                SongFormat.FLAC -> flac
+                SongFormat.WAV -> WAV
+                SongFormat.M4A -> when (song.trackMimeType) {
                     MediaFormat.MIMETYPE_AUDIO_AAC -> M4A.takeIf { canEncodeAac(song, codecs) }
                     ALAC_MIME_TYPE -> flac?.takeIf { codecs.canDecode(ALAC_MIME_TYPE) }
                     else -> null
                 }
                 // Android has no Vorbis encoder, so an Ogg Vorbis song becomes an Opus file too.
-                "ogg" -> when (song.trackMimeType) {
+                SongFormat.OGG -> when (song.trackMimeType) {
                     MediaFormat.MIMETYPE_AUDIO_OPUS, MediaFormat.MIMETYPE_AUDIO_VORBIS ->
                         OPUS.takeIf { sdkInt >= Build.VERSION_CODES.Q && canEncodeOpus(song, codecs) }
                     else -> null
                 }
-                else -> null
+                null -> null
             }
         }
 

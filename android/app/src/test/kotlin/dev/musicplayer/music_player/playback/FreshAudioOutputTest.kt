@@ -32,6 +32,7 @@ class FreshAudioOutputTest {
     @get:Rule
     val temp = TemporaryFolder()
 
+    private lateinit var outputs: PacedAudioOutputs
     private lateinit var player: ExoPlayer
     private lateinit var watched: StandstillPlayer
     private lateinit var output: FreshAudioOutput
@@ -59,10 +60,13 @@ class FreshAudioOutputTest {
 
     @Before
     fun setUp() {
-        player = pacedPlayer(ApplicationProvider.getApplicationContext<Context>())
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        outputs = PacedAudioOutputs(context)
+        player = pacedPlayer(context, outputs)
         watched = StandstillPlayer(player)
         output = FreshAudioOutput(watched, Handler(Looper.getMainLooper()), { nowMs }) { "Output: test" }
         player.addListener(output)
+        player.addAnalyticsListener(output.newOutputs)
         player.setMediaItem(MediaItem.fromUri(Uri.fromFile(wavFile())), START_MS)
         player.prepare()
         player.play()
@@ -119,6 +123,8 @@ class FreshAudioOutputTest {
         player.seekTo(2 * START_MS)
         player.pause()
         assertEquals(Player.STATE_BUFFERING, player.playbackState)
+        waitFor { player.playbackState == Player.STATE_READY }
+        settle()
         playAfterAFrozenPause(pausedAt = 2 * START_MS)
     }
 
@@ -144,6 +150,78 @@ class FreshAudioOutputTest {
         assertTrue(player.playWhenReady)
         waitFor { player.isPlaying }
         assertNull(player.playerError)
+    }
+
+    /** The queue of last time comes back paused, and its output opens then. */
+    @Test
+    fun aRestoredQueueThatWaitedLongPlaysOnANewOutput() {
+        output.release()
+        player.removeListener(output)
+        player.pause()
+        player.stop()
+        output = FreshAudioOutput(watched, Handler(Looper.getMainLooper()), { nowMs }) { "Output: test" }
+        player.addListener(output)
+        player.addAnalyticsListener(output.newOutputs)
+        player.prepare()
+        waitFor { player.playbackState == Player.STATE_READY }
+        settle()
+        val openedBefore = outputs.opened.get()
+        nowMs += FreshAudioOutput.RELEASE_AFTER_MS * 10
+        player.play()
+        waitFor { outputs.opened.get() > openedBefore }
+        waitFor { player.isPlaying }
+        idle(100)
+        assertEquals(openedBefore + 1, outputs.opened.get())
+    }
+
+    /** Its loading opened an output already, seconds ago at most. */
+    @Test
+    fun playWhileTheNextPlaceLoadsUsesTheOutputOfThatLoading() {
+        pauseAndSettle()
+        nowMs += FreshAudioOutput.RELEASE_AFTER_MS * 10
+        val openedBefore = outputs.opened.get()
+        player.seekTo(2 * START_MS)
+        player.play()
+        assertEquals(Player.STATE_BUFFERING, player.playbackState)
+        waitFor { player.isPlaying }
+        idle(100)
+        waitFor { player.isPlaying }
+        assertEquals(openedBefore + 1, outputs.opened.get())
+        assertEquals(0, watched.stops)
+    }
+
+    /** With the output let go, the song must not run on in silence before the new one is there. */
+    @Test
+    fun playWhileLoadingAfterTheOutputWasLetGoOpensOneOutput() {
+        pauseAndSettle()
+        idle(FreshAudioOutput.RELEASE_AFTER_MS)
+        assertTrue(isAudioOff())
+        val openedBefore = outputs.opened.get()
+        player.seekTo(2 * START_MS)
+        player.play()
+        assertEquals(Player.STATE_BUFFERING, player.playbackState)
+        assertFalse(isAudioOff())
+        waitFor { player.isPlaying && player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO) }
+        idle(100)
+        assertEquals(openedBefore + 1, outputs.opened.get())
+        assertEquals(0, watched.stops)
+    }
+
+    /** A slow memory card: each loading takes longer than the pause that needs a new output. */
+    @Test
+    fun aSlowLoadingIsNotAPauseThatOpensTheOutputAgainAndAgain() {
+        pauseAndSettle()
+        nowMs += FreshAudioOutput.RELEASE_AFTER_MS * 10
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_BUFFERING) nowMs += 2 * FreshAudioOutput.RELEASE_AFTER_MS
+            }
+        })
+        player.play()
+        waitFor { watched.stops > 0 }
+        repeat(200) { player.step(5) }
+        assertEquals(1, watched.stops)
+        assertTrue(player.isPlaying)
     }
 
     private fun pauseAndSettle(): Long {

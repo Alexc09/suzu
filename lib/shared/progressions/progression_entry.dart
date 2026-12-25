@@ -142,10 +142,13 @@ class ProgressionEntry extends StatelessWidget {
     );
   }
 
+  /// ".", "。" in Chinese and Japanese, "।" in Hindi.
+  static final RegExp _fullStop = RegExp(r'[.。।]$');
+
   /// Some of [parts] end with a full stop already.
   static String _sentences(List<String> parts) => [
     for (final (index, part) in parts.indexed)
-      index == parts.length - 1 || part.endsWith('.') ? part : '$part.',
+      index == parts.length - 1 || _fullStop.hasMatch(part) ? part : '$part.',
   ].join(' ');
 
   Widget _top(BuildContext context, {required Widget title, required Widget? count}) {

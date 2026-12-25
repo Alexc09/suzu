@@ -2666,21 +2666,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Нажмите на сердечко у любой песни, чтобы она осталась здесь.';
 
   @override
-  String get playlistsPlayNext => 'Играть следующей';
-
-  @override
-  String get playlistsAddToEnd => 'Добавить в конец очереди';
-
-  @override
-  String get playlistsAddToPlaylist => 'Добавить в плейлист…';
-
-  @override
-  String get playlistsGoToAlbum => 'Перейти к альбому';
-
-  @override
-  String get playlistsGoToArtist => 'Перейти к исполнителю';
-
-  @override
   String get playlistsLoadFailed => 'Не удалось загрузить плейлисты';
 
   @override
@@ -2873,6 +2858,21 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String smartOpChip(String field, String op) {
     return '$field $op';
+  }
+
+  @override
+  String smartRule(String name, String op, String value) {
+    return '$name $op $value';
+  }
+
+  @override
+  String smartRuleWithoutName(String op, String value) {
+    return '$op $value';
+  }
+
+  @override
+  String smartRuleWithoutOp(String name, String value) {
+    return '$name $value';
   }
 
   @override

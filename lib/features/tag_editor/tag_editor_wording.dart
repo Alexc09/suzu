@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/l10n/word_in_sentence.dart';
 import '../../core/theme/app_icons.dart';
 import '../../platform/tag_editor_service.dart';
 import 'edited_song.dart';
@@ -62,7 +63,7 @@ String trackNumbersNote(AppLocalizations l10n, List<String> distinctTexts, int w
   final now = withoutCount > 0
       ? l10n.tagEditorTrackNowSomeWithout(shown, withoutCount)
       : l10n.tagEditorTrackNow(shown);
-  return '$now ${l10n.tagEditorTrackAlone}';
+  return joinSentences(l10n, [now, l10n.tagEditorTrackAlone]);
 }
 
 /// The confirm sheet line's label: the field (or "Cover"), and "· 12 songs" when several songs

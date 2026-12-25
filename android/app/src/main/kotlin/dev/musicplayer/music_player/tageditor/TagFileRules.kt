@@ -1,6 +1,7 @@
 package dev.musicplayer.music_player.tageditor
 
 import dev.musicplayer.music_player.bridge.TagFileProblem
+import dev.musicplayer.music_player.songwrite.SongFormat
 import kotlin.math.abs
 
 /** The tag editor's pure rules: which files may change, how edits merge, and the read-back check. */
@@ -11,12 +12,6 @@ object TagFileRules {
      */
     val EDITABLE_KEYS = listOf("TITLE", "ARTIST", "ALBUM", "ALBUMARTIST", "GENRE", "DATE", "TRACKNUMBER", "LYRICS")
 
-    // TagLib can write these safely and they are the formats the design names (brief C4).
-    // WAV, WMA, raw AAC and anything else are refused before any copy is made.
-    private val SUPPORTED_EXTENSIONS = setOf("mp3", "m4a", "mp4", "flac", "ogg", "oga", "opus")
-
-    private val MP4_EXTENSIONS = setOf("m4a", "mp4")
-
     /** The images an M4A cover has a number for, as TagLib names them, and TagLib's name for the rest. */
     private val MP4_IMAGE_TYPES = setOf("image/jpeg", "image/png", "image/gif", "image/bmp")
     private const val MP4_UNNAMED_IMAGE_TYPE = "image/"
@@ -24,13 +19,16 @@ object TagFileRules {
     /** Android 11 (API 30): the first version with `MediaStore.createWriteRequest`. */
     const val FIRST_WRITABLE_SDK = 30
 
-    fun extensionOf(fileName: String): String = fileName.substringAfterLast('.', "").lowercase()
+    fun extensionOf(fileName: String): String = SongFormat.extensionOf(fileName)
 
-    fun isSupportedFileType(fileName: String): Boolean = extensionOf(fileName) in SUPPORTED_EXTENSIONS
+    /** WAV, WMA, raw AAC and anything else are refused before any copy is made. */
+    fun isSupportedFileType(fileName: String): Boolean = formatOf(fileName)?.canEditTags == true
 
-    fun isMp4(fileName: String): Boolean = extensionOf(fileName) in MP4_EXTENSIONS
+    fun isMp4(fileName: String): Boolean = formatOf(fileName) == SongFormat.M4A
 
-    fun isMp3(fileName: String): Boolean = extensionOf(fileName) == ID3_EXTENSION
+    fun isMp3(fileName: String): Boolean = formatOf(fileName) == SongFormat.MP3
+
+    private fun formatOf(fileName: String): SongFormat? = SongFormat.ofExtension(extensionOf(fileName))
 
     /** Why [fileName] can't be changed on Android [sdkInt] at all, or null when it may be tried. */
     fun problemBeforeWriting(fileName: String, sdkInt: Int): TagFileProblem? = when {
@@ -164,8 +162,6 @@ object TagFileRules {
     }
 
     private val TRACK_NUMBER = Regex("""(\d+)\s*(?:/\s*(\d*))?""")
-
-    private const val ID3_EXTENSION = "mp3"
 
     // As TagLib's String::toInt takes it: spaces before the number, none after it.
     private val ID3_GENRE_NUMBER = Regex("""\s*[+-]?[0-9]+""")
