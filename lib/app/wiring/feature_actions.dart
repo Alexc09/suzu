@@ -51,6 +51,7 @@ import '../../features/tag_editor/tag_editor_seams.dart';
 import '../../features/tag_editor/tag_editor_view_model.dart';
 import '../../features/trim_song/trim_song_page.dart';
 import '../../shared/progressions/open_progressions.dart';
+import '../../shared/song_menu/song_actions.dart';
 import '../rescue/song_rescue_flow.dart';
 import '../trim/song_trim_steps.dart';
 import '../delete/delete_flow.dart';
@@ -179,15 +180,21 @@ List<Override> featureActionOverrides() => [
             .read(playerControllerProvider.notifier)
             .playSongs(songIds, listName: listName, startIndex: startIndex, source: source),
   ),
+  songActionsProvider.overrideWith(
+    (ref) => SongActions(
+      playNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
+      addToEndOfQueue: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
+      addToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
+      openAlbum: (context, album) => openSongGroup(context, SongListKind.album, album),
+      openArtist: (context, artist) => openSongGroup(context, SongListKind.artist, artist),
+      editTags: _openTagEditor,
+      trimSong: _openTrimSong,
+    ),
+  ),
   librarySongActionsProvider.overrideWith(
     (ref) => LibrarySongActions(
       playSongs: _playAs(ref, (l10n) => l10n.navLibrary),
       shuffleSongs: _shuffleAs(ref, (l10n) => l10n.navLibrary),
-      playNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
-      addToEndOfQueue: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
-      addToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
-      editTags: _openTagEditor,
-      trimSong: _openTrimSong,
     ),
   ),
   // Over the page "Chord progressions", which Back returns to.

@@ -6,7 +6,6 @@ import 'package:music_player/core/song_file/song_file_seam.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/library/library_page.dart';
-import 'package:music_player/features/library/library_seams.dart';
 import 'package:music_player/features/search/search_actions.dart';
 import 'package:music_player/features/search/search_engine.dart';
 import 'package:music_player/features/search/search_song_menu.dart';
@@ -14,6 +13,7 @@ import 'package:music_player/features/styles/styles_tab.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/shared/song_menu/song_actions.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
@@ -37,7 +37,7 @@ void main() {
 
   Future<void> openLibraryMenu(
     WidgetTester tester,
-    LibrarySongActions actions, {
+    SongActions actions, {
     OpenSongFile? openSongFile,
   }) async {
     usePhoneWindow(tester);
@@ -48,7 +48,7 @@ void main() {
           databaseProvider.overrideWithValue(db),
           libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
           playerServiceProvider.overrideWithValue(FakePlayerService()),
-          librarySongActionsProvider.overrideWithValue(actions),
+          songActionsProvider.overrideWithValue(actions),
           if (openSongFile != null) songFileMenuProvider.overrideWithValue(openSongFile),
         ],
         child: themedApp(const LibraryPage(stylesTab: StylesTabSliver())),
@@ -63,7 +63,10 @@ void main() {
     tester,
   ) async {
     final opened = <int>[];
-    await openLibraryMenu(tester, LibrarySongActions(trimSong: (_, songId) => opened.add(songId)));
+    await openLibraryMenu(
+      tester,
+      SongActions(editTags: (_, _, {listName}) {}, trimSong: (_, songId) => opened.add(songId)),
+    );
     final labels = openMenuLabels();
     expect(labels.indexOf('Trim song'), labels.indexOf('Edit tags') + 1);
     await tester.tap(find.text('Trim song'));
@@ -72,7 +75,7 @@ void main() {
   });
 
   testWidgets('Library: no Trim song when the app has not wired it', (tester) async {
-    await openLibraryMenu(tester, const LibrarySongActions());
+    await openLibraryMenu(tester, const SongActions());
     expect(openMenuLabels(), isNot(contains('Trim song')));
     expect(openMenuLabels(), isNot(contains('Save as a song file…')));
   });
@@ -83,7 +86,7 @@ void main() {
     final opened = <int>[];
     await openLibraryMenu(
       tester,
-      LibrarySongActions(trimSong: (_, _) {}),
+      SongActions(trimSong: (_, _) {}),
       openSongFile: (_, songId) => opened.add(songId),
     );
     final labels = openMenuLabels();
