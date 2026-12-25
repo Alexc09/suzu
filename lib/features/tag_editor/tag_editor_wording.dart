@@ -135,3 +135,11 @@ String _fileType(EditedSong song) {
   final dot = song.fileName.lastIndexOf('.');
   return dot < 0 ? song.fileName : song.fileName.substring(dot + 1).toUpperCase();
 }
+
+/// Where a backup of old tags is. The name of the file may break at each "-" and before its ending:
+/// at large text it is wider than the line.
+String backupPathWords(String? folderLabel, String zipName) {
+  const mayBreak = '\u200b';
+  final name = zipName.replaceAll('-', '-$mayBreak').replaceAll('.', '$mayBreak.');
+  return '${folderLabel ?? ''}/$name';
+}

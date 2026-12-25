@@ -37,7 +37,12 @@ class TagEditorFields extends ConsumerWidget {
         const SizedBox(height: AppSpacing.xs),
         for (final field in TagField.tagsGroup)
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, 14),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.listSide,
+              tagFieldLabelRoom(context),
+              AppSpacing.listSide,
+              14,
+            ),
             child: _Field(field: field, logic: logic, viewModel: viewModel),
           ),
       ],
@@ -173,6 +178,7 @@ class _FieldState extends State<_Field> {
     return TagSuggestion(
       icon: AppIcons.autoFixHigh,
       text: l10n.tagEditorRemoveJunk(suggestion.junk),
+      actionLabel: l10n.tagEditorRemove,
       action: PillButton(
         label: l10n.tagEditorRemove,
         style: PillButtonStyle.tonal,
@@ -197,6 +203,9 @@ class _FieldState extends State<_Field> {
   Widget? _splitSuggestion(AppLocalizations l10n) {
     final parts = logic.splitSuggestion(field);
     if (parts == null) return null;
+    final splitLabel = _isArtist
+        ? l10n.tagEditorSplitIntoArtists(parts.length)
+        : l10n.tagEditorSplit;
     return TagSuggestion(
       icon: AppIcons.callSplit,
       isColumn: true,
@@ -207,8 +216,9 @@ class _FieldState extends State<_Field> {
         TagChips(names: parts),
         _note,
       ],
+      actionLabel: splitLabel,
       action: PillButton(
-        label: _isArtist ? l10n.tagEditorSplitIntoArtists(parts.length) : l10n.tagEditorSplit,
+        label: splitLabel,
         icon: AppIcons.callSplit,
         style: PillButtonStyle.tonal,
         isSmall: true,
@@ -228,6 +238,7 @@ class _FieldState extends State<_Field> {
         text: _isArtist
             ? l10n.tagEditorWillSplitArtists(count)
             : l10n.tagEditorWillSplitGenres(count),
+        actionLabel: l10n.tagEditorDontSplit,
         action: TextButton(
           onPressed: () => _swap(() => viewModel.setSplitEach(field, isOn: false)),
           child: Text(l10n.tagEditorDontSplit),
@@ -242,6 +253,7 @@ class _FieldState extends State<_Field> {
           ? l10n.tagEditorSplitEachArtistsAsk(count, example)
           : l10n.tagEditorSplitEachGenresAsk(count, example),
       extra: [_note],
+      actionLabel: l10n.tagEditorSplitEach,
       action: PillButton(
         label: l10n.tagEditorSplitEach,
         icon: AppIcons.callSplit,
@@ -301,7 +313,12 @@ class TagLyricsField extends ConsumerWidget {
         ? null
         : ref.watch(songLyricsFilesProvider((song.mediaStoreId, song.path))).value;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, 14),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.listSide,
+        tagFieldLabelRoom(context),
+        AppSpacing.listSide,
+        14,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

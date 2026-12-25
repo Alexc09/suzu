@@ -12,6 +12,7 @@ import 'package:music_player/features/tag_editor/tag_editor_page.dart';
 import 'package:music_player/features/tag_editor/tag_editor_seams.dart';
 import 'package:music_player/features/tag_editor/tag_editor_style.dart';
 import 'package:music_player/features/tag_editor/tag_editor_view_model.dart';
+import 'package:music_player/features/tag_editor/tag_editor_wording.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_song_lyrics_service.dart';
 import 'package:music_player/platform/providers.dart';
@@ -255,7 +256,10 @@ void main() {
     expect(find.text('Album artist · 3 songs'), findsOneWidget);
     expect(find.text('“Alpha”'), findsOneWidget);
     expect(
-      find.text('To Backups/tags-2026-12-06-0930.zip. Your AI tag fixes don’t change.'),
+      find.text(
+        'To ${backupPathWords('Backups', 'tags-2026-12-06-0930.zip')}. '
+        'Your AI tag fixes don’t change.',
+      ),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

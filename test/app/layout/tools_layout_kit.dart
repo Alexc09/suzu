@@ -57,6 +57,21 @@ class ToolsStage {
     await settle();
   }
 
+  /// Scrolls the long page in front down until [finder] is there, to the middle: the page's bars lie
+  /// over its edges.
+  Future<void> reach(Finder finder) async {
+    await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+    await settle();
+  }
+
+  /// [tap] would bring [finder] to the top, below the page's bar.
+  Future<void> reachAndTap(Finder finder) async {
+    await reach(finder);
+    await tester.tap(finder);
+    await settle();
+  }
+
   Future<void> type(Finder field, String text) async {
     await tester.ensureVisible(field);
     await tester.enterText(field, text);
