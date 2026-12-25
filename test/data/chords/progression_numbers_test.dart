@@ -45,6 +45,11 @@ void main() {
     }
   });
 
+  test('a chain and a phrase keep the start of the song in a minor key', () {
+    expect(_shown('Fm B♭ E♭ A♭ Ddim G7 Cm', isMinor: true), ('4-7-3-6-2-5-1', 'circleOfFifths'));
+    expect(_shown('Fm Gm A♭ Fm E♭ B♭ Cm A♭ Gm', isMinor: true), ('3-7-1-6', 'axis'));
+  });
+
   test('a loop without a usual name keeps the start of the song, also in a minor key', () {
     const id = 'loop-6m-5-4-1';
     expect(_shown('Cm B♭ A♭ E♭', isMinor: true), ('1-7-6-3', id));

@@ -7,14 +7,14 @@ class ProgressionTimes {
 
   /// [found] in [timeline]. Other chords for up to [longestBreakBeats] keep the progression before
   /// them, at the start of the song the one after them; in a longer part with other chords there is
-  /// none.
+  /// none. A phrase shows only while one of its rounds plays, since other chords always come between.
   factory ProgressionTimes.of(
     ChordTimeline timeline,
     List<FoundProgression> found, {
     required double longestBreakBeats,
   }) {
-    bool isShort(Duration start, Duration end) =>
-        timeline.beatAt(end) - timeline.beatAt(start) <= longestBreakBeats;
+    bool isShort(FoundProgression progression, Duration start, Duration end) =>
+        !progression.isPhrase && timeline.beatAt(end) - timeline.beatAt(start) <= longestBreakBeats;
 
     final times = [
       for (final progression in found)
@@ -25,9 +25,9 @@ class ProgressionTimes {
     return ProgressionTimes._([
       for (final (index, (:start, :end, :progression)) in times.indexed)
         (
-          start: index == 0 && isShort(Duration.zero, start) ? Duration.zero : start,
+          start: index == 0 && isShort(progression, Duration.zero, start) ? Duration.zero : start,
           end: switch (index + 1 < times.length ? times[index + 1].start : songEnd) {
-            final next when isShort(end, next) => next,
+            final next when isShort(progression, end, next) => next,
             _ => end,
           },
           progression: progression,

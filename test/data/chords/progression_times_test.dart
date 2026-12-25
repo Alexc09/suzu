@@ -46,6 +46,18 @@ void main() {
     );
   });
 
+  test(
+    'a phrase shows only while one of its rounds plays, however short the chords in between',
+    () {
+      final at = _shownIn(times(3, 'Em F Dm G C Am Em Dm G C'));
+      const phrase = '2-5-1';
+      expect(
+        [at(0), at(7.9), at(8), at(19.9), at(20), at(27.9), at(28), at(119.9)],
+        [null, null, phrase, phrase, null, null, phrase, phrase],
+      );
+    },
+  );
+
   test('a song without a progression never shows one', () {
     expect(_shownIn('C Dm F Em G Dm Am Em F Am G F')(4), isNull);
   });

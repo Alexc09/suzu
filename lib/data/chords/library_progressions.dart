@@ -144,7 +144,14 @@ LibraryProgressions libraryProgressionsOf(
 String progressionRulesKey(List<KnownProgression> known, ChordProgressionTuning tuning) {
   final rules = jsonEncode([
     progressionFinderVersion,
-    [tuning.minShare, tuning.minSecondShare, tuning.minShareTogether, tuning.shortestChordBeats],
+    [
+      tuning.minShare,
+      tuning.minSecondShare,
+      tuning.minShareTogether,
+      tuning.shortestChordBeats,
+      tuning.phraseMinRounds,
+      tuning.phraseMinShare,
+    ],
     for (final progression in known)
       [
         progression.name,

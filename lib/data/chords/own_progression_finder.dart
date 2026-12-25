@@ -94,15 +94,12 @@ FoundProgression? _ownIn(
 }
 
 bool _goesRoundUnchanged(List<List<SongStep>> parts, List<KnownStep> loop) {
-  bool fits(ProgressionStep heard, KnownStep wanted) =>
-      heard.semitones == wanted.semitones &&
-      (wanted.isMinor == null || heard.isMinor == wanted.isMinor);
   final length = loop.length * _minRounds;
   return parts.any(
     (part) => Iterable<int>.generate(part.length < length ? 0 : part.length - length + 1).any(
       (from) => Iterable<int>.generate(
         length,
-      ).every((i) => fits(part[from + i].step, loop[i % loop.length])),
+      ).every((i) => _isStep(part[from + i].step, loop[i % loop.length])),
     ),
   );
 }

@@ -45,18 +45,21 @@ class SongStepNumbers {
 
   /// In a minor key a loop is usually written from 1, as 1-6-3-7. [progression] starts there when its
   /// name allows that start too; otherwise the start is what gives it its name. A loop without a usual
-  /// name stays as the song starts it.
+  /// name and a chain stay as the song starts them, and a phrase as its rounds start.
   FoundProgression inUsualOrder(FoundProgression progression, List<KnownProgression> known) {
     final steps = progression.steps;
     final start = steps.indexWhere((step) => step.semitones == _semitonesAbove);
-    if (!_isMinor || progression.name == null || start <= 0) return progression;
+    if (!_isMinor || progression.name == null || progression.isPhrase || start <= 0) {
+      return progression;
+    }
     final fromOne = [...steps.skip(start), ...steps.take(start)];
     final hasSameName = known.any(
       (other) =>
           other.hasUsualName &&
+          !other.isChain &&
           other.name == progression.name &&
           other.steps.length == steps.length &&
-          (other.isChain || _isWrittenAs(other, fromOne)),
+          _isWrittenAs(other, fromOne),
     );
     return hasSameName ? progression.withSteps(fromOne) : progression;
   }

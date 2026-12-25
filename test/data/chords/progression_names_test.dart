@@ -116,7 +116,7 @@ void main() {
       (_Beats.drifting, 0, axis),
       (_Beats.drifting, 7, axis),
       (_Beats.drifting, 10, axis),
-      (_Beats.drifting, 8, none),
+      (_Beats.drifting, 8, axis),
       (_Beats.slipping, 0, axis),
       (_Beats.slipping, 20, axis),
       (_Beats.slipping, 10, none),
@@ -141,6 +141,8 @@ void main() {
       ('C:8 F:4 C:4 G:2 F:2', <String>{}),
       ('C F Bdim Em Am Dm G', {'circleOfFifths'}),
       ('C:0.1 G Am F C:4', {'axis'}),
+      // A phrase that never goes round twice.
+      ('Em C F Am C F Dm G C', {'twoFiveOne'}),
       // A verse and a chorus.
       (
         'C G Am F C G Am F C G Am F C G Am F F G Em Am F G Em Am F G Em Am F G Em Am',

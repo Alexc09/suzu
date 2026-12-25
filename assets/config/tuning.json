@@ -272,6 +272,8 @@
     "minShare": 0.45,
     "minSecondShare": 0.25,
     "minShareTogether": 0.65,
+    "phraseMinRounds": 4,
+    "phraseMinShare": 0.2,
     "shortestChordBeats": 1,
     "longestBreakBeats": 12
   },

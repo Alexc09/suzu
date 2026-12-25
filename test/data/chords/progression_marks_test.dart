@@ -46,6 +46,16 @@ void main() {
       expect(marks.placesOf(found[1]), [(start: testBeat * 64, end: testBeat * 128)]);
     });
 
+    test('a phrase has one for each round, and none plays between them', () {
+      final (:marks, :found) = _marksOf(times(4, 'Am C Em F C F Dm G C'));
+      expect(marks.placesOf(found.single), [
+        for (var i = 0; i < 4; i++) (start: testBeat * (36 * i + 24), end: testBeat * 36 * (i + 1)),
+      ]);
+      expect(marks.playingAt(testBeat * 60), (progression: found.single, index: 1));
+      expect(marks.playingAt(testBeat * 71.9), (progression: found.single, index: 1));
+      expect(marks.playingAt(testBeat * 72), isNull);
+    });
+
     test('none lies beyond the end of the song', () {
       final (:marks, :found) = _marksOf('$_verse $_chorus $_verse', lengthInBeats: 100);
       expect(marks.placesOf(found[0]), [(start: Duration.zero, end: testBeat * 64)]);
