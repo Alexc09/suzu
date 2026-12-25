@@ -35,7 +35,7 @@ class SongFileWorker(context: Context, params: WorkerParameters, private val job
     }
 
     private suspend fun notify(notification: SongFileNotification): Unit = coroutineScope {
-        launch { notification.followLanguage(this@SongFileWorker) }
+        launch { notification.keepRight(this@SongFileWorker) }
         var wasPromoted: Boolean? = null
         SongFileNotification.showEach(jobs.state) { look ->
             val isPromoted = notification.tryPromote(this@SongFileWorker, look)

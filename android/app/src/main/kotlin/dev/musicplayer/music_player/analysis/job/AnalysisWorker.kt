@@ -69,7 +69,7 @@ class AnalysisWorker @JvmOverloads constructor(
         return oneAtATime.withLock {
             coroutineScope {
                 val notifying = launch {
-                    launch { notification.followLanguage(this@AnalysisWorker) }
+                    launch { notification.keepRight(this@AnalysisWorker) }
                     launch { showEachSong() }
                 }
                 analyseQueue().also { notifying.cancel() }

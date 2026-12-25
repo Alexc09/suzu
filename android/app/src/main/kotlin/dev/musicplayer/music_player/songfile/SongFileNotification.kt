@@ -30,8 +30,8 @@ class SongFileNotification(private val context: Context) {
             fill(builder, look.title.resolve(words), look.percent, words.text(R.string.song_file_notification_cancel), cancelIntent(context))
         }
 
-    /** See [WorkNotification.followLanguage]. */
-    suspend fun followLanguage(worker: CoroutineWorker) = notification.followLanguage(worker)
+    /** See [WorkNotification.keepRight]. */
+    suspend fun keepRight(worker: CoroutineWorker): Nothing = notification.keepRight(worker)
 
     /** Why Android last refused [tryPromote], for the log. */
     val lastRefusal: String? get() = notification.lastRefusal

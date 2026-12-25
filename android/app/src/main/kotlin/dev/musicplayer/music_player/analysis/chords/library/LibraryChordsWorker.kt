@@ -103,7 +103,7 @@ class LibraryChordsWorker @JvmOverloads constructor(
 
     private suspend fun notify() = coroutineScope {
         val notification = LibraryChordsNotification(applicationContext)
-        launch { notification.followLanguage(this@LibraryChordsWorker) }
+        launch { notification.keepRight(this@LibraryChordsWorker) }
         var wasPromoted: Boolean? = null
         combine(repository.state, isSongAnalysisAtWork) { state, isAfter -> LibraryChordsNotification.lookOf(state, isAfter == true) }
             .distinctUntilChanged()

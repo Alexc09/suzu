@@ -47,7 +47,7 @@ class ChordWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
      */
     private suspend fun notify(jobs: ChordJobs): Unit = coroutineScope {
         val notification = ChordNotification(applicationContext)
-        launch { notification.followLanguage(this@ChordWorker) }
+        launch { notification.keepRight(this@ChordWorker) }
         var wasPromoted: Boolean? = null
         jobs.status.collect { status ->
             val look = ChordNotification.lookOf(status) ?: return@collect

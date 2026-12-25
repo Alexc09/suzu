@@ -16,8 +16,17 @@ import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.extras.OpenRequests
 import dev.musicplayer.music_player.language.AppLanguage
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The small, silent notification Android requires while a worker runs as a foreground service
@@ -36,9 +45,16 @@ class WorkNotification(private val context: Context, private val notificationId:
         worker: CoroutineWorker,
         open: String? = null,
         fill: (NotificationCompat.Builder) -> Unit,
-    ): Boolean =
+    ): Boolean = oneAtATime.withLock { show(worker, open, fill) }
+
+    private suspend fun show(worker: CoroutineWorker, open: String?, fill: (NotificationCompat.Builder) -> Unit): Boolean =
         try {
-            if (shown == null) worker.setForeground(info(open, fill)) else update(worker, open, fill)
+            if (shown == null) {
+                worker.setForeground(info(open, fill))
+                jobsChanged.update { it + 1 }
+            } else {
+                update(worker, open, fill)
+            }
             shown = Shown(open, fill)
             true
         } catch (e: CancellationException) {
@@ -65,9 +81,36 @@ class WorkNotification(private val context: Context, private val notificationId:
     @Volatile
     private var shown: Shown? = null
 
-    /** Shows the last notification again in each new language of the app. Never returns. */
-    suspend fun followLanguage(worker: CoroutineWorker) = AppLanguage.inThisProcess(context).changes().collect {
-        shown?.let { last -> tryPromote(worker, last.open, last.fill) }
+    /** So that [showAgain] never puts older words over newer ones. */
+    private val oneAtATime = Mutex()
+
+    /**
+     * Keeps the notification right while its words stay the same; runs as long as the worker. Never returns.
+     * - A new language of the app: the same words in it.
+     * - Another job's notification came or went: WorkManager then shows this one again as it was at the start of the
+     *   run, the only one it knows ([update]). It does so a moment later, on its own threads and without a word, so
+     *   this shows the newest one again a few times.
+     */
+    suspend fun keepRight(worker: CoroutineWorker): Nothing = coroutineScope {
+        try {
+            launch {
+                jobsChanged.drop(1).collectLatest {
+                    for (wait in WAITS_FOR_WORK_MANAGER_MS) {
+                        delay(wait)
+                        showAgain(worker)
+                    }
+                }
+            }
+            AppLanguage.inThisProcess(context).changes().collect { showAgain(worker) }
+            awaitCancellation()
+        } finally {
+            // This job ends.
+            if (shown != null) jobsChanged.update { it + 1 }
+        }
+    }
+
+    private suspend fun showAgain(worker: CoroutineWorker) = oneAtATime.withLock {
+        shown?.let { last -> show(worker, last.open, last.fill) }
     }
 
     /** Why Android last refused [tryPromote], for the log. */
@@ -119,6 +162,11 @@ class WorkNotification(private val context: Context, private val notificationId:
     }
 
     companion object {
+        /** Counts the jobs whose notification came or went, in the whole app. */
+        private val jobsChanged = MutableStateFlow(0)
+
+        private val WAITS_FOR_WORK_MANAGER_MS = listOf(500L, 1_500L, 4_000L)
+
         const val CHANNEL_ID = "song-analysis"
 
         /**

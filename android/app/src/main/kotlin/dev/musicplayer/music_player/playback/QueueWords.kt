@@ -4,7 +4,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.language.AppWords
-import dev.musicplayer.music_player.openfile.OpenedFiles
 
 /**
  * The app's own words inside queue items: "Unknown artist", and "Opened file" for a hidden title. They are written
@@ -32,12 +31,13 @@ class QueueWords(private val words: AppWords) {
     private fun renew(item: MediaItem, before: Shown): MediaItem {
         val facts = item.mediaMetadata
         val hasOldArtist = facts.artist?.toString() == before.unknownArtist && before.unknownArtist != shown.unknownArtist
-        val isOpenedFile = item.mediaId.toLongOrNull()?.let(OpenedFiles::isOpenedFile) == true
-        val hasOldTitle = isOpenedFile && facts.title?.toString() == before.hiddenTitle && before.hiddenTitle != shown.hiddenTitle
+        // Also a library song, when another app opened its file.
+        val isHidden = item.localConfiguration?.tag is OwnSongDetails
+        val hasOldTitle = isHidden && facts.title?.toString() == before.hiddenTitle && before.hiddenTitle != shown.hiddenTitle
         if (!hasOldArtist && !hasOldTitle) return item
         val newFacts = facts.buildUpon()
         if (hasOldArtist) newFacts.setArtist(shown.unknownArtist)
-        if (hasOldTitle) newFacts.setTitle(shown.hiddenTitle)
+        if (hasOldTitle) newFacts.setTitle(shown.hiddenTitle).setDisplayTitle(shown.hiddenTitle)
         return item.buildUpon().setMediaMetadata(newFacts.build()).build()
     }
 }

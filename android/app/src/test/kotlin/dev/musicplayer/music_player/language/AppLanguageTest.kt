@@ -136,7 +136,7 @@ class AppLanguageTest {
         language.pick("en")
         val notification = WorkNotification(app, WorkNotification.LIBRARY_ID)
         val title = NotificationWords.text(R.string.analysis_notification_channel)
-        val following = launch(Dispatchers.Unconfined, CoroutineStart.UNDISPATCHED) { notification.followLanguage(worker) }
+        val following = launch(Dispatchers.Unconfined, CoroutineStart.UNDISPATCHED) { notification.keepRight(worker) }
         notification.tryPromote(worker) { it.setContentTitle(title.resolve(language)) }
         language.pick("de")
         val shown = shadowOf(app.getSystemService(NotificationManager::class.java))

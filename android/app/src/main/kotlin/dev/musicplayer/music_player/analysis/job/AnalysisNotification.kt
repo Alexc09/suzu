@@ -23,8 +23,8 @@ class AnalysisNotification(context: Context) {
         return notification.tryPromote(worker) { builder -> fill(builder, content) }
     }
 
-    /** See [WorkNotification.followLanguage]. */
-    suspend fun followLanguage(worker: CoroutineWorker) = notification.followLanguage(worker)
+    /** See [WorkNotification.keepRight]. */
+    suspend fun keepRight(worker: CoroutineWorker): Nothing = notification.keepRight(worker)
 
     /** Why Android last refused [tryPromote], for the log. */
     val lastRefusal: String? get() = notification.lastRefusal

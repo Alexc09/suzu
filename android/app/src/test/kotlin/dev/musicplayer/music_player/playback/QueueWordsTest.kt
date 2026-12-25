@@ -7,6 +7,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
@@ -87,6 +88,24 @@ class QueueWordsTest {
         assertEquals(1, session.player.currentMediaItemIndex)
         assertEquals(5_000L, session.player.currentPosition)
         assertEquals(emptyList<MediaItem?>(), transitions)
+    }
+
+    @Test
+    fun `a hidden title takes the new language, also of a library song`() {
+        val hidden = language.text(R.string.opened_file_hidden_title)
+        val player = ExoPlayer.Builder(app).build()
+        fun hiddenSong(id: String) = MediaItem.Builder().setMediaId(id).setUri("file:///made-up").setTag(OwnSongDetails("Made-up", "Made-up Band"))
+            .setMediaMetadata(HiddenSongDetails.metadata(hidden)).build()
+        val words = QueueWords(language)
+        // Its own title, by chance the same words.
+        player.setMediaItems(listOf(hiddenSong("-5"), hiddenSong("7"), song(8, "Made-up Band").buildUpon().setUri("file:///made-up").setMediaMetadata(MediaMetadata.Builder().setTitle(hidden).build()).build()))
+        language.pick("de")
+        words.refresh(player)
+        val german = language.text(R.string.opened_file_hidden_title)
+        val facts = (0..2).map { player.getMediaItemAt(it).mediaMetadata }
+        assertEquals(listOf(german, german, hidden), facts.map { it.title.toString() })
+        assertEquals(listOf(german, german), facts.take(2).map { it.displayTitle.toString() })
+        player.release()
     }
 
     @Test

@@ -38,8 +38,8 @@ class ChordNotification(context: Context) {
             fill(builder, look.title.resolve(words), look.text.resolve(words), look.percent, look.lines.map { it.resolve(words) })
         }
 
-    /** See [WorkNotification.followLanguage]. */
-    suspend fun followLanguage(worker: CoroutineWorker) = notification.followLanguage(worker)
+    /** See [WorkNotification.keepRight]. */
+    suspend fun keepRight(worker: CoroutineWorker): Nothing = notification.keepRight(worker)
 
     /** Why Android last refused [tryPromote], for the log. */
     val lastRefusal: String? get() = notification.lastRefusal
