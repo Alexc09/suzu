@@ -176,6 +176,8 @@ class SongRow extends StatelessWidget {
     Widget pressable(Widget child) => Pressable(
       onTap: isSelecting ? onSelectTap : onTap,
       pressedScale: 1,
+      // While selecting it is a tick box.
+      isButton: !isSelecting && onTap != null,
       overlayColor: rowHighlightOf(context),
       child: child,
     );
@@ -266,6 +268,7 @@ class _SelectableSongRowState extends ConsumerState<_SelectableSongRow> {
       },
     );
     return Semantics(
+      enabled: selection == null ? null : true,
       checked: selection,
       child: RawGestureDetector(
         gestures: {

@@ -76,6 +76,7 @@ class _StripItem extends ConsumerWidget {
         child: Pressable(
           onTap: onTap,
           borderRadius: AppRadii.cardRadius,
+          isButton: true,
           semanticLabel: l10n.homePlaySong(song.title),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: _minHeight),
@@ -105,14 +106,17 @@ class _StripItem extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          song.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.appText.rowSubtitle.copyWith(
-                            fontWeight: FontWeight.w500,
-                            height: _titleLineHeight / context.appText.rowSubtitle.fontSize!,
-                            color: colors.onSurface,
+                        // The card's name has the title already.
+                        ExcludeSemantics(
+                          child: Text(
+                            song.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.appText.rowSubtitle.copyWith(
+                              fontWeight: FontWeight.w500,
+                              height: _titleLineHeight / context.appText.rowSubtitle.fontSize!,
+                              color: colors.onSurface,
+                            ),
                           ),
                         ),
                         WholeWords(

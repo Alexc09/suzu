@@ -60,6 +60,7 @@ class ChoiceRow extends StatelessWidget {
         subtitle: subtitle,
         isPicked: isSelected,
         minHeight: _minHeight,
+        isChoice: true,
         onTap: onTap,
       ),
     );

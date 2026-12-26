@@ -246,10 +246,14 @@ class BackupNote extends StatelessWidget {
           Icon(AppIcons.info, size: _iconSize, color: colors.onSurfaceVariant),
           const SizedBox(width: _gap),
           Expanded(
-            child: WholeWords(
-              child: Text(
-                text,
-                style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+            // A part of its own, so that the screen reader reads it here, not with what is above.
+            child: Semantics(
+              container: true,
+              child: WholeWords(
+                child: Text(
+                  text,
+                  style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                ),
               ),
             ),
           ),

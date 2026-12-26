@@ -235,14 +235,17 @@ void main() {
       await settle(tester);
       expect(
         tester.getSemantics(ownChip('Gym')),
-        isSemantics(label: 'Gym, changed', isSelected: false),
+        isSemantics(label: 'Gym, changed', isSelected: true),
       );
       expect(inBar('Gym, changed'), findsOneWidget);
       await tap(tester, readyMade('Nightcore'));
       effects().setAmount(SoundEffect.delay, 30);
       await settle(tester);
-      expect(tester.getSemantics(ownChip('Gym')), isSemantics(label: 'Gym'));
-      expect(tester.getSemantics(readyMade('Nightcore')), isSemantics(label: 'Nightcore, changed'));
+      expect(tester.getSemantics(ownChip('Gym')), isSemantics(label: 'Gym', isSelected: false));
+      expect(
+        tester.getSemantics(readyMade('Nightcore')),
+        isSemantics(label: 'Nightcore, changed', isSelected: true),
+      );
       semantics.dispose();
       await finish(tester);
     });

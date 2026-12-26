@@ -82,7 +82,7 @@ class QueueHistoryButton extends StatelessWidget {
       child: Align(
         alignment: AlignmentDirectional.centerStart,
         child: Semantics(
-          button: true,
+          button: hasHistory ? true : null,
           expanded: hasHistory ? isOpen : null,
           child: hasHistory ? button : Opacity(opacity: _disabledOpacity, child: button),
         ),

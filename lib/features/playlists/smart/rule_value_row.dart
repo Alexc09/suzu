@@ -32,6 +32,7 @@ class RuleValueRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Semantics(
+      enabled: isRadio ? null : true,
       checked: isRadio ? null : isPicked,
       selected: isRadio ? isPicked : null,
       inMutuallyExclusiveGroup: isRadio ? true : null,
@@ -41,6 +42,7 @@ class RuleValueRow extends StatelessWidget {
         subtitle: sub,
         isPicked: isRadio && isPicked,
         minHeight: _minHeight,
+        isChoice: true,
         onTap: onTap,
         // A 24 dp icon: the whole row takes the tap.
         trailing: ExcludeSemantics(

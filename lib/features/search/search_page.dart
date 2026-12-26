@@ -18,6 +18,7 @@ import '../../data/logic/fuzzy_search.dart';
 import '../../data/logic/labels.dart';
 import '../../data/logic/search.dart';
 import '../../data/providers.dart';
+import '../../shared/song_lists/no_music.dart';
 import 'search_actions.dart';
 import 'search_block_words.dart';
 import 'search_blocks.dart';
@@ -311,6 +312,9 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
                   onSwitchToOr: (index) => _swap(() => viewModel.flipJoin(index)),
                   onClear: () => _swap(viewModel.clearBlocks),
                 )
+              // Not "Check the spelling" while there is nothing to find.
+              : state.hasNoMusic
+              ? const NoMusicState()
               : SearchEmptyState(
                   title: l10n.searchNoResults(typed),
                   message: l10n.searchNoResultsHint,

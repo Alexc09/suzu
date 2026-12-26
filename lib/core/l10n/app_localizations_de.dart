@@ -130,10 +130,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pause => 'Pause';
 
   @override
-  String get next => 'Weiter';
+  String get next => 'Nächster Song';
 
   @override
-  String get previous => 'Zurück';
+  String get previous => 'Vorheriger Song';
 
   @override
   String get undoFailed => 'Rückgängig nicht möglich.';
@@ -3381,7 +3381,7 @@ class AppLocalizationsDe extends AppLocalizations {
       other: '$count Songs',
       one: '1 Song',
     );
-    return '„$name“ ($_temp0) nach $folder exportiert';
+    return '„$name“ ($_temp0) nach „$folder“ exportiert';
   }
 
   @override
@@ -3398,7 +3398,7 @@ class AppLocalizationsDe extends AppLocalizations {
       other: '$songCount Songs',
       one: '1 Song',
     );
-    return '$_temp0 ($_temp1) nach $folder exportiert';
+    return '$_temp0 ($_temp1) nach „$folder“ exportiert';
   }
 
   @override
@@ -3543,7 +3543,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String exportZipSaved(String file, String folder) {
-    return '„$file“ in $folder gespeichert';
+    return '„$file“ in „$folder“ gespeichert';
   }
 
   @override
@@ -8094,7 +8094,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String backupStatusLastBody(String when, String folder) {
-    return 'Letzte Sicherung: $when. Die Dateien liegen in $folder, sichtbar für jeden Dateimanager.';
+    return 'Letzte Sicherung: $when. Die Dateien liegen in „$folder“, sichtbar für jeden Dateimanager.';
   }
 
   @override
@@ -8117,7 +8117,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String backupStatusFailedBody(String folder) {
-    return 'Sicherung nicht möglich. Die App kann nicht in $folder speichern. Vielleicht wurde der Ordner gelöscht oder die SD-Karte entnommen. Deine Playlists und Einstellungen auf diesem Handy sind unversehrt.';
+    return 'Sicherung nicht möglich. Die App kann nicht in „$folder“ speichern. Vielleicht wurde der Ordner gelöscht oder die SD-Karte entnommen. Deine Playlists und Einstellungen auf diesem Handy sind unversehrt.';
   }
 
   @override
@@ -8368,7 +8368,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String backupFailedSnack(String folder) {
-    return 'Sicherung nicht möglich. Die App kann nicht in $folder speichern.';
+    return 'Sicherung nicht möglich. Die App kann nicht in „$folder“ speichern.';
   }
 
   @override
@@ -8378,12 +8378,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String backupFolderChangedSnack(String folder) {
-    return 'Neue Sicherungen landen in $folder. Alte bleiben, wo sie sind.';
+    return 'Neue Sicherungen landen in „$folder“. Alte bleiben, wo sie sind.';
   }
 
   @override
   String backupFolderPickedSnack(String folder) {
-    return 'Sicherungen landen in $folder';
+    return 'Sicherungen landen in „$folder“';
   }
 
   @override
@@ -8629,7 +8629,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String tagEditorBackupNoteBody(String folder) {
-    return 'Bevor sich eine Datei ändert, werden die alten Tags nach $folder kopiert. Direkt nach dem Speichern kannst du auch „Rückgängig“ nutzen.';
+    return 'Bevor sich eine Datei ändert, werden die alten Tags nach „$folder“ kopiert. Direkt nach dem Speichern kannst du auch „Rückgängig“ nutzen.';
   }
 
   @override
@@ -11494,7 +11494,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String songFileNameTaken(String file, String folder) {
-    return 'In $folder gibt es schon eine Datei namens „$file“.';
+    return 'In „$folder“ gibt es schon eine Datei namens „$file“.';
   }
 
   @override
@@ -11653,7 +11653,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String songFileSavedOutsideMessage(String file, String folder) {
-    return '„$file“ in $folder gespeichert';
+    return '„$file“ in „$folder“ gespeichert';
   }
 
   @override
@@ -11735,7 +11735,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String songFileFolderGone(String folder) {
-    return 'Suzu kann diesen Ordner nicht mehr nutzen, daher wurde nichts gespeichert. Tippe auf „Erneut versuchen“ und speichere dann in $folder oder wähle einen anderen Ordner.';
+    return 'Suzu kann diesen Ordner nicht mehr nutzen, daher wurde nichts gespeichert. Tippe auf „Erneut versuchen“ und speichere dann in „$folder“ oder wähle einen anderen Ordner.';
   }
 
   @override

@@ -168,7 +168,6 @@ class _FieldRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isOff = onTap == null;
     return Semantics(
-      button: isOff ? null : true,
       enabled: !isOff,
       child: Opacity(
         opacity: isOff ? _offOpacity : 1,

@@ -137,10 +137,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pause => 'Пауза';
 
   @override
-  String get next => 'Далее';
+  String get next => 'Следующая песня';
 
   @override
-  String get previous => 'Назад';
+  String get previous => 'Предыдущая песня';
 
   @override
   String get undoFailed => 'Не удалось отменить.';
@@ -3535,7 +3535,7 @@ class AppLocalizationsRu extends AppLocalizations {
       few: '$count песни',
       one: '$count песня',
     );
-    return 'Плейлист «$name» экспортирован ($_temp0) в $folder';
+    return 'Плейлист «$name» экспортирован ($_temp0) в папку «$folder»';
   }
 
   @override
@@ -3556,7 +3556,7 @@ class AppLocalizationsRu extends AppLocalizations {
       few: '$songCount песни',
       one: '$songCount песня',
     );
-    return 'Экспортировано: $_temp0 ($_temp1) в $folder';
+    return 'Экспортировано: $_temp0 ($_temp1) в папку «$folder»';
   }
 
   @override
@@ -3715,7 +3715,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String exportZipSaved(String file, String folder) {
-    return 'Файл «$file» сохранён в $folder';
+    return 'Файл «$file» сохранён в папку «$folder»';
   }
 
   @override
@@ -8389,7 +8389,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String backupStatusLastBody(String when, String folder) {
-    return 'Последняя копия: $when. Файлы лежат в $folder, их видит любой файловый менеджер.';
+    return 'Последняя копия: $when. Файлы лежат в папке «$folder», их видит любой файловый менеджер.';
   }
 
   @override
@@ -8412,7 +8412,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String backupStatusFailedBody(String folder) {
-    return 'Не удалось сделать копию. Приложение не может сохранить в $folder. Возможно, папку удалили или вынули SD-карту. Плейлисты и настройки на телефоне в порядке.';
+    return 'Не удалось сделать копию. Приложение не может сохранить в папку «$folder». Возможно, папку удалили или вынули SD-карту. Плейлисты и настройки на телефоне в порядке.';
   }
 
   @override
@@ -8655,7 +8655,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String backupSavedSnack(String folder, String fileName) {
-    return 'Копия сохранена в $folder/$fileName';
+    return 'Копия сохранена: $folder/$fileName';
   }
 
   @override
@@ -8667,7 +8667,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String backupFailedSnack(String folder) {
-    return 'Не удалось сделать копию. Приложение не может сохранить в $folder.';
+    return 'Не удалось сделать копию. Приложение не может сохранить в папку «$folder».';
   }
 
   @override
@@ -8677,12 +8677,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String backupFolderChangedSnack(String folder) {
-    return 'Новые копии будут в $folder. Старые останутся на месте.';
+    return 'Новые копии будут в папке «$folder». Старые останутся на месте.';
   }
 
   @override
   String backupFolderPickedSnack(String folder) {
-    return 'Копии сохраняются в $folder';
+    return 'Копии сохраняются в папку «$folder»';
   }
 
   @override
@@ -8931,7 +8931,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String tagEditorBackupNoteBody(String folder) {
-    return 'Перед изменением файлов старые теги копируются в $folder. Отменить можно и сразу после сохранения.';
+    return 'Перед изменением файлов старые теги копируются в папку «$folder». Отменить можно и сразу после сохранения.';
   }
 
   @override
@@ -11931,7 +11931,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String songFileNameTaken(String file, String folder) {
-    return 'Файл «$file» уже есть в $folder.';
+    return 'Файл «$file» уже есть в папке «$folder».';
   }
 
   @override
@@ -12090,7 +12090,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String songFileSavedOutsideMessage(String file, String folder) {
-    return 'Файл «$file» сохранён в $folder';
+    return 'Файл «$file» сохранён в папку «$folder»';
   }
 
   @override
@@ -12173,7 +12173,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String songFileFolderGone(String folder) {
-    return 'Suzu больше не может использовать эту папку, поэтому ничего не сохранено. Нажмите «Повторить», затем сохраните в $folder или выберите другую папку.';
+    return 'Suzu больше не может использовать эту папку, поэтому ничего не сохранено. Нажмите «Повторить», затем сохраните в папку «$folder» или выберите другую папку.';
   }
 
   @override

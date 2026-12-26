@@ -55,14 +55,11 @@ class MapListWalkRow extends StatelessWidget {
     return OptionList(
       children: [
         MergeSemantics(
-          child: Semantics(
-            button: true,
-            child: OptionRow(
-              icon: AppIcons.directionsWalk,
-              title: l10n.mapWalkButton,
-              subtitle: l10n.mapListWalkLine,
-              onTap: onTap,
-            ),
+          child: OptionRow(
+            icon: AppIcons.directionsWalk,
+            title: l10n.mapWalkButton,
+            subtitle: l10n.mapListWalkLine,
+            onTap: onTap,
           ),
         ),
       ],

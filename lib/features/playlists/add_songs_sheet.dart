@@ -166,6 +166,7 @@ class _SongPickRow extends StatelessWidget {
           subtitle: isAlreadyIn ? l10n.addSongsAlreadyIn(artist) : artist,
           isDimmed: isAlreadyIn,
           isOneLine: true,
+          isChoice: true,
           onTap: isAlreadyIn ? null : onTap,
           trailing: Icon(
             isTicked ? AppIcons.checkCircle : AppIcons.radioButtonUnchecked,

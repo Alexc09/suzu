@@ -358,6 +358,7 @@ class _PinChip extends StatelessWidget {
     final textColor = isPinned ? colors.onSecondaryContainer : colors.onSurface;
     return Semantics(
       button: true,
+      enabled: true,
       toggled: isPinned,
       label: l10n.stylesPin,
       excludeSemantics: true,

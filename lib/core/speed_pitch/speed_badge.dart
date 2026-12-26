@@ -105,8 +105,11 @@ class SpeedBadge extends StatelessWidget {
         ],
       ),
     );
+    // On its own also inside a bigger button: the mini player opens Now playing.
     final badge = Semantics(
+      container: true,
       button: true,
+      onTap: onTap,
       label: semanticLabel ?? AppLocalizations.of(context).speedPitchBadgeLabel(text),
       excludeSemantics: true,
       child: GestureDetector(

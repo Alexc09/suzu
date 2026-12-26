@@ -34,7 +34,8 @@ class SettingsGroup extends StatelessWidget {
   );
 }
 
-/// The `primary` label above a group (design `.sgroup-h`), announced as a header.
+/// The `primary` label above a group (design `.sgroup-h`), announced as a header. A part of its own for
+/// the screen reader: else it takes the texts of the rows below along.
 class GroupLabel extends StatelessWidget {
   const GroupLabel(this.label, {super.key});
 
@@ -52,6 +53,7 @@ class GroupLabel extends StatelessWidget {
       AppSpacing.sm,
     ),
     child: Semantics(
+      container: true,
       header: true,
       child: Text(
         label,
@@ -105,6 +107,7 @@ class SettingsSwitchRow extends StatelessWidget {
         subtitle: subtitle,
         subtitleRoomFor: subtitleRoomFor,
         isTopAligned: isTopAligned,
+        isChoice: true,
         onTap: () => onChanged(!value),
         trailing: isTopAligned
             ? Transform.translate(

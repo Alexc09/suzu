@@ -16,6 +16,7 @@ class Pressable extends StatefulWidget {
     this.pressedScale = AppMotion.pressScale,
     this.pressedWidthScale,
     this.semanticLabel,
+    this.isButton = false,
     this.overlayColor,
     this.overlay,
     this.focusNode,
@@ -31,6 +32,9 @@ class Pressable extends StatefulWidget {
   /// flatter. Null uses [pressedScale].
   final double? pressedWidthScale;
   final String? semanticLabel;
+
+  /// The screen reader says that this is a button. Not for one that is told as a button already.
+  final bool isButton;
 
   /// The pressed and pointed-at colour. Null uses the theme's.
   final Color? overlayColor;
@@ -78,6 +82,7 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
     final isEnabled = widget.onTap != null || widget.onLongPress != null;
     return Semantics(
       label: widget.semanticLabel,
+      button: widget.isButton ? true : null,
       child: AnimatedBuilder(
         animation: _scale,
         builder: _scaled,

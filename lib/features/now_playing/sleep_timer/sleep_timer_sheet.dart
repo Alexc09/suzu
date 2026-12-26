@@ -70,6 +70,7 @@ class _SleepTimerSheetState extends ConsumerState<_SleepTimerSheet> {
         icon: icon,
         title: title,
         isPicked: isPicked,
+        isChoice: true,
         trailing: isPicked ? Icon(AppIcons.check, color: colors.primary) : null,
         onTap: onTap,
       ),

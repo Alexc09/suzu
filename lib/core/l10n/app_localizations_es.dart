@@ -3390,7 +3390,7 @@ class AppLocalizationsEs extends AppLocalizations {
       other: '$count canciones',
       one: '1 canción',
     );
-    return 'Se exportó “$name” ($_temp0) a $folder';
+    return 'Se exportó “$name” ($_temp0) a “$folder”';
   }
 
   @override
@@ -3407,7 +3407,7 @@ class AppLocalizationsEs extends AppLocalizations {
       other: '$songCount canciones',
       one: '1 canción',
     );
-    return 'Se $_temp0 ($_temp1) a $folder';
+    return 'Se $_temp0 ($_temp1) a “$folder”';
   }
 
   @override
@@ -3553,7 +3553,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String exportZipSaved(String file, String folder) {
-    return 'Se guardó “$file” en $folder';
+    return 'Se guardó “$file” en “$folder”';
   }
 
   @override
@@ -8087,7 +8087,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String backupStatusLastBody(String when, String folder) {
-    return 'Última copia: $when. Los archivos están en $folder, donde cualquier explorador de archivos puede verlos.';
+    return 'Última copia: $when. Los archivos están en “$folder”, donde cualquier explorador de archivos puede verlos.';
   }
 
   @override
@@ -8110,7 +8110,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String backupStatusFailedBody(String folder) {
-    return 'No se pudo hacer la copia. La app no puede guardar en $folder. Puede que se haya borrado la carpeta o sacado la tarjeta SD. Tus playlists y ajustes de este teléfono están bien.';
+    return 'No se pudo hacer la copia. La app no puede guardar en “$folder”. Puede que se haya borrado la carpeta o sacado la tarjeta SD. Tus playlists y ajustes de este teléfono están bien.';
   }
 
   @override
@@ -8360,7 +8360,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String backupFailedSnack(String folder) {
-    return 'No se pudo hacer la copia. La app no puede guardar en $folder.';
+    return 'No se pudo hacer la copia. La app no puede guardar en “$folder”.';
   }
 
   @override
@@ -8370,12 +8370,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String backupFolderChangedSnack(String folder) {
-    return 'Las copias nuevas van a $folder. Las antiguas se quedan donde están.';
+    return 'Las copias nuevas van a “$folder”. Las antiguas se quedan donde están.';
   }
 
   @override
   String backupFolderPickedSnack(String folder) {
-    return 'Las copias van a $folder';
+    return 'Las copias van a “$folder”';
   }
 
   @override
@@ -8619,7 +8619,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String tagEditorBackupNoteBody(String folder) {
-    return 'Antes de cambiar ningún archivo, las etiquetas antiguas se copian en $folder. También puedes deshacer justo después de guardar.';
+    return 'Antes de cambiar ningún archivo, las etiquetas antiguas se copian en “$folder”. También puedes deshacer justo después de guardar.';
   }
 
   @override
@@ -11479,7 +11479,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String songFileNameTaken(String file, String folder) {
-    return 'Ya hay un archivo llamado “$file” en $folder.';
+    return 'Ya hay un archivo llamado “$file” en “$folder”.';
   }
 
   @override
@@ -11636,7 +11636,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String songFileSavedOutsideMessage(String file, String folder) {
-    return 'Se guardó “$file” en $folder';
+    return 'Se guardó “$file” en “$folder”';
   }
 
   @override
@@ -11719,7 +11719,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String songFileFolderGone(String folder) {
-    return 'Suzu ya no puede usar esa carpeta, así que no se guardó nada. Toca Reintentar y guarda en $folder o elige otra carpeta.';
+    return 'Suzu ya no puede usar esa carpeta, así que no se guardó nada. Toca Reintentar y guarda en “$folder” o elige otra carpeta.';
   }
 
   @override

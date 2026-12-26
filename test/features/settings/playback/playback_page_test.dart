@@ -80,6 +80,35 @@ void main() {
     expect(tester.getTopLeft(title).dx, 68);
   });
 
+  testWidgets('the screen reader hears each heading alone, and each row at its place', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    final heading = find.semantics.byLabel('Between songs').evaluate().single;
+    expect(heading, isSemantics(isHeader: true));
+    expect(
+      tester.getSemantics(find.text('Starting and stopping')),
+      isSemantics(label: 'Starting and stopping', isHeader: true),
+    );
+    final read = tester.semantics
+        .simulatedAccessibilityTraversal()
+        .map((part) => part.label.split('\n').first)
+        .toList();
+    expect(
+      read.sublist(read.indexOf('Between songs')).take(4),
+      ['Between songs', 'Gapless playback', 'Fade between songs', 'Fade between songs'],
+      reason: 'the row "Fade between songs", then its choice',
+    );
+    expect(
+      tester.getSemantics(find.text('Songs play one after another.')).label,
+      'Fade between songs\nSongs play one after another.',
+    );
+    semantics.dispose();
+  });
+
   testWidgets('switches start at the design defaults', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app());

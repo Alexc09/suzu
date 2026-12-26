@@ -635,6 +635,17 @@ void main() {
       await expectAccessibleTapTargets(tester);
     });
 
+    testWidgets('screen reader: the tiles and the small song cards are buttons', (tester) async {
+      await show(tester, withFolders);
+      final tile = tester.getSemantics(find.text('Shuffle all'));
+      expect(tile, isSemantics(isButton: true, hasTapAction: true));
+      expect(tile.label, startsWith('Shuffle all, '));
+      await scrollTo(tester, find.text('Moth Parade'));
+      final card = tester.getSemantics(find.text('Moth Parade'));
+      expect(card, isSemantics(isButton: true, hasTapAction: true));
+      expect(card.label, 'Play Moth Parade\n23 plays');
+    });
+
     testWidgets('Shuffle all, Favourites and Folders reach the app', (tester) async {
       await show(tester, withFolders);
       await scrollTo(tester, find.text('Your hearts'));

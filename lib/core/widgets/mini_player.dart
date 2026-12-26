@@ -384,6 +384,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
   static const double _playButtonRoom = _sidePadding + AppSizes.iconButton + AppSpacing.xs;
 
   Widget _openArea(AppLocalizations l10n, double pageWidth) => Semantics(
+    button: true,
     label: l10n.miniPlayerOpen,
     child: InkWell(
       onTap: widget.onOpen,

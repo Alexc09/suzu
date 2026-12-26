@@ -132,6 +132,7 @@ class _QuickAction extends StatelessWidget {
     final isOn = isSelected ?? false;
     return Semantics(
       button: true,
+      enabled: isSelected == null ? null : true,
       toggled: isSelected,
       label: semanticLabel ?? label,
       excludeSemantics: true,

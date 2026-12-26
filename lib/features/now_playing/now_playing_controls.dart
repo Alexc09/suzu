@@ -96,28 +96,23 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
           top: widget.gapAbove + (_areaHeight - AppSizes.minTouchTarget) / 2,
           left: _sliderSide,
           right: _sliderSide,
-          // One node: the name from here, the value and the moves from the slider.
-          child: MergeSemantics(
-            child: Semantics(
-              label: l10n.nowPlayingSeek,
-              child: GlassSlider.songLength(
-                semanticFormatterCallback: (ms) => hasLength
-                    ? l10n.nowPlayingSeekValue(
-                        formatSongDuration(Duration(milliseconds: ms.round())),
-                        duration,
-                      )
-                    : position,
-                value: shownMs,
-                max: maxMs,
-                onChangeStart: (_) => _dragSongId = songId,
-                onChanged: hasLength ? (value) => setState(() => _dragMs = value) : null,
-                onChangeEnd: (value) {
-                  setState(() => _dragMs = null);
-                  if (ref.read(nowPlayingSongIdProvider) != _dragSongId) return;
-                  ref.read(nowPlayingActionsProvider).seekTo(Duration(milliseconds: value.round()));
-                },
-              ),
-            ),
+          child: GlassSlider.songLength(
+            label: l10n.nowPlayingSeek,
+            semanticFormatterCallback: (ms) => hasLength
+                ? l10n.nowPlayingSeekValue(
+                    formatSongDuration(Duration(milliseconds: ms.round())),
+                    duration,
+                  )
+                : position,
+            value: shownMs,
+            max: maxMs,
+            onChangeStart: (_) => _dragSongId = songId,
+            onChanged: hasLength ? (value) => setState(() => _dragMs = value) : null,
+            onChangeEnd: (value) {
+              setState(() => _dragMs = null);
+              if (ref.read(nowPlayingSongIdProvider) != _dragSongId) return;
+              ref.read(nowPlayingActionsProvider).seekTo(Duration(milliseconds: value.round()));
+            },
           ),
         ),
         // Over the slider, whose touch area reaches into the line between the times.
@@ -368,8 +363,12 @@ class _ShuffleButton extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      enabled: true,
       toggled: isOn,
-      label: l10n.shuffleButtonTooltip(shuffleKindName(l10n, kind)),
+      // Plain Shuffle has the button's own name: "Shuffle: Shuffle" would say it twice.
+      label: kind == ShuffleKind.random
+          ? shuffleKindName(l10n, kind)
+          : l10n.shuffleButtonTooltip(shuffleKindName(l10n, kind)),
       onTapHint: switch (kind) {
         ShuffleKind.off => l10n.shuffleTapHintTurnOn,
         ShuffleKind.random => l10n.shuffleTapHintNext,

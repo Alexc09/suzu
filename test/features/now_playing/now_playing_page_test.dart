@@ -275,7 +275,7 @@ void main() {
   /// Every control of cover mode, by what the user sees or hears.
   List<Finder> everyControl() => [
     find.byTooltip('Close Now playing'),
-    find.bySemanticsLabel(RegExp('^Shuffle: ')),
+    find.bySemanticsLabel(RegExp(r'^Shuffle(: |$)')),
     find.byTooltip('Previous'),
     find.bySemanticsLabel('Play'),
     find.byTooltip('Next'),
@@ -349,7 +349,7 @@ void main() {
         await settle(tester);
       }
       for (final control in [
-        find.bySemanticsLabel(RegExp('^Shuffle: ')),
+        find.bySemanticsLabel(RegExp(r'^Shuffle(: |$)')),
         find.byTooltip('Previous'),
         find.bySemanticsLabel('Play'),
         find.byTooltip('Next'),
@@ -698,7 +698,7 @@ void main() {
     );
     await settle(tester);
     expect(find.text('Shuffle on'), findsOneWidget);
-    expect(find.bySemanticsLabel('Shuffle: Shuffle'), findsOneWidget);
+    expect(find.bySemanticsLabel('Shuffle'), findsOneWidget);
 
     await tester.pumpWidget(
       app(

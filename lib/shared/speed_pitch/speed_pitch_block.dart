@@ -167,7 +167,7 @@ class SpeedPitchBlock extends ConsumerWidget {
 
 /// One slider with its icon, name, value (in `primary` when [isChanged]) and Reset button. Not
 /// [isEnabled] (the pitch while it follows the speed): the value in grey, Reset off, the slider at
-/// half strength.
+/// half strength. The screen reader hears name and value from the slider only.
 class SpeedPitchSliderBlock extends StatelessWidget {
   const SpeedPitchSliderBlock({
     super.key,
@@ -256,9 +256,11 @@ class SpeedPitchSliderBlock extends StatelessWidget {
                   wordsWidth + resetWidth > constraints.maxWidth;
               final value = Padding(
                 padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
-                child: Text(valueText, textAlign: TextAlign.end, style: valueStyle),
+                child: ExcludeSemantics(
+                  child: Text(valueText, textAlign: TextAlign.end, style: valueStyle),
+                ),
               );
-              final nameText = Text(name, style: nameStyle);
+              final nameText = ExcludeSemantics(child: Text(name, style: nameStyle));
               final hasValueBelow = wordsWidth > constraints.maxWidth;
               final head = Row(
                 children: [

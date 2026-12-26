@@ -58,6 +58,7 @@ class AddToPlaylistRow extends StatelessWidget {
           ),
           title: name,
           subtitle: _subtitle(AppLocalizations.of(context)),
+          isChoice: true,
           onTap: canChange ? () => onToggle(target) : null,
           trailing: Icon(
             isTicked ? AppIcons.checkCircle : AppIcons.radioButtonUnchecked,

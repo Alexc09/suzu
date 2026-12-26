@@ -31,6 +31,7 @@ import 'effects_heading.dart';
 import 'form_above_keyboard.dart';
 import 'open_effect_settings.dart';
 import 'own_sounds_view.dart';
+import 'pinned_card_sliver.dart';
 import 'ready_made_chips.dart';
 import 'save_step.dart';
 import 'song_file_row.dart';
@@ -292,7 +293,7 @@ class _OneColumn extends ConsumerWidget {
         shrinkWrap: true,
         slivers: [
           SliverList.list(children: top),
-          if (isPinned) PinnedHeaderSliver(child: bar) else SliverToBoxAdapter(child: bar),
+          if (isPinned) PinnedCardSliver(child: bar) else SliverToBoxAdapter(child: bar),
           ClipUnderPinned(sliver: SteadyBelowSliver(child: saveStep)),
           // Not a lazy list: what is typed into a name field must outlive scrolling away.
           ClipUnderPinned(

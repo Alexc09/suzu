@@ -9,7 +9,8 @@ import 'sound_pills.dart';
 import 'sound_styles.dart';
 
 /// The line over a slider: its name, Preamp's Auto and the value. Where a word of the name does not
-/// fit beside the others (large text, a long translation), the name gets a line of its own.
+/// fit beside the others (large text, a long translation), the name gets a line of its own. The
+/// screen reader hears name and value from the slider, so of this line it has only Auto.
 class SliderNameLine extends StatelessWidget {
   const SliderNameLine({
     super.key,
@@ -40,9 +41,11 @@ class SliderNameLine extends StatelessWidget {
         texts.map((text) => textWidthIn(context, text, style)).fold(0, math.max);
     final value = ConstrainedBox(
       constraints: const BoxConstraints(minWidth: _valueMinWidth),
-      child: Text(valueText, textAlign: TextAlign.end, style: valueStyle),
+      child: ExcludeSemantics(
+        child: Text(valueText, textAlign: TextAlign.end, style: valueStyle),
+      ),
     );
-    final nameText = Text(name, style: nameStyle);
+    final nameText = ExcludeSemantics(child: Text(name, style: nameStyle));
     final auto = this.auto;
     final others =
         (auto == null ? 0 : auto.widthIn(context) + _gap) +

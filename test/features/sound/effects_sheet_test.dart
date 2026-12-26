@@ -272,6 +272,56 @@ void main() {
       await finish(tester);
     });
 
+    testWidgets('the screen reader finds the pinned bar where it is seen, and it keeps its parent '
+        'in the tree: the iPhone can lose a part that moves to another', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, size: const Size(402, 640));
+      await tester.tap(chip('Slowed + reverb'));
+      await settle(tester);
+      final position = tester.state<ScrollableState>(sheetList.first).position;
+      final bar = find.descendant(
+        of: find.byType(EffectsBar),
+        matching: find.byType(MergeSemantics),
+      );
+      List<int> parents() {
+        final ids = <int>[];
+        for (var part = tester.getSemantics(bar).parent; part != null; part = part.parent) {
+          ids.add(part.id);
+        }
+        return ids;
+      }
+
+      Rect told() {
+        SemanticsNode? part = tester.getSemantics(bar);
+        var place = part.rect;
+        for (; part != null; part = part.parent) {
+          final transform = part.transform;
+          if (transform != null) place = MatrixUtils.transformRect(transform, place);
+        }
+        final ratio = tester.view.devicePixelRatio;
+        return Rect.fromLTRB(
+          place.left / ratio,
+          place.top / ratio,
+          place.right / ratio,
+          place.bottom / ratio,
+        );
+      }
+
+      position.jumpTo(0);
+      await settle(tester);
+      final before = parents();
+      final topBefore = tester.getRect(bar).top;
+      for (final scrolled in [position.maxScrollExtent / 2, position.maxScrollExtent]) {
+        position.jumpTo(scrolled);
+        await settle(tester);
+        expect(tester.getRect(bar).top, inExclusiveRange(topBefore - scrolled, topBefore));
+        expect(told(), rectMoreOrLessEquals(tester.getRect(bar), epsilon: 0.5));
+        expect(parents(), before, reason: 'scrolled $scrolled');
+      }
+      semantics.dispose();
+      await finish(tester);
+    });
+
     testWidgets('the bar has no Clear: the switch pauses the effects', (tester) async {
       await open(tester);
       await tapTile(tester, 'Delay');
@@ -939,11 +989,8 @@ void main() {
           hasTapAction: true,
         ),
       );
-      // As on the equalizer page: the name on the slider's group, the value on the slider.
-      final decayGroup = tester.getSemantics(
-        find.descendant(of: slider('Decay'), matching: find.byType(Slider)),
-      );
-      expect(decayGroup.label, 'Decay');
+      // The name is on the slider itself, and only there.
+      expect(find.semantics.byLabel('Decay').evaluate().single.value, '1.2 s');
       final decay = find.semantics.byPredicate(
         (node) =>
             node.getSemanticsData().hasAction(SemanticsAction.increase) &&

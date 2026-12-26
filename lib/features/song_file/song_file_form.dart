@@ -111,20 +111,17 @@ class SongFileFormView extends StatelessWidget {
             isInLibrary(state.folder) ? l10n.songFileFolderInLibrary : l10n.songFileFolderOutside,
           );
     return MergeSemantics(
-      child: Semantics(
-        button: true,
-        child: OptionRow(
-          icon: AppIcons.folder,
-          title: title,
-          spokenTitle: spoken,
-          subtitle: note,
-          trailing: Icon(AppIcons.chevronRight, color: context.colors.onSurfaceVariant),
-          onTap: () {
-            // An iPhone brings the keyboard back after its folder picker, over whatever is there then.
-            FocusManager.instance.primaryFocus?.unfocus();
-            model.pickFolder();
-          },
-        ),
+      child: OptionRow(
+        icon: AppIcons.folder,
+        title: title,
+        spokenTitle: spoken,
+        subtitle: note,
+        trailing: Icon(AppIcons.chevronRight, color: context.colors.onSurfaceVariant),
+        onTap: () {
+          // An iPhone brings the keyboard back after its folder picker, over whatever is there then.
+          FocusManager.instance.primaryFocus?.unfocus();
+          model.pickFolder();
+        },
       ),
     );
   }
