@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations_de.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -338,6 +339,9 @@ void main() {
       }
       expect(tags.aiSaid(l10n, LabelField.bpm), '140 BPM');
       expect(tags.aiSaid(l10n, LabelField.key), 'C major');
+      final german = AppLocalizationsDe();
+      expect(tags.keyValue(german), 'D-Moll');
+      expect(tags.aiSaid(german, LabelField.key), 'C-Dur');
     });
 
     test('"don\'t tag" shows "Not tagged" for voice, tempo and key', () {

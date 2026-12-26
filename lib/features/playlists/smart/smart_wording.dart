@@ -5,6 +5,7 @@ import '../../../core/format/artist_name.dart';
 import '../../../core/format/duration_format.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/genre_name.dart';
+import '../../../core/l10n/key_name.dart';
 import '../../../core/l10n/language_name.dart';
 import '../../../core/l10n/word_in_sentence.dart';
 import '../../../core/theme/app_icons.dart';
@@ -98,7 +99,8 @@ class SmartWording {
           ? spokenProgressionLine(l10n, value, progressions)
           : progressionLine(l10n, value, progressions),
     SmartField.artist => shownArtist(value, l10n.unknownArtist),
-    SmartField.key || SmartField.album => value,
+    SmartField.key => keyText(l10n, value),
+    SmartField.album => value,
     SmartField.bpm || SmartField.year || SmartField.length || SmartField.plays => value,
   };
 
@@ -124,13 +126,16 @@ class SmartWording {
   }
 
   /// What the rule sheet's search finds [value] by, besides its [valueLabel]: for a style
-  /// [styleSearchNames], for a whole family the genre by its name on the screen and the AI's own.
-  List<String> otherNames(SmartField field, String value) => field != SmartField.style
-      ? const []
-      : switch (styleFamilyName(value)) {
-          final genre? => genreSearchNames(l10n, genre),
-          null => styleSearchNames(l10n, value),
-        };
+  /// [styleSearchNames], for a whole family the genre by its name on the screen and the AI's own;
+  /// for a key the English name.
+  List<String> otherNames(SmartField field, String value) => switch (field) {
+    SmartField.style => switch (styleFamilyName(value)) {
+      final genre? => genreSearchNames(l10n, genre),
+      null => styleSearchNames(l10n, value),
+    },
+    SmartField.key => [value],
+    _ => const [],
+  };
 
   /// The style group a style sits in ("Electronic" for "Electronic---House"), or null. A whole
   /// family ("Electronic---") sits in none. Show it with [genreName].

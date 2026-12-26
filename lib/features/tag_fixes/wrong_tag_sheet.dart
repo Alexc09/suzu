@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/format/artist_name.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/key_name.dart';
 import 'package:music_player/core/l10n/genre_name.dart';
 import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/theme/app_icons.dart';

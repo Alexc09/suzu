@@ -1,4 +1,5 @@
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/key_name.dart';
 import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/l10n/word_in_sentence.dart';
 import 'package:music_player/data/database/enums.dart';
@@ -6,24 +7,12 @@ import 'package:music_player/data/logic/labels.dart';
 
 import 'tag_fix.dart';
 import 'wrong_tag_data.dart';
-import 'wrong_tag_options.dart';
 
 /// How the "Wrong tag?" screens word tags and fixes (spec §4.12, §6.2–6.5).
 /// Pure functions over [AppLocalizations], so they are tested without the UI.
 
 /// Percent shown for a 0–1 score.
 int percentOf(double score) => (score * 100).round();
-
-/// "C# major" in the user's language; the stored text when it can't be read.
-String keyText(AppLocalizations l10n, String musicalKey) {
-  final key = parseKey(musicalKey);
-  if (key == null) return musicalKey;
-  return l10n.tagFixKeyValue(noteText(l10n, key.note), key.scale.name);
-}
-
-/// A key note's name ("C#" is selected as "Cs" in the ARB).
-String noteText(AppLocalizations l10n, String note) =>
-    l10n.tagFixNoteName(note.replaceAll('#', 's'));
 
 /// "Tempo 123 BPM (medium)" (spec §6.5).
 String tempoText(AppLocalizations l10n, int bpm, WrongTagData data) {

@@ -1,5 +1,6 @@
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/ai_tag_chip.dart';
+import '../../core/l10n/key_name.dart';
 import '../../core/l10n/language_name.dart';
 import '../../core/l10n/word_in_sentence.dart';
 import '../../data/database/enums.dart';
@@ -83,7 +84,10 @@ extension SongTagsWording on SongTags {
   /// "C major", "Mix" for a mix, or "Not tagged" after "don't tag"; null hides the row.
   String? keyValue(AppLocalizations l10n) {
     if (isMix && !isKeyFixed) return l10n.songInfoMixValue;
-    return musicalKey ?? (isKeyFixed ? l10n.songInfoNotTagged : null);
+    return switch (musicalKey) {
+      final key? => keyText(l10n, key),
+      null => isKeyFixed ? l10n.songInfoNotTagged : null,
+    };
   }
 
   /// "Changes from song to song" under a mix's Tempo or Key ([field]); null otherwise.
@@ -150,7 +154,10 @@ extension SongTagsWording on SongTags {
       case LabelField.key when longFile.guess.isMix:
         return l10n.songInfoMixValue;
       case LabelField.key:
-        return ai.musicalKey ?? unknown;
+        return switch (ai.musicalKey) {
+          final key? => keyText(l10n, key),
+          null => unknown,
+        };
       case LabelField.longFile:
         return longFile.appSaid(l10n);
     }

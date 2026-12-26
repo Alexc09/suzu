@@ -5890,17 +5890,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String songInfoLoudnessReaches(String change, String output, String target) {
-    return 'Die Lautstärkeangleichung macht ihn auf $output $change, um $target zu erreichen.';
+    return 'Die Lautstärkeangleichung macht ihn über $output $change, um $target zu erreichen.';
   }
 
   @override
   String songInfoLoudnessMostAdded(String change, String output, String missing, String target) {
-    return 'Die Lautstärkeangleichung macht ihn auf $output $change, mehr fügt Suzu nicht hinzu. Er bleibt $missing als $target.';
+    return 'Die Lautstärkeangleichung macht ihn über $output $change, mehr fügt Suzu nicht hinzu. Er bleibt $missing als $target.';
   }
 
   @override
   String songInfoLoudnessMostTaken(String change, String output, String missing, String target) {
-    return 'Die Lautstärkeangleichung macht ihn auf $output $change, mehr nimmt Suzu nicht weg. Er bleibt $missing als $target.';
+    return 'Die Lautstärkeangleichung macht ihn über $output $change, mehr nimmt Suzu nicht weg. Er bleibt $missing als $target.';
   }
 
   @override

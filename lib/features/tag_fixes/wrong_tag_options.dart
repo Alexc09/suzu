@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/key_name.dart';
 import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/logic/search.dart';
@@ -23,12 +24,6 @@ const int commonLanguagesShown = 6;
 /// The tempo field's range in BPM (spec §4.12).
 const int minTempoBpm = 40;
 const int maxTempoBpm = 250;
-
-/// Key notes in the order the key picker shows them (spec §4.12).
-const List<String> keyNotes = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-
-/// The two scales of a key, as stored in "C# major".
-enum KeyScale { major, minor }
 
 /// A style the user can pick, with what its row shows.
 @immutable
@@ -151,17 +146,6 @@ Options<LanguageOption> languageOptions(WrongTagData data, String query, AppLoca
 }
 
 int clampTempo(int bpm) => bpm.clamp(minTempoBpm, maxTempoBpm);
-
-/// "C# major" split into its note and scale; null when it isn't one of the
-/// picker's notes and scales.
-({String note, KeyScale scale})? parseKey(String? musicalKey) {
-  final parts = musicalKey?.split(' ');
-  if (parts == null || parts.length != 2 || !keyNotes.contains(parts[0])) {
-    return null;
-  }
-  final scale = KeyScale.values.where((s) => s.name == parts[1]).firstOrNull;
-  return scale == null ? null : (note: parts[0], scale: scale);
-}
 
 /// The stored form of a key: "C# major".
 String keyValue(String note, KeyScale scale) => '$note ${scale.name}';
