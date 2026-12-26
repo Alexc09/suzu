@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -207,6 +209,51 @@ void main() {
     });
   });
 
+  group('an Undo that failed', () {
+    late bool isFull;
+    setUp(() => isFull = true);
+
+    Future<void> undo() async {
+      // As every write does, it fails later, not within the tap.
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      if (isFull) throw const FileSystemException('No space left on device');
+      undoCount++;
+    }
+
+    Future<void> tapUndo(WidgetTester tester) async {
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is told until Try again works: making room takes a while', (tester) async {
+      showAppSnackBar(await showPage(tester), message: removed, onUndo: undo);
+      await tester.pump();
+      await tapUndo(tester);
+
+      await tester.pump(const Duration(minutes: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Try again'), findsOneWidget, reason: 'still full');
+
+      isFull = false;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(undoCount, 1);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('a sideways swipe sends the message away', (tester) async {
+      showAppSnackBar(await showPage(tester), message: removed, onUndo: undo);
+      await tester.pump();
+      await tapUndo(tester);
+
+      await tester.drag(find.text('Couldn’t undo.'), const Offset(500, 0));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+    });
+  });
+
   testWidgets('a page that opens over it goes on with the fill, and so does Back', (tester) async {
     await showRemoved(tester);
     await tester.pump(seconds * 0.4);
@@ -235,7 +282,7 @@ void main() {
     late SheetMessage message;
     late ScaffoldMessengerState pageMessenger;
 
-    Future<void> showOverSheet(WidgetTester tester) async {
+    Future<void> showOverSheet(WidgetTester tester, {UndoAction? onUndo}) async {
       final page = await showPage(tester);
       pageMessenger = ScaffoldMessenger.of(page);
       message = SheetMessage();
@@ -250,7 +297,7 @@ void main() {
       showSnackBarOverSheet(
         tester.element(find.text('sheet')),
         message: removed,
-        onUndo: () => undoCount++,
+        onUndo: onUndo ?? () => undoCount++,
       );
       await tester.pump();
       await tester.pump();
@@ -271,6 +318,34 @@ void main() {
       expect(undoCount, 1);
       await pumpMessage(tester);
       expect(find.text(removed), findsNothing);
+    });
+
+    testWidgets('one that failed stays there, and on the page until Try again', (tester) async {
+      var isFull = true;
+      await showOverSheet(
+        tester,
+        onUndo: () async {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          if (isFull) throw const FileSystemException('No space left on device');
+          undoCount++;
+        },
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byType(UndoPill));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Try again'), findsOneWidget);
+
+      navigatorKey.currentState!.pop();
+      message.moveToPage(pageMessenger);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      isFull = false;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(undoCount, 1);
     });
 
     testWidgets('one whose time is over does not come back on the page', (tester) async {

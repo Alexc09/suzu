@@ -25,7 +25,13 @@ abstract interface class MessagePlace {
   /// Null: nobody is there any more to read it.
   AppLocalizations? get l10n;
 
-  void show({required String message, UndoAction? onUndo, MessageAction? action});
+  /// [stays] as in [showAppSnackBar].
+  void show({
+    required String message,
+    UndoAction? onUndo,
+    MessageAction? action,
+    bool stays = false,
+  });
 }
 
 class PageMessagePlace implements MessagePlace {
@@ -37,11 +43,17 @@ class PageMessagePlace implements MessagePlace {
   AppLocalizations? get l10n => _messenger.mounted ? AppLocalizations.of(_messenger.context) : null;
 
   @override
-  void show({required String message, UndoAction? onUndo, MessageAction? action}) =>
-      showAppSnackBarOn(_messenger, message: message, onUndo: onUndo, action: action);
+  void show({
+    required String message,
+    UndoAction? onUndo,
+    MessageAction? action,
+    bool stays = false,
+  }) =>
+      showAppSnackBarOn(_messenger, message: message, onUndo: onUndo, action: action, stays: stays);
 }
 
 /// Runs [onUndo]. When it fails, a message says so, with "Try again": what was taken away would be lost.
+/// It stays, because making room on a full phone takes longer than any message shows.
 Future<void> undoOrTell(MessagePlace place, UndoAction onUndo) async {
   try {
     await onUndo();
@@ -52,6 +64,7 @@ Future<void> undoOrTell(MessagePlace place, UndoAction onUndo) async {
     place.show(
       message: l10n.undoFailed,
       action: (label: l10n.undoTryAgain, onPressed: () => unawaited(undoOrTell(place, onUndo))),
+      stays: true,
     );
   }
 }
@@ -63,17 +76,20 @@ Future<void> undoOrTell(MessagePlace place, UndoAction onUndo) async {
 /// fills up from left to right in 5 s, waits while touched, and a sideways swipe sends it away. Any
 /// other button is an [action]: that message, and one without a button, goes after 4 s.
 ///
-/// With a screen reader on, a message with a button stays, so there is time to reach it.
+/// With a screen reader on, a message with a button stays, so there is time to reach it. With [stays]
+/// it does so for everybody, until its button is tapped, it is swiped away sideways or another message comes.
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBar(
   BuildContext context, {
   required String message,
   UndoAction? onUndo,
   MessageAction? action,
+  bool stays = false,
 }) => showAppSnackBarOn(
   ScaffoldMessenger.of(context),
   message: message,
   onUndo: onUndo,
   action: action,
+  stays: stays,
 );
 
 /// As [showAppSnackBar], for a messenger of its own (a message over a sheet). With [undoTime] the
@@ -84,6 +100,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBarOn(
   UndoAction? onUndo,
   MessageAction? action,
   UndoTime? undoTime,
+  bool stays = false,
 }) {
   assert(onUndo == null || action == null, 'A message has one button: Undo or another action.');
   assert(
@@ -101,7 +118,8 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBarOn(
       button: action == null ? null : _ActionButton(action: action),
     ),
     duration: AppMotion.snackbarVisible,
-    persist: action != null && MediaQuery.accessibleNavigationOf(messenger.context),
+    persist: stays || (action != null && MediaQuery.accessibleNavigationOf(messenger.context)),
+    dismissDirection: stays ? DismissDirection.horizontal : null,
   );
 }
 

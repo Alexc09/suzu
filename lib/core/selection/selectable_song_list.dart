@@ -83,8 +83,9 @@ class SongRowLocator {
     if (identical(_rows[(listKey, songId)], context)) _rows.remove((listKey, songId));
   }
 
-  /// Whether the row of [songId] in [listKey] is built and at least partly inside its scroll
-  /// view's visible part (above the bars that float over the list's bottom).
+  /// Whether the row of [songId] in [listKey] is built and whole inside the visible part of its scroll
+  /// view, between the bars that float over the list's top (with the Library's tabs) and bottom: a strip
+  /// in its place would lie half under them.
   bool isOnScreen(Object listKey, int songId) {
     final context = _rows[(listKey, songId)];
     if (context == null || !context.mounted) return false;
@@ -95,13 +96,14 @@ class SongRowLocator {
     final scrollable = Scrollable.maybeOf(context);
     final viewBox = scrollable?.context.findRenderObject();
     if (viewBox is! RenderBox || !viewBox.hasSize) return false;
-    final viewTop = viewBox.localToGlobal(Offset.zero).dy;
-    final viewBottom =
-        viewTop + viewBox.size.height - MediaQuery.paddingOf(scrollable!.context).bottom;
-    return rowBottom > viewTop + _edgeSlack && rowTop < viewBottom - _edgeSlack;
+    final bars = MediaQuery.paddingOf(scrollable!.context);
+    final boxTop = viewBox.localToGlobal(Offset.zero).dy;
+    final viewTop = boxTop + bars.top;
+    final viewBottom = boxTop + viewBox.size.height - bars.bottom;
+    return rowTop >= viewTop - _edgeSlack && rowBottom <= viewBottom + _edgeSlack;
   }
 
-  // A row showing only a sliver at the edge counts as off screen (design: 8 px).
+  // A row with only a sliver under a bar still counts as whole: the strip is lower than the row.
   static const double _edgeSlack = 8;
 }
 

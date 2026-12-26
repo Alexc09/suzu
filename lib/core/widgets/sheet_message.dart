@@ -11,6 +11,7 @@ typedef _ShownMessage = ({
   UndoAction? onUndo,
   MessageAction? action,
   UndoTime undoTime,
+  bool stays,
 });
 
 /// A message, with or without Undo or another action, over an open sheet: the page's own messages
@@ -32,15 +33,24 @@ class SheetMessage {
     required String message,
     UndoAction? onUndo,
     MessageAction? action,
+    bool stays = false,
     VoidCallback? onClosed,
   }) {
     final page = _page;
     if (page != null) {
-      if (page.mounted) showAppSnackBarOn(page, message: message, onUndo: onUndo, action: action);
+      if (page.mounted) {
+        showAppSnackBarOn(page, message: message, onUndo: onUndo, action: action, stays: stays);
+      }
       return;
     }
     _sheet = context.getElementForInheritedWidgetOfExactType<SheetMessageScope>() ?? context;
-    final shown = (message: message, onUndo: onUndo, action: action, undoTime: UndoTime());
+    final shown = (
+      message: message,
+      onUndo: onUndo,
+      action: action,
+      undoTime: UndoTime(),
+      stays: stays,
+    );
     _shown = shown;
     if (_entry == null) {
       _entry = OverlayEntry(
@@ -77,7 +87,7 @@ class SheetMessage {
     ScaffoldMessengerState messenger,
     _ShownMessage shown,
   ) {
-    final (:message, :onUndo, :action, :undoTime) = shown;
+    final (:message, :onUndo, :action, :undoTime, :stays) = shown;
     VoidCallback pressed(VoidCallback onPressed) => () {
       _shown = null;
       onPressed();
@@ -94,6 +104,7 @@ class SheetMessage {
             },
       action: action == null ? null : (label: action.label, onPressed: pressed(action.onPressed)),
       undoTime: undoTime,
+      stays: stays,
     );
   }
 
@@ -118,8 +129,12 @@ class _SheetMessagePlace implements MessagePlace {
   }
 
   @override
-  void show({required String message, UndoAction? onUndo, MessageAction? action}) =>
-      _message.show(_context, message: message, onUndo: onUndo, action: action);
+  void show({
+    required String message,
+    UndoAction? onUndo,
+    MessageAction? action,
+    bool stays = false,
+  }) => _message.show(_context, message: message, onUndo: onUndo, action: action, stays: stays);
 }
 
 /// Gives a sheet's content its [SheetMessage], so flows that only get the sheet's context (the

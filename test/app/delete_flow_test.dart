@@ -76,6 +76,7 @@ void main() {
               listKey: listKey,
               songIds: h.songIds,
               child: ListView(
+                physics: const ClampingScrollPhysics(),
                 children: [
                   SizedBox(height: spaceAbove),
                   for (final (i, id) in h.songIds.indexed)
@@ -86,6 +87,7 @@ void main() {
                       duration: const Duration(minutes: 3),
                       cover: CoverArt(seedKey: '$id', title: harnessTitles[i]),
                     ),
+                  SizedBox(height: phoneSize.height),
                 ],
               ),
             ),
@@ -226,6 +228,33 @@ void main() {
 
     expect(h.container.read(inListUndoProvider), isNull);
     expect(find.byType(DeleteUndoSlimCard), findsOneWidget);
+  });
+
+  group('under a bar that floats over the list (the Library tabs)', () {
+    Future<void> deleteScrolledBy(WidgetTester tester, double offset) async {
+      tester.view.padding = FakeViewPadding(top: 120 * tester.view.devicePixelRatio);
+      addTearDown(tester.view.resetPadding);
+      await start(tester);
+      Scrollable.of(tester.element(find.text(harnessTitles[1]))).position.jumpTo(offset);
+      await tester.pump();
+      await delete(tester, [h.songIds[0]], place: place());
+    }
+
+    testWidgets('a row half under it: the Slim card, the strip would be half hidden', (
+      tester,
+    ) async {
+      await deleteScrolledBy(tester, 36);
+
+      expect(h.container.read(inListUndoProvider), isNull);
+      expect(find.byType(DeleteUndoSlimCard), findsOneWidget);
+    });
+
+    testWidgets('a whole row: the strip', (tester) async {
+      await deleteScrolledBy(tester, 0);
+
+      expect(h.container.read(inListUndoProvider), isNotNull);
+      expect(find.byType(DeleteUndoSlimCard), findsNothing);
+    });
   });
 
   testWidgets('several songs: the Card + timer with "3 songs"; it closes when the time is up', (
