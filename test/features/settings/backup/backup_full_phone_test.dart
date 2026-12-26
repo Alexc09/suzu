@@ -92,6 +92,21 @@ void main() {
     expect(result, isA<BackupNotSaved>());
   });
 
+  test('two calls before the settings are read make one backup', () async {
+    store.saved = {
+      BackupSettingsStore.folderUriKey: _uri,
+      BackupSettingsStore.folderLabelKey: 'Backups',
+    };
+    final ids = await seedSongs(db, [scannedSong(1, title: 'First song')]);
+    await seedPlaylist(db, 'Evening', ids);
+    final container = ProviderContainer(overrides: overrides());
+    addTearDown(container.dispose);
+    final backups = container.read(backupViewModelProvider.notifier);
+    final results = await Future.wait([backups.backUpNow(), backups.backUpNow()]);
+    expect(results.whereType<BackupSaved>(), hasLength(1));
+    expect(results.whereType<BackupAlreadyRunning>(), hasLength(1));
+  });
+
   testWidgets('the page tells it too', (tester) async {
     usePhoneWindow(tester);
     store.saved = {

@@ -235,7 +235,11 @@ class BackupViewModel extends Notifier<BackupState> {
   /// Makes a backup now; asks for a folder first when none is picked and [mayAskForFolder].
   Future<BackupNowResult> backUpNow({bool mayAskForFolder = true}) async {
     if (state.isBackingUp) return const BackupAlreadyRunning();
-    if (!state.isLoaded) await refresh();
+    if (!state.isLoaded) {
+      await refresh();
+      // Another call may have waited for the same reading and begun.
+      if (state.isBackingUp) return const BackupAlreadyRunning();
+    }
     if (state.settings.folder == null && (!mayAskForFolder || !await chooseFolder())) {
       return const BackupFolderNotPicked();
     }
