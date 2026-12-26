@@ -24,3 +24,10 @@ Future<T?> _saveOrTellAt<T extends Object>(MessagePlace place, Future<T> Functio
     return null;
   }
 }
+
+/// For a change of the sound that plays on though it could not be saved. A message that shows now, as
+/// one with Undo for the same change, keeps its time first.
+void tellSoundNotSaved(MessagePlace place) {
+  final l10n = place.l10n;
+  if (l10n != null) place.show(message: l10n.soundSaveFailed, waits: true);
+}

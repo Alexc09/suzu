@@ -16,6 +16,7 @@ import dev.musicplayer.music_player.bridge.SoundEffects
 import dev.musicplayer.music_player.playback.KnownSongs
 import dev.musicplayer.music_player.playback.PlaybackChoicesStore
 import dev.musicplayer.music_player.playback.PlaybackService
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test
 import java.nio.ByteBuffer
@@ -44,7 +45,7 @@ class SpeedDragOnDeviceTest {
     fun cleanUp() {
         runCatching { onMain { controller?.run { stop(); clearMediaItems(); release() } } }
         engine.setSoundEffects(before)
-        choices.save(choicesBefore)
+        runBlocking { choices.save(choicesBefore) }
         songs.forEach { context.contentResolver.delete(it, null, null) }
     }
 
@@ -61,7 +62,7 @@ class SpeedDragOnDeviceTest {
         val player = MediaController.Builder(context, token).setApplicationLooper(context.mainLooper).buildAsync().get(20, TimeUnit.SECONDS)
         controller = player
         // Skip silence is on in the last 15 s of each song (EdgeSilence), so it switches on and off here too.
-        choices.save(choicesBefore.copy(isSkipSilenceOn = true))
+        runBlocking { choices.save(choicesBefore.copy(isSkipSilenceOn = true)) }
         onMain { engine.setSoundEffects(SoundEffects(true, 60, ReverbRoom.HALL, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, emptyMap())) }
         onMain { player.setMediaItems(items); player.prepare(); player.play() }
         Thread.sleep(2_000)

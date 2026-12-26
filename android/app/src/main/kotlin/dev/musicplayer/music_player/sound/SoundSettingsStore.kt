@@ -21,6 +21,9 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
     private val outputs: MutableMap<String, KnownOutput>
     private var effects: SoundEffects
 
+    /** The last write failed (a full phone): memory has what the file lacks, and the next write saves it. */
+    private var isFileBehind = false
+
     init {
         val text = if (file.exists()) file.readText() else ""
         outputs = SoundSettingsCodec.decode(text).associateByTo(LinkedHashMap()) { it.id }
@@ -38,7 +41,7 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
 
     @Synchronized
     fun saveEffects(effects: SoundEffects) {
-        if (effects == this.effects) return
+        if (effects == this.effects && !isFileBehind) return
         this.effects = effects
         write()
     }
@@ -65,7 +68,7 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
         )
     }
 
-    /** Saves one output's settings (and brings a forgotten device back). It is no longer new. */
+    /** Saves one output's settings (and brings a forgotten device back). It is no longer new. When it throws, they are kept in memory. */
     @Synchronized
     fun save(output: SoundOutput) {
         val lastConnectedMs = outputs[output.id]?.lastConnectedMs
@@ -108,6 +111,7 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
         val restored = SoundSettingsCodec.decodeStrict(text)
         val outputsBefore = outputs.toMap()
         val effectsBefore = effects
+        val wasFileBehind = isFileBehind
         outputs.clear()
         restored.forEach { outputs[it.id] = it }
         noteConnected(playingOn)
@@ -119,6 +123,7 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
             outputs.clear()
             outputs.putAll(outputsBefore)
             effects = effectsBefore
+            isFileBehind = wasFileBehind
             throw e
         }
         forgottenConnectedMs.clear()
@@ -146,9 +151,11 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
     private fun KnownOutput.toSoundOutput() = SoundOutput(id, name, kind, isNew, sound)
 
     private fun write() {
+        isFileBehind = true
         val temporary = File(file.parentFile, file.name + TEMPORARY_SUFFIX)
         temporary.writeText(SoundSettingsCodec.encode(outputs.values, effects))
         if (!temporary.renameTo(file)) throw IOException("Could not replace ${file.name}")
+        isFileBehind = false
     }
 
     private companion object {

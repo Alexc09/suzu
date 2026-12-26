@@ -134,6 +134,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get saveFailed => '保存できませんでした。何も変更されていません。';
 
   @override
+  String get soundSaveFailed => '保存できませんでした。Suzuを閉じると、この変更は失われることがあります。';
+
+  @override
   String get undo => '元に戻す';
 
   @override

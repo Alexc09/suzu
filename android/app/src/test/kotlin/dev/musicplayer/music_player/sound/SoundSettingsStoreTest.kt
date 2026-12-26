@@ -291,6 +291,27 @@ class SoundSettingsStoreTest {
     }
 
     @Test
+    fun `what a full phone did not save is kept, and the same effects again write it`() {
+        val store = store()
+        val file = folder.root.resolve("sound_settings.json")
+        file.resolve("in the way").mkdirs()
+        val effects = store.effects().copy(isOn = true, reverb = 40)
+        val usb = SoundOutput("usb", "", SoundOutputKind.USB, false, DefaultOutputSounds.flat.copy(bassDb = 4.0))
+        assertThrows(IOException::class.java) { store.save(usb) }
+        assertThrows(IOException::class.java) { store.saveEffects(effects) }
+        assertThrows("tried again", IOException::class.java) { store.saveEffects(effects) }
+        assertEquals(listOf<Any>(usb.sound, effects), listOf(store.soundOf("usb"), store.effects()))
+
+        file.deleteRecursively()
+        store.saveEffects(effects)
+        assertEquals(listOf<Any>(usb.sound, effects), listOf(store().soundOf("usb"), store().effects()))
+        val written = file.lastModified().also { file.setLastModified(1_000) }
+        assertTrue(written > 1_000)
+        store.saveEffects(effects)
+        assertEquals("nothing new, no write", 1_000, file.lastModified())
+    }
+
+    @Test
     fun `numbers of a made-up backup stay inside what the sliders can do`() {
         val wild = OutputSound(
             isEqOn = true, preset = "custom", bassDb = 1e300, trebleDb = -1e300, points = List(20_000) { EqPoint(-100.0, 60.0, -1.0) },

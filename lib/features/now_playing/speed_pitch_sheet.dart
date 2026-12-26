@@ -6,16 +6,28 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/sheet_message.dart';
 import '../../data/config/tuning.dart';
 import '../../data/playback/speed_pitch_controller.dart';
 import '../../data/sound/effects_controller.dart';
 import '../../shared/effects/effects_wording.dart';
+import '../../shared/sound/sound_sheet.dart';
 import '../../shared/speed_pitch/speed_pitch_block.dart';
 
 /// Opens Speed and pitch (spec §4.15). From Now playing's ⋮ menu and speed badge, the
 /// chords' chips, and (through the app) the mini player's badge.
-Future<void> showSpeedPitchSheet(BuildContext context) =>
-    showAppBottomSheet<void>(context: context, builder: (_) => const SpeedPitchSheet());
+Future<void> showSpeedPitchSheet(BuildContext context) async {
+  final page = ScaffoldMessenger.of(context);
+  final message = SheetMessage();
+  await showAppBottomSheet<void>(
+    context: context,
+    builder: (_) => SheetMessageScope(
+      message: message,
+      child: const SoundSheet(child: SpeedPitchSheet()),
+    ),
+  );
+  message.moveToPage(page);
+}
 
 /// Two sliders, Speed (0.5–2×) and Pitch (−6 to +6 semitones), each with a Reset button, and
 /// between them the switch "Pitch follows speed". Changes play at once; the value is saved when a

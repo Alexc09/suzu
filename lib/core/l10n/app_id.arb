@@ -35,6 +35,7 @@
   "undoFailed": "Tidak bisa diurungkan.",
   "undoTryAgain": "Coba lagi",
   "saveFailed": "Tidak bisa menyimpan. Tidak ada yang diubah.",
+  "soundSaveFailed": "Tidak bisa menyimpan. Suzu mungkin melupakan perubahan ini saat ditutup.",
   "undo": "Urungkan",
   "loading": "Memuat",
   "sheetDragHandle": "Tarik ke bawah untuk menutup",

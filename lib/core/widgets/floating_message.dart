@@ -36,7 +36,8 @@ enum FloatingMessageKind {
   final Duration leaving;
 }
 
-/// Shows [content] on a piece of glass above the bars, in place of the message that shows now.
+/// Shows [content] on a piece of glass above the bars, in place of the message that shows now, or after
+/// it with [waits].
 ///
 /// Glass must not fade (it would lose what is behind it), so a message moves and grows instead.
 /// Under "Remove animations" it only comes and goes. An [UndoCountdown] in it goes on from [undoTime]
@@ -49,7 +50,8 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showFloatingMessage(
   bool persist = false,
   DismissDirection? dismissDirection,
   UndoTime? undoTime,
-}) => (messenger..removeCurrentSnackBar()).showSnackBar(
+  bool waits = false,
+}) => (waits ? messenger : (messenger..removeCurrentSnackBar())).showSnackBar(
   SnackBar(
     content: MetaData(
       metaData: kind,

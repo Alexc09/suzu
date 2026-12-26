@@ -22,6 +22,9 @@ class SheetMessage {
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   _ShownMessage? _shown;
 
+  /// Comes once [_shown] has gone.
+  String? _waiting;
+
   /// What the messages lie over: the sheet, for as long as it is open.
   BuildContext? _sheet;
 
@@ -34,13 +37,25 @@ class SheetMessage {
     UndoAction? onUndo,
     MessageAction? action,
     bool stays = false,
+    bool waits = false,
     VoidCallback? onClosed,
   }) {
     final page = _page;
     if (page != null) {
       if (page.mounted) {
-        showAppSnackBarOn(page, message: message, onUndo: onUndo, action: action, stays: stays);
+        showAppSnackBarOn(
+          page,
+          message: message,
+          onUndo: onUndo,
+          action: action,
+          stays: stays,
+          waits: waits,
+        );
       }
+      return;
+    }
+    if (waits && _shown != null) {
+      _waiting = message;
       return;
     }
     _sheet = context.getElementForInheritedWidgetOfExactType<SheetMessageScope>() ?? context;
@@ -67,10 +82,23 @@ class SheetMessage {
       final messenger = _messengerKey.currentState;
       if (messenger == null || _shown != shown) return;
       await _showOn(messenger, shown).closed;
-      if (_shown == shown) _remove();
+      _afterClosed(shown);
       onClosed?.call();
     });
     WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _afterClosed(_ShownMessage closed) {
+    // Its button takes [closed] out of [_shown] by itself; else another message is there by now.
+    if (_shown != null && _shown != closed) return;
+    final next = _waiting;
+    final sheet = _sheet;
+    _waiting = null;
+    if (next != null && sheet != null && sheet.mounted && _entry != null) {
+      show(sheet, message: next);
+    } else if (_shown == closed) {
+      _remove();
+    }
   }
 
   /// Takes the message away without its `onClosed`, as a sheet opening over this one does with the page's message.
@@ -78,9 +106,12 @@ class SheetMessage {
 
   void moveToPage(ScaffoldMessengerState page) {
     final shown = _shown;
+    final waiting = _waiting;
     _remove();
     _page = page;
-    if (shown != null && !shown.undoTime.isOver && page.mounted) _showOn(page, shown);
+    if (!page.mounted) return;
+    if (shown != null && !shown.undoTime.isOver) _showOn(page, shown);
+    if (waiting != null) showAppSnackBarOn(page, message: waiting, waits: true);
   }
 
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _showOn(
@@ -110,6 +141,7 @@ class SheetMessage {
 
   void _remove() {
     _shown = null;
+    _waiting = null;
     _entry?.remove();
     _entry?.dispose();
     _entry = null;
@@ -134,7 +166,15 @@ class _SheetMessagePlace implements MessagePlace {
     UndoAction? onUndo,
     MessageAction? action,
     bool stays = false,
-  }) => _message.show(_context, message: message, onUndo: onUndo, action: action, stays: stays);
+    bool waits = false,
+  }) => _message.show(
+    _context,
+    message: message,
+    onUndo: onUndo,
+    action: action,
+    stays: stays,
+    waits: waits,
+  );
 }
 
 /// Gives a sheet's content its [SheetMessage], so flows that only get the sheet's context (the

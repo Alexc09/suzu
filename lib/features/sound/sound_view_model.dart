@@ -7,6 +7,7 @@ import '../../data/providers.dart';
 import '../../data/settings/settings_providers.dart';
 import '../../data/sound/autoeq_index.dart';
 import '../../data/sound/sound_edits.dart';
+import '../../data/sound/sound_saves.dart';
 import '../../platform/models.dart';
 import '../../platform/providers.dart';
 import '../../platform/sound_service.dart';
@@ -21,6 +22,7 @@ export 'sound_page_state.dart';
 /// is kept and sent after it (a dragged point moves many times a second).
 class SoundViewModel extends Notifier<SoundPageState> {
   late SoundService _service;
+  late SoundSaves _saves;
   StreamSubscription<SoundState>? _events;
   late Future<void> _loading;
   final Set<String> _sendingIds = {};
@@ -29,6 +31,7 @@ class SoundViewModel extends Notifier<SoundPageState> {
   @override
   SoundPageState build() {
     _service = ref.watch(soundServiceProvider);
+    _saves = ref.read(soundSavesProvider.notifier);
     _events = _service.states.listen(_onEngineState);
     ref.onDispose(() => _events?.cancel());
     _loading = _load();
@@ -225,7 +228,10 @@ class SoundViewModel extends Notifier<SoundPageState> {
     final output = state.sound?.outputById(outputId ?? state.selectedOutputId ?? '');
     if (output == null) return null;
     final changed = output.copyWith(sound: change(output.sound), isNew: false);
-    if (changed == output) return null;
+    if (changed == output) {
+      if (_saves.isUnsaved(SoundSave.output)) unawaited(_save(output));
+      return null;
+    }
     _replace(changed);
     unawaited(_save(changed));
     return SoundUndo(output, after: changed.sound);
@@ -241,6 +247,7 @@ class SoundViewModel extends Notifier<SoundPageState> {
     );
   }
 
+  /// A change that can't be saved, as on a full phone, plays all the same and stays on the page.
   Future<void> _save(SoundOutput output) async {
     if (_sendingIds.contains(output.id)) {
       _waiting[output.id] = output;
@@ -249,13 +256,13 @@ class SoundViewModel extends Notifier<SoundPageState> {
     _sendingIds.add(output.id);
     try {
       for (SoundOutput? next = output; next != null; next = _waiting.remove(output.id)) {
-        await _service.save(next);
+        try {
+          await _service.save(next);
+          _saves.worked(SoundSave.output);
+        } on PlatformException catch (error) {
+          _saves.failed(SoundSave.output, error);
+        }
       }
-    } on PlatformException {
-      _waiting.remove(output.id);
-      _sendingIds.remove(output.id);
-      // The engine kept its own settings: show those.
-      await _reload();
     } finally {
       _sendingIds.remove(output.id);
     }

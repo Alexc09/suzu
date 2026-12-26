@@ -35,6 +35,7 @@
   "undoFailed": "No se pudo deshacer.",
   "undoTryAgain": "Reintentar",
   "saveFailed": "No se pudo guardar. No se cambió nada.",
+  "soundSaveFailed": "No se pudo guardar. Es posible que Suzu olvide este cambio al cerrarse.",
   "undo": "Deshacer",
   "loading": "Cargando",
   "sheetDragHandle": "Arrastra para cerrar",

@@ -35,6 +35,7 @@
   "undoFailed": "Impossible d’annuler.",
   "undoTryAgain": "Réessayer",
   "saveFailed": "Impossible d’enregistrer. Rien n’a été modifié.",
+  "soundSaveFailed": "Impossible d’enregistrer. Suzu risque d’oublier cette modification à sa fermeture.",
   "undo": "Annuler",
   "loading": "Chargement",
   "sheetDragHandle": "Glisser vers le bas pour fermer",

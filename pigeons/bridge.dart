@@ -964,7 +964,8 @@ abstract class SoundHostApi {
   SoundState getSoundState();
 
   /// Saves one output's settings and applies them at once if it plays now. Creates the output if
-  /// it was forgotten (Undo). Clears [SoundOutput.isNew]. One call per change.
+  /// it was forgotten (Undo). Clears [SoundOutput.isNew]. One call per change. Fails when it can't be
+  /// written, as on a full phone: it plays all the same, and the next call writes it too.
   @async
   void setOutputSound(SoundOutput output);
 
@@ -1066,6 +1067,11 @@ abstract class EffectsHostApi {
 
   /// Plays with [effects] at once and saves them shortly after; many calls per second are fine.
   void setSoundEffects(SoundEffects effects);
+
+  /// Answers once the effects that play are on the disk. Fails when they could not be written, as on
+  /// a full phone: they play on, and the next [setSoundEffects] or call of this tries again.
+  @async
+  void whenSoundEffectsSaved();
 
   /// Whether the playing song is mono; the last one's answer while nothing plays.
   bool isSongMono();
@@ -1476,7 +1482,8 @@ class PlaybackSettings {
 
 @HostApi()
 abstract class PlaybackSettingsHostApi {
-  /// Applies [settings] to the player at once and keeps them for the playback service.
+  /// Applies [settings] to the player at once and keeps them for the playback service. Fails when they
+  /// can't be written, as on a full phone: the player follows them all the same.
   @async
   void setPlaybackSettings(PlaybackSettings settings);
 }

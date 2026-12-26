@@ -35,6 +35,7 @@
   "undoFailed": "Não foi possível desfazer.",
   "undoTryAgain": "Tentar de novo",
   "saveFailed": "Não foi possível salvar. Nada foi alterado.",
+  "soundSaveFailed": "Não foi possível salvar. O Suzu pode esquecer esta alteração ao ser fechado.",
   "undo": "Desfazer",
   "loading": "Carregando",
   "sheetDragHandle": "Arraste para baixo para fechar",

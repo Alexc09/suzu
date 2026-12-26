@@ -14,6 +14,7 @@ import '../settings/settings_providers.dart';
 import 'effects_state.dart';
 import 'own_sound.dart';
 import 'sound_effect.dart';
+import 'sound_saves.dart';
 
 export 'effects_state.dart';
 export 'own_sound.dart';
@@ -74,8 +75,14 @@ class EffectsController extends Notifier<EffectsState> {
 
   Future<void> _sent = Future.value();
 
+  late SoundSaves _saves;
+  bool _isWaitingForSave = false;
+  bool _isChangedWhileWaiting = false;
+  int _storesRunning = 0;
+
   @override
   EffectsState build() {
+    _saves = ref.read(soundSavesProvider.notifier);
     unawaited(reloadSaved());
     return EffectsState(effects: SoundEffects(room: _tuning.startRoom));
   }
@@ -110,12 +117,12 @@ class EffectsController extends Notifier<EffectsState> {
     _isLoaded = true;
     // The app can have been closed between the two.
     try {
-      await speedPitch.playLoans(isPlaying: effects.isOn);
+      await speedPitch.playLoans(isPlaying: effects.isOn, tells: false);
     } on Exception catch (error) {
-      // It plays, but could not be saved, as on a full phone. What was saved has been read all the same.
-      debugPrint('The speed and pitch could not be saved: $error');
+      // What was saved has been read all the same.
+      debugPrint('The speed and pitch could not be set: $error');
     }
-    if (ref.mounted) _settle();
+    if (ref.mounted) _settle(tells: false);
   }
 
   OwnSounds get _ownSounds => ref.read(ownSoundsProvider);
@@ -176,7 +183,8 @@ class EffectsController extends Notifier<EffectsState> {
   void setAmount(SoundEffect effect, num amount, {int? amountBefore}) {
     final current = state.amountOf(effect);
     final next = _tuning.snapped(effect, amount);
-    if (!_isLoaded || next == current) return;
+    if (!_isLoaded) return;
+    if (next == current) return _saveAgain();
     // Switching one on means wanting to hear it.
     final isSwitchedOn = current == 0;
     final wasOn = state.effects.isOn;
@@ -201,7 +209,8 @@ class EffectsController extends Notifier<EffectsState> {
 
   /// The reverb's own settings start again from the new room's.
   void setRoom(ReverbRoom room) {
-    if (!_isLoaded || room == state.effects.room) return;
+    if (!_isLoaded) return;
+    if (room == state.effects.room) return _saveAgain();
     _change(
       _unpickedIf(state.effects.reverb != 0).copyWith(
         effects: state.effects.copyWith(room: room, settings: _without(SoundEffect.reverb)),
@@ -235,7 +244,7 @@ class EffectsController extends Notifier<EffectsState> {
 
   /// A change to an effect that is on is no longer the picked sound.
   void _changeSettings(SoundEffect effect, Map<EffectSetting, double> settings) {
-    if (mapEquals(settings, state.effects.settings)) return;
+    if (mapEquals(settings, state.effects.settings)) return _saveAgain();
     _change(
       _unpickedIf(
         state.amountOf(effect) != 0,
@@ -247,7 +256,8 @@ class EffectsController extends Notifier<EffectsState> {
 
   /// Off plays the original, on the same settings again.
   void setOn({required bool isOn}) {
-    if (!_isLoaded || isOn == state.effects.isOn) return;
+    if (!_isLoaded) return;
+    if (isOn == state.effects.isOn) return _saveAgain();
     _change(state.copyWith(effects: state.effects.copyWith(isOn: isOn)));
     unawaited(_speedPitch.playLoans(isPlaying: isOn));
   }
@@ -286,24 +296,35 @@ class EffectsController extends Notifier<EffectsState> {
   EffectsSnapshot get snapshot => (state: state, speedPitch: ref.read(speedPitchProvider));
 
   /// Undo. The user's own speed and pitch are then the ones of now: they can have changed since.
-  /// [sounds] are Your sounds from then on, when they change too.
+  /// [sounds] are Your sounds from then on, when they change too; the caller then tells of a failure.
   void putBack(EffectsSnapshot before, {OwnSounds? sounds}) {
     // Its sound can be deleted by now.
     final isSourceGone = _contentOf(before.state.sourceId) == null;
-    _change(isSourceGone ? before.state.withSource() : before.state, ownSounds: sounds);
+    final tells = sounds == null;
+    _change(
+      isSourceGone ? before.state.withSource() : before.state,
+      ownSounds: sounds,
+      tells: tells,
+    );
     final restored = ref.read(speedPitchProvider).withLoansOf(before.speedPitch);
-    unawaited(_speedPitch.change(restored.withLoansPlaying(before.state.effects.isOn)));
+    unawaited(
+      _speedPitch.change(restored.withLoansPlaying(before.state.effects.isOn), tells: tells),
+    );
   }
 
   /// [sound] was saved from what is set: it is the picked one, and the first of Your sounds.
-  void useSaved(OwnSound sound) =>
-      _change(state.withSource(pickedId: sound.id), ownSounds: _ownSounds.withFirst(sound));
+  /// The caller tells when it could not be saved, as in [changeOwnSounds] and [recognise]: see [stored].
+  void useSaved(OwnSound sound) => _change(
+    state.withSource(pickedId: sound.id),
+    ownSounds: _ownSounds.withFirst(sound),
+    tells: false,
+  );
 
   /// A renamed or deleted sound. What is set stays as it is, also when its sound is gone.
   void changeOwnSounds(OwnSounds sounds) {
     final id = state.sourceId;
     final isSourceGone = OwnSound.isOwnId(id ?? '') && sounds.byId(id) == null;
-    _change(isSourceGone ? state.withSource() : state, ownSounds: sounds);
+    _change(isSourceGone ? state.withSource() : state, ownSounds: sounds, tells: false);
     if (isSourceGone) _deletedSourceId = id;
   }
 
@@ -311,7 +332,7 @@ class EffectsController extends Notifier<EffectsState> {
   /// another one was picked since, or everything was switched off.
   void recognise(String id) {
     if (_deletedSourceId != id) return;
-    _change(_withKnownSource(state.withSource(pickedId: id)));
+    _change(_withKnownSource(state.withSource(pickedId: id)), tells: false);
   }
 
   SoundSpeedPitch get _soundSpeedPitch => ref.read(speedPitchProvider).ofSound;
@@ -371,7 +392,7 @@ class EffectsController extends Notifier<EffectsState> {
     final current = _soundSpeedPitch.speed;
     final isNormal = next == SpeedPitchTuning.normalSpeed;
     final isNothingHeard = !_areLoansPlaying || ref.read(speedPitchProvider).isSpeedNormal;
-    if (isNormal ? current == null && isNothingHeard : next == current) return;
+    if (isNormal ? current == null && isNothingHeard : next == current) return _saveAgain();
     _changeSpeedPitch(
       (value) => value.withSoundSpeed(next),
       switchesOn: !isNormal,
@@ -391,7 +412,7 @@ class EffectsController extends Notifier<EffectsState> {
     final isSame = isNormal
         ? sound.pitchHeard == null && isNothingHeard
         : next == sound.pitchSemitones;
-    if (isSame) return;
+    if (isSame) return _saveAgain();
     _changeSpeedPitch(
       (value) => value.withSoundPitch(next),
       switchesOn: !isNormal,
@@ -451,24 +472,53 @@ class EffectsController extends Notifier<EffectsState> {
 
   /// With nothing left of the sound, the bar with Clear is gone: a speed moved to 1× is then the
   /// user's own, not a loan that nothing could give back. And there is no sound left that it came from.
-  void _settle() {
+  void _settle({bool tells = true}) {
     if (!_isLoaded || _isAnySet) return;
     _deletedSourceId = null;
-    if (state.startedFromId != null) _change(state.withSource());
+    if (state.startedFromId != null) _change(state.withSource(), tells: tells);
     final value = ref.read(speedPitchProvider);
-    if (value.settled != value) unawaited(_speedPitch.change(value.settled));
+    if (value.settled != value) unawaited(_speedPitch.change(value.settled, tells: tells));
   }
 
-  void _change(EffectsState next, {OwnSounds? ownSounds}) {
+  /// The same value set again: it plays already, but may still be missing on the disk.
+  void _saveAgain() {
+    if (!_isLoaded) return;
+    _change(state);
+    if (_saves.isUnsaved(SoundSave.speedPitch)) {
+      unawaited(_speedPitch.change(ref.read(speedPitchProvider)));
+    }
+  }
+
+  /// What could not be saved before is written with it.
+  void _change(EffectsState next, {OwnSounds? ownSounds, bool tells = true}) {
     final before = state;
     if (ownSounds != null) ref.read(ownSoundsProvider.notifier)._hold(ownSounds);
     state = next;
     if (next.sourceId != null) _deletedSourceId = null;
-    if (next.effects != before.effects) unawaited(_sent = _send(next.effects));
-    final isStoreStale = ownSounds != null || next.copyWith(effects: before.effects) != before;
+    if (next.effects != before.effects || _saves.isUnsaved(SoundSave.effects)) {
+      unawaited(_sent = _send(next.effects));
+    }
+    final isStoreStale =
+        ownSounds != null ||
+        next.copyWith(effects: before.effects) != before ||
+        // One more try at a time: a drag changes many times a second.
+        (_saves.isUnsaved(SoundSave.effectsMemory) && _storesRunning == 0);
     if (isStoreStale) {
       // Who needs to know asks for [stored].
-      _stored = ref.read(effectsStoreProvider).save(next, ownSounds: ownSounds)..ignore();
+      _stored = _store(next, ownSounds, tells: tells)..ignore();
+    }
+  }
+
+  Future<void> _store(EffectsState next, OwnSounds? ownSounds, {required bool tells}) async {
+    _storesRunning++;
+    try {
+      await ref.read(effectsStoreProvider).save(next, ownSounds: ownSounds);
+      _saves.worked(SoundSave.effectsMemory);
+    } on Exception catch (error) {
+      _saves.failed(SoundSave.effectsMemory, error, tells: tells);
+      rethrow;
+    } finally {
+      _storesRunning--;
     }
   }
 
@@ -477,8 +527,29 @@ class EffectsController extends Notifier<EffectsState> {
     try {
       await ref.read(effectsServiceProvider).save(effects);
     } on PlatformException catch (error) {
-      debugPrint('The sound effects could not be set: $error');
+      _saves.failed(SoundSave.effects, error);
+      return;
     }
+    unawaited(_noteSave());
+  }
+
+  /// Apart from [sent]: the service writes a moment after it plays, and nobody waits for that. One
+  /// question at a time, also during a drag; the last one is asked after the last change.
+  Future<void> _noteSave() async {
+    _isChangedWhileWaiting = true;
+    if (_isWaitingForSave) return;
+    _isWaitingForSave = true;
+    final service = ref.read(effectsServiceProvider);
+    while (_isChangedWhileWaiting) {
+      _isChangedWhileWaiting = false;
+      try {
+        await service.whenSaved();
+        _saves.worked(SoundSave.effects);
+      } on PlatformException catch (error) {
+        _saves.failed(SoundSave.effects, error);
+      }
+    }
+    _isWaitingForSave = false;
   }
 }
 

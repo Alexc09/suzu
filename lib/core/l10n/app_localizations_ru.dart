@@ -152,6 +152,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get saveFailed => 'Не удалось сохранить. Ничего не изменено.';
 
   @override
+  String get soundSaveFailed =>
+      'Не удалось сохранить. Suzu может забыть это изменение после закрытия.';
+
+  @override
   String get undo => 'Отменить';
 
   @override
