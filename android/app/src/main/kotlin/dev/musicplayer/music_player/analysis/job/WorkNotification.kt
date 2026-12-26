@@ -59,9 +59,10 @@ class WorkNotification(private val context: Context, private val notificationId:
     ): Boolean =
         try {
             if (shown == null) {
-                worker.setForeground(info(open, plain))
+                StaleWorkNotifications.promote(notificationId) { worker.setForeground(info(open, plain)) }
                 // WorkManager's service may show the plain one only after the update below: [keepRight] repeats it.
                 jobsChanged.update { it + 1 }
+                StaleWorkNotifications.removeSoon(context)
             }
             update(worker, open, fill)
             shown = Shown(open, plain, fill)
@@ -103,8 +104,11 @@ class WorkNotification(private val context: Context, private val notificationId:
      * - This job's notification came, or another job's came or went: WorkManager then shows the plain one of
      *   [tryPromote], the only one it knows ([update]). It does so a moment later, on its own threads and without a
      *   word, so this shows the newest one again a few times.
+     *
+     * While it runs, [StaleWorkNotifications] leaves this notification alone.
      */
     suspend fun keepRight(worker: CoroutineWorker): Nothing = coroutineScope {
+        StaleWorkNotifications.noteRunning(notificationId)
         try {
             launch {
                 // Also for the value at the start: the notification may have come before this listens.
@@ -120,6 +124,7 @@ class WorkNotification(private val context: Context, private val notificationId:
         } finally {
             // This job ends.
             if (shown != null) jobsChanged.update { it + 1 }
+            StaleWorkNotifications.removeSoon(context)
         }
     }
 
@@ -179,7 +184,8 @@ class WorkNotification(private val context: Context, private val notificationId:
         /** Counts the jobs whose notification came or went, in the whole app. */
         private val jobsChanged = MutableStateFlow(0)
 
-        private val WAITS_FOR_WORK_MANAGER_MS = listOf(500L, 1_500L, 4_000L)
+        /** The waits before each repeat, one after the other. */
+        internal val WAITS_FOR_WORK_MANAGER_MS = listOf(500L, 1_500L, 4_000L)
 
         const val CHANNEL_ID = "song-analysis"
 
@@ -204,5 +210,6 @@ class WorkNotification(private val context: Context, private val notificationId:
         const val CHORDS_ID = 2002
         const val LIBRARY_CHORDS_ID = 2003
         const val SONG_FILE_ID = 2004
+        internal val ALL_IDS = listOf(LIBRARY_ID, CHORDS_ID, LIBRARY_CHORDS_ID, SONG_FILE_ID)
     }
 }

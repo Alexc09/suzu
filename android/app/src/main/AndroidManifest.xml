@@ -140,6 +140,16 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="mediaProcessing|dataSync"
             tools:node="merge" />
+        <!-- Takes away old notifications that WorkManager's service shows again after Android ended the app. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="dev.musicplayer.music_player.analysis.job.StaleWorkNotifications$AtProcessStart"
+                android:value="androidx.startup" />
+        </provider>
         <!-- Hands text files to the app picked in the share sheet (TextFileSharer). -->
         <provider
             android:name="androidx.core.content.FileProvider"
