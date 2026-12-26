@@ -9,6 +9,7 @@ import 'package:music_player/features/search/search_actions.dart';
 import 'package:music_player/features/search/search_engine.dart';
 import 'package:music_player/features/search/search_lyrics_source.dart';
 import 'package:music_player/features/search/search_page.dart';
+import 'package:music_player/features/search/search_widgets.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/song_file/song_file_menu.dart';
 import 'package:music_player/core/song_file/song_file_seam.dart';
@@ -110,6 +111,35 @@ void main() {
       await closeDatabase(tester, db);
     });
   }
+
+  testWidgets('the screen reader hears songs as buttons and headings alone', (tester) async {
+    final semantics = tester.ensureSemantics();
+    usePhoneWindow(tester);
+    final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    addTearDown(() => closeDatabase(tester, db));
+    await tester.runAsync(() => seedLabels(db, songIds));
+    await tester.pumpWidget(
+      pageApp(db, const SearchPage(), overrides: [searchOnTestThread, searchFactsOnTestThread]),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await settle(tester);
+    for (final heading in ['Recent searches', 'Browse by', 'Styles']) {
+      final part = tester.getSemantics(find.text(heading).last);
+      expect(part, isSemantics(label: heading, isHeader: true));
+    }
+    await tester.enterText(find.byType(TextField), 'lantern');
+    await settle(tester);
+    final rows = find.byWidgetPredicate((w) => w is SearchResultRow && w.onTap != null);
+    expect(rows, findsWidgets);
+    for (final row in rows.evaluate()) {
+      final title = find.descendant(
+        of: find.byElementPredicate((element) => element == row),
+        matching: find.byType(RichText),
+      );
+      expect(tester.getSemantics(title.first), isSemantics(isButton: true, hasTapAction: true));
+    }
+    semantics.dispose();
+  });
 
   testWidgets('a library without songs says so, not "check the spelling"', (tester) async {
     usePhoneWindow(tester);

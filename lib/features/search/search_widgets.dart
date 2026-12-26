@@ -101,26 +101,29 @@ class SearchResultRow extends StatelessWidget {
     final more = onMore;
     // The ⋮ lies inside the pressed area, so the highlight covers the whole width, as in
     // [SongRow].
-    return InkWell(
-      onTap: onTap,
-      overlayColor: WidgetStatePropertyAll(rowHighlightOf(context)),
-      child: more == null
-          ? _buildRow(context)
-          : Builder(
-              builder: (rowContext) => Row(
-                children: [
-                  Expanded(child: _buildRow(context)),
-                  // 4 between the row and ⋮ (design `.row-wrap > .row` padding-right).
-                  const SizedBox(width: AppSpacing.xs),
-                  IconButton(
-                    onPressed: () => more(rowContext),
-                    tooltip: AppLocalizations.of(context).songMoreFor(title),
-                    icon: Icon(AppIcons.moreVert, color: context.colors.onSurfaceVariant),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                ],
+    return Semantics(
+      button: onTap == null ? null : true,
+      child: InkWell(
+        onTap: onTap,
+        overlayColor: WidgetStatePropertyAll(rowHighlightOf(context)),
+        child: more == null
+            ? _buildRow(context)
+            : Builder(
+                builder: (rowContext) => Row(
+                  children: [
+                    Expanded(child: _buildRow(context)),
+                    // 4 between the row and ⋮ (design `.row-wrap > .row` padding-right).
+                    const SizedBox(width: AppSpacing.xs),
+                    IconButton(
+                      onPressed: () => more(rowContext),
+                      tooltip: AppLocalizations.of(context).songMoreFor(title),
+                      icon: Icon(AppIcons.moreVert, color: context.colors.onSurfaceVariant),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 
@@ -276,6 +279,7 @@ class SearchSectionHeader extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Semantics(
+                      container: true,
                       header: true,
                       child: WholeWords(
                         child: Text(

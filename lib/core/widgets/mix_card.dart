@@ -103,6 +103,7 @@ class MixCard extends StatelessWidget {
         color: colors.surfaceContainer,
         borderRadius: AppRadii.cardRadius,
         child: Pressable(
+          isButton: true,
           onTap: onTap,
           borderRadius: AppRadii.cardRadius,
           child: Padding(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/keeps_its_room.dart';
 import 'big_chord_moment.dart';
 import 'chord_colors.dart';
 import 'chord_moment.dart';
@@ -39,8 +40,8 @@ class NextChordTile extends StatelessWidget {
     return Stack(
       alignment: Alignment.center,
       children: [
-        Visibility.maintain(
-          visible: false,
+        KeepsItsRoom(
+          isVisible: false,
           child: NextChordTile(first, hasShape: hasShape, fillsHeight: false),
         ),
         tile,

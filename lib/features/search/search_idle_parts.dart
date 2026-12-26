@@ -81,30 +81,33 @@ class RecentSearchesSection extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: InkWell(
-                        onTap: () => onPick(query),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: _recentRowMinHeight),
-                          child: Padding(
-                            padding: const EdgeInsetsDirectional.only(
-                              start: AppSpacing.textSide,
-                              end: AppSpacing.md,
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(AppIcons.history, size: _recentIconSize, color: muted),
-                                const SizedBox(width: AppSpacing.lg),
-                                Expanded(
-                                  child: Text(
-                                    query,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.appText.rowTitle.copyWith(
-                                      fontWeight: FontWeight.w400,
+                      child: Semantics(
+                        button: true,
+                        child: InkWell(
+                          onTap: () => onPick(query),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: _recentRowMinHeight),
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                start: AppSpacing.textSide,
+                                end: AppSpacing.md,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(AppIcons.history, size: _recentIconSize, color: muted),
+                                  const SizedBox(width: AppSpacing.lg),
+                                  Expanded(
+                                    child: Text(
+                                      query,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.appText.rowTitle.copyWith(
+                                        fontWeight: FontWeight.w400,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -146,14 +149,20 @@ class BrowseBySection extends StatelessWidget {
     final colors = context.colors;
     Widget note(IconData icon, String text, double top) => Padding(
       padding: EdgeInsets.fromLTRB(AppSpacing.textSide, top, AppSpacing.textSide, 0),
-      child: Row(
-        children: [
-          Icon(icon, size: _noteIconSize, color: colors.onSurfaceVariant),
-          const SizedBox(width: _noteIconGap),
-          Expanded(
-            child: Text(text, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),
-          ),
-        ],
+      child: Semantics(
+        container: true,
+        child: Row(
+          children: [
+            Icon(icon, size: _noteIconSize, color: colors.onSurfaceVariant),
+            const SizedBox(width: _noteIconGap),
+            Expanded(
+              child: Text(
+                text,
+                style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+              ),
+            ),
+          ],
+        ),
       ),
     );
     return Padding(
@@ -196,12 +205,16 @@ class _ChipGroupLabel extends StatelessWidget {
       AppSpacing.textSide,
       AppSpacing.sm - SearchCountChip.touchOverhang,
     ),
-    child: Text(
-      text,
-      style: context.appText.note.copyWith(
-        color: context.colors.onSurfaceVariant,
-        fontWeight: FontWeight.w600,
-        height: 1,
+    child: Semantics(
+      container: true,
+      header: true,
+      child: Text(
+        text,
+        style: context.appText.note.copyWith(
+          color: context.colors.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+          height: 1,
+        ),
       ),
     ),
   );

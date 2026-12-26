@@ -151,6 +151,7 @@ class SmartPlaylistCard extends ConsumerWidget {
           color: colors.surfaceContainer,
           borderRadius: AppRadii.cardRadius,
           child: Pressable(
+            isButton: true,
             onTap: () => openSmartPlaylistPage(context, playlist.playlist.id),
             borderRadius: AppRadii.cardRadius,
             child: Opacity(

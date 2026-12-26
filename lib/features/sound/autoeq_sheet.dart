@@ -225,78 +225,83 @@ class _ModelRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final format = SoundFormat(l10n);
     final colors = context.colors;
-    return InkWell(
-      onTap: () => Navigator.of(context).pop(model),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide, vertical: 8),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: colors.secondaryContainer,
-                  borderRadius: BorderRadius.circular(AppRadii.cover),
-                ),
-                child: Icon(
-                  model.fit == AutoEqFit.overEar ? AppIcons.headphones : AppIcons.earbuds,
-                  color: colors.onSecondaryContainer,
-                ),
-              ),
-              const SizedBox(width: _rowGap),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      model.name,
-                      style: context.appText.rowTitle.copyWith(
-                        color: isApplied ? colors.primary : colors.onSurface,
-                        fontWeight: isApplied ? AppFontWeights.semiBoldPlus : null,
-                      ),
-                    ),
-                    const SizedBox(height: 1),
-                    WholeWords(
-                      child: Text(
-                        l10n.autoEqRowSubtitle(
-                          format.fitName(model.fit),
-                          model.source,
-                          model.filters.length,
-                        ),
-                        style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: _rowGap),
-              if (isApplied)
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () => Navigator.of(context).pop(model),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide, vertical: 8),
+            child: Row(
+              children: [
                 Container(
-                  height: _badgeHeight,
-                  padding: const EdgeInsetsDirectional.only(start: 6, end: 10),
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     color: colors.secondaryContainer,
-                    borderRadius: AppRadii.chipRadius,
+                    borderRadius: BorderRadius.circular(AppRadii.cover),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Icon(
+                    model.fit == AutoEqFit.overEar ? AppIcons.headphones : AppIcons.earbuds,
+                    color: colors.onSecondaryContainer,
+                  ),
+                ),
+                const SizedBox(width: _rowGap),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(AppIcons.check, size: 16, color: colors.onSecondaryContainer),
-                      const SizedBox(width: 4),
                       Text(
-                        l10n.autoEqApplied,
-                        style: SoundText.chip12(
-                          context,
-                        ).copyWith(color: colors.onSecondaryContainer),
+                        model.name,
+                        style: context.appText.rowTitle.copyWith(
+                          color: isApplied ? colors.primary : colors.onSurface,
+                          fontWeight: isApplied ? AppFontWeights.semiBoldPlus : null,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      WholeWords(
+                        child: Text(
+                          l10n.autoEqRowSubtitle(
+                            format.fitName(model.fit),
+                            model.source,
+                            model.filters.length,
+                          ),
+                          style: context.appText.rowSubtitle.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                )
-              else
-                Icon(AppIcons.add, color: colors.onSurfaceVariant),
-            ],
+                ),
+                const SizedBox(width: _rowGap),
+                if (isApplied)
+                  Container(
+                    height: _badgeHeight,
+                    padding: const EdgeInsetsDirectional.only(start: 6, end: 10),
+                    decoration: BoxDecoration(
+                      color: colors.secondaryContainer,
+                      borderRadius: AppRadii.chipRadius,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(AppIcons.check, size: 16, color: colors.onSecondaryContainer),
+                        const SizedBox(width: 4),
+                        Text(
+                          l10n.autoEqApplied,
+                          style: SoundText.chip12(
+                            context,
+                          ).copyWith(color: colors.onSecondaryContainer),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  Icon(AppIcons.add, color: colors.onSurfaceVariant),
+              ],
+            ),
           ),
         ),
       ),

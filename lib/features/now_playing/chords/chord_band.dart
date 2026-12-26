@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/keeps_its_room.dart';
 import '../../../data/chords/chord_shapes.dart';
 import 'chord_colors.dart';
 import 'chord_moment.dart';
@@ -261,8 +262,8 @@ class _BandNext extends StatelessWidget {
     return Stack(
       alignment: Alignment.center,
       children: [
-        Visibility.maintain(
-          visible: false,
+        KeepsItsRoom(
+          isVisible: false,
           child: _BandNext(moment: first, room: room),
         ),
         Positioned.fill(child: tile),

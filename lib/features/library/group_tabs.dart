@@ -238,6 +238,7 @@ class GroupRow extends StatelessWidget {
     final colors = context.colors;
     final text = context.appText;
     return Pressable(
+      isButton: true,
       onTap: onTap,
       pressedScale: 1,
       child: ConstrainedBox(

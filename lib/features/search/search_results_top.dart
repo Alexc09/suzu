@@ -138,26 +138,29 @@ class SearchBlocksSentence extends StatelessWidget {
           if (openPage != null)
             Padding(
               padding: const EdgeInsetsDirectional.only(start: AppSpacing.md),
-              child: InkWell(
-                onTap: openPage,
-                borderRadius: AppRadii.pillRadius,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: _pageButtonMinHeight),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l10n.searchOpenLabelPage(l10n.searchBlockName(blocks.single.key)),
-                          style: context.appText.note.copyWith(
-                            color: colors.primary,
-                            fontWeight: FontWeight.w600,
+              child: Semantics(
+                button: true,
+                child: InkWell(
+                  onTap: openPage,
+                  borderRadius: AppRadii.pillRadius,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: _pageButtonMinHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l10n.searchOpenLabelPage(l10n.searchBlockName(blocks.single.key)),
+                            style: context.appText.note.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: _pageButtonGap),
-                        Icon(AppIcons.chevronRight, size: _smallIconSize, color: colors.primary),
-                      ],
+                          const SizedBox(width: _pageButtonGap),
+                          Icon(AppIcons.chevronRight, size: _smallIconSize, color: colors.primary),
+                        ],
+                      ),
                     ),
                   ),
                 ),

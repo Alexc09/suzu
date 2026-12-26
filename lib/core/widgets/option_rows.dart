@@ -4,6 +4,7 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
+import 'keeps_its_room.dart';
 import 'whole_words.dart';
 
 /// A list of [OptionRow]s (design tonal-cards.css "Icon tiles"): no card and no lines, 8 from the
@@ -211,8 +212,8 @@ class OptionRow extends StatelessWidget {
                   child: Stack(
                     children: [
                       for (final text in subtitleRoomFor)
-                        Visibility.maintain(
-                          visible: false,
+                        KeepsItsRoom(
+                          isVisible: false,
                           child: Text(text, style: context.appText.rowSubtitle),
                         ),
                       Text.rich(

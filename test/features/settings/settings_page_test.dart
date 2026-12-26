@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/features/settings/about_page.dart';
@@ -134,6 +135,19 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the screen reader hears only the chosen kind of chord detail', (tester) async {
+    final semantics = tester.ensureSemantics();
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(const SettingsPage(startsAtChords: true)));
+    await tester.pumpAndSettle();
+    final l10n = AppLocalizations.of(tester.element(find.text('Chord detail')));
+    final row = tester.getSemantics(find.text('Chord detail')).label;
+    expect(row, contains(l10n.chordsModelFastText));
+    expect(row, isNot(contains(l10n.chordsModelDetailedText)));
+    expect(l10n.chordsModelFastText.allMatches(row), hasLength(1));
+    semantics.dispose();
+  });
 
   testWidgets('the licence list uses the app\'s British spelling', (tester) async {
     usePhoneWindow(tester);

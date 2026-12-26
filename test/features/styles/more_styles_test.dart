@@ -272,6 +272,23 @@ void main() {
       await settle(tester);
     }
 
+    testWidgets('the screen reader hears styles, Sort and Show fewer as buttons', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await show(tester);
+      await tester.scrollUntilVisible(
+        find.text('Show all 8 styles'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Show all 8 styles'));
+      await settle(tester);
+      final button = isSemantics(isButton: true, hasTapAction: true);
+      expect(tester.getSemantics(find.text('Show fewer').first), button);
+      expect(tester.getSemantics(find.text('Most songs')), button);
+      expect(tester.getSemantics(find.text('Trap')), button);
+      semantics.dispose();
+    });
+
     testWidgets('a style emptied with "Not K-pop" stays, and its songs can be put back', (
       tester,
     ) async {

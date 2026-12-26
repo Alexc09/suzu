@@ -229,27 +229,31 @@ class _SeeAllNewsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return InkWell(
-      onTap: () =>
-          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WhatsNewPage())),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _minHeight),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  AppLocalizations.of(context).aboutWhatsNewSeeAll,
-                  style: context.appText.rowTitle.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w600,
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const WhatsNewPage())),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _minHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    AppLocalizations.of(context).aboutWhatsNewSeeAll,
+                    style: context.appText.rowTitle.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.lg),
-              Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
-            ],
+                const SizedBox(width: AppSpacing.lg),
+                Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
+              ],
+            ),
           ),
         ),
       ),

@@ -43,36 +43,39 @@ class QueueShowMore extends StatelessWidget {
         color: colors.surfaceContainer,
         borderRadius: AppRadii.cardRadius,
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: _minHeight),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Row(
-                children: [
-                  Icon(AppIcons.expandMore, color: colors.onSurfaceVariant),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Text(
-                      l10n.queueMoreSongs(hiddenCount),
-                      // `.q-more`: 600 14.
-                      style: textTheme.labelLarge?.copyWith(
-                        letterSpacing: 0,
-                        color: colors.onSurface,
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            onTap: onPressed,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _minHeight),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Row(
+                  children: [
+                    Icon(AppIcons.expandMore, color: colors.onSurfaceVariant),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        l10n.queueMoreSongs(hiddenCount),
+                        // `.q-more`: 600 14.
+                        style: textTheme.labelLarge?.copyWith(
+                          letterSpacing: 0,
+                          color: colors.onSurface,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Text(
-                    l10n.queueShowMore(nextCount),
-                    // `.q-more small`: 650 13, primary.
-                    style: context.appText.rowSubtitle.copyWith(
-                      fontWeight: AppFontWeights.semiBoldPlus,
-                      color: colors.primary,
+                    const SizedBox(width: AppSpacing.md),
+                    Text(
+                      l10n.queueShowMore(nextCount),
+                      // `.q-more small`: 650 13, primary.
+                      style: context.appText.rowSubtitle.copyWith(
+                        fontWeight: AppFontWeights.semiBoldPlus,
+                        color: colors.primary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

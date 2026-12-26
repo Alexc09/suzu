@@ -205,15 +205,11 @@ class _Heading extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(
-            label: l10n.stylesSortButtonLabel(sort.label(l10n)),
-            excludeSemantics: true,
-            button: true,
-            child: _BarButton(
-              icon: AppIcons.swapVert,
-              label: isBar && isNarrow ? null : sort.label(l10n),
-              onPressed: () => showStylesSortSheet(context),
-            ),
+          _BarButton(
+            icon: AppIcons.swapVert,
+            label: isBar && isNarrow ? null : sort.label(l10n),
+            spokenLabel: l10n.stylesSortButtonLabel(sort.label(l10n)),
+            onPressed: () => showStylesSortSheet(context),
           ),
           if (isBar) ...[
             const SizedBox(width: _MoreSizes.buttonGap),
@@ -246,12 +242,16 @@ class _BarButton extends StatelessWidget {
   const _BarButton({
     required this.onPressed,
     this.label,
+    this.spokenLabel,
     this.icon,
     this.trailingIcon,
     this.isTonal = false,
   });
 
   final String? label;
+
+  /// What the screen reader says; null: [label].
+  final String? spokenLabel;
   final IconData? icon;
   final IconData? trailingIcon;
   final bool isTonal;
@@ -263,34 +263,40 @@ class _BarButton extends StatelessWidget {
     final color = isTonal ? colors.onSecondaryContainer : colors.primary;
     final text = label;
     return MinTouchTarget(
-      child: InkWell(
-        onTap: onPressed,
-        customBorder: const StadiumBorder(),
-        child: Container(
-          height: _MoreSizes.buttonHeight,
-          padding: const EdgeInsets.symmetric(horizontal: _MoreSizes.buttonSidePadding),
-          decoration: ShapeDecoration(
-            color: isTonal ? colors.secondaryContainer : Colors.transparent,
-            shape: const StadiumBorder(),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) Icon(icon, size: _MoreSizes.buttonIcon, color: color),
-              if (icon != null && text != null) const SizedBox(width: _MoreSizes.buttonGap),
-              if (text != null)
-                Text(
-                  text,
-                  style: context.appText.tagChip.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: color,
+      child: Semantics(
+        button: true,
+        label: spokenLabel,
+        onTap: spokenLabel == null ? null : onPressed,
+        excludeSemantics: spokenLabel != null,
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const StadiumBorder(),
+          child: Container(
+            height: _MoreSizes.buttonHeight,
+            padding: const EdgeInsets.symmetric(horizontal: _MoreSizes.buttonSidePadding),
+            decoration: ShapeDecoration(
+              color: isTonal ? colors.secondaryContainer : Colors.transparent,
+              shape: const StadiumBorder(),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) Icon(icon, size: _MoreSizes.buttonIcon, color: color),
+                if (icon != null && text != null) const SizedBox(width: _MoreSizes.buttonGap),
+                if (text != null)
+                  Text(
+                    text,
+                    style: context.appText.tagChip.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: color,
+                    ),
                   ),
-                ),
-              if (trailingIcon != null) ...[
-                const SizedBox(width: _MoreSizes.buttonGap),
-                Icon(trailingIcon, size: _MoreSizes.buttonIcon, color: color),
+                if (trailingIcon != null) ...[
+                  const SizedBox(width: _MoreSizes.buttonGap),
+                  Icon(trailingIcon, size: _MoreSizes.buttonIcon, color: color),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -315,44 +321,47 @@ class _StyleRow extends StatelessWidget {
     // Its own Material: the page's ColoredBox would hide the ink (spec §2 pressed state).
     return Material(
       type: MaterialType.transparency,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _MoreSizes.rowMinHeight),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.textSide,
-              vertical: _MoreSizes.rowVertical,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      WholeWords(
-                        child: Text(
-                          labelName(l10n, label.key),
-                          style: text.rowTitle.copyWith(color: colors.onSurface),
-                        ),
-                      ),
-                      if (group != null)
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _MoreSizes.rowMinHeight),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.textSide,
+                vertical: _MoreSizes.rowVertical,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                         WholeWords(
                           child: Text(
-                            genreName(l10n, group),
-                            style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                            labelName(l10n, label.key),
+                            style: text.rowTitle.copyWith(color: colors.onSurface),
                           ),
                         ),
-                    ],
+                        if (group != null)
+                          WholeWords(
+                            child: Text(
+                              genreName(l10n, group),
+                              style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: _MoreSizes.rowGap),
-                Text(
-                  labelSongCountText(l10n, label.songCount, isAnalysing: isAnalysing),
-                  style: text.rowTrailing.copyWith(color: colors.onSurfaceVariant),
-                ),
-              ],
+                  const SizedBox(width: _MoreSizes.rowGap),
+                  Text(
+                    labelSongCountText(l10n, label.songCount, isAnalysing: isAnalysing),
+                    style: text.rowTrailing.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -33,48 +33,53 @@ class AutoEqRow extends StatelessWidget {
     final row = Material(
       color: colors.surfaceContainer,
       borderRadius: SoundSizes.largeRadius,
-      child: InkWell(
-        borderRadius: SoundSizes.largeRadius,
-        onTap: isAvailable ? onTap : null,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: SoundSizes.mainCardMinHeight),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-            child: Row(
-              children: [
-                Container(
-                  width: SoundSizes.iconTile,
-                  height: SoundSizes.iconTile,
-                  decoration: BoxDecoration(
-                    color: colors.secondaryContainer,
-                    borderRadius: BorderRadius.circular(SoundSizes.iconTileRadius),
+      child: Semantics(
+        button: isAvailable ? true : null,
+        child: InkWell(
+          borderRadius: SoundSizes.largeRadius,
+          onTap: isAvailable ? onTap : null,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: SoundSizes.mainCardMinHeight),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: SoundSizes.iconTile,
+                    height: SoundSizes.iconTile,
+                    decoration: BoxDecoration(
+                      color: colors.secondaryContainer,
+                      borderRadius: BorderRadius.circular(SoundSizes.iconTileRadius),
+                    ),
+                    child: Icon(AppIcons.headphones, color: colors.onSecondaryContainer),
                   ),
-                  child: Icon(AppIcons.headphones, color: colors.onSecondaryContainer),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name == null || !isAvailable
-                            ? l10n.soundFindHeadphones
-                            : l10n.soundHeadphoneCorrection,
-                        style: context.appText.rowTitle.copyWith(
-                          color: colors.onSurface,
-                          fontWeight: FontWeight.w600,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name == null || !isAvailable
+                              ? l10n.soundFindHeadphones
+                              : l10n.soundHeadphoneCorrection,
+                          style: context.appText.rowTitle.copyWith(
+                            color: colors.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        reason ?? name ?? l10n.soundFindHeadphonesSubtitle,
-                        style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          reason ?? name ?? l10n.soundFindHeadphonesSubtitle,
+                          style: context.appText.rowSubtitle.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                if (isAvailable) Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
-              ],
+                  if (isAvailable) Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
+                ],
+              ),
             ),
           ),
         ),

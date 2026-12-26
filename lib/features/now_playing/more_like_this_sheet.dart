@@ -90,6 +90,7 @@ class _MoreLikeThisSheetState extends ConsumerState<MoreLikeThisSheet> with OneA
           children: [
             for (final row in value)
               Pressable(
+                isButton: true,
                 pressedScale: 1,
                 // The title is in here, so the row itself reads only the closeness.
                 semanticLabel: l10n.nowPlayingPlaySong(row.song.title),

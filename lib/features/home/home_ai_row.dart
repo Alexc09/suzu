@@ -122,7 +122,7 @@ class HomeAiRow extends StatelessWidget {
               Expanded(
                 child: onOpen == null
                     ? headingArea
-                    : Pressable(onTap: onOpen, pressedScale: 1, child: headingArea),
+                    : Pressable(isButton: true, onTap: onOpen, pressedScale: 1, child: headingArea),
               ),
               const SizedBox(width: _headerGap),
               IconButton(
