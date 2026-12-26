@@ -3388,7 +3388,7 @@ class AppLocalizationsFr extends AppLocalizations {
       other: '$count morceaux',
       one: '$count morceau',
     );
-    return '« $name » exportée ($_temp0) dans $folder';
+    return '« $name » exportée ($_temp0) dans « $folder »';
   }
 
   @override
@@ -3405,7 +3405,7 @@ class AppLocalizationsFr extends AppLocalizations {
       other: '$songCount morceaux',
       one: '$songCount morceau',
     );
-    return '$_temp0 ($_temp1) dans $folder';
+    return '$_temp0 ($_temp1) dans « $folder »';
   }
 
   @override
@@ -3550,7 +3550,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String exportZipSaved(String file, String folder) {
-    return '« $file » enregistré dans $folder';
+    return '« $file » enregistré dans « $folder »';
   }
 
   @override
@@ -8083,7 +8083,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String backupStatusLastBody(String when, String folder) {
-    return 'Dernière sauvegarde : $when. Les fichiers sont dans $folder, visibles par tout gestionnaire de fichiers.';
+    return 'Dernière sauvegarde : $when. Les fichiers sont dans « $folder », visibles par tout gestionnaire de fichiers.';
   }
 
   @override
@@ -8106,7 +8106,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String backupStatusFailedBody(String folder) {
-    return 'Échec de la sauvegarde. L’appli ne peut pas écrire dans $folder. Le dossier a peut-être été supprimé ou la carte SD retirée. Vos playlists et paramètres sur ce téléphone sont intacts.';
+    return 'Échec de la sauvegarde. L’appli ne peut pas écrire dans « $folder ». Le dossier a peut-être été supprimé ou la carte SD retirée. Vos playlists et paramètres sur ce téléphone sont intacts.';
   }
 
   @override
@@ -8355,7 +8355,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String backupFailedSnack(String folder) {
-    return 'Échec de la sauvegarde. L’appli ne peut pas écrire dans $folder.';
+    return 'Échec de la sauvegarde. L’appli ne peut pas écrire dans « $folder ».';
   }
 
   @override
@@ -8365,12 +8365,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String backupFolderChangedSnack(String folder) {
-    return 'Les nouvelles sauvegardes vont dans $folder. Les anciennes restent en place.';
+    return 'Les nouvelles sauvegardes vont dans « $folder ». Les anciennes restent en place.';
   }
 
   @override
   String backupFolderPickedSnack(String folder) {
-    return 'Les sauvegardes vont dans $folder';
+    return 'Les sauvegardes vont dans « $folder »';
   }
 
   @override
@@ -8619,7 +8619,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String tagEditorBackupNoteBody(String folder) {
-    return 'Avant tout changement, les anciens tags sont copiés dans $folder. Vous pouvez aussi annuler juste après.';
+    return 'Avant tout changement, les anciens tags sont copiés dans « $folder ». Vous pouvez aussi annuler juste après.';
   }
 
   @override
@@ -11478,7 +11478,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String songFileNameTaken(String file, String folder) {
-    return 'Un fichier « $file » existe déjà dans $folder.';
+    return 'Un fichier « $file » existe déjà dans « $folder ».';
   }
 
   @override
@@ -11635,7 +11635,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String songFileSavedOutsideMessage(String file, String folder) {
-    return '« $file » enregistré dans $folder';
+    return '« $file » enregistré dans « $folder »';
   }
 
   @override
@@ -11718,7 +11718,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String songFileFolderGone(String folder) {
-    return 'Suzu ne peut plus utiliser ce dossier, rien n’a été enregistré. Touchez Réessayer, puis enregistrez dans $folder ou choisissez un autre dossier.';
+    return 'Suzu ne peut plus utiliser ce dossier, rien n’a été enregistré. Touchez Réessayer, puis enregistrez dans « $folder » ou choisissez un autre dossier.';
   }
 
   @override

@@ -465,7 +465,7 @@ void main() {
       expect(phone.folder.filesByFolder[_folderUri]!.keys, ['backup-2026-12-06-0930.zip']);
       // The page still says the last backup is the one file, made at 9:30, and nothing failed.
       await tester.scrollUntilVisible(find.text('Your playlists and settings are backed up'), -200);
-      expect(find.textContaining('Last backup: Today, 9:30 AM'), findsOneWidget);
+      expect(find.textContaining('Last backup: today, 9:30 AM'), findsOneWidget);
     });
 
     testWidgets('Backup page: without a folder the card and the row ask for one', (tester) async {

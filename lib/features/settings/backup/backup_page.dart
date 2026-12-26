@@ -365,7 +365,7 @@ class _StatusCard extends StatelessWidget {
       icon: settings.isAutomatic ? AppIcons.verifiedUser : AppIcons.gppMaybe,
       isIconFilled: true,
       title: settings.isAutomatic ? l10n.backupStatusSafeTitle : l10n.backupStatusOffTitle,
-      body: l10n.backupStatusLastBody(backupWhen(context, madeAt, now), folder),
+      body: l10n.backupStatusLastBody(backupWhen(context, madeAt, now, isInSentence: true), folder),
       // Automatic backup off is the amber caution card (design `stg-safe off`).
       background: settings.isAutomatic
           ? colors.secondaryContainer
@@ -395,8 +395,8 @@ class BackupFileRow extends ConsumerWidget {
     return OptionRow(
       icon: AppIcons.task,
       title: isBeforeRestoreBackup(file.name)
-          ? l10n.backupBeforeRestoreTitle(backupWhen(context, madeAt, now))
-          : backupWhen(context, madeAt, now),
+          ? l10n.backupBeforeRestoreTitle(backupWhen(context, madeAt, now, isInSentence: true))
+          : backupWhen(context, madeAt, now, isInSentence: true),
       subtitle: l10n.backupFileDetails(file.name, backupSize(l10n, file.sizeBytes)),
       trailing: Icon(AppIcons.chevronRight, color: context.colors.onSurfaceVariant),
       onTap: () =>

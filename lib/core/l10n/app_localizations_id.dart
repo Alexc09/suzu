@@ -3124,7 +3124,7 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String exportSaved(String name, int count, String folder) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count lagu');
-    return '“$name” diekspor ($_temp0) ke $folder';
+    return '“$name” diekspor ($_temp0) ke “$folder”';
   }
 
   @override
@@ -3135,7 +3135,7 @@ class AppLocalizationsId extends AppLocalizations {
       other: '$playlistCount playlist',
     );
     String _temp1 = intl.Intl.pluralLogic(songCount, locale: localeName, other: '$songCount lagu');
-    return '$_temp0 diekspor ($_temp1) ke $folder';
+    return '$_temp0 diekspor ($_temp1) ke “$folder”';
   }
 
   @override
@@ -3249,7 +3249,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String exportZipSaved(String file, String folder) {
-    return '“$file” disimpan ke $folder';
+    return '“$file” disimpan ke “$folder”';
   }
 
   @override
@@ -7564,7 +7564,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String backupStatusLastBody(String when, String folder) {
-    return 'Cadangan terakhir: $when. File ada di $folder, bisa dilihat dengan pengelola file apa pun.';
+    return 'Cadangan terakhir: $when. File ada di “$folder”, bisa dilihat dengan pengelola file apa pun.';
   }
 
   @override
@@ -7587,7 +7587,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String backupStatusFailedBody(String folder) {
-    return 'Tidak bisa mencadangkan. Aplikasi tidak bisa menyimpan ke $folder. Mungkin foldernya dihapus, atau kartu SD dicabut. Playlist dan setelanmu di ponsel ini aman.';
+    return 'Tidak bisa mencadangkan. Aplikasi tidak bisa menyimpan ke “$folder”. Mungkin foldernya dihapus, atau kartu SD dicabut. Playlist dan setelanmu di ponsel ini aman.';
   }
 
   @override
@@ -7823,7 +7823,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String backupFailedSnack(String folder) {
-    return 'Tidak bisa mencadangkan. Aplikasi tidak bisa menyimpan ke $folder.';
+    return 'Tidak bisa mencadangkan. Aplikasi tidak bisa menyimpan ke “$folder”.';
   }
 
   @override
@@ -7833,12 +7833,12 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String backupFolderChangedSnack(String folder) {
-    return 'Cadangan baru disimpan ke $folder. Yang lama tetap di tempatnya.';
+    return 'Cadangan baru disimpan ke “$folder”. Yang lama tetap di tempatnya.';
   }
 
   @override
   String backupFolderPickedSnack(String folder) {
-    return 'Cadangan disimpan ke $folder';
+    return 'Cadangan disimpan ke “$folder”';
   }
 
   @override
@@ -8075,7 +8075,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String tagEditorBackupNoteBody(String folder) {
-    return 'Sebelum file diubah, tag lama disalin ke $folder. Kamu juga bisa mengurungkan tepat setelah menyimpan.';
+    return 'Sebelum file diubah, tag lama disalin ke “$folder”. Kamu juga bisa mengurungkan tepat setelah menyimpan.';
   }
 
   @override
@@ -10808,7 +10808,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String songFileNameTaken(String file, String folder) {
-    return 'Sudah ada file bernama “$file” di $folder.';
+    return 'Sudah ada file bernama “$file” di “$folder”.';
   }
 
   @override
@@ -10961,7 +10961,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String songFileSavedOutsideMessage(String file, String folder) {
-    return '“$file” disimpan di $folder';
+    return '“$file” disimpan di “$folder”';
   }
 
   @override
@@ -11042,7 +11042,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String songFileFolderGone(String folder) {
-    return 'Suzu tidak bisa memakai folder itu lagi, jadi tidak ada yang disimpan. Ketuk Coba lagi, lalu simpan di $folder atau pilih folder lain.';
+    return 'Suzu tidak bisa memakai folder itu lagi, jadi tidak ada yang disimpan. Ketuk Coba lagi, lalu simpan di “$folder” atau pilih folder lain.';
   }
 
   @override
