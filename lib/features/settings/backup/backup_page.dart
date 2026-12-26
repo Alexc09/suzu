@@ -395,8 +395,8 @@ class BackupFileRow extends ConsumerWidget {
     return OptionRow(
       icon: AppIcons.task,
       title: isBeforeRestoreBackup(file.name)
-          ? l10n.backupBeforeRestoreTitle(backupWhen(context, madeAt, now, isInSentence: true))
-          : backupWhen(context, madeAt, now, isInSentence: true),
+          ? l10n.backupBeforeRestoreTitle(backupWhen(context, madeAt, now))
+          : backupWhen(context, madeAt, now),
       subtitle: l10n.backupFileDetails(file.name, backupSize(l10n, file.sizeBytes)),
       trailing: Icon(AppIcons.chevronRight, color: context.colors.onSurfaceVariant),
       onTap: () =>

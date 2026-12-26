@@ -105,8 +105,11 @@ class SearchState {
   bool get hasNoResults =>
       showsResults && !isLoading && isAnswered && groups.isEmpty && lyricHits.isEmpty;
 
+  /// The library has no songs. Only once it is loaded.
+  bool get hasNoMusic => !isLoading && songsById.isEmpty;
+
   /// The Lyrics group shows (searching, lines, or none) whenever text is typed.
-  bool get showsLyrics => hasQuery && !isLoading && loadError == null;
+  bool get showsLyrics => hasQuery && !isLoading && loadError == null && !hasNoMusic;
 
   SearchState copyWith({
     bool? isLoading,

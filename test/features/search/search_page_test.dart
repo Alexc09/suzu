@@ -111,6 +111,24 @@ void main() {
     });
   }
 
+  testWidgets('a library without songs says so, not "check the spelling"', (tester) async {
+    usePhoneWindow(tester);
+    final db = inMemoryDatabase();
+    addTearDown(() => closeDatabase(tester, db));
+    await tester.pumpWidget(
+      pageApp(db, const SearchPage(), overrides: [searchOnTestThread, searchFactsOnTestThread]),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'lantern');
+    await settle(tester);
+    expect(find.text('No music found on this phone'), findsOneWidget);
+    expect(find.text('Choose music folder'), findsOneWidget);
+    expect(find.textContaining('No results for'), findsNothing);
+    expect(find.text('Lyrics'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final (name, isAnalysed, says) in [
     ('no song has labels', false, 'Labels show here once your songs are analysed.'),
     (
