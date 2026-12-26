@@ -225,7 +225,8 @@ class _SoundChipState extends State<_SoundChip> {
     final colors = context.colors;
     return Semantics(
       button: true,
-      selected: widget.isPicked,
+      // A sound that was changed since is still the one that is on.
+      selected: widget.isPicked || widget.isChanged,
       label: widget.isChanged
           ? AppLocalizations.of(context).effectsChangedSound(widget.name)
           : widget.name,

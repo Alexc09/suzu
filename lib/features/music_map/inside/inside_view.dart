@@ -378,6 +378,14 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
     return index < 0 ? null : index;
   }
 
+  /// The loaded song also says "Now playing", as in the lists of songs.
+  String _spokenName(AppLocalizations l10n, InsideSong song) {
+    final name = widget.onSongTap == null
+        ? '${song.title}, ${song.artist}'
+        : l10n.mapPlaySong(song.title, song.artist);
+    return song.id == widget.currentSongId ? '$name\n${l10n.songNowPlaying}' : name;
+  }
+
   List<Widget> _buttons(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return [
@@ -385,9 +393,7 @@ class _InsideViewState extends State<InsideView> with SingleTickerProviderStateM
         RoundButton(
           key: ValueKey(song.id),
           order: i,
-          label: widget.onSongTap == null
-              ? '${song.title}, ${song.artist}'
-              : l10n.mapPlaySong(song.title, song.artist),
+          label: _spokenName(l10n, song),
           onTap: widget.onSongTap == null ? null : () => _tap(i),
           child: RingedCover(
             song: song,

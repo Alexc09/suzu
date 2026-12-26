@@ -331,6 +331,16 @@ void main() {
     }
   });
 
+  testWidgets('screen reader: the loaded song says that it is playing, the others do not', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(insideApp(songs: madeUpSongs(5), taps: Taps(), current: 107));
+    await pumpFrames(tester, allIn);
+    expect(find.semantics.byLabel(RegExp(r'^Play .+, .+\nNow playing$')), findsOne);
+    expect(find.semantics.byLabel(RegExp('Now playing')), findsOne);
+  });
+
   testWidgets('screen readers and keyboards: a name and a tap for every button', (tester) async {
     usePhoneWindow(tester);
     final handle = tester.ensureSemantics();
