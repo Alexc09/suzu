@@ -123,17 +123,20 @@ void main() {
 
   test('what the sheet remembers of the effects is written with the next change', () async {
     await loadEffects();
+    // With another effect on, these two do not touch the speed, which is in the same file.
+    effectsOf().setAmount(SoundEffect.delay, 20);
+    await pumpEventQueue();
     store.isFull = true;
     effectsOf().setAmount(SoundEffect.reverb, 20);
     effectsOf().setAmount(SoundEffect.reverb, 0);
     await pumpEventQueue();
-    expect(told(), greaterThan(0));
-    expect(store.saved['effects.lastAmounts'], isNull);
+    expect(told(), 1);
+    expect(store.saved['effects.lastAmounts'], isNot(contains('reverb')));
     store.isFull = false;
     // Another value of the same effect changes nothing in this file by itself.
     effectsOf().setAmount(SoundEffect.reverb, 0);
     await pumpEventQueue();
-    expect(store.saved['effects.lastAmounts'], {'reverb': 20});
+    expect(store.saved['effects.lastAmounts'], containsPair('reverb', 20));
   });
 
   test('an own sound that is not saved is told by its own message', () async {
