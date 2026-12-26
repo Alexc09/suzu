@@ -164,6 +164,7 @@ class _FolderRow extends StatelessWidget {
         : label.subFolders.join(l10n.libraryScanFolderSeparator);
     return _InList(
       child: Semantics(
+        enabled: true,
         checked: isTicked,
         child: OptionRow(
           mark: ExcludeSemantics(
