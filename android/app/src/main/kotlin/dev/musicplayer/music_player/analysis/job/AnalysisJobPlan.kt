@@ -215,8 +215,8 @@ object AnalysisJobPlan {
     /**
      * An earlier process ended ([end]) while it analysed [id]. A crash counts: after [CRASHES_UNTIL_FAILED] the song
      * has failed (never to be tried again at a start), or the app would crash on it at every start. An end by Android or the user says nothing about the
-     * song. Where Android can't tell which it was, only [UNKNOWN_DEATHS_UNTIL_FAILED] ends on the same song count
-     * as a failure.
+     * song. Where it is not sure which it was ([ProcessEnd.UNKNOWN]), only [UNKNOWN_DEATHS_UNTIL_FAILED] ends on the
+     * same song count as a failure.
      */
     fun diedOn(state: AnalysisJobState, id: Long, end: ProcessEnd): AnalysisJobState {
         val limit = when (end) {

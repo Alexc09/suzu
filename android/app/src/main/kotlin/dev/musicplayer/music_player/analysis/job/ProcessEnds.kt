@@ -16,7 +16,10 @@ enum class ProcessEnd {
     /** Android or the user ended it (memory, swiped away, update, force stop, reboot), or Android has no record of it. */
     OTHER,
 
-    /** Android before 11 keeps no records. */
+    /**
+     * Maybe because of the song. Android before 11 keeps no records. Or Android's own media service crashed and
+     * took the app along: some damaged files make it crash whenever they are opened.
+     */
     UNKNOWN,
 }
 
@@ -35,6 +38,7 @@ class AndroidProcessEnds(private val context: Context) : ProcessEnds {
             .firstOrNull { it.timestamp >= aliveAtMs }
         return when (end?.reason) {
             ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_CRASH -> ProcessEnd.CRASH
+            ApplicationExitInfo.REASON_DEPENDENCY_DIED -> ProcessEnd.UNKNOWN
             else -> ProcessEnd.OTHER
         }
     }

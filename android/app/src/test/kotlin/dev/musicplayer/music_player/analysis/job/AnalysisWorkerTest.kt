@@ -419,6 +419,13 @@ class AnalysisWorkerTest {
     }
 
     @Test
+    fun aSongThatCrashesAndroidsMediaServiceFiveTimesIsLeftOut() {
+        dieOnSong1(times = 5, ApplicationExitInfo.REASON_DEPENDENCY_DIED)
+        assertEquals(listOf(2L), analysed)
+        assertEquals(setOf(1L), storage.saved.failed)
+    }
+
+    @Test
     fun aRebootLeavesNoRecordAndAnOldRecordOfTheSamePidIsNotTaken() {
         dieOnSong1(times = 3, reason = null)
         dieOnSong1(times = 3, ApplicationExitInfo.REASON_CRASH_NATIVE, recordAgeMs = 3_600_000)
