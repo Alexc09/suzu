@@ -31,9 +31,17 @@ class HiddenMixesNotifier extends AsyncNotifier<List<String>> {
       if (hidden != code) hidden,
   ]);
 
-  Future<void> _save(List<String> codes) {
+  /// Shown at once. What can't be saved is taken back.
+  Future<void> _save(List<String> codes) async {
+    final settings = ref.read(keyValueSettingsProvider);
     state = AsyncData(codes);
-    return ref.read(keyValueSettingsProvider).write(settingsKey, codes);
+    try {
+      await settings.write(settingsKey, codes, orTakeBack: true);
+    } on Exception {
+      final saved = stringListOf(await settings.read(settingsKey));
+      if (ref.mounted) state = AsyncData(saved);
+      rethrow;
+    }
   }
 }
 

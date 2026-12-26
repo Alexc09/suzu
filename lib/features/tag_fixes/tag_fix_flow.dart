@@ -82,7 +82,11 @@ Future<void> backToTagAiGuess(
 }) async {
   final actions = ProviderScope.containerOf(context, listen: false).read(tagFixActionsProvider);
   final l10n = AppLocalizations.of(context);
-  final undo = await actions.backToAiGuess(songId, field);
+  final saved = await saveOrTell(
+    context,
+    () async => (undo: await actions.backToAiGuess(songId, field)),
+  );
+  final undo = saved?.undo;
   if (undo == null || !context.mounted) return;
   // "Mix or one piece?" was the app's rule's guess, not the AI's (design §1k).
   final message = field == LabelField.longFile ? l10n.tagFixBackToApp : l10n.tagFixBackToAi;

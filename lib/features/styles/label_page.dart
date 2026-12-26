@@ -13,6 +13,7 @@ import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/app_menu.dart';
+import 'package:music_player/core/widgets/save_or_tell.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
@@ -120,14 +121,14 @@ class LabelPage extends ConsumerWidget {
       AppMenuItem(
         icon: AppIcons.pushPin,
         label: state.isPinned(labelKey) ? l10n.stylesUnpinFromStyles : l10n.stylesPinToStyles,
-        onSelected: () => actions.togglePin(labelKey),
+        onSelected: () => _togglePin(context, actions, labelKey),
       ),
       AppMenuItem(
         icon: AppIcons.visibilityOff,
         label: l10n.stylesHideLabel,
         onSelected: () async {
-          final undo = await actions.hide(labelKey);
-          if (!context.mounted) return;
+          final undo = await saveOrTell(context, () => actions.hide(labelKey));
+          if (undo == null || !context.mounted) return;
           // The snackbar lives above the navigator, so it stays after going back.
           showAppSnackBar(
             context,
@@ -232,10 +233,13 @@ class LabelPage extends ConsumerWidget {
                 isSmall: true,
                 onPressed: () async {
                   DoubleTapGuard.ignoreSecondTap(context);
-                  await ref.read(stylesActionsProvider).putBack(fix);
-                  if (context.mounted) {
-                    showAppSnackBar(context, message: l10n.stylesPutBackIn(name));
-                  }
+                  final actions = ref.read(stylesActionsProvider);
+                  final isSaved = await saveOrTell(context, () async {
+                    await actions.putBack(fix);
+                    return true;
+                  });
+                  if (isSaved == null || !context.mounted) return;
+                  showAppSnackBar(context, message: l10n.stylesPutBackIn(name));
                 },
               ),
             );
@@ -252,6 +256,8 @@ class LabelPage extends ConsumerWidget {
   Future<void> _showSongMenu(BuildContext rowContext, WidgetRef ref, LibrarySong song) {
     final l10n = AppLocalizations.of(rowContext);
     final name = labelName(l10n, labelKey);
+    // The row may be gone when the menu closes.
+    final messenger = ScaffoldMessenger.of(rowContext);
     return showRowMenu(
       rowContext,
       songMenuItems(
@@ -264,10 +270,10 @@ class LabelPage extends ConsumerWidget {
           icon: AppIcons.block,
           label: l10n.stylesNotLabel(name),
           onSelected: () async {
-            final undo = await ref.read(stylesActionsProvider).removeSong(song.id, labelKey);
-            if (rowContext.mounted) {
-              showAppSnackBar(rowContext, message: l10n.stylesRemovedFrom(name), onUndo: undo);
-            }
+            final actions = ref.read(stylesActionsProvider);
+            final undo = await saveOrTellOn(messenger, () => actions.removeSong(song.id, labelKey));
+            if (undo == null || !rowContext.mounted) return;
+            showAppSnackBar(rowContext, message: l10n.stylesRemovedFrom(name), onUndo: undo);
           },
         ),
       ),
@@ -305,7 +311,7 @@ class _ActionsRow extends ConsumerWidget {
         spacing: AppSpacing.sm,
         runSpacing: AppSpacing.sm,
         children: [
-          _PinChip(isPinned: isPinned, onTap: () => actions.togglePin(labelKey)),
+          _PinChip(isPinned: isPinned, onTap: () => _togglePin(context, actions, labelKey)),
           ShuffleSplitButton(
             onShuffle: songIds.isEmpty ? null : () => shuffle(),
             onOptions: songIds.isEmpty ? null : () => shuffle(withOptions: true),
@@ -331,6 +337,12 @@ class _ActionsRow extends ConsumerWidget {
     );
   }
 }
+
+Future<void> _togglePin(BuildContext context, StylesActions actions, LabelKey labelKey) =>
+    saveOrTell(context, () async {
+      await actions.togglePin(labelKey);
+      return true;
+    });
 
 /// The Pin chip: an outlined button as high as Shuffle and Play, "Pin", or filled "✓ Pinned".
 class _PinChip extends StatelessWidget {

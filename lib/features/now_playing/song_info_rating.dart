@@ -5,6 +5,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/double_tap_guard.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../data/repositories/favourites_repository.dart' show maxStars, minStars;
 import 'now_playing_view_model.dart';
 import 'song_info_card.dart';
@@ -53,7 +54,11 @@ class SongInfoRating extends ConsumerWidget {
                             onPressed: () {
                               // It would clear the stars that the first tap set.
                               DoubleTapGuard.ignoreSecondTap(context);
-                              ref.read(songRatingProvider(songId).notifier).tapStar(stars);
+                              final rating = ref.read(songRatingProvider(songId).notifier);
+                              saveOrTell(context, () async {
+                                await rating.tapStar(stars);
+                                return true;
+                              });
                             },
                             tooltip: l10n.nowPlayingRateStars(stars),
                             isSelected: rating != null && stars <= rating,

@@ -12,6 +12,7 @@ import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../core/delete/in_list_undo.dart';
@@ -266,8 +267,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     // The message and its Undo outlive the page.
     final hostContext = Navigator.of(context).context;
     final editor = ref.read(playlistEditorProvider);
-    final removed = await ref.read(_provider.notifier).removeAt(index);
-    if (!hostContext.mounted) return;
+    final viewModel = ref.read(_provider.notifier);
+    final removed = await saveOrTell(hostContext, () => viewModel.removeAt(index));
+    if (removed == null || !hostContext.mounted) return;
     showAppSnackBar(
       hostContext,
       message: l10n.playlistsRemoved(song.title),

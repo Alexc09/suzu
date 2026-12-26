@@ -160,7 +160,11 @@ Future<void> _rename(
 Future<void> _delete(BuildContext context, WidgetRef ref, int playlistId) async {
   final hostContext = Navigator.of(context).context;
   final repository = ref.read(playlistRepositoryProvider);
-  final deleted = await repository.delete(playlistId);
+  final saved = await saveOrTell(
+    hostContext,
+    () async => (deleted: await repository.delete(playlistId)),
+  );
+  final deleted = saved?.deleted;
   if (deleted == null || !hostContext.mounted) return;
   showAppSnackBar(
     hostContext,
@@ -172,7 +176,11 @@ Future<void> _delete(BuildContext context, WidgetRef ref, int playlistId) async 
 Future<void> _deleteSmart(BuildContext context, WidgetRef ref, int playlistId) async {
   final hostContext = Navigator.of(context).context;
   final repository = ref.read(smartPlaylistRepositoryProvider);
-  final deleted = await repository.delete(playlistId);
+  final saved = await saveOrTell(
+    hostContext,
+    () async => (deleted: await repository.delete(playlistId)),
+  );
+  final deleted = saved?.deleted;
   if (deleted == null || !hostContext.mounted) return;
   showSmartDeletedSnackBar(hostContext, repository, deleted);
 }

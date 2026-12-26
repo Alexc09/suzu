@@ -9,6 +9,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import 'home_ai_row.dart';
 import 'home_analysis_indicator.dart';
@@ -45,9 +46,18 @@ class HomeAiSection extends ConsumerWidget {
     }
 
     Future<void> hideMix(HomeMixRow mix) async {
-      final undo = await viewModel.hideMix(mix.mixIndex);
-      if (!context.mounted) return;
+      final undo = await saveOrTell(context, () => viewModel.hideMix(mix.mixIndex));
+      if (undo == null || !context.mounted) return;
       showAppSnackBar(context, message: l10n.homeMixHidden(homeMixTitle(l10n, mix)), onUndo: undo);
+    }
+
+    Future<void> toggleCollapsed(String rowKey) async {
+      try {
+        await rows.toggleCollapsed(rowKey);
+      } on Exception catch (error) {
+        // A full phone. The row stays as tapped, and the next change of a setting saves it.
+        debugPrint('Could not save a collapsed row: $error');
+      }
     }
 
     Widget aiRow({
@@ -68,7 +78,7 @@ class HomeAiSection extends ConsumerWidget {
       songs: songs,
       titleMaxLines: titleMaxLines,
       isCollapsed: visibility.collapsedRows.contains(key),
-      onToggleCollapsed: () => rows.toggleCollapsed(key),
+      onToggleCollapsed: () => toggleCollapsed(key),
       onHide: onHide,
       onPlay: (index) =>
           viewModel.play(songs, index, playingFrom ?? title, source: source, listId: listId),

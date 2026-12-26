@@ -7,6 +7,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../platform/models.dart';
 import 'now_playing_view_model.dart';
@@ -96,10 +97,12 @@ class NowPlayingTitle extends ConsumerWidget {
           const SizedBox(width: _heartGap),
           IconButton(
             onPressed: () async {
-              final isNowFavourite = await ref
-                  .read(nowPlayingActionsProvider)
-                  .toggleFavourite(songId);
-              if (!context.mounted) return;
+              final actions = ref.read(nowPlayingActionsProvider);
+              final isNowFavourite = await saveOrTell(
+                context,
+                () => actions.toggleFavourite(songId),
+              );
+              if (isNowFavourite == null || !context.mounted) return;
               // No action on this pop-up (design `toggleLike`).
               showAppSnackBar(
                 context,

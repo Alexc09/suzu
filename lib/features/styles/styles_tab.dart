@@ -11,6 +11,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/core/widgets/save_or_tell.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/enums.dart';
@@ -249,8 +250,12 @@ class _PinnedListState extends ConsumerState<_PinnedList> {
       ..insert(to, pinned[from]);
     setState(() => _movedOrder = order);
     try {
-      await ref.read(stylesActionsProvider).movePinned(from, to);
-      if (mounted) await ref.read(stylesStateProvider.future);
+      final actions = ref.read(stylesActionsProvider);
+      final isSaved = await saveOrTell(context, () async {
+        await actions.movePinned(from, to);
+        return true;
+      });
+      if (isSaved != null && mounted) await ref.read(stylesStateProvider.future);
     } finally {
       // A second move meanwhile has its own order.
       if (mounted && identical(_movedOrder, order)) setState(() => _movedOrder = null);
@@ -341,13 +346,13 @@ class _HiddenRow extends ConsumerWidget {
             TextButton(
               onPressed: () async {
                 DoubleTapGuard.ignoreSecondTap(context);
-                await ref.read(stylesActionsProvider).showAgain(labelKey);
-                if (context.mounted) {
-                  showAppSnackBar(
-                    context,
-                    message: l10n.stylesShowsAgain(labelName(l10n, labelKey)),
-                  );
-                }
+                final actions = ref.read(stylesActionsProvider);
+                final isSaved = await saveOrTell(context, () async {
+                  await actions.showAgain(labelKey);
+                  return true;
+                });
+                if (isSaved == null || !context.mounted) return;
+                showAppSnackBar(context, message: l10n.stylesShowsAgain(labelName(l10n, labelKey)));
               },
               child: Text(l10n.stylesShowAgain),
             ),

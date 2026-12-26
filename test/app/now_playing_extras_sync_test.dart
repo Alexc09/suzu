@@ -21,6 +21,7 @@ import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/now_playing_extras_service.dart';
 
+import '../data/full_phone.dart';
 import '../features/player_bar/player_test_kit.dart';
 
 void main() {
@@ -28,12 +29,15 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late PlayerHarness h;
   late FakeNowPlayingExtrasService extras;
+  late FullPhone phone;
 
   setUp(() async {
+    phone = FullPhone();
     extras = FakeNowPlayingExtrasService();
     h = await PlayerHarness.start(
       songCount: 6,
       overrides: [nowPlayingExtrasServiceProvider.overrideWithValue(extras)],
+      database: phone.database,
     );
     h.container.read(nowPlayingExtrasSyncProvider);
   });
@@ -96,6 +100,21 @@ void main() {
     await settle();
     expect(await favourites.isFavourite(h.songIds[0]), isFalse);
     expect(extras.sentStates.last.isFavourite, isFalse);
+  });
+
+  test('Like on the notification of a full phone leaves the heart as it was', () async {
+    await playList();
+    phone.isFull = true;
+    extras.tap(LikeTapped(h.songIds[0]));
+    // An error nobody handles would fail this test.
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await settle();
+    expect(extras.sentStates.last.isFavourite, isFalse);
+
+    phone.isFull = false;
+    extras.tap(LikeTapped(h.songIds[0]));
+    await settle();
+    expect(extras.sentStates.last.isFavourite, isTrue);
   });
 
   (ShuffleKind, ShuffleKind) sentShuffle() =>

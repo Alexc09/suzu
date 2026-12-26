@@ -22,6 +22,7 @@ import 'package:music_player/features/search/search_lyrics_source.dart';
 import 'package:music_player/features/search/search_view_model.dart';
 
 import '../../core/wait_until.dart';
+import '../../data/full_phone.dart';
 import '../../data/test_kit.dart';
 import '../playlists/playlist_test_kit.dart';
 import 'search_test_kit.dart';
@@ -259,10 +260,12 @@ void main() {
     late AppDatabase db;
     late List<int> songIds;
     late ProviderContainer container;
+    late FullPhone phone;
     final played = <(List<int>, int)>[];
 
     setUp(() async {
-      (db, songIds) = await seededDatabase();
+      phone = FullPhone();
+      (db, songIds) = await seededDatabase(phone.database);
       await seedLabels(db, songIds);
       played.clear();
       container = ProviderContainer(
@@ -395,6 +398,17 @@ void main() {
       expect(ids(), {songIds[0], songIds[1], songIds[2], songIds[3]});
       viewModel.removeBlock(korean);
       expect(ids(), {songIds[2], songIds[3]});
+    });
+
+    test('a full phone at hiding a language: its pin that was taken away first is back', () async {
+      final provider = searchViewModelProvider('Favourites');
+      container.listen(provider, (_, _) {});
+      await _settle();
+      final labels = container.read(labelsRepositoryProvider);
+      await labels.pin(LabelKind.language, 'ko');
+      phone.isFullForNewRows = true;
+      await expectLater(container.read(provider.notifier).hideLanguage('ko'), throwsException);
+      expect([for (final pin in await labels.watchPinnedLabels().first) pin.label], ['ko']);
     });
 
     test(

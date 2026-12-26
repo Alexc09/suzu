@@ -10,16 +10,19 @@ import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/styles/styles_providers.dart';
 import 'package:music_player/features/styles/styles_state.dart';
 
+import '../../data/full_phone.dart';
 import '../../data/test_kit.dart';
 
 void main() {
+  late FullPhone phone;
   late AppDatabase db;
   late List<int> songIds;
   const kpop = LabelKey(LabelKind.style, 'Pop---K-pop');
   const ambient = LabelKey(LabelKind.style, 'Electronic---Ambient');
 
   setUp(() async {
-    db = inMemoryDatabase();
+    phone = FullPhone();
+    db = phone.database;
     songIds = await seedSongs(db, [
       scannedSong(1),
       scannedSong(2),
@@ -54,7 +57,7 @@ void main() {
   StylesActions actions() {
     final container = newContainer();
     addTearDown(container.dispose);
-    return StylesActions(container.read(labelsRepositoryProvider), freshState);
+    return StylesActions(db, container.read(labelsRepositoryProvider), freshState);
   }
 
   test('the first open pins the default labels the library has', () async {
@@ -62,6 +65,24 @@ void main() {
     addTearDown(first.dispose);
     final state = await first.read(stylesStateProvider.future);
     expect(state.pinned, [kpop]);
+  });
+
+  test('a full phone at Hide: the pin that was taken away first is back', () async {
+    await actions().pin(kpop);
+    phone.isFullForNewRows = true;
+    await expectLater(actions().hide(kpop), throwsException);
+    final state = await freshState();
+    expect(state.pinned, [kpop]);
+    expect(state.hiddenFixIdsByLabel, isEmpty);
+  });
+
+  test('a full phone at Pin of a hidden label: it is still hidden', () async {
+    await actions().hide(kpop);
+    phone.isFullForNewRows = true;
+    await expectLater(actions().pin(kpop), throwsException);
+    final state = await freshState();
+    expect(state.pinned, isEmpty);
+    expect(state.hiddenFixIdsByLabel.keys, [kpop]);
   });
 
   test('counts labels after fixes', () async {

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart' show AsyncCallback;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -43,9 +44,9 @@ import '../delete_test_kit.dart';
 /// Hiding a label takes a moment, as in a busy database.
 class _SlowHide implements StylesActions {
   @override
-  Future<VoidCallback> hide(LabelKey key) async {
+  Future<AsyncCallback> hide(LabelKey key) async {
     await Future<void>.delayed(const Duration(milliseconds: 100));
-    return () {};
+    return () async {};
   }
 
   @override

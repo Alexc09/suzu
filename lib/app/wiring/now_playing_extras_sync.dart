@@ -40,7 +40,12 @@ class NowPlayingExtrasSync {
       case LikeTapped(:final songId) when isOpenedFile(songId):
         break; // A file opened from another app can't be a Favourite.
       case LikeTapped(:final songId):
-        await _ref.read(nowPlayingActionsProvider).toggleFavourite(songId);
+        try {
+          await _ref.read(nowPlayingActionsProvider).toggleFavourite(songId);
+        } on Exception catch (error) {
+          // A full phone. No page to tell it on: the heart stays as it was.
+          debugPrint('Could not change a favourite: $error');
+        }
       case ShuffleTapped():
         final previous = _shuffleTaps;
         final done = Completer<void>();

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import 'playlist_editor.dart';
 
@@ -25,8 +26,8 @@ Future<void> removeSongsFromPlaylist(
 }) async {
   if (songIds.isEmpty) return;
   final l10n = AppLocalizations.of(context);
-  final removed = await editor.removeSongs(playlistId, songIds.toSet());
-  if (!context.mounted || removed.isEmpty) return;
+  final removed = await saveOrTell(context, () => editor.removeSongs(playlistId, songIds.toSet()));
+  if (removed == null || removed.isEmpty || !context.mounted) return;
   showAppSnackBar(
     context,
     // How many, like "Added 2 songs to …" (review R2-F07).

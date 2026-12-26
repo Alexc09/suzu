@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show FileSystemException;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -48,9 +49,14 @@ class _FixedHomeViewModel extends HomeViewModel {
   }
 
   int? hiddenMix;
+  bool isPhoneFull = false;
 
   @override
   Future<Future<void> Function()> hideMix(int mixIndex) async {
+    if (isPhoneFull) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      throw const FileSystemException('writeFrom failed', 'settings.json');
+    }
     hiddenMix = mixIndex;
     return () async => hiddenMix = null;
   }
@@ -416,6 +422,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(_moreLikeTitle), findsOneWidget);
     expect(find.text('Tin Garden'), findsOneWidget);
+  });
+
+  testWidgets('a sound mix ⋮ › Hide this row on a full phone says that nothing was changed', (
+    tester,
+  ) async {
+    await show(tester, _full);
+    await scrollTo(tester, find.text(_calmTitle));
+    final viewModel = ProviderScope.containerOf(
+      tester.element(find.byType(HomePage)),
+    ).read(homeViewModelProvider.notifier);
+    (viewModel as _FixedHomeViewModel).isPhoneFull = true;
+    await tester.tap(find.byTooltip('More for $_calmTitle'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hide this row'));
+    await pumpMessage(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Couldn’t save. Nothing was changed.'), findsOneWidget);
+    expect(find.text('Undo'), findsNothing);
   });
 
   testWidgets('a sound mix ⋮ › Hide this row says so, with an Undo', (tester) async {

@@ -40,9 +40,9 @@ madeUpSongs = [
   ),
 ];
 
-/// An in-memory database with [madeUpSongs]; returns it and the song ids in order.
-Future<(AppDatabase, List<int>)> seededDatabase() async {
-  final db = inMemoryDatabase();
+/// An in-memory database (or [database]) with [madeUpSongs]; returns it and the song ids in order.
+Future<(AppDatabase, List<int>)> seededDatabase([AppDatabase? database]) async {
+  final db = database ?? inMemoryDatabase();
   final ids = await seedSongs(db, [
     for (var i = 0; i < madeUpSongs.length; i++)
       scannedSong(
