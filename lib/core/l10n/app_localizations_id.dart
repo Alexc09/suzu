@@ -1441,7 +1441,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get featureSongFileLine =>
-      'A new file with your effects, speed and pitch. The original stays.';
+      'File baru dengan efek, kecepatan, dan tinggi nada pilihanmu. Lagu aslinya tetap sama.';
 
   @override
   String get featureSpeedPitchName => 'Kecepatan dan tinggi nada';
@@ -1462,7 +1462,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get featureProgressionsLine =>
-      'Chord yang berulang, sebagai tingkat tangga nada. Bisa dipakai untuk memfilter.';
+      'Chord yang berulang, lengkap dengan namanya. Langsung lompat ke sana, dan lihat lagu mana saja yang memakainya.';
 
   @override
   String get featureLyricsName => 'Lirik karaoke';
@@ -1543,10 +1543,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get featureThemesLine => 'Terang, Gelap, hitam AMOLED, dan empat tema pastel.';
 
   @override
-  String get featureLanguagesName => 'Eleven languages';
+  String get featureLanguagesName => 'Sebelas bahasa';
 
   @override
-  String get featureLanguagesLine => 'Pick the app’s language in Settings.';
+  String get featureLanguagesLine => 'Pilih bahasa aplikasi di Setelan.';
 
   @override
   String get featureTourLabel => 'Apa saja yang bisa dilakukan Suzu';
@@ -1576,14 +1576,14 @@ class AppLocalizationsId extends AppLocalizations {
       'AI di ponsel mendengarkan tiap lagu sekali dan memberi tag gaya, suasana, tempo, nada dasar, dan bahasa nyanyiannya.';
 
   @override
-  String get featureTourMapTitle => 'Your music as a little town';
+  String get featureTourMapTitle => 'Musikmu sebagai kota kecil';
 
   @override
   String get featureTourMapText =>
-      'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.';
+      'Tiap kawasan adalah salah satu gayamu. Kunjungi satu kawasan, atau gambar rute jalan-jalan dan Suzu memutar lagu di sepanjang jalan.';
 
   @override
-  String get featureTourMapCaption => 'Songs play in the order you walk';
+  String get featureTourMapCaption => 'Lagu diputar sesuai urutan jalan-jalanmu';
 
   @override
   String get featureTourSmartTitle => 'Playlist yang memperbarui dirinya sendiri';
@@ -1597,14 +1597,14 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get featureTourEffectsText =>
-      'EQ & FX punya sebelas efek dan suara siap pakai. Simpan suara buatanmu sendiri.';
+      'EQ & FX punya sebelas efek dan suara siap pakai. Simpan suaramu sendiri, atau simpan lagunya sebagai file baru.';
 
   @override
   String get featureTourChordsTitle => 'Main bareng dengan chord-nya';
 
   @override
   String get featureTourChordsText =>
-      'Lihat chord seiring lagu diputar, untuk gitar, piano, bass, atau ukulele, beserta progresi chord yang berulang.';
+      'Lihat chord seiring lagu diputar, untuk gitar, piano, bass, atau ukulele. Suzu menyebut nama progresi yang berulang, dan satu ketukan membawamu ke sana.';
 
   @override
   String get featureTourSimilarTitle => 'Yang mirip dengan ini';

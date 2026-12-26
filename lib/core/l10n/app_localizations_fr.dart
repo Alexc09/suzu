@@ -1565,7 +1565,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get featureSongFileLine =>
-      'A new file with your effects, speed and pitch. The original stays.';
+      'Un nouveau fichier avec vos effets, la vitesse et la hauteur. L’original reste intact.';
 
   @override
   String get featureSpeedPitchName => 'Vitesse et hauteur';
@@ -1586,7 +1586,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get featureProgressionsLine =>
-      'Les accords qui se répètent, en degrés de la gamme. Filtrez avec.';
+      'Les accords qui se répètent, avec leur nom. Allez-y directement et voyez quels titres les partagent.';
 
   @override
   String get featureLyricsName => 'Paroles karaoké';
@@ -1669,10 +1669,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get featureThemesLine => 'Clair, Sombre, noir AMOLED et quatre thèmes pastel.';
 
   @override
-  String get featureLanguagesName => 'Eleven languages';
+  String get featureLanguagesName => 'Onze langues';
 
   @override
-  String get featureLanguagesLine => 'Pick the app’s language in Settings.';
+  String get featureLanguagesLine => 'Choisissez la langue de l’appli dans les paramètres.';
 
   @override
   String get featureTourLabel => 'Ce que Suzu sait faire';
@@ -1702,14 +1702,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Une IA sur le téléphone écoute chaque morceau une fois et tague style, ambiance, tempo, tonalité et langue chantée.';
 
   @override
-  String get featureTourMapTitle => 'Your music as a little town';
+  String get featureTourMapTitle => 'Votre musique en petite ville';
 
   @override
   String get featureTourMapText =>
-      'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.';
+      'Chaque quartier est l’un de vos styles. Visitez-en un, ou tracez une balade et Suzu joue des titres en chemin.';
 
   @override
-  String get featureTourMapCaption => 'Songs play in the order you walk';
+  String get featureTourMapCaption => 'Les titres suivent l’ordre de votre balade';
 
   @override
   String get featureTourSmartTitle => 'Des playlists qui se mettent à jour seules';
@@ -1723,14 +1723,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get featureTourEffectsText =>
-      'EQ & FX a onze effets et des sons prêts à l’emploi. Enregistrez vos créations.';
+      'EQ & FX a onze effets et des sons prêts à l’emploi. Enregistrez vos propres sons, ou le titre dans un nouveau fichier.';
 
   @override
   String get featureTourChordsTitle => 'Jouez avec les accords';
 
   @override
   String get featureTourChordsText =>
-      'Voyez les accords pendant la lecture, pour guitare, piano, basse ou ukulélé, et la suite d’accords qui se répète.';
+      'Voyez les accords pendant la lecture, pour guitare, piano, basse ou ukulélé. Suzu nomme la suite d’accords qui se répète, et un appui vous y emmène.';
 
   @override
   String get featureTourSimilarTitle => 'Dans le même style';

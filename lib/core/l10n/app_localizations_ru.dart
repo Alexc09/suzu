@@ -1634,7 +1634,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get featureSongFileLine =>
-      'A new file with your effects, speed and pitch. The original stays.';
+      'Новый файл с вашими эффектами, скоростью и высотой тона. Оригинал не меняется.';
 
   @override
   String get featureSpeedPitchName => 'Скорость и высота тона';
@@ -1654,7 +1654,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get featureProgressionsLine =>
-      'Повторяющиеся аккорды в виде ступеней гаммы. Можно фильтровать по ним.';
+      'Повторяющиеся аккорды с названиями. Переходите прямо к ним и смотрите, в каких песнях они есть.';
 
   @override
   String get featureLyricsName => 'Караоке-тексты';
@@ -1734,10 +1734,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get featureThemesLine => 'Светлая, тёмная, чёрная AMOLED и четыре пастельные темы.';
 
   @override
-  String get featureLanguagesName => 'Eleven languages';
+  String get featureLanguagesName => 'Одиннадцать языков';
 
   @override
-  String get featureLanguagesLine => 'Pick the app’s language in Settings.';
+  String get featureLanguagesLine => 'Выберите язык приложения в настройках.';
 
   @override
   String get featureTourLabel => 'Что умеет Suzu';
@@ -1767,14 +1767,14 @@ class AppLocalizationsRu extends AppLocalizations {
       'ИИ на телефоне один раз прослушивает каждую песню и отмечает стиль, настроение, темп, тональность и язык пения.';
 
   @override
-  String get featureTourMapTitle => 'Your music as a little town';
+  String get featureTourMapTitle => 'Ваша музыка как маленький городок';
 
   @override
   String get featureTourMapText =>
-      'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.';
+      'Каждый район — это один из ваших стилей. Загляните в любой или нарисуйте прогулку, и Suzu сыграет песни по пути.';
 
   @override
-  String get featureTourMapCaption => 'Songs play in the order you walk';
+  String get featureTourMapCaption => 'Песни играют в порядке вашей прогулки';
 
   @override
   String get featureTourSmartTitle => 'Плейлисты, которые обновляются сами';
@@ -1788,14 +1788,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get featureTourEffectsText =>
-      'В EQ & FX есть одиннадцать эффектов и готовые звуки. Сохраняйте свои звуки.';
+      'В EQ & FX есть одиннадцать эффектов и готовые звуки. Сохраняйте свои звуки или саму песню новым файлом.';
 
   @override
   String get featureTourChordsTitle => 'Подыгрывайте по аккордам';
 
   @override
   String get featureTourChordsText =>
-      'Смотрите аккорды по ходу песни для гитары, пианино, баса или укулеле и повторяющуюся последовательность аккордов.';
+      'Смотрите аккорды по ходу песни для гитары, пианино, баса или укулеле. Suzu назовёт повторяющуюся последовательность, а касание перенесёт к ней.';
 
   @override
   String get featureTourSimilarTitle => 'Похожие песни';

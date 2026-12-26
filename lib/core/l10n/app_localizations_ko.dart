@@ -1391,8 +1391,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get featureEffectsLine => '효과 11가지와 바로 쓰는 사운드. 내 사운드도 저장해요.';
 
   @override
-  String get featureSongFileLine =>
-      'A new file with your effects, speed and pitch. The original stays.';
+  String get featureSongFileLine => '효과, 속도, 음정을 담은 새 파일이에요. 원래 곡은 그대로 있어요.';
 
   @override
   String get featureSpeedPitchName => '속도와 음정';
@@ -1410,7 +1409,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get featureProgressionsName => '코드 진행';
 
   @override
-  String get featureProgressionsLine => '반복되는 코드를 음계의 도수로 보여 주고, 필터로도 써요.';
+  String get featureProgressionsLine => '반복되는 코드를 이름으로 보여 줘요. 그곳으로 바로 이동하고, 같은 진행을 쓰는 곡도 볼 수 있어요.';
 
   @override
   String get featureLyricsName => '노래방 가사';
@@ -1485,10 +1484,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get featureThemesLine => '라이트, 다크, AMOLED 블랙과 파스텔 테마 4가지.';
 
   @override
-  String get featureLanguagesName => 'Eleven languages';
+  String get featureLanguagesName => '11개 언어';
 
   @override
-  String get featureLanguagesLine => 'Pick the app’s language in Settings.';
+  String get featureLanguagesLine => '설정에서 앱 언어를 고르세요.';
 
   @override
   String get featureTourLabel => 'Suzu로 할 수 있는 일';
@@ -1517,14 +1516,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get featureTourAnalysisText => '휴대전화의 AI가 곡마다 한 번씩 듣고 스타일, 분위기, 템포, 키, 노래 언어를 태그해요.';
 
   @override
-  String get featureTourMapTitle => 'Your music as a little town';
+  String get featureTourMapTitle => '내 음악이 작은 마을로';
 
   @override
-  String get featureTourMapText =>
-      'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.';
+  String get featureTourMapText => '동네마다 내 스타일이 하나씩 있어요. 동네에 들르거나 산책길을 그리면 Suzu가 길을 따라 곡을 재생해요.';
 
   @override
-  String get featureTourMapCaption => 'Songs play in the order you walk';
+  String get featureTourMapCaption => '산책하는 순서대로 곡이 재생돼요';
 
   @override
   String get featureTourSmartTitle => '알아서 최신으로 유지되는 재생목록';
@@ -1536,13 +1534,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get featureTourEffectsTitle => '어떤 곡이든 내 취향의 소리로';
 
   @override
-  String get featureTourEffectsText => 'EQ & FX에는 효과 11가지와 바로 쓰는 사운드가 있어요. 직접 만든 사운드도 저장하세요.';
+  String get featureTourEffectsText =>
+      'EQ & FX에는 효과 11가지와 바로 쓰는 사운드가 있어요. 나만의 사운드를 저장하거나 곡을 새 파일로 저장하세요.';
 
   @override
   String get featureTourChordsTitle => '코드를 보며 함께 연주';
 
   @override
-  String get featureTourChordsText => '곡이 재생되는 대로 기타, 피아노, 베이스, 우쿨렐레 코드와 반복되는 코드 진행을 보여 줘요.';
+  String get featureTourChordsText =>
+      '곡이 재생되는 대로 기타, 피아노, 베이스, 우쿨렐레 코드를 보여 줘요. 반복되는 코드 진행의 이름도 알려 주고, 탭하면 그곳으로 이동해요.';
 
   @override
   String get featureTourSimilarTitle => '비슷한 곡';

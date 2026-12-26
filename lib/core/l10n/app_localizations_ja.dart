@@ -1384,8 +1384,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get featureEffectsLine => '11種類のエフェクトとプリセット音。自分の音も保存できます。';
 
   @override
-  String get featureSongFileLine =>
-      'A new file with your effects, speed and pitch. The original stays.';
+  String get featureSongFileLine => 'エフェクト、速度、ピッチを反映した新しいファイル。元の曲はそのままです。';
 
   @override
   String get featureSpeedPitchName => '速度とピッチ';
@@ -1403,7 +1402,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get featureProgressionsName => 'コード進行';
 
   @override
-  String get featureProgressionsLine => 'くり返されるコードを音階の度数で表示。絞り込みもできます。';
+  String get featureProgressionsLine => 'くり返されるコードを名前で表示。その場所へ移動したり、同じ進行の曲を見たりできます。';
 
   @override
   String get featureLyricsName => 'カラオケ歌詞';
@@ -1478,10 +1477,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get featureThemesLine => 'ライト、ダーク、AMOLEDブラック、4つのパステルテーマ。';
 
   @override
-  String get featureLanguagesName => 'Eleven languages';
+  String get featureLanguagesName => '11の言語';
 
   @override
-  String get featureLanguagesLine => 'Pick the app’s language in Settings.';
+  String get featureLanguagesLine => 'アプリの言語は設定で選べます。';
 
   @override
   String get featureTourLabel => 'Suzuでできること';
@@ -1510,14 +1509,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get featureTourAnalysisText => 'スマホ上のAIが各曲を一度ずつ聴き、スタイル、ムード、テンポ、キー、歌の言語をタグ付けします。';
 
   @override
-  String get featureTourMapTitle => 'Your music as a little town';
+  String get featureTourMapTitle => 'あなたの音楽が小さな町に';
 
   @override
-  String get featureTourMapText =>
-      'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.';
+  String get featureTourMapText => '街区のひとつひとつが、あなたのスタイルです。訪ねてみたり、さんぽの道を描いたりすると、Suzuが道沿いの曲を再生します。';
 
   @override
-  String get featureTourMapCaption => 'Songs play in the order you walk';
+  String get featureTourMapCaption => 'さんぽの順に曲が流れます';
 
   @override
   String get featureTourSmartTitle => '自動で最新になるプレイリスト';
@@ -1529,13 +1527,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get featureTourEffectsTitle => 'どの曲も好みの音に';
 
   @override
-  String get featureTourEffectsText => 'EQ & FXには11種類のエフェクトとプリセット音があります。作った音は自分用に保存できます。';
+  String get featureTourEffectsText =>
+      'EQ & FXには11種類のエフェクトとプリセット音があります。自分の音を保存したり、曲を新しいファイルとして保存したりできます。';
 
   @override
   String get featureTourChordsTitle => 'コードに合わせて演奏';
 
   @override
-  String get featureTourChordsText => '曲に合わせてコードと、くり返されるコード進行を表示。ギター、ピアノ、ベース、ウクレレ対応。';
+  String get featureTourChordsText =>
+      '曲に合わせてコードを表示。ギター、ピアノ、ベース、ウクレレ対応。くり返されるコード進行の名前もわかり、タップでそこへ移動できます。';
 
   @override
   String get featureTourSimilarTitle => '似た曲';

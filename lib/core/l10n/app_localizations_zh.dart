@@ -1398,8 +1398,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureEffectsLine => '十一种音效和现成的声音方案。可保存你自己的方案。';
 
   @override
-  String get featureSongFileLine =>
-      'A new file with your effects, speed and pitch. The original stays.';
+  String get featureSongFileLine => '带有你的音效、速度和音高的新文件。原歌曲保持不变。';
 
   @override
   String get featureSpeedPitchName => '速度和音高';
@@ -1417,7 +1416,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureProgressionsName => '和弦进行';
 
   @override
-  String get featureProgressionsLine => '反复出现的和弦，以音阶级数表示。可按它筛选。';
+  String get featureProgressionsLine => '反复出现的和弦，附有名称。可直接跳转，还能查看哪些歌曲用了同样的进行。';
 
   @override
   String get featureLyricsName => '卡拉 OK 歌词';
@@ -1492,10 +1491,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureThemesLine => '浅色、深色、AMOLED 纯黑和四种柔彩主题。';
 
   @override
-  String get featureLanguagesName => 'Eleven languages';
+  String get featureLanguagesName => '十一种语言';
 
   @override
-  String get featureLanguagesLine => 'Pick the app’s language in Settings.';
+  String get featureLanguagesLine => '在设置中选择应用语言。';
 
   @override
   String get featureTourLabel => 'Suzu 能做什么';
@@ -1524,14 +1523,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureTourAnalysisText => '手机端 AI 把每首歌听一遍，标注风格、心情、节奏、调和演唱语言。';
 
   @override
-  String get featureTourMapTitle => 'Your music as a little town';
+  String get featureTourMapTitle => '你的音乐，一座小镇';
 
   @override
-  String get featureTourMapText =>
-      'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.';
+  String get featureTourMapText => '每个街区都是你的一种风格。去逛一个街区，或画出一条漫步路线，Suzu 会沿途播放歌曲。';
 
   @override
-  String get featureTourMapCaption => 'Songs play in the order you walk';
+  String get featureTourMapCaption => '歌曲按你漫步的顺序播放';
 
   @override
   String get featureTourSmartTitle => '自动保持更新的歌单';
@@ -1543,13 +1541,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureTourEffectsTitle => '让每首歌按你喜欢的方式发声';
 
   @override
-  String get featureTourEffectsText => 'EQ & FX 有十一种音效和现成的声音方案。你调出的声音可以保存为自己的方案。';
+  String get featureTourEffectsText => 'EQ & FX 有十一种音效和现成的声音方案。保存你自己的方案，或把歌曲存为新文件。';
 
   @override
   String get featureTourChordsTitle => '跟着和弦弹唱';
 
   @override
-  String get featureTourChordsText => '随歌曲播放查看和弦（吉他、钢琴、贝斯或尤克里里），以及反复出现的和弦进行。';
+  String get featureTourChordsText => '随歌曲播放查看和弦，支持吉他、钢琴、贝斯和尤克里里。Suzu 会说出反复出现的和弦进行的名称，轻点即可跳到那里。';
 
   @override
   String get featureTourSimilarTitle => '相似歌曲';

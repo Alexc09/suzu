@@ -1556,7 +1556,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get featureSongFileLine =>
-      'A new file with your effects, speed and pitch. The original stays.';
+      'आपके इफ़ेक्ट, स्पीड और पिच वाली नई फ़ाइल। मूल गाना वैसा ही रहता है।';
 
   @override
   String get featureSpeedPitchName => 'स्पीड और पिच';
@@ -1575,7 +1575,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get featureProgressionsLine =>
-      'दोहराने वाले कॉर्ड, स्केल के चरणों के रूप में। इनसे फ़िल्टर करें।';
+      'दोहराने वाले कॉर्ड, नाम के साथ। सीधे वहाँ जाएँ और देखें कि किन गानों में वही कॉर्ड हैं।';
 
   @override
   String get featureLyricsName => 'कराओके लिरिक्स';
@@ -1654,10 +1654,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get featureThemesLine => 'लाइट, डार्क, AMOLED ब्लैक और चार पेस्टल थीम।';
 
   @override
-  String get featureLanguagesName => 'Eleven languages';
+  String get featureLanguagesName => 'ग्यारह भाषाएँ';
 
   @override
-  String get featureLanguagesLine => 'Pick the app’s language in Settings.';
+  String get featureLanguagesLine => 'सेटिंग में ऐप की भाषा चुनें।';
 
   @override
   String get featureTourLabel => 'Suzu क्या-क्या कर सकता है';
@@ -1687,14 +1687,14 @@ class AppLocalizationsHi extends AppLocalizations {
       'फ़ोन पर ही चलने वाला AI हर गाने को एक बार सुनता है और उसका स्टाइल, मूड, टेम्पो, स्केल और गाने की भाषा टैग करता है।';
 
   @override
-  String get featureTourMapTitle => 'Your music as a little town';
+  String get featureTourMapTitle => 'आपका म्यूज़िक, एक छोटा सा शहर';
 
   @override
   String get featureTourMapText =>
-      'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.';
+      'हर मोहल्ला आपका एक स्टाइल है। किसी मोहल्ले में जाएँ, या सैर का रास्ता बनाएँ और Suzu रास्ते के गाने चलाएगा।';
 
   @override
-  String get featureTourMapCaption => 'Songs play in the order you walk';
+  String get featureTourMapCaption => 'गाने आपकी सैर के क्रम में चलते हैं';
 
   @override
   String get featureTourSmartTitle => 'प्लेलिस्ट जो खुद अपडेट रहती हैं';
@@ -1708,14 +1708,14 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get featureTourEffectsText =>
-      'EQ & FX में ग्यारह इफ़ेक्ट और तैयार साउंड हैं। अपने बनाए साउंड भी सेव करें।';
+      'EQ & FX में ग्यारह इफ़ेक्ट और तैयार साउंड हैं। अपने साउंड सेव करें, या गाने को नई फ़ाइल के रूप में सेव करें।';
 
   @override
   String get featureTourChordsTitle => 'कॉर्ड के साथ-साथ बजाएँ';
 
   @override
   String get featureTourChordsText =>
-      'गाना चलते-चलते कॉर्ड देखें, गिटार, पियानो, बेस या यूकुलेले के लिए, और दोहराने वाला कॉर्ड प्रोग्रेशन भी।';
+      'गाना चलते-चलते कॉर्ड देखें, गिटार, पियानो, बेस या यूकुलेले के लिए। Suzu दोहराने वाले कॉर्ड प्रोग्रेशन का नाम बताता है, और एक टैप से आप वहाँ पहुँच जाते हैं।';
 
   @override
   String get featureTourSimilarTitle => 'इसके जैसे और';
