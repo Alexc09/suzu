@@ -238,9 +238,13 @@ class OptionRow extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: borderRadius,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: minHeight),
-            child: Padding(padding: padding, child: head),
+          // The row's title and subtitle are read at the row, not with what is above the list.
+          child: Semantics(
+            container: onTap == null,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: minHeight),
+              child: Padding(padding: padding, child: head),
+            ),
           ),
         ),
       ),
