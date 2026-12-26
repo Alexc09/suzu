@@ -88,6 +88,7 @@ class OptionRow extends StatelessWidget {
     this.trailing,
     this.below,
     this.onTap,
+    this.isChoice = false,
     this.isPicked = false,
     this.isTitleStrong = false,
     this.isDimmed = false,
@@ -121,6 +122,10 @@ class OptionRow extends StatelessWidget {
   final Widget? trailing;
   final Widget? below;
   final VoidCallback? onTap;
+
+  /// The row is a switch, a radio or a tick box, or its parent tells what it is: the screen reader
+  /// must not call it a button too.
+  final bool isChoice;
 
   /// The one choice of a list. Never for rows with a switch, a tick box or a pin: several of
   /// those can be on.
@@ -241,6 +246,7 @@ class OptionRow extends StatelessWidget {
           // The row's title and subtitle are read at the row, not with what is above the list.
           child: Semantics(
             container: onTap == null,
+            button: onTap != null && !isChoice ? true : null,
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: minHeight),
               child: Padding(padding: padding, child: head),
@@ -298,6 +304,7 @@ class OptionRadioRow<T> extends StatelessWidget {
         subtitleRoomFor: subtitleRoomFor,
         isPicked: isPicked,
         isDimmed: onPicked == null,
+        isChoice: true,
         onTap: onPicked == null ? onDisabledTap : () => onPicked(value),
         trailing: Radio<T>(
           value: value,

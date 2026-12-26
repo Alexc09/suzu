@@ -42,6 +42,7 @@ class RuleValueRow extends StatelessWidget {
         subtitle: sub,
         isPicked: isRadio && isPicked,
         minHeight: _minHeight,
+        isChoice: true,
         onTap: onTap,
         // A 24 dp icon: the whole row takes the tap.
         trailing: ExcludeSemantics(

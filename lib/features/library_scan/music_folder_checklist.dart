@@ -175,6 +175,7 @@ class _FolderRow extends StatelessWidget {
           ),
           title: title,
           subtitleSpan: _subtitle(context),
+          isChoice: true,
           onTap: onToggle,
         ),
       ),

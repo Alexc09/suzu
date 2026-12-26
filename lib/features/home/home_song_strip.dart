@@ -76,6 +76,7 @@ class _StripItem extends ConsumerWidget {
         child: Pressable(
           onTap: onTap,
           borderRadius: AppRadii.cardRadius,
+          isButton: true,
           semanticLabel: l10n.homePlaySong(song.title),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: _minHeight),

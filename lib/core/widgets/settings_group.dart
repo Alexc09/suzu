@@ -107,6 +107,7 @@ class SettingsSwitchRow extends StatelessWidget {
         subtitle: subtitle,
         subtitleRoomFor: subtitleRoomFor,
         isTopAligned: isTopAligned,
+        isChoice: true,
         onTap: () => onChanged(!value),
         trailing: isTopAligned
             ? Transform.translate(

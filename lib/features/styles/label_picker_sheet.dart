@@ -167,6 +167,7 @@ class _PickerRow extends ConsumerWidget {
         ),
         title: labelName(l10n, key),
         isTitleStrong: isPinned,
+        isChoice: true,
         minHeight: _rowMinHeight,
         subtitleSpan: TextSpan(
           children: [

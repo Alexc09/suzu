@@ -244,6 +244,7 @@ class _TargetRow extends StatelessWidget {
         title: title,
         subtitle: subtitle,
         isPicked: isPicked,
+        isChoice: true,
         onTap: onTap,
         trailing: _Radio(isPicked: isPicked),
       ),

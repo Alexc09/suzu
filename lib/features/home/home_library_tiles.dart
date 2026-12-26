@@ -138,6 +138,7 @@ class _Tile extends StatelessWidget {
       child: Pressable(
         onTap: onTap,
         borderRadius: AppRadii.cardRadius,
+        isButton: true,
         semanticLabel: subtitle.isEmpty ? title : '$title, $subtitle',
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: _minHeight),

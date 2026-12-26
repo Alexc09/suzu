@@ -105,6 +105,24 @@ void main() {
     expect(find.text('Velvet Tram'), findsOneWidget);
   });
 
+  testWidgets('screen reader: a song and the Shuffle row are buttons, the ⋮ is its own', (
+    tester,
+  ) async {
+    await showQueue(tester, play: playWithTwoAdded);
+    expect(
+      tester.getSemantics(find.text('Shuffle is off')),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    final row = find.byType(QueueRow).first;
+    final song = tester.getSemantics(
+      find.descendant(of: row, matching: find.byType(QueueSongMain)),
+    );
+    final more = tester.getSemantics(find.descendant(of: row, matching: find.byType(IconButton)));
+    expect(song, isSemantics(isButton: true, hasTapAction: true));
+    expect(more, isSemantics(isButton: true, hasTapAction: true));
+    expect(more.id, isNot(song.id));
+  });
+
   testWidgets('the Shuffle row says what is on and opens the Shuffle sheet', (tester) async {
     final h = await showQueue(tester, play: playWithTwoAdded);
     expect(find.text('Shuffle is off'), findsOneWidget);

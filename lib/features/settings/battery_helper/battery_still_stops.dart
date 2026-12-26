@@ -22,7 +22,6 @@ class BatteryStillStopsRow extends StatelessWidget {
       bottom: AppSpacing.sm,
       children: [
         Semantics(
-          button: true,
           expanded: isOpen,
           child: OptionRow(
             icon: isOpen ? AppIcons.expandLess : AppIcons.expandMore,

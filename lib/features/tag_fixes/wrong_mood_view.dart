@@ -98,9 +98,7 @@ class _WrongMoodViewState extends ConsumerState<WrongMoodView> {
         ChoiceGroup(
           children: [
             for (final SongMood(:name) in SongMood.values)
-              MergeSemantics(
-                child: _moodRow(l10n, name, view.scoreByTag[name], picked),
-              ),
+              MergeSemantics(child: _moodRow(l10n, name, view.scoreByTag[name], picked)),
           ],
         ),
         ChoiceGroup(
@@ -125,6 +123,7 @@ class _WrongMoodViewState extends ConsumerState<WrongMoodView> {
     return OptionRow(
       title: l10n.moodName(name),
       subtitle: score == null ? null : l10n.tagFamilyAiSure(percentOf(score)),
+      isChoice: true,
       onTap: () => change(!isOn),
       trailing: GlassSwitch(
         value: isOn,
