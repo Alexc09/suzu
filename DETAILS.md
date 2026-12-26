@@ -15,15 +15,17 @@ Contents:
 5. [Chords: Fast and Detailed](#chords-fast-and-detailed)
 6. [How chords and lyrics follow the playing position](#how-chords-and-lyrics-follow-the-playing-position)
 7. [Music similarity](#music-similarity)
-8. [Search and smart playlist rules](#search-and-smart-playlist-rules)
-9. [Loudness levelling](#loudness-levelling)
-10. [The equalizer](#the-equalizer)
-11. [The effects chain](#the-effects-chain)
-12. [Hi-res audio](#hi-res-audio)
-13. [Long mixes](#long-mixes)
-14. [The queue and "Playing from"](#the-queue-and-playing-from)
-15. [Trim song](#trim-song)
-16. [Backups and what is stored where](#backups-and-what-is-stored-where)
+8. [Music map](#music-map)
+9. [Search and smart playlist rules](#search-and-smart-playlist-rules)
+10. [Loudness levelling](#loudness-levelling)
+11. [The equalizer](#the-equalizer)
+12. [The effects chain](#the-effects-chain)
+13. [Save as a song file](#save-as-a-song-file)
+14. [Hi-res audio](#hi-res-audio)
+15. [Long mixes](#long-mixes)
+16. [The queue and "Playing from"](#the-queue-and-playing-from)
+17. [Trim song](#trim-song)
+18. [Backups and what is stored where](#backups-and-what-is-stored-where)
 
 ## How the app is split
 
@@ -34,6 +36,17 @@ The database is SQLite through [drift](https://drift.simonbinder.eu) (`lib/data/
 The AI models run on the phone with [ONNX Runtime](https://onnxruntime.ai) (CPU only). Whisper runs through
 [whisper.cpp](https://github.com/ggml-org/whisper.cpp). The beat and key code is a small build of Essentia.
 For the layers and the contracts between them, see [docs/architecture.md](docs/architecture.md).
+
+The app is in 11 languages: English, German, Spanish, French, Hindi, Indonesian, Japanese, Korean, Portuguese, Russian
+and Chinese. The screens take their words from `lib/core/l10n/*.arb`. Notifications, widgets and the car also run
+without the screens, so Kotlin has its own words (`res/values*/strings.xml`). The app sends Kotlin the picked language,
+which Kotlin keeps and uses for both (`K/language/AppLanguage.kt`).
+
+Every Undo message has the same look and time: it fills up over 5 s, waits while you touch it, and a sideways swipe
+sends it away (`lib/core/widgets/undo_snackbar.dart`).
+
+A damaged song file must not close the app. The readers of song files are wrapped (`K/songfile/SafeExtractors.kt`): an
+MP3 whose chapters lie inside each other without end counts as a damaged file, which the player skips.
 
 Other apps can hand Suzu an audio file ("Open with"). It plays like a song but never joins the library or the play
 history (see [The queue and "Playing from"](#the-queue-and-playing-from)).
@@ -621,6 +634,68 @@ heard, all of it follows. Songs the user added to the end stay after the list.
 Both changes set the songs before and after the current one with one call (`replaceAroundCurrent`), and the current one
 is not loaded again.
 
+## Music map
+
+Where in the code: `lib/data/music_map/` (the rules), `lib/features/music_map/` (the town and the list),
+`lib/data/settings/map_parts_store.dart`; the numbers under `musicMap` and `moreLikeThis` in `tuning.json`.
+
+The map shows the library as a small town. Each neighbourhood is one kind of music: a style (such as J-pop) or a whole
+genre (such as Pop). It needs the AI features, because it is built from the tags of the song analysis.
+
+### Which neighbourhoods there are
+
+A song belongs by its best style (the AI's first guess, or what is left of it after your fix). Long mixes and songs that
+could not be analysed have no place; songs still to analyse wait. A song with no style, or of the genre "Non-Music", is
+in "Other music".
+
+- A style gets a neighbourhood of its own when it has at least 3 songs and at least 3% of the songs on the map
+  (`partFromSongs`, `partFromShare`). Every other song is in the neighbourhood of its genre. A style with the same name
+  as its genre never gets its own.
+- A style that has a neighbourhood keeps it while it has 2 songs and 2% (`partStaysFromSongs`, `partStaysFromShare`),
+  so the town does not change with every new song.
+- The town has at most 24 neighbourhoods (`mostNeighbourhoods`). Genres with songs left over always have one, and styles
+  get the places that remain. In a full town, a waiting style takes the place of the smallest one when it has 3 times
+  its songs (`partSwapTimes`).
+- While more than 10% of the songs are still to analyse (`splitMostNotYetShare`), this choice stays as it was. So with
+  nothing saved yet, the town has genres only.
+
+The choice is made once each time the map opens. While it is open, songs can move between neighbourhoods (after a scan,
+a delete or a tag fix), but the set of styles stays. A card "New in your town" names the styles that got a
+neighbourhood since you last saw it; the first town has no news.
+
+### The town
+
+- **Where things are.** Each genre has a fixed spot it would like to be at, and a style sits beside its genre, in a
+  direction that comes from its name (`town_tuning.dart`). The patches are then moved until none touches another. All
+  random shapes use fixed seeds, so the same music gives the same town.
+- **Sizes and houses.** A patch with more songs is larger. It has 2 to 12 houses, and never more than it has songs. The
+  houses stand for its most played songs, and the house of the song playing lights up.
+- **Order of songs.** The most played songs come first. Songs with the same number of plays are ordered by a fixed hash
+  of their id, so one album does not fill the front.
+- **Inside a neighbourhood.** A tap shows at most 24 of its songs as floating round covers, at least 48 dp wide, and
+  "and N more", which opens all of them as a list. Fewer covers show when they would not fit. The covers can be dragged
+  and push each other.
+- **Playing.** A tap on a cover plays that song at once, then adds up to 39 songs like it from the whole library
+  (`moreLikeThis.mapSongCount`, 40 with the first), chosen as in "More like this", without long mixes.
+
+### Walks
+
+A walk plays songs from several neighbourhoods in turn. Draw a line over the town, or pick the stops in a list. A stop
+is added where the line enters a neighbourhood. The stops give one song each in turn, most played first, until the walk
+has 60 songs (`walkSongs`) or they run out. So a walk has at most 20 stops (60 / `walkLeastSongsPerStop`), and two or
+more are needed. A tap on a cover of a song in the shown walk plays the walk from that song. A walk can be saved as a
+playlist.
+
+### What is stored
+
+The town is not stored; it is built from the tags and play counts each time. The settings keep two lists of style names:
+the styles with their own neighbourhood (`musicMap.parts`) and the ones you were told of (`musicMap.seenParts`), so a
+backup carries the town to a new phone. "Playing from" keeps the name of the neighbourhood, or the names of the walk's
+stops.
+
+With the AI features off, the card on Home is hidden and nothing is loaded for the map. Before any song is analysed, the
+page says so and shows how far the analysis is. With only one neighbourhood there is no walk.
+
 ## Search and smart playlist rules
 
 ### Search
@@ -884,6 +959,76 @@ to each output.
   `effects_controller.dart`). Picking another sound replaces what is set. A tap on the sound that is picked clears it,
   or, while the switch is off, turns the switch on.
 
+## Save as a song file
+
+Where in the code: `K/songfile/` (`SongFileMaker.kt`, `SongFilePipeline.kt`, `SongFileKind.kt`, `SongFileTags.kt`,
+`SongFilePublisher.kt`, `SongFileTail.kt`, `SongFileRoom.kt`), `cpp/mp3encoder/`, `lib/features/song_file/`.
+
+It makes a new file that sounds like the song plays now: the effects, speed and pitch, and, if you tick "Add your
+equalizer too", the equalizer of the output in use. Levelling, softening of loud parts and Skip silence stay out,
+because they are ways of playing. The sound is taken when the save starts, so later changes do not reach the file. The
+original song is only read.
+
+### The steps
+
+1. **Decode** the song, in pieces.
+2. **Change the sound** with the same code as the player: speed and pitch (Sonic), then the equalizer, the effects and
+   the peak limiter, as fast as the phone can.
+3. **Ring out.** Echoes and reverb that still sound at the song's end go on until they are quiet, at most 10 s in all,
+   with a 0.2 s fade at the end. With lo-fi (whose hiss never gets quiet) the length is worked out from the settings.
+4. **Encode** into a file in the app's private storage.
+5. **Copy the tags** into it, then copy it into the folder.
+
+### What comes out
+
+There is no quality choice: each type has one setting.
+
+| The song | The new file |
+| --- | --- |
+| MP3 | MP3, 320 kbps (written by [LAME](https://lame.sourceforge.io), because Android has no MP3 encoder) |
+| FLAC, or M4A with ALAC | FLAC |
+| WAV | WAV |
+| M4A with AAC | M4A, 256 kbps (mono: 128) |
+| Ogg Vorbis or Opus | Opus, 192 kbps (mono: 96), 48 kHz; Android has no Vorbis encoder |
+
+- **Sample rate.** FLAC and WAV keep the song's rate. MP3 and M4A keep 32, 44.1 and 48 kHz; another rate becomes
+  44.1 kHz when that is a whole multiple of it, else 48 kHz.
+- **Bits.** A FLAC or WAV made from more than 16 bits stays at 24. When the phone's decoder or encoder can't do that,
+  the save starts again with 16. M4A with ALAC always gives 16 bits.
+- **Not saved:** surround (more than 2 channels), other types, Ogg songs on Android 9 and older or without an Opus
+  encoder, FLAC and ALAC on Android 8.1 and older (its FLAC encoder loses the last block). A song whose decoder stops
+  more than 0.5 s before its stated end fails, so a damaged song is never "Saved".
+
+### Tags and cover
+
+Tags and pictures are copied with the new title (the file name). Values that would be wrong for the new sound are left
+out: ReplayGain and other loudness values, fingerprints, ISRC and encoder names, the tempo when the speed changed and
+the key when the pitch changed. Times in synced lyrics are moved to match the speed. After writing, the app checks that
+Android can still play the file and that the sound was not touched; if not, it tries with fewer tags. A WAV gets no
+tags.
+
+### The file name and the folder
+
+The file goes to Music/Suzu, or to a folder you pick. Android 9 and older need a picked folder. The sheet fills in the
+title plus "(Edited)" (in the app's language), or "(Edited 2)" and so on when that is taken. A name has at most 120
+characters and 255 bytes, and no file is ever written over. The sheet says whether the library looks in the folder.
+
+### No half files
+
+The file is made in private storage, after a note of it is on disk. It is copied into the folder under a temporary name
+and gets its own name only when whole. A failed encode or a cancel removes everything. When only the copy failed, the
+finished file is kept, so "Try again" only copies (unless the song changed). What an ended app left behind is deleted
+before the next save or at the next start, and you are told once.
+
+The save runs in WorkManager, one at a time, so it goes on when you leave the app.
+
+### Length, room and memory
+
+- A WAV holds at most 4 GB. An M4A holds at most 3 hours at 48 kHz, because its index stays in memory until the end. A
+  card formatted as FAT32 takes no file of 4 GB or more.
+- The phone needs room for twice the new file plus 16 MB; a card needs it once.
+- The song is never whole in memory: it goes through in blocks of at most 4,096 frames.
+
 ## Hi-res audio
 
 Where in the code: `K/sound/HiResAudioRenderer.kt`, `FloatDecoderRule.kt`, `SoundRenderersFactory.kt`.
@@ -957,6 +1102,10 @@ hidden are never saved, and while one of them plays nothing is.
 - **Play, Next and Previous on a home-screen widget** go on with the saved queue too (`PlaybackService.goOnForWidget`),
   as on the media card. With no saved queue, or none of its songs left, they start Shuffle all. After Android ended the
   app, the widget shows the saved song, its position and Play, also when the music was playing at that moment.
+- **A song that ends the app.** A decoder can crash while a saved song opens, and the same queue would come back at
+  every start. So a mark is written before the queue goes into the player, and removed 3 s after the song is ready (or
+  when it fails in the usual way, or another queue replaces it). After two marks in a row, that song is left out of the
+  queue (`K/playback/SavedQueueTry.kt`, `SavedQueue.kt`).
 - **Forgetting it.** The saved queue is deleted when the media card goes: the card is dismissed, the queue is
   emptied, or the app is closed from the recent apps while the music is paused (the service then ends). The next start
   does not bring it back.
