@@ -28,7 +28,7 @@
 
 Suzu uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB across 12 models) to analyze each song once and note the style, mood, tempo, key, instruments, and whether anyone sings. 
 - OpenAI's [Whisper](https://huggingface.co/openai/whisper-base) (60 MB) detects which language the song is in.
-- "More like this" finds songs that sound close, via cosine similarity from Essentia's [Discogs-EffNet](https://essentia.upf.edu/models.html#discogs-effnet) (18 MB) embeddings. Each next song is close to both the song you started from and the last one, skips the last 5 songs you played, and never has the same artist or album as the song before it.
+- "More like this" finds songs that sound close, via cosine similarity from Essentia's [Discogs-EffNet](https://essentia.upf.edu/models.html#discogs-effnet) (18 MB) embeddings. Each next song is close to both the song you started from and the last one, skips the last 5 songs you played, and avoids the artist and album of the song before it.
 
 | Model | What it tells Suzu |
 | --- | --- |
@@ -37,7 +37,7 @@ Suzu uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB acros
 | [Moods](https://essentia.upf.edu/models.html#mood-happy): happy, sad, relaxed, aggressive, party, acoustic | Each mood the song clearly has, and always its strongest of happy, sad, relaxed and aggressive. A song that is both sad and relaxed shows only sad. |
 | [Danceability](https://essentia.upf.edu/models.html#danceability) | With the moods, how calm or energetic the song is. |
 | [Voice or instrumental](https://essentia.upf.edu/models.html#voice-instrumental) | Whether anyone sings. |
-| [Instruments](https://essentia.upf.edu/models.html#mtg-jamendo-instrument) | Up to three of 40 instruments, such as piano, drums or synthesizer. |
+| [Instruments](https://essentia.upf.edu/models.html#mtg-jamendo-instrument) | Up to three of piano, synth, drums, guitar and violin. |
 | [Whisper](https://huggingface.co/openai/whisper-base) (base size) | The language, from the middle 30 seconds of songs with singing. It shows only when Whisper is fairly sure. |
 
 A twelfth Essentia model, Electronic, also runs, but its tag is not shown, because the style already says it.
@@ -79,7 +79,7 @@ When a song keeps repeating the same few chords, Suzu shows them as numbers that
 well-known one, such as "1-5-6-4 · Axis progression". It shows under the seek bar and in "Song info". Suzu
 knows 27 by name, from pop, jazz, blues, gospel and Japanese pop, and 13 more common pop loops. You can add your own by
 tapping its numbers, such as "1-3-7-4", and giving it a name. Marks on a line show where in the song a progression plays:
-tap one to jump there. Filter songs and build smart playlists by any of them,
+tap one to jump there. "Chord progressions" on Home lists them all, with how many of your songs repeat each one. Filter songs and build smart playlists by any of them,
 among the songs whose chords have been worked out.
 
 Suzu tidies the beats so a song that keeps one tempo gets one even tempo, and the chord box and the karaoke lyrics run on
@@ -133,7 +133,7 @@ Opus from Android 10 on, saved as Opus), and the original song stays as it is.
 
 ## Your own Spotify Wrapped
 
-Your stats show the last four weeks: how long you listened, when, and to whom. These never leave your phone. 
+Your stats show the last four weeks: how long you listened, when, and to whom. Suzu never sends them anywhere. 
 
 <img src="docs/images/stats.webp" alt="Three cards of Your stats: listening time per week, the busiest time of day, and the top artist with a list of the four most played.">
 
@@ -203,14 +203,14 @@ The first build needs the internet: it downloads the packages and the source of
 ## Add the AI models
 
 The models are not in this repository, because they have their own licence. Without them Suzu builds, and plays
-music as usual, but it can't analyse songs. So there are no AI tags, no sound mixes and no "More like this".
+music as usual, but it can't analyse songs. So there are no AI tags, no sound mixes, no "More like this" and no chords.
 In that case choose "Not now" when Suzu asks about song analysis, or Home keeps saying that it is starting.
 
-To add them, run both steps in the repository's folder, then build again. The first one needs
+To add them, run all three steps in the repository's folder, then build again. The first and the third need
 [uv](https://docs.astral.sh/uv/).
 
 **1. Style, mood, voice and instruments (about 27 MB).** These are [Essentia's models](https://essentia.upf.edu/models.html).
-Essentia has the style model only in TensorFlow's format, so the last command converts it.
+Essentia has the style model only in TensorFlow's format, so the last command converts it. `shasum` checks that each file arrived whole and unchanged.
 
 ```bash
 mkdir -p android/app/src/main/assets/models
@@ -226,6 +226,7 @@ mkdir -p android/app/src/main/assets/models
     set -- "$@" $H/$h/$h-discogs-effnet-1.json $H/$h/$h-discogs-effnet-1.onnx
   done
   curl -fL --remote-name-all "$@" &&
+  shasum -a 256 -c ../../../../../../tool/essentia_models.sha256 &&
   uv run --no-project --python 3.11 --with tensorflow==2.15.1 --with tf2onnx --with onnx==1.16.2 --with "numpy<2" \
     python -m tf2onnx.convert --graphdef genre_discogs400-discogs-effnet-1.pb \
     --inputs serving_default_model_Placeholder:0 --outputs PartitionedCall:0 \
@@ -238,6 +239,12 @@ mkdir -p android/app/src/main/assets/models
 
 ```bash
 tool/get_whisper_model.sh
+```
+
+**3. The chords (about 80 MB).** These are the models behind Fast ([ChordMini](https://github.com/ptnghia-j/ChordMini)) and Detailed ([Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords)). The script fetches both and converts them. Without them, songs get no chords and no chord progressions.
+
+```bash
+tool/chords/get_chord_models.sh
 ```
 
 Tempo and key need no model: that code is part of Suzu.
