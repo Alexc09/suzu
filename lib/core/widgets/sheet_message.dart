@@ -43,14 +43,9 @@ class SheetMessage {
     final page = _page;
     if (page != null) {
       if (page.mounted) {
-        showAppSnackBarOn(
+        PageMessagePlace(
           page,
-          message: message,
-          onUndo: onUndo,
-          action: action,
-          stays: stays,
-          waits: waits,
-        );
+        ).show(message: message, onUndo: onUndo, action: action, stays: stays, waits: waits);
       }
       return;
     }
@@ -111,7 +106,7 @@ class SheetMessage {
     _page = page;
     if (!page.mounted) return;
     if (shown != null && !shown.undoTime.isOver) _showOn(page, shown);
-    if (waiting != null) showAppSnackBarOn(page, message: waiting, waits: true);
+    if (waiting != null) PageMessagePlace(page).show(message: waiting, waits: true);
   }
 
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _showOn(

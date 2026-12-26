@@ -50,14 +50,22 @@ class PageMessagePlace implements MessagePlace {
     MessageAction? action,
     bool stays = false,
     bool waits = false,
-  }) => showAppSnackBarOn(
-    _messenger,
-    message: message,
-    onUndo: onUndo,
-    action: action,
-    stays: stays,
-    waits: waits,
-  );
+  }) {
+    assert(onUndo == null || !waits, 'An Undo that waits would come too late.');
+    void showNow() => showAppSnackBarOn(
+      _messenger,
+      message: message,
+      onUndo: onUndo,
+      action: action,
+      stays: stays,
+    );
+    if (!waits) return showNow();
+    unawaited(
+      allMessagesGone(_messenger).then((_) {
+        if (_messenger.mounted) showNow();
+      }),
+    );
+  }
 }
 
 /// Runs [onUndo]. When it fails, a message says so, with "Try again": what was taken away would be lost.
@@ -101,7 +109,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBar(
 );
 
 /// As [showAppSnackBar], for a messenger of its own (a message over a sheet). With [undoTime] the
-/// fill goes on from there. With [waits] it comes after the message that shows now; not for one with Undo.
+/// fill goes on from there.
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBarOn(
   ScaffoldMessengerState messenger, {
   required String message,
@@ -109,9 +117,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBarOn(
   MessageAction? action,
   UndoTime? undoTime,
   bool stays = false,
-  bool waits = false,
 }) {
-  assert(onUndo == null || !waits, 'An Undo that waits would come too late.');
   assert(onUndo == null || action == null, 'A message has one button: Undo or another action.');
   assert(
     action == null || action.label != AppLocalizations.of(messenger.context).undo,
@@ -130,7 +136,6 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBarOn(
     duration: AppMotion.snackbarVisible,
     persist: stays || (action != null && MediaQuery.accessibleNavigationOf(messenger.context)),
     dismissDirection: stays ? DismissDirection.horizontal : null,
-    waits: waits,
   );
 }
 
