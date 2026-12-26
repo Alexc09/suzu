@@ -109,6 +109,24 @@ void main() {
     expect(find.text('Clear', skipOffstage: false), findsNothing, reason: 'Clear was removed');
   });
 
+  testWidgets('the screen reader hears the names Speed and Pitch once, with their values', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, effectsSheet());
+    await tester.ensureVisible(inSliders(find.byType(Slider)).last);
+    await tester.pump();
+    for (final (name, value) in [('Speed', '1×'), ('Pitch', '0 st')]) {
+      expect(
+        find.semantics.byLabel(name).evaluate().single,
+        isSemantics(value: value, isSlider: true),
+        reason: name,
+      );
+      expect(find.semantics.byLabel(value).evaluate(), isEmpty, reason: name);
+    }
+    semantics.dispose();
+  });
+
   testWidgets('a drag puts the speed in the sound, the bar names it, and Reset takes it out', (
     tester,
   ) async {

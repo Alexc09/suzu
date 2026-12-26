@@ -182,6 +182,30 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('the screen reader hears a slider\'s name once, with its value, and Preamp\'s Auto', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.widgetWithText(SoundSlider, 'Bass'),
+      200,
+      scrollable: _page.first,
+    );
+    await tapText(tester, 'Advanced');
+    final preamp = find.semantics.byLabel('Preamp').evaluate().single;
+    expect(preamp, isSemantics(label: 'Preamp', isSlider: true, hasIncreaseAction: true));
+    expect(preamp.value, endsWith('dB'));
+    expect(
+      find.semantics.byLabel('Auto').evaluate().single,
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    semantics.dispose();
+    await finish(tester);
+  });
+
   testWidgets('a drag to Custom moves nothing, and a picked preset has no tick', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app());

@@ -50,8 +50,7 @@ class GlassSlider extends StatefulWidget {
        fillFrom = null,
        ink = null;
 
-  /// The screen reader's name for the slider ("Bass"). Given here, not around the slider, it stays
-  /// next to the slider in the screen reader's tree. The bar of a song's length is one part with it.
+  /// The screen reader's name for the slider ("Bass"): name, value and moves are then one part.
   final String? label;
   final double value;
   final double min;
@@ -97,12 +96,17 @@ class _GlassSliderState extends State<GlassSlider> with SingleTickerProviderStat
     widget.onChangeEnd?.call(value);
   }
 
-  Widget _asOnePart(Widget slider) => SliderAsOnePart(
-    label: widget.label!,
+  /// As Flutter's slider says a value without words of its own.
+  String _percent(double value) =>
+      '${((value - widget.min) / (widget.max - widget.min) * 100).round()}%';
+
+  Widget _asOnePart(String label, Widget slider) => SliderAsOnePart(
+    label: label,
     value: widget.value,
     min: widget.min,
     max: widget.max,
-    valueText: widget.semanticFormatterCallback!,
+    divisions: widget.divisions,
+    valueText: widget.semanticFormatterCallback ?? _percent,
     focusNode: _focusNode,
     onMove: widget.onChanged == null
         ? null
@@ -119,6 +123,7 @@ class _GlassSliderState extends State<GlassSlider> with SingleTickerProviderStat
     animation: _swell.controller,
     builder: (context, _) {
       final fillFrom = widget.fillFrom;
+      final label = widget.label;
       final painting = _SliderPainting.of(
         context,
         swell: _swell.controller.value,
@@ -139,26 +144,23 @@ class _GlassSliderState extends State<GlassSlider> with SingleTickerProviderStat
           tickMarkShape: SliderTickMarkShape.noTickMark,
           showValueIndicator: ShowValueIndicator.never,
         ),
-        child: widget.isSongLength ? _asOnePart(_slider()) : _slider(),
+        child: label == null ? _slider() : _asOnePart(label, _slider()),
       );
     },
   );
 
   Widget _slider() => _OwnOverlay(
-    child: Semantics(
-      label: widget.isSongLength ? null : widget.label,
-      child: Slider(
-        focusNode: _focusNode,
-        value: widget.value,
-        min: widget.min,
-        max: widget.max,
-        divisions: widget.divisions,
-        padding: EdgeInsets.zero,
-        semanticFormatterCallback: widget.semanticFormatterCallback,
-        onChanged: widget.onChanged,
-        onChangeStart: _onChangeStart,
-        onChangeEnd: _onChangeEnd,
-      ),
+    child: Slider(
+      focusNode: _focusNode,
+      value: widget.value,
+      min: widget.min,
+      max: widget.max,
+      divisions: widget.divisions,
+      padding: EdgeInsets.zero,
+      semanticFormatterCallback: widget.semanticFormatterCallback,
+      onChanged: widget.onChanged,
+      onChangeStart: _onChangeStart,
+      onChangeEnd: _onChangeEnd,
     ),
   );
 }

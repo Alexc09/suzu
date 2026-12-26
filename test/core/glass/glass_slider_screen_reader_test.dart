@@ -39,21 +39,40 @@ void main() {
     await fadeIn(tester, GlassSlider(value: 0.5, onChanged: (_) {}));
   });
 
-  testWidgets('the name stands directly over the slider', (tester) async {
+  testWidgets('a slider with a name that fades in names no part the iPhone has forgotten', (
+    tester,
+  ) async {
+    await fadeIn(tester, GlassSlider(label: 'Bass', value: 0.5, onChanged: (_) {}));
+  });
+
+  testWidgets('a slider with a name is one part with it, and a move is one of its steps', (
+    tester,
+  ) async {
     final semantics = tester.ensureSemantics();
+    double? moved;
     await tester.pumpWidget(
       themedApp(
         Scaffold(
-          body: GlassSlider(label: 'Bass', value: 0.5, onChanged: (_) {}),
+          body: GlassSlider(
+            label: 'Bass',
+            value: 0.5,
+            divisions: 4,
+            onChanged: (value) => moved = value,
+          ),
         ),
         brightness: Brightness.light,
         textScale: 1,
         disableAnimations: false,
       ),
     );
-    final slider = find.semantics.byFlag(ui.SemanticsFlag.isSlider).evaluate().single;
-    expect(slider.value, '50%');
-    expect(slider.parent!.label, 'Bass');
+    final slider = find.semantics.byFlag(ui.SemanticsFlag.isSlider);
+    expect(
+      slider.evaluate().single,
+      isSemantics(label: 'Bass', value: '50%', increasedValue: '75%', decreasedValue: '25%'),
+    );
+    tester.semantics.increase(slider);
+    expect(moved, 0.75);
+    await tester.pumpAndSettle();
     semantics.dispose();
   });
 

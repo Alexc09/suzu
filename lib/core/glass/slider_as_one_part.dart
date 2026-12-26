@@ -14,6 +14,7 @@ class SliderAsOnePart extends StatelessWidget {
     required this.value,
     required this.min,
     required this.max,
+    this.divisions,
     required this.valueText,
     required this.focusNode,
     required this.onMove,
@@ -24,6 +25,9 @@ class SliderAsOnePart extends StatelessWidget {
   final double value;
   final double min;
   final double max;
+
+  /// The slider's own: one move is then one step of it.
+  final int? divisions;
   final String Function(double value) valueText;
 
   /// The slider's own.
@@ -34,8 +38,9 @@ class SliderAsOnePart extends StatelessWidget {
   final Widget child;
 
   /// One move, as a share of the whole: the same as Flutter's slider on each platform.
-  static double _stepShare(TargetPlatform platform) => switch (platform) {
-    TargetPlatform.iOS || TargetPlatform.macOS => 0.1,
+  double _stepShare(TargetPlatform platform) => switch ((divisions, platform)) {
+    (final divisions?, _) => 1 / divisions,
+    (_, TargetPlatform.iOS || TargetPlatform.macOS) => 0.1,
     _ => 0.05,
   };
 

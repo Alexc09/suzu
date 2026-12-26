@@ -939,11 +939,8 @@ void main() {
           hasTapAction: true,
         ),
       );
-      // As on the equalizer page: the name on the slider's group, the value on the slider.
-      final decayGroup = tester.getSemantics(
-        find.descendant(of: slider('Decay'), matching: find.byType(Slider)),
-      );
-      expect(decayGroup.label, 'Decay');
+      // The name is on the slider itself, and only there.
+      expect(find.semantics.byLabel('Decay').evaluate().single.value, '1.2 s');
       final decay = find.semantics.byPredicate(
         (node) =>
             node.getSemanticsData().hasAction(SemanticsAction.increase) &&
