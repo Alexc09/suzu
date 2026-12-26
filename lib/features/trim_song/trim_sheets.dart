@@ -96,8 +96,8 @@ class TrimConfirmSheet extends ConsumerWidget {
                 icon: AppIcons.contentCut,
                 label: l10n.trimSongKeeps,
                 value: l10n.trimSongRange(
-                  formatTrimTime(selection.startMs),
-                  formatTrimTime(selection.endMs),
+                  formatTrimTime(selection.startMs, l10n.localeName),
+                  formatTrimTime(selection.endMs, l10n.localeName),
                 ),
               ),
               Divider(height: 1, thickness: 1, color: colors.outline.withValues(alpha: 0.55)),

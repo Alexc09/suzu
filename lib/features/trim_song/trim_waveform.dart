@@ -163,6 +163,7 @@ class _TrimWaveformState extends ConsumerState<TrimWaveform> with TickerProvider
     final viewport = state.viewport!;
     final measures = widget.measures;
     final axisStyle = TrimText.axis.copyWith(color: context.colors.onSurfaceVariant);
+    final localeName = AppLocalizations.of(context).localeName;
     // Time runs from left to right in every language.
     return Directionality(
       textDirection: TextDirection.ltr,
@@ -181,8 +182,8 @@ class _TrimWaveformState extends ConsumerState<TrimWaveform> with TickerProvider
               alignment: WrapAlignment.spaceBetween,
               spacing: AppSpacing.sm,
               children: [
-                Text(viewport.formatTime(viewport.fromMs), style: axisStyle),
-                Text(viewport.formatTime(viewport.toMs), style: axisStyle),
+                Text(viewport.formatTime(viewport.fromMs, localeName), style: axisStyle),
+                Text(viewport.formatTime(viewport.toMs, localeName), style: axisStyle),
               ],
             ),
           ),
@@ -327,7 +328,7 @@ class _TrimWaveformState extends ConsumerState<TrimWaveform> with TickerProvider
     final stepMs = selection.stepMs;
     String valueAfter(int deltaMs) {
       final ms = selection.withEdge(edge, (selection.msOf(edge) + deltaMs).toDouble()).msOf(edge);
-      final time = formatTrimTime(ms);
+      final time = formatTrimTime(ms, l10n.localeName);
       return isStart ? l10n.trimSongStartValue(time) : l10n.trimSongEndValue(time);
     }
 

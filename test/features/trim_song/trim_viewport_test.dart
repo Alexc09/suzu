@@ -62,8 +62,8 @@ void main() {
   });
 
   test('the times show tenths once less than a minute is in view', () {
-    expect(whole.formatTime(200000), '3:20');
-    expect(view(0, 60000).formatTime(13800), '0:13');
-    expect(view(0, 59000).formatTime(13800), '0:13.8');
+    expect(whole.formatTime(200000, 'en'), '3:20');
+    expect(view(0, 60000).formatTime(13800, 'en'), '0:13');
+    expect(view(0, 59000).formatTime(13800, 'en'), '0:13.8');
   });
 }

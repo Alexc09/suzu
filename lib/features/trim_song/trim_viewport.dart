@@ -86,8 +86,8 @@ class TrimViewport {
   TrimViewport _turnedTo(double ms) => show(fromMs: ms - spanMs * _turnedPlayhead);
 
   /// A time under the waveform.
-  String formatTime(double ms) => spanMs < _tenthsBelowMs
-      ? formatTrimTime(ms.round())
+  String formatTime(double ms, String localeName) => spanMs < _tenthsBelowMs
+      ? formatTrimTime(ms.round(), localeName)
       : formatSongDuration(Duration(milliseconds: ms.round()));
 
   @override

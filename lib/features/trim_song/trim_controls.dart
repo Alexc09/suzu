@@ -45,12 +45,12 @@ class TrimTimes extends ConsumerWidget {
         children: [
           _TimeCard(
             label: l10n.trimSongStart,
-            time: formatTrimTime(selection.startMs),
+            time: formatTrimTime(selection.startMs, l10n.localeName),
             isLandscape: isLandscape,
           ),
           _TimeCard(
             label: l10n.trimSongEnd,
-            time: formatTrimTime(selection.endMs),
+            time: formatTrimTime(selection.endMs, l10n.localeName),
             isLandscape: isLandscape,
           ),
           _TimeCard(

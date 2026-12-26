@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
@@ -33,6 +34,7 @@ class TrimBubbles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final localeName = AppLocalizations.of(context).localeName;
     final playing = playingMs;
     return IgnorePointer(
       child: ExcludeSemantics(
@@ -45,7 +47,7 @@ class TrimBubbles extends StatelessWidget {
                 selection.msOf(edge),
                 _handleGap,
                 _HandleBubble(
-                  text: formatTrimTime(selection.msOf(edge)),
+                  text: formatTrimTime(selection.msOf(edge), localeName),
                   isShown: playing == null && _isDragged(edge) && _shows(selection.msOf(edge)),
                 ),
               ),
@@ -54,7 +56,7 @@ class TrimBubbles extends StatelessWidget {
                 playing,
                 _playheadGap,
                 _Bubble(
-                  text: formatTrimTime(playing),
+                  text: formatTrimTime(playing, localeName),
                   verticalPadding: 2,
                   color: colors.primary,
                   textColor: colors.onPrimary,

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/format/decimal_sign.dart';
+
 /// The shortest part the user may keep (user decision 2026-12-06: "Don't allow a kept part
 /// shorter than 1 s").
 const int trimMinKeptMs = 1000;
@@ -84,8 +86,8 @@ class TrimSelection {
   int get hashCode => Object.hash(durationMs, startMs, endMs, stepMs);
 }
 
-/// A trim time with tenths, as the page shows it: "0:01.5", "3:20.0", "1:02:05.3".
-String formatTrimTime(num ms) {
+/// A trim time with tenths, as the page shows it: "0:01.5", "3:20.0", "1:02:05.3"; in German "0:01,5".
+String formatTrimTime(num ms, String localeName) {
   final tenths = math.max(0, ms) ~/ 100;
   final totalSeconds = tenths ~/ 10;
   final hours = totalSeconds ~/ 3600;
@@ -94,5 +96,5 @@ String formatTrimTime(num ms) {
   final clock = hours > 0
       ? '$hours:${minutes.toString().padLeft(2, '0')}:$seconds'
       : '$minutes:$seconds';
-  return '$clock.${tenths % 10}';
+  return '$clock${decimalSign(localeName)}${tenths % 10}';
 }

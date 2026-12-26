@@ -74,8 +74,10 @@ class _TrimStripState extends State<TrimStrip> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final viewport = widget.viewport;
-    String valueOf(TrimViewport view) =>
-        l10n.trimSongRange(view.formatTime(view.fromMs), view.formatTime(view.toMs));
+    String valueOf(TrimViewport view) => l10n.trimSongRange(
+      view.formatTime(view.fromMs, l10n.localeName),
+      view.formatTime(view.toMs, l10n.localeName),
+    );
     final earlier = viewport.scrolledBy(-TrimViewport.scrollStep);
     final later = viewport.scrolledBy(TrimViewport.scrollStep);
     return Semantics(

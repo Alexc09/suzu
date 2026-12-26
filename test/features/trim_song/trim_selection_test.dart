@@ -55,9 +55,21 @@ void main() {
   });
 
   test('times show tenths', () {
-    expect(formatTrimTime(0), '0:00.0');
-    expect(formatTrimTime(1549), '0:01.5');
-    expect(formatTrimTime(200000), '3:20.0');
-    expect(formatTrimTime(3725300), '1:02:05.3');
+    expect(formatTrimTime(0, 'en'), '0:00.0');
+    expect(formatTrimTime(1549, 'en'), '0:01.5');
+    expect(formatTrimTime(200000, 'en'), '3:20.0');
+    expect(formatTrimTime(3725300, 'en'), '1:02:05.3');
+    // The language's own sign, as on the buttons beside it.
+    for (final MapEntry(key: language, value: time) in const {
+      'de': '0:01,5',
+      'es': '0:01,5',
+      'fr': '0:01,5',
+      'id': '0:01,5',
+      'pt': '0:01,5',
+      'ru': '0:01,5', //
+      'hi': '0:01.5', 'ja': '0:01.5', 'ko': '0:01.5', 'zh': '0:01.5',
+    }.entries) {
+      expect(formatTrimTime(1549, language), time, reason: language);
+    }
   });
 }
