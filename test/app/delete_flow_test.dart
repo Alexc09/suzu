@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,7 +23,9 @@ import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/data/settings/delete_without_asking_store.dart';
 import 'package:music_player/features/library/library_groups.dart';
 import 'package:music_player/features/library/song_list_page.dart';
+import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_song_trash_service.dart';
+import 'package:music_player/platform/library_service.dart';
 import 'package:music_player/platform/pigeon_system_service.dart';
 import 'package:music_player/platform/providers.dart';
 import 'package:music_player/platform/song_trash_service.dart';
@@ -33,6 +38,23 @@ class _BusyTrash extends FakeSongTrashService {
   @override
   Future<Never> moveToTrash(List<int> mediaStoreIds) async =>
       throw PlatformException(code: PigeonSystemService.pickerBusyCode);
+}
+
+final Uint8List _picture = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
+/// Every song has a cover, as long as its file is there. [isStuck]: no cover ever comes.
+class _LibraryWithCovers extends FakeLibraryService {
+  _LibraryWithCovers(this._trash, {this.isStuck = false}) : super(isPermissionGranted: true);
+  final FakeSongTrashService _trash;
+  final bool isStuck;
+
+  @override
+  Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx) {
+    if (isStuck) return Completer<Uint8List?>().future;
+    return Future.value(_trash.trashed.contains(mediaStoreId) ? null : _picture);
+  }
 }
 
 void main() {
@@ -51,6 +73,7 @@ void main() {
     FakeSongTrashService? trashService,
     double spaceAbove = 0,
     bool isTabPage = false,
+    LibraryService? library,
   }) async {
     usePhoneWindow(tester);
     trash = trashService ?? FakeSongTrashService();
@@ -58,6 +81,7 @@ void main() {
     h = (await tester.runAsync(
       () => PlayerHarness.start(
         songCount: 5,
+        library: library,
         overrides: [
           ...featureActionOverrides(),
           songTrashServiceProvider.overrideWithValue(trash),
@@ -124,6 +148,26 @@ void main() {
       () => h.container.read(deleteSongsProvider)(context, songIds, place: place),
     );
   }
+
+  testWidgets('the card shows the cover of a song that no page has shown before', (tester) async {
+    final files = FakeSongTrashService();
+    await start(tester, trashService: files, library: _LibraryWithCovers(files));
+    await delete(tester, [h.songIds.first]);
+
+    expect(files.trashed, hasLength(1));
+    final card = tester.widgetList<SongCover>(
+      find.descendant(of: find.byType(SnackBar), matching: find.byType(SongCover)),
+    );
+    expect(card.single.art.artworkBytes, _picture);
+  });
+
+  testWidgets('a cover that never comes does not hold up the delete', (tester) async {
+    final files = FakeSongTrashService();
+    await start(tester, trashService: files, library: _LibraryWithCovers(files, isStuck: true));
+    await delete(tester, [h.songIds.first]);
+
+    expect(files.trashed, hasLength(1));
+  });
 
   testWidgets('one song whose row is on screen: the In-list strip, not a card; its Undo '
       'restores and only tells TalkBack', (tester) async {

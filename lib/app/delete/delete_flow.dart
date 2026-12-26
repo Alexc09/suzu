@@ -53,6 +53,9 @@ class DeleteFlow {
   /// The most covers the card's stack draws.
   static const int _maxCovers = 3;
 
+  /// A delete never waits longer than this for the covers of its card.
+  static const Duration _longestCoverWait = Duration(seconds: 1);
+
   SongDeleter get _deleter => _ref.read(songDeleterProvider);
   GlobalKey<NavigatorState> get _rootKey => _ref.read(rootNavigatorKeyProvider);
 
@@ -71,6 +74,7 @@ class DeleteFlow {
         : null;
 
     if (!await _isAllowed(songIds.toSet())) return;
+    if (inListPlace == null) await _keepCoversFor(songIds);
     final SongDeleteOutcome outcome;
     try {
       outcome = await _deleter.delete(songIds);
@@ -196,6 +200,18 @@ class DeleteFlow {
         _announce(l10n.deleteUndoClosedAnnounce(deleted.songIds.length));
       }
     });
+  }
+
+  /// Loads the card's covers while the files are still there: afterwards only the covers that some
+  /// page has shown are known. The cover cache keeps them.
+  Future<void> _keepCoversFor(List<int> songIds) async {
+    try {
+      final firstIds = songIds.take(_maxCovers).toList();
+      final songs = await _ref.read(libraryRepositoryProvider).songsByIds(firstIds);
+      await _coversOf(songs).timeout(_longestCoverWait);
+    } on Object catch (error) {
+      debugPrint('Delete: the card shows no cover: $error'); // The delete goes on without it.
+    }
   }
 
   Future<List<CoverArt>> _coversOf(List<Song> songs) async {
