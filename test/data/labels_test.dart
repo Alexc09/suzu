@@ -159,9 +159,14 @@ void main() {
       ('Electronic---Italo-Disco', 'Italo-disco'),
       ('Jazz---Afro-Cuban Jazz', 'Afro-Cuban jazz'),
       ('Latin---Afro-Cuban', 'Afro-Cuban'),
+      ('Latin---Bossanova', 'Bossa nova'),
     ]) {
       expect(shownStyleName(label), shown);
     }
+  });
+
+  test('a style that the AI spells in two ways is one style', () {
+    expect(isSameStyle('Latin---Bossanova', 'Jazz---Bossa Nova'), isTrue);
   });
 
   group('repository', () {

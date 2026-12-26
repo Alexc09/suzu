@@ -284,4 +284,4 @@ Some parts have their own licence:
 
 Suzu lists all its libraries and their licences under Settings › About and credits.
 
-<sub>The songs, artists, covers and lyrics in the pictures are made up.</sub>
+<sub>The songs, artists, covers and lyrics in the pictures are made up, except "Destiny" by Lovelyz in the chords picture.</sub>

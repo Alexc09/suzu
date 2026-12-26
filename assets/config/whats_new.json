@@ -122,17 +122,17 @@
           "zh": "Suzu 新增十种语言，从西班牙语、印地语到日语和中文。可在“设置 › 应用语言”中选择。"
         },
         {
-          "en": "Tap the chord progression under the seek bar to see its chords. Song info shows it too.",
-          "de": "Tippe auf die Akkordfolge unter der Suchleiste, um ihre Akkorde zu sehen. Auch die Songinfos zeigen sie.",
-          "es": "Toca la progresión de acordes bajo la barra de avance para ver sus acordes. Información de la canción también la muestra.",
-          "fr": "Touchez la suite d’accords sous la barre de lecture pour voir ses accords. Les infos du morceau l’affichent aussi.",
-          "hi": "सीक बार के नीचे कॉर्ड प्रोग्रेशन पर टैप करके उसके कॉर्ड देखें। गाने की जानकारी में भी यह दिखता है।",
-          "id": "Ketuk progresi chord di bawah bilah posisi untuk melihat chord-nya. Info lagu juga menampilkannya.",
-          "ja": "シークバー下のコード進行をタップするとコードを表示します。「曲の情報」にも表示します。",
-          "ko": "재생 막대 아래의 코드 진행을 누르면 코드를 볼 수 있어요. 곡 정보에도 표시돼요.",
-          "pt": "Toque na progressão de acordes abaixo da barra de posição para ver os acordes. As informações da música também a mostram.",
-          "ru": "Нажмите на последовательность под полосой перемотки, чтобы увидеть её аккорды. Она есть и в «О песне».",
-          "zh": "点按进度条下的和弦进行查看其和弦。歌曲信息中也有显示。"
+          "en": "In Chords, tap the progression under the seek bar to see its chords. Song info shows it too.",
+          "de": "Tippe bei „Akkorde“ auf die Akkordfolge unter der Suchleiste, um ihre Akkorde zu sehen. Auch die Songinfos zeigen sie.",
+          "es": "En Acordes, toca la progresión bajo la barra de avance para ver sus acordes. Información de la canción también la muestra.",
+          "fr": "Dans Accords, touchez la suite d’accords sous la barre de lecture pour voir ses accords. Les infos du morceau l’affichent aussi.",
+          "hi": "“कॉर्ड” में सीक बार के नीचे कॉर्ड प्रोग्रेशन पर टैप करके उसके कॉर्ड देखें। गाने की जानकारी में भी यह दिखता है।",
+          "id": "Di Chord, ketuk progresi di bawah bilah posisi untuk melihat chord-nya. Info lagu juga menampilkannya.",
+          "ja": "「コード」でシークバー下のコード進行をタップするとコードを表示します。「曲の情報」にも表示します。",
+          "ko": "‘코드’에서 재생 막대 아래의 코드 진행을 누르면 코드를 볼 수 있어요. 곡 정보에도 표시돼요.",
+          "pt": "Em Acordes, toque na progressão abaixo da barra de posição para ver os acordes. As informações da música também a mostram.",
+          "ru": "В «Аккордах» нажмите на последовательность под полосой перемотки, чтобы увидеть её аккорды. Она есть и в «О песне».",
+          "zh": "在“和弦”中点按进度条下的和弦进行查看其和弦。歌曲信息中也有显示。"
         },
         {
           "en": "Analyse the chords of all your songs in one go, in Settings",

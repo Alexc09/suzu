@@ -13,7 +13,7 @@ import '../../data/music_map/map_test_kit.dart' show allStyles;
 
 const _indieRock = 'Rock---Indie Rock';
 
-/// The files with screens that may use `shortStyleName`, because they compare or search with it.
+/// The files with screens that may use a style's raw name, because they compare or search with it.
 const _mayUseTheRawName = {
   'lib/features/music_map/map_kind_names.dart',
   'lib/shared/song_lists/filter_tag_groups.dart',
@@ -25,7 +25,8 @@ void main() {
     final users = {
       for (final folder in ['lib/app', 'lib/features', 'lib/shared'])
         for (final file in Directory(folder).listSync(recursive: true).whereType<File>())
-          if (file.path.endsWith('.dart') && file.readAsStringSync().contains('shortStyleName('))
+          if (file.path.endsWith('.dart') &&
+              file.readAsStringSync().contains(RegExp(r'(short|spelled)StyleName\(')))
             file.path,
     };
     expect(
@@ -33,7 +34,7 @@ void main() {
       _mayUseTheRawName,
       reason:
           'To show a style use shownStyleName or labelDisplayName. A file that compares or '
-          'searches with shortStyleName is added to the list.',
+          'searches with the raw name is added to the list.',
     );
   });
 

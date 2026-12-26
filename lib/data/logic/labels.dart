@@ -351,9 +351,18 @@ String? styleGroupName(String styleLabel) {
 
 /// "Soundtrack" for "Stage & Screen---Soundtrack".
 String shortStyleName(String styleLabel) {
+  final name = spelledStyleName(styleLabel);
+  return _otherSpellings[name] ?? name;
+}
+
+/// [shortStyleName] as the label itself spells it.
+String spelledStyleName(String styleLabel) {
   final at = styleLabel.lastIndexOf(styleGroupSeparator);
   return at < 0 ? styleLabel : styleLabel.substring(at + styleGroupSeparator.length);
 }
+
+/// One style that the AI spells in two ways: "Latin---Bossanova" and "Jazz---Bossa Nova".
+const _otherSpellings = {'Bossanova': 'Bossa Nova'};
 
 final RegExp _styleWord = RegExp(r'[^\s/-]+');
 
@@ -383,7 +392,7 @@ String shownStyleName(String styleLabel) =>
       return keepsCapital ? word : word.toLowerCase();
     });
 
-/// What makes two stored style labels one style for the user: the short name. The AI has 16 styles
+/// What makes two stored style labels one style for the user: the short name. The AI has 17 styles
 /// under two groups ("Electronic---Disco", "Funk / Soul---Disco"); the user sees one "Disco".
 /// Fixes, pins and smart rules store full labels, so compare them with this, [isSameStyle] or
 /// [labelIdentity], never with `==`. A whole family ("Electronic---") is only itself.
