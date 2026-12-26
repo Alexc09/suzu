@@ -56,6 +56,8 @@ everyone's town looks different. Step into one and its songs float around as cov
 that sound like it. Or draw a line with your finger from one neighbourhood to another, and Suzu plays you a walk along the
 way. Like the walk? Save it as a playlist.
 
+<img src="docs/images/map.webp" alt="The music map: a little town with twelve neighbourhoods such as City pop, Folk and Ambient, the inside of City pop with a round cover for each song, and a walk drawn through four neighbourhoods that makes a list of 50 songs.">
+
 ## Dresses for the song.
 
 The colours follow the cover of the song that is playing. Or not. Select from multiple themes, including light, dark,
@@ -76,11 +78,13 @@ Already have the lyrics? Suzu also shows lyrics that are saved inside the music 
 Want to play a song but don't know its chords? See the chords as the song plays, with shapes for guitar, ukulele, bass or piano. Pick Shapes in Big chord, Cards or Table style, or Overview for just the chord names. The chords follow your speed and pitch, and with a capo they show the shapes you hold. Your phone works them out with one of two models: Fast uses [ChordMini BTC](https://github.com/ptnghia-j/ChordMini) (MIT) for basic chords in seconds, and Detailed uses [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) (code MIT, weights CC BY-NC 4.0) for more chord types and slash chords in a few minutes. The beats come from Essentia, the models run with [ONNX Runtime](https://onnxruntime.ai), and the chords are saved, so each song is analysed only once. You can also work out the chords of all your songs up to 1 hour long in one go from Settings.
 
 When a song keeps repeating the same few chords, Suzu shows them as numbers that work in any key, with a name when it is a
-well-known one, such as "1-5-6-4 · Axis progression". It shows under the seek bar and in "Song info". Suzu
+well-known one, such as "1-5-6-4 · Axis progression". It shows in the chords view, under the seek bar, and in "Song info". Suzu
 knows 27 by name, from pop, jazz, blues, gospel and Japanese pop, and 13 more common pop loops. You can add your own by
 tapping its numbers, such as "1-3-7-4", and giving it a name. Marks on a line show where in the song a progression plays:
 tap one to jump there. "Chord progressions" on Home lists them all, with how many of your songs repeat each one. Filter songs and build smart playlists by any of them,
 among the songs whose chords have been worked out.
+
+<img src="docs/images/progressions.webp" alt="The chords view with 4-5-3-6, Royal road, under the seek bar, the sheet Chord progression with a song's two loops and where they play, and the page Chord progressions with how many songs repeat each one.">
 
 Suzu tidies the beats so a song that keeps one tempo gets one even tempo, and the chord box and the karaoke lyrics run on
 their own steady clock that the player only nudges, so they don't jump.
@@ -90,13 +94,13 @@ beat or half beat nearby. Detailed knows 62 kinds, up to chords with added 9ths,
 note, so it can show slash chords such as C/E. Its chord changes fall on a beat, a half, third or quarter
 of a beat, or where the model hears a change.
 
-<img src="docs/images/chords.webp" alt="Chords of a song that changes chords often: the Chords view sheet with guitar, piano, bass and ukulele, the big chord Cmaj9 with its guitar shape and the next chord F#m7, and the overview table with a box for each beat, several chord names in every row.">
+<img src="docs/images/chords.webp" alt="Chords of a song that changes chords often: the Chords view sheet with guitar, piano, bass and ukulele, the big chord Cmaj9 with its guitar shape and the next chord F#m7, and the overview table with a box for each beat, up to three chord names in a row.">
 
 ## Search for a feeling.
 
 Stack up moods, styles, languages, voices and instruments, joined with "and" or "or" rules. In the Library, "Filter songs" can also narrow the list by the chord progression a song repeats.
 
-<img src="docs/images/search.webp" alt="Search with two blocks, Party and Synth, and the line: Songs that are good for a party and with synth, 11 songs. Next to it, the Styles tab with pinned styles and languages.">
+<img src="docs/images/search.webp" alt="Search with two blocks, Party and Synth, and the line: Songs that are good for a party and with synth, 25 songs. Next to it, the Styles tab with pinned styles and languages.">
 
 ## Playlists that keep themselves up to date.
 
@@ -104,7 +108,7 @@ Set rules once, such as relaxed, calm and under 100 beats per minute. New songs 
 can also use the chord progression, artist, album, folder, year, rating, favourites or how often you played a song.
 A rule for a song's length has a range slider: shorter than, longer than or in between.
 
-<img src="docs/images/smart-playlists.webp" alt="A smart playlist called Quiet evening with its rules above the songs, the page where its three rules are edited, and the Add a rule list: style, mood, energy, instrument, tempo, key, vocals and language from the AI tags, then your files and listening.">
+<img src="docs/images/smart-playlists.webp" alt="A smart playlist called Quiet evening with its rules above the songs, the page where its three rules are edited, and the Add a rule list: style, mood, energy, instrument, tempo, key, vocals and language from the AI tags, then chord progression, your files and listening.">
 
 ## Advanced Eq
 
@@ -117,7 +121,7 @@ and a limiter keeps a song that is turned up from clipping. If a chorus is still
 on "Soften loud parts". Song info shows how loud a song is and what loudness
 levelling does to it.
 
-<img src="docs/images/equalizer.webp" alt="The Sound page twice: Simple with a curve, presets and the bass and treble sliders, and Advanced with the same curve and its five points.">
+<img src="docs/images/equalizer.webp" alt="The Equalizer page three times: Simple with a curve, presets and the bass and treble sliders, Advanced with the same curve and its five points, and further down Loudness levelling with Soften loud parts switched on.">
 
 ## Add effects to any song.
 
@@ -129,7 +133,7 @@ Want your slowed version outside Suzu too? "Save as a song file" makes a new fil
 and your equalizer if you like. It works for MP3, M4A, FLAC, WAV, Ogg and Opus songs (FLAC from Android 9 on; Ogg and
 Opus from Android 10 on, saved as Opus), and the original song stays as it is.
 
-<img src="docs/images/effects.webp" alt="EQ & FX sheet with effect tiles and a ready-made sound picked, and one effect's settings with their sliders.">
+<img src="docs/images/effects.webp" alt="EQ & FX with the ready-made sound Dreamy picked, the settings of its Delay effect, and the sheet Save as a song file with the new file's name, folder and size.">
 
 ## Your own Spotify Wrapped
 
