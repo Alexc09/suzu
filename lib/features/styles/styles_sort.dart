@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/save_quietly.dart';
 import 'package:music_player/data/settings/key_value_settings.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 
@@ -101,7 +102,8 @@ class StylesSortNotifier extends Notifier<StylesSort> {
   Future<void> pick(StylesSort sort) {
     _isPicked = true;
     state = sort;
-    return ref.read(stylesSortStoreProvider).save(sort);
+    final store = ref.read(stylesSortStoreProvider);
+    return saveQuietly('the order of the styles', () => store.save(sort));
   }
 }
 

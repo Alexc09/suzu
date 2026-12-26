@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/save_quietly.dart';
 import '../../data/providers.dart';
 import '../../data/settings/settings_providers.dart';
 import '../../data/sound/autoeq_index.dart';
@@ -96,7 +97,8 @@ class SoundViewModel extends Notifier<SoundPageState> {
   /// Also kept for the next visit (review R2-E09).
   void setView(SoundView view) {
     state = state.copyWith(view: view, selectedPointIndex: () => null);
-    unawaited(ref.read(soundViewStoreProvider).saveIsAdvanced(view == SoundView.advanced));
+    final store = ref.read(soundViewStoreProvider);
+    unawaited(saveQuietly('the view', () => store.saveIsAdvanced(view == SoundView.advanced)));
   }
 
   void selectPoint(int? index) => state = state.copyWith(selectedPointIndex: () => index);

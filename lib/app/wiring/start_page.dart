@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/save_quietly.dart';
 import '../../data/settings/per_phone_settings.dart';
 import '../../data/settings/settings_providers.dart';
 import '../../data/settings/settings_store.dart';
@@ -29,6 +30,7 @@ MainTab startTabFor(StartPage page, Object? lastTabName) => switch (page) {
 final lastTabRecorderProvider = Provider<void>((ref) {
   ref.listen(currentTabProvider, (previous, next) {
     if (previous == next) return;
-    unawaited(ref.read(keyValueSettingsProvider).write(lastTabKey, next.name));
+    final settings = ref.read(keyValueSettingsProvider);
+    unawaited(saveQuietly('the last tab', () => settings.write(lastTabKey, next.name)));
   });
 });

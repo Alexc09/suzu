@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/save_quietly.dart';
 import '../../core/format/mix_reason.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/settings/ai_enabled.dart';
@@ -51,14 +52,8 @@ class HomeAiSection extends ConsumerWidget {
       showAppSnackBar(context, message: l10n.homeMixHidden(homeMixTitle(l10n, mix)), onUndo: undo);
     }
 
-    Future<void> toggleCollapsed(String rowKey) async {
-      try {
-        await rows.toggleCollapsed(rowKey);
-      } on Exception catch (error) {
-        // A full phone. The row stays as tapped, and the next change of a setting saves it.
-        debugPrint('Could not save a collapsed row: $error');
-      }
-    }
+    Future<void> toggleCollapsed(String rowKey) =>
+        saveQuietly('a collapsed row', () => rows.toggleCollapsed(rowKey));
 
     Widget aiRow({
       required String key,

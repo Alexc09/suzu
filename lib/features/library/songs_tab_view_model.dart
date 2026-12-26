@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/save_quietly.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/logic/song_filter.dart';
@@ -38,7 +41,8 @@ class SongSortNotifier extends Notifier<SongSortChoice> {
   void pick(SongSortChoice choice) {
     _isPicked = true;
     state = choice;
-    _store.save(SavedSongSort(sortKeyName: choice.key.name, isDescending: choice.isDescending));
+    final saved = SavedSongSort(sortKeyName: choice.key.name, isDescending: choice.isDescending);
+    unawaited(saveQuietly('the order of the songs', () => _store.save(saved)));
   }
 }
 
