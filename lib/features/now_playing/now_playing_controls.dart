@@ -365,7 +365,10 @@ class _ShuffleButton extends StatelessWidget {
       button: true,
       enabled: true,
       toggled: isOn,
-      label: l10n.shuffleButtonTooltip(shuffleKindName(l10n, kind)),
+      // Plain Shuffle has the button's own name: "Shuffle: Shuffle" would say it twice.
+      label: kind == ShuffleKind.random
+          ? shuffleKindName(l10n, kind)
+          : l10n.shuffleButtonTooltip(shuffleKindName(l10n, kind)),
       onTapHint: switch (kind) {
         ShuffleKind.off => l10n.shuffleTapHintTurnOn,
         ShuffleKind.random => l10n.shuffleTapHintNext,

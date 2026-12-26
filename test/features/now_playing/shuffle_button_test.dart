@@ -45,7 +45,7 @@ void main() {
 
   String labelOf(ShuffleKind kind) => switch (kind) {
     ShuffleKind.off => 'Shuffle: Off',
-    ShuffleKind.random => 'Shuffle: Shuffle',
+    ShuffleKind.random => 'Shuffle',
     ShuffleKind.similarity => 'Shuffle: Shuffle by similarity',
   };
 

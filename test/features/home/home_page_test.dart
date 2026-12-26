@@ -643,7 +643,7 @@ void main() {
       await scrollTo(tester, find.text('Moth Parade'));
       final card = tester.getSemantics(find.text('Moth Parade'));
       expect(card, isSemantics(isButton: true, hasTapAction: true));
-      expect(card.label, startsWith('Play Moth Parade'));
+      expect(card.label, 'Play Moth Parade\n23 plays');
     });
 
     testWidgets('Shuffle all, Favourites and Folders reach the app', (tester) async {
