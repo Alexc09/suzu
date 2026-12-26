@@ -134,7 +134,9 @@ class FlacOfA16BitReaderTest {
 
     /** It keeps the frames it gets and gives one stereo sample for each. */
     private fun addFlacDecoder() {
-        ShadowMediaCodecList.addCodec(MediaCodecInfoBuilder.newBuilder().setName(DECODER).setIsEncoder(false).build())
+        val flac = MediaCodecInfoBuilder.CodecCapabilitiesBuilder.newBuilder()
+            .setMediaFormat(MediaFormat.createAudioFormat("audio/flac", 44_100, 2)).build()
+        ShadowMediaCodecList.addCodec(MediaCodecInfoBuilder.newBuilder().setName(DECODER).setCapabilities(flac).build())
         val codec = ShadowMediaCodec.CodecConfig.Codec { frame, sound ->
             if (frame.hasRemaining()) {
                 decoded.write(ByteArray(frame.remaining()).also(frame::get))
@@ -173,12 +175,18 @@ class FlacOfA16BitReaderTest {
     }
 
     @Test
-    fun `a phone without such a decoder and a flac with broken frames leave 16 bits`() {
-        assertThrows(OnlySixteenBitsException::class.java) { decode(tones("24-bit"), SampleBits.TWENTY_FOUR) }
+    fun `a phone without such a decoder leaves 16 bits`() {
+        val noDecoder = assertThrows(OnlySixteenBitsException::class.java) { decode(tones("24-bit"), SampleBits.TWENTY_FOUR) }
+        assertEquals("No decoder for audio/flac gives float", noDecoder.message)
+    }
+
+    @Test
+    fun `a flac with other bytes between its frames leaves 16 bits`() {
         addFlacDecoder()
         val song = tones("24-bit")
         val broken = song.copyOf(FlacLayout.read(ByteBuffer.wrap(song)).frameEdges[1]) + ByteArray(1_000_000)
-        assertThrows(OnlySixteenBitsException::class.java) { decode(broken, SampleBits.TWENTY_FOUR) }
+        val badFrames = assertThrows(OnlySixteenBitsException::class.java) { decode(broken, SampleBits.TWENTY_FOUR) }
+        assertEquals("A frame is longer than FLAC frames of this song can be", badFrames.cause?.message)
     }
 
     private companion object {
