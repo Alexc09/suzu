@@ -9,6 +9,7 @@ import '../../core/widgets/double_tap_guard.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../core/widgets/search_text_field.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
@@ -328,8 +329,9 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
   /// "Hid “Latin”. Its 12 songs stay." with Undo (design tonal-styles.js hold-to-hide).
   Future<void> _hideLanguage(LabelCount language) async {
     final l10n = AppLocalizations.of(context);
-    final undo = await ref.read(_provider.notifier).hideLanguage(language.label);
-    if (!mounted) return;
+    final viewModel = ref.read(_provider.notifier);
+    final undo = await saveOrTell(context, () => viewModel.hideLanguage(language.label));
+    if (undo == null || !mounted) return;
     showAppSnackBar(
       context,
       message: l10n.searchHidLanguage(languageName(language.label, l10n), language.songCount),

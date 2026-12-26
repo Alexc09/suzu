@@ -9,7 +9,9 @@ import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/option_rows.dart';
+import 'package:music_player/core/widgets/save_or_tell.dart';
 import 'package:music_player/core/widgets/search_text_field.dart';
+import 'package:music_player/core/widgets/sheet_message.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/enums.dart' show LabelKind;
 import 'package:music_player/data/logic/search.dart';
@@ -22,8 +24,16 @@ import 'styles_state.dart';
 /// Labels listed under "Most songs" when nothing is typed (spec §4.28).
 const int _mostSongsShown = 8;
 
-Future<void> showLabelPickerSheet(BuildContext context) =>
-    showAppBottomSheet<void>(context: context, builder: (_) => const LabelPickerSheet());
+/// A message about a pin that can't be saved shows over the sheet, and moves to the page when it closes.
+Future<void> showLabelPickerSheet(BuildContext context) async {
+  final page = ScaffoldMessenger.of(context);
+  final message = SheetMessage();
+  await showAppBottomSheet<void>(
+    context: context,
+    builder: (_) => SheetMessageScope(message: message, child: const LabelPickerSheet()),
+  );
+  message.moveToPage(page);
+}
 
 /// The labels the picker lists for [query]: one search over styles and
 /// languages with the app's one search rule (spec §0, §6.7): word-start
@@ -174,7 +184,13 @@ class _PickerRow extends ConsumerWidget {
           ),
           style: context.appText.rowTrailing.copyWith(color: colors.onSurfaceVariant),
         ),
-        onTap: () => ref.read(stylesActionsProvider).togglePin(key),
+        onTap: () {
+          final actions = ref.read(stylesActionsProvider);
+          saveOrTell(context, () async {
+            await actions.togglePin(key);
+            return true;
+          });
+        },
       ),
     );
   }

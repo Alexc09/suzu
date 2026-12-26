@@ -183,15 +183,20 @@ StylesState _buildState(
 /// The Styles changes the user can make, each returning its undo where the
 /// screen offers one (spec §6.23).
 class StylesActions {
-  StylesActions(this._labels, this._readState);
+  StylesActions(this._db, this._labels, this._readState);
 
+  /// For the transactions around several changes: all of them are saved, or none.
+  final AppDatabase _db;
   final LabelsRepository _labels;
   final Future<StylesState> Function() _readState;
 
   /// Pins [key] at the end. Pinning a hidden label shows it again (spec §6.7).
   Future<void> pin(LabelKey key) async {
-    await showAgain(key);
-    await _labels.pin(key.kind, key.label);
+    final fixIds = await _hiddenFixIds(key);
+    await _db.transaction(() async {
+      await _removeFixes(key, fixIds);
+      await _labels.pin(key.kind, key.label);
+    });
   }
 
   /// Saves a fix of [key] with [action]: a style or language fix, or a
@@ -219,19 +224,25 @@ class StylesActions {
 
   /// "Hide this label": also unpins it. The undo shows it again and puts the
   /// pin back where it was.
-  Future<VoidCallback> hide(LabelKey key) async {
+  Future<AsyncCallback> hide(LabelKey key) async {
     final state = await _readState();
     final pinIndex = state.pinned.indexOf(key);
-    if (pinIndex >= 0) await _labels.unpin(key.kind, key.label);
-    final fixId = await _addFix(key, LabelFixAction.hide, null);
+    final fixId = await _db.transaction(() async {
+      if (pinIndex >= 0) await _labels.unpin(key.kind, key.label);
+      return _addFix(key, LabelFixAction.hide, null);
+    });
     return () async {
       await _removeFix(key, fixId);
       if (pinIndex >= 0) await _labels.pinAt(key.kind, key.label, pinIndex);
     };
   }
 
-  Future<void> showAgain(LabelKey key) async {
-    final fixIds = (await _readState()).hiddenFixIdsByLabel[key] ?? const <int>[];
+  Future<void> showAgain(LabelKey key) async => _removeFixes(key, await _hiddenFixIds(key));
+
+  Future<List<int>> _hiddenFixIds(LabelKey key) async =>
+      (await _readState()).hiddenFixIdsByLabel[key] ?? const [];
+
+  Future<void> _removeFixes(LabelKey key, List<int> fixIds) async {
     for (final fixId in fixIds) {
       await _removeFix(key, fixId);
     }
@@ -253,6 +264,7 @@ class StylesActions {
 
 final stylesActionsProvider = Provider<StylesActions>(
   (ref) => StylesActions(
+    ref.watch(databaseProvider),
     ref.watch(labelsRepositoryProvider),
     // Listened to while it loads: a provider nobody listens to pauses, so if the tables changed
     // during the load a plain read's future would never complete.

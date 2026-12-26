@@ -8,6 +8,8 @@ import 'package:music_player/data/settings/hidden_mixes_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 
+import 'settings/full_settings_store.dart';
+
 SoundMix _mix(int index, List<double> centre) => SoundMix(
   mixIndex: index,
   songIds: [index],
@@ -35,7 +37,16 @@ void main() {
     final codes = [hiddenMixCode(loud), hiddenMixCode(calm)];
     expect(matchHiddenMixes([calm, loud], codes).keys, [1, 0]);
     expect(matchHiddenMixes([calm], [codes[1], codes[0]]).keys, [0]);
-    expect(matchHiddenMixes([calm, loud], ['not base64!', hiddenMixCode(_mix(2, [1]))]), isEmpty);
+    expect(
+      matchHiddenMixes(
+        [calm, loud],
+        [
+          'not base64!',
+          hiddenMixCode(_mix(2, [1])),
+        ],
+      ),
+      isEmpty,
+    );
   });
 
   test('hidden mixes survive a restart, and Show on Home again takes one out', () async {
@@ -54,5 +65,21 @@ void main() {
     expect(await start().read(hiddenMixesProvider.future), [calmCode, loudCode]);
     await reopened.read(hiddenMixesProvider.notifier).showAgain(calmCode);
     expect(await start().read(hiddenMixesProvider.future), [loudCode]);
+  });
+
+  test('a mix that could not be hidden on a full phone is not hidden', () async {
+    final store = FullSettingsStore();
+    final container = ProviderContainer(
+      overrides: [sharedSettingsStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    final hidden = container.read(hiddenMixesProvider.notifier);
+    final calmCode = await hidden.hide(calm);
+    store.isFull = true;
+    await expectLater(hidden.hide(loud), throwsException);
+    expect(await container.read(hiddenMixesProvider.future), [calmCode]);
+    store.isFull = false;
+    await container.read(keyValueSettingsProvider).write('other', 1);
+    expect(store.saved[HiddenMixesNotifier.settingsKey], [calmCode]);
   });
 }

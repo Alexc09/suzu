@@ -84,7 +84,11 @@ Future<void> backToFamilyAiGuess(
 }) async {
   final actions = ProviderScope.containerOf(context, listen: false).read(familyFixActionsProvider);
   final l10n = AppLocalizations.of(context);
-  final undo = await actions.backToAiGuess(songId, family);
+  final saved = await saveOrTell(
+    context,
+    () async => (undo: await actions.backToAiGuess(songId, family)),
+  );
+  final undo = saved?.undo;
   if (undo == null || !context.mounted) return;
   showSnackBarOverSheet(context, message: l10n.tagFixBackToAi, onUndo: undo);
 }

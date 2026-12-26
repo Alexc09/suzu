@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show AsyncCallback;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
@@ -7,6 +8,7 @@ import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/widgets/min_touch_target.dart';
+import 'package:music_player/core/widgets/save_or_tell.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/core/widgets/whole_words.dart';
 
@@ -177,7 +179,7 @@ class StylesTagChip extends StatelessWidget {
 /// What a hold-to-hide does once it fires: the Undo may come before or after the hide is saved.
 class _HideRun {
   bool isUndone = false;
-  VoidCallback? undoHide;
+  AsyncCallback? undoHide;
 }
 
 /// A language chip on the Styles tab: a tap opens the language page; holding it 500 ms shrinks
@@ -208,8 +210,8 @@ class _LanguageHoldChipState extends ConsumerState<LanguageHoldChip> {
       message: l10n.stylesHidLanguage(labelName(l10n, key), widget.label.songCount),
       onUndo: () {
         run.isUndone = true;
-        run.undoHide?.call();
         if (mounted) setState(() => _run = null);
+        return run.undoHide?.call();
       },
     );
   }
@@ -218,6 +220,7 @@ class _LanguageHoldChipState extends ConsumerState<LanguageHoldChip> {
     final run = _run;
     if (run == null) return;
     // The page may close during the fade.
+    final messenger = ScaffoldMessenger.of(context);
     final actions = ref.read(stylesActionsProvider);
     final key = widget.label.key;
     if (!AppMotion.isReduced(context)) {
@@ -228,8 +231,18 @@ class _LanguageHoldChipState extends ConsumerState<LanguageHoldChip> {
       if (mounted) setState(() => _isGone = false);
       return;
     }
-    run.undoHide = await actions.hide(key);
-    if (run.isUndone) run.undoHide?.call();
+    final undoHide = await saveOrTellOn(messenger, () => actions.hide(key));
+    if (undoHide == null) {
+      if (mounted) {
+        setState(() {
+          _isGone = false;
+          _run = null;
+        });
+      }
+      return;
+    }
+    run.undoHide = undoHide;
+    if (run.isUndone) await undoOrTell(PageMessagePlace(messenger), undoHide);
   }
 
   /// A screen reader's long press: hide at once, with the same message and Undo.

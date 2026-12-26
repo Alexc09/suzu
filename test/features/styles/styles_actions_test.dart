@@ -54,7 +54,7 @@ void main() {
   StylesActions actions() {
     final container = newContainer();
     addTearDown(container.dispose);
-    return StylesActions(container.read(labelsRepositoryProvider), freshState);
+    return StylesActions(db, container.read(labelsRepositoryProvider), freshState);
   }
 
   test('the first open pins the default labels the library has', () async {

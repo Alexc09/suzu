@@ -308,15 +308,17 @@ class SearchViewModel extends Notifier<SearchState> {
     final labels = ref.read(labelsRepositoryProvider);
     final pinned = await labels.watchPinnedLabels().first;
     final pinIndex = pinned.indexWhere((p) => p.kind == LabelKind.language && p.label == code);
-    if (pinIndex >= 0) await labels.unpin(LabelKind.language, code);
-    final fixId = await labels.addFix(
-      UserLabelFix(
-        songId: null,
-        field: LabelField.language,
-        action: LabelFixAction.hide,
-        value: code,
-      ),
-    );
+    final fixId = await ref.read(databaseProvider).transaction(() async {
+      if (pinIndex >= 0) await labels.unpin(LabelKind.language, code);
+      return labels.addFix(
+        UserLabelFix(
+          songId: null,
+          field: LabelField.language,
+          action: LabelFixAction.hide,
+          value: code,
+        ),
+      );
+    });
     if (ref.mounted) unawaited(_library.rebuild(reloadLabels: true));
     return () async {
       await labels.removeFix(fixId);

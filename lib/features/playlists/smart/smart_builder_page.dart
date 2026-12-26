@@ -12,6 +12,7 @@ import '../../../core/widgets/own_route.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/option_rows.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/save_or_tell.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/whole_words.dart';
 import '../../../data/analysis/analysis_running.dart';
@@ -343,8 +344,10 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> with OneAct
   }
 
   Future<void> _delete() async {
-    final deleted = await ref.read(_provider.notifier).delete();
-    if (!mounted) return;
+    final viewModel = ref.read(_provider.notifier);
+    final saved = await saveOrTell(context, () async => (deleted: await viewModel.delete()));
+    if (saved == null || !mounted) return;
+    final deleted = saved.deleted;
     closeOwnRouteAndAbove(context, deleted == null ? null : SmartBuilderDeleted(deleted));
   }
 }

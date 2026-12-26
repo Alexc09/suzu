@@ -19,6 +19,17 @@ import '../data/test_kit.dart';
 import '../features/library_scan/scan_test_kit.dart';
 import '../features/playlists/playlist_test_kit.dart';
 
+/// Refuses a delete a moment later, as a real database does.
+class _FullPlaylists extends PlaylistRepository {
+  _FullPlaylists(super.db, super.clock);
+
+  @override
+  Future<DeletedPlaylist?> delete(int playlistId) async {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    return super.delete(playlistId);
+  }
+}
+
 /// A full phone: what the user did must not disappear without a word.
 void main() {
   setUpAll(loadAppFonts);
@@ -77,6 +88,35 @@ void main() {
     await tester.runAsync(() => db.customStatement('DROP TRIGGER full'));
     await addToNew('Road trip');
     expect(answers, [false, true]);
+    await closeDatabase(tester, db);
+  });
+
+  testWidgets('Delete of a playlist: says so, and the playlist stays', (tester) async {
+    usePhoneWindow(tester);
+    final (db, ids) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    final repository = _FullPlaylists(db, systemClock);
+    await tester.runAsync(() async {
+      await repository.createWithSongs('Road trip', ids);
+      await db.customStatement(
+        'CREATE TRIGGER full BEFORE DELETE ON playlists '
+        "BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END",
+      );
+    });
+    await tester.pumpWidget(
+      pageApp(
+        db,
+        const PlaylistsPage(),
+        overrides: [playlistRepositoryProvider.overrideWithValue(repository)],
+      ),
+    );
+    await settle(tester);
+    await tester.longPress(find.text('Road trip'));
+    await settle(tester);
+    await tester.tap(find.text('Delete'));
+    await waitForWrite(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Couldn’t save. Nothing was changed.'), findsOneWidget);
+    expect(find.text('Road trip'), findsOneWidget);
     await closeDatabase(tester, db);
   });
 
