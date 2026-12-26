@@ -2,7 +2,7 @@ import '../config/tuning.dart';
 import 'chord_quality.dart';
 import 'chord_timeline.dart';
 import 'known_progressions.dart';
-import 'own_progression.dart' show isSameLoop;
+import 'own_progression.dart' show isOwnProgressionId, isSameLoop;
 import 'progression_steps.dart';
 
 part 'found_progression.dart';
@@ -18,7 +18,7 @@ part 'progression_phrases.dart';
 ///
 /// `progression_names_test.dart` fails when one of them gives its made-up songs other names. The known
 /// progressions and the numbers in tuning.json need nothing: they are part of `progressionRulesKey`.
-const int progressionFinderVersion = 5;
+const int progressionFinderVersion = 6;
 
 const int _shortestLoop = 3;
 const int _longestLoop = 8;
@@ -61,32 +61,46 @@ List<FoundProgression> findProgressions(
       : withOwnProgressions(timeline, found: usual, own: own, others: others, tuning: tuning);
   if (found.isNotEmpty) return found;
   final phrases = _phrasesIn(timeline, known: others, tuning: tuning);
-  return phrases.isEmpty ? _inBetterKey(timeline, known: others, tuning: tuning) : phrases;
+  return phrases.isEmpty
+      ? _inBetterKey(timeline, own: own, others: others, tuning: tuning)
+      : phrases;
 }
 
-/// Those with a usual name in the key a fifth away, when the chords fit that one better. Only for a song
-/// that has none in its own key: a progression with a borrowed chord, such as 1-♭7-4, fits the other
-/// key better too.
+/// Those with a usual name, and the user's [own], in the key a fifth away, when the chords fit that one
+/// better. Only for a song that has none in its own key: a progression with a borrowed chord, such as
+/// 1-♭7-4, fits the other key better too.
 List<FoundProgression> _inBetterKey(
   ChordTimeline timeline, {
-  required List<KnownProgression> known,
+  required List<KnownProgression> own,
+  required List<KnownProgression> others,
   required ChordProgressionTuning tuning,
 }) {
   final move = keyMoveOf(timeline);
   if (move == 0) return const [];
-  final loops = _progressionsOf(
+  final usual = _progressionsOf(
     timeline,
-    known: known,
+    known: others,
     tuning: tuning,
     keepsOutsideKey: false,
     keyMove: move,
   );
+  final loops = own.isEmpty
+      ? usual
+      : withOwnProgressions(
+          timeline,
+          found: usual,
+          own: own,
+          others: others,
+          tuning: tuning,
+          keyMove: move,
+        );
   final found = loops.isEmpty
-      ? _phrasesIn(timeline, known: known, tuning: tuning, keyMove: move)
+      ? _phrasesIn(timeline, known: others, tuning: tuning, keyMove: move)
       : loops;
+  bool isOwn(FoundProgression progression) => isOwnProgressionId(progression.name ?? '');
   return [
     for (final progression in found)
-      if (progression.isWellKnown) progression._inMovedKey(move),
+      if (progression.isWellKnown || isOwn(progression)) progression._inMovedKey(move),
   ];
 }
 

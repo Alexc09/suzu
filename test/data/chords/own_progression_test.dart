@@ -6,6 +6,7 @@ import 'package:music_player/data/chords/known_progressions.dart' show stepNumbe
 import 'package:music_player/data/chords/long_song_chords.dart';
 import 'package:music_player/data/chords/own_progression.dart';
 import 'package:music_player/data/chords/progression_finder.dart';
+import 'package:music_player/data/chords/progression_numbers.dart';
 import 'package:music_player/data/config/tuning.dart';
 
 import 'library_progressions_kit.dart';
@@ -87,6 +88,30 @@ void main() {
   });
 
   group('in a song', () {
+    test('counts from the key a fifth away when the chords fit that one clearly better', () {
+      // C major, read as G major.
+      final timeline = timelineOf(times(8, 'C Dm Em G'), key: 7);
+      final mine = own('1 2m 3m 5');
+      final found = findWith(timeline, [mine]).single;
+      expect((found.name, found.keyMove, found.isWellKnown), (mine.id, 5, false));
+      final numbers = SongStepNumbers.of(timeline, songKey: null)!;
+      expect(numbers.numbersOf(found).join('-'), '1-2-3-5');
+      expect(numbers.keyOf(found).root, 0);
+
+      // Typed as counted from G, it is in the song's own key.
+      final fromG = findWith(timeline, [own('4 5m 6m 1')]).single;
+      expect((fromG.name, fromG.keyMove), ('own-1', 0));
+      // Without it the song has none, and a loop that is not the user's stays without numbers.
+      expect(findWith(timeline, const []), isEmpty);
+      expect(findWith(timeline, [own('1 3m 4 5')]), isEmpty);
+    });
+
+    test('a usual name in that other key stays beside it', () {
+      final timeline = timelineOf('${times(8, 'Gm C F Dm')} ${times(8, 'F Gm Am C')}');
+      final found = findWith(timeline, [own('1 2m 3m 5')]);
+      expect({for (final one in found) (one.name, one.keyMove)}, {('turnaround', 5), ('own-1', 5)});
+    });
+
     test('is detected from any starting chord, also with chords outside the key', () {
       final mine = [own('1* b7* b6* 5*')];
       for (final song in ['C B♭ A♭ G', 'A♭ G C B♭']) {

@@ -3,14 +3,20 @@ part of 'progression_finder.dart';
 /// [found] with the user's [own] progressions in it. One with a usual name always stays, and an own one is
 /// looked for in what is left of the song. It takes the place of a loop without a usual name, unless
 /// that one covers clearly more of the song. Its chords need not fit the key: the user asked for them.
+/// [keyMove]: [found] and the own ones count from a first note this much higher.
 List<FoundProgression> withOwnProgressions(
   ChordTimeline timeline, {
   required List<FoundProgression> found,
   required List<KnownProgression> own,
   required List<KnownProgression> others,
   required ChordProgressionTuning tuning,
+  int keyMove = 0,
 }) {
-  final parts = songStepsOf(timeline, shortestChordBeats: tuning.shortestChordBeats);
+  final parts = songStepsOf(
+    timeline,
+    shortestChordBeats: tuning.shortestChordBeats,
+    keyMove: keyMove,
+  );
   final total = _lengthOf(parts.expand((part) => part));
   if (total == Duration.zero) return found;
   final kept = found.where((progression) => progression.isWellKnown).toList();
