@@ -6571,7 +6571,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get playbackStartLibrary => 'Медиатека';
 
   @override
-  String get playbackStartLast => 'Последняя страница';
+  String get playbackStartLast => 'Последняя';
 
   @override
   String playbackStartSnack(String page) {

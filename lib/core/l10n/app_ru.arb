@@ -1383,7 +1383,7 @@
   "playbackStartPage": "Открывать приложение на странице",
   "playbackStartHome": "Главная",
   "playbackStartLibrary": "Медиатека",
-  "playbackStartLast": "Последняя страница",
+  "playbackStartLast": "Последняя",
   "playbackStartSnack": "В следующий раз приложение откроется на странице «{page}»",
   "playbackStartLastSnack": "В следующий раз приложение откроется на странице, где вы остановились",
   "playbackResumeAfterCall": "Продолжать после звонка",

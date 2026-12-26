@@ -551,7 +551,7 @@
   "homeTileFavouritesHint": "あなたのハート",
   "homeTileFolders": "フォルダ",
   "homeTileFolderCount": "{count, plural, other{{count}フォルダ}}",
-  "homeTileProgressionCount": "{count, plural, =0{まだありません} other{曲中に{count}種類}}",
+  "homeTileProgressionCount": "{count, plural, =0{まだありません} other{ライブラリに{count}種類}}",
   "playlistsExportAll": "全プレイリストを書き出す",
   "playlistsNew": "新しいプレイリスト",
   "playlistsFavourites": "お気に入り",

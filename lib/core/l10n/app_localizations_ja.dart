@@ -2055,7 +2055,7 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '曲中に$count種類',
+      other: 'ライブラリに$count種類',
       zero: 'まだありません',
     );
     return '$_temp0';
