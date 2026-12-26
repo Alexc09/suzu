@@ -338,6 +338,10 @@ void main() {
       play: (h) => h.controller.playSongs(h.songIds, listName: 'Rainy Day Mix'),
     );
     expect(find.text('No songs before this one'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('No songs before this one')),
+      isSemantics(label: 'No songs before this one', isButton: false, hasTapAction: false),
+    );
     await tester.tap(find.text('No songs before this one'));
     await settle(tester);
     expect(find.text('No songs before this one'), findsOneWidget);
