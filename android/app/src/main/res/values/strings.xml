@@ -4,7 +4,7 @@
      Every other on-screen word is in lib/core/l10n/app_en.arb. -->
 <resources>
     <string name="analysis_notification_channel">Song analysis</string>
-    <!-- Only while nothing is counted yet. -->
+    <!-- At the start of a run, for a moment, and while nothing is counted yet. -->
     <string name="analysis_notification_title">Analysing songs</string>
     <!-- The title, built alike with the chords notification (design, 2026-12-10): folded, Android shows only the
          title and the bar, so the numbers are in the title and the words in the text. The count is the songs of this

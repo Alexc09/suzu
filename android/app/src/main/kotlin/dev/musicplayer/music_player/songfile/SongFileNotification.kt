@@ -13,8 +13,8 @@ import dev.musicplayer.music_player.language.AppLanguage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 
-/** What the notification says. [percent] null: the bar only moves. */
-data class SongFileNotificationLook(val title: NotificationWords, val percent: Int?)
+/** What the notification says. [percent] null: the bar only moves. [plain]: the title without the percent, see [WorkNotification.tryPromote]. */
+data class SongFileNotificationLook(val title: NotificationWords, val percent: Int?, val plain: NotificationWords)
 
 /**
  * The [WorkNotification] while a song file is saved: the file's name with the percent, a bar, and Cancel. A tap opens
@@ -26,9 +26,14 @@ class SongFileNotification(private val context: Context) {
 
     /** Shows [look], or updates it. Android refuses this while the app is in the background. */
     suspend fun tryPromote(worker: CoroutineWorker, look: SongFileNotificationLook): Boolean =
-        notification.tryPromote(worker) { builder ->
-            fill(builder, look.title.resolve(words), look.percent, words.text(R.string.song_file_notification_cancel), cancelIntent(context))
-        }
+        notification.tryPromote(
+            worker,
+            plain = { builder -> fill(builder, look.plain, percent = null) },
+        ) { builder -> fill(builder, look.title, look.percent) }
+
+    private fun fill(builder: NotificationCompat.Builder, title: NotificationWords, percent: Int?) {
+        fill(builder, title.resolve(words), percent, words.text(R.string.song_file_notification_cancel), cancelIntent(context))
+    }
 
     /** See [WorkNotification.keepRight]. */
     suspend fun keepRight(worker: CoroutineWorker): Nothing = notification.keepRight(worker)
@@ -42,12 +47,14 @@ class SongFileNotification(private val context: Context) {
         /** Null when no save is at work. */
         fun lookOf(state: SongFileState?): SongFileNotificationLook? {
             if (state !is SongFileState.Running) return null
+            // One save for each run of the worker, so the name stays true.
+            val plain = NotificationWords.text(R.string.song_file_notification_title_no_percent, state.fileName)
             val title = if (state.percent == null) {
-                NotificationWords.text(R.string.song_file_notification_title_no_percent, state.fileName)
+                plain
             } else {
                 NotificationWords.text(R.string.song_file_notification_title, state.fileName, state.percent)
             }
-            return SongFileNotificationLook(title, state.percent)
+            return SongFileNotificationLook(title, state.percent, plain)
         }
 
         /** Gives [show] the newest look, then again after each change, at most once in [WorkNotification.MIN_UPDATE_MS]. Never returns. */

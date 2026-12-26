@@ -22,7 +22,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -40,22 +39,32 @@ class WorkNotification(private val context: Context, private val notificationId:
      * refuses this while the app is in the background; the worker then runs as normal background
      * work, which WorkManager stops after about 10 minutes and starts again later. Returns whether
      * it worked. A tap opens the app, and asks for [open] ([OpenRequests]) when given.
+     *
+     * [plain] adds words that stay true for the whole run: no count, percent or time left, and no filled bar.
+     * WorkManager gets only that one, because it shows it again at any time ([keepRight]), also in the next process
+     * after Android ended the app.
      */
     suspend fun tryPromote(
         worker: CoroutineWorker,
         open: String? = null,
+        plain: (NotificationCompat.Builder) -> Unit,
         fill: (NotificationCompat.Builder) -> Unit,
-    ): Boolean = oneAtATime.withLock { show(worker, open, fill) }
+    ): Boolean = oneAtATime.withLock { show(worker, open, plain, fill) }
 
-    private suspend fun show(worker: CoroutineWorker, open: String?, fill: (NotificationCompat.Builder) -> Unit): Boolean =
+    private suspend fun show(
+        worker: CoroutineWorker,
+        open: String?,
+        plain: (NotificationCompat.Builder) -> Unit,
+        fill: (NotificationCompat.Builder) -> Unit,
+    ): Boolean =
         try {
             if (shown == null) {
-                worker.setForeground(info(open, fill))
+                worker.setForeground(info(open, plain))
+                // WorkManager's service may show the plain one only after the update below: [keepRight] repeats it.
                 jobsChanged.update { it + 1 }
-            } else {
-                update(worker, open, fill)
             }
-            shown = Shown(open, fill)
+            update(worker, open, fill)
+            shown = Shown(open, plain, fill)
             true
         } catch (e: CancellationException) {
             // An IllegalStateException too, but not Android's refusal.
@@ -76,7 +85,11 @@ class WorkNotification(private val context: Context, private val notificationId:
         context.getSystemService(NotificationManager::class.java).notify(notificationId, notification(open, fill))
     }
 
-    private class Shown(val open: String?, val fill: (NotificationCompat.Builder) -> Unit)
+    private class Shown(
+        val open: String?,
+        val plain: (NotificationCompat.Builder) -> Unit,
+        val fill: (NotificationCompat.Builder) -> Unit,
+    )
 
     @Volatile
     private var shown: Shown? = null
@@ -87,14 +100,15 @@ class WorkNotification(private val context: Context, private val notificationId:
     /**
      * Keeps the notification right while its words stay the same; runs as long as the worker. Never returns.
      * - A new language of the app: the same words in it.
-     * - Another job's notification came or went: WorkManager then shows this one again as it was at the start of the
-     *   run, the only one it knows ([update]). It does so a moment later, on its own threads and without a word, so
-     *   this shows the newest one again a few times.
+     * - This job's notification came, or another job's came or went: WorkManager then shows the plain one of
+     *   [tryPromote], the only one it knows ([update]). It does so a moment later, on its own threads and without a
+     *   word, so this shows the newest one again a few times.
      */
     suspend fun keepRight(worker: CoroutineWorker): Nothing = coroutineScope {
         try {
             launch {
-                jobsChanged.drop(1).collectLatest {
+                // Also for the value at the start: the notification may have come before this listens.
+                jobsChanged.collectLatest {
                     for (wait in WAITS_FOR_WORK_MANAGER_MS) {
                         delay(wait)
                         showAgain(worker)
@@ -110,7 +124,7 @@ class WorkNotification(private val context: Context, private val notificationId:
     }
 
     private suspend fun showAgain(worker: CoroutineWorker) = oneAtATime.withLock {
-        shown?.let { last -> show(worker, last.open, last.fill) }
+        shown?.let { last -> show(worker, last.open, last.plain, last.fill) }
     }
 
     /** Why Android last refused [tryPromote], for the log. */

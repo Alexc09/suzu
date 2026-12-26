@@ -137,14 +137,15 @@ class AppLanguageTest {
         val notification = WorkNotification(app, WorkNotification.LIBRARY_ID)
         val title = NotificationWords.text(R.string.analysis_notification_channel)
         val following = launch(Dispatchers.Unconfined, CoroutineStart.UNDISPATCHED) { notification.keepRight(worker) }
-        notification.tryPromote(worker) { it.setContentTitle(title.resolve(language)) }
+        notification.tryPromote(worker, plain = { it.setContentTitle(title.resolve(language)) }) { it.setContentTitle(title.resolve(language)) }
         language.pick("de")
         val shown = shadowOf(app.getSystemService(NotificationManager::class.java))
-        withTimeout(5_000) { while (shown.getNotification(WorkNotification.LIBRARY_ID) == null) yield() }
+        fun words() = shown.getNotification(WorkNotification.LIBRARY_ID).extras.getCharSequence("android.title").toString()
+        withTimeout(5_000) { while (words() != xml("values-de")) yield() }
         following.cancel()
         // WorkManager gets only the first one.
         assertEquals(listOf(xml("values")), titles.toList())
-        assertEquals(xml("values-de"), shown.getNotification(WorkNotification.LIBRARY_ID).extras.getCharSequence("android.title").toString())
+        assertEquals(xml("values-de"), words())
     }
 
     class IdleWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {

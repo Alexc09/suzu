@@ -20,7 +20,7 @@ class AnalysisNotification(context: Context) {
      */
     suspend fun tryPromote(worker: CoroutineWorker, state: AnalysisJobState, musicLeftMs: () -> Long?): Boolean {
         val content = contentOf(state, musicLeftMs)
-        return notification.tryPromote(worker) { builder -> fill(builder, content) }
+        return notification.tryPromote(worker, plain = ::fillPlain) { builder -> fill(builder, content) }
     }
 
     /** See [WorkNotification.keepRight]. */
@@ -28,6 +28,11 @@ class AnalysisNotification(context: Context) {
 
     /** Why Android last refused [tryPromote], for the log. */
     val lastRefusal: String? get() = notification.lastRefusal
+
+    /** True for the whole run, fill-ins too. */
+    private fun fillPlain(builder: NotificationCompat.Builder) {
+        builder.setContentTitle(words.text(R.string.analysis_notification_title)).setProgress(0, 0, true)
+    }
 
     private fun fill(builder: NotificationCompat.Builder, content: Content) {
         builder.setContentTitle(content.title.resolve(words))

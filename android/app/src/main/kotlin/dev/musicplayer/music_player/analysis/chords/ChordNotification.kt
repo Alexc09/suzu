@@ -11,13 +11,15 @@ import dev.musicplayer.music_player.language.AppLanguage
 
 /**
  * What the chords' notification says, and which song a tap opens. [lines]: one per song when several are at work,
- * shown when the notification is opened; empty for one song.
+ * shown when the notification is opened; empty for one song. [plain]: see [WorkNotification.tryPromote]; without the
+ * song, because one run goes from song to song. It names the model of the start (no text goes without one).
  */
 data class ChordNotificationLook(
     val songId: Long,
     val title: NotificationWords,
     val text: NotificationWords,
     val percent: Int,
+    val plain: NotificationWords,
     val lines: List<NotificationWords> = emptyList(),
 )
 
@@ -34,7 +36,11 @@ class ChordNotification(context: Context) {
 
     /** Shows [look], or updates it. Android refuses this while the app is in the background. */
     suspend fun tryPromote(worker: CoroutineWorker, look: ChordNotificationLook): Boolean =
-        notification.tryPromote(worker, open = OpenRequests.chordsOf(look.songId)) { builder ->
+        notification.tryPromote(
+            worker,
+            open = OpenRequests.chordsOf(look.songId),
+            plain = { builder -> fillPlain(builder, look.plain.resolve(words)) },
+        ) { builder ->
             fill(builder, look.title.resolve(words), look.text.resolve(words), look.percent, look.lines.map { it.resolve(words) })
         }
 
@@ -65,6 +71,7 @@ class ChordNotification(context: Context) {
                     title = NotificationWords.text(R.string.chords_notification_title, shown.percent, shown.title),
                     text = textOf(shown.model),
                     percent = shown.percent,
+                    plain = textOf(shown.model),
                 )
             }
             val total = run.done + jobs.size
@@ -79,6 +86,7 @@ class ChordNotification(context: Context) {
                 title = NotificationWords.plural(R.plurals.chords_notification_run_title, total, percent, run.done, total),
                 text = lines.first(),
                 percent = percent,
+                plain = textOf(shown.model),
                 lines = lines,
             )
         }
@@ -105,7 +113,15 @@ class ChordNotification(context: Context) {
                 // Big text, not InboxStyle: Android's big-text layout keeps the bar under the text (design: check this).
                 .setStyle(if (lines.isEmpty()) null else NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
 
-        private fun textOf(model: ChordModel) =
+        /** The look for WorkManager ([WorkNotification.tryPromote]): one sentence and a bar that only moves. Shown at once like [fill]. */
+        fun fillPlain(builder: NotificationCompat.Builder, title: String): NotificationCompat.Builder =
+            builder
+                .setContentTitle(title)
+                .setProgress(0, 0, true)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+
+        /** "Analysing chords with Fast." */
+        fun textOf(model: ChordModel) =
             NotificationWords.text(if (model == ChordModel.FAST) R.string.chords_notification_text_fast else R.string.chords_notification_text_detailed)
     }
 }
