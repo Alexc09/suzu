@@ -59,9 +59,10 @@ class WorkNotification(private val context: Context, private val notificationId:
     ): Boolean =
         try {
             if (shown == null) {
-                StaleWorkNotifications.promote(notificationId) { worker.setForeground(info(open, plain)) }
+                val given = info(worker, open, plain)
+                StaleWorkNotifications.promote(given) { worker.setForeground(given) }
                 // WorkManager's service may show the plain one only after the update below: [keepRight] repeats it.
-                jobsChanged.update { it + 1 }
+                shownByWorkManager()
                 StaleWorkNotifications.removeSoon(context)
             }
             update(worker, open, fill)
@@ -123,7 +124,7 @@ class WorkNotification(private val context: Context, private val notificationId:
             awaitCancellation()
         } finally {
             // This job ends.
-            if (shown != null) jobsChanged.update { it + 1 }
+            if (shown != null) shownByWorkManager()
             StaleWorkNotifications.removeSoon(context)
         }
     }
@@ -149,8 +150,11 @@ class WorkNotification(private val context: Context, private val notificationId:
             .build()
     }
 
-    private fun info(open: String?, fill: (NotificationCompat.Builder) -> Unit): ForegroundInfo {
-        val notification = notification(open, fill)
+    private fun info(worker: CoroutineWorker, open: String?, plain: (NotificationCompat.Builder) -> Unit): ForegroundInfo {
+        val notification = notification(open) {
+            plain(it)
+            StaleWorkNotifications.markWork(it, worker.id.toString())
+        }
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
         } else {
@@ -181,8 +185,11 @@ class WorkNotification(private val context: Context, private val notificationId:
     }
 
     companion object {
-        /** Counts the jobs whose notification came or went, in the whole app. */
+        /** Counts how often a job's notification came, went or was handed on, in the whole app. */
         private val jobsChanged = MutableStateFlow(0)
+
+        /** WorkManager shows plain notifications about now: each running job shows its newest one again ([keepRight]). */
+        internal fun shownByWorkManager() = jobsChanged.update { it + 1 }
 
         /** The waits before each repeat, one after the other. */
         internal val WAITS_FOR_WORK_MANAGER_MS = listOf(500L, 1_500L, 4_000L)
