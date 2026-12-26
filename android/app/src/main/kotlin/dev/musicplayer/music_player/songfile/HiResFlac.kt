@@ -32,8 +32,11 @@ internal object HiResFlac {
         return ((start.getLong(infoAt + FlacStreamInfo.RATE_OFFSET) ushr BITS_SHIFT) and BITS_MASK).toInt() + 1
     }
 
-    /** The decoders that [FloatDecoderRule] trusts, as far as this phone has them, and what the player learnt about them. */
-    fun floatDecoders(context: Context): FloatDecoders {
+    /**
+     * The decoders that [FloatDecoderRule] trusts, as far as this phone has them, and what the player learnt about them.
+     * [flac]: the song's file when it is a FLAC, for a phone whose reader gives only 16 bits of it.
+     */
+    fun floatDecoders(context: Context, flac: FileChannel?): FloatDecoders {
         val falseFloatDecoders = FalseFloatDecoders.of(context)
         return FloatDecoders(
             nameFor = { mimeType ->
@@ -46,6 +49,7 @@ internal object HiResFlac {
             },
             isFalseFloat = FloatDecoderRule::isFalseFloat,
             onFalseFloat = falseFloatDecoders::add,
+            openPackets = flac?.let { { FlacFrames(it) } },
         )
     }
 

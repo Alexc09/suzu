@@ -41,7 +41,7 @@ interface OpenSong : AutoCloseable {
      *
      * With 24 [bits] all pieces have more than 16 real ones. When this phone can't give them, an
      * [OnlySixteenBitsException][dev.musicplayer.music_player.analysis.OnlySixteenBitsException] comes out, maybe after
-     * some pieces of silence, and the song can be decoded again with 16.
+     * some pieces, and the song can be decoded again with 16.
      */
     fun decode(bits: SampleBits, isCancelled: () -> Boolean, onLength: (DeclaredLength?) -> Unit, onPiece: (SoundPiece) -> Unit)
 

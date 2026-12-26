@@ -97,7 +97,7 @@ private class AndroidSong(private val context: Context, private val address: Uri
             },
             isStopped = isCancelled,
             givesUpWhenHung = true,
-            floatDecoders = if (hasMoreBits) HiResFlac.floatDecoders(context) else null,
+            floatDecoders = if (hasMoreBits) HiResFlac.floatDecoders(context, channel.takeIf { typeByContent == FLAC }) else null,
         ) { chunk ->
             onPiece(SoundPiece(chunk.samples, chunk.frames, chunk.channels, chunk.sampleRate))
             true

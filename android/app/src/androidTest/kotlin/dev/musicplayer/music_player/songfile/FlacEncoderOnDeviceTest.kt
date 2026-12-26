@@ -1,5 +1,6 @@
 package dev.musicplayer.music_player.songfile
 
+import android.media.MediaFormat
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -91,7 +92,10 @@ class FlacEncoderOnDeviceTest {
         withFlac(soundOf(frames, 2, 96_000), 2, 96_000, SampleBits.TWENTY_FOUR) { assertLength(it, frames, SampleBits.TWENTY_FOUR) }
     }
 
-    /** As a save reads the song. A phone without a FLAC decoder for more than 16 bits must say so, and never give noise. */
+    /**
+     * As a save reads the song. A phone without a FLAC decoder for more than 16 bits must say so, and never give noise.
+     * One that has it must use it, also when its reader decodes a FLAC itself.
+     */
     @Test
     fun a24BitSongIsReadWithMoreThan16Bits() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
@@ -113,6 +117,7 @@ class FlacEncoderOnDeviceTest {
                     }
                 } catch (e: OnlySixteenBitsException) {
                     Log.i("FlacEncoder", "This phone reads a FLAC with 16 bits only", e)
+                    if (HiResFlac.floatDecoders(context, flac = null).nameFor(MediaFormat.MIMETYPE_AUDIO_FLAC) != null) throw e
                     assumeNoException(e)
                 }
                 Log.i("FlacEncoder", "24 bits: largest error $largestError, $samplesBetween16BitSteps of $count samples need more than 16 bits")

@@ -7,6 +7,7 @@ import android.media.MediaFormat
 import android.net.Uri
 import android.view.Surface
 import dev.musicplayer.music_player.sound.FloatDecoderRule
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.sin
@@ -142,8 +143,93 @@ class MediaCodecReaderFloatTest {
         assertThrows(OnlySixteenBitsException::class.java) { read(shortBytes, format = formatOf("audio/raw")) }
     }
 
+    /** The song's undecoded packets, given in two parts; [failsAt]: the packet that can't be read. */
+    private inner class MadeUpPackets(private val sound: ByteArray, private val failsAt: Int = -1) : SoundPackets {
+        private var count = 0
+        override val format = formatOf("audio/flac")
+        override val timeUs get() = count * 1_000L
+
+        override fun next(buffer: ByteBuffer): Int {
+            if (count == failsAt) throw IOException("made up")
+            val from = count * PACKET_BYTES
+            if (from >= sound.size) return -1
+            count++
+            val size = minOf(PACKET_BYTES, sound.size - from)
+            buffer.put(sound, from, size)
+            return size
+        }
+
+        override fun close() {
+            closed++
+        }
+    }
+
+    private var opened = 0
+    private var closed = 0
+
+    private fun withPackets(open: () -> SoundPackets) = FloatDecoders({ decoder }, FloatDecoderRule::isFalseFloat, { lies.add(it) }) {
+        opened++
+        open()
+    }
+
+    /** As a phone does whose reader decodes a FLAC itself. */
+    private val readerWith16Bits = formatOf("audio/raw")
+
+    @Test
+    fun `a flac that the reader gives with 16 bits is decoded from its own packets`() {
+        for (says in listOf(null, AudioFormat.ENCODING_PCM_16BIT)) {
+            val format = formatOf("audio/raw").apply { says?.let { setInteger(MediaFormat.KEY_PCM_ENCODING, it) } }
+            assertEquals(floats.toList(), read(shortBytes, withPackets { MadeUpPackets(floatBytes) }, format))
+        }
+        assertEquals(2, opened)
+        assertEquals(2, closed)
+    }
+
+    @Test
+    fun `the own packets are left alone when the reader gives the flac undecoded, or more than 16 bits, or 16 are enough`() {
+        val packets = withPackets { MadeUpPackets(floatBytes) }
+        assertEquals(floats.toList(), read(floatBytes, packets))
+        SayingMediaCodec.encodingOf = { AudioFormat.ENCODING_PCM_FLOAT }
+        val float = formatOf("audio/raw").apply { setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT) }
+        assertEquals(floats.toList(), read(floatBytes, packets, float))
+        SayingMediaCodec.encodingOf = { it }
+        assertEquals(floats.size, read(shortBytes, floatDecoders = null, readerWith16Bits).size)
+        assertEquals(0, opened)
+    }
+
+    @Test
+    fun `whatever fails with the own packets leaves 16 bits`() {
+        val ways = listOf<() -> SoundPackets>(
+            { throw IOException("made up") },
+            { MadeUpPackets(floatBytes, failsAt = 0) },
+            { MadeUpPackets(floatBytes, failsAt = 3) },
+            { MadeUpPackets(shortBytes.copyOf().also { it.fill(-1, 100, 200) }) },
+        )
+        for (open in ways) assertThrows(OnlySixteenBitsException::class.java) { read(shortBytes, withPackets(open), readerWith16Bits) }
+        assertEquals(listOf("a.true.decoder"), lies)
+        decoder = null
+        assertThrows(OnlySixteenBitsException::class.java) { read(shortBytes, withPackets { MadeUpPackets(floatBytes) }, readerWith16Bits) }
+        assertEquals("all that were opened", 4, closed)
+    }
+
+    @Test
+    fun `an error of the caller and a stop are not taken for a failure of the own packets`() {
+        fun errorOf(isStopped: () -> Boolean, onChunk: (DecodedChunk) -> Boolean): Throwable {
+            ShadowMediaExtractor.reset()
+            ShadowMediaExtractor.addTrack(DataSource.toDataSource(SONG), readerWith16Bits, shortBytes)
+            return assertThrows(AudioDecodeException::class.java) {
+                MediaCodecReader(RuntimeEnvironment.getApplication()) { extractor, _ -> extractor.setDataSource(SONG) }
+                    .read(Uri.EMPTY, isStopped = isStopped, floatDecoders = withPackets { MadeUpPackets(floatBytes) }, onChunk = onChunk)
+            }
+        }
+        val callers = errorOf({ false }) { throw IllegalStateException("no room") }
+        assertEquals("no room", callers.cause?.message)
+        assertEquals("Stopped", errorOf({ true }) { true }.message)
+    }
+
     private companion object {
         const val SONG = "made-up-song"
+        const val PACKET_BYTES = 400
     }
 }
 
