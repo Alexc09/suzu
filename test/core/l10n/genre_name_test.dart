@@ -22,6 +22,7 @@ void main() {
         'Folk, World, & Country': 'Folk, world and country',
         'Funk / Soul': 'Funk and soul',
         'Hip Hop': 'Hip hop',
+        'Non-Music': 'Speech and sounds',
         'Stage & Screen': 'Film, games and stage',
       },
     );

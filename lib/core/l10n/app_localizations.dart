@@ -15030,10 +15030,10 @@ abstract class AppLocalizations {
   /// **'Latin'**
   String get genreLatin;
 
-  /// The genre Non-Music of the song analysis, everywhere in the app. No other genre may have the same name.
+  /// The genre Non-Music of the song analysis (spoken word, field recordings, comedy, poems), everywhere in the app. No other genre may have the same name.
   ///
   /// In en, this message translates to:
-  /// **'Non-Music'**
+  /// **'Speech and sounds'**
   String get genreNonMusic;
 
   /// The genre Pop of the song analysis, everywhere in the app. No other genre may have the same name.

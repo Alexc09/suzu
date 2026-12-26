@@ -98,7 +98,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('600 songs don’t have Fast chords yet.'), findsOneWidget);
     expect(
-      find.textContaining('About 13 seconds a song.\nAll 600 songs: about 2 h 10 min'),
+      find.textContaining('About 13 seconds a song.\nAll 600 songs: about 2\u00A0h 10\u00A0min'),
       findsOneWidget,
     );
     expect(find.text('Uses battery and goes on in the background'), findsOneWidget);
@@ -108,7 +108,7 @@ void main() {
     await tester.tap(find.text('Analyse 600 songs'));
     await tester.pumpAndSettle();
     expect((service.model, service.pending.length), (ChordModel.fast, 600));
-    expect(find.text('0 of 600 songs · Fast · about 2 h 10 min left'), findsOneWidget);
+    expect(find.text('0 of 600 songs · Fast · about 2\u00A0h 10\u00A0min left'), findsOneWidget);
   });
 
   testWidgets('on a full phone it says that nothing was changed', (tester) async {
@@ -127,7 +127,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Detailed'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('All 600 songs: about 34 h'), findsOneWidget);
+    expect(find.textContaining('All 600 songs: about 34\u00A0h'), findsOneWidget);
     expect(find.text('Your songs show Fast chords now'), findsOneWidget);
     await tester.tap(find.text('Analyse 600 songs'));
     await tester.pumpAndSettle();
@@ -138,7 +138,7 @@ void main() {
     service.pending = [for (var id = 1; id <= 4; id++) (mediaStoreId: id, durationMs: minute)];
     service.finishNext(null);
     await pump(tester);
-    expect(find.text('1 of 4 songs · Fast · about 2 h 10 min left'), findsOneWidget);
+    expect(find.text('1 of 4 songs · Fast · about 2\u00A0h 10\u00A0min left'), findsOneWidget);
     service
       ..activity = LibraryChordsActivity.waitingForCharging
       ..send();

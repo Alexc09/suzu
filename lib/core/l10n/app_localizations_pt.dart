@@ -11030,7 +11030,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get genreLatin => 'Latina';
 
   @override
-  String get genreNonMusic => 'Não é música';
+  String get genreNonMusic => 'Fala e sons';
 
   @override
   String get genrePop => 'Pop';

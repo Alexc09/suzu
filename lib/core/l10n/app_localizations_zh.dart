@@ -10023,7 +10023,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get genreLatin => '拉丁';
 
   @override
-  String get genreNonMusic => '非音乐';
+  String get genreNonMusic => '语音和声音';
 
   @override
   String get genrePop => '流行';

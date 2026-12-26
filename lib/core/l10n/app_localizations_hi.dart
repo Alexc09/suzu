@@ -10982,7 +10982,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get genreLatin => 'लैटिन';
 
   @override
-  String get genreNonMusic => 'संगीत नहीं';
+  String get genreNonMusic => 'बातचीत और आवाज़ें';
 
   @override
   String get genrePop => 'पॉप';

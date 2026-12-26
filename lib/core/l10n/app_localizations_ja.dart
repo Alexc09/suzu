@@ -9980,7 +9980,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get genreLatin => 'ラテン';
 
   @override
-  String get genreNonMusic => '音楽以外';
+  String get genreNonMusic => '語り・環境音';
 
   @override
   String get genrePop => 'ポップ';

@@ -11035,7 +11035,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get genreLatin => 'Latina';
 
   @override
-  String get genreNonMusic => 'No es música';
+  String get genreNonMusic => 'Voz y sonidos';
 
   @override
   String get genrePop => 'Pop';

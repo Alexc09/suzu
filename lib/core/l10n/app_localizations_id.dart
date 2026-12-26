@@ -10379,7 +10379,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get genreLatin => 'Latin';
 
   @override
-  String get genreNonMusic => 'Bukan musik';
+  String get genreNonMusic => 'Ucapan dan suara';
 
   @override
   String get genrePop => 'Pop';

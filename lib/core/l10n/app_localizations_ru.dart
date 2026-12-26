@@ -11477,7 +11477,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get genreLatin => 'Латина';
 
   @override
-  String get genreNonMusic => 'Не музыка';
+  String get genreNonMusic => 'Речь и звуки';
 
   @override
   String get genrePop => 'Поп';

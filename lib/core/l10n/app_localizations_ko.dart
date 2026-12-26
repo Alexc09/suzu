@@ -9988,7 +9988,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get genreLatin => '라틴';
 
   @override
-  String get genreNonMusic => '음악 아님';
+  String get genreNonMusic => '음성·소리';
 
   @override
   String get genrePop => '팝';

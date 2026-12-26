@@ -11049,7 +11049,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get genreLatin => 'Latin';
 
   @override
-  String get genreNonMusic => 'Keine Musik';
+  String get genreNonMusic => 'Sprache und Geräusche';
 
   @override
   String get genrePop => 'Pop';
