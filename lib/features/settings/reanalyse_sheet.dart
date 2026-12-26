@@ -9,6 +9,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/analysis/analysis_running.dart';
 import '../../data/providers.dart';
@@ -51,7 +52,12 @@ Future<void> confirmReanalyse(BuildContext context, WidgetRef ref) async {
   final analysisSettings = ref.read(analysisSettingsProvider.notifier);
   final wasNotNow = ref.read(appSettingsProvider).analysisStart == AnalysisStart.notNow;
   if (wasNotNow) await analysisSettings.start();
-  final hasEndedPause = await controls.reanalyseAll();
+  if (!hostContext.mounted) return;
+  final hasEndedPause = await saveOrTell(hostContext, controls.reanalyseAll);
+  if (hasEndedPause == null) {
+    if (wasNotNow) await analysisSettings.undoStart();
+    return;
+  }
   if (!hostContext.mounted) return;
   showAppSnackBar(
     hostContext,

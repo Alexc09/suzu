@@ -124,8 +124,22 @@ class AnalysisJobController implements AnalysisProgressSource {
     await _queueWished();
   });
 
-  /// Part of [_serial] work.
+  /// Part of [_serial] work. On a full phone Android can't note the job: the songs wait for the next start of
+  /// the app, and whoever asked (a scan, a restore) goes on.
   Future<void> _queueWished() async {
+    try {
+      await _sendWish();
+    } on Exception catch (error) {
+      debugPrint('The analysis job could not be changed: $error');
+    }
+    await _refreshCounts();
+    // Asks for the job's status now instead of waiting for its next report, so Home's indicator
+    // shows as soon as the job runs (R1-A05).
+    if (!_isDisposed) _status = await _service.status();
+    _publish();
+  }
+
+  Future<void> _sendWish() async {
     switch (_wish) {
       case AnalysisWish.aiOff:
         await _service.pause();
@@ -140,11 +154,6 @@ class AnalysisJobController implements AnalysisProgressSource {
         ], onlyWhileCharging: onlyWhileCharging);
         await _queueFillIns(onlyWhileCharging: onlyWhileCharging, without: cutOffIds);
     }
-    await _refreshCounts();
-    // Asks for the job's status now instead of waiting for its next report, so Home's indicator
-    // shows as soon as the job runs (R1-A05).
-    if (!_isDisposed) _status = await _service.status();
-    _publish();
   }
 
   /// Songs tagged on the phone whose language or BPM/key came from an older detector (or none),

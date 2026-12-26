@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/analysis/analysis_job_controller.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
@@ -89,6 +90,13 @@ class _FailingStartService extends FakeAnalysisJobService {
   }
 }
 
+/// Android can't note the job: the storage is full.
+class _FullPhoneService extends FakeAnalysisJobService {
+  @override
+  Future<void> start(List<int> mediaStoreIds, {required bool onlyWhileCharging}) =>
+      Future.error(PlatformException(code: 'SQLiteFullException'));
+}
+
 void main() {
   late AppDatabase db;
   late FakeAnalysisJobService job;
@@ -149,6 +157,22 @@ void main() {
     expect(job.pending, isEmpty);
     await c.dispose();
   });
+
+  test(
+    'on a full phone the job can not start: the caller goes on, and the count is right',
+    () async {
+      await seedAnalysis(db, songIds[0], embedding: axisEmbedding(0, Random(1)));
+      job = _FullPhoneService();
+      final c = controller();
+      await c.start();
+
+      await c.apply(AnalysisWish.now);
+
+      expect(job.pending, isEmpty);
+      expect((c.current.analysedCount, c.current.songCount), (1, 8));
+      await c.dispose();
+    },
+  );
 
   test('a call asked for while another one fails still runs', () async {
     job = _FailingStartService();

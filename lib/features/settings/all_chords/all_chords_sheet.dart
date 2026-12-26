@@ -7,6 +7,7 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/save_or_tell.dart';
 import '../../../core/widgets/settings_group.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../data/library_chords/library_chords_controller.dart';
@@ -31,7 +32,11 @@ Future<void> showAllChordsSheet(BuildContext context, WidgetRef ref) async {
   final isChargingOnly = ref
       .read(analysisSettingsProvider.notifier)
       .isChargingOnly(ref.read(appSettingsProvider).analysisStart);
-  await run.start(model, onlyWhileCharging: isChargingOnly);
+  final isStarted = await saveOrTell(context, () async {
+    await run.start(model, onlyWhileCharging: isChargingOnly);
+    return true;
+  });
+  if (isStarted == null) return;
   // Its progress shows as a notification. Android asks nothing when it is already allowed.
   await library.requestNotificationPermission();
 }

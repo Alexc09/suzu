@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/analysis/analysis_wiring.dart';
@@ -22,6 +22,13 @@ import 'package:music_player/platform/providers.dart';
 import '../core/ui_test_kit.dart';
 import '../data/test_kit.dart';
 
+/// Android can't note the job: the storage is full.
+class _FullPhoneService extends FakeAnalysisJobService {
+  @override
+  Future<void> startAgain(List<int> mediaStoreIds, {required bool onlyWhileCharging}) =>
+      Future.error(PlatformException(code: 'SQLiteFullException'));
+}
+
 /// Settings › AI features › "Re-analyse library" from the row to the job: the real page, sheet,
 /// controls and controller, with the fake Android job.
 void main() {
@@ -37,11 +44,12 @@ void main() {
     AnalysisStart start, {
     required int tagged,
     int imported = 0,
+    FakeAnalysisJobService? service,
   }) async {
     usePhoneWindow(tester, size: const Size(412, 4000));
     db = inMemoryDatabase();
     addTearDown(db.close);
-    job = FakeAnalysisJobService();
+    job = service ?? FakeAnalysisJobService();
     await tester.runAsync(() async {
       final ids = await seedSongs(db, [for (var id = 101; id <= 106; id++) scannedSong(id)]);
       for (final (index, id) in ids.take(tagged + imported).indexed) {
@@ -152,6 +160,18 @@ void main() {
       expect(choice(), AnalysisStart.notNow);
       expect(job.pending, isEmpty);
     }
+  });
+
+  testWidgets('on a full phone it says that nothing was changed, and Not now stays', (
+    tester,
+  ) async {
+    await open(tester, AnalysisStart.notNow, tagged: 4, service: _FullPhoneService());
+
+    await _tap(tester, 'Re-analyse library');
+    await _tap(tester, 'Re-analyse');
+
+    expect(find.text('Couldn’t save. Nothing was changed.'), findsOneWidget);
+    expect(choice(), AnalysisStart.notNow);
   });
 
   testWidgets('without a song to analyse the row does nothing, until there is one', (tester) async {

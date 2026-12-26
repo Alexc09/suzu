@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/settings_group.dart';
@@ -18,6 +19,16 @@ import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
+
+/// Android can't note the job: the storage is full.
+class _FullPhoneService extends FakeLibraryChordsService {
+  @override
+  Future<void> start(
+    List<LibraryChordsSong> songs, {
+    required ChordModel model,
+    required bool onlyWhileCharging,
+  }) => Future.error(PlatformException(code: 'SQLiteFullException'));
+}
 
 void main() {
   const minute = Duration.millisecondsPerMinute;
@@ -98,6 +109,16 @@ void main() {
     await tester.pumpAndSettle();
     expect((service.model, service.pending.length), (ChordModel.fast, 600));
     expect(find.text('0 of 600 songs · Fast · about 2 h 10 min left'), findsOneWidget);
+  });
+
+  testWidgets('on a full phone it says that nothing was changed', (tester) async {
+    service = _FullPhoneService();
+    await pump(tester);
+    await tester.tap(find.text(title));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Analyse 600 songs'));
+    await tester.pumpAndSettle();
+    expect(find.text('Couldn’t save. Nothing was changed.'), findsOneWidget);
   });
 
   testWidgets('Detailed says its own time and that songs show Fast chords now', (tester) async {
