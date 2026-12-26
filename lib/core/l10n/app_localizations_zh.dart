@@ -133,6 +133,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get saveFailed => '无法保存。未更改任何内容。';
 
   @override
+  String get soundSaveFailed => '无法保存。Suzu 关闭后可能会忘记此更改。';
+
+  @override
   String get undo => '撤销';
 
   @override

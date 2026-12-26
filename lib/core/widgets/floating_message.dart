@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../delete/undo_countdown.dart';
@@ -49,36 +51,57 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showFloatingMessage(
   bool persist = false,
   DismissDirection? dismissDirection,
   UndoTime? undoTime,
-}) => (messenger..removeCurrentSnackBar()).showSnackBar(
-  SnackBar(
-    content: MetaData(
-      metaData: kind,
-      behavior: HitTestBehavior.opaque,
-      child: _MessageMotion(
-        kind: kind,
-        child: GlassPane(
-          kind: kind.glass,
-          child: UndoTimeScope(time: undoTime ?? UndoTime(), child: content),
+}) {
+  final shown = (messenger..removeCurrentSnackBar()).showSnackBar(
+    SnackBar(
+      content: MetaData(
+        metaData: kind,
+        behavior: HitTestBehavior.opaque,
+        child: _MessageMotion(
+          kind: kind,
+          child: GlassPane(
+            kind: kind.glass,
+            child: UndoTimeScope(time: undoTime ?? UndoTime(), child: content),
+          ),
         ),
       ),
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      padding: EdgeInsets.zero,
+      // The glass draws its shadow outside its edge.
+      clipBehavior: Clip.none,
+      duration: duration,
+      persist: persist,
+      dismissDirection: dismissDirection,
     ),
-    behavior: SnackBarBehavior.floating,
-    backgroundColor: Colors.transparent,
-    elevation: 0,
-    padding: EdgeInsets.zero,
-    // The glass draws its shadow outside its edge.
-    clipBehavior: Clip.none,
-    duration: duration,
-    persist: persist,
-    dismissDirection: dismissDirection,
-  ),
-  snackBarAnimationStyle: AppMotion.isReduced(messenger.context)
-      ? AnimationStyle.noAnimation
-      : AnimationStyle(
-          duration: Duration.zero,
-          reverseDuration: kind.leaving * (1 / (1 - _MessageMotion.flutterFadeStart)),
-        ),
-);
+    snackBarAnimationStyle: AppMotion.isReduced(messenger.context)
+        ? AnimationStyle.noAnimation
+        : AnimationStyle(
+            duration: Duration.zero,
+            reverseDuration: kind.leaving * (1 / (1 - _MessageMotion.flutterFadeStart)),
+          ),
+  );
+  _shownBy[messenger] = shown;
+  unawaited(
+    shown.closed.then((_) {
+      if (_shownBy[messenger] == shown) _shownBy[messenger] = null;
+    }),
+  );
+  return shown;
+}
+
+/// What each messenger shows now, which it does not tell itself.
+final Expando<ScaffoldFeatureController<SnackBar, SnackBarClosedReason>> _shownBy = Expando();
+
+/// Done once [messenger] shows no message. Flutter's own queue can't hold the next one: its messages
+/// share one animation, and one that leaves at another speed ([FloatingMessageKind.leaving]) takes that
+/// away from the first, which then never leaves.
+Future<void> allMessagesGone(ScaffoldMessengerState messenger) async {
+  for (var shown = _shownBy[messenger]; shown != null; shown = _shownBy[messenger]) {
+    await shown.closed;
+  }
+}
 
 class _MessageMotion extends StatefulWidget {
   const _MessageMotion({required this.kind, required this.child});

@@ -31,6 +31,8 @@ class EffectsBridge(private val engine: SoundEngine, private val events: Effects
 
     override fun setSoundEffects(effects: SoundEffects) = engine.setSoundEffects(effects)
 
+    override suspend fun whenSoundEffectsSaved() = engine.awaitEffectsSaved()
+
     override fun isSongMono(): Boolean = engine.isSongMono
 
     /** Stops sending events; the engine keeps running for the playback service. */

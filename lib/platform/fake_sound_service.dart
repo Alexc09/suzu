@@ -73,6 +73,9 @@ class FakeSoundService implements SoundService {
   final Map<String, int> _forgottenPlaces = {};
   final _states = StreamController<SoundState>.broadcast();
 
+  /// A full phone: [save] keeps and plays the settings, and fails.
+  bool isFull = false;
+
   /// Every [save] call, in order.
   final List<SoundOutput> saved = [];
 
@@ -104,6 +107,7 @@ class FakeSoundService implements SoundService {
       final place = _forgottenPlaces.remove(output.id) ?? _outputs.length;
       _outputs.insert(place.clamp(_fixedCount, _outputs.length), kept);
     }
+    if (isFull) throw PlatformException(code: 'IOException');
   }
 
   /// What [exportSettings] answers, standing in for Kotlin's settings file.

@@ -14,6 +14,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
  * Ties the sound settings, the output detector and the playback service's sound processor
@@ -51,6 +54,7 @@ class SoundEngine private constructor(
     @Volatile
     private var effects: SoundEffects = store.effects()
     private var isEffectsSavePlanned = false // the worker's
+    private val effectsSaveListeners = mutableListOf<(Exception?) -> Unit>() // the worker's
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val detector = OutputDetector(audioManager, mainHandler) { output ->
@@ -108,10 +112,13 @@ class SoundEngine private constructor(
 
     private fun tellLevellingListeners() = levellingListeners.forEach { it() }
 
-    /** Saves one output's settings and plays them at once if it is the active output. */
+    /** Saves one output's settings and plays them at once if it is the active output, also when it throws IOException (a full phone). */
     fun setOutputSound(output: SoundOutput) {
-        store.save(output)
-        if (output.id == activeOutputId) pushSpec()
+        try {
+            store.save(output)
+        } finally {
+            if (output.id == activeOutputId) pushSpec()
+        }
     }
 
     fun soundEffects(): SoundEffects = effects
@@ -124,21 +131,41 @@ class SoundEngine private constructor(
     fun setSoundEffects(effects: SoundEffects) {
         this.effects = effects.copy(settings = EngineSetting.known(effects.settings))
         pushEffects()
+        worker.execute(::planEffectsSave)
+    }
+
+    /**
+     * Returns once the effects that play now are in the file, and throws when they could not be written.
+     * Waits for the planned save, so a caller after each change adds no writes.
+     */
+    suspend fun awaitEffectsSaved() = suspendCancellableCoroutine { waiting ->
         worker.execute {
-            if (isEffectsSavePlanned) return@execute
-            isEffectsSavePlanned = true
-            worker.schedule(::saveEffects, EFFECTS_SAVE_DELAY_MS, TimeUnit.MILLISECONDS)
+            effectsSaveListeners += { failure ->
+                if (failure == null) waiting.resume(Unit) else waiting.resumeWithException(failure)
+            }
+            planEffectsSave()
         }
+    }
+
+    private fun planEffectsSave() {
+        if (isEffectsSavePlanned) return
+        isEffectsSavePlanned = true
+        worker.schedule(::saveEffects, EFFECTS_SAVE_DELAY_MS, TimeUnit.MILLISECONDS)
     }
 
     private fun saveEffects() {
         isEffectsSavePlanned = false
-        try {
+        val failure = try {
             store.saveEffects(effects)
-        } catch (e: IOException) {
+            null
+        } catch (e: Exception) { // Any: whoever waits must get an answer.
             // They still play; only a restart would forget them.
             Log.e(TAG, "Effects not saved", e)
+            e
         }
+        val listeners = effectsSaveListeners.toList()
+        effectsSaveListeners.clear()
+        listeners.forEach { it(failure) }
     }
 
     private fun pushEffects() {
@@ -167,7 +194,12 @@ class SoundEngine private constructor(
 
     /** The whole sound settings file's text, for a backup. */
     fun exportSettings(): String {
-        store.saveEffects(effects)
+        try {
+            store.saveEffects(effects)
+        } catch (e: IOException) {
+            // The text comes from memory, which has them.
+            Log.e(TAG, "Effects not saved", e)
+        }
         return store.exportJson()
     }
 

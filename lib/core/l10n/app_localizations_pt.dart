@@ -145,6 +145,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get saveFailed => 'Não foi possível salvar. Nada foi alterado.';
 
   @override
+  String get soundSaveFailed =>
+      'Não foi possível salvar. O Suzu pode esquecer esta alteração ao ser fechado.';
+
+  @override
   String get undo => 'Desfazer';
 
   @override

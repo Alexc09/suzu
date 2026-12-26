@@ -35,6 +35,7 @@
   "undoFailed": "Rückgängig nicht möglich.",
   "undoTryAgain": "Erneut versuchen",
   "saveFailed": "Speichern nicht möglich. Es wurde nichts geändert.",
+  "soundSaveFailed": "Speichern nicht möglich. Suzu vergisst diese Änderung vielleicht beim Schließen.",
   "undo": "Rückgängig",
   "loading": "Wird geladen",
   "sheetDragHandle": "Zum Schließen nach unten ziehen",

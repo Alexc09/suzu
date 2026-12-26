@@ -146,6 +146,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get saveFailed => 'Impossible d’enregistrer. Rien n’a été modifié.';
 
   @override
+  String get soundSaveFailed =>
+      'Impossible d’enregistrer. Suzu risque d’oublier cette modification à sa fermeture.';
+
+  @override
   String get undo => 'Annuler';
 
   @override

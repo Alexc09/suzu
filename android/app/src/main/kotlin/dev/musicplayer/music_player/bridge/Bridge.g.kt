@@ -6014,7 +6014,8 @@ interface SoundHostApi {
   suspend fun getSoundState(): SoundState
   /**
    * Saves one output's settings and applies them at once if it plays now. Creates the output if
-   * it was forgotten (Undo). Clears [SoundOutput.isNew]. One call per change.
+   * it was forgotten (Undo). Clears [SoundOutput.isNew]. One call per change. Fails when it can't be
+   * written, as on a full phone: it plays all the same, and the next call writes it too.
    */
   suspend fun setOutputSound(output: SoundOutput)
   /**
@@ -6274,6 +6275,11 @@ interface EffectsHostApi {
   fun getSoundEffects(): SoundEffects
   /** Plays with [effects] at once and saves them shortly after; many calls per second are fine. */
   fun setSoundEffects(effects: SoundEffects)
+  /**
+   * Answers once the effects that play are on the disk. Fails when they could not be written, as on
+   * a full phone: they play on, and the next [setSoundEffects] or call of this tries again.
+   */
+  suspend fun whenSoundEffectsSaved()
   /** Whether the playing song is mono; the last one's answer while nothing plays. */
   fun isSongMono(): Boolean
 
@@ -6314,6 +6320,24 @@ interface EffectsHostApi {
               BridgePigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.EffectsHostApi.whenSoundEffectsSaved$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.whenSoundEffectsSaved()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
           }
         } else {
           channel.setMessageHandler(null)
@@ -7070,7 +7094,10 @@ interface CarHostApi {
 }
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface PlaybackSettingsHostApi {
-  /** Applies [settings] to the player at once and keeps them for the playback service. */
+  /**
+   * Applies [settings] to the player at once and keeps them for the playback service. Fails when they
+   * can't be written, as on a full phone: the player follows them all the same.
+   */
   suspend fun setPlaybackSettings(settings: PlaybackSettings)
 
   companion object {

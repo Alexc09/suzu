@@ -146,6 +146,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get saveFailed => 'सेव नहीं हो सका। कुछ भी नहीं बदला।';
 
   @override
+  String get soundSaveFailed => 'सेव नहीं हो सका। बंद होने पर Suzu यह बदलाव भूल सकता है।';
+
+  @override
   String get undo => 'अनडू';
 
   @override

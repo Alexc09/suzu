@@ -2,7 +2,10 @@ package dev.musicplayer.music_player.playback
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Settings › Playback, as the player uses them. Flutter saves the user's choices (they are
@@ -35,18 +38,31 @@ class PlaybackChoicesStore(private val preferences: SharedPreferences) {
 
     fun choices(): PlaybackChoices = current
 
-    fun save(choices: PlaybackChoices) {
-        preferences.edit()
+    /**
+     * The player follows [choices] at once. Throws IOException when they can't be written (a full
+     * phone); the next call writes again, also with the same choices.
+     */
+    suspend fun save(choices: PlaybackChoices) {
+        if (choices != current) {
+            current = choices
+            listeners.forEach { it(choices) }
+        }
+        withContext(Dispatchers.IO) { write() }
+    }
+
+    /** What is chosen by now, so that of two quick calls the newer one stays in the file. */
+    @Synchronized
+    private fun write() {
+        val choices = current
+        val isWritten = preferences.edit()
             .putBoolean(KEY_GAPLESS, choices.isGapless)
             .putLong(KEY_SONG_FADE, choices.songFadeMs)
             .putLong(KEY_PAUSE_FADE, choices.pauseFadeMs)
             .putBoolean(KEY_RESUME_AFTER_CALL, choices.isResumeAfterCallOn)
             .putBoolean(KEY_PLAY_ON_HEADPHONES, choices.isPlayOnHeadphonesOn)
             .putBoolean(KEY_SKIP_SILENCE, choices.isSkipSilenceOn)
-            .apply()
-        if (choices == current) return
-        current = choices
-        listeners.forEach { it(choices) }
+            .commit()
+        if (!isWritten) throw IOException("The playback settings were not saved")
     }
 
     fun addListener(listener: (PlaybackChoices) -> Unit) {

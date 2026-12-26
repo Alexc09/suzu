@@ -19,6 +19,7 @@ import '../../../data/providers.dart';
 import '../../../data/sound/effects_controller.dart';
 import '../../../platform/models.dart';
 import '../../../platform/providers.dart';
+import '../../../shared/sound/sound_sheet.dart';
 import '../sound_format.dart';
 import '../sound_page.dart';
 import 'effect_settings_panel.dart';
@@ -217,38 +218,40 @@ class _EffectsSheetState extends ConsumerState<EffectsSheet> {
       },
       child: SheetMessageScope(
         message: widget.message,
-        child: Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final isLow =
-                  constraints.maxHeight <
-                  (isLandscape ? EffectsSheet._lowHeightInLandscape : EffectsSheet._lowHeight);
-              final isHeadScrolled = isLargeText || isLow;
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!isHeadScrolled) head,
-                  Flexible(
-                    child: isLandscape
-                        ? _Columns(
-                            scroll: _scroll,
-                            left: [if (isHeadScrolled) head, equalizer, bar, saveStep, ...sounds],
-                            right: tiles,
-                          )
-                        : _OneColumn(
-                            scroll: _scroll,
-                            top: [if (isHeadScrolled) head, equalizer],
-                            bar: bar,
-                            isBarPinned: !isLow,
-                            saveStep: saveStep,
-                            below: [...sounds, tiles],
-                          ),
-                  ),
-                ],
-              );
-            },
+        child: SoundSheet(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isLow =
+                    constraints.maxHeight <
+                    (isLandscape ? EffectsSheet._lowHeightInLandscape : EffectsSheet._lowHeight);
+                final isHeadScrolled = isLargeText || isLow;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!isHeadScrolled) head,
+                    Flexible(
+                      child: isLandscape
+                          ? _Columns(
+                              scroll: _scroll,
+                              left: [if (isHeadScrolled) head, equalizer, bar, saveStep, ...sounds],
+                              right: tiles,
+                            )
+                          : _OneColumn(
+                              scroll: _scroll,
+                              top: [if (isHeadScrolled) head, equalizer],
+                              bar: bar,
+                              isBarPinned: !isLow,
+                              saveStep: saveStep,
+                              below: [...sounds, tiles],
+                            ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

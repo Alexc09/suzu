@@ -6,6 +6,7 @@ import '../config/tuning.dart';
 import '../providers.dart';
 import '../settings/settings_providers.dart';
 import '../settings/speed_pitch_store.dart';
+import '../sound/sound_saves.dart';
 import 'speed_pitch.dart';
 
 export 'speed_pitch.dart';
@@ -74,7 +75,8 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
   Future<void> giveBack() => change(state.givenBack);
 
   /// While the effects are off the user's own values play, and the loans wait.
-  Future<void> playLoans({required bool isPlaying}) => change(state.withLoansPlaying(isPlaying));
+  Future<void> playLoans({required bool isPlaying, bool tells = true}) =>
+      change(state.withLoansPlaying(isPlaying), tells: tells);
 
   /// The nearest step of the Speed slider.
   double snappedSpeed(num speed) =>
@@ -104,8 +106,11 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
     );
   }
 
-  /// Plays [next] at once, and saves it unless a drag goes on.
-  Future<void> change(SpeedPitch next, {bool save = true}) async {
+  /// Plays [next] at once, and saves it unless a drag goes on. It plays on when it can't be saved, as
+  /// on a full phone; the user is told, unless [tells] is false.
+  Future<void> change(SpeedPitch next, {bool save = true, bool tells = true}) async {
+    final saves = ref.read(soundSavesProvider.notifier);
+    final store = ref.read(speedPitchStoreProvider);
     _isChangedByUser = true;
     final before = state;
     if (next != before) {
@@ -115,7 +120,13 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
         await ref.read(sendSpeedPitchProvider)(next);
       }
     }
-    if (save) await ref.read(speedPitchStoreProvider).save(state);
+    if (!save || !ref.mounted) return;
+    try {
+      await store.save(state);
+      saves.worked(SoundSave.speedPitch);
+    } on Exception catch (error) {
+      saves.failed(SoundSave.speedPitch, error, tells: tells);
+    }
   }
 
   SpeedPitchTuning get _tuning => ref.read(tuningProvider).speedPitch;

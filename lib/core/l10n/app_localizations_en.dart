@@ -145,6 +145,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveFailed => 'Couldn’t save. Nothing was changed.';
 
   @override
+  String get soundSaveFailed => 'Couldn’t save. Suzu may forget this change when it closes.';
+
+  @override
   String get undo => 'Undo';
 
   @override

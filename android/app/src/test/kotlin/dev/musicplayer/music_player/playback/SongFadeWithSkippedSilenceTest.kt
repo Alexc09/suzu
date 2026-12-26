@@ -18,6 +18,7 @@ import dev.musicplayer.music_player.sound.SoundRenderersFactory
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -51,7 +52,7 @@ class SongFadeWithSkippedSilenceTest {
         }
         val player = ExoPlayer.Builder(context, renderers).build()
         val store = PlaybackChoicesStore(context.getSharedPreferences("fade-test", Context.MODE_PRIVATE))
-        store.save(PlaybackChoices(songFadeMs = fadeMs, isSkipSilenceOn = isSkipOn))
+        runBlocking { store.save(PlaybackChoices(songFadeMs = fadeMs, isSkipSilenceOn = isSkipOn)) }
         val extras = PlaybackExtras(player, store, context.getSystemService(AudioManager::class.java)) {}
         release = {
             extras.release()

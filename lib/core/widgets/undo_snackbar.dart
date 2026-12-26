@@ -25,12 +25,13 @@ abstract interface class MessagePlace {
   /// Null: nobody is there any more to read it.
   AppLocalizations? get l10n;
 
-  /// [stays] as in [showAppSnackBar].
+  /// [stays] as in [showAppSnackBar]. With [waits] it comes after the message that shows now.
   void show({
     required String message,
     UndoAction? onUndo,
     MessageAction? action,
     bool stays = false,
+    bool waits = false,
   });
 }
 
@@ -48,8 +49,23 @@ class PageMessagePlace implements MessagePlace {
     UndoAction? onUndo,
     MessageAction? action,
     bool stays = false,
-  }) =>
-      showAppSnackBarOn(_messenger, message: message, onUndo: onUndo, action: action, stays: stays);
+    bool waits = false,
+  }) {
+    assert(onUndo == null || !waits, 'An Undo that waits would come too late.');
+    void showNow() => showAppSnackBarOn(
+      _messenger,
+      message: message,
+      onUndo: onUndo,
+      action: action,
+      stays: stays,
+    );
+    if (!waits) return showNow();
+    unawaited(
+      allMessagesGone(_messenger).then((_) {
+        if (_messenger.mounted) showNow();
+      }),
+    );
+  }
 }
 
 /// Runs [onUndo]. When it fails, a message says so, with "Try again": what was taken away would be lost.

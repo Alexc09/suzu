@@ -139,6 +139,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get saveFailed => 'Tidak bisa menyimpan. Tidak ada yang diubah.';
 
   @override
+  String get soundSaveFailed =>
+      'Tidak bisa menyimpan. Suzu mungkin melupakan perubahan ini saat ditutup.';
+
+  @override
   String get undo => 'Urungkan';
 
   @override

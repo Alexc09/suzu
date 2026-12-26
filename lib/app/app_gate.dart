@@ -36,6 +36,7 @@ import 'wiring/service_queue_wiring.dart';
 import 'wiring/opened_files.dart';
 import 'wiring/play_recorder.dart';
 import 'wiring/player_failure_messages.dart';
+import 'wiring/sound_save_messages.dart';
 import 'wiring/playing_list_words.dart';
 import 'wiring/playing_playlist.dart';
 import 'wiring/interrupted_save_messages.dart';
@@ -139,7 +140,9 @@ class _OpenRequestsState extends ConsumerState<_OpenRequests> {
     _subscription = ref.read(playerServiceProvider).openRequests.listen((_) => _openRequested());
     WidgetsBinding.instance.addPostFrameCallback((_) => _openRequested());
     // A song that can't be played: says so in a snackbar (the service skips it).
-    ref.read(playerFailureMessagesProvider);
+    ref
+      ..read(playerFailureMessagesProvider)
+      ..read(soundSaveMessagesProvider);
   }
 
   @override

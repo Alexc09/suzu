@@ -27,6 +27,9 @@ class PigeonEffectsService implements EffectsService {
   Future<void> save(SoundEffects effects) => _hostApi.setSoundEffects(_toBridge(effects));
 
   @override
+  Future<void> whenSaved() => _hostApi.whenSoundEffectsSaved();
+
+  @override
   Stream<bool> get isSongMono => _isSongMono.stream;
 
   void _onMono(bool isMono) {

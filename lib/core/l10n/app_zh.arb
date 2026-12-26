@@ -35,6 +35,7 @@
   "undoFailed": "无法撤销。",
   "undoTryAgain": "重试",
   "saveFailed": "无法保存。未更改任何内容。",
+  "soundSaveFailed": "无法保存。Suzu 关闭后可能会忘记此更改。",
   "undo": "撤销",
   "loading": "正在加载",
   "sheetDragHandle": "向下拖动关闭",

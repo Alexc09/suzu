@@ -5875,7 +5875,8 @@ class SoundHostApi {
   }
 
   /// Saves one output's settings and applies them at once if it plays now. Creates the output if
-  /// it was forgotten (Undo). Clears [SoundOutput.isNew]. One call per change.
+  /// it was forgotten (Undo). Clears [SoundOutput.isNew]. One call per change. Fails when it can't be
+  /// written, as on a full phone: it plays all the same, and the next call writes it too.
   Future<void> setOutputSound(SoundOutput output) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SoundHostApi.setOutputSound$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -6117,6 +6118,25 @@ class EffectsHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[effects]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Answers once the effects that play are on the disk. Fails when they could not be written, as on
+  /// a full phone: they play on, and the next [setSoundEffects] or call of this tries again.
+  Future<void> whenSoundEffectsSaved() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.EffectsHostApi.whenSoundEffectsSaved$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
         pigeonVar_replyList,
@@ -6814,7 +6834,8 @@ class PlaybackSettingsHostApi {
   final String pigeonVar_messageChannelSuffix;
 
 
-  /// Applies [settings] to the player at once and keeps them for the playback service.
+  /// Applies [settings] to the player at once and keeps them for the playback service. Fails when they
+  /// can't be written, as on a full phone: the player follows them all the same.
   Future<void> setPlaybackSettings(PlaybackSettings settings) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlaybackSettingsHostApi.setPlaybackSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(

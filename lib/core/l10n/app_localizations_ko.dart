@@ -134,6 +134,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get saveFailed => '저장하지 못했어요. 바뀐 것이 없어요.';
 
   @override
+  String get soundSaveFailed => '저장하지 못했어요. Suzu를 닫으면 이 변경이 사라질 수 있어요.';
+
+  @override
   String get undo => '실행취소';
 
   @override

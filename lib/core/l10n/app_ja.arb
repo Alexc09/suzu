@@ -35,6 +35,7 @@
   "undoFailed": "元に戻せませんでした。",
   "undoTryAgain": "再試行",
   "saveFailed": "保存できませんでした。何も変更されていません。",
+  "soundSaveFailed": "保存できませんでした。Suzuを閉じると、この変更は失われることがあります。",
   "undo": "元に戻す",
   "loading": "読み込み中",
   "sheetDragHandle": "下にドラッグして閉じる",

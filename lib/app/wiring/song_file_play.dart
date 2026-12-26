@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +9,7 @@ import '../../data/config/tuning.dart';
 import '../../data/playback/speed_pitch_controller.dart';
 import '../../data/providers.dart';
 import '../../data/sound/effects_controller.dart';
+import '../../data/sound/sound_saves.dart';
 import '../../features/library_scan/library_scan_view_model.dart';
 import '../../features/player_bar/player_bar.dart';
 import '../../features/song_file/song_file_state.dart';
@@ -212,9 +214,16 @@ class SongFilePlay {
   });
 
   Future<void> _setEqualizerOn(SoundOutput output, {required bool isOn}) async {
-    await _ref
-        .read(soundServiceProvider)
-        .save(output.copyWith(sound: output.sound.copyWith(isEqOn: isOn)));
+    final saves = _ref.read(soundSavesProvider.notifier);
+    try {
+      await _ref
+          .read(soundServiceProvider)
+          .save(output.copyWith(sound: output.sound.copyWith(isEqOn: isOn)));
+      saves.worked(SoundSave.output);
+    } on PlatformException catch (error) {
+      // It plays all the same, so Undo has to bring the equalizer back.
+      saves.failed(SoundSave.output, error);
+    }
     // An open equalizer page would save its old copy with its next change.
     _ref.invalidate(soundViewModelProvider);
   }

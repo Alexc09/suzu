@@ -35,6 +35,7 @@
   "undoFailed": "실행취소하지 못했어요.",
   "undoTryAgain": "다시 시도",
   "saveFailed": "저장하지 못했어요. 바뀐 것이 없어요.",
+  "soundSaveFailed": "저장하지 못했어요. Suzu를 닫으면 이 변경이 사라질 수 있어요.",
   "undo": "실행취소",
   "loading": "로드 중",
   "sheetDragHandle": "아래로 끌어 닫기",

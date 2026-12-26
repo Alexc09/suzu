@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers.dart' show tuningProvider;
 import '../../../data/settings/settings_providers.dart';
+import '../../../data/sound/sound_saves.dart';
 import '../../../platform/playback_settings_service.dart';
 import 'playback_settings.dart';
 
@@ -16,8 +16,15 @@ class PlaybackSettingsViewModel extends AsyncNotifier<PlaybackSettings> {
   Future<PlaybackSettings> build() async {
     final saved = await ref.read(keyValueSettingsProvider).readAll();
     final settings = PlaybackSettings.fromJson(saved);
-    unawaited(_sendToPlayer(settings));
+    unawaited(_restore(settings));
     return settings;
+  }
+
+  /// Nobody changed anything: a failure is not told. The choice is sent again at the next start.
+  Future<void> _restore(PlaybackSettings settings) async {
+    final saves = ref.read(soundSavesProvider.notifier);
+    final failure = await _sendToPlayer(settings);
+    if (failure != null) saves.failed(SoundSave.playback, failure, tells: false);
   }
 
   Future<void> setGapless(bool isOn) => _update((s) => s.copyWith(isGapless: isOn));
@@ -39,18 +46,26 @@ class PlaybackSettingsViewModel extends AsyncNotifier<PlaybackSettings> {
   Future<void> _update(PlaybackSettings Function(PlaybackSettings) change) async {
     final current = await future;
     final next = change(current);
-    if (next == current) return;
+    final saves = ref.read(soundSavesProvider.notifier);
+    if (next == current && !saves.isUnsaved(SoundSave.playback)) return;
     state = AsyncData(next);
-    await ref.read(keyValueSettingsProvider).writeAll(next.toJson());
-    await _sendToPlayer(next);
+    // The player gets it also when it could not be saved here, as on a full phone.
+    Object? failure;
+    try {
+      await ref.read(keyValueSettingsProvider).writeAll(next.toJson());
+    } on Exception catch (error) {
+      failure = error;
+    }
+    failure = await _sendToPlayer(next) ?? failure;
+    failure == null ? saves.worked(SoundSave.playback) : saves.failed(SoundSave.playback, failure);
   }
 
   /// How long "Fade on pause and play" eases the volume out and in.
   Duration get _pauseFadeLength =>
       Duration(milliseconds: ref.read(tuningProvider).playback.pauseFadeMs);
 
-  /// A failed send is reported; the choice stays saved and is sent again at the next start.
-  Future<void> _sendToPlayer(PlaybackSettings settings) async {
+  /// What went wrong, or null. The player follows also when its own copy can't be written.
+  Future<Object?> _sendToPlayer(PlaybackSettings settings) async {
     try {
       await ref
           .read(playbackSettingsServiceProvider)
@@ -62,15 +77,9 @@ class PlaybackSettingsViewModel extends AsyncNotifier<PlaybackSettings> {
             isPlayOnHeadphonesOn: settings.isPlayOnHeadphonesOn,
             isSkipSilenceOn: settings.isSkipSilenceOn,
           );
-    } on PlatformException catch (error, stack) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'playback settings',
-          context: ErrorDescription('while sending Settings › Playback to the player'),
-        ),
-      );
+      return null;
+    } on PlatformException catch (error) {
+      return error;
     }
   }
 }

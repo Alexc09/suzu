@@ -324,6 +324,12 @@ abstract class AppLocalizations {
   /// **'Couldn’t save. Nothing was changed.'**
   String get saveFailed;
 
+  /// Message when a change of the sound, the speed or a playback setting is heard but could not be saved, for example on a full phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save. Suzu may forget this change when it closes.'**
+  String get soundSaveFailed;
+
   /// No description provided for @undo.
   ///
   /// In en, this message translates to:

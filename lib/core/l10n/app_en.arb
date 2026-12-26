@@ -67,6 +67,8 @@
   "@undoTryAgain": {"description": "Button on undoFailed."},
   "saveFailed": "Couldn’t save. Nothing was changed.",
   "@saveFailed": {"description": "Message when a change could not be saved, for example on a full phone."},
+  "soundSaveFailed": "Couldn’t save. Suzu may forget this change when it closes.",
+  "@soundSaveFailed": {"description": "Message when a change of the sound, the speed or a playback setting is heard but could not be saved, for example on a full phone."},
   "undo": "Undo",
   "loading": "Loading",
   "sheetDragHandle": "Drag down to close",
