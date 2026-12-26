@@ -3,12 +3,13 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/dashed_border.dart';
 import '../../core/widgets/whole_words.dart';
 import '../../data/sound/sound_effect.dart';
 import '../../shared/effects/effects_wording.dart';
 import 'tour_picture_parts.dart';
 
-/// Effect tiles, ready-made sounds and one of the user's own.
+/// Effect tiles, ready-made sounds and one of the user's own, and the row that saves a song file.
 class EffectsPicture extends StatelessWidget {
   const EffectsPicture({super.key});
 
@@ -71,6 +72,7 @@ class EffectsPicture extends StatelessWidget {
           _SoundChip(l10n.featureTourSampleSound, isOwn: true),
         ],
       ),
+      const _SongFileRow(),
     ]);
   }
 }
@@ -135,6 +137,54 @@ class _EffectTile extends StatelessWidget {
                 height: _nameLineHeight / _nameSize,
                 fontWeight: FontWeight.w600,
                 color: ink,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The dashed row of the sheet "EQ & FX", smaller (prototype `.tr-file`): only a picture of it.
+class _SongFileRow extends StatelessWidget {
+  const _SongFileRow();
+
+  static const double _minHeight = 44;
+  static const EdgeInsets _padding = EdgeInsets.symmetric(horizontal: 16, vertical: 4);
+  static const BorderRadius _corners = BorderRadius.all(Radius.circular(14));
+  static const double _lineWidth = 1.5;
+  static const double _lineOpacity = 0.4;
+  static const double _iconSize = 20;
+  static const double _textSize = 14;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      constraints: const BoxConstraints(minHeight: _minHeight),
+      padding: _padding,
+      decoration: ShapeDecoration(
+        shape: DashedRoundedBorder(
+          borderRadius: _corners,
+          side: BorderSide(
+            color: colors.onSurface.withValues(alpha: _lineOpacity),
+            width: _lineWidth,
+          ),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.sm,
+        children: [
+          Icon(AppIcons.audioFile, size: _iconSize, color: colors.primary),
+          Flexible(
+            child: Text(
+              AppLocalizations.of(context).songFileTitle,
+              style: context.appText.rowTitle.copyWith(
+                fontSize: _textSize,
+                fontWeight: FontWeight.w600,
+                color: colors.primary,
               ),
             ),
           ),

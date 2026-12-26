@@ -1555,6 +1555,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get featureEffectsLine => 'ग्यारह इफ़ेक्ट और तैयार साउंड। अपने साउंड भी सेव करें।';
 
   @override
+  String get featureSongFileLine =>
+      'A new file with your effects, speed and pitch. The original stays.';
+
+  @override
   String get featureSpeedPitchName => 'स्पीड और पिच';
 
   @override
@@ -1650,6 +1654,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get featureThemesLine => 'लाइट, डार्क, AMOLED ब्लैक और चार पेस्टल थीम।';
 
   @override
+  String get featureLanguagesName => 'Eleven languages';
+
+  @override
+  String get featureLanguagesLine => 'Pick the app’s language in Settings.';
+
+  @override
   String get featureTourLabel => 'Suzu क्या-क्या कर सकता है';
 
   @override
@@ -1675,6 +1685,16 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get featureTourAnalysisText =>
       'फ़ोन पर ही चलने वाला AI हर गाने को एक बार सुनता है और उसका स्टाइल, मूड, टेम्पो, स्केल और गाने की भाषा टैग करता है।';
+
+  @override
+  String get featureTourMapTitle => 'Your music as a little town';
+
+  @override
+  String get featureTourMapText =>
+      'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.';
+
+  @override
+  String get featureTourMapCaption => 'Songs play in the order you walk';
 
   @override
   String get featureTourSmartTitle => 'प्लेलिस्ट जो खुद अपडेट रहती हैं';

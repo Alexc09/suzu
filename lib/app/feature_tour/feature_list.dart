@@ -50,6 +50,7 @@ List<FeatureGroup> featureGroups(AppLocalizations l10n) => [
       (icon: AppIcons.headphones, name: l10n.featureEqualizerName, line: l10n.featureEqualizerLine),
       (icon: AppIcons.volumeUp, name: l10n.featureLoudnessName, line: l10n.featureLoudnessLine),
       (icon: AppIcons.tune, name: l10n.featureEffectsName, line: l10n.featureEffectsLine),
+      (icon: AppIcons.audioFile, name: l10n.songFileTitle, line: l10n.featureSongFileLine),
       (icon: AppIcons.speed, name: l10n.featureSpeedPitchName, line: l10n.featureSpeedPitchLine),
     ],
   ),
@@ -88,6 +89,7 @@ List<FeatureGroup> featureGroups(AppLocalizations l10n) => [
       (icon: AppIcons.widgets, name: l10n.featureWidgetsName, line: l10n.featureWidgetsLine),
       (icon: AppIcons.bedtime, name: l10n.featureSleepTimerName, line: l10n.featureSleepTimerLine),
       (icon: AppIcons.palette, name: l10n.featureThemesName, line: l10n.featureThemesLine),
+      (icon: AppIcons.translate, name: l10n.featureLanguagesName, line: l10n.featureLanguagesLine),
     ],
   ),
 ];

@@ -1549,6 +1549,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featureEffectsLine => 'Eleven effects and ready-made sounds. Save your own sounds.';
 
   @override
+  String get featureSongFileLine =>
+      'A new file with your effects, speed and pitch. The original stays.';
+
+  @override
   String get featureSpeedPitchName => 'Speed and pitch';
 
   @override
@@ -1566,7 +1570,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get featureProgressionsLine =>
-      'The chords that repeat, as steps of the scale. Filter by them.';
+      'The chords that repeat, by name. Jump to them, and see which songs share them.';
 
   @override
   String get featureLyricsName => 'Karaoke lyrics';
@@ -1644,6 +1648,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featureThemesLine => 'Light, Dark, AMOLED black and four pastel themes.';
 
   @override
+  String get featureLanguagesName => 'Eleven languages';
+
+  @override
+  String get featureLanguagesLine => 'Pick the app’s language in Settings.';
+
+  @override
   String get featureTourLabel => 'What Suzu can do';
 
   @override
@@ -1671,6 +1681,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'On-phone AI listens to each song once and tags its style, mood, tempo, key and the language sung.';
 
   @override
+  String get featureTourMapTitle => 'Your music as a little town';
+
+  @override
+  String get featureTourMapText =>
+      'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.';
+
+  @override
+  String get featureTourMapCaption => 'Songs play in the order you walk';
+
+  @override
   String get featureTourSmartTitle => 'Playlists that keep themselves up to date';
 
   @override
@@ -1682,14 +1702,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get featureTourEffectsText =>
-      'EQ & FX has eleven effects and ready-made sounds. Save the sounds you make as your own.';
+      'EQ & FX has eleven effects and ready-made sounds. Save your own sounds, or save the song as a new file.';
 
   @override
   String get featureTourChordsTitle => 'Play along with the chords';
 
   @override
   String get featureTourChordsText =>
-      'See the chords as the song plays, for guitar, piano, bass or ukulele, and the chord progression that repeats.';
+      'See the chords as the song plays, for guitar, piano, bass or ukulele. Suzu names the progression that repeats, and a tap jumps to it.';
 
   @override
   String get featureTourSimilarTitle => 'More like this';

@@ -1391,6 +1391,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get featureEffectsLine => '효과 11가지와 바로 쓰는 사운드. 내 사운드도 저장해요.';
 
   @override
+  String get featureSongFileLine =>
+      'A new file with your effects, speed and pitch. The original stays.';
+
+  @override
   String get featureSpeedPitchName => '속도와 음정';
 
   @override
@@ -1481,6 +1485,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get featureThemesLine => '라이트, 다크, AMOLED 블랙과 파스텔 테마 4가지.';
 
   @override
+  String get featureLanguagesName => 'Eleven languages';
+
+  @override
+  String get featureLanguagesLine => 'Pick the app’s language in Settings.';
+
+  @override
   String get featureTourLabel => 'Suzu로 할 수 있는 일';
 
   @override
@@ -1505,6 +1515,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get featureTourAnalysisText => '휴대전화의 AI가 곡마다 한 번씩 듣고 스타일, 분위기, 템포, 키, 노래 언어를 태그해요.';
+
+  @override
+  String get featureTourMapTitle => 'Your music as a little town';
+
+  @override
+  String get featureTourMapText =>
+      'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.';
+
+  @override
+  String get featureTourMapCaption => 'Songs play in the order you walk';
 
   @override
   String get featureTourSmartTitle => '알아서 최신으로 유지되는 재생목록';

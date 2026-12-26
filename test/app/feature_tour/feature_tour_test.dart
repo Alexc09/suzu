@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/feature_tour/all_features_page.dart';
 import 'package:music_player/app/feature_tour/feature_tour_page.dart';
+import 'package:music_player/app/feature_tour/tour_picture_parts.dart';
 import 'package:music_player/app/feature_tour/tour_pictures.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
+import 'package:music_player/features/music_map/page/town_view.dart';
 import 'package:music_player/features/now_playing/chords/chord_name_text.dart';
+import 'package:music_player/platform/now_playing_song.dart';
 
 import '../../core/ui_test_kit.dart';
 
@@ -14,6 +18,7 @@ final _l10n = AppLocalizationsEn();
 
 final List<String> _titles = [
   _l10n.featureTourAnalysisTitle,
+  _l10n.featureTourMapTitle,
   _l10n.featureTourSmartTitle,
   _l10n.featureTourEffectsTitle,
   _l10n.featureTourChordsTitle,
@@ -22,24 +27,33 @@ final List<String> _titles = [
 
 const Size _narrowPhone = Size(360, 780);
 
+/// Upright and sideways: a small phone and a usual one.
+const List<Size> _phones = [Size(360, 640), phoneSize, Size(640, 360), Size(915, 412)];
+
 /// The tour opened over a page with the button "Open", as over the shell.
 Future<void> _openTour(
   WidgetTester tester, {
   Size size = phoneSize,
   Brightness brightness = Brightness.light,
   double textScale = 1,
+  bool disableAnimations = false,
 }) async {
   usePhoneWindow(tester, size: size);
   await tester.pumpWidget(
-    themedApp(
-      Builder(
-        builder: (context) => TextButton(
-          onPressed: () => Navigator.of(context).push(FeatureTourPage.route(context)),
-          child: const Text('Open'),
+    ProviderScope(
+      // The map lights the house of the song playing.
+      overrides: [nowPlayingSongProvider.overrideWith((_) => const Stream.empty())],
+      child: themedApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(FeatureTourPage.route(context)),
+            child: const Text('Open'),
+          ),
         ),
+        brightness: brightness,
+        textScale: textScale,
+        disableAnimations: disableAnimations,
       ),
-      brightness: brightness,
-      textScale: textScale,
     ),
   );
   await tester.tap(find.text('Open'));
@@ -63,7 +77,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 void main() {
   setUpAll(loadAppFonts);
 
-  testWidgets('Next goes through the five pages, and "OK, let’s go" closes the tour', (
+  testWidgets('Next goes through the six pages, and "OK, let’s go" closes the tour', (
     tester,
   ) async {
     await _openTour(tester);
@@ -134,7 +148,7 @@ void main() {
 
   testWidgets('"See all features" takes the tour’s place, so Back leaves both', (tester) async {
     await _openTour(tester);
-    await _tap(tester, _dot(5));
+    await _tap(tester, _dot(_titles.length));
     await _tap(tester, find.text('See all features'));
     expect(find.byType(AllFeaturesPage), findsOneWidget);
     await tester.binding.handlePopRoute();
@@ -172,7 +186,7 @@ void main() {
         await _tap(tester, _dot(number));
         _expectPage(number);
         expect(tester.takeException(), isNull);
-        if (number != 4) continue;
+        if (number != 5) continue;
         final names = find.byType(ChordNameText);
         expect(names, findsNWidgets(4));
         final heights = {
@@ -183,17 +197,70 @@ void main() {
     });
   }
 
-  testWidgets('landscape shows the title beside the picture, without scrolling', (tester) async {
+  testWidgets('landscape shows the title and the buttons beside the picture', (tester) async {
     await _openTour(tester, size: Size(phoneSize.height, phoneSize.width));
     for (var number = 1; number <= _titles.length; number++) {
       await _tap(tester, _dot(number));
-      expect(tester.getRect(find.text(_titles[number - 1])).bottom, lessThan(phoneSize.width / 2));
-      expect(
-        tester.getRect(find.byType(TourPictureFrame)).bottom,
-        lessThanOrEqualTo(tester.getRect(find.byType(PillButton).first).top),
-        reason: 'the whole picture stands above the buttons',
-      );
+      final picture = tester.getRect(find.byType(TourPictureFrame));
+      expect(picture.bottom, phoneSize.width);
+      for (final beside in [find.text(_titles[number - 1]), find.byType(PillButton).first]) {
+        expect(tester.getRect(beside).left, greaterThanOrEqualTo(picture.right));
+      }
     }
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the new features have their pictures and texts', (tester) async {
+    await _openTour(tester);
+    await _tap(tester, _dot(2));
+    expect(find.text(_l10n.featureTourMapText), findsOneWidget);
+    expect(find.text('Songs play in the order you walk'), findsOneWidget);
+    expect(tester.widget<TownView>(find.byType(TownView)).walkStops, hasLength(3));
+    await _tap(tester, _dot(4));
+    expect(find.text(_l10n.featureTourEffectsText), findsOneWidget);
+    expect(find.text('Save as a song file'), findsOneWidget);
+    await _tap(tester, _dot(5));
+    expect(find.text(_l10n.featureTourChordsText), findsOneWidget);
+    expect(find.text('1-5-6-4 ·\u00A0Axis\u00A0progression', findRichText: true), findsOneWidget);
+    expect(find.text('5 places · tap one to play'), findsOneWidget);
+  });
+
+  testWidgets('a swipe that starts on the town changes the page', (tester) async {
+    await _openTour(tester);
+    await _tap(tester, _dot(2));
+    await tester.timedDragFrom(
+      tester.getCenter(find.byType(TownView)),
+      const Offset(-150, 0),
+      const Duration(milliseconds: 200),
+    );
+    await tester.pumpAndSettle();
+    _expectPage(3);
+  });
+
+  testWidgets('with reduced motion the walk is there at once and nothing moves', (tester) async {
+    await _openTour(tester, disableAnimations: true);
+    await tester.tap(_dot(2));
+    await tester.pump();
+    expect(tester.widget<TownView>(find.byType(TownView)).walkStops, hasLength(3));
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  for (final size in _phones) {
+    for (final textScale in [1.0, largeTextScale]) {
+      testWidgets('every page fits ${size.width} x ${size.height} at $textScale', (tester) async {
+        await _openTour(tester, size: size, textScale: textScale);
+        for (var number = 1; number <= _titles.length; number++) {
+          await _tap(tester, _dot(number));
+          expect(tester.takeException(), isNull);
+          final button = tester.getRect(find.byType(PillButton).first);
+          expect(button.bottom, lessThanOrEqualTo(size.height));
+          if (size.width < size.height) continue;
+          final frame = tester.getRect(find.byType(TourPictureFrame));
+          expect(frame.overlaps(button), isFalse);
+          expect(tester.getRect(find.byType(TourPictureParts)).bottom, lessThan(frame.bottom));
+        }
+      });
+    }
+  }
 }

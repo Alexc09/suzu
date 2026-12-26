@@ -2298,6 +2298,12 @@ abstract class AppLocalizations {
   /// **'Eleven effects and ready-made sounds. Save your own sounds.'**
   String get featureEffectsLine;
 
+  /// Page All features: the line of 'Save as a song file' (songFileTitle).
+  ///
+  /// In en, this message translates to:
+  /// **'A new file with your effects, speed and pitch. The original stays.'**
+  String get featureSongFileLine;
+
   /// No description provided for @featureSpeedPitchName.
   ///
   /// In en, this message translates to:
@@ -2328,10 +2334,10 @@ abstract class AppLocalizations {
   /// **'Chord progressions'**
   String get featureProgressionsName;
 
-  /// No description provided for @featureProgressionsLine.
+  /// Page All features: the line of featureProgressionsName. A tap plays the song from where the progression is.
   ///
   /// In en, this message translates to:
-  /// **'The chords that repeat, as steps of the scale. Filter by them.'**
+  /// **'The chords that repeat, by name. Jump to them, and see which songs share them.'**
   String get featureProgressionsLine;
 
   /// No description provided for @featureLyricsName.
@@ -2478,6 +2484,18 @@ abstract class AppLocalizations {
   /// **'Light, Dark, AMOLED black and four pastel themes.'**
   String get featureThemesLine;
 
+  /// Page All features: the number of languages that the app itself has.
+  ///
+  /// In en, this message translates to:
+  /// **'Eleven languages'**
+  String get featureLanguagesName;
+
+  /// Page All features: the line of featureLanguagesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the app’s language in Settings.'**
+  String get featureLanguagesLine;
+
   /// Screen reader: the name of the feature tour, which opens once after the first-start setup.
   ///
   /// In en, this message translates to:
@@ -2526,6 +2544,24 @@ abstract class AppLocalizations {
   /// **'On-phone AI listens to each song once and tags its style, mood, tempo, key and the language sung.'**
   String get featureTourAnalysisText;
 
+  /// Feature tour: title of the page of the music map (featureMusicMapName).
+  ///
+  /// In en, this message translates to:
+  /// **'Your music as a little town'**
+  String get featureTourMapTitle;
+
+  /// Feature tour: text of the page of the music map. Neighbourhood and walk are the words of the map itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.'**
+  String get featureTourMapText;
+
+  /// Feature tour: one short line under the picture of the music map, which shows a walk with the stops 1, 2 and 3.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs play in the order you walk'**
+  String get featureTourMapCaption;
+
   /// No description provided for @featureTourSmartTitle.
   ///
   /// In en, this message translates to:
@@ -2544,10 +2580,10 @@ abstract class AppLocalizations {
   /// **'Make any song sound your way'**
   String get featureTourEffectsTitle;
 
-  /// No description provided for @featureTourEffectsText.
+  /// Feature tour, the page of EQ & FX. The last part is the feature 'Save as a song file' (songFileTitle).
   ///
   /// In en, this message translates to:
-  /// **'EQ & FX has eleven effects and ready-made sounds. Save the sounds you make as your own.'**
+  /// **'EQ & FX has eleven effects and ready-made sounds. Save your own sounds, or save the song as a new file.'**
   String get featureTourEffectsText;
 
   /// No description provided for @featureTourChordsTitle.
@@ -2556,10 +2592,10 @@ abstract class AppLocalizations {
   /// **'Play along with the chords'**
   String get featureTourChordsTitle;
 
-  /// No description provided for @featureTourChordsText.
+  /// Feature tour, the page of the chords. 'Progression' is a chord progression, as in featureProgressionsName.
   ///
   /// In en, this message translates to:
-  /// **'See the chords as the song plays, for guitar, piano, bass or ukulele, and the chord progression that repeats.'**
+  /// **'See the chords as the song plays, for guitar, piano, bass or ukulele. Suzu names the progression that repeats, and a tap jumps to it.'**
   String get featureTourChordsText;
 
   /// No description provided for @featureTourSimilarTitle.

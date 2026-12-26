@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/feature_tour/all_features_page.dart';
 import 'package:music_player/app/feature_tour/feature_list.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/data/sound/sound_effect.dart';
@@ -53,6 +54,9 @@ void main() {
     expect(SoundEffect.values, hasLength(11));
     expect(_l10n.featureEffectsLine, startsWith('Eleven effects'));
     expect(_l10n.featureTourEffectsText, contains('eleven effects'));
+
+    expect(AppLocalizations.supportedLocales, hasLength(11));
+    expect(_l10n.featureLanguagesName, startsWith('Eleven'));
 
     const plainThemes = {
       AppThemeChoice.system,

@@ -1440,6 +1440,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get featureEffectsLine => 'Sebelas efek dan suara siap pakai. Simpan suaramu sendiri.';
 
   @override
+  String get featureSongFileLine =>
+      'A new file with your effects, speed and pitch. The original stays.';
+
+  @override
   String get featureSpeedPitchName => 'Kecepatan dan tinggi nada';
 
   @override
@@ -1539,6 +1543,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get featureThemesLine => 'Terang, Gelap, hitam AMOLED, dan empat tema pastel.';
 
   @override
+  String get featureLanguagesName => 'Eleven languages';
+
+  @override
+  String get featureLanguagesLine => 'Pick the app’s language in Settings.';
+
+  @override
   String get featureTourLabel => 'Apa saja yang bisa dilakukan Suzu';
 
   @override
@@ -1564,6 +1574,16 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get featureTourAnalysisText =>
       'AI di ponsel mendengarkan tiap lagu sekali dan memberi tag gaya, suasana, tempo, nada dasar, dan bahasa nyanyiannya.';
+
+  @override
+  String get featureTourMapTitle => 'Your music as a little town';
+
+  @override
+  String get featureTourMapText =>
+      'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.';
+
+  @override
+  String get featureTourMapCaption => 'Songs play in the order you walk';
 
   @override
   String get featureTourSmartTitle => 'Playlist yang memperbarui dirinya sendiri';

@@ -1560,6 +1560,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get featureEffectsLine => 'Onze efeitos e sons prontos. Salve seus próprios sons.';
 
   @override
+  String get featureSongFileLine =>
+      'A new file with your effects, speed and pitch. The original stays.';
+
+  @override
   String get featureSpeedPitchName => 'Velocidade e afinação';
 
   @override
@@ -1660,6 +1664,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get featureThemesLine => 'Claro, Escuro, preto AMOLED e quatro temas em tons pastel.';
 
   @override
+  String get featureLanguagesName => 'Eleven languages';
+
+  @override
+  String get featureLanguagesLine => 'Pick the app’s language in Settings.';
+
+  @override
   String get featureTourLabel => 'O que o Suzu faz';
 
   @override
@@ -1685,6 +1695,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get featureTourAnalysisText =>
       'A IA do celular ouve cada música uma vez e identifica estilo, clima, andamento, tom e o idioma cantado.';
+
+  @override
+  String get featureTourMapTitle => 'Your music as a little town';
+
+  @override
+  String get featureTourMapText =>
+      'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.';
+
+  @override
+  String get featureTourMapCaption => 'Songs play in the order you walk';
 
   @override
   String get featureTourSmartTitle => 'Playlists que se atualizam sozinhas';

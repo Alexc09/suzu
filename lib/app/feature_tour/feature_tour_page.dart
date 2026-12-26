@@ -10,7 +10,9 @@ import '../../core/widgets/whole_words.dart';
 import '../../features/onboarding/onboarding_step_layout.dart';
 import '../../features/onboarding/progress_dot.dart';
 import 'all_features_page.dart';
+import 'chords_picture.dart';
 import 'effects_picture.dart';
+import 'map_picture.dart';
 import 'tour_pictures.dart';
 
 typedef _TourFeature = ({String title, String text, Widget picture});
@@ -21,6 +23,7 @@ List<_TourFeature> _tourFeatures(AppLocalizations l10n) => [
     text: l10n.featureTourAnalysisText,
     picture: const SongAnalysisPicture(),
   ),
+  (title: l10n.featureTourMapTitle, text: l10n.featureTourMapText, picture: const MapPicture()),
   (
     title: l10n.featureTourSmartTitle,
     text: l10n.featureTourSmartText,
@@ -45,6 +48,11 @@ List<_TourFeature> _tourFeatures(AppLocalizations l10n) => [
 
 bool _isLandscape(BuildContext context) =>
     MediaQuery.orientationOf(context) == Orientation.landscape;
+
+/// Sideways the picture is on the left, over the full height, and the words and buttons are on the
+/// right (prototype `.tr-land`): their shares of the width.
+const int _pictureShare = 105;
+const int _wordsShare = 100;
 
 /// The feature tour right after the first-start setup (tonal-tour.js, "One per page"): one feature
 /// on each page, with Next, a swipe or a dot to go to another. Android's Back goes to the page
@@ -162,6 +170,8 @@ class _FeatureTourPageState extends State<FeatureTourPage> with SingleTickerProv
               ),
             ),
             child: Scaffold(
+              // The picture goes down beside the buttons.
+              extendBody: _isLandscape(context),
               bottomNavigationBar: _sliding(
                 _Buttons(
                   children: isLast
@@ -184,7 +194,13 @@ class _FeatureTourPageState extends State<FeatureTourPage> with SingleTickerProv
                       onSkip: isLast ? null : _close,
                     ),
                     Expanded(
-                      child: _sliding(_FeatureView(key: ValueKey(_index), feature: feature)),
+                      child: _sliding(
+                        _FeatureView(
+                          key: ValueKey(_index),
+                          feature: feature,
+                          bottomInset: MediaQuery.paddingOf(context).bottom,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -204,7 +220,9 @@ class _FeatureTourPageState extends State<FeatureTourPage> with SingleTickerProv
     label: label,
     onPressed: onPressed,
     style: style,
-    height: OnboardingStepLayout.buttonMinHeight,
+    height: _isLandscape(context)
+        ? AppSizes.pillButtonHeight
+        : OnboardingStepLayout.buttonMinHeight,
   );
 
   Widget _sliding(Widget child) => AnimatedBuilder(
@@ -299,11 +317,17 @@ class _TourBar extends StatelessWidget {
 
 /// The picture, the title and the text of one feature (prototype `.tr-body`).
 class _FeatureView extends StatelessWidget {
-  const _FeatureView({super.key, required this.feature});
+  const _FeatureView({super.key, required this.feature, required this.bottomInset});
 
   final _TourFeature feature;
 
+  /// The phone's own bar under the page, without the buttons.
+  final double bottomInset;
+
   static const EdgeInsets _textPadding = EdgeInsets.fromLTRB(24, 8, 24, 12);
+  static const EdgeInsets _sidewaysTextPadding = EdgeInsets.symmetric(horizontal: 24, vertical: 8);
+  static const double _sidewaysTitleSize = 24;
+  static const double _sidewaysTitleLineHeight = 30;
   static const double _titleLetterSpacing = -0.28;
   static const double _textGap = 10;
   static const double _textSize = 16;
@@ -314,37 +338,48 @@ class _FeatureView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final picture = TourPictureFrame(child: feature.picture);
     if (!_isLandscape(context)) {
-      return ListView(padding: EdgeInsets.zero, children: [picture, _words(context)]);
+      return ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          TourPictureFrame(child: feature.picture),
+          _words(context, isSideways: false),
+        ],
+      );
     }
-    // Under the picture, the title would start below the end of the screen.
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) => FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topCenter,
-              child: SizedBox(width: constraints.maxWidth, child: picture),
-            ),
+          flex: _pictureShare,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: bottomInset),
+            child: TourPictureFrame.sideways(child: feature.picture),
           ),
         ),
-        Expanded(child: SingleChildScrollView(child: _words(context))),
+        Expanded(
+          flex: _wordsShare,
+          child: Padding(
+            // The height of the buttons.
+            padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+            child: Center(child: SingleChildScrollView(child: _words(context, isSideways: true))),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _words(BuildContext context) {
+  Widget _words(BuildContext context, {required bool isSideways}) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final titleStyle = textTheme.headlineMedium!.copyWith(
       color: colors.onSurface,
       letterSpacing: _titleLetterSpacing,
+      fontSize: isSideways ? _sidewaysTitleSize : null,
+      height: isSideways ? _sidewaysTitleLineHeight / _sidewaysTitleSize : null,
     );
     return Padding(
-      padding: _textPadding,
+      padding: isSideways ? _sidewaysTextPadding : _textPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: _textGap,
@@ -383,23 +418,39 @@ class _Buttons extends StatelessWidget {
   final List<Widget> children;
 
   static const EdgeInsets _padding = EdgeInsets.fromLTRB(16, 12, 16, 16);
+  static const EdgeInsets _sidewaysPadding = EdgeInsets.fromLTRB(24, 4, 24, 12);
+
+  /// With larger words two buttons beside each other would have three lines each.
+  static const double _largestScaleInRow = 1.3;
 
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
-    child: Padding(
-      padding: _padding,
-      child: _isLandscape(context)
-          ? Row(
-              spacing: AppSpacing.sm,
-              children: [for (final button in children) Expanded(child: button)],
-            )
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.sm,
-              children: children,
-            ),
-    ),
+    child: _isLandscape(context)
+        ? Row(
+            children: [
+              const Spacer(flex: _pictureShare),
+              Expanded(
+                flex: _wordsShare,
+                child: Padding(
+                  padding: _sidewaysPadding,
+                  child: MediaQuery.textScalerOf(context).scale(1) > _largestScaleInRow
+                      ? _belowEachOther()
+                      : Row(
+                          spacing: AppSpacing.sm,
+                          children: [for (final button in children) Expanded(child: button)],
+                        ),
+                ),
+              ),
+            ],
+          )
+        : Padding(padding: _padding, child: _belowEachOther()),
+  );
+
+  Widget _belowEachOther() => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: AppSpacing.sm,
+    children: children,
   );
 }

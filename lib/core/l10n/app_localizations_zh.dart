@@ -1398,6 +1398,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureEffectsLine => '十一种音效和现成的声音方案。可保存你自己的方案。';
 
   @override
+  String get featureSongFileLine =>
+      'A new file with your effects, speed and pitch. The original stays.';
+
+  @override
   String get featureSpeedPitchName => '速度和音高';
 
   @override
@@ -1488,6 +1492,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureThemesLine => '浅色、深色、AMOLED 纯黑和四种柔彩主题。';
 
   @override
+  String get featureLanguagesName => 'Eleven languages';
+
+  @override
+  String get featureLanguagesLine => 'Pick the app’s language in Settings.';
+
+  @override
   String get featureTourLabel => 'Suzu 能做什么';
 
   @override
@@ -1512,6 +1522,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featureTourAnalysisText => '手机端 AI 把每首歌听一遍，标注风格、心情、节奏、调和演唱语言。';
+
+  @override
+  String get featureTourMapTitle => 'Your music as a little town';
+
+  @override
+  String get featureTourMapText =>
+      'Each neighbourhood is one of your styles. Visit one, or draw a walk and Suzu plays songs along the way.';
+
+  @override
+  String get featureTourMapCaption => 'Songs play in the order you walk';
 
   @override
   String get featureTourSmartTitle => '自动保持更新的歌单';

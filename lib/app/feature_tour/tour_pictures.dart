@@ -6,10 +6,6 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/app_typography.dart';
-import '../../core/widgets/song_cover.dart';
-import '../../data/chords/chord_names.dart';
-import '../../features/now_playing/chords/chord_name_text.dart';
 import '../../features/onboarding/onboarding_step_layout.dart';
 import 'tour_picture_parts.dart';
 
@@ -17,30 +13,23 @@ import 'tour_picture_parts.dart';
 /// songs, because the library is still empty or being read. The screen reader skips them: the title
 /// and the text under them say it.
 
-const double _wideCard = 300;
-
-/// The made-up songs, by their id in `featureTourSampleSong`.
-enum _SampleSong {
-  a,
-  b,
-  c,
-  d,
-  e,
-  f;
-
-  String title(AppLocalizations l10n) => l10n.featureTourSampleSong(name);
-  String artist(AppLocalizations l10n) => l10n.featureTourSampleArtist(name);
-}
-
 /// The rounded area a picture stands in (prototype `.tr-art`).
 class TourPictureFrame extends StatelessWidget {
-  const TourPictureFrame({super.key, required this.child});
+  const TourPictureFrame({super.key, required this.child}) : _isSideways = false;
+
+  /// As high as its place, on a phone held sideways: a picture that is too high for it is drawn
+  /// smaller.
+  const TourPictureFrame.sideways({super.key, required this.child}) : _isSideways = true;
 
   final Widget child;
+  final bool _isSideways;
 
   static const double _minHeight = 300;
   static const EdgeInsets _margin = EdgeInsets.fromLTRB(16, 4, 16, 16);
   static const EdgeInsets _padding = EdgeInsets.symmetric(horizontal: 16, vertical: 24);
+
+  static const EdgeInsetsDirectional _sidewaysMargin = EdgeInsetsDirectional.fromSTEB(16, 4, 8, 12);
+  static const EdgeInsets _sidewaysPadding = EdgeInsets.all(12);
 
   /// A picture's text grows less than the page's: its tiles and cards are only so wide, and the
   /// title below is what has to be read.
@@ -49,51 +38,39 @@ class TourPictureFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Container(
-      constraints: const BoxConstraints(minHeight: _minHeight),
-      margin: _margin,
-      padding: _padding,
+      constraints: BoxConstraints(minHeight: _isSideways ? 0 : _minHeight),
+      margin: _isSideways ? _sidewaysMargin : _margin,
+      padding: _isSideways ? _sidewaysPadding : _padding,
       decoration: BoxDecoration(
         color: context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(AppRadii.large),
       ),
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: _largestTextScale,
-        child: Center(child: child),
+        child: _isSideways
+            ? LayoutBuilder(
+                builder: (context, constraints) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: constraints.maxWidth,
+                    child: Center(child: child),
+                  ),
+                ),
+              )
+            : Center(child: child),
       ),
     ),
-  );
-}
-
-class _Cover extends StatelessWidget {
-  const _Cover(this.song, {required this.size, required this.radius});
-
-  /// `.tr-cv-big`.
-  const _Cover.big(this.song) : size = 132, radius = 20;
-
-  final _SampleSong song;
-  final double size;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) => SongCover(
-    art: CoverArt(
-      // With this prefix the six songs get six colours.
-      seedKey: 'sample${song.name}',
-      title: song.title(AppLocalizations.of(context)),
-    ),
-    size: size,
-    radius: radius,
   );
 }
 
 class _BigCover extends StatelessWidget {
   const _BigCover(this.song);
 
-  final _SampleSong song;
+  final TourSampleSong song;
 
   @override
   Widget build(BuildContext context) {
-    final cover = _Cover.big(song);
+    final cover = TourCover.big(song);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(cover.radius),
@@ -102,78 +79,6 @@ class _BigCover extends StatelessWidget {
       child: cover,
     );
   }
-}
-
-/// A song's title and artist (prototype `.tr-song`).
-class _SongWords extends StatelessWidget {
-  const _SongWords(this.song, {required this.alignment});
-
-  final _SampleSong song;
-  final CrossAxisAlignment alignment;
-
-  static const double _titleSize = 16;
-  static const double _titleLineHeight = 22;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: alignment,
-      children: [
-        Text(
-          song.title(l10n),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.appText.rowTitle.copyWith(
-            fontSize: _titleSize,
-            height: _titleLineHeight / _titleSize,
-            fontWeight: AppFontWeights.semiBoldPlus,
-            color: context.colors.onSurface,
-          ),
-        ),
-        Text(
-          song.artist(l10n),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
-        ),
-      ],
-    );
-  }
-}
-
-/// An icon and a line under a picture (prototype `.tr-cap`).
-class _Caption extends StatelessWidget {
-  const _Caption({required this.icon, required this.text, this.iconColor});
-
-  final IconData icon;
-  final String text;
-
-  /// Null: `primary`.
-  final Color? iconColor;
-
-  static const double _iconSize = 18;
-  static const double _gap = 6;
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: _wideCard),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: _gap,
-      children: [
-        Icon(icon, size: _iconSize, color: iconColor ?? context.colors.primary),
-        Flexible(
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 /// Comes in with a small pop, each [index] a little later (prototype `trPop`).
@@ -229,10 +134,10 @@ class SongAnalysisPicture extends StatelessWidget {
       l10n.languageEn,
     ];
     return TourPictureParts([
-      const _BigCover(_SampleSong.a),
-      const _SongWords(_SampleSong.a, alignment: CrossAxisAlignment.center),
+      const _BigCover(TourSampleSong.a),
+      const TourSongWords(TourSampleSong.a, alignment: CrossAxisAlignment.center),
       ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _wideCard),
+        constraints: const BoxConstraints(maxWidth: tourCardWidth),
         child: Wrap(
           alignment: WrapAlignment.center,
           spacing: _tagGap,
@@ -286,7 +191,7 @@ class SmartPlaylistPicture extends StatelessWidget {
     final tempo = l10n.libraryTempoBpm(_belowBpm);
     return TourPictureParts([
       Container(
-        width: _wideCard,
+        width: tourCardWidth,
         padding: const EdgeInsets.all(AppSpacing.sm),
         decoration: BoxDecoration(
           color: context.colors.surface,
@@ -303,7 +208,12 @@ class SmartPlaylistPicture extends StatelessWidget {
               child: Row(
                 spacing: AppSpacing.md,
                 children: [
-                  const _CoverRow([_SampleSong.b, _SampleSong.c, _SampleSong.d, _SampleSong.e]),
+                  const _CoverRow([
+                    TourSampleSong.b,
+                    TourSampleSong.c,
+                    TourSampleSong.d,
+                    TourSampleSong.e,
+                  ]),
                   Expanded(
                     child: Text(
                       l10n.smartValueSongs(_songCount),
@@ -320,7 +230,7 @@ class SmartPlaylistPicture extends StatelessWidget {
           ],
         ),
       ),
-      _Caption(icon: AppIcons.bolt, text: l10n.featureTourJoinCaption),
+      TourCaption(icon: AppIcons.bolt, text: l10n.featureTourJoinCaption),
     ]);
   }
 }
@@ -365,7 +275,7 @@ class _Rule extends StatelessWidget {
 class _CoverRow extends StatelessWidget {
   const _CoverRow(this.songs);
 
-  final List<_SampleSong> songs;
+  final List<TourSampleSong> songs;
 
   static const double _size = 40;
   static const double _ring = 2;
@@ -386,136 +296,12 @@ class _CoverRow extends StatelessWidget {
                 color: context.colors.surface,
                 borderRadius: AppRadii.chipRadius,
               ),
-              child: _Cover(song, size: _size - 2 * _ring, radius: AppRadii.chip - _ring),
+              child: TourCover(song, size: _size - 2 * _ring, radius: AppRadii.chip - _ring),
             ),
           ),
       ],
     ),
   );
-}
-
-/// A song with four chords, the second one playing, and the name of their progression.
-class ChordsPicture extends StatelessWidget {
-  const ChordsPicture({super.key});
-
-  static const double _coverSize = 40;
-  static const int _playing = 1;
-
-  /// The Axis progression in E major, so that a long name (C♯m7) is among them.
-  static const List<ChordName> _chords = [
-    (root: 'E', rest: ''),
-    (root: 'B', rest: ''),
-    (root: 'C♯', rest: 'm7'),
-    (root: 'A', rest: ''),
-  ];
-  static const String _numbers = '1-5-6-4';
-  static const String _progression = 'axis';
-  static const double _numbersSize = 18;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    return TourPictureParts([
-      const Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.md,
-        children: [
-          _Cover(_SampleSong.f, size: _coverSize, radius: AppRadii.chip),
-          Flexible(child: _SongWords(_SampleSong.f, alignment: CrossAxisAlignment.start)),
-        ],
-      ),
-      // Chords stand in the order they play, also in a right-to-left language.
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        textDirection: TextDirection.ltr,
-        spacing: AppSpacing.sm,
-        children: [
-          for (final (index, chord) in _chords.indexed)
-            Flexible(child: _ChordCard(chord, isPlaying: index == _playing)),
-        ],
-      ),
-      _Caption(
-        icon: AppIcons.musicNote,
-        iconColor: colors.onSurfaceVariant,
-        text: l10n.featureTourInstruments(
-          l10n.chordsGuitar,
-          l10n.chordsPiano,
-          l10n.chordsBass,
-          l10n.chordsUkulele,
-        ),
-      ),
-      Text.rich(
-        _progressionSpan(
-          l10n.chordProgressionLine(_numbers, l10n.chordProgressionName(_progression)),
-        ),
-        textAlign: TextAlign.center,
-        style: context.appText.rowTitle.copyWith(
-          fontWeight: FontWeight.w400,
-          color: colors.onSurface,
-        ),
-      ),
-    ]);
-  }
-
-  /// [line] with the numbers as large as the chords view writes them.
-  TextSpan _progressionSpan(String line) {
-    final start = line.indexOf(_numbers);
-    return TextSpan(
-      children: [
-        TextSpan(text: line.substring(0, start)),
-        TextSpan(
-          text: _numbers,
-          style: AppChordsText.progressionNumbers.copyWith(fontSize: _numbersSize),
-        ),
-        TextSpan(text: line.substring(start + _numbers.length)),
-      ],
-    );
-  }
-}
-
-/// Prototype `.tr-chord`: a chord's name, always on one line.
-class _ChordCard extends StatelessWidget {
-  const _ChordCard(this.chord, {required this.isPlaying});
-
-  final ChordName chord;
-  final bool isPlaying;
-
-  static const double _minWidth = 60;
-  static const double _height = 72;
-  static const double _playingScale = 1.08;
-  static const double _nameSize = 24;
-  static const double _longNameSize = 20;
-  static const int _longNameFrom = 4;
-
-  bool get _isLong => chord.root.length + chord.rest.length >= _longNameFrom;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Transform.scale(
-      scale: isPlaying ? _playingScale : 1,
-      child: Container(
-        height: _height,
-        constraints: const BoxConstraints(minWidth: _minWidth),
-        padding: EdgeInsets.symmetric(horizontal: _isLong ? 8 : 10),
-        decoration: BoxDecoration(
-          color: isPlaying ? colors.primary : colors.surface,
-          borderRadius: AppRadii.cardRadius,
-          boxShadow: isPlaying ? AppColors.of(context).shadows : null,
-        ),
-        child: Center(
-          widthFactor: 1,
-          child: ChordNameText(
-            chord,
-            size: _isLong ? _longNameSize : _nameSize,
-            restShare: 1,
-            color: isPlaying ? colors.onPrimary : colors.onSurface,
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// A song and four that sound close to it.
@@ -537,9 +323,9 @@ class SimilarSongsPicture extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.sm,
         children: [
-          const _BigCover(_SampleSong.b),
+          const _BigCover(TourSampleSong.b),
           Text(
-            l10n.featureTourMoreLike(_SampleSong.b.title(l10n)),
+            l10n.featureTourMoreLike(TourSampleSong.b.title(l10n)),
             textAlign: TextAlign.center,
             style: context.appText.note.copyWith(color: muted),
           ),
@@ -551,10 +337,10 @@ class SimilarSongsPicture extends StatelessWidget {
         spacing: _gap,
         children: [
           for (final (index, song) in const [
-            _SampleSong.a,
-            _SampleSong.d,
-            _SampleSong.e,
-            _SampleSong.f,
+            TourSampleSong.a,
+            TourSampleSong.d,
+            TourSampleSong.e,
+            TourSampleSong.f,
           ].indexed)
             _Pop(
               index: index,
@@ -563,7 +349,7 @@ class SimilarSongsPicture extends StatelessWidget {
                 child: Column(
                   spacing: AppSpacing.xs,
                   children: [
-                    _Cover(song, size: _nearCover, radius: AppRadii.smallCover),
+                    TourCover(song, size: _nearCover, radius: AppRadii.smallCover),
                     Text(
                       song.title(l10n),
                       maxLines: 1,
@@ -580,7 +366,7 @@ class SimilarSongsPicture extends StatelessWidget {
             ),
         ],
       ),
-      _Caption(icon: AppIcons.shuffle, text: l10n.featureTourShuffleCaption),
+      TourCaption(icon: AppIcons.shuffle, text: l10n.featureTourShuffleCaption),
     ]);
   }
 }

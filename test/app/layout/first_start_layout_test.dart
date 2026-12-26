@@ -20,7 +20,7 @@ import 'layout_test_kit.dart';
 void main() {
   // The names under the small covers of "Similar songs", the last page: a song's name may end in
   // "…". Every other text there wraps.
-  final sampleSongCut = RegExp(r'^Tour 5 \w+ \d+% cut: .*tour_pictures\.dart');
+  final sampleSongCut = RegExp(r'^Tour 6 \w+ \d+% cut: .*tour_picture(s|_parts)\.dart');
 
   setUpAll(loadAppFonts);
 

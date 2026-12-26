@@ -213,6 +213,7 @@ abstract final class AppIcons {
   ); // record_voice_over
   static const IconData repeat = IconData(0xe040, fontFamily: fontFamily); // repeat
   static const IconData repeatOne = IconData(0xe041, fontFamily: fontFamily); // repeat_one
+  static const IconData route = IconData(0xeacd, fontFamily: fontFamily); // route
   static const IconData restartAlt = IconData(0xf053, fontFamily: fontFamily); // restart_alt
   static const IconData rule = IconData(0xf1c2, fontFamily: fontFamily); // rule
   static const IconData save = IconData(0xe161, fontFamily: fontFamily); // save
