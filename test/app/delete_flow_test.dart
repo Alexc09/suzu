@@ -16,6 +16,7 @@ import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
+import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/data/settings/delete_without_asking_store.dart';
 import 'package:music_player/features/library/library_groups.dart';
 import 'package:music_player/features/library/song_list_page.dart';
@@ -43,11 +44,13 @@ void main() {
   late List<String> said;
 
   /// The app with its root navigator and the real Delete wiring; the home page shows [songIds]
-  /// as a selectable list, below [spaceAbove] of empty list.
+  /// as a selectable list, below [spaceAbove] of empty list. With [isTabPage] it is a page as the
+  /// Library's Songs tab, with the bar and the tabs over the list.
   Future<void> start(
     WidgetTester tester, {
     FakeSongTrashService? trashService,
     double spaceAbove = 0,
+    bool isTabPage = false,
   }) async {
     usePhoneWindow(tester);
     trash = trashService ?? FakeSongTrashService();
@@ -63,6 +66,18 @@ void main() {
       ),
     ))!;
     addTearDown(() => tester.runAsync(h.dispose));
+    final rows = [
+      SizedBox(height: spaceAbove),
+      for (final (i, id) in h.songIds.indexed)
+        SongRow(
+          songId: id,
+          title: harnessTitles[i],
+          artist: harnessArtists.first,
+          duration: const Duration(minutes: 3),
+          cover: CoverArt(seedKey: '$id', title: harnessTitles[i]),
+        ),
+      SizedBox(height: phoneSize.height),
+    ];
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: h.container,
@@ -75,21 +90,14 @@ void main() {
             body: SelectableSongList(
               listKey: listKey,
               songIds: h.songIds,
-              child: ListView(
-                physics: const ClampingScrollPhysics(),
-                children: [
-                  SizedBox(height: spaceAbove),
-                  for (final (i, id) in h.songIds.indexed)
-                    SongRow(
-                      songId: id,
-                      title: harnessTitles[i],
-                      artist: harnessArtists.first,
-                      duration: const Duration(minutes: 3),
-                      cover: CoverArt(seedKey: '$id', title: harnessTitles[i]),
-                    ),
-                  SizedBox(height: phoneSize.height),
-                ],
-              ),
+              child: isTabPage
+                  ? TabPageScaffold(
+                      title: 'Library',
+                      hasAppButtons: false,
+                      header: const SizedBox(height: 48),
+                      slivers: [SliverList.list(children: rows)],
+                    )
+                  : ListView(physics: const ClampingScrollPhysics(), children: rows),
             ),
           ),
         ),
@@ -232,9 +240,7 @@ void main() {
 
   group('under a bar that floats over the list (the Library tabs)', () {
     Future<void> deleteScrolledBy(WidgetTester tester, double offset) async {
-      tester.view.padding = FakeViewPadding(top: 120 * tester.view.devicePixelRatio);
-      addTearDown(tester.view.resetPadding);
-      await start(tester);
+      await start(tester, isTabPage: true);
       Scrollable.of(tester.element(find.text(harnessTitles[1]))).position.jumpTo(offset);
       await tester.pump();
       await delete(tester, [h.songIds[0]], place: place());

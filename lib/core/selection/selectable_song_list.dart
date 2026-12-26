@@ -1,6 +1,9 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../widgets/tab_page_scaffold.dart';
 import 'song_selection.dart';
 
 /// Where a song row sits: its list and that list's songs in order. Selection mode uses it for
@@ -97,8 +100,10 @@ class SongRowLocator {
     final viewBox = scrollable?.context.findRenderObject();
     if (viewBox is! RenderBox || !viewBox.hasSize) return false;
     final bars = MediaQuery.paddingOf(scrollable!.context);
+    // A tab page takes its bar out of the padding.
+    final topBar = max(bars.top, topBarOverList(context));
     final boxTop = viewBox.localToGlobal(Offset.zero).dy;
-    final viewTop = boxTop + bars.top;
+    final viewTop = boxTop + topBar;
     final viewBottom = boxTop + viewBox.size.height - bars.bottom;
     return rowTop >= viewTop - _edgeSlack && rowBottom <= viewBottom + _edgeSlack;
   }

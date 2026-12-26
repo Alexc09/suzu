@@ -264,6 +264,7 @@ class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProv
             removeTop: true,
             child: _TopBarTintScope(
               isScrolled: _isScrolled,
+              barHeight: padding.top,
               child: widget.buildsAheadOnlyOnceOpen
                   ? RouteOpeningBuilder(
                       builder: (context, isOpening) =>
@@ -308,9 +309,10 @@ class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProv
 
 /// Tells a [TabPagePinnedHeader] whether the page has scrolled.
 class _TopBarTintScope extends InheritedWidget {
-  const _TopBarTintScope({required this.isScrolled, required super.child});
+  const _TopBarTintScope({required this.isScrolled, required this.barHeight, required super.child});
 
   final bool isScrolled;
+  final double barHeight;
 
   static bool isScrolledOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_TopBarTintScope>()?.isScrolled ?? false;
@@ -318,6 +320,11 @@ class _TopBarTintScope extends InheritedWidget {
   @override
   bool updateShouldNotify(_TopBarTintScope oldWidget) => isScrolled != oldWidget.isScrolled;
 }
+
+/// How much of the list around [context] the bar of its [TabPageScaffold] covers at the top, the tabs in
+/// it included; 0 on another page. For a look at one moment: it does not rebuild anything.
+double topBarOverList(BuildContext context) =>
+    context.getInheritedWidgetOfExactType<_TopBarTintScope>()?.barHeight ?? 0;
 
 /// A part half-way down a [TabPageScaffold] with a header ("More styles") that scrolls with the
 /// page until it reaches the header, then stays under it, on a veil of its own.
