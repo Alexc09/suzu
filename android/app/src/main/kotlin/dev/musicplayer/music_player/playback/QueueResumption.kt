@@ -58,6 +58,7 @@ class QueueResumption(
             "None of the ${saved.songIds.size} saved songs is left"
         }
         val queue = MediaItemsWithStartPosition(left.songs.map(itemOf), left.start, left.positionMs ?: C.TIME_UNSET)
+        store.beginTry()
         return Found(queue, saved.repeatMode)
     }
 }

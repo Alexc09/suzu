@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import dev.musicplayer.music_player.car.CarSong
 import dev.musicplayer.music_player.car.CarTestKit
+import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -37,8 +38,14 @@ class PhoneSongs : ContentProvider() {
         }
     }
 
-    /** Stays loading until the player lets go: a song that fails would skip to the next one. */
+    /**
+     * Without a file in [files] it stays loading until the player lets go: a song that fails would
+     * skip to the next one.
+     */
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        files[uri.lastPathSegment?.toLongOrNull()]?.let {
+            return ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY)
+        }
         try {
             Thread.sleep(TimeUnit.SECONDS.toMillis(30))
         } catch (_: InterruptedException) {
@@ -57,6 +64,9 @@ class PhoneSongs : ContentProvider() {
 
     companion object {
         var songs = CarTestKit.songs
+
+        /** Sound by MediaStore id, for the few tests that open a song. */
+        val files = mutableMapOf<Long?, File>()
 
         /** Looks at which songs are on the phone. */
         val songQueryCount = AtomicInteger()

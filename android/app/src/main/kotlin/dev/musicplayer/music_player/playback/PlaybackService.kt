@@ -340,7 +340,10 @@ class PlaybackService : MediaLibraryService() {
         pausedControls = null
         queueKeeper?.end(SavedQueueRestoreLink.inThisProcess.isSwipedAway)
         queueKeeper = null
-        savedQueueStarter?.let { SavedQueueRestoreLink.inThisProcess.unlink(it.restoreForApp) }
+        savedQueueStarter?.let {
+            SavedQueueRestoreLink.inThisProcess.unlink(it.restoreForApp)
+            it.end()
+        }
         savedQueueStarter = null
         session?.player?.let { nowPlayingSurfaces?.stop(it) }
         nowPlayingSurfaces = null

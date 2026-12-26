@@ -27,7 +27,7 @@ import java.util.concurrent.Executor
 class SavedQueueStarter(
     private val context: Context,
     savedQueue: SavedQueueStore,
-    player: Player,
+    private val player: Player,
     private val session: () -> MediaLibrarySession?,
     /** Reads the library off the main thread; null once the service has ended. */
     private val libraryExecutor: () -> Executor?,
@@ -35,8 +35,11 @@ class SavedQueueStarter(
     private val addSession: (MediaSession) -> Unit,
     private val redrawWidgets: () -> Unit,
 ) {
+    /** Every way to bring the queue back goes through [resumeQueue], and so through this. */
+    private val savedQueueTry = SavedQueueTry(player, savedQueue).also(player::addListener)
+
     /** Play found no queue: the saved one goes on. */
-    val resumeQueue: () -> ListenableFuture<MediaItemsWithStartPosition> = queueResumption(savedQueue, player)
+    val resumeQueue: () -> ListenableFuture<MediaItemsWithStartPosition> = queueResumption(savedQueue)
 
     /**
      * The app opened with no queue: the saved queue comes back paused, so the app shows what played
@@ -57,10 +60,7 @@ class SavedQueueStarter(
         Futures.catching(restored, Exception::class.java, { false }, MoreExecutors.directExecutor())
     }
 
-    private fun queueResumption(
-        savedQueue: SavedQueueStore,
-        player: Player,
-    ): () -> ListenableFuture<MediaItemsWithStartPosition> {
+    private fun queueResumption(savedQueue: SavedQueueStore): () -> ListenableFuture<MediaItemsWithStartPosition> {
         val resumption = QueueResumption(
             savedQueue,
             library = CarLibraryStore.inThisProcess(context)::current,
@@ -70,7 +70,7 @@ class SavedQueueStarter(
         )
         return {
             resumption.resume { repeatMode ->
-                check(player.currentMediaItem == null) { "Another queue started in the meantime" }
+                savedQueueTry.begin()
                 OpenedFiles.inThisProcess(context).onQueueStarts(emptyList(), openedFileId = null)
                 player.repeatMode = repeatMode
                 // With a headset key Media3 may not know the session yet (startFromWidget).
@@ -78,6 +78,9 @@ class SavedQueueStarter(
             }.also { it.onFailure(redrawWidgets) } // Without the last song.
         }
     }
+
+    /** The service ends in the usual way. */
+    fun end() = savedQueueTry.end()
 
     private fun ListenableFuture<*>.onFailure(then: () -> Unit) = Futures.addCallback(
         this,
