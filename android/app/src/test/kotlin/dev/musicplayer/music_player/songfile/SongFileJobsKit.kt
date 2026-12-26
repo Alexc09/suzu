@@ -10,6 +10,9 @@ import java.io.IOException
 class SongFileJobsKit(notedEnd: SongFileState? = null) {
     var scheduled = 0
 
+    /** Why no worker will come. */
+    var scheduleError: Throwable? = null
+
     /** What was called, in order: "clean up", "save Name.mp3", "copy Name.mp3", "forget Name.mp3". */
     val calls = ArrayList<String>()
     var work: (isCancelled: () -> Boolean, onProgress: (Int?) -> Unit) -> SongFileOutcome = { _, _ -> saved() }
@@ -19,7 +22,10 @@ class SongFileJobsKit(notedEnd: SongFileState? = null) {
     var noted: SongFileState? = notedEnd
 
     val jobs = SongFileJobs(
-        schedule = { scheduled++ },
+        schedule = { onFailure ->
+            scheduled++
+            scheduleError?.let(onFailure)
+        },
         save = { order, isCancelled, onProgress ->
             calls += "save ${order.fileName}"
             work(isCancelled, onProgress)

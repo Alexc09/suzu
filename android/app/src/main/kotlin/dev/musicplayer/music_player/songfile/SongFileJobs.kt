@@ -1,5 +1,6 @@
 package dev.musicplayer.music_player.songfile
 
+import android.database.sqlite.SQLiteFullException
 import android.net.Uri
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,11 +74,11 @@ sealed interface SongFileStart {
  * How a save ended outlives the process: [noteEnd] gets it before anybody hears of it, and null once it is old news;
  * [notedEnd] is what an earlier process noted.
  *
- * [schedule] makes someone call [runWaiting] on a background thread ([SongFileWorker]); the other functions are those
- * of [SongFileMaker] and [SongFileCleanup]. Thread-safe.
+ * [schedule] makes someone call [runWaiting] on a background thread ([SongFileWorker]), or tells that nobody will; the
+ * other functions are those of [SongFileMaker] and [SongFileCleanup]. Thread-safe.
  */
 class SongFileJobs(
-    private val schedule: () -> Unit,
+    private val schedule: (onFailure: (Throwable) -> Unit) -> Unit,
     private val save: (SongFileOrder, isCancelled: () -> Boolean, onProgress: (Int?) -> Unit) -> SongFileOutcome,
     private val saveAgain: (MadeSongFile, SongFileOrder, isCancelled: () -> Boolean, onProgress: (Int?) -> Unit) -> SongFileOutcome,
     private val forget: (MadeSongFile) -> Unit,
@@ -141,8 +142,16 @@ class SongFileJobs(
             mutableState.value = runningState(job, percent = 0)
         }
         noteEnd(null)
-        schedule()
+        schedule(::notScheduled)
         return SongFileStart.Started
+    }
+
+    /** Nobody will work on the waiting save: it has failed. The finished file of an earlier try stays. */
+    private fun notScheduled(error: Throwable) {
+        val job = synchronized(lock) { waiting?.also { waiting = null } } ?: return
+        logFailure("The save was not scheduled", error)
+        val problem = if (error is SQLiteFullException) SongFileProblem.NO_SPACE else SongFileProblem.WRITE_FAILED
+        end(job, End.Failed(problem, job.made))
     }
 
     /**
@@ -188,7 +197,10 @@ class SongFileJobs(
                 running = it
             }
         } ?: return
-        val end = run(job, isStopped)
+        end(job, run(job, isStopped))
+    }
+
+    private fun end(job: Job, end: End) {
         noteEnd(stateOf(job, end))
         synchronized(lock) {
             running = null

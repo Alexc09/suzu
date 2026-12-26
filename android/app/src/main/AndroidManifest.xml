@@ -140,12 +140,20 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="mediaProcessing|dataSync"
             tools:node="merge" />
-        <!-- Takes away old notifications that WorkManager's service shows again after Android ended the app. -->
+        <!-- WorkManagerAtStart sets WorkManager up in place of its own initializer, which ends the app when the
+             storage is full. StaleWorkNotificationsAtStart takes away old notifications that WorkManager's service
+             shows again after Android ended the app. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
             android:exported="false"
             tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                tools:node="remove" />
+            <meta-data
+                android:name="dev.musicplayer.music_player.system.WorkManagerAtStart"
+                android:value="androidx.startup" />
             <meta-data
                 android:name="dev.musicplayer.music_player.analysis.job.StaleWorkNotificationsAtStart"
                 android:value="androidx.startup" />

@@ -63,15 +63,13 @@ class AnalysisBridge(
         }
     }
 
-    override suspend fun startJob(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean) = onDisk {
+    override suspend fun startJob(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean) = startOnDisk {
         val waiting = job.waitingIds()
         job.update { AnalysisJobPlan.add(it, mediaStoreIds, waiting, onlyWhileCharging) }
-        scheduler.apply()
     }
 
-    override suspend fun startJobAgain(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean) = onDisk {
+    override suspend fun startJobAgain(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean) = startOnDisk {
         job.startAgain(mediaStoreIds, onlyWhileCharging)
-        scheduler.apply()
     }
 
     override suspend fun startFillIn(
@@ -80,10 +78,9 @@ class AnalysisBridge(
         tempoKeyIds: List<Long>,
         loudnessIds: List<Long>,
         onlyWhileCharging: Boolean,
-    ) = onDisk {
+    ) = startOnDisk {
         val waiting = job.waitingIds()
         job.update { AnalysisJobPlan.addFillIn(it, languageIds, tempoKeyIds, loudnessIds, waiting, onlyWhileCharging, lengthIds) }
-        scheduler.apply()
     }
 
     override suspend fun partVersions(): AnalysisPartVersions = onDisk {
@@ -97,6 +94,7 @@ class AnalysisBridge(
     override suspend fun setOnlyWhileCharging(onlyWhileCharging: Boolean) = onDisk {
         job.update { it.copy(onlyWhileCharging = onlyWhileCharging) }
         scheduler.apply()
+        Unit
     }
 
     override suspend fun setLibrarySongCount(songCount: Long) = onDisk {
@@ -107,26 +105,31 @@ class AnalysisBridge(
     override suspend fun pauseJob() = onDisk {
         job.update { it.copy(isPaused = true) }
         scheduler.apply()
+        Unit
     }
 
     override suspend fun resumeJob() = onDisk {
         job.update { it.copy(isPaused = false) }
         scheduler.apply()
+        Unit
     }
 
     override suspend fun cancelJob() = onDisk {
         job.update(AnalysisJobPlan::cancel)
         scheduler.apply()
+        Unit
     }
 
     override suspend fun removeFromJob(mediaStoreIds: List<Long>) = onDisk {
         job.update { AnalysisJobPlan.remove(it, mediaStoreIds) }
         scheduler.apply()
+        Unit
     }
 
     override suspend fun songFilesChanged(mediaStoreIds: List<Long>, isSoundSame: Boolean) = onDisk {
         job.songFilesChanged(mediaStoreIds, isSoundSame)
         scheduler.apply()
+        Unit
     }
 
     override suspend fun getJobStatus(): AnalysisJobStatus {
@@ -155,6 +158,18 @@ class AnalysisBridge(
     }
 
     override suspend fun confirmResults(mediaStoreIds: List<Long>) = onDisk { job.confirmResults(mediaStoreIds) }
+
+    /** Songs that can't be scheduled leave the queue again, or they would look as if they were at work for ever. */
+    private suspend fun startOnDisk(queue: () -> Unit) = onDisk {
+        val before = job.state.value
+        queue()
+        val queued = job.state.value
+        scheduler.apply()?.let { error ->
+            job.update { if (it == queued) before else it }
+            throw error
+        }
+        Unit
+    }
 
     private suspend fun <T> onDisk(work: () -> T): T = withContext(Dispatchers.IO) { work() }
 

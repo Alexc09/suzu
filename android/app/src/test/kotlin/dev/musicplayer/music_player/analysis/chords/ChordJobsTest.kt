@@ -1,6 +1,7 @@
 package dev.musicplayer.music_player.analysis.chords
 
 import dev.musicplayer.music_player.analysis.ModelsMissingException
+import java.io.IOException
 import java.util.concurrent.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,10 +13,14 @@ class ChordJobsTest {
     private val events = ArrayList<ChordEvent>()
     private val analysed = ArrayList<Long>()
     private var scheduled = 0
+    private var scheduleError: Throwable? = null
     private var work: (ChordRequest, (Double) -> Unit, () -> Boolean) -> SongChords = { _, _, _ -> none }
     private val none = SongChords(emptyList(), emptyList(), null, false)
     private val jobs = ChordJobs(
-        { scheduled++ },
+        { onFailure ->
+            scheduled++
+            scheduleError?.let(onFailure)
+        },
         { request, _, onProgress, isCancelled ->
             analysed.add(request.songId)
             work(request, onProgress, isCancelled)
@@ -402,5 +407,28 @@ class ChordJobsTest {
         assertEquals(1, analysed.size)
         assertEquals(1, events.size)
         assertFalse(jobs.isBusy.value)
+    }
+
+    @Test
+    fun songsThatNobodyWillWorkOnHaveFailed() {
+        scheduleError = IOException("No space left")
+        jobs.add(song(1))
+        assertEquals(listOf<ChordEvent>(ChordEvent.Failed(song(1), ChordFailure.OTHER)), events)
+        assertFalse(jobs.isBusy.value)
+
+        // Asked for once more, now with room; the worker at it takes also a song that could not be scheduled.
+        scheduleError = null
+        work = { request, _, _ ->
+            if (request.songId == 1L) {
+                scheduleError = IOException("No space left")
+                jobs.add(song(2))
+            }
+            none
+        }
+        jobs.add(song(1))
+        jobs.runAll { false }
+        assertEquals(listOf(1L, 2L), analysed)
+        assertEquals(2, events.filterIsInstance<ChordEvent.Finished>().size)
+        assertEquals(3, events.size)
     }
 }

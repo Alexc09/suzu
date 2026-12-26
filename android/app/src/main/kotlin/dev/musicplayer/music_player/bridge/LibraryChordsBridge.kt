@@ -58,34 +58,46 @@ class LibraryChordsBridge(
     }
 
     override suspend fun start(songs: List<LibraryChordsSongData>, model: ChordModelChoice, onlyWhileCharging: Boolean) = onDisk {
+        val before = repository.state.value
         repository.start(songs.map { it.toAnalysis() }, model.toAnalysis(), onlyWhileCharging)
-        scheduler.apply()
+        val started = repository.state.value
+        scheduler.apply()?.let { error ->
+            // Or the run would look as if it were at work for ever.
+            repository.update { if (it == started) before else it }
+            throw error
+        }
+        Unit
     }
 
     override suspend fun follow(songs: List<LibraryChordsSongData>) = onDisk {
         repository.follow(songs.map { it.toAnalysis() })
         scheduler.apply()
+        Unit
     }
 
     override suspend fun setOnlyWhileCharging(onlyWhileCharging: Boolean) = onDisk {
         repository.update { it.copy(onlyWhileCharging = onlyWhileCharging) }
         scheduler.apply()
+        Unit
     }
 
     override suspend fun setAllowed(isAllowed: Boolean) = onDisk {
         repository.update { it.copy(isAllowed = isAllowed) }
         scheduler.apply()
+        Unit
     }
 
     override suspend fun stop() = onDisk {
         repository.update(LibraryChordsPlan::stop)
         scheduler.apply()
+        Unit
     }
 
     override suspend fun songFilesChanged(mediaStoreIds: List<Long>, isSoundSame: Boolean) = onDisk {
         userSongs.songFilesChanged(mediaStoreIds)
         repository.songFilesChanged(mediaStoreIds, isSoundSame)
         scheduler.apply()
+        Unit
     }
 
     override suspend fun getStatus(): LibraryChordsStatusData = statuses.first()

@@ -1,5 +1,6 @@
 package dev.musicplayer.music_player.songfile
 
+import android.database.sqlite.SQLiteFullException
 import android.net.Uri
 import dev.musicplayer.music_player.songfile.MakerKit.Companion.NAME
 import dev.musicplayer.music_player.songfile.SongFileJobsKit.Companion.MADE
@@ -9,6 +10,7 @@ import dev.musicplayer.music_player.songfile.SongFileJobsKit.Companion.failed
 import dev.musicplayer.music_player.songfile.SongFileJobsKit.Companion.order
 import dev.musicplayer.music_player.songfile.SongFileJobsKit.Companion.running
 import dev.musicplayer.music_player.songfile.SongFileJobsKit.Companion.saved
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -151,6 +153,30 @@ class SongFileJobsTest {
         jobs.tryAgain(NAME, null)
         kit.run()
         assertEquals(2, kit.calls.count { it == "save $NAME" })
+    }
+
+    @Test
+    fun `a save that no worker will come for has failed, and the next one may start`() {
+        kit.scheduleError = SQLiteFullException()
+        assertEquals(SongFileStart.Started, kit.start())
+        assertEquals(failedState(SongFileProblem.NO_SPACE, onlyCopies = false), state)
+        assertEquals(state, kit.noted)
+
+        kit.scheduleError = IOException("made up")
+        assertEquals(SongFileStart.Started, kit.start())
+        assertEquals(failedState(SongFileProblem.WRITE_FAILED, onlyCopies = false), state)
+
+        kit.scheduleError = null
+        kit.work = { _, _ -> failed(MADE) }
+        assertEquals(SongFileStart.Started, kit.start())
+        kit.run()
+        kit.scheduleError = SQLiteFullException()
+        jobs.tryAgain(NAME, null)
+        assertEquals("The finished file is kept", failedState(SongFileProblem.NO_SPACE, onlyCopies = true), state)
+        kit.scheduleError = null
+        jobs.tryAgain(NAME, null)
+        kit.run()
+        assertEquals("copy $NAME", kit.calls.last())
     }
 
     @Test

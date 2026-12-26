@@ -57,10 +57,10 @@ sealed interface ChordEvent {
  * Android ends the app's process, the songs not done and the results the app has not taken yet are gone, and the
  * user's next press starts again.
  *
- * [schedule] makes someone call [runAll] on a background thread ([ChordWorker]). Thread-safe.
+ * [schedule] makes someone call [runAll] on a background thread ([ChordWorker]), or tells that nobody will. Thread-safe.
  */
 class ChordJobs(
-    private val schedule: () -> Unit,
+    private val schedule: (onFailure: (Throwable) -> Unit) -> Unit,
     private val analyse: (ChordRequest, UnfinishedSong, onProgress: (Double) -> Unit, isCancelled: () -> Boolean) -> SongChords,
     private val logFailure: (ChordRequest, Throwable) -> Unit = { _, _ -> },
 ) {
@@ -129,7 +129,22 @@ class ChordJobs(
             if (request.model == ChordModel.FAST) waiting.add(waitingFast(), job) else waiting.addLast(job)
             updateBusy()
         }
-        schedule()
+        schedule(::notScheduled)
+    }
+
+    /** Nobody will work on the waiting songs (the storage is full), unless a worker is at it now: that one takes them all. */
+    private fun notScheduled(error: Throwable) {
+        val dropped = synchronized(lock) {
+            if (running != null) return
+            waiting.toList().also {
+                waiting.clear()
+                updateBusy()
+            }
+        }
+        dropped.forEach { job ->
+            logFailure(job.request, error)
+            send(ChordEvent.Failed(job.request, ChordFailure.OTHER))
+        }
     }
 
     /** Both models of the song. Nothing is sent for a cancelled song. */

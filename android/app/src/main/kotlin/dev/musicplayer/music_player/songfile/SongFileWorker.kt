@@ -8,6 +8,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import dev.musicplayer.music_player.system.onFailure
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
@@ -91,12 +92,12 @@ object SongFileWork {
         val endNote = SongFileEndNote(context)
         return SongFileJobs(
             // Appended: a worker that is just ending would miss a save started now.
-            schedule = {
+            schedule = { onFailure ->
                 WorkManager.getInstance(context).enqueueUniqueWork(
                     WORK_NAME,
                     ExistingWorkPolicy.APPEND_OR_REPLACE,
                     OneTimeWorkRequestBuilder<SongFileWorker>().build(),
-                )
+                ).onFailure(onFailure)
             },
             save = maker::save,
             saveAgain = maker::saveAgain,

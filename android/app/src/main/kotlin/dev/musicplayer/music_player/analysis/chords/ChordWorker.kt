@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import dev.musicplayer.music_player.analysis.AudioDecoder
 import dev.musicplayer.music_player.analysis.chords.library.LibraryChordsRepository
 import dev.musicplayer.music_player.analysis.job.WorkNotification
+import dev.musicplayer.music_player.system.onFailure
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
@@ -106,12 +107,12 @@ object ChordWork {
         val analysis = UserSongAnalysis(turn, { LibraryChordsRepository.get(context) }, analyseIn(context))
         return ChordJobs(
             // Appended: a worker that is just ending would miss a song added now.
-            schedule = {
+            schedule = { onFailure ->
                 WorkManager.getInstance(context).enqueueUniqueWork(
                     WORK_NAME,
                     ExistingWorkPolicy.APPEND_OR_REPLACE,
                     OneTimeWorkRequestBuilder<ChordWorker>().build(),
-                )
+                ).onFailure(onFailure)
             },
             analyse = { request, unfinished, onProgress, isCancelled ->
                 val started = System.nanoTime()
