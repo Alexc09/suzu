@@ -216,6 +216,19 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase> with _$AnalysisQueri
     return [for (final row in await query.get()) row.read(songs.mediaStoreId)!];
   }
 
+  /// MediaStore ids of songs that left the library: deleted, or in a folder that is unticked now.
+  /// Android may give such an id to another song later: an id that a present song has is left out.
+  Future<List<int>> missingMediaStoreIds() async {
+    final present = alias(songs, 'present');
+    final presentIds = selectOnly(present)
+      ..addColumns([present.mediaStoreId])
+      ..where(present.isMissing.equals(false));
+    final query = selectOnly(songs)
+      ..addColumns([songs.mediaStoreId])
+      ..where(songs.isMissing.equals(true) & songs.mediaStoreId.isNotInQuery(presentIds));
+    return [for (final row in await query.get()) row.read(songs.mediaStoreId)!];
+  }
+
   /// MediaStore ids of present songs that are analysed but have no length: a new full analysis
   /// measures it.
   Future<List<int>> presentAnalysedMediaStoreIdsWithoutLength() =>

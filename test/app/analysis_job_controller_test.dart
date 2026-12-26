@@ -460,6 +460,41 @@ void main() {
     await c.dispose();
   });
 
+  Future<void> takeAway(List<int> ids) => (db.update(
+    db.songs,
+  )..where((s) => s.id.isIn(ids))).write(const SongsCompanion(isMissing: Value(true)));
+
+  test('songs of a folder that is unticked leave the queue, so the count goes on', () async {
+    final c = controller();
+    await c.start();
+    await c.apply(AnalysisWish.now);
+
+    await takeAway(songIds.sublist(0, 6));
+    await c.songsChanged();
+
+    expect(job.pending, [107, 108]);
+    expect(c.current.songCount, 2);
+    job.finishNext();
+    await settle();
+    expect(c.current.analysedCount, 1);
+    await c.dispose();
+  });
+
+  test('a song in the library keeps its place when one that left had the same id', () async {
+    final c = controller();
+    await c.start();
+    await c.apply(AnalysisWish.now);
+
+    await takeAway([songIds.last]);
+    await (db.update(db.songs)..where((s) => s.id.equals(songIds.last))).write(
+      const SongsCompanion(mediaStoreId: Value(101)),
+    );
+    await c.songsChanged();
+
+    expect(job.pending.first, 101);
+    await c.dispose();
+  });
+
   group('fill-in pass for songs tagged before languages', () {
     // Songs 101–103 were tagged on the phone before the language detector existed (version 0):
     // 101 and 102 are sung, 103 is instrumental. 104 has imported tags. 105–108 have no tags.

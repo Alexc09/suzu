@@ -144,6 +144,9 @@ class AnalysisJobController implements AnalysisProgressSource {
       case AnalysisWish.onlyWhileCharging || AnalysisWish.now:
         final onlyWhileCharging = _wish == AnalysisWish.onlyWhileCharging;
         final cutOffIds = await _cutOffSongIds();
+        // Songs that left the library must not hold up the others, nor count as songs left.
+        final goneIds = await _queries.missingMediaStoreIds();
+        if (goneIds.isNotEmpty) await _service.remove(goneIds);
         await _service.start([
           for (final id in await _queries.presentMediaStoreIdsWithoutAnalysis())
             if (!cutOffIds.contains(id)) id,
