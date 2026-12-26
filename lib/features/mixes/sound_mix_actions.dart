@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/current_then_changes.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../platform/models.dart';
@@ -8,10 +9,9 @@ import '../../platform/providers.dart';
 import 'mixes_host.dart';
 
 /// The player's state, for the "now playing" mark in song rows.
-final mixesPlayerStateProvider = StreamProvider.autoDispose<PlayerState>((ref) async* {
+final mixesPlayerStateProvider = StreamProvider.autoDispose<PlayerState>((ref) {
   final player = ref.read(playerServiceProvider);
-  yield player.state;
-  yield* player.states;
+  return currentThenChanges(() => player.state, player.states);
 });
 
 /// Song ⋮ › Play next / Add to end of queue on a mix page, with the snackbar and Undo

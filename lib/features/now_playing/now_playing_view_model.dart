@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/current_then_changes.dart';
 import '../../data/logic/labels.dart' show UserLabelFix;
 import '../../data/logic/long_mix.dart';
 import '../../data/database/app_database.dart';
@@ -18,10 +19,9 @@ const int nowPlayingArtworkPx = 1024;
 
 /// The player's state, every change and every 500 ms while playing. Widgets select only the
 /// fields they show.
-final nowPlayingPlayerStateProvider = StreamProvider.autoDispose<PlayerState>((ref) async* {
+final nowPlayingPlayerStateProvider = StreamProvider.autoDispose<PlayerState>((ref) {
   final player = ref.read(playerServiceProvider);
-  yield player.state;
-  yield* player.states;
+  return currentThenChanges(() => player.state, player.states);
 });
 
 /// The current song's id, or null when the queue is empty.

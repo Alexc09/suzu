@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/current_then_changes.dart';
 import '../../core/format/artist_name.dart';
 import '../../core/format/duration_format.dart';
 import '../../core/l10n/app_localizations.dart';
@@ -26,11 +27,12 @@ import 'search_widgets.dart';
 const int _rowArtworkPx = 160;
 
 /// The song that plays now and whether it is playing (not paused).
-final searchNowPlayingProvider = StreamProvider<({int? songId, bool isPlaying})>((ref) async* {
+final searchNowPlayingProvider = StreamProvider<({int? songId, bool isPlaying})>((ref) {
   final player = ref.watch(playerServiceProvider);
-  final initial = player.state;
-  yield (songId: initial.currentSongId, isPlaying: initial.isPlaying);
-  yield* player.states.map((s) => (songId: s.currentSongId, isPlaying: s.isPlaying));
+  return currentThenChanges(
+    () => player.state,
+    player.states,
+  ).map((s) => (songId: s.currentSongId, isPlaying: s.isPlaying));
 });
 
 /// A row cover: the song's own art when it has one, else the made-up cover.

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/current_then_changes.dart';
 import '../../data/analysis/analysis_running.dart';
 import '../../data/analysis/phone_analysis_writer.dart';
 import '../../data/queries/analysis_queries.dart';
@@ -84,16 +85,11 @@ class AnalysisJobController implements AnalysisProgressSource {
   AnalysisProgress get current => _current;
 
   @override
-  Stream<AnalysisProgress> watchProgress() async* {
-    yield _current;
-    yield* _progress.stream;
-  }
+  Stream<AnalysisProgress> watchProgress() => currentThenChanges(() => _current, _progress.stream);
 
   @override
-  Stream<Set<int>> watchFailedSongs() async* {
-    yield _failedIds;
-    yield* _failedChanges.stream;
-  }
+  Stream<Set<int>> watchFailedSongs() =>
+      currentThenChanges(() => _failedIds, _failedChanges.stream);
 
   /// Listens to the job, and saves the results that waited while the app was closed once the start
   /// scan has ended. The progress shows at once.
