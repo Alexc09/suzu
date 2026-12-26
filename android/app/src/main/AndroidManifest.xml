@@ -147,7 +147,7 @@
             android:exported="false"
             tools:node="merge">
             <meta-data
-                android:name="dev.musicplayer.music_player.analysis.job.StaleWorkNotifications$AtProcessStart"
+                android:name="dev.musicplayer.music_player.analysis.job.StaleWorkNotificationsAtStart"
                 android:value="androidx.startup" />
         </provider>
         <!-- Hands text files to the app picked in the share sheet (TextFileSharer). -->

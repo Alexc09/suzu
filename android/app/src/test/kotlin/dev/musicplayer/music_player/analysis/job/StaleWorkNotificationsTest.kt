@@ -158,7 +158,7 @@ class StaleWorkNotificationsTest {
     fun `each start of the app's process looks for them`() {
         val provider = app.packageManager.getProviderInfo(ComponentName(app, InitializationProvider::class.java), PackageManager.GET_META_DATA)
         assertNotNull(provider.metaData)
-        assertTrue(provider.metaData.containsKey(StaleWorkNotifications.AtProcessStart::class.java.name))
+        assertTrue(provider.metaData.containsKey(StaleWorkNotificationsAtStart::class.java.name))
     }
 
     class IdleWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {

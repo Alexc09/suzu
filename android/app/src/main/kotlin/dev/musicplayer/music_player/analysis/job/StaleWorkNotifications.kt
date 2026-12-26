@@ -4,7 +4,6 @@ import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import androidx.startup.Initializer
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +39,7 @@ object StaleWorkNotifications {
     private var removing: Job? = null
 
     /** WorkManager starts its jobs again within this time after the process started. */
-    private val WAITS_AFTER_START_MS = listOf(4_000L, 6_000L)
+    val WAITS_AFTER_START_MS = listOf(4_000L, 6_000L)
 
     private const val SERVICE = "androidx.work.impl.foreground.SystemForegroundService"
 
@@ -94,12 +93,5 @@ object StaleWorkNotifications {
         } finally {
             promoting.unlock()
         }
-    }
-
-    /** At the start of each process, also one that Android starts only for WorkManager's service. */
-    class AtProcessStart : Initializer<Unit> {
-        override fun create(context: Context) = removeSoon(context, WAITS_AFTER_START_MS)
-
-        override fun dependencies(): List<Class<out Initializer<*>>> = emptyList()
     }
 }
