@@ -8,13 +8,13 @@ void main() {
   for (final (minutes, words) in [
     (null, 'Working out the time left'),
     (0, 'Less than a minute left'),
-    (1, 'About 1 min left'),
-    (4, 'About 4 min left'),
-    (45, 'About 45 min left'),
-    (60, 'About 1 h left'),
-    (75, 'About 1 h 15 min left'),
-    (165, 'About 2 h 45 min left'),
-    (540, 'About 9 h left'),
+    (1, 'About 1\u00A0min left'),
+    (4, 'About 4\u00A0min left'),
+    (45, 'About 45\u00A0min left'),
+    (60, 'About 1\u00A0h left'),
+    (75, 'About 1\u00A0h 15\u00A0min left'),
+    (165, 'About 2\u00A0h 45\u00A0min left'),
+    (540, 'About 9\u00A0h left'),
   ]) {
     test('$minutes minutes: "$words"', () {
       expect(analysisTimeLeft(AppLocalizationsEn(), minutes), words);

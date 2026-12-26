@@ -8043,19 +8043,19 @@ abstract class AppLocalizations {
   /// No description provided for @analysisTimeLeftMinutes.
   ///
   /// In en, this message translates to:
-  /// **'About {minutes} min left'**
+  /// **'About {minutes} min left'**
   String analysisTimeLeftMinutes(int minutes);
 
   /// No description provided for @analysisTimeLeftHours.
   ///
   /// In en, this message translates to:
-  /// **'About {hours} h left'**
+  /// **'About {hours} h left'**
   String analysisTimeLeftHours(int hours);
 
   /// No description provided for @analysisTimeLeftHoursMinutes.
   ///
   /// In en, this message translates to:
-  /// **'About {hours} h {minutes} min left'**
+  /// **'About {hours} h {minutes} min left'**
   String analysisTimeLeftHoursMinutes(int hours, int minutes);
 
   /// No description provided for @analysisWaitingForCharging.
@@ -14187,19 +14187,19 @@ abstract class AppLocalizations {
   /// No description provided for @allChordsMinutes.
   ///
   /// In en, this message translates to:
-  /// **'{minutes} min'**
+  /// **'{minutes} min'**
   String allChordsMinutes(int minutes);
 
   /// No description provided for @allChordsHours.
   ///
   /// In en, this message translates to:
-  /// **'{hours} h'**
+  /// **'{hours} h'**
   String allChordsHours(int hours);
 
   /// No description provided for @allChordsHoursMinutes.
   ///
   /// In en, this message translates to:
-  /// **'{hours} h {minutes} min'**
+  /// **'{hours} h {minutes} min'**
   String allChordsHoursMinutes(int hours, int minutes);
 
   /// No description provided for @allChordsBattery.

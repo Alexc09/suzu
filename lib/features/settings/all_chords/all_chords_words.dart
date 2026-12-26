@@ -6,16 +6,12 @@ String chordModelName(AppLocalizations l10n, ChordModel model) => switch (model)
   ChordModel.detailed => l10n.chordsModelDetailed,
 };
 
-/// "45 min", "30 h", "1 h 25 min": a number and its unit stay on one line.
+/// "45 min", "30 h", "1 h 25 min". The texts keep a number and its unit on one line.
 String allChordsTime(AppLocalizations l10n, int allMinutes) {
   final hours = allMinutes ~/ Duration.minutesPerHour;
   final minutes = allMinutes % Duration.minutesPerHour;
-  final time = hours == 0
-      ? l10n.allChordsMinutes(minutes)
-      : minutes == 0
-      ? l10n.allChordsHours(hours)
-      : l10n.allChordsHoursMinutes(hours, minutes);
-  return time.replaceAllMapped(RegExp(r'(\d) '), (match) => '${match[1]}\u00A0');
+  if (hours == 0) return l10n.allChordsMinutes(minutes);
+  return minutes == 0 ? l10n.allChordsHours(hours) : l10n.allChordsHoursMinutes(hours, minutes);
 }
 
 /// The longest length a run takes: "1 hour", "90 minutes".

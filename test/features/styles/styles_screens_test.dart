@@ -494,7 +494,7 @@ void main() {
   for (final variant in themeVariants) {
     for (final (minutesLeft, timeLeft) in [
       (null, 'Working out the time left'),
-      (75, 'About 1 h 15 min left'),
+      (75, 'About 1\u00A0h 15\u00A0min left'),
     ]) {
       testWidgets('Styles card while analysing: "$timeLeft" (${variant.name})', (tester) async {
         analysis = FakeAnalysis(runningProgress(3, 4, minutesLeft: minutesLeft));

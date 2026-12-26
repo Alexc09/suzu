@@ -80,7 +80,7 @@ void main() {
     ) async {
       analysis.progress = runningProgress(25, 40, minutesLeft: 75);
       await show(tester, brightness: variant.brightness, textScale: variant.textScale);
-      expect(switchText('25 of 40 songs analysed\nAbout 1 h 15 min left'), findsOneWidget);
+      expect(switchText('25 of 40 songs analysed\nAbout 1\u00A0h 15\u00A0min left'), findsOneWidget);
       expect(chargingSwitch(tester), isTrue);
       expect(find.text('Start song analysis'), findsNothing);
       expect(find.text('Pause song analysis'), findsOneWidget);

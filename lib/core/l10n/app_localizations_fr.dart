@@ -6022,17 +6022,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String analysisTimeLeftMinutes(int minutes) {
-    return 'Environ $minutes min restantes';
+    return 'Environ $minutes min restantes';
   }
 
   @override
   String analysisTimeLeftHours(int hours) {
-    return 'Environ $hours h restantes';
+    return 'Environ $hours h restantes';
   }
 
   @override
   String analysisTimeLeftHoursMinutes(int hours, int minutes) {
-    return 'Environ $hours h $minutes min restantes';
+    return 'Environ $hours h $minutes min restantes';
   }
 
   @override
@@ -10400,17 +10400,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String allChordsMinutes(int minutes) {
-    return '$minutes min';
+    return '$minutes min';
   }
 
   @override
   String allChordsHours(int hours) {
-    return '$hours h';
+    return '$hours h';
   }
 
   @override
   String allChordsHoursMinutes(int hours, int minutes) {
-    return '$hours h $minutes min';
+    return '$hours h $minutes min';
   }
 
   @override

@@ -6288,17 +6288,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String analysisTimeLeftMinutes(int minutes) {
-    return 'Осталось около $minutes мин';
+    return 'Осталось около $minutes мин';
   }
 
   @override
   String analysisTimeLeftHours(int hours) {
-    return 'Осталось около $hours ч';
+    return 'Осталось около $hours ч';
   }
 
   @override
   String analysisTimeLeftHoursMinutes(int hours, int minutes) {
-    return 'Осталось около $hours ч $minutes мин';
+    return 'Осталось около $hours ч $minutes мин';
   }
 
   @override
@@ -10814,17 +10814,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String allChordsMinutes(int minutes) {
-    return '$minutes мин';
+    return '$minutes мин';
   }
 
   @override
   String allChordsHours(int hours) {
-    return '$hours ч';
+    return '$hours ч';
   }
 
   @override
   String allChordsHoursMinutes(int hours, int minutes) {
-    return '$hours ч $minutes мин';
+    return '$hours ч $minutes мин';
   }
 
   @override

@@ -5549,17 +5549,17 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String analysisTimeLeftMinutes(int minutes) {
-    return 'Sekitar $minutes mnt lagi';
+    return 'Sekitar $minutes mnt lagi';
   }
 
   @override
   String analysisTimeLeftHours(int hours) {
-    return 'Sekitar $hours j lagi';
+    return 'Sekitar $hours j lagi';
   }
 
   @override
   String analysisTimeLeftHoursMinutes(int hours, int minutes) {
-    return 'Sekitar $hours j $minutes mnt lagi';
+    return 'Sekitar $hours j $minutes mnt lagi';
   }
 
   @override
@@ -9771,17 +9771,17 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String allChordsMinutes(int minutes) {
-    return '$minutes mnt';
+    return '$minutes mnt';
   }
 
   @override
   String allChordsHours(int hours) {
-    return '$hours j';
+    return '$hours j';
   }
 
   @override
   String allChordsHoursMinutes(int hours, int minutes) {
-    return '$hours j $minutes mnt';
+    return '$hours j $minutes mnt';
   }
 
   @override

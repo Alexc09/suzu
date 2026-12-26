@@ -6018,17 +6018,17 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisTimeLeftMinutes(int minutes) {
-    return 'Faltam cerca de $minutes min';
+    return 'Faltam cerca de $minutes min';
   }
 
   @override
   String analysisTimeLeftHours(int hours) {
-    return 'Faltam cerca de $hours h';
+    return 'Faltam cerca de $hours h';
   }
 
   @override
   String analysisTimeLeftHoursMinutes(int hours, int minutes) {
-    return 'Faltam cerca de $hours h $minutes min';
+    return 'Faltam cerca de $hours h $minutes min';
   }
 
   @override
@@ -10393,17 +10393,17 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String allChordsMinutes(int minutes) {
-    return '$minutes min';
+    return '$minutes min';
   }
 
   @override
   String allChordsHours(int hours) {
-    return '$hours h';
+    return '$hours h';
   }
 
   @override
   String allChordsHoursMinutes(int hours, int minutes) {
-    return '$hours h $minutes min';
+    return '$hours h $minutes min';
   }
 
   @override

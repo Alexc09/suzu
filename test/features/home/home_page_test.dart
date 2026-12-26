@@ -498,9 +498,9 @@ void main() {
         textScale: variant.textScale,
       );
       expect(find.text('25 of 40 songs analysed'), findsOneWidget);
-      expect(find.text('About 1 h 15 min left'), findsOneWidget);
+      expect(find.text('About 1\u00A0h 15\u00A0min left'), findsOneWidget);
       expect(
-        find.bySemanticsLabel('25 of 40 songs analysed\nAbout 1 h 15 min left'),
+        find.bySemanticsLabel('25 of 40 songs analysed\nAbout 1\u00A0h 15\u00A0min left'),
         findsOneWidget,
       );
       expect(find.text('Start now'), findsNothing);
@@ -559,7 +559,7 @@ void main() {
     analysis.progress = runningProgress(4, 40, minutesLeft: 4);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('About 4 min left'), findsOneWidget);
+    expect(find.text('About 4\u00A0min left'), findsOneWidget);
     expect(find.text('Working out the time left'), findsNothing);
 
     analysis.progress = doneProgress(40);

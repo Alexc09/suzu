@@ -5355,17 +5355,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String analysisTimeLeftMinutes(int minutes) {
-    return '剩余约 $minutes 分钟';
+    return '剩余约 $minutes 分钟';
   }
 
   @override
   String analysisTimeLeftHours(int hours) {
-    return '剩余约 $hours 小时';
+    return '剩余约 $hours 小时';
   }
 
   @override
   String analysisTimeLeftHoursMinutes(int hours, int minutes) {
-    return '剩余约 $hours 小时 $minutes 分钟';
+    return '剩余约 $hours 小时 $minutes 分钟';
   }
 
   @override
@@ -9433,17 +9433,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String allChordsMinutes(int minutes) {
-    return '$minutes 分钟';
+    return '$minutes 分钟';
   }
 
   @override
   String allChordsHours(int hours) {
-    return '$hours 小时';
+    return '$hours 小时';
   }
 
   @override
   String allChordsHoursMinutes(int hours, int minutes) {
-    return '$hours 小时 $minutes 分钟';
+    return '$hours 小时 $minutes 分钟';
   }
 
   @override
