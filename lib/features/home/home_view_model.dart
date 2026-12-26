@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
@@ -21,6 +22,7 @@ import '../../data/logic/sound_mixes.dart';
 import '../../data/providers.dart' hide clockProvider;
 import '../../data/settings/hidden_mixes_store.dart';
 import '../../data/settings/settings_providers.dart';
+import '../../data/settings/shown_mixes_store.dart';
 import '../../platform/music_access.dart';
 import '../../platform/providers.dart';
 import 'home_host.dart';
@@ -137,7 +139,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       hiddenMixCodes: hiddenMixCodes,
       excludingPlayed: mixIds,
     );
-    await shownMixes.recordShown([for (final scored in pick.shown) scored.mix.mixIndex]);
+    await _recordShown(shownMixes, pick.shown);
     final library = ref.read(libraryRepositoryProvider);
     final missingIds = await library.missingSongIds();
     final stripCandidates = {
@@ -181,6 +183,15 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
         labels.stylesBySongId,
       ),
     );
+  }
+
+  /// Home shows also when this can't be saved, as on a full phone: tomorrow the same mixes may come again.
+  Future<void> _recordShown(ShownMixesStore store, List<ScoredMix> shown) async {
+    try {
+      await store.recordShown([for (final scored in shown) scored.mix.mixIndex]);
+    } on Exception catch (error) {
+      debugPrint('Home: could not save which mixes it showed: $error');
+    }
   }
 
   /// The style words that tell same-mood mixes apart, from every mix's present songs, so Home

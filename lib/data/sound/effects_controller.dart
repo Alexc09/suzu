@@ -109,7 +109,12 @@ class EffectsController extends Notifier<EffectsState> {
     state = _withKnownSource(remembered.copyWith(effects: effects));
     _isLoaded = true;
     // The app can have been closed between the two.
-    await speedPitch.playLoans(isPlaying: effects.isOn);
+    try {
+      await speedPitch.playLoans(isPlaying: effects.isOn);
+    } on Exception catch (error) {
+      // It plays, but could not be saved, as on a full phone. What was saved has been read all the same.
+      debugPrint('The speed and pitch could not be saved: $error');
+    }
     if (ref.mounted) _settle();
   }
 

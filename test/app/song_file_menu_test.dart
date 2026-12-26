@@ -19,6 +19,7 @@ import 'package:music_player/platform/providers.dart';
 import 'package:music_player/platform/song_file_service.dart';
 
 import '../core/ui_test_kit.dart';
+import '../data/settings/full_settings_store.dart';
 
 /// A tap on "Save as a song file…" in a song's ⋮: the sheet, or EQ & FX while nothing is set.
 void main() {
@@ -51,12 +52,16 @@ void main() {
   }
 
   /// Taps the item on a page that has not read the effects before.
-  Future<void> tapItem(WidgetTester tester, {Map<String, Object?> saved = const {}}) async {
+  Future<void> tapItem(
+    WidgetTester tester, {
+    Map<String, Object?> saved = const {},
+    SettingsStore? store,
+  }) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore(saved)),
+          sharedSettingsStoreProvider.overrideWithValue(store ?? InMemorySettingsStore(saved)),
           effectsServiceProvider.overrideWithValue(effects),
           soundServiceProvider.overrideWithValue(sound),
           songFileServiceProvider.overrideWithValue(songFiles),
@@ -101,6 +106,11 @@ void main() {
     effects.effects = const SoundEffects(isOn: true, reverb: 30);
     await tapItem(tester);
     expectSheet();
+  });
+
+  testWidgets('on a full phone, where nothing can be saved, it opens all the same', (tester) async {
+    await tapItem(tester, store: FullSettingsStore()..isFull = true);
+    expectEffects();
   });
 
   testWidgets('only the speed is set: the sheet', (tester) async {

@@ -9,6 +9,7 @@ import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/home/home_host.dart';
 import 'package:music_player/features/home/home_state.dart';
 import 'package:music_player/features/home/home_view_model.dart';
@@ -16,6 +17,7 @@ import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
 
+import '../../data/settings/full_settings_store.dart';
 import '../../data/test_kit.dart';
 import '../../platform/platform_test_kit.dart';
 import 'home_test_kit.dart';
@@ -44,6 +46,7 @@ void main() {
   late FixedClock clock;
   late FakeHomeHost host;
   late FakeLibraryService library;
+  late InMemorySettingsStore settings;
 
   /// Song ids per sound group (group g sits on embedding axis g), and two songs with no tags.
   late List<List<int>> groups;
@@ -54,6 +57,7 @@ void main() {
     clock = FixedClock(DateTime(2026, 3, 15, 15));
     host = FakeHomeHost();
     library = FakeLibraryService(isPermissionGranted: true);
+    settings = InMemorySettingsStore();
     groups = [];
     unanalysed = [];
   });
@@ -71,6 +75,7 @@ void main() {
         playerServiceProvider.overrideWithValue(FakePlayerService(periodicTimer: timers.create)),
         homeHostProvider.overrideWithValue(host),
         aiEnabledProvider.overrideWithValue(isAiOn),
+        sharedSettingsStoreProvider.overrideWithValue(settings),
       ],
     );
     addTearDown(c.dispose);
@@ -218,6 +223,21 @@ void main() {
     final state = await load(container());
     expect(state.folderCount, 3);
   });
+
+  test(
+    'on a full phone, where the shown mixes can not be saved, Home shows all the same',
+    () async {
+      await seedLibrary();
+      settings = FullSettingsStore()..isFull = true;
+      final c = container();
+      await seedHistory(c);
+
+      final state = await load(c);
+
+      expect(state.mixRows, isNotEmpty);
+      expect(state.recentlyPlayed, isNotEmpty);
+    },
+  );
 
   test('Row 1 seeds from the newest played song with sound tags', () async {
     await seedLibrary();

@@ -81,7 +81,12 @@ final stylesStateProvider = FutureProvider<StylesState>((ref) async {
   final repository = ref.watch(labelsRepositoryProvider);
   // Pins the default labels once, the first time the library has tags. Before listening for
   // changes, so its own pins do not reload this load (everything below reads after it).
-  await ref.read(defaultPinsSeederProvider).seedOnce();
+  try {
+    await ref.read(defaultPinsSeederProvider).seedOnce();
+  } on Exception catch (error) {
+    // On a full phone the page shows without them; the next opening tries again.
+    debugPrint('Styles: could not pin the first labels: $error');
+  }
   _reloadOnLabelTableChanges(ref);
   final songCount = await ref.watch(libraryRepositoryProvider).presentSongCount();
   final labels = await repository.libraryLabels();
