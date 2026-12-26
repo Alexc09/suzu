@@ -1795,7 +1795,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get featureTourChordsText =>
-      'Смотрите аккорды по ходу песни для гитары, пианино, баса или укулеле. Suzu назовёт повторяющуюся последовательность, а касание перенесёт к ней.';
+      'Смотрите аккорды по ходу песни для гитары, пианино, баса или укулеле. Suzu назовёт повторяющиеся аккорды, а касание перенесёт к ним.';
 
   @override
   String get featureTourSimilarTitle => 'Похожие песни';

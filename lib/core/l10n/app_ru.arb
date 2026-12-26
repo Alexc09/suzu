@@ -413,7 +413,7 @@
   "featureTourEffectsTitle": "Любая песня зазвучит по-вашему",
   "featureTourEffectsText": "В EQ & FX есть одиннадцать эффектов и готовые звуки. Сохраняйте свои звуки или саму песню новым файлом.",
   "featureTourChordsTitle": "Подыгрывайте по аккордам",
-  "featureTourChordsText": "Смотрите аккорды по ходу песни для гитары, пианино, баса или укулеле. Suzu назовёт повторяющуюся последовательность, а касание перенесёт к ней.",
+  "featureTourChordsText": "Смотрите аккорды по ходу песни для гитары, пианино, баса или укулеле. Suzu назовёт повторяющиеся аккорды, а касание перенесёт к ним.",
   "featureTourSimilarTitle": "Похожие песни",
   "featureTourSimilarText": "Включайте песни, похожие на любимую, или перемешивайте так, чтобы каждая плавно вела к следующей.",
   "featureTourSampleSong": "{song, select, a{Paper Lanterns} b{Slow Harbour} c{Tin Umbrella} d{Morning Tram} e{Quiet Orbit} other{Glass Garden}}",
