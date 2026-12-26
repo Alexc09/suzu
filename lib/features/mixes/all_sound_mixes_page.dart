@@ -9,6 +9,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/mix_card.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
@@ -164,8 +165,11 @@ class _ShowOnHomeButton extends ConsumerWidget {
     final title = mix.fullTitle(l10n);
     Future<void> showAgain() async {
       final hiddenMixes = ref.read(hiddenMixesProvider.notifier);
-      await hiddenMixes.showAgain(mix.hiddenCode!);
-      if (!context.mounted) return;
+      final isSaved = await saveOrTell(context, () async {
+        await hiddenMixes.showAgain(mix.hiddenCode!);
+        return true;
+      });
+      if (isSaved == null || !context.mounted) return;
       showAppSnackBar(
         context,
         message: l10n.mixesShowsOnHomeAgain(title),

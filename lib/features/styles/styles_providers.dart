@@ -237,7 +237,10 @@ class StylesActions {
     };
   }
 
-  Future<void> showAgain(LabelKey key) async => _removeFixes(key, await _hiddenFixIds(key));
+  Future<void> showAgain(LabelKey key) async {
+    final fixIds = await _hiddenFixIds(key);
+    await _db.transaction(() => _removeFixes(key, fixIds));
+  }
 
   Future<List<int>> _hiddenFixIds(LabelKey key) async =>
       (await _readState()).hiddenFixIdsByLabel[key] ?? const [];
@@ -249,17 +252,17 @@ class StylesActions {
   }
 
   /// "Not K-pop" or "Not Piano": takes the song out of this label only.
-  Future<VoidCallback> removeSong(int songId, LabelKey key) async {
+  Future<AsyncCallback> removeSong(int songId, LabelKey key) async {
     final fixId = await _addFix(key, LabelFixAction.remove, songId);
     return () => _removeFix(key, fixId);
   }
 
   /// "Put back": undoes a "Not K-pop".
-  Future<void> putBack(RemovedSong removed) async {
+  Future<void> putBack(RemovedSong removed) => _db.transaction(() async {
     for (final fixId in removed.fixIds) {
       await (removed.family == null ? _labels.removeFix(fixId) : _labels.removeTagFamilyFix(fixId));
     }
-  }
+  });
 }
 
 final stylesActionsProvider = Provider<StylesActions>(

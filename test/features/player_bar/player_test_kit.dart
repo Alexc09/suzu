@@ -47,8 +47,9 @@ class PlayerHarness {
     LibraryService? library,
     FakePlayerService Function(PeriodicTimerFactory periodicTimer)? player,
     List<Override> overrides = const [],
+    AppDatabase? database,
   }) async {
-    final db = inMemoryDatabase();
+    final db = database ?? inMemoryDatabase();
     final ids = await seedSongs(db, [
       for (var i = 0; i < songCount; i++)
         scannedSong(

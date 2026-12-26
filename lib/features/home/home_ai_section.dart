@@ -51,6 +51,15 @@ class HomeAiSection extends ConsumerWidget {
       showAppSnackBar(context, message: l10n.homeMixHidden(homeMixTitle(l10n, mix)), onUndo: undo);
     }
 
+    Future<void> toggleCollapsed(String rowKey) async {
+      try {
+        await rows.toggleCollapsed(rowKey);
+      } on Exception catch (error) {
+        // A full phone. The row stays as tapped, and the next change of a setting saves it.
+        debugPrint('Could not save a collapsed row: $error');
+      }
+    }
+
     Widget aiRow({
       required String key,
       required String title,
@@ -69,7 +78,7 @@ class HomeAiSection extends ConsumerWidget {
       songs: songs,
       titleMaxLines: titleMaxLines,
       isCollapsed: visibility.collapsedRows.contains(key),
-      onToggleCollapsed: () => rows.toggleCollapsed(key),
+      onToggleCollapsed: () => toggleCollapsed(key),
       onHide: onHide,
       onPlay: (index) =>
           viewModel.play(songs, index, playingFrom ?? title, source: source, listId: listId),

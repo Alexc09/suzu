@@ -233,10 +233,13 @@ class LabelPage extends ConsumerWidget {
                 isSmall: true,
                 onPressed: () async {
                   DoubleTapGuard.ignoreSecondTap(context);
-                  await ref.read(stylesActionsProvider).putBack(fix);
-                  if (context.mounted) {
-                    showAppSnackBar(context, message: l10n.stylesPutBackIn(name));
-                  }
+                  final actions = ref.read(stylesActionsProvider);
+                  final isSaved = await saveOrTell(context, () async {
+                    await actions.putBack(fix);
+                    return true;
+                  });
+                  if (isSaved == null || !context.mounted) return;
+                  showAppSnackBar(context, message: l10n.stylesPutBackIn(name));
                 },
               ),
             );
@@ -253,6 +256,8 @@ class LabelPage extends ConsumerWidget {
   Future<void> _showSongMenu(BuildContext rowContext, WidgetRef ref, LibrarySong song) {
     final l10n = AppLocalizations.of(rowContext);
     final name = labelName(l10n, labelKey);
+    // The row may be gone when the menu closes.
+    final messenger = ScaffoldMessenger.of(rowContext);
     return showRowMenu(
       rowContext,
       songMenuItems(
@@ -265,10 +270,10 @@ class LabelPage extends ConsumerWidget {
           icon: AppIcons.block,
           label: l10n.stylesNotLabel(name),
           onSelected: () async {
-            final undo = await ref.read(stylesActionsProvider).removeSong(song.id, labelKey);
-            if (rowContext.mounted) {
-              showAppSnackBar(rowContext, message: l10n.stylesRemovedFrom(name), onUndo: undo);
-            }
+            final actions = ref.read(stylesActionsProvider);
+            final undo = await saveOrTellOn(messenger, () => actions.removeSong(song.id, labelKey));
+            if (undo == null || !rowContext.mounted) return;
+            showAppSnackBar(rowContext, message: l10n.stylesRemovedFrom(name), onUndo: undo);
           },
         ),
       ),
