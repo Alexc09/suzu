@@ -30,6 +30,7 @@ const String _file = 'Paper Lanterns (Edited).mp3';
 const String _savedMessage = 'Saved “$_file”';
 const String _savedInSheet = '“$_file” is saved';
 const String _failedMessage = 'Couldn’t save “$_file”';
+const String _noRoomMessage = '$_failedMessage\nNot enough room';
 const String _stoppedMessage = 'Stopped saving “$_file”. Nothing was left behind.';
 const String _goesOn = 'Saving goes on. Your notifications show how far it is.';
 
@@ -381,7 +382,7 @@ void main() {
       await app.tap('Close');
       app.files.fail(SongFileProblem.noSpace);
       await app.settle();
-      expect(find.text('Couldn’t save “Mine.mp3”'), findsOneWidget);
+      expect(find.text('Couldn’t save “Mine.mp3”\nNot enough room'), findsOneWidget);
       await app.tap('Try again');
       expect(find.byType(SongFileSheet), findsOneWidget);
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Mine');
@@ -463,7 +464,7 @@ void main() {
         expect(app.files.closedCount, 0);
         app.comeBack(isStillSeen: isStillSeen);
         await app.settle();
-        expect(find.text(_failedMessage), findsOneWidget);
+        expect(find.text(_noRoomMessage), findsOneWidget);
         await app.tap('Try again');
         expect(find.byType(SongFileSheet), findsOneWidget);
         expect(app.files.closedCount, 0);

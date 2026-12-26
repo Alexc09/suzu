@@ -77,7 +77,11 @@ class _SongFileEndMessages {
     var isTriedAgain = false;
     _show(
       status,
-      l10n.songFileFailedMessage(status.fileName),
+      [
+        l10n.songFileFailedMessage(status.fileName),
+        // The one reason the user can do something about before Try again.
+        if (status.problem == SongFileProblem.noSpace) l10n.songFileNoRoomTitle,
+      ].join('\n'),
       action: (
         label: l10n.songFileTryAgain,
         onPressed: () {
