@@ -7,13 +7,13 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.FileDataSource
 import androidx.media3.exoplayer.source.BundledExtractorsAdapter
-import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.DiscardingTrackOutput
 import androidx.media3.extractor.Extractor
 import androidx.media3.extractor.ExtractorOutput
 import androidx.media3.extractor.PositionHolder
 import androidx.media3.extractor.SeekMap
 import androidx.media3.extractor.TrackOutput
+import dev.musicplayer.music_player.songfile.SafeExtractors
 import java.io.EOFException
 import java.io.File
 import java.io.IOException
@@ -47,7 +47,7 @@ internal class Mp4FrameTimes private constructor(private val file: File) : Extra
     }
 
     private fun read() {
-        val reader = BundledExtractorsAdapter(DefaultExtractorsFactory())
+        val reader = BundledExtractorsAdapter(SafeExtractors())
         val source = FileDataSource()
         val uri = Uri.fromFile(file)
         val next = PositionHolder()

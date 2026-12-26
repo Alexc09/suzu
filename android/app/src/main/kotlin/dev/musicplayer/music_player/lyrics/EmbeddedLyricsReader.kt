@@ -3,9 +3,8 @@ package dev.musicplayer.music_player.lyrics
 import android.content.Context
 import android.net.Uri
 import android.util.Log
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Metadata
-import androidx.media3.inspector.MetadataRetriever
+import dev.musicplayer.music_player.songfile.SafeExtractors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.withTimeoutOrNull
@@ -17,7 +16,7 @@ fun interface EmbeddedLyricsReader {
 }
 
 /**
- * Reads tags with Media3's [MetadataRetriever]: the same extractors that play the song, without
+ * Reads tags with Media3 ([SafeExtractors.tagRetriever]): the same extractors that play the song, without
  * decoding any audio.
  */
 class Media3EmbeddedLyricsReader(private val context: Context) : EmbeddedLyricsReader {
@@ -35,7 +34,7 @@ class Media3EmbeddedLyricsReader(private val context: Context) : EmbeddedLyricsR
         }
 
     private suspend fun tagEntriesOf(songUri: Uri): List<Metadata.Entry> =
-        MetadataRetriever.Builder(context, MediaItem.fromUri(songUri)).build().use { retriever ->
+        SafeExtractors.tagRetriever(context, songUri).use { retriever ->
             val trackGroups = retriever.retrieveTrackGroups().await()
             buildList {
                 for (group in 0 until trackGroups.length) {

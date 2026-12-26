@@ -35,6 +35,7 @@ import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.QueueAddresses
 import dev.musicplayer.music_player.car.ResourceCarWords
 import dev.musicplayer.music_player.library.ArtworkLoader
+import dev.musicplayer.music_player.songfile.SafeExtractors
 import dev.musicplayer.music_player.sound.PlayingSongLeveller
 import dev.musicplayer.music_player.sound.SongLoudnessLookup
 import dev.musicplayer.music_player.sound.SongLoudnessStore
@@ -123,7 +124,7 @@ class PlaybackService : MediaLibraryService() {
             GaplessChoiceAudioSink(sink) { playbackChoices.choices().isGapless }
         }
         val stamps = SongFileStamps(this)
-        val player = ExoPlayer.Builder(this, renderers, DefaultMediaSourceFactory(stamps.dataSources))
+        val player = ExoPlayer.Builder(this, renderers, DefaultMediaSourceFactory(stamps.dataSources, SafeExtractors()))
             .setAudioAttributes(musicAttributes(), /* handleAudioFocus= */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)

@@ -6,9 +6,8 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.annotation.OptIn
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.inspector.MetadataRetriever
+import dev.musicplayer.music_player.songfile.SafeExtractors
 import java.io.IOException
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.withTimeoutOrNull
@@ -20,7 +19,7 @@ fun interface ReplayGainReader {
 }
 
 /**
- * Reads the tag with Media3's [MetadataRetriever]: the same extractors and the same
+ * Reads the tag with Media3 ([SafeExtractors.tagRetriever]): the same extractors and the same
  * [ReplayGainTags] as during playback, without decoding any audio.
  */
 @OptIn(UnstableApi::class)
@@ -29,7 +28,7 @@ class Media3ReplayGainReader(private val context: Context) : ReplayGainReader {
         trackGainDb(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId))
 
     internal suspend fun trackGainDb(songUri: Uri): Double? {
-        val trackGroups = MetadataRetriever.Builder(context, MediaItem.fromUri(songUri)).build().use { retriever ->
+        val trackGroups = SafeExtractors.tagRetriever(context, songUri).use { retriever ->
             withTimeoutOrNull(READ_TIMEOUT_MS) { retriever.retrieveTrackGroups().await() }
         } ?: throw IOException("Reading the tags timed out")
         val audio = (0 until trackGroups.length).map(trackGroups::get).firstOrNull { it.type == C.TRACK_TYPE_AUDIO }

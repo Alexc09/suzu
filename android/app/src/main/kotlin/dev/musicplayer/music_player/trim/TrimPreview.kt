@@ -8,6 +8,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import dev.musicplayer.music_player.songfile.SafeExtractors
 
 /**
  * The trim page's own small player: plays part of a song (from the start handle, from a tapped
@@ -46,7 +48,8 @@ class TrimPreview(private val context: Context, private val listener: Listener) 
 
     private fun create(): ExoPlayer {
         val attributes = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
-        return ExoPlayer.Builder(context).setAudioAttributes(attributes, /* handleAudioFocus= */ false).build().apply {
+        val songs = DefaultMediaSourceFactory(context, SafeExtractors())
+        return ExoPlayer.Builder(context, songs).setAudioAttributes(attributes, /* handleAudioFocus= */ false).build().apply {
             addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == Player.STATE_ENDED) {

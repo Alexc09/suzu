@@ -15,8 +15,10 @@ import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.car.CarTestKit
+import dev.musicplayer.music_player.songfile.ChapterMp3
 import dev.musicplayer.music_player.sound.FalseFloatException
 import dev.musicplayer.music_player.sound.PlaybackUnfrozenException
+import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.TimeUnit
@@ -48,6 +50,7 @@ class DamagedSongTest {
     fun setUp() {
         forgetStores()
         damaged.clear()
+        nestedSong = null
         Robolectric.buildContentProvider(SongFiles::class.java)
             .create(ProviderInfo().apply { authority = MediaStore.AUTHORITY })
         service = Robolectric.buildService(PlaybackService::class.java).create()
@@ -101,6 +104,17 @@ class DamagedSongTest {
         waitFor("the skip") { player.currentMediaItemIndex == 1 }
         assertTrue(player.playWhenReady)
         assertEquals(listOf(SongFailure(1, isSkipped = true)), failures)
+    }
+
+    @Test
+    fun aSongWithChaptersInsideEachOtherWithoutEndIsSkippedToo() {
+        damaged += 1
+        val song = File.createTempFile("nested", ".mp3", context.cacheDir).apply { writeBytes(ChapterMp3.nested()) }
+        nestedSong = song
+        setQueue(1, 2, isPlaying = true)
+        waitFor("the skip") { player.currentMediaItemIndex == 1 }
+        assertEquals(listOf(SongFailure(1, isSkipped = true)), failures)
+        song.delete()
     }
 
     @Test
@@ -257,7 +271,7 @@ class DamagedSongTest {
         assertEquals(listOf(2L, 3L, 5L), failures.map { it.songId })
     }
 
-    /** Songs in [damaged] can't be read; the others stay loading, so none fails or ends. */
+    /** Songs in [damaged] can't be read, or are the [nestedSong]; the others stay loading, so none fails or ends. */
     class SongFiles : ContentProvider() {
         override fun onCreate() = true
 
@@ -270,6 +284,7 @@ class DamagedSongTest {
                     Thread.currentThread().interrupt()
                 }
             }
+            nestedSong?.let { return ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY) }
             throw FileNotFoundException("Damaged")
         }
 
@@ -286,6 +301,9 @@ class DamagedSongTest {
 
     private companion object {
         val damaged = CopyOnWriteArraySet<Long>()
+
+        @Volatile
+        var nestedSong: File? = null
 
         val MENDED_ERRORS = listOf(
             PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
