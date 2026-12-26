@@ -17,6 +17,7 @@ const _unclearStyles = {
   'Beatdown',
   'Bleep',
   'Boogie',
+  'Bossa Nova',
   'Bounce',
   'Breaks',
   'Conscious',
