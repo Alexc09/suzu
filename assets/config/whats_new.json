@@ -2,6 +2,26 @@
   "version": 1,
   "releases": [
     {
+      "version": "1.4.1",
+      "changes": [
+        {
+          "en": "When the phone is full and a change of the sound, speed or playback can’t be saved, Suzu says so. It saves the change once there is room."
+        },
+        {
+          "en": "Song analysis no longer waits for songs in folders you turned off"
+        },
+        {
+          "en": "Search in an empty library says that there are no songs yet, and offers to add music"
+        },
+        {
+          "en": "Screen readers read Suzu more clearly: buttons, sliders, song rows and headings"
+        },
+        {
+          "en": "The genre for talk and noises is now called “Speech and sounds”"
+        }
+      ]
+    },
+    {
       "version": "1.4.0",
       "changes": [
         {
