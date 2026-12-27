@@ -48,6 +48,18 @@ enum GlassKind {
   snackbar(radius: 24, blur: 7, tint: 0.70, bezel: 16, bend: 12),
   undoCard(radius: 28, blur: 7, tint: 0.70, bezel: 18, bend: 13),
 
+  /// A message with Undo that fills up, floating or in a list: as clear as the mini player, so that it
+  /// still looks like glass under its fill.
+  timedUndo(
+    style: GlassStyle.full,
+    radius: 28,
+    blur: 7,
+    tint: 0.46,
+    bezel: 20,
+    bend: 18,
+    clearEdge: 14,
+  ),
+
   /// The capsule around Now playing's buttons.
   playerControls(radius: 36, blur: 7, tint: 0.34, bezel: 22, bend: 16, clearEdge: 14),
 

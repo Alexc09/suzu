@@ -30,7 +30,7 @@ class UndoCountdownLook extends StatelessWidget {
       seconds: UndoStay.of(context).inSeconds,
       isStepped: AppMotion.isReduced(context),
       color: context.colors.primary.withValues(alpha: UndoFillPainter.opacity),
-      cardRadius: cardRadius ?? GlassKind.undoCard.radius,
+      cardRadius: cardRadius ?? GlassKind.timedUndo.radius,
     ),
     child: child,
   );

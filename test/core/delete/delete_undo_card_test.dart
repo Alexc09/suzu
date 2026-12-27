@@ -167,7 +167,7 @@ void main() {
         ..clipRRect(
           rrect: RRect.fromRectAndRadius(
             Offset.zero & size,
-            Radius.circular(GlassKind.undoCard.radius),
+            Radius.circular(GlassKind.timedUndo.radius),
           ),
         )
         ..something((method, arguments) => method == #drawRect),
@@ -276,7 +276,7 @@ void main() {
       test('the words in onSurface keep 4.5:1 on the filled part: $theme, $brightness', () {
         final data = buildAppTheme(theme, brightness);
         final colors = data.colorScheme;
-        final card = GlassKind.undoCard.solidColor(colors, data.extension<AppColors>()!);
+        final card = GlassKind.timedUndo.solidColor(colors, data.extension<AppColors>()!);
         final filled = Color.alphaBlend(
           colors.primary.withValues(alpha: UndoFillPainter.opacity),
           card,
@@ -328,7 +328,7 @@ void main() {
       await tester.tap(find.text('show'));
       await tester.pump();
       final glass = find.byWidgetPredicate(
-        (widget) => widget is GlassPane && widget.kind == GlassKind.undoCard,
+        (widget) => widget is GlassPane && widget.kind == GlassKind.timedUndo,
       );
       final start = tester.getRect(glass);
       await tester.pump(const Duration(seconds: 1));
@@ -368,7 +368,7 @@ void main() {
               for (final card in [slim(), timer()])
                 Padding(
                   padding: const EdgeInsets.all(12),
-                  child: GlassPane(kind: GlassKind.undoCard, child: card),
+                  child: GlassPane(kind: GlassKind.timedUndo, child: card),
                 ),
             ],
           ),

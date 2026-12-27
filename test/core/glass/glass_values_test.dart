@@ -19,6 +19,7 @@ void main() {
       GlassKind.sheet: (32.0, 12.0, 0.84, 26.0, 18.0),
       GlassKind.snackbar: (24.0, 7.0, 0.70, 16.0, 12.0),
       GlassKind.undoCard: (28.0, 7.0, 0.70, 18.0, 13.0),
+      GlassKind.timedUndo: (28.0, 7.0, 0.46, 20.0, 18.0),
       GlassKind.playerControls: (36.0, 7.0, 0.34, 22.0, 16.0),
     };
     for (final MapEntry(key: kind, value: numbers) in table.entries) {

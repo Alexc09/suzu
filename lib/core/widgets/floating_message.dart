@@ -17,7 +17,7 @@ enum FloatingMessageKind {
     leaving: Duration(milliseconds: 160),
   ),
   undoCard(
-    glass: GlassKind.undoCard,
+    glass: GlassKind.timedUndo,
     rise: 16,
     smallestScale: 0.96,
     leaving: Duration(milliseconds: 200),

@@ -4,11 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/delete/delete_undo_card.dart';
 import 'package:music_player/core/delete/in_list_undo.dart';
 import 'package:music_player/core/delete/undo_countdown_look.dart';
+import 'package:music_player/core/glass/glass.dart';
+import 'package:music_player/core/theme/app_colors.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 
+import '../glass/glass_test_kit.dart';
 import '../ui_test_kit.dart';
 
 /// The strip in the place of a deleted song: it fills and goes as the Undo cards do, also when its
@@ -107,6 +110,43 @@ void main() {
     await tester.pump();
     expect(strip, findsNothing);
     expect(undoCount, 0);
+  });
+
+  testWidgets('it is drawn as glass, like the Undo cards', (tester) async {
+    usePhoneWindow(tester);
+    final engine = readyEngine();
+    await startEngine(tester, engine);
+    final undo = InListUndo(
+      listKey: listKey,
+      songIdsBefore: const [deletedId],
+      songId: deletedId,
+      title: 'Paper Lanterns',
+      onUndo: () {},
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        child: GlassHost(
+          engine: engine,
+          child: themedApp(
+            GlassScope(
+              child: ListView(
+                children: [
+                  InListUndoStrip(undo: undo),
+                  const Text('Song 4'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(paneOf(tester, find.byType(UndoPill)).isDrawnAsGlass, isTrue);
+    expect(tester.widget<GlassPane>(find.byType(GlassPane)).kind, GlassKind.timedUndo);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('it is 52 high, its Undo is the pill of the cards and puts the song back once', (
@@ -212,10 +252,11 @@ void main() {
   for (final brightness in Brightness.values) {
     for (final theme in AppThemeChoice.values) {
       test('the words keep 4.5:1 on the filled part: $theme, $brightness', () {
-        final colors = buildAppTheme(theme, brightness).colorScheme;
+        final data = buildAppTheme(theme, brightness);
+        final colors = data.colorScheme;
         final filled = Color.alphaBlend(
           colors.primary.withValues(alpha: UndoFillPainter.opacity),
-          colors.surfaceContainerHigh,
+          GlassKind.timedUndo.solidColor(colors, data.extension<AppColors>()!),
         );
         final lights = [colors.onSurface.computeLuminance(), filled.computeLuminance()]..sort();
         expect((lights.last + 0.05) / (lights.first + 0.05), greaterThan(4.5));

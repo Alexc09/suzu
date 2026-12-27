@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../glass/glass.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
@@ -128,7 +129,7 @@ class InListUndoStrip extends ConsumerWidget {
   final InListUndo undo;
 
   static const double _height = 52;
-  static const double _radius = 14;
+  static const double _radius = 24;
   static const double _iconSize = 20;
   static const EdgeInsets _margin = EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 2);
 
@@ -156,16 +157,16 @@ class InListUndoStrip extends ConsumerWidget {
             time: undo.time,
             child: UndoCountdown(
               onTimeout: () => ref.read(inListUndoProvider.notifier).hide(only: undo),
-              builder: (context, elapsed) => Container(
-                margin: _margin,
-                decoration: BoxDecoration(
-                  color: context.colors.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(_radius),
-                ),
-                child: UndoCountdownLook(
-                  elapsed: elapsed,
-                  cardRadius: _radius,
-                  child: Padding(padding: _padding, child: _content(context, ref)),
+              builder: (context, elapsed) => Padding(
+                padding: _margin,
+                child: GlassPane(
+                  kind: GlassKind.timedUndo,
+                  radius: _radius,
+                  child: UndoCountdownLook(
+                    elapsed: elapsed,
+                    cardRadius: _radius,
+                    child: Padding(padding: _padding, child: _content(context, ref)),
+                  ),
                 ),
               ),
             ),
