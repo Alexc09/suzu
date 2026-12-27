@@ -1499,6 +1499,8 @@
   "lyricsTryAgain": "Reintentar",
   "lyricsFromLrclib": "Letra de LRCLIB",
   "lyricsFromLrclibUntimed": "Letra de LRCLIB · sin tiempos",
+  "lyricsWrong": "Letra equivocada",
+  "lyricsRemoved": "Letra quitada",
   "lyricsInstrumentalGap": "Instrumental, {time}",
   "settingsGroupLyrics": "Letras",
   "settingsLyricsOnline": "Buscar letra en línea",

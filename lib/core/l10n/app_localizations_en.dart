@@ -6705,6 +6705,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lyricsFromLrclibUntimed => 'Lyrics from LRCLIB · without timing';
 
   @override
+  String get lyricsWrong => 'Wrong lyrics';
+
+  @override
+  String get lyricsRemoved => 'Lyrics removed';
+
+  @override
   String lyricsInstrumentalGap(String time) {
     return 'Instrumental, $time';
   }

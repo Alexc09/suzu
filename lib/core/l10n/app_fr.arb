@@ -1499,6 +1499,8 @@
   "lyricsTryAgain": "Réessayer",
   "lyricsFromLrclib": "Paroles de LRCLIB",
   "lyricsFromLrclibUntimed": "Paroles de LRCLIB · sans synchronisation",
+  "lyricsWrong": "Mauvaises paroles",
+  "lyricsRemoved": "Paroles retirées",
   "lyricsInstrumentalGap": "Instrumental, {time}",
   "settingsGroupLyrics": "Paroles",
   "settingsLyricsOnline": "Chercher les paroles en ligne",

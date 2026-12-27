@@ -6266,6 +6266,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get lyricsFromLrclibUntimed => 'Lirik dari LRCLIB · tanpa penanda waktu';
 
   @override
+  String get lyricsWrong => 'Lirik salah';
+
+  @override
+  String get lyricsRemoved => 'Lirik dihapus';
+
+  @override
   String lyricsInstrumentalGap(String time) {
     return 'Instrumental, $time';
   }

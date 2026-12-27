@@ -1499,6 +1499,8 @@
   "lyricsTryAgain": "Coba lagi",
   "lyricsFromLrclib": "Lirik dari LRCLIB",
   "lyricsFromLrclibUntimed": "Lirik dari LRCLIB · tanpa penanda waktu",
+  "lyricsWrong": "Lirik salah",
+  "lyricsRemoved": "Lirik dihapus",
   "lyricsInstrumentalGap": "Instrumental, {time}",
   "settingsGroupLyrics": "Lirik",
   "settingsLyricsOnline": "Cari lirik online",

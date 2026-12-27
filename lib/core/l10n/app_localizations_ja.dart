@@ -6025,6 +6025,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lyricsFromLrclibUntimed => '歌詞：LRCLIB · タイミングなし';
 
   @override
+  String get lyricsWrong => '歌詞が違う';
+
+  @override
+  String get lyricsRemoved => '歌詞を削除しました';
+
+  @override
   String lyricsInstrumentalGap(String time) {
     return '間奏、$time';
   }

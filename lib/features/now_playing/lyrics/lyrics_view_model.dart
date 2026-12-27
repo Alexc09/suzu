@@ -71,7 +71,7 @@ final class LyricsMissing extends LyricsViewState {
 ///
 /// While the view is open the lyrics are read again when the song's row changes (Edit tags, Trim, a
 /// rescan), when an online lookup saved lyrics (one started before the view was closed and opened
-/// again), and when the app comes back to the front (another app can have put a `.lrc` file there).
+/// again), when "Wrong lyrics" or its Undo changed them, and when the app comes back to the front (another app can have put a `.lrc` file there).
 class LyricsViewModel extends AsyncNotifier<LyricsViewState> {
   LyricsViewModel(this.songId);
 
@@ -192,6 +192,15 @@ class LyricsViewModel extends AsyncNotifier<LyricsViewState> {
             OnlineLyricsTurnedOff() => const LyricsMissing(OnlineLookup.notSearched),
           },
     );
+  }
+
+  /// "Wrong lyrics": the lyrics from LRCLIB go and are not found again. The Undo works also after the
+  /// view closed; null when there was nothing to take away.
+  Future<Future<void> Function()?> refuseLyrics() async {
+    final track = _shownTrack;
+    if (track == null) return null;
+    final repository = await ref.read(lyricsRepositoryProvider.future);
+    return repository.refuse(track);
   }
 
   Future<LyricsTrack> _track() async {

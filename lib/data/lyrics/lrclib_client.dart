@@ -9,6 +9,7 @@ import 'lrclib_record.dart';
 import 'lyrics_config.dart';
 import 'lyrics_http.dart';
 import 'lyrics_models.dart';
+import 'refused_lyrics.dart';
 import 'song_judge.dart';
 import 'title_match.dart';
 import 'title_parts.dart';
@@ -81,9 +82,13 @@ class LrclibClient {
   DateTime? _blockedUntil;
 
   /// Looks up [track]. Never throws for network or server trouble: that is [LrclibFailed].
-  /// [isAllowed] is asked before every request; once it says no, nothing more is sent.
-  Future<LrclibLookup> lookUp(LyricsTrack track, {required Future<bool> Function() isAllowed}) =>
-      _oneAtATime(() => _lookUp(_withShortNames(track), isAllowed));
+  /// [isAllowed] is asked before every request; once it says no, nothing more is sent. Records with
+  /// [refused] lyrics are passed over, as if LRCLIB did not have them.
+  Future<LrclibLookup> lookUp(
+    LyricsTrack track, {
+    required Future<bool> Function() isAllowed,
+    List<RefusedLyrics> refused = const [],
+  }) => _oneAtATime(() => _lookUp(_withShortNames(track), isAllowed, refused));
 
   static LyricsTrack _withShortNames(LyricsTrack track) => LyricsTrack(
     songId: track.songId,
@@ -95,7 +100,11 @@ class LrclibClient {
     durationMs: track.durationMs,
   );
 
-  Future<LrclibLookup> _lookUp(LyricsTrack track, Future<bool> Function() isAllowed) async {
+  Future<LrclibLookup> _lookUp(
+    LyricsTrack track,
+    Future<bool> Function() isAllowed,
+    List<RefusedLyrics> refused,
+  ) async {
     final title = track.title.trim();
     final artist = isUnknownArtist(track.artist) ? '' : track.artist.trim();
     if (title.isEmpty) return const LrclibNothing();
@@ -109,7 +118,7 @@ class LrclibClient {
     var requestsLeft = _config.maxRequestsPerLookup;
     if (artist.isNotEmpty) {
       requestsLeft--;
-      final exact = await _getExact(track, title, artist, isAllowed);
+      final exact = await _getExact(track, title, artist, isAllowed, refused);
       if (exact != null) return _unlessInstrumental(exact, parts);
     }
     final folder = track.isAlbumFromFolder ? null : folderKey(track.album, _titles);
@@ -132,7 +141,10 @@ class LrclibClient {
     for (final search in searches.take(requestsLeft)) {
       final answer = await _search(search, isAllowed);
       if (answer.failure case final failure?) return failure;
-      final best = judge.pick(answer.records);
+      final best = judge.pick([
+        for (final record in answer.records)
+          if (!RefusedLyrics.isIn(record, refused)) record,
+      ]);
       if (best != null) {
         return best.record.isInstrumental
             ? const LrclibNothing(isInstrumental: true)
@@ -154,6 +166,7 @@ class LrclibClient {
     String title,
     String artist,
     Future<bool> Function() isAllowed,
+    List<RefusedLyrics> refused,
   ) async {
     final album = track.isAlbumFromFolder ? '' : track.album.trim();
     final durationSec = (track.durationMs / 1000).round();
@@ -170,7 +183,9 @@ class LrclibClient {
         final record = (await _readRecords([_decode(body)])).firstOrNull;
         if (record == null) return const LrclibFailed(LyricsHttpFailure.unreachable, 'bad record');
         if (record.isInstrumental) return const LrclibNothing(isInstrumental: true);
-        return record.hasLyrics ? LrclibFound(record) : null;
+        return record.hasLyrics && !RefusedLyrics.isIn(record, refused)
+            ? LrclibFound(record)
+            : null;
       // 404: no record; 400: LRCLIB refused our fields (an odd title). Searching may still find it.
       case _Answered(response: LyricsHttpResponse(statusCode: 404 || 400)):
         return null;

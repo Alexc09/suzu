@@ -7040,6 +7040,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get lyricsFromLrclibUntimed => 'Текст с LRCLIB · без разметки по времени';
 
   @override
+  String get lyricsWrong => 'Не тот текст';
+
+  @override
+  String get lyricsRemoved => 'Текст убран';
+
+  @override
   String lyricsInstrumentalGap(String time) {
     return 'Инструментальный фрагмент, $time';
   }

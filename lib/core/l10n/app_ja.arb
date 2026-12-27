@@ -1499,6 +1499,8 @@
   "lyricsTryAgain": "再試行",
   "lyricsFromLrclib": "歌詞：LRCLIB",
   "lyricsFromLrclibUntimed": "歌詞：LRCLIB · タイミングなし",
+  "lyricsWrong": "歌詞が違う",
+  "lyricsRemoved": "歌詞を削除しました",
   "lyricsInstrumentalGap": "間奏、{time}",
   "settingsGroupLyrics": "歌詞",
   "settingsLyricsOnline": "歌詞をオンラインで検索",

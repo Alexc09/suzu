@@ -1499,6 +1499,8 @@
   "lyricsTryAgain": "फिर से कोशिश करें",
   "lyricsFromLrclib": "लिरिक्स LRCLIB से",
   "lyricsFromLrclibUntimed": "लिरिक्स LRCLIB से · बिना टाइमिंग",
+  "lyricsWrong": "गलत लिरिक्स",
+  "lyricsRemoved": "लिरिक्स हटाए गए",
   "lyricsInstrumentalGap": "सिर्फ़ संगीत, {time}",
   "settingsGroupLyrics": "लिरिक्स",
   "settingsLyricsOnline": "लिरिक्स ऑनलाइन खोजें",

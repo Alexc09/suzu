@@ -39,8 +39,8 @@ void main() {
   tearDown(() => folder.deleteSync(recursive: true));
 
   test('found synced and plain lyrics come back, one file per song id', () async {
-    await cache.saveFound(song(1), text: '[00:01.00]The kettle sings', isSynced: true);
-    await cache.saveFound(song(2), text: 'Steam on the glass', isSynced: false);
+    await cache.saveFound(song(1), lrclibId: 11, text: '[00:01.00]The kettle sings', isSynced: true);
+    await cache.saveFound(song(2), lrclibId: 11, text: 'Steam on the glass', isSynced: false);
     final synced = await cache.read(song(1)) as OnlineLyricsFound;
     expect(synced.lyrics, isA<SyncedLyrics>());
     expect(synced.lyrics.source, LyricsSource.lrclib);
@@ -54,7 +54,7 @@ void main() {
   });
 
   test('a changed title or length misses', () async {
-    await cache.saveFound(song(1), text: 'Steam', isSynced: false);
+    await cache.saveFound(song(1), lrclibId: 11, text: 'Steam', isSynced: false);
     expect(await cache.read(song(1, title: 'Kettle Song (Edit)')), isNull);
     expect(await cache.read(song(1, durationMs: 190000)), isNull);
   });
@@ -77,7 +77,7 @@ void main() {
     }
 
     await cache.saveNotFound(song(1), isInstrumental: false);
-    await cache.saveFound(song(2), text: 'Steam', isSynced: false);
+    await cache.saveFound(song(2), lrclibId: 11, text: 'Steam', isSynced: false);
     makeOlder(1);
     makeOlder(2);
     expect(await cache.read(song(1)), isNull);
@@ -104,10 +104,11 @@ void main() {
       expect(await cache.storedLinesOf(songs), isEmpty);
       await cache.saveFound(
         song(2),
+        lrclibId: 11,
         text: '[00:01.00]Kettle on\n[00:20.00]\n[00:40.00]Kettle off\n',
         isSynced: true,
       );
-      await cache.saveFound(song(1), text: 'Cups\n\nSaucers', isSynced: false);
+      await cache.saveFound(song(1), lrclibId: 11, text: 'Cups\n\nSaucers', isSynced: false);
       await cache.saveNotFound(song(3), isInstrumental: false);
       const expected = [
         StoredLyricLine(songId: 1, text: 'Cups'),
@@ -126,7 +127,7 @@ void main() {
   );
 
   test('lines found for other tags are left out until the song has those tags again', () async {
-    await cache.saveFound(song(1), text: 'Steam', isSynced: false);
+    await cache.saveFound(song(1), lrclibId: 11, text: 'Steam', isSynced: false);
     for (final reader in [cache, makeCache()]) {
       expect(await reader.storedLinesOf([song(1, title: 'Edited')]), isEmpty);
       expect(await reader.storedLinesOf([song(2)]), isEmpty);

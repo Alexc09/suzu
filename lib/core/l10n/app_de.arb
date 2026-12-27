@@ -1499,6 +1499,8 @@
   "lyricsTryAgain": "Erneut versuchen",
   "lyricsFromLrclib": "Songtext von LRCLIB",
   "lyricsFromLrclibUntimed": "Songtext von LRCLIB · ohne Zeitangaben",
+  "lyricsWrong": "Falscher Songtext",
+  "lyricsRemoved": "Songtext entfernt",
   "lyricsInstrumentalGap": "Instrumentalteil, {time}",
   "settingsGroupLyrics": "Songtext",
   "settingsLyricsOnline": "Songtexte online suchen",

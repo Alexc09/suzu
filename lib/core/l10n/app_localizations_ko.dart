@@ -6030,6 +6030,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lyricsFromLrclibUntimed => 'LRCLIB 가사 · 시간 정보 없음';
 
   @override
+  String get lyricsWrong => '잘못된 가사';
+
+  @override
+  String get lyricsRemoved => '가사를 삭제했어요';
+
+  @override
   String lyricsInstrumentalGap(String time) {
     return '간주, $time';
   }

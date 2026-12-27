@@ -9108,6 +9108,18 @@ abstract class AppLocalizations {
   /// **'Lyrics from LRCLIB · without timing'**
   String get lyricsFromLrclibUntimed;
 
+  /// Button beside the source line: these lyrics belong to another song, take them away.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong lyrics'**
+  String get lyricsWrong;
+
+  /// Snackbar after the button lyricsWrong (with Undo).
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics removed'**
+  String get lyricsRemoved;
+
   /// Screen reader label of an instrumental gap in the lyrics (three dots). {time} is where it starts.
   ///
   /// In en, this message translates to:

@@ -6712,6 +6712,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get lyricsFromLrclibUntimed => 'लिरिक्स LRCLIB से · बिना टाइमिंग';
 
   @override
+  String get lyricsWrong => 'गलत लिरिक्स';
+
+  @override
+  String get lyricsRemoved => 'लिरिक्स हटाए गए';
+
+  @override
   String lyricsInstrumentalGap(String time) {
     return 'सिर्फ़ संगीत, $time';
   }

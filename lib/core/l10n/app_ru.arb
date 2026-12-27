@@ -1499,6 +1499,8 @@
   "lyricsTryAgain": "Повторить",
   "lyricsFromLrclib": "Текст с LRCLIB",
   "lyricsFromLrclibUntimed": "Текст с LRCLIB · без разметки по времени",
+  "lyricsWrong": "Не тот текст",
+  "lyricsRemoved": "Текст убран",
   "lyricsInstrumentalGap": "Инструментальный фрагмент, {time}",
   "settingsGroupLyrics": "Тексты песен",
   "settingsLyricsOnline": "Искать тексты в интернете",

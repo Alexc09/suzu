@@ -1499,6 +1499,8 @@
   "lyricsTryAgain": "重试",
   "lyricsFromLrclib": "歌词来自 LRCLIB",
   "lyricsFromLrclibUntimed": "歌词来自 LRCLIB · 无时间轴",
+  "lyricsWrong": "歌词有误",
+  "lyricsRemoved": "已移除歌词",
   "lyricsInstrumentalGap": "间奏，{time}",
   "settingsGroupLyrics": "歌词",
   "settingsLyricsOnline": "在线查找歌词",

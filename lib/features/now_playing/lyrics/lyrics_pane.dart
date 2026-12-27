@@ -6,7 +6,10 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/double_tap_guard.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/save_or_tell.dart';
+import '../../../core/widgets/sheet_message.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../data/lyrics/lyrics_models.dart';
@@ -21,7 +24,8 @@ import 'synced_lyrics_view.dart';
 
 /// The middle of Now playing in lyrics mode (design `#npLyricsPane`, `renderLyrics`): synced
 /// lyrics, a still list of lyrics without timing, or "No lyrics for this song" with the online
-/// lookup states. A source line "Lyrics from LRCLIB" sits under lyrics found online.
+/// lookup states. A source line "Lyrics from LRCLIB" with "Wrong lyrics" sits under lyrics found
+/// online.
 class LyricsPane extends ConsumerWidget {
   const LyricsPane({super.key, required this.songId});
 
@@ -65,6 +69,7 @@ class LyricsPane extends ConsumerWidget {
             ),
             if (isFromLrclib)
               _SourceLine(
+                songId: songId,
                 text: lyrics.isSynced ? l10n.lyricsFromLrclib : l10n.lyricsFromLrclibUntimed,
               ),
           ],
@@ -118,30 +123,60 @@ class _PlainLyricsList extends StatelessWidget {
   }
 }
 
-/// "Lyrics from LRCLIB" (design `.lyr-src`).
-class _SourceLine extends StatelessWidget {
-  const _SourceLine({required this.text});
+/// "Lyrics from LRCLIB" (design `.lyr-src`) and "Wrong lyrics", below it when there is no room beside.
+class _SourceLine extends ConsumerWidget {
+  const _SourceLine({required this.songId, required this.text});
 
+  final int songId;
   final String text;
 
   static const double _iconSize = 15;
+  static const double _buttonSidePadding = 10;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final color = context.colors.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 2, AppSpacing.lg, AppSpacing.xs),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Icon(AppIcons.cloudDone, size: _iconSize, color: color),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(text, style: AppLyricsText.sourceLine.copyWith(color: color)),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(AppIcons.cloudDone, size: _iconSize, color: color),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(text, style: AppLyricsText.sourceLine.copyWith(color: color)),
+              ),
+            ],
+          ),
+          TextButton(
+            onPressed: () => _refuse(context, ref),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, AppSizes.minTouchTarget),
+              padding: const EdgeInsets.symmetric(horizontal: _buttonSidePadding),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: context.appText.note.copyWith(fontWeight: FontWeight.w600),
+            ),
+            child: Text(AppLocalizations.of(context).lyricsWrong, textAlign: TextAlign.center),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _refuse(BuildContext context, WidgetRef ref) async {
+    DoubleTapGuard.ignoreSecondTap(context);
+    final viewModel = ref.read(lyricsViewProvider(songId).notifier);
+    // This line goes with the lyrics, before the message comes.
+    final place = messagePlaceOf(context);
+    final refused = await saveOrTell(context, () async => (undo: await viewModel.refuseLyrics()));
+    final undo = refused?.undo;
+    final l10n = place.l10n;
+    if (undo == null || l10n == null) return;
+    place.show(message: l10n.lyricsRemoved, onUndo: undo);
   }
 }
 

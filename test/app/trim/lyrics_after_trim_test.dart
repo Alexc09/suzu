@@ -177,7 +177,7 @@ void main() {
     await cut(startMs: 10000);
     setFiles();
     final cache = await container.read(lyricsCacheProvider.future);
-    await cache.saveFound(await track(), text: _lrc, isSynced: true);
+    await cache.saveFound(await track(), lrclibId: 11, text: _lrc, isSynced: true);
     expect((await starts()).last, ('Nobody waits', 30000));
   });
 

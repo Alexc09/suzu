@@ -37,7 +37,8 @@ class LyricsRepository {
   final LyricsGapConfig _gaps;
   final StreamController<void> _savedChanges = StreamController<void>.broadcast(sync: true);
 
-  /// Ticks after an online lookup saved lyrics, so Search can read [storedLinesOf] again.
+  /// Ticks after lyrics found online were saved, called wrong or brought back, so Search can read
+  /// [storedLinesOf] again.
   Stream<void> get savedChanges => _savedChanges.stream;
 
   /// The song's lyrics from the phone, first found wins:
@@ -76,14 +77,22 @@ class LyricsRepository {
   /// times, then plain text. Saved lyrics are answered from the
   /// phone; a remembered "not found" too, unless [bypassNotFound] ("Search again"). Found
   /// lyrics and "not found" are saved; network trouble is not. When the user turns online lookups
-  /// off meanwhile, no further request goes out and the answer is [OnlineLyricsTurnedOff].
+  /// off meanwhile, no further request goes out and the answer is [OnlineLyricsTurnedOff]. Lyrics
+  /// that [refuse] took away are not found again.
   Future<OnlineLyricsResult> findOnline(LyricsTrack track, {bool bypassNotFound = false}) async {
     if (!await _isOnlineLookupOn()) return const OnlineLyricsTurnedOff();
     final saved = await _cache.read(track);
     if (saved is OnlineLyricsFound) return saved;
     if (saved is OnlineLyricsNotFound && !bypassNotFound) return saved;
 
-    final lookup = await _lrclib.lookUp(track, isAllowed: _isOnlineLookupOn);
+    final lookup = await _lrclib.lookUp(
+      track,
+      isAllowed: _isOnlineLookupOn,
+      refused: await _cache.refusedOf(track.songId),
+    );
+    // Brought back with Undo while the lookup ran.
+    final broughtBack = await _cache.read(track);
+    if (broughtBack is OnlineLyricsFound) return broughtBack;
     // Off since the last request went out: that it failed is no news any more.
     if (lookup is LrclibFailed && !await _isOnlineLookupOn()) return const OnlineLyricsTurnedOff();
     switch (lookup) {
@@ -93,7 +102,7 @@ class LyricsRepository {
         ]) {
           final synced = parseLrc(lrcText, source: LyricsSource.lrclib, gaps: _gaps);
           if (synced == null) continue;
-          await _saveFound(track, lrcText, isSynced: true);
+          await _saveFound(track, record.id, lrcText, isSynced: true);
           return OnlineLyricsFound(synced);
         }
         final plainText = _plainText(record);
@@ -101,7 +110,7 @@ class LyricsRepository {
             ? null
             : parsePlainLyrics(plainText, source: LyricsSource.lrclib);
         if (plain != null) {
-          await _saveFound(track, plainText!, isSynced: false);
+          await _saveFound(track, record.id, plainText!, isSynced: false);
           return OnlineLyricsFound(plain);
         }
         await _unlessFull(() => _cache.saveNotFound(track, isInstrumental: false));
@@ -118,9 +127,26 @@ class LyricsRepository {
     }
   }
 
-  Future<void> _saveFound(LyricsTrack track, String text, {required bool isSynced}) async {
+  /// "Wrong lyrics": takes the lyrics found online for [track] away, and [findOnline] passes them over
+  /// from now on. Returns the Undo, or null when there were none.
+  Future<Future<void> Function()?> refuse(LyricsTrack track) async {
+    final undo = await _cache.refuse(track);
+    _savedChanges.add(null);
+    if (undo == null) return null;
+    return () async {
+      await undo();
+      _savedChanges.add(null);
+    };
+  }
+
+  Future<void> _saveFound(
+    LyricsTrack track,
+    int lrclibId,
+    String text, {
+    required bool isSynced,
+  }) async {
     final isSaved = await _unlessFull(
-      () => _cache.saveFound(track, text: text, isSynced: isSynced),
+      () => _cache.saveFound(track, lrclibId: lrclibId, text: text, isSynced: isSynced),
     );
     if (isSaved) _savedChanges.add(null);
   }

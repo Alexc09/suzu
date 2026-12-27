@@ -6753,6 +6753,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get lyricsFromLrclibUntimed => 'Paroles de LRCLIB · sans synchronisation';
 
   @override
+  String get lyricsWrong => 'Mauvaises paroles';
+
+  @override
+  String get lyricsRemoved => 'Paroles retirées';
+
+  @override
   String lyricsInstrumentalGap(String time) {
     return 'Instrumental, $time';
   }

@@ -1499,6 +1499,8 @@
   "lyricsTryAgain": "다시 시도",
   "lyricsFromLrclib": "LRCLIB 가사",
   "lyricsFromLrclibUntimed": "LRCLIB 가사 · 시간 정보 없음",
+  "lyricsWrong": "잘못된 가사",
+  "lyricsRemoved": "가사를 삭제했어요",
   "lyricsInstrumentalGap": "간주, {time}",
   "settingsGroupLyrics": "가사",
   "settingsLyricsOnline": "온라인에서 가사 찾기",

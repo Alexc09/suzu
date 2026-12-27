@@ -6047,6 +6047,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsFromLrclibUntimed => '歌词来自 LRCLIB · 无时间轴';
 
   @override
+  String get lyricsWrong => '歌词有误';
+
+  @override
+  String get lyricsRemoved => '已移除歌词';
+
+  @override
   String lyricsInstrumentalGap(String time) {
     return '间奏，$time';
   }

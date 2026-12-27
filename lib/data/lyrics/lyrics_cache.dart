@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
@@ -11,6 +12,7 @@ import 'lyrics_config.dart';
 import 'lyrics_models.dart';
 import 'online_lyrics_result.dart';
 import 'plain_lyrics_parser.dart';
+import 'refused_lyrics.dart';
 
 /// One stored lyrics line, for Search.
 @immutable
@@ -50,7 +52,9 @@ Future<Directory> defaultLyricsCacheFolder() async =>
 /// [LyricsTrack.signature]), `savedAtMs`, `result` (`synced`, `plain`, `notFound` or
 /// `instrumental`), and `text` for found lyrics: LRCLIB's LRC or plain lyrics as sent, or the
 /// enhanced LRC made from its Lyricsfile when that has word times. Text is parsed when read,
-/// so parser fixes reach old files.
+/// so parser fixes reach old files. `lrclibId` is the LRCLIB record of found lyrics (older
+/// files have none), and `refused` the lyrics the user called wrong for this song
+/// ([RefusedLyrics]): it stays whatever else is saved, also when the tags change.
 ///
 /// A file whose signature differs from the song's tags now is a miss (an edited tag looks the
 /// song up again). "Not found" is remembered for [LyricsCacheConfig.notFoundRememberDays], with
@@ -80,6 +84,12 @@ class LyricsCache {
   Map<int, _StoredLines>? _linesBySong;
   int _changeCount = 0;
 
+  /// Found lyrics that could not be saved, as on a full phone, but are shown: [refuse] needs them.
+  final Map<int, Map<String, Object?>> _unsavedBySong = {};
+
+  /// More refusals of one song than this push out the oldest.
+  static const int maxRefusedPerSong = 20;
+
   /// The stored result for [track]: [OnlineLyricsFound] or [OnlineLyricsNotFound]; null when
   /// nothing is stored, the tags changed, a "not found" is too old or from an older way of
   /// searching, or the file is damaged.
@@ -99,35 +109,99 @@ class LyricsCache {
     }
   }
 
-  /// Saves lyrics found on LRCLIB: [text] is LRC when [isSynced], else plain.
-  Future<void> saveFound(LyricsTrack track, {required String text, required bool isSynced}) async {
+  /// Saves lyrics found on LRCLIB, in its record [lrclibId]: [text] is LRC when [isSynced], else plain.
+  Future<void> saveFound(
+    LyricsTrack track, {
+    required int lrclibId,
+    required String text,
+    required bool isSynced,
+  }) async {
     final entry = {
       'format': formatVersion,
       'signature': track.signature,
       'savedAtMs': _clock().millisecondsSinceEpoch,
       'result': isSynced ? 'synced' : 'plain',
       'text': text,
+      'lrclibId': lrclibId,
     };
-    await _write(track.songId, entry);
-    _index(track.songId, _linesOf(track.songId, entry));
+    try {
+      await _writeFound(track.songId, entry, await refusedOf(track.songId));
+    } on FileSystemException {
+      _unsavedBySong[track.songId] = entry;
+      rethrow;
+    }
   }
 
-  Future<void> saveNotFound(LyricsTrack track, {required bool isInstrumental}) async {
+  Future<void> saveNotFound(LyricsTrack track, {required bool isInstrumental}) async =>
+      _writeNotFound(track, await refusedOf(track.songId), isInstrumental: isInstrumental);
+
+  /// The lyrics the user called wrong for this song, the oldest first.
+  Future<List<RefusedLyrics>> refusedOf(int songId) async =>
+      _refusedIn(await _readEntry(await _file(songId)));
+
+  /// Takes the found lyrics of [track] away and remembers that they are wrong, in one write. Returns
+  /// how to take that back, or null when there are none.
+  Future<Future<void> Function()?> refuse(LyricsTrack track) async {
+    final songId = track.songId;
+    final onPhone = await _readEntry(await _file(songId));
+    final entry = [
+      onPhone,
+      _unsavedBySong[songId],
+    ].nonNulls.where((e) => e['signature'] == track.signature && e['text'] is String).firstOrNull;
+    if (entry == null) return null;
+    final id = entry['lrclibId'];
+    final refusal = RefusedLyrics.of(
+      lrclibId: id is int ? id : null,
+      text: entry['text']! as String,
+    );
+    final refused = [..._refusedIn(onPhone).where((other) => other != refusal), refusal];
+    await _writeNotFound(track, refused.skip(max(0, refused.length - maxRefusedPerSong)).toList());
+    return () async {
+      final others = (await refusedOf(songId)).where((other) => other != refusal).toList();
+      await _writeFound(songId, entry, others);
+    };
+  }
+
+  /// Forgets what was found for the song. Refused lyrics stay refused.
+  Future<void> remove(int songId) async {
+    final refused = await refusedOf(songId);
+    if (refused.isNotEmpty) {
+      await _write(songId, {'format': formatVersion}, refused);
+    } else {
+      final file = await _file(songId);
+      if (await file.exists()) await file.delete();
+    }
+    _index(songId, null);
+  }
+
+  Future<void> _writeFound(
+    int songId,
+    Map<String, Object?> entry,
+    List<RefusedLyrics> refused,
+  ) async {
+    await _write(songId, entry, refused);
+    _index(songId, _linesOf(songId, entry));
+  }
+
+  Future<void> _writeNotFound(
+    LyricsTrack track,
+    List<RefusedLyrics> refused, {
+    bool isInstrumental = false,
+  }) async {
     await _write(track.songId, {
       'format': formatVersion,
       'signature': track.signature,
       'savedAtMs': _clock().millisecondsSinceEpoch,
       'result': isInstrumental ? 'instrumental' : 'notFound',
       'lookup': lookupVersion,
-    });
+    }, refused);
     _index(track.songId, null);
   }
 
-  Future<void> remove(int songId) async {
-    final file = await _file(songId);
-    if (await file.exists()) await file.delete();
-    _index(songId, null);
-  }
+  static List<RefusedLyrics> _refusedIn(Map<String, Object?>? entry) => switch (entry?['refused']) {
+    final List<Object?> refused => [for (final item in refused) ?RefusedLyrics.fromJson(item)],
+    _ => const [],
+  };
 
   /// Every line of the stored lyrics (gaps left out) that [read] gives for [tracks], for Search. The
   /// first call reads the folder once; later calls answer from memory.
@@ -216,13 +290,18 @@ class LyricsCache {
     }
   }
 
-  Future<void> _write(int songId, Map<String, Object?> entry) async {
+  Future<void> _write(int songId, Map<String, Object?> entry, List<RefusedLyrics> refused) async {
     final folder = await _folder();
     await folder.create(recursive: true);
     final file = File(p.join(folder.path, '$songId.json'));
     // Write a temporary file and rename it, so a crash mid-write never leaves half a file.
     final temporary = File('${file.path}.tmp');
-    await temporary.writeAsString(jsonEncode(entry), flush: true);
+    final content = {
+      ...entry,
+      'refused': refused.isEmpty ? null : [for (final item in refused) item.toJson()],
+    }..removeWhere((_, value) => value == null);
+    await temporary.writeAsString(jsonEncode(content), flush: true);
     await temporary.rename(file.path);
+    _unsavedBySong.remove(songId);
   }
 }
