@@ -262,6 +262,8 @@ ScannedSong _withFactsOf(Song row, ScannedSong found) => ScannedSong(
 /// 2. The row at its path.
 /// 3. A row with its folder and file name on another storage volume, unless clearly another song.
 /// 4. The row with its MediaStore id, when the file agrees ([_isSameFile]): renamed or moved.
+/// 5. The only row left whose file is gone and had its name, size and length, when no other new file
+///    has them too ([_matchMovedFiles]): copied to another folder and deleted in the old one.
 /// The song of a cut-off file ([cutOffPaths]) is always the one at its path.
 List<Song?> _matchRows(
   List<Song> existing,
@@ -329,7 +331,52 @@ List<Song?> _matchRows(
   match(sameFolderAndName, isSameFile);
   match(sameFolderAndName, (row, s) => !isOtherSong(row, s));
   match((s) => byMediaStoreId[s.mediaStoreId], isSameFile);
+  _matchMovedFiles(
+    [
+      for (final row in existing)
+        if (!takenIds.contains(row.id) && !isStillAtItsPath(row)) row,
+    ],
+    scan,
+    rowByScanned,
+    toleranceMs,
+  );
   return rowByScanned;
+}
+
+/// Gives a row of [rowsLeft] (their files are gone, now or since an earlier scan) to the scanned song
+/// without one in [rowByScanned] that has its file name, size and length. Only when each is the
+/// other's only choice: of two copies nothing says which one is the user's song, so both are new.
+///
+/// A file in an unticked folder or on a card that is out counts as gone too: the copy the user can
+/// play gets the favourites and plays, and the old file is a new song if it comes back.
+void _matchMovedFiles(
+  List<Song> rowsLeft,
+  List<ScannedSong> scan,
+  List<Song?> rowByScanned,
+  int toleranceMs,
+) {
+  if (rowsLeft.isEmpty) return;
+  final newByNameAndSize = <(String, int), List<int>>{};
+  for (final (index, scanned) in scan.indexed) {
+    if (rowByScanned[index] != null) continue;
+    newByNameAndSize.putIfAbsent((scanned.fileName, scanned.sizeBytes), () => []).add(index);
+  }
+  if (newByNameAndSize.isEmpty) return;
+
+  final rowsByNewSong = <int, List<Song>>{};
+  final newSongsByRowId = <int, List<int>>{};
+  for (final row in rowsLeft) {
+    for (final index in newByNameAndSize[(row.fileName, row.sizeBytes)] ?? const <int>[]) {
+      if (!_hasSameSizeAndLength(row, scan[index], toleranceMs)) continue;
+      rowsByNewSong.putIfAbsent(index, () => []).add(row);
+      newSongsByRowId.putIfAbsent(row.id, () => []).add(index);
+    }
+  }
+  for (final MapEntry(key: index, value: rows) in rowsByNewSong.entries) {
+    if (rows.length == 1 && newSongsByRowId[rows.single.id]!.length == 1) {
+      rowByScanned[index] = rows.single;
+    }
+  }
 }
 
 /// Of several rows: a present one before a missing one, then one that is the same file, then the
@@ -349,6 +396,11 @@ bool _isSameFile(Song row, ScannedSong scanned, int toleranceMs) =>
     (_hasSameTitle(row, scanned) &&
         _areLengthsKnown(row, scanned) &&
         !_areLengthsApart(row, scanned, toleranceMs));
+
+bool _hasSameSizeAndLength(Song row, ScannedSong scanned, int toleranceMs) =>
+    _hasSameSize(row, scanned) &&
+    _areLengthsKnown(row, scanned) &&
+    !_areLengthsApart(row, scanned, toleranceMs);
 
 /// The file has another size and clearly another length. After Trim song the row already holds the
 /// new ones.
